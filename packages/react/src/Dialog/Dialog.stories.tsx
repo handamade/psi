@@ -54,6 +54,26 @@ export const NoTitle: Story = {
   ),
 };
 
+export const WithDescription: Story = {
+  render: () => (
+    <Dialog
+      open
+      onClose={() => {}}
+      title="Archive project?"
+      description="Archived projects are read-only. You can restore one at any time."
+      width={400}
+      footer={
+        <>
+          <Button variant="neutral" size={40}>Cancel</Button>
+          <Button variant="accent" size={40}>Archive</Button>
+        </>
+      }
+    >
+      Members keep access to the files.
+    </Dialog>
+  ),
+};
+
 export const ForcedChoice: Story = {
   render: () => (
     <Dialog

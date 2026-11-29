@@ -1,5 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
-import type { DialogHTMLAttributes, MouseEvent, ReactNode, Ref, RefObject, SyntheticEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type {
+  DialogHTMLAttributes,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  Ref,
+  RefObject,
+  SyntheticEvent,
+} from "react";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { IconClose } from "../icons/index.js";
@@ -18,16 +26,30 @@ export type DialogPlacement = "center" | "inline-start" | "inline-end";
 /** Why Dialog hands focus back (D147): a controlled close, or removal while open (D136). */
 export type DialogFocusReturnReason = "close" | "unmount";
 
+/** Why Dialog asks to close (D149 adds "form" and "external"): Escape, a
+ * backdrop click, the close button, a `<form method="dialog">` submit inside
+ * it, or any other close it did not make itself, such as code calling the
+ * element's close(). */
+export type DialogCloseReason = "esc" | "backdrop" | "close-button" | "form" | "external";
+
 export interface DialogProps
   extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "title" | "onClose" | "open"> {
   /** Body content, between the title and footer slots. */
   children?: ReactNode;
   /** Controlled open state; syncs to showModal()/close(). */
   open: boolean;
-  /** Called on every dismissal attempt with its source; the consumer flips `open`. */
-  onClose: (reason: "esc" | "backdrop" | "close-button") => void;
-  /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label. */
+  /** Called on every dismissal attempt with its source; the consumer flips `open`.
+   * `"form"` and `"external"` report a close Dialog did not make (D149): the
+   * element is already closed, and if `open` stays true, Dialog reopens it.
+   * After `"form"`, the submitter's value is on the ref's `returnValue`.
+   * Calling `form.submit()` fires no `submit` event, so a close it causes is
+   * reported as `"external"`. */
+  onClose: (reason: DialogCloseReason) => void;
+  /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label; a dialog with neither warns in development (D149). */
   title?: ReactNode;
+  /** Supporting text under the title, wired to aria-describedby (D149). An
+   * `aria-describedby` you pass is kept after it, never replaced. */
+  description?: ReactNode;
   /** Action row (Buttons — one accent per group, danger for destructive). */
   footer?: ReactNode;
   /** Panel width in px (400 | 560 | 720). For an `inline-*` placement this is
@@ -40,7 +62,11 @@ export interface DialogProps
    * `closeOnEscape` can give Escape back on its own (D101). @default true */
   dismissible?: boolean;
   /** Whether Escape reports onClose("esc"), separately from the close button
-   * and the backdrop (D101). A consequential confirmation is
+   * and the backdrop (D101). Escape is handled on keydown and always
+   * prevented, so the browser never closes the dialog on its own (D149), even
+   * when focus has fallen back to the page body; an Escape a control inside
+   * already prevented, such as an open Menu's, or one that ends an IME
+   * composition, is left alone. A consequential confirmation is
    * `dismissible={false} closeOnEscape`: no close button, no backdrop
    * dismissal, and Escape cancels. @default dismissible */
   closeOnEscape?: boolean;
@@ -53,7 +79,9 @@ export interface DialogProps
    * now focused. Focus your own element in the handler to take over.
    * `preventDefault()` has no effect here, because the platform's restore in
    * `close()` cannot be stopped. `reason` is `"close"` for `open={false}` and
-   * `"unmount"` for a dialog removed while open (D136). See the Focus guide. */
+   * `"unmount"` for a dialog removed while open (D136). A close Dialog did
+   * not make (onClose "form" or "external") is not reported here, because it
+   * gives no warning to check focus beforehand (D149). See the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<DialogFocusReturnReason>) => void;
   /** Visible text for the close button (D101). When set, the close button is a
    * ghost Button with this text instead of the icon-only "Close dialog"
@@ -74,6 +102,10 @@ const placementClass: Record<DialogPlacement, string> = {
   "inline-start": styles.inlineStart,
   "inline-end": styles.inlineEnd,
 };
+
+/** D149: the open Psi modals, in the order Psi called showModal() on them, so
+ * the last one is on top. Only that one handles an Escape aimed at <body>. */
+const openModals: HTMLDialogElement[] = [];
 
 /** D147: close, then report the platform's restore. The platform focuses the
  * opener inside close(), and a handler run before it could not focus outside
@@ -112,6 +144,7 @@ export function Dialog({
   open,
   onClose,
   title,
+  description,
   footer,
   width = 560,
   placement = "center",
@@ -120,6 +153,8 @@ export function Dialog({
   initialFocus,
   onFocusReturn,
   closeLabel,
+  onKeyDown,
+  "aria-describedby": ariaDescribedBy,
   className,
   children,
   ref,
@@ -127,7 +162,20 @@ export function Dialog({
 }: DialogProps) {
   const innerRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
+  const descriptionId = useId();
   const onFocusReturnRef = useLatestRef(onFocusReturn);
+  const openRef = useLatestRef(open);
+  const onCloseRef = useLatestRef(onClose);
+  const escapeClosesRef = useLatestRef(closeOnEscape ?? dismissible);
+  // D149: StrictMode runs the mount effects twice; the warning prints once.
+  const warnedRef = useRef(false);
+  // D149: bumped after a close Dialog did not make, so the open effect runs
+  // again and reopens the element when `open` is still true.
+  const [resync, setResync] = useState(0);
+  // D149: Psi's own close() calls that have not yet delivered their `close`
+  // event. Counted, not inferred from `open`: the event is a queued task, and
+  // a passive cleanup or a quick reopen can run before it.
+  const ownCloses = useRef(0);
 
   const setRef = (node: HTMLDialogElement | null) => {
     innerRef.current = node;
@@ -142,10 +190,14 @@ export function Dialog({
       el.showModal();
       // D101: after the platform has focused its first control, so this wins.
       initialFocus?.current?.focus();
-    } else if (!open && el.open) closeAndReport(el, "close", onFocusReturnRef.current);
-    // Deliberately keyed on `open` alone: initialFocus is a ref, read once per
-    // open, so a new ref object on a re-render never refocuses an open dialog.
-  }, [open]);
+    } else if (!open && el.open) {
+      ownCloses.current += 1;
+      closeAndReport(el, "close", onFocusReturnRef.current);
+    }
+    // Keyed on `open` and on `resync` (D149), never on initialFocus: it is a
+    // ref, read once per open, so a new ref object on a re-render never
+    // refocuses an open dialog. A re-sync after an outside close is an open.
+  }, [open, resync]);
 
   // D136: the platform returns focus to the opener on close(), and only on
   // close(). A dialog removed while open — `{open && <Dialog open />}` removes
@@ -157,9 +209,90 @@ export function Dialog({
   useLayoutEffect(() => {
     const el = innerRef.current;
     return () => {
-      if (el?.open) closeAndReport(el, "unmount", onFocusReturnRef.current);
+      if (el?.open) {
+        ownCloses.current += 1;
+        closeAndReport(el, "unmount", onFocusReturnRef.current);
+      }
     };
   }, []);
+
+  // D149: a close Dialog did not make — a <form method="dialog"> submit, code
+  // calling close(), or a close request it could not intercept — is reported
+  // through onClose("form" | "external"), and then `open` wins: if it is still
+  // true, the open effect reopens the element. Psi's own closes are counted
+  // (`ownCloses`, bumped before each close() Psi makes on an open element) and
+  // their `close` events swallowed: the event is a queued task that can arrive
+  // after this listener's passive cleanup (unmount) or after a reopen.
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el) return;
+    let formClose = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const onSubmit = (event: Event) => {
+      const form = event.target as HTMLFormElement;
+      const submitter = (event as SubmitEvent).submitter;
+      const method = (submitter?.getAttribute("formmethod") ?? form.getAttribute("method") ?? "").toLowerCase();
+      if (method !== "dialog") return;
+      formClose = true;
+      // A consumer's handler can still cancel this submit, and React's
+      // handlers run after this listener. A microtask would run before the
+      // browser closes the dialog, so a later task checks: a real
+      // dialog-method submit has closed the element by then.
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (el.open) formClose = false;
+      }, 0);
+    };
+
+    const onNativeClose = () => {
+      const reason: DialogCloseReason = formClose ? "form" : "external";
+      formClose = false;
+      if (ownCloses.current > 0) {
+        ownCloses.current -= 1; // Psi's own close
+        return;
+      }
+      if (!el.isConnected || !openRef.current) return;
+      onCloseRef.current(reason);
+      setResync((n) => n + 1);
+    };
+
+    el.addEventListener("submit", onSubmit);
+    el.addEventListener("close", onNativeClose);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener("submit", onSubmit);
+      el.removeEventListener("close", onNativeClose);
+    };
+  }, []);
+
+  // D149: an Escape pressed while focus is nowhere (on <body>, after a click
+  // on plain text inside the dialog, or after the focused control was
+  // disabled or removed) never reaches the dialog's onKeyDown, and the
+  // browser would make its own close request. A document listener catches
+  // that one case, for the topmost open Psi modal only. Keyed like the open
+  // effect and declared after it, so the stack follows showModal() order.
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el || !open || !el.open) return;
+    const doc = el.ownerDocument;
+    openModals.push(el);
+
+    const onDocKeyDown = (e: KeyboardEvent) => {
+      if (e.target !== doc.body && e.target !== doc.documentElement) return;
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      if (!el.open || openModals[openModals.length - 1] !== el) return;
+      e.preventDefault();
+      if (escapeClosesRef.current) onCloseRef.current("esc");
+    };
+
+    doc.addEventListener("keydown", onDocKeyDown);
+    return () => {
+      doc.removeEventListener("keydown", onDocKeyDown);
+      const i = openModals.lastIndexOf(el);
+      if (i !== -1) openModals.splice(i, 1);
+    };
+  }, [open, resync]);
 
   useEffect(() => {
     if (!open) return;
@@ -170,6 +303,20 @@ export function Dialog({
     };
   }, [open]);
 
+  // D149: a dialog with no name is announced as just "dialog".
+  const hasName = title != null || rest["aria-label"] != null || rest["aria-labelledby"] != null;
+  useEffect(() => {
+    if (hasName || warnedRef.current || process.env.NODE_ENV === "production") return;
+    warnedRef.current = true;
+    console.warn("Dialog: no accessible name. Pass a title, or aria-label when the dialog has no visible heading.");
+    // Once per mount: the name is a static property of the dialog.
+  }, []);
+
+  // D149: the description's id first, then any the consumer passes. Taken
+  // out of the rest props, which are spread after this and would replace it.
+  const describedBy =
+    [description != null ? descriptionId : null, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
+
   const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
     e.preventDefault(); // stay controlled — only onClose may flip `open`
     if (closeOnEscape ?? dismissible) onClose("esc");
@@ -179,9 +326,27 @@ export function Dialog({
     if (dismissible && e.target === innerRef.current) onClose("backdrop");
   };
 
+  // D149: cancelling the Escape keydown stops the browser from making a close
+  // request at all, so neither `cancel` nor its forced close can follow. A key
+  // something inside already handled (an open Menu prevents it) is left alone.
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDialogElement>) => {
+    onKeyDown?.(e);
+    // An Escape that ends an IME composition belongs to the input method.
+    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    if (closeOnEscape ?? dismissible) onClose("esc");
+  };
+
   const cls = [styles.dialog, widthClass[width], placementClass[placement], className]
     .filter(Boolean)
     .join(" ");
+
+  const heading =
+    title != null ? (
+      <h2 id={titleId} className={styles.title}>
+        {title}
+      </h2>
+    ) : null;
 
   return (
     <dialog
@@ -189,17 +354,24 @@ export function Dialog({
       className={cls}
       data-placement={placement}
       aria-labelledby={title != null ? titleId : undefined}
+      aria-describedby={describedBy}
       onCancel={handleCancel}
       onClick={handleClick}
+      onKeyDown={handleKeyDown}
       {...rest}
     >
       <div className={styles.panel}>
-        {(title != null || dismissible) && (
+        {(title != null || description != null || dismissible) && (
           <div className={styles.header}>
-            {title != null && (
-              <h2 id={titleId} className={styles.title}>
-                {title}
-              </h2>
+            {description != null ? (
+              <div className={styles.heading}>
+                {heading}
+                <p id={descriptionId} className={styles.description}>
+                  {description}
+                </p>
+              </div>
+            ) : (
+              heading
             )}
             {dismissible &&
               (closeLabel != null ? (

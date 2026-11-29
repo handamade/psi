@@ -134,6 +134,19 @@
   color: var(--psi-dialog-title-fg);
 }
 
+/* D149: rendered only when `description` is set, so a dialog without one
+   keeps its DOM and its VR baselines. */
+.heading {
+  display: grid;
+  gap: var(--psi-space-4);
+}
+
+.description {
+  margin: 0;
+  font: var(--psi-text-14-20-regular);
+  color: var(--psi-dialog-description-fg);
+}
+
 .footer {
   display: flex;
   justify-content: flex-end;

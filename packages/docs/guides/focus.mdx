@@ -55,6 +55,8 @@ After the row is deleted, focus goes to the next row, not to the menu button tha
 
 **`Dialog` reports after the fact.** The browser returns focus to the opener inside the dialog's `close()`, and nothing can stop that. Until it closes, a modal dialog makes the rest of the page inert, so a handler run earlier could not focus anything outside it. `Dialog` therefore calls `onFocusReturn` after the restore. `target` is the element the platform focused, usually the opener, or null when the opener is gone. Focusing another element in the handler still takes over. `preventDefault()` does nothing.
 
+A close `Dialog` did not make, such as a `<form method="dialog">` submit or code calling the element's `close()`, comes through `onClose` as `"form"` or `"external"`, not through `onFocusReturn`. It gives no warning, so `Dialog` cannot check beforehand whether focus was inside. The browser still returns focus to the opener.
+
 ## Rescues inside a widget
 
 These keep focus inside a Psi widget, so its keyboard keeps working. They follow the same rule and take no handler.
