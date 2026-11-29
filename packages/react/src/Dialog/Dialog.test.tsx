@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "./Dialog.js";
@@ -283,5 +283,88 @@ describe("Dialog: removed while open (D136)", () => {
     const { unmount } = render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
     unmount();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("Dialog: description and name (D149)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("wires description to aria-describedby, under the title", () => {
+    render(
+      <Dialog open onClose={() => {}} title="Delete account?" description="This cannot be undone.">
+        Body
+      </Dialog>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const text = screen.getByText("This cannot be undone.");
+    expect(text.tagName).toBe("P");
+    expect(dialog).toHaveAttribute("aria-describedby", text.id);
+    expect(dialog).toHaveAccessibleDescription("This cannot be undone.");
+    // Under the title: the heading and the description share a wrapper.
+    expect(text.parentElement).toBe(screen.getByRole("heading", { name: "Delete account?" }).parentElement);
+  });
+
+  it("keeps a consumer's aria-describedby after its own id", () => {
+    render(
+      <>
+        <p id="extra">Extra context.</p>
+        <Dialog open onClose={() => {}} title="T" description="Own text." aria-describedby="extra">
+          Body
+        </Dialog>
+      </>,
+    );
+    const own = screen.getByText("Own text.");
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-describedby", `${own.id} extra`);
+  });
+
+  it("passes a consumer's aria-describedby alone when there is no description", () => {
+    render(
+      <Dialog open onClose={() => {}} title="T" aria-describedby="extra">
+        Body
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-describedby", "extra");
+  });
+
+  it("sets no aria-describedby and no wrapper without either", () => {
+    render(<Dialog open onClose={() => {}} title="T">Body</Dialog>);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).not.toHaveAttribute("aria-describedby");
+    // Today's DOM: the h2 sits directly in the header.
+    expect(screen.getByRole("heading", { name: "T" }).parentElement!.className).toContain("header");
+  });
+
+  it("warns once in development when the dialog has no name", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<Dialog open onClose={() => {}}>Body</Dialog>);
+    rerender(<Dialog open onClose={() => {}}>Body again</Dialog>);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Dialog: no accessible name. Pass a title, or aria-label when the dialog has no visible heading.",
+    );
+  });
+
+  it.each([
+    ["a title", { title: "T" }],
+    ["aria-label", { "aria-label": "Quick action" }],
+    ["aria-labelledby", { "aria-labelledby": "elsewhere" }],
+  ])("does not warn with %s", (_name, props) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Dialog open onClose={() => {}} {...props}>
+        Body
+      </Dialog>,
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("does not warn in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Dialog open onClose={() => {}}>Body</Dialog>);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

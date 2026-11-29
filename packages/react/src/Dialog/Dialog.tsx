@@ -43,8 +43,11 @@ export interface DialogProps
    * element is already closed, and if `open` stays true, Dialog reopens it.
    * After `"form"`, the submitter's value is on the ref's `returnValue`. */
   onClose: (reason: DialogCloseReason) => void;
-  /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label. */
+  /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label; a dialog with neither warns in development (D149). */
   title?: ReactNode;
+  /** Supporting text under the title, wired to aria-describedby (D149). An
+   * `aria-describedby` you pass is kept after it, never replaced. */
+  description?: ReactNode;
   /** Action row (Buttons — one accent per group, danger for destructive). */
   footer?: ReactNode;
   /** Panel width in px (400 | 560 | 720). For an `inline-*` placement this is
@@ -132,6 +135,7 @@ export function Dialog({
   open,
   onClose,
   title,
+  description,
   footer,
   width = 560,
   placement = "center",
@@ -141,6 +145,7 @@ export function Dialog({
   onFocusReturn,
   closeLabel,
   onKeyDown,
+  "aria-describedby": ariaDescribedBy,
   className,
   children,
   ref,
@@ -148,6 +153,7 @@ export function Dialog({
 }: DialogProps) {
   const innerRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
+  const descriptionId = useId();
   const onFocusReturnRef = useLatestRef(onFocusReturn);
   const openRef = useLatestRef(open);
   const onCloseRef = useLatestRef(onClose);
@@ -257,6 +263,19 @@ export function Dialog({
     };
   }, [open]);
 
+  // D149: a dialog with no name is announced as just "dialog".
+  const hasName = title != null || rest["aria-label"] != null || rest["aria-labelledby"] != null;
+  useEffect(() => {
+    if (hasName || process.env.NODE_ENV === "production") return;
+    console.warn("Dialog: no accessible name. Pass a title, or aria-label when the dialog has no visible heading.");
+    // Once per mount: the name is a static property of the dialog.
+  }, []);
+
+  // D149: the description's id first, then any the consumer passes. Taken
+  // out of the rest props, which are spread after this and would replace it.
+  const describedBy =
+    [description != null ? descriptionId : null, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
+
   const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
     e.preventDefault(); // stay controlled — only onClose may flip `open`
     if (closeOnEscape ?? dismissible) onClose("esc");
@@ -280,24 +299,37 @@ export function Dialog({
     .filter(Boolean)
     .join(" ");
 
+  const heading =
+    title != null ? (
+      <h2 id={titleId} className={styles.title}>
+        {title}
+      </h2>
+    ) : null;
+
   return (
     <dialog
       ref={setRef}
       className={cls}
       data-placement={placement}
       aria-labelledby={title != null ? titleId : undefined}
+      aria-describedby={describedBy}
       onCancel={handleCancel}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       {...rest}
     >
       <div className={styles.panel}>
-        {(title != null || dismissible) && (
+        {(title != null || description != null || dismissible) && (
           <div className={styles.header}>
-            {title != null && (
-              <h2 id={titleId} className={styles.title}>
-                {title}
-              </h2>
+            {description != null ? (
+              <div className={styles.heading}>
+                {heading}
+                <p id={descriptionId} className={styles.description}>
+                  {description}
+                </p>
+              </div>
+            ) : (
+              heading
             )}
             {dismissible &&
               (closeLabel != null ? (
