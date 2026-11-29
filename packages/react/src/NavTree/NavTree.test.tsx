@@ -450,6 +450,62 @@ describe("NavItem icon and count (D124)", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it("a router link that takes its label as a prop, with an icon, warns once in development to pass the label as children", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    function LabelLink({ to, label, children }: { to: string; label?: string; children?: ReactNode }) {
+      return <a href={to}>{children ?? label}</a>;
+    }
+    const { rerender } = render(
+      <NavTree aria-label="Main">
+        <NavItem icon={<IconSimCard />}>
+          <LabelLink to="#cards" label="Cards" />
+        </NavItem>
+      </NavTree>,
+    );
+    rerender(
+      <NavTree aria-label="Main">
+        <NavItem icon={<IconSimCard />}>
+          <LabelLink to="#cards" label="Cards" />
+        </NavItem>
+      </NavTree>,
+    );
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toMatch(/pass the label as children/i);
+  });
+
+  it("a router link with its label as children, with an icon, does not warn", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    function LabelLink({ to, children }: { to: string; children?: ReactNode }) {
+      return <a href={to}>{children}</a>;
+    }
+    render(
+      <NavTree aria-label="Main">
+        <NavItem icon={<IconSimCard />}>
+          <LabelLink to="#cards">Cards</LabelLink>
+        </NavItem>
+      </NavTree>,
+    );
+    expect(screen.getByRole("link", { name: "Cards" })).toBeInTheDocument();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("the missing-label warning is silent in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      render(
+        <NavTree aria-label="Main">
+          <NavItem icon={<IconSimCard />}>
+            <a href="#cards" aria-label="Cards" />
+          </NavItem>
+        </NavTree>,
+      );
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("does not warn when the props have somewhere to go", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(
