@@ -71,7 +71,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   },
   Dialog: {
     keyboard: [
-      { keys: "Esc", behavior: "Handled on keydown and always prevented, so the browser never closes the dialog itself (D149). Dismisses via onClose('esc') when closeOnEscape (default: dismissible). An Escape a control inside already prevented, such as an open Menu's, is left to it." },
+      { keys: "Esc", behavior: "Handled on keydown and always prevented, so the browser never closes the dialog itself (D149), even when focus has fallen back to the page body; then only the topmost open Dialog handles it. Dismisses via onClose('esc') when closeOnEscape (default: dismissible). An Escape a control inside already prevented, such as an open Menu's, is left to it, and so is one that ends an IME composition." },
       { keys: "Tab", behavior: "Focus is trapped inside by the native <dialog> top layer; restored on close." },
     ],
     notes:

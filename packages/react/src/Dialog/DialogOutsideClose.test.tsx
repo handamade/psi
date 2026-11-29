@@ -1,7 +1,7 @@
 // packages/react/src/Dialog/DialogOutsideClose.test.tsx
 // D149: Escape is handled on keydown, so the browser never makes a close
 // request of its own; a close Dialog did not make is reported and re-synced.
-import { createRef, useRef, useState } from "react";
+import { StrictMode, createRef, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -82,6 +82,121 @@ describe("Dialog: Escape on keydown (D149)", () => {
     render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
     expect(fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter" })).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("leaves alone an Escape that ends an IME composition", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
+    const notPrevented = fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape", isComposing: true });
+    expect(notPrevented).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // Focus on <body>: after a click on plain text inside the dialog, or after
+  // the focused control is disabled or removed. The keydown targets body and
+  // never reaches the dialog's own handler.
+  const blurAll = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.body.focus();
+  };
+
+  it("prevents an Escape aimed at body and reports esc once", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
+    blurAll();
+    const notPrevented = fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(notPrevented).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith("esc");
+  });
+
+  it("prevents an Escape aimed at body and reports nothing when dismissible={false}", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="T" dismissible={false}>Body</Dialog>);
+    blurAll();
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("leaves a composing Escape aimed at body alone", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
+    blurAll();
+    expect(fireEvent.keyDown(document.body, { key: "Escape", isComposing: true })).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("lets only the topmost of two nested dialogs handle an Escape aimed at body", () => {
+    const onOuter = vi.fn();
+    const onInner = vi.fn();
+    const tree = (innerOpen: boolean) => (
+      <Dialog open onClose={onOuter} title="Outer">
+        <Dialog open={innerOpen} onClose={onInner} title="Inner">
+          Inner body
+        </Dialog>
+      </Dialog>
+    );
+    const { rerender } = render(tree(false));
+    rerender(tree(true));
+    blurAll();
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+    expect(onInner).toHaveBeenCalledTimes(1);
+    expect(onInner).toHaveBeenCalledWith("esc");
+    expect(onOuter).not.toHaveBeenCalled();
+    // Inner closed: the outer is topmost again.
+    rerender(tree(false));
+    blurAll();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onOuter).toHaveBeenCalledTimes(1);
+    expect(onInner).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an Escape aimed at body alone once the dialog has closed", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
+    rerender(<Dialog open={false} onClose={onClose} title="T">Body</Dialog>);
+    blurAll();
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("leaves an Escape aimed at a control outside the dialog to the page", () => {
+    const onClose = vi.fn();
+    render(
+      <>
+        <button>Outside</button>
+        <Dialog open onClose={onClose} title="T">Body</Dialog>
+      </>,
+    );
+    expect(fireEvent.keyDown(screen.getByRole("button", { name: "Outside" }), { key: "Escape" })).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("Dialog: StrictMode (D149)", () => {
+  it("stays open and reports nothing when mounted open under StrictMode", async () => {
+    const onClose = vi.fn();
+    render(
+      <StrictMode>
+        <Dialog open onClose={onClose} title="T">Body</Dialog>
+      </StrictMode>,
+    );
+    await nextTask();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialogEl().open).toBe(true);
+  });
+
+  it("still handles an Escape aimed at body under StrictMode", async () => {
+    const onClose = vi.fn();
+    render(
+      <StrictMode>
+        <Dialog open onClose={onClose} title="T">Body</Dialog>
+      </StrictMode>,
+    );
+    await nextTask();
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

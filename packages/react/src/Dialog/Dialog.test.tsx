@@ -1,4 +1,4 @@
-import { createRef } from "react";
+import { StrictMode, createRef } from "react";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -366,5 +366,15 @@ describe("Dialog: description and name (D149)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(<Dialog open onClose={() => {}}>Body</Dialog>);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("warns once under StrictMode, which runs effects twice", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <StrictMode>
+        <Dialog open onClose={() => {}}>Body</Dialog>
+      </StrictMode>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

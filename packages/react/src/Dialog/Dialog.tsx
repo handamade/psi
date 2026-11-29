@@ -41,7 +41,9 @@ export interface DialogProps
   /** Called on every dismissal attempt with its source; the consumer flips `open`.
    * `"form"` and `"external"` report a close Dialog did not make (D149): the
    * element is already closed, and if `open` stays true, Dialog reopens it.
-   * After `"form"`, the submitter's value is on the ref's `returnValue`. */
+   * After `"form"`, the submitter's value is on the ref's `returnValue`.
+   * Calling `form.submit()` fires no `submit` event, so a close it causes is
+   * reported as `"external"`. */
   onClose: (reason: DialogCloseReason) => void;
   /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label; a dialog with neither warns in development (D149). */
   title?: ReactNode;
@@ -61,9 +63,10 @@ export interface DialogProps
   dismissible?: boolean;
   /** Whether Escape reports onClose("esc"), separately from the close button
    * and the backdrop (D101). Escape is handled on keydown and always
-   * prevented, so the browser never closes the dialog on its own (D149); an
-   * Escape a control inside already prevented, such as an open Menu's, is
-   * left alone. A consequential confirmation is
+   * prevented, so the browser never closes the dialog on its own (D149), even
+   * when focus has fallen back to the page body; an Escape a control inside
+   * already prevented, such as an open Menu's, or one that ends an IME
+   * composition, is left alone. A consequential confirmation is
    * `dismissible={false} closeOnEscape`: no close button, no backdrop
    * dismissal, and Escape cancels. @default dismissible */
   closeOnEscape?: boolean;
@@ -76,7 +79,9 @@ export interface DialogProps
    * now focused. Focus your own element in the handler to take over.
    * `preventDefault()` has no effect here, because the platform's restore in
    * `close()` cannot be stopped. `reason` is `"close"` for `open={false}` and
-   * `"unmount"` for a dialog removed while open (D136). A close Dialog did not make (onClose "form" or "external") is not reported here, because it gives no warning to check focus beforehand (D149). See the Focus guide. */
+   * `"unmount"` for a dialog removed while open (D136). A close Dialog did
+   * not make (onClose "form" or "external") is not reported here, because it
+   * gives no warning to check focus beforehand (D149). See the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<DialogFocusReturnReason>) => void;
   /** Visible text for the close button (D101). When set, the close button is a
    * ghost Button with this text instead of the icon-only "Close dialog"
@@ -97,6 +102,10 @@ const placementClass: Record<DialogPlacement, string> = {
   "inline-start": styles.inlineStart,
   "inline-end": styles.inlineEnd,
 };
+
+/** D149: the open Psi modals, in the order Psi called showModal() on them, so
+ * the last one is on top. Only that one handles an Escape aimed at <body>. */
+const openModals: HTMLDialogElement[] = [];
 
 /** D147: close, then report the platform's restore. The platform focuses the
  * opener inside close(), and a handler run before it could not focus outside
@@ -157,6 +166,9 @@ export function Dialog({
   const onFocusReturnRef = useLatestRef(onFocusReturn);
   const openRef = useLatestRef(open);
   const onCloseRef = useLatestRef(onClose);
+  const escapeClosesRef = useLatestRef(closeOnEscape ?? dismissible);
+  // D149: StrictMode runs the mount effects twice; the warning prints once.
+  const warnedRef = useRef(false);
   // D149: bumped after a close Dialog did not make, so the open effect runs
   // again and reopens the element when `open` is still true.
   const [resync, setResync] = useState(0);
@@ -254,6 +266,34 @@ export function Dialog({
     };
   }, []);
 
+  // D149: an Escape pressed while focus is nowhere (on <body>, after a click
+  // on plain text inside the dialog, or after the focused control was
+  // disabled or removed) never reaches the dialog's onKeyDown, and the
+  // browser would make its own close request. A document listener catches
+  // that one case, for the topmost open Psi modal only. Keyed like the open
+  // effect and declared after it, so the stack follows showModal() order.
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el || !open || !el.open) return;
+    const doc = el.ownerDocument;
+    openModals.push(el);
+
+    const onDocKeyDown = (e: KeyboardEvent) => {
+      if (e.target !== doc.body && e.target !== doc.documentElement) return;
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      if (!el.open || openModals[openModals.length - 1] !== el) return;
+      e.preventDefault();
+      if (escapeClosesRef.current) onCloseRef.current("esc");
+    };
+
+    doc.addEventListener("keydown", onDocKeyDown);
+    return () => {
+      doc.removeEventListener("keydown", onDocKeyDown);
+      const i = openModals.lastIndexOf(el);
+      if (i !== -1) openModals.splice(i, 1);
+    };
+  }, [open, resync]);
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -266,7 +306,8 @@ export function Dialog({
   // D149: a dialog with no name is announced as just "dialog".
   const hasName = title != null || rest["aria-label"] != null || rest["aria-labelledby"] != null;
   useEffect(() => {
-    if (hasName || process.env.NODE_ENV === "production") return;
+    if (hasName || warnedRef.current || process.env.NODE_ENV === "production") return;
+    warnedRef.current = true;
     console.warn("Dialog: no accessible name. Pass a title, or aria-label when the dialog has no visible heading.");
     // Once per mount: the name is a static property of the dialog.
   }, []);
@@ -290,7 +331,8 @@ export function Dialog({
   // something inside already handled (an open Menu prevents it) is left alone.
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLDialogElement>) => {
     onKeyDown?.(e);
-    if (e.key !== "Escape" || e.defaultPrevented) return;
+    // An Escape that ends an IME composition belongs to the input method.
+    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
     e.preventDefault();
     if (closeOnEscape ?? dismissible) onClose("esc");
   };

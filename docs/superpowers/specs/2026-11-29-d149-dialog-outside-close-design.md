@@ -159,11 +159,30 @@ bumps a counter before each `close()` it makes on an open element and swallows
 that many `close` events. The method is read with `getAttribute("method")`,
 not `form.method`, because a control named `method` clobbers the property.
 
+**Amendment, 2026-11-29 (final review).** An Escape pressed while focus is
+nowhere — on `<body>`, after a click on plain text inside the dialog, or after
+the focused control was disabled or removed — targets `<body>`, so it never
+reaches the dialog's own `onKeyDown`, and the browser makes its own close
+request; a second one force-closes the dialog even with `closeOnEscape` off.
+While open, Dialog therefore also listens for `keydown` on its
+`ownerDocument`, and acts only when the target is `document.body` or
+`document.documentElement`, the key is Escape, it is not already prevented and
+not composing. It then does what `onKeyDown` does: prevents it, and reports
+`"esc"` when `closeOnEscape ?? dismissible`, read through a latest ref. A
+target inside the dialog stays with `onKeyDown`, which also covers nested
+dialogs, and a target elsewhere in the page is never touched. Only the topmost
+open Psi modal acts: a module-level stack holds the open Dialog elements in the
+order Psi called `showModal()` on them, maintained by an effect keyed like the
+open effect (`[open, resync]`), so an outside close, a reopen, a controlled
+close and the D136 unmount all leave it right. Both Escape paths also skip an
+Escape with `isComposing`, which ends an IME composition. The no-name warning
+is guarded by a ref, so StrictMode's second effect run does not print it again.
+
 ## What changes
 
 | File | Change |
 | --- | --- |
-| `packages/react/src/Dialog/Dialog.tsx` | `onKeyDown`; the `close` and capture `submit` listeners; `resync` state, with the open effect keyed on `[open, resync]`; `description` and the merged `aria-describedby`; the name warning; `DialogCloseReason`; JSDoc for `onClose`, `closeOnEscape`, `description`, `onFocusReturn` |
+| `packages/react/src/Dialog/Dialog.tsx` | `onKeyDown`; the `close` and `submit` listeners on the element (bubble phase, so they run before React's root listeners); the document `keydown` listener and the open-modal stack; `resync` state, with the open effect keyed on `[open, resync]`; `description` and the merged `aria-describedby`; the name warning; `DialogCloseReason`; JSDoc for `onClose`, `closeOnEscape`, `description`, `onFocusReturn` |
 | `packages/react/src/Dialog/dialog.module.css` | `.description` |
 | `packages/tokens/src/components/dialog.ts` | `"description-fg": "var(--psi-fg-secondary)"` |
 | `packages/react/src/index.ts` | export `DialogCloseReason` |
