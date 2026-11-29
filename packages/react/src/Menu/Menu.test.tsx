@@ -297,4 +297,39 @@ describe("Menu", () => {
     expect(onClose).toHaveBeenCalledWith("esc");
     expect(popover()).not.toHaveAttribute("data-open");
   });
+
+  // jsdom has no Popover API; vitest.setup.ts polyfills it for this suite.
+  // A consumer's jsdom test has no such polyfill, so opening and closing a
+  // Menu there must not throw (ToastRegion already guards the same way).
+  it("opens and closes without throwing where the Popover API is missing", () => {
+    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, "showPopover" | "hidePopover">>;
+    const show = proto.showPopover;
+    const hide = proto.hidePopover;
+    delete proto.showPopover;
+    delete proto.hidePopover;
+    try {
+      const { rerender } = render(
+        <Menu open={false} onClose={() => {}} trigger={trigger} aria-label="Actions">
+          x
+        </Menu>,
+      );
+      expect(() =>
+        rerender(
+          <Menu open onClose={() => {}} trigger={trigger} aria-label="Actions">
+            x
+          </Menu>,
+        ),
+      ).not.toThrow();
+      expect(() =>
+        rerender(
+          <Menu open={false} onClose={() => {}} trigger={trigger} aria-label="Actions">
+            x
+          </Menu>,
+        ),
+      ).not.toThrow();
+    } finally {
+      proto.showPopover = show;
+      proto.hidePopover = hide;
+    }
+  });
 });

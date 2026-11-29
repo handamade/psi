@@ -20,7 +20,8 @@ export interface NavItemProps extends Omit<HTMLAttributes<HTMLLIElement>, "child
    * without a size: the entry sizes it (`--psi-nav-tree-icon-size`) and
    * colours it with the text. Always decorative: it is wrapped in
    * `aria-hidden`, and the text is the name. Needs `href`, or one link
-   * element as the child. A router link whose children is a function (a render prop) keeps it: NavItem wraps the function so its result becomes the label. */
+   * element as the child whose label is its children: a link that takes its
+   * label as a prop (`label=`, `title=`) gets a development warning. A router link whose children is a function (a render prop) keeps it: NavItem wraps the function so its result becomes the label. */
   icon?: ReactNode;
   /** A `<Count>` after the text (D124), at the row's inline end. Its text
    * joins the link's name ("Cards 238"). Needs `href`, or one link element as
@@ -80,11 +81,22 @@ export function NavItem({ children, href, current, icon, count, className, ref, 
       ? (children as ReactElement<{ "aria-current"?: string; children?: ReactNode | ((...args: unknown[]) => ReactNode) }>)
       : null;
   const dropped = decorated && href === undefined && child === null;
+  // A router link that takes its label as a prop (`label=`, `title=`) and
+  // renders no children either drops the injected icon or ends up with an
+  // empty label, so the link has no name. Only children can carry the label.
+  const unlabelled = present(icon) && child !== null && child.props.children == null;
 
   useEffect(() => {
     if (!dropped || process.env.NODE_ENV === "production") return;
     console.warn("NavItem: icon and count need href, or one link element as the child; they were not rendered.");
   }, [dropped]);
+
+  useEffect(() => {
+    if (!unlabelled || process.env.NODE_ENV === "production") return;
+    console.warn(
+      "NavItem: icon is set but the child link has no children, so the icon may be lost or the link left without a name. Pass the label as children: <Link to=\"/cards\">Cards</Link>.",
+    );
+  }, [unlabelled]);
 
   let content: ReactNode = children;
   if (href !== undefined) {
