@@ -689,8 +689,8 @@ In `docs/superpowers/specs/2026-11-29-d148-release-milestones-design.md`, replac
 
 - [ ] **Step 6: Check that nothing names the register's ids or a consumer**
 
-Run: `git diff origin/main -- CLAUDE.md docs tools .github package.json | grep -nE '^\+.*(\bP[0-9]{2,3}\b|Portal|VEGA|WEB-[0-9])'`
-Expected: no output.
+Run: `git diff origin/main -- CLAUDE.md docs tools .github package.json | grep -nE '^\+.*\bP[0-9]{2,3}\b'`
+Expected: no output. Also read the added lines once for any consumer's or project's name: the private register and its consumers are never named here.
 
 - [ ] **Step 7: Commit**
 
