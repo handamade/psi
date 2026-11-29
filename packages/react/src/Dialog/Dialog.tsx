@@ -1,5 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
-import type { DialogHTMLAttributes, MouseEvent, ReactNode, Ref, RefObject, SyntheticEvent } from "react";
+import type {
+  DialogHTMLAttributes,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  Ref,
+  RefObject,
+  SyntheticEvent,
+} from "react";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { IconClose } from "../icons/index.js";
@@ -18,14 +26,23 @@ export type DialogPlacement = "center" | "inline-start" | "inline-end";
 /** Why Dialog hands focus back (D147): a controlled close, or removal while open (D136). */
 export type DialogFocusReturnReason = "close" | "unmount";
 
+/** Why Dialog asks to close (D149 adds "form" and "external"): Escape, a
+ * backdrop click, the close button, a `<form method="dialog">` submit inside
+ * it, or any other close it did not make itself, such as code calling the
+ * element's close(). */
+export type DialogCloseReason = "esc" | "backdrop" | "close-button" | "form" | "external";
+
 export interface DialogProps
   extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "title" | "onClose" | "open"> {
   /** Body content, between the title and footer slots. */
   children?: ReactNode;
   /** Controlled open state; syncs to showModal()/close(). */
   open: boolean;
-  /** Called on every dismissal attempt with its source; the consumer flips `open`. */
-  onClose: (reason: "esc" | "backdrop" | "close-button") => void;
+  /** Called on every dismissal attempt with its source; the consumer flips `open`.
+   * `"form"` and `"external"` report a close Dialog did not make (D149): the
+   * element is already closed, and if `open` stays true, Dialog reopens it.
+   * After `"form"`, the submitter's value is on the ref's `returnValue`. */
+  onClose: (reason: DialogCloseReason) => void;
   /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label. */
   title?: ReactNode;
   /** Action row (Buttons — one accent per group, danger for destructive). */
@@ -40,7 +57,10 @@ export interface DialogProps
    * `closeOnEscape` can give Escape back on its own (D101). @default true */
   dismissible?: boolean;
   /** Whether Escape reports onClose("esc"), separately from the close button
-   * and the backdrop (D101). A consequential confirmation is
+   * and the backdrop (D101). Escape is handled on keydown and always
+   * prevented, so the browser never closes the dialog on its own (D149); an
+   * Escape a control inside already prevented, such as an open Menu's, is
+   * left alone. A consequential confirmation is
    * `dismissible={false} closeOnEscape`: no close button, no backdrop
    * dismissal, and Escape cancels. @default dismissible */
   closeOnEscape?: boolean;
@@ -120,6 +140,7 @@ export function Dialog({
   initialFocus,
   onFocusReturn,
   closeLabel,
+  onKeyDown,
   className,
   children,
   ref,
@@ -179,6 +200,16 @@ export function Dialog({
     if (dismissible && e.target === innerRef.current) onClose("backdrop");
   };
 
+  // D149: cancelling the Escape keydown stops the browser from making a close
+  // request at all, so neither `cancel` nor its forced close can follow. A key
+  // something inside already handled (an open Menu prevents it) is left alone.
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDialogElement>) => {
+    onKeyDown?.(e);
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    e.preventDefault();
+    if (closeOnEscape ?? dismissible) onClose("esc");
+  };
+
   const cls = [styles.dialog, widthClass[width], placementClass[placement], className]
     .filter(Boolean)
     .join(" ");
@@ -191,6 +222,7 @@ export function Dialog({
       aria-labelledby={title != null ? titleId : undefined}
       onCancel={handleCancel}
       onClick={handleClick}
+      onKeyDown={handleKeyDown}
       {...rest}
     >
       <div className={styles.panel}>
