@@ -60,10 +60,12 @@ export function useAnchoredPopup({
     const el = popoverRef.current;
     if (!el) return;
     const isOpen = isPopoverOpen(el);
-    if (open && !isOpen) el.showPopover();
+    // Optional calls, as in ToastRegion: jsdom has no Popover API, so a
+    // consumer's jsdom test would otherwise throw a TypeError on open.
+    if (open && !isOpen) el.showPopover?.();
     else if (!open && isOpen) {
       suppressNextCloseRef.current = true;
-      el.hidePopover();
+      el.hidePopover?.();
     }
   }, [open, popoverRef]);
 
