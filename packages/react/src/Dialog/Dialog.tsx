@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type {
   DialogHTMLAttributes,
   KeyboardEvent as ReactKeyboardEvent,
@@ -73,7 +73,7 @@ export interface DialogProps
    * now focused. Focus your own element in the handler to take over.
    * `preventDefault()` has no effect here, because the platform's restore in
    * `close()` cannot be stopped. `reason` is `"close"` for `open={false}` and
-   * `"unmount"` for a dialog removed while open (D136). See the Focus guide. */
+   * `"unmount"` for a dialog removed while open (D136). A close Dialog did not make (onClose "form" or "external") is not reported here, because it gives no warning to check focus beforehand (D149). See the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<DialogFocusReturnReason>) => void;
   /** Visible text for the close button (D101). When set, the close button is a
    * ghost Button with this text instead of the icon-only "Close dialog"
@@ -149,6 +149,11 @@ export function Dialog({
   const innerRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
   const onFocusReturnRef = useLatestRef(onFocusReturn);
+  const openRef = useLatestRef(open);
+  const onCloseRef = useLatestRef(onClose);
+  // D149: bumped after a close Dialog did not make, so the open effect runs
+  // again and reopens the element when `open` is still true.
+  const [resync, setResync] = useState(0);
 
   const setRef = (node: HTMLDialogElement | null) => {
     innerRef.current = node;
@@ -164,9 +169,10 @@ export function Dialog({
       // D101: after the platform has focused its first control, so this wins.
       initialFocus?.current?.focus();
     } else if (!open && el.open) closeAndReport(el, "close", onFocusReturnRef.current);
-    // Deliberately keyed on `open` alone: initialFocus is a ref, read once per
-    // open, so a new ref object on a re-render never refocuses an open dialog.
-  }, [open]);
+    // Keyed on `open` and on `resync` (D149), never on initialFocus: it is a
+    // ref, read once per open, so a new ref object on a re-render never
+    // refocuses an open dialog. A re-sync after an outside close is an open.
+  }, [open, resync]);
 
   // D136: the platform returns focus to the opener on close(), and only on
   // close(). A dialog removed while open — `{open && <Dialog open />}` removes
@@ -179,6 +185,51 @@ export function Dialog({
     const el = innerRef.current;
     return () => {
       if (el?.open) closeAndReport(el, "unmount", onFocusReturnRef.current);
+    };
+  }, []);
+
+  // D149: a close Dialog did not make — a <form method="dialog"> submit, code
+  // calling close(), or a close request it could not intercept — is reported
+  // through onClose("form" | "external"), and then `open` wins: if it is still
+  // true, the open effect reopens the element. Psi's own closes need no flag:
+  // Psi calls close() only once `open` is false, or while unmounting (D136),
+  // when this listener is gone; and `close` fires on a later task anyway.
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el) return;
+    let formClose = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const onSubmit = (event: Event) => {
+      const form = event.target as HTMLFormElement;
+      const submitter = (event as SubmitEvent).submitter;
+      const method = (submitter?.getAttribute("formmethod") ?? form.method ?? "").toLowerCase();
+      if (method !== "dialog") return;
+      formClose = true;
+      // A consumer's handler can still cancel this submit, and React's
+      // handlers run after this listener. A microtask would run before the
+      // browser closes the dialog, so a later task checks: a real
+      // dialog-method submit has closed the element by then.
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (el.open) formClose = false;
+      }, 0);
+    };
+
+    const onNativeClose = () => {
+      const reason: DialogCloseReason = formClose ? "form" : "external";
+      formClose = false;
+      if (!openRef.current) return; // Psi's own close: `open` is already false
+      onCloseRef.current(reason);
+      setResync((n) => n + 1);
+    };
+
+    el.addEventListener("submit", onSubmit);
+    el.addEventListener("close", onNativeClose);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener("submit", onSubmit);
+      el.removeEventListener("close", onNativeClose);
     };
   }, []);
 
