@@ -15,7 +15,11 @@ jobs:
     # so the image moves on purpose, with a baseline refresh, never by itself.
     runs-on: ubuntu-24.04
     steps:
+      # D148: release-status dates each changeset from git history; a shallow
+      # clone would date every file to its one commit.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # pnpm version comes from the packageManager field in package.json
       - uses: pnpm/action-setup@v4
@@ -33,6 +37,9 @@ jobs:
 
       # Hand-written prose must agree with the generated manifest
       - run: node tools/check-docs-drift.mjs
+
+      # D148: a changeset waiting 10 days warns, and 21 days fails: cut the release
+      - run: node tools/release-status.mjs --ci
 
       - run: pnpm test
 
