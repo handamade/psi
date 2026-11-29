@@ -32,7 +32,7 @@ document.addEventListener("submit", (event) => {
   if (event.defaultPrevented) return;
   const form = event.target as HTMLFormElement;
   const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
-  const method = (submitter?.getAttribute("formmethod") ?? form.method ?? "").toLowerCase();
+  const method = (submitter?.getAttribute("formmethod") ?? form.getAttribute("method") ?? "").toLowerCase();
   if (method !== "dialog") return;
   event.preventDefault(); // jsdom would otherwise log "Form submission not implemented"
   const dialog = form.closest("dialog");

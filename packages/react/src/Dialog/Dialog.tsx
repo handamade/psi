@@ -154,6 +154,10 @@ export function Dialog({
   // D149: bumped after a close Dialog did not make, so the open effect runs
   // again and reopens the element when `open` is still true.
   const [resync, setResync] = useState(0);
+  // D149: Psi's own close() calls that have not yet delivered their `close`
+  // event. Counted, not inferred from `open`: the event is a queued task, and
+  // a passive cleanup or a quick reopen can run before it.
+  const ownCloses = useRef(0);
 
   const setRef = (node: HTMLDialogElement | null) => {
     innerRef.current = node;
@@ -168,7 +172,10 @@ export function Dialog({
       el.showModal();
       // D101: after the platform has focused its first control, so this wins.
       initialFocus?.current?.focus();
-    } else if (!open && el.open) closeAndReport(el, "close", onFocusReturnRef.current);
+    } else if (!open && el.open) {
+      ownCloses.current += 1;
+      closeAndReport(el, "close", onFocusReturnRef.current);
+    }
     // Keyed on `open` and on `resync` (D149), never on initialFocus: it is a
     // ref, read once per open, so a new ref object on a re-render never
     // refocuses an open dialog. A re-sync after an outside close is an open.
@@ -184,16 +191,20 @@ export function Dialog({
   useLayoutEffect(() => {
     const el = innerRef.current;
     return () => {
-      if (el?.open) closeAndReport(el, "unmount", onFocusReturnRef.current);
+      if (el?.open) {
+        ownCloses.current += 1;
+        closeAndReport(el, "unmount", onFocusReturnRef.current);
+      }
     };
   }, []);
 
   // D149: a close Dialog did not make — a <form method="dialog"> submit, code
   // calling close(), or a close request it could not intercept — is reported
   // through onClose("form" | "external"), and then `open` wins: if it is still
-  // true, the open effect reopens the element. Psi's own closes need no flag:
-  // Psi calls close() only once `open` is false, or while unmounting (D136),
-  // when this listener is gone; and `close` fires on a later task anyway.
+  // true, the open effect reopens the element. Psi's own closes are counted
+  // (`ownCloses`, bumped before each close() Psi makes on an open element) and
+  // their `close` events swallowed: the event is a queued task that can arrive
+  // after this listener's passive cleanup (unmount) or after a reopen.
   useEffect(() => {
     const el = innerRef.current;
     if (!el) return;
@@ -203,7 +214,7 @@ export function Dialog({
     const onSubmit = (event: Event) => {
       const form = event.target as HTMLFormElement;
       const submitter = (event as SubmitEvent).submitter;
-      const method = (submitter?.getAttribute("formmethod") ?? form.method ?? "").toLowerCase();
+      const method = (submitter?.getAttribute("formmethod") ?? form.getAttribute("method") ?? "").toLowerCase();
       if (method !== "dialog") return;
       formClose = true;
       // A consumer's handler can still cancel this submit, and React's
@@ -219,7 +230,11 @@ export function Dialog({
     const onNativeClose = () => {
       const reason: DialogCloseReason = formClose ? "form" : "external";
       formClose = false;
-      if (!openRef.current) return; // Psi's own close: `open` is already false
+      if (ownCloses.current > 0) {
+        ownCloses.current -= 1; // Psi's own close
+        return;
+      }
+      if (!el.isConnected || !openRef.current) return;
       onCloseRef.current(reason);
       setResync((n) => n + 1);
     };

@@ -220,4 +220,32 @@ describe("Dialog: a close it did not make (D149)", () => {
     await nextTask();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("stays quiet when reopened before its own close event arrives", async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
+    rerender(<Dialog open={false} onClose={onClose} title="T">Body</Dialog>);
+    rerender(<Dialog open onClose={onClose} title="T">Body</Dialog>);
+    await nextTask();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialogEl().open).toBe(true);
+  });
+
+  // jsdom may not let a named control clobber form.method, so this guards
+  // only against the listener throwing; the fix reads the attribute.
+  it("still reports form when the form has a control named method", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="T">
+        <form method="dialog">
+          <input name="method" defaultValue="x" />
+          <button value="go">Go</button>
+        </form>
+      </Dialog>,
+    );
+    await user.click(screen.getByRole("button", { name: "Go" }));
+    await nextTask();
+    expect(onClose).toHaveBeenCalledWith("form");
+  });
 });

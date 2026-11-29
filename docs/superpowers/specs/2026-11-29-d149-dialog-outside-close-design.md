@@ -150,6 +150,15 @@ when all of these are missing: `title`, `aria-label` and `aria-labelledby`.
 - The text is: `Dialog: no accessible name. Pass a title, or aria-label when
   the dialog has no visible heading.`
 
+**Amendment, 2026-11-29 (review of the implementation).** Two corrections to
+the close listener. Psi's own closes are counted, not inferred from `open` or
+from the listener being gone: the `close` event is a queued task, so a passive
+cleanup on unmount can run after it, and a reopen in a second commit can land
+before it, and either would report a close Psi made as `"external"`. Dialog
+bumps a counter before each `close()` it makes on an open element and swallows
+that many `close` events. The method is read with `getAttribute("method")`,
+not `form.method`, because a control named `method` clobbers the property.
+
 ## What changes
 
 | File | Change |
