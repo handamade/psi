@@ -3,15 +3,17 @@
 // (answerable with "Y") and exits 0 on refusal, letting `changeset tag` run
 // anyway — this guard is hard and runs before anything else.
 //
-// D144 adds two freshness checks: a refusal when EVAL_RELEASE_LIMIT or more
-// releases have shipped since the newest generation-eval run, and a warning
-// (never a refusal) when the Figma library's stamp trails the release by more
-// than one minor. The logic lives in tools/lib/release-checks.mjs.
+// D144 adds two freshness checks: a refusal tied to the newest generation-eval
+// run, and a warning (never a refusal) when the Figma library's stamp trails
+// the release by more than one minor. D148 counts minors, not releases: a
+// minor or major release is refused once EVAL_MINOR_LIMIT minor releases have
+// been tagged since the newest run, and a patch release is never refused.
+// The logic lives in tools/lib/release-checks.mjs.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { evalFreshness, figmaWarning } from "./lib/release-checks.mjs";
 
-const EVAL_RELEASE_LIMIT = 5;
+const EVAL_MINOR_LIMIT = 1;
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const fail = (msg) => {
@@ -30,15 +32,16 @@ const remote = git("rev-parse", "origin/main");
 if (head !== remote)
   fail(`local main (${head.slice(0, 7)}) != origin/main (${remote.slice(0, 7)}) — pull (or push) first`);
 
+const released = JSON.parse(readFileSync("packages/react/package.json", "utf8")).version;
 const freshness = evalFreshness({
   runFiles: readdirSync("tools/generation-eval/runs"),
   tagLines: git("for-each-ref", "--format=%(refname:short)%09%(creatordate:short)", "refs/tags").split("\n"),
-  limit: EVAL_RELEASE_LIMIT,
+  limit: EVAL_MINOR_LIMIT,
+  released,
 });
 if (!freshness.ok) fail(freshness.message);
 console.log(`release-guard: ${freshness.message}`);
 
-const released = JSON.parse(readFileSync("packages/react/package.json", "utf8")).version;
 let stamp = null;
 try {
   stamp = JSON.parse(readFileSync("docs/figma-library.json", "utf8"));

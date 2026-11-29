@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evalFreshness, figmaWarning, minorsBehind, newestRun, releaseDates } from "./release-checks.mjs";
+import { evalFreshness, figmaWarning, minorReleaseDates, minorsBehind, newestRun, releaseDates } from "./release-checks.mjs";
 
 const tag = (pkg, version, date) => `@handamade/psi-${pkg}@${version}\t${date}`;
 // The three packages are tagged together at one version (lockstep).
@@ -38,38 +38,56 @@ describe("releaseDates", () => {
   });
 });
 
+describe("minorReleaseDates", () => {
+  it("keys by minor, at the earliest date of any version in it", () => {
+    const lines = [...release("0.40.0", "2026-12-05"), ...release("0.40.1", "2026-12-07"), ...release("0.41.0", "2026-12-12")];
+    expect([...minorReleaseDates(lines)]).toEqual([
+      ["0.40", "2026-12-05"],
+      ["0.41", "2026-12-12"],
+    ]);
+  });
+});
+
 describe("evalFreshness", () => {
   const tags = [
-    ...release("0.14.2", "2026-08-07"),
-    ...release("0.15.0", "2026-08-10"),
-    ...release("0.16.0", "2026-08-10"),
-    ...release("0.17.0", "2026-08-11"),
-    ...release("0.18.0", "2026-08-12"),
-    ...release("0.19.0", "2026-08-13"),
+    ...release("0.39.0", "2026-11-27"),
+    ...release("0.40.0", "2026-12-05"),
+    ...release("0.40.1", "2026-12-07"),
   ];
 
-  it("does not count a release tagged on the run's own day", () => {
-    const r = evalFreshness({ runFiles: ["2026-08-07-b.md"], tagLines: release("0.14.2", "2026-08-07"), limit: 5 });
-    expect(r).toMatchObject({ ok: true, since: 0, newest: "2026-08-07-b.md" });
+  it("passes a minor release when no minor was tagged after the run", () => {
+    const r = evalFreshness({ runFiles: ["2026-12-05.md"], tagLines: tags, limit: 1, released: "0.41.0" });
+    expect(r).toMatchObject({ ok: true, since: 0, newest: "2026-12-05.md" });
   });
 
-  it("passes at limit - 1 releases since the run", () => {
-    const r = evalFreshness({ runFiles: ["2026-08-07.md"], tagLines: tags.slice(0, 15), limit: 5 });
-    expect(r).toMatchObject({ ok: true, since: 4 });
+  it("does not count a patch tagged after the run", () => {
+    const r = evalFreshness({ runFiles: ["2026-12-06.md"], tagLines: tags, limit: 1, released: "0.41.0" });
+    expect(r).toMatchObject({ ok: true, since: 0 });
   });
 
-  it("refuses at limit releases since the run, naming the run and how to log one", () => {
-    const r = evalFreshness({ runFiles: ["2026-07-21.md", "2026-08-07-b.md"], tagLines: tags, limit: 5 });
+  it("refuses a minor release when a minor was tagged after the run, naming the run and how to log one", () => {
+    const r = evalFreshness({ runFiles: ["2026-11-18.md", "2026-11-27.md"], tagLines: tags, limit: 1, released: "0.41.0" });
     expect(r.ok).toBe(false);
-    expect(r.since).toBe(5);
-    expect(r.message).toContain("runs/2026-08-07-b.md");
-    expect(r.message).toContain("5 releases");
+    expect(r.since).toBe(1);
+    expect(r.message).toContain("runs/2026-11-27.md");
+    expect(r.message).toContain("1 minor release");
     expect(r.message).toContain("PROMPT.md");
     expect(r.message).toContain("RUBRIC.md");
   });
 
-  it("refuses when there is no run at all", () => {
-    const r = evalFreshness({ runFiles: [], tagLines: tags, limit: 5 });
+  it("refuses a major release the same way", () => {
+    const r = evalFreshness({ runFiles: ["2026-11-27.md"], tagLines: tags, limit: 1, released: "1.0.0" });
+    expect(r.ok).toBe(false);
+  });
+
+  it("never refuses a patch release, even with a stale run", () => {
+    const r = evalFreshness({ runFiles: ["2026-08-07.md"], tagLines: tags, limit: 1, released: "0.40.2" });
+    expect(r.ok).toBe(true);
+    expect(r.message).toContain("patch release");
+  });
+
+  it("refuses a minor release when there is no run at all", () => {
+    const r = evalFreshness({ runFiles: [], tagLines: tags, limit: 1, released: "0.41.0" });
     expect(r).toMatchObject({ ok: false, newest: null });
     expect(r.message).toContain("PROMPT.md");
   });
