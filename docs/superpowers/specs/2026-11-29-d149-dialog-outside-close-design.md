@@ -80,10 +80,17 @@ const handleKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
       `(event.submitter?.getAttribute("formmethod") ?? form.method)`,
       lowercased, is `"dialog"`.
     - A consumer's handler can still cancel that submit, and React's handlers
-      run after a listener on the element. So the record is kept only if the
-      element is closed when a `queueMicrotask` scheduled in the listener runs.
-      A dialog-method submit closes the dialog synchronously, so by then a real
-      one has closed it, and a cancelled one has not.
+      run after a listener on the element. So the listener schedules a
+      `setTimeout(…, 0)`, and the timer clears the record if the element is
+      still open.
+      - A microtask would be too early. After a user's click, microtasks run
+        between event listeners, before the form-submission algorithm closes
+        the dialog.
+      - The timer runs on a later task, so a real dialog-method submit has
+        closed the element by then, and a cancelled one has not.
+      - The order of the timer and the `close` event does not matter. If the
+        `close` event runs first, it reads a record that is still set. If the
+        timer runs first, it finds the element closed and keeps the record.
     - The `close` listener reads the record and clears it.
     The submitted value is on `ref.current.returnValue`, as on the native
     element, and Psi does not copy it anywhere.
@@ -115,7 +122,12 @@ const handleKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
 
 **3. A `description` prop.** It takes `ReactNode`.
 - When set, `Dialog` renders `<p id={descriptionId} className={styles.description}>`
-  directly after the header row, before `children`.
+  under the title, inside the header.
+  - The title and the description are wrapped in
+    `<div className={styles.heading}>` (`display: grid; gap: var(--psi-space-4)`).
+    The wrapper renders only when `description` is set, so a dialog without
+    one keeps today's DOM and its VR baselines.
+  - Without a `title`, the wrapper holds only the description.
   - The id comes from a second `useId()`.
   - The style is `font: var(--psi-text-14-20-regular)` and
     `color: var(--psi-dialog-description-fg)`. The new component token
@@ -147,7 +159,7 @@ when all of these are missing: `title`, `aria-label` and `aria-labelledby`.
 | `packages/tokens/src/components/dialog.ts` | `"description-fg": "var(--psi-fg-secondary)"` |
 | `packages/react/src/index.ts` | export `DialogCloseReason` |
 | `packages/react/src/a11y-meta.ts` | Dialog's Esc row (keydown; an inner control's Escape is left alone); a note on outside closes, the re-sync, and `description` |
-| `vitest.setup.ts` | the `close()` stand-in dispatches a `close` event on a later task (`setTimeout(…, 0)`), as browsers do; `showModal()` unchanged |
+| `packages/react/vitest.setup.ts` | The `close()` stand-in takes `returnValue` and dispatches `close` on a later task (`setTimeout(…, 0)`), as browsers do. A document-level `submit` listener closes the nearest open dialog after an uncancelled dialog-method submit, with the submitter's `value`: the browser does this, and jsdom 29 does not. `showModal()` is unchanged |
 | `packages/react/src/Dialog/DialogOutsideClose.test.tsx` | New, see Testing |
 | `packages/react/src/Dialog/Dialog.test.tsx` | description, merge and warning cases |
 | `packages/react/src/Dialog/Dialog.stories.tsx` | `WithDescription` story |
