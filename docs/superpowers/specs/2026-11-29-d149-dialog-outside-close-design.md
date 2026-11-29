@@ -1,6 +1,6 @@
 # Dialog reports a close it did not make, keeps Escape to itself, and gains a description (D149)
 
-Date: 2026-11-29. Status: **Designed**, on branch `d149-dialog-close`.
+Date: 2026-11-29. Status: **Implemented** on branch `d149-dialog-close`.
 
 Provenance: three gaps in `Dialog`, read in the 0.39.0 source.
 
