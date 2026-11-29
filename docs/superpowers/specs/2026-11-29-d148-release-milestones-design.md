@@ -91,8 +91,10 @@ intended: the release is the overdue work. The release PR deletes the
 changesets it consumes, so it passes the check itself.
 
 How the age is computed:
-- The "added" date is the commit date of the commit that added the file
-  (`git log --diff-filter=A --format=%cs -- <file>`).
+- The "added" date is the commit date of the **newest** commit that added the
+  file (`git log -1 --diff-filter=A --format=%cs -- <file>`). The newest one
+  matters because a consumed changeset's name can be used again later, and the
+  file then has two additions in its history.
 - CI's checkout gains `fetch-depth: 0`, because a shallow clone has no history
   to read.
 - On a PR, the PR's own changeset is added today, at age 0.
@@ -112,7 +114,10 @@ releases.**
   from 5 to **1**.
 - So a minor release is refused when the previous minor was tagged after the
   newest run.
-- Patch releases do not count, so the fast lane never waits for an eval.
+- Patch releases do not count, and a patch release is never refused, so a
+  fast-lane patch never waits for an eval. A fast-lane release that becomes a
+  minor, because a minor changeset was pending, is a milestone cut early and
+  needs a run like any minor.
 - A run made the same day as a tag still covers it, as in D144.
 
 D144 chose five releases because releases came in bursts of related work, and
@@ -144,7 +149,7 @@ milestone. Worktree pruning stays after every release.
 
 | File | Change |
 | --- | --- |
-| `tools/lib/release-status.mjs` | New. `pendingChangesets`, `ageInDays`, `nextVersion`, `statusReport({ changesets, today, warnDays, failDays })` returning `{ lines, warnings, failures }` |
+| `tools/lib/release-status.mjs` | New. `isChangesetFile`, `changesetBump`, `ageInDays`, `nextVersion`, `statusReport({ changesets, current, today, warnDays, failDays })` returning `{ lines, warnings, failures }` |
 | `tools/lib/release-status.test.mjs` | New. Bump parsing, ages at 9, 10, 20 and 21 days, the README excluded, an empty folder, next version for patch only, for minor and for a mix |
 | `tools/release-status.mjs` | New. Reads `.changeset/` and git; `--ci` prints annotations and exits 1 on a failure |
 | `package.json` | `"release:status": "node tools/release-status.mjs"` |
