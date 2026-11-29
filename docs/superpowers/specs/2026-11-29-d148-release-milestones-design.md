@@ -1,6 +1,6 @@
 # Releases are planned as milestones, and CI fails a changeset left unreleased for 21 days (D148)
 
-Date: 2026-11-29. Status: **Designed**, on branch `d148-release-milestones`.
+Date: 2026-11-29. Status: **Implemented** on branch `d148-release-milestones`.
 
 Provenance: the rule *"Cut a release whenever `.changeset/` is non-empty and
 `main` is green — don't let them pool"* was written after D53 sat merged but
