@@ -13,11 +13,31 @@ if (!HTMLDialogElement.prototype.showModal) {
   };
 }
 
+// D149: as in browsers, close() fires `close` on a later task (never inside
+// the call) and keeps the return value. jsdom 29 has no dialog methods at all.
 if (!HTMLDialogElement.prototype.close) {
-  HTMLDialogElement.prototype.close = function () {
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement, returnValue?: string) {
+    if (!this.hasAttribute("open")) return;
     this.removeAttribute("open");
+    if (returnValue !== undefined) this.returnValue = returnValue;
+    setTimeout(() => this.dispatchEvent(new Event("close")), 0);
   };
 }
+
+// D149: a browser closes the nearest open <dialog> after an uncancelled
+// dialog-method submit, with the submitter's value. jsdom fires `submit`
+// (with `submitter`) but closes nothing. Registered on the document, so it
+// runs after React's root listeners and sees a consumer's preventDefault().
+document.addEventListener("submit", (event) => {
+  if (event.defaultPrevented) return;
+  const form = event.target as HTMLFormElement;
+  const submitter = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+  const method = (submitter?.getAttribute("formmethod") ?? form.method ?? "").toLowerCase();
+  if (method !== "dialog") return;
+  event.preventDefault(); // jsdom would otherwise log "Form submission not implemented"
+  const dialog = form.closest("dialog");
+  if (dialog?.open) dialog.close(submitter?.value ?? "");
+});
 
 // Polyfill Popover API for jsdom (D53 — Menu). Mirrors the dialog polyfill
 // above: enough surface for controlled open/close assertions, not a spec
