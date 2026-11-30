@@ -43,7 +43,9 @@ export interface DialogProps
    * element is already closed, and if `open` stays true, Dialog reopens it.
    * After `"form"`, the submitter's value is on the ref's `returnValue`.
    * Calling `form.submit()` fires no `submit` event, so a close it causes is
-   * reported as `"external"`. */
+   * reported as `"external"`.
+   *
+   * Changed in 0.40.0: also reports "form" and "external". An exhaustive switch on the reason needs the two new cases. */
   onClose: (reason: DialogCloseReason) => void;
   /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label; a dialog with neither warns in development (D149). */
   title?: ReactNode;
