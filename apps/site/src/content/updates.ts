@@ -9,8 +9,12 @@ export interface UpdateEntry {
   tag: "release" | "components" | "tokens" | "docs" | "site";
   title: string;
   body: string;
-  /** Optional link — absolute URL or same-origin path (e.g. a Storybook docs page). */
-  link?: { label: string; href: string };
+  /**
+   * Optional links — absolute URLs or same-origin paths. A release entry links
+   * to every docs page it changed: each component whose props or behaviour
+   * changed, and each guide that was added or rewritten (D150).
+   */
+  links?: { label: string; href: string }[];
 }
 
 export const UPDATES: UpdateEntry[] = [
@@ -217,7 +221,7 @@ export const UPDATES: UpdateEntry[] = [
     tag: "components",
     title: "0.10.0 — the Table family and Pagination",
     body: "Six compound components on native <table> semantics, controlled-only: sorting and selection are props, and the consumer owns the state. Pagination is standalone — a numbered pager with ellipsis truncation, not a Table feature.",
-    link: { label: "Browse the Storybook", href: "/storybook/" },
+    links: [{ label: "Browse the Storybook", href: "/storybook/" }],
   },
   {
     date: "2026-08-05",
@@ -236,7 +240,7 @@ export const UPDATES: UpdateEntry[] = [
     tag: "release",
     title: "0.8.0 — Menu, and shape becomes themeable",
     body: "Menu lands on the native Popover API: the top layer and light dismiss come from the platform, the roving keyboard and dismissal reasons from Psi. And the --psi-control-* family completes — height, padding, gap and font became tokens (D54–D55), then radius (D56). A customer theme can now retune control shape in one line, which Palette + SlotMap could not express before.",
-    link: { label: "Browse the Storybook", href: "/storybook/" },
+    links: [{ label: "Browse the Storybook", href: "/storybook/" }],
   },
   {
     date: "2026-07-31",
@@ -261,7 +265,7 @@ export const UPDATES: UpdateEntry[] = [
     tag: "release",
     title: "Psi 0.5.0 — Field, Dialog, and slot contracts",
     body: "The two components agents asked for most: Field wraps any labeled control and wires ids, aria-describedby and error state automatically; Dialog is a modal on the native top layer — focus trap and aria-modal from the platform. And the first slot contracts ship: the manifest now says what nests where, validated at build.",
-    link: { label: "Browse the Storybook", href: "/storybook/" },
+    links: [{ label: "Browse the Storybook", href: "/storybook/" }],
   },
   {
     date: "2026-07-19",
@@ -286,7 +290,7 @@ export const UPDATES: UpdateEntry[] = [
     tag: "site",
     title: "The design system gets a public home",
     body: "This website — built with Psi itself — plus the full Storybook, published side by side. The page you are reading is a consumer app of @handamade/psi-tokens and @handamade/psi-react.",
-    link: { label: "Browse the Storybook", href: "/storybook/" },
+    links: [{ label: "Browse the Storybook", href: "/storybook/" }],
   },
   {
     date: "2026-07-06",

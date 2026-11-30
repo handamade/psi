@@ -123,6 +123,7 @@ test("no internal link on a docs page points at a missing page", async ({ page, 
   const pages = [
     "/",
     "/docs/",
+    "/docs/changelog/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
     ...GUIDE_IDS.map((id) => `/docs/get-started/${id}/`),

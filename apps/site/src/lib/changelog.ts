@@ -7,9 +7,9 @@ export function changelogMd(entries: UpdateEntry[]): string {
   const parts = ["# Changelog", "", "Every Psi release, newest first."];
   for (const e of entries) {
     parts.push("", `## ${e.title}`, "", `${e.date} · ${e.tag}`, "", e.body);
-    if (e.link) {
-      const href = e.link.href.startsWith("/") ? `${SITE}${e.link.href}` : e.link.href;
-      parts.push("", `[${e.link.label}](${href})`);
+    if (e.links && e.links.length > 0) {
+      const absolute = (href: string) => (href.startsWith("/") ? `${SITE}${href}` : href);
+      parts.push("", e.links.map((l) => `[${l.label}](${absolute(l.href)})`).join(" · "));
     }
   }
   return parts.join("\n") + "\n";
