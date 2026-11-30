@@ -9,7 +9,7 @@ Modal dialog on the native <dialog> top layer: focus trap, aria-modal and focus 
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | no | Body content, between the title and footer slots. |
 | `open` | `boolean` | — | yes | Controlled open state; syncs to showModal()/close(). |
-| `onClose` | `(reason: DialogCloseReason) => void` | — | yes | Called on every dismissal attempt with its source; the consumer flips `open`. `"form"` and `"external"` report a close Dialog did not make (D149): the element is already closed, and if `open` stays true, Dialog reopens it. After `"form"`, the submitter's value is on the ref's `returnValue`. Calling `form.submit()` fires no `submit` event, so a close it causes is reported as `"external"`. |
+| `onClose` | `(reason: DialogCloseReason) => void` | — | yes | Called on every dismissal attempt with its source; the consumer flips `open`. `"form"` and `"external"` report a close Dialog did not make (D149): the element is already closed, and if `open` stays true, Dialog reopens it. After `"form"`, the submitter's value is on the ref's `returnValue`. Calling `form.submit()` fires no `submit` event, so a close it causes is reported as `"external"`. Changed in 0.40.0: also reports "form" and "external". An exhaustive switch on the reason needs the two new cases. |
 | `title` | `ReactNode` | — | no | Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label; a dialog with neither warns in development (D149). |
 | `description` | `ReactNode` | — | no | Supporting text under the title, wired to aria-describedby (D149). An `aria-describedby` you pass is kept after it, never replaced. |
 | `footer` | `ReactNode` | — | no | Action row (Buttons — one accent per group, danger for destructive). |

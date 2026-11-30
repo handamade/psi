@@ -3,6 +3,7 @@
   "buildCommand": "pnpm build:web",
   "outputDirectory": "site-dist",
   "installCommand": "pnpm install --frozen-lockfile",
+  "ignoreCommand": "node tools/vercel-ignore.mjs",
   "framework": null,
   "rewrites": [
     {

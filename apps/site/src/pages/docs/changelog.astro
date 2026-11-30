@@ -14,7 +14,13 @@ const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-
       <H2 id={headings[i].slug}>{u.title}</H2>
       <p><time datetime={u.date}>{fmt(u.date)}</time> · {u.tag}</p>
       <p>{u.body}</p>
-      {u.link && <p><a href={u.link.href}>{u.link.label}</a></p>}
+      {u.links && u.links.length > 0 && (
+        <p>
+          {u.links.map((l, j) => (
+            <Fragment>{j > 0 && " · "}<a href={l.href}>{l.label}</a></Fragment>
+          ))}
+        </p>
+      )}
     </section>
   ))}
 </DocsLayout>
