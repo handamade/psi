@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: "2026-11-30",
+    tag: "release",
+    title: "0.40.0 — hand-backs, and the defects a consumer works around",
+    body: "One focus contract: Dialog, Menu, AppShell and ToastRegion take onFocusReturn(event), called when Psi hands focus back, with where it is going and why. Focus your own element in the handler to take over, or call preventDefault() to leave focus where it is. The new Focus guide has the rule and every move. Dialog now notices a close it did not make: a <form method=\"dialog\"> submit calls onClose(\"form\"), any other outside close calls onClose(\"external\"), and if open stays true the dialog reopens instead of closing silently with the page still scroll-locked. Escape is always handled on keydown, so a second Escape no longer closes a dialog with closeOnEscape off, and only the topmost of stacked dialogs acts. A description prop renders supporting text wired to aria-describedby, and a dialog with no name warns in development. Breaking: onClose's reason gains \"form\" and \"external\", so an exhaustive switch on it needs two more cases; the Dialog page says so. Menu and Combobox no longer throw where the Popover API is missing, and NavItem warns when its router link has no children. The site and the MCP now describe the latest release, not unreleased work. 60 components, 24 patterns.",
+    links: [
+      { label: "Focus guide", href: "/docs/get-started/focus/" },
+      { label: "Dialog", href: "/docs/components/dialog/" },
+      { label: "Menu", href: "/docs/components/menu/" },
+      { label: "AppShell", href: "/docs/components/app-shell/" },
+      { label: "Toast", href: "/docs/components/toast/" },
+      { label: "NavTree", href: "/docs/components/nav-tree/" },
+      { label: "Combobox", href: "/docs/components/combobox/" },
+    ],
+  },
+  {
     date: "2026-11-27",
     tag: "release",
     title: "0.39.0 — a Psi theme for UI SDK, and a gate that checks the focus colour",

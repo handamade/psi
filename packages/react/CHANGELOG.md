@@ -1,5 +1,17 @@
 # @handamade/psi-react
 
+## 0.40.0
+
+### Minor Changes
+
+- 62b0038: D147: one focus contract. `Dialog`, `Menu`, `AppShell` and `ToastRegion` (and `ToastProvider`) take `onFocusReturn(event)`, called when Psi hands focus back: `event.target` is where focus is going, and `event.reason` says why (`"close"`, `"unmount"`, `"sidebar-close"`, `"toast-removed"`). Focus your own element in the handler to take over, or call `event.preventDefault()` to leave focus where it is. `Dialog` reports after the browser's own restore, so there `preventDefault()` does nothing. Without a handler nothing changes. Fixed: a toast removed after your code had already moved focus elsewhere no longer lets a later toast take focus. New types: `FocusReturnEvent`, `DialogFocusReturnReason`, `MenuFocusReturnReason`, `AppShellFocusReturnReason`, `ToastFocusReturnReason`. The new Focus guide, also `guide:focus` in the MCP, has the rule and the table of every move.
+- 478a526: D149: `Dialog` now notices when something else closes it. A `<form method="dialog">` submit inside it calls `onClose("form")`, with the submitter's value on the element's `returnValue`. Any other close it did not make, such as your code calling the element's `close()`, calls `onClose("external")`. If you leave `open` true, the dialog reopens, so `open` stays the only source of truth. Before, the dialog closed silently, `open` stayed true and the page stayed scroll-locked. Escape is now handled on keydown and always prevented, even when focus has fallen back to the page body, so a second Escape no longer closes a dialog that has `closeOnEscape` off. With dialogs stacked, only the topmost handles it. An Escape an open `Menu` inside the dialog handles is left to the menu, and an Escape that ends an IME composition is left to the input method. New: a `description` prop renders supporting text under the title and wires it to `aria-describedby`, keeping any `aria-describedby` you pass. A dialog with no `title`, `aria-label` or `aria-labelledby` warns in development. New type `DialogCloseReason`, and the token `--psi-dialog-description-fg`. **Breaking:** `onClose`'s reason gains `"form"` and `"external"`, so an exhaustive `switch` on it needs two more cases.
+
+### Patch Changes
+
+- edf828e: Dialog's `onClose` documentation now says that 0.40.0 added the `"form"` and `"external"` reasons, and that an exhaustive `switch` on the reason needs both. The component docs page and the MCP's `get` show the same note.
+- 2a3daf9: `Menu` (and `Combobox`) no longer throw a `TypeError` when opened where the browser's Popover API is missing, such as a jsdom test without a polyfill. `NavItem` with `icon` now warns in development when the router link you pass has no children, for example a link that takes its label as `label=` or `title=`. That link would lose the icon or be left with no name; pass the label as the link's children instead.
+
 ## 0.39.0
 
 ## 0.38.0
