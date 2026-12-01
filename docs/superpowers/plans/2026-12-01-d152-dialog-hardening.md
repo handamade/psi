@@ -285,7 +285,7 @@ export function topmostOpenModal(): HTMLDialogElement | null {
 1. Delete the module-level `const openModals: HTMLDialogElement[] = [];` and its comment. Import `{ closeTracked, forgetModal, showModalTracked, topmostOpenModal } from "./modalStack.js"`.
 2. In `closeAndReport`, replace `el.close();` with `closeTracked(el);`.
 3. In the open effect, replace `el.showModal();` with `showModalTracked(el);`.
-4. In `onNativeClose`, make the first line `forgetModal(el);`.
+4. In `onNativeClose`, make the first line `if (!el.open) forgetModal(el);` — a stale `close` event that arrives after a reopen (StrictMode, a quick toggle) must not drop the live modal.
 5. Replace the document-keydown effect with:
 
 ```tsx
@@ -332,7 +332,7 @@ git commit -m "fix(Dialog): the open-modal stack follows showModal() and close()
 - Test: `packages/react/src/Dialog/DialogHardening.test.tsx`
 
 **Interfaces:**
-- Consumes: `forgetModal` from Task 2 (already called first in `onNativeClose`).
+- Consumes: `forgetModal` from Task 2 (already called first in `onNativeClose`, guarded as `if (!el.open) forgetModal(el);`).
 
 - [ ] **Step 1: Write the failing test** (append; add `Activity` from `react` to the imports)
 
@@ -389,7 +389,7 @@ In `Dialog.tsx`, add `const listenedOn = useRef<HTMLDialogElement | null>(null);
     };
 
     const onNativeClose = () => {
-      forgetModal(el);
+      if (!el.open) forgetModal(el);
       /* rest unchanged */
     };
 
