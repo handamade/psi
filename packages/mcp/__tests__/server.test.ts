@@ -68,7 +68,7 @@ describe("psi MCP server", () => {
 
   it("does not claim its tool list can change", () => {
     // The list changes only with a release, and no list-changed notification
-    // is ever sent; the 24-hour cache hint says when to refetch (D151.7).
+    // is ever sent; the 24-hour cache hint says when to refetch (D151.6).
     expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false);
   });
 });

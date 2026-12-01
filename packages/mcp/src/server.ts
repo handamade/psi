@@ -4,6 +4,11 @@ import { CheckInputError, checkMarkdown, type CheckIndex } from "./check/index.j
 import type { Store } from "./store.js";
 import { ThemeError, themeMarkdown } from "./theme.js";
 
+/**
+ * Builds the Psi MCP server: the `search`, `get`, `theme` and `check` tools over one store.
+ *
+ * Changed in 0.41.0: returns the `McpServer` of MCP TypeScript SDK v2 (`@modelcontextprotocol/server`) instead of v1's (`@modelcontextprotocol/sdk`); connect it with a v2 transport, or serve it with `createMcpHandler` from `@handamade/psi-mcp/http` or `serveStdio` from `@modelcontextprotocol/server/stdio`.
+ */
 export function createPsiServer(store: Store, version: string, index: CheckIndex): McpServer {
   const server = new McpServer(
     { name: "psi", version },
@@ -16,7 +21,7 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "server/discover": { ttlMs: 86_400_000, cacheScope: "public" },
       },
       // No list-changed notification is ever sent; claiming one invites
-      // 2026-07-28 clients to open a listen stream for nothing (D151.7).
+      // 2026-07-28 clients to open a listen stream for nothing (D151.6).
       capabilities: { tools: { listChanged: false } },
     },
   );

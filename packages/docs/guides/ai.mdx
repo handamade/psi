@@ -12,6 +12,7 @@ The Psi MCP server has four tools. Each returns text and changes nothing: none w
 
 - **Hosted**: Streamable HTTP at `https://psi.kurkin.de/mcp`. Point an MCP client at it. There is nothing to install.
 - **Local**: `npx @handamade/psi-mcp` runs a stdio server.
+- **Protocol**: both speak MCP 2026-07-28 and still answer clients on the 2025 versions. On 2026-07-28 a client may cache the tool list for 24 hours.
 
 Check your client's documentation for how it takes a server URL or command.
 

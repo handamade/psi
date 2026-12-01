@@ -9,11 +9,14 @@ import { createPsiServer } from "./server.js";
  * Stateless Streamable HTTP handler for both protocol eras (D151): the SDK
  * builds a fresh server from the factory per request. 2025-era requests take
  * its stateless legacy leg (no sessions; GET, DELETE and other non-POST
- * methods answer 405). 2026-07-28 requests need no initialize: each is one
- * JSON body (responseMode "json"), tools/list and server/discover carry a
- * 24-hour public cache hint, and subscriptions/listen is refused at once
- * (maxSubscriptions 0) rather than held open. Suitable for a Vercel function (req.body may already
- * be parsed) and for plain node:http (body read from the stream).
+ * methods answer 405), and a 2025-era POST is answered with one server-sent
+ * event, the one wire change an embedder sees. 2026-07-28 requests need no
+ * initialize: each is one JSON body (responseMode "json"), tools/list and
+ * server/discover carry a 24-hour public cache hint, and subscriptions/listen
+ * is refused at once (maxSubscriptions 0) rather than held open. The SDK logs
+ * a one-time responseMode "json" warning to stderr when the handler is built.
+ * Suitable for a Vercel function (req.body may already be parsed) and for
+ * plain node:http (body read from the stream).
  */
 export function createMcpHandler(index: PsiIndex) {
   const store = createStore(index);
@@ -25,9 +28,11 @@ export function createMcpHandler(index: PsiIndex) {
       // A listen stream would be held until the platform timeout, the 2026
       // counterpart of the GET stream the legacy leg answers 405 (D151.3).
       maxSubscriptions: 0,
+      // The SDK swallows internal failures unless told where to send them.
+      onerror: (error: Error) => console.error(error),
     }),
   );
-  return function handleMcpRequest(req: IncomingMessage & { body?: unknown }, res: ServerResponse): Promise<void> {
+  return async function handleMcpRequest(req: IncomingMessage & { body?: unknown }, res: ServerResponse): Promise<void> {
     return handle(req, res, req.body);
   };
 }

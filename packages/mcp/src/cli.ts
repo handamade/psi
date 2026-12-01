@@ -14,5 +14,8 @@ if (command === "init") {
   const store = createStore(index);
   // serveStdio picks the protocol era from the client's opening message and
   // serves 2025-era clients exactly as a hand-wired stdio server does (D151).
-  serveStdio(() => createPsiServer(store, index.version, index));
+  // Failures go to stderr, which stdio JSON-RPC leaves free.
+  serveStdio(() => createPsiServer(store, index.version, index), {
+    onerror: (error: Error) => console.error(error),
+  });
 }

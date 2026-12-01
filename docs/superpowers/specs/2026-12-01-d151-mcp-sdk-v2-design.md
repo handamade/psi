@@ -136,7 +136,7 @@ so stdio serves both eras just as HTTP does.
 The tool names, descriptions, handlers and outputs (`search`, `get`,
 `theme` and `check`) do not change.
 
-**7. The server stops claiming its tool list can change.**
+**6. The server stops claiming its tool list can change.**
 
 - **The problem.** `McpServer` advertises `tools: { listChanged: true }`
   by default, and v1 did too. But Psi never sends a list-changed
@@ -149,16 +149,18 @@ The tool names, descriptions, handlers and outputs (`search`, `get`,
 - **Why the cache hint replaces it.** The 24-hour cache hint is the
   honest signal: refetch the list daily.
 
-**6. It is a minor, and not breaking (D150).**
+**7. It is a minor, with one breaking change (D150).**
 
-- Code that imports `@handamade/psi-mcp`, `/http` or the CLI keeps
-  compiling and keeps behaving as documented.
-- What changed is all additive: the new protocol revision, and cache
-  fields on its list results.
-
-So the changeset has no "Changed in" note. The changeset is a minor bump
-for `@handamade/psi-mcp`. The packages are versioned in lockstep, so it
-ships as 0.41.0.
+- `createMcpHandler` from `@handamade/psi-mcp/http` and the CLI keep
+  compiling and keep behaving as documented.
+- The new protocol revision and the cache fields on list results are
+  additive.
+- `createPsiServer`, re-exported from the package root, now returns the
+  v2 `McpServer`. Code that connected it to a v1 transport, or typed it as
+  v1's class, stops compiling. That is breaking under D150, so its JSDoc
+  carries a `Changed in 0.41.0` note and the changeset says so.
+- It stays a minor bump because the packages are pre-1.0 and versioned in
+  lockstep, so it ships as 0.41.0.
 
 ## What changes
 
@@ -173,6 +175,8 @@ ships as 0.41.0.
 | `packages/mcp/__tests__/http.test.ts` | A reply helper for JSON or SSE, plus four new tests; see Testing. |
 | `packages/mcp/__tests__/stdio.test.ts` | New: both protocol eras over stdio against the built CLI. |
 | `packages/mcp/README.md`, `packages/mcp/llms.txt` | Each gets one clause: the server speaks MCP 2026-07-28 and still answers 2025-era clients. |
+| `tools/verify-published.mjs` | The smoke test also imports `@handamade/psi-mcp/http` and builds a handler. |
+| `packages/docs/guides/ai.mdx` | One bullet: the protocol revision and the 24-hour cache hint. |
 | `.changeset/d151-mcp-sdk-v2.md` | A minor bump for `@handamade/psi-mcp`. |
 | `pnpm-lock.yaml` | Regenerated. |
 
@@ -212,9 +216,11 @@ SDK, so they do not change.
     the list with `ttlMs: 86400000`.
   - **It needs a build first**, like the other tests that read `dist`.
     The gates already run `pnpm build` before `pnpm test`.
-- **`tools/verify-published.mjs`.** It is unchanged. Its smoke test still
-  runs `get`, `theme` and `check` against the installed tarball, which now
-  also proves the v2 packages and zod 4 resolve outside the workspace.
+- **`tools/verify-published.mjs`.** Its smoke test still runs `get`,
+  `theme` and `check` against the installed tarball, which now also proves
+  the v2 packages and zod 4 resolve outside the workspace. It also imports
+  `/http` and builds a handler, proving `@modelcontextprotocol/node`
+  resolves outside the workspace.
 - **Gates.** All five:
 
   ```bash
