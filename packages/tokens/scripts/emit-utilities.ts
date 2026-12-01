@@ -211,6 +211,13 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }`);
 
   lines.push("");
+  lines.push("  /* Struck (D153): a value that is no longer current. The line is the");
+  lines.push("     text's own gated colour; from-font takes the font's strikeout");
+  lines.push("     thickness, so it scales. A line is not announced: pair it with");
+  lines.push("     words (Tag and Text add a .psi-sr-only word when struck). */");
+  lines.push(`  .psi-struck { text-decoration-line: line-through; text-decoration-thickness: from-font; text-decoration-color: currentColor; }`);
+
+  lines.push("");
   lines.push("  /* Reduced motion (D30): zero every duration token; anything driven by");
   lines.push("     --psi-duration-* complies for free. psi.utilities wins over psi.base. */");
   lines.push("  @media (prefers-reduced-motion: reduce) {");
@@ -317,9 +324,16 @@ export function emitUtilitiesRoster(): {
     classes: ["psi-sr-only"],
   });
 
+  families.push({
+    prefix: "psi-struck",
+    property: "text-decoration-line, text-decoration-thickness, text-decoration-color",
+    scale: null,
+    classes: ["psi-struck"],
+  });
+
   return {
     note:
-      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the reduced-motion duration zeroing live there.",
+      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the reduced-motion duration zeroing live there.",
     families,
     classes: [...new Set(families.flatMap((f) => f.classes))].sort(),
   };

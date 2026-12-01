@@ -63,6 +63,9 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 ## Visually hidden (.psi-sr-only)
 - .psi-sr-only hides content visually while keeping it in the accessibility tree — position/size/clip only, never display:none or visibility:hidden, so screen readers still announce it and it stays in the tab order if focusable. Use it for status-word prefixes, icon-only-control labels not carried by aria-label, or a native input replaced by a custom visual control.
 
+## Struck (.psi-struck)
+- .psi-struck draws a line through text that is no longer current (D153), in the text's own colour at the font's strikeout thickness; it reaches inline descendants but not inside an inline-flex or inline-block child. A line is not announced by screen readers, so add the meaning in words: a .psi-sr-only "No longer current:" before the text. React's Tag and Text do both through `struck`.
+
 ## Dark-first brands
 - A brand theme can declare `base: "dark"` (see ember) so its formulas derive from the dark palette instead of light — use this for brands whose primary surface is a dark canvas rather than treating dark as an inverted afterthought. `base` also sets the theme's `color-scheme` (D116).
 
