@@ -1,6 +1,26 @@
-import { useId } from "react";
-import type { HTMLAttributes, Ref } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
+import type { FocusEvent, HTMLAttributes, Ref } from "react";
 import styles from "./tag.module.css";
+import { controlInPlace } from "../internal/focus/inPlace.js";
+import { handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
+import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+
+/** Why Tag hands focus back (D153). */
+export type TagFocusReturnReason = "tag-removed";
+
+const TAG = "[data-psi-tag]";
+const dismissIn = (tag: HTMLElement) =>
+  tag.querySelector<HTMLElement>("[data-psi-tag-dismiss]:not(:disabled)");
+
+/** The tags a removed tag is compared against: those in its parent, or, when
+ * the parent is an <li>, those in that list (D153). */
+function groupOf(tag: HTMLElement): HTMLElement | null {
+  const parent = tag.parentElement;
+  if (parent?.tagName === "LI" && parent.parentElement) return parent.parentElement;
+  return parent;
+}
+const tagsIn = (root: HTMLElement | null) =>
+  root ? Array.from(root.querySelectorAll<HTMLElement>(TAG)) : [];
 
 type Variant = "neutral" | "accent" | "success" | "warning" | "danger";
 
@@ -27,6 +47,12 @@ export interface TagProps extends HTMLAttributes<HTMLSpanElement> {
    * 0.41.0: the default name is "Remove" followed by the tag's text, not
    * "Dismiss". Pass dismissLabel="Dismiss" to keep the old name. */
   dismissLabel?: string;
+  /** Called when the tag that held focus is removed and Psi is about to hand
+   * focus on (D147, D153): `event.target` is the dismiss button of the tag
+   * now in its place, else the element focused before the tag, else null.
+   * Focus your own element to take over, or call `preventDefault()` to leave
+   * focus where it is. See the Focus guide. */
+  onFocusReturn?: (event: FocusReturnEvent<TagFocusReturnReason>) => void;
   /** Forwarded ref to the underlying `<span>` element. */
   ref?: Ref<HTMLSpanElement>;
 }
@@ -58,6 +84,8 @@ export function Tag({
   struckLabel = "No longer current:",
   onDismiss,
   dismissLabel,
+  onFocusReturn,
+  onFocus,
   className,
   children,
   ref,
@@ -71,11 +99,58 @@ export function Tag({
     .filter(Boolean)
     .join(" ");
 
+  const innerRef = useRef<HTMLSpanElement | null>(null);
+  const cameFrom = useRef<HTMLElement | null>(null);
+  const onFocusReturnRef = useLatestRef(onFocusReturn);
+
+  const setRef = (node: HTMLSpanElement | null) => {
+    innerRef.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+
+  const handleFocus = (event: FocusEvent<HTMLSpanElement>) => {
+    onFocus?.(event);
+    const from = event.relatedTarget;
+    const doc = event.currentTarget.ownerDocument;
+    // <body> and <html> are "nowhere", not a place to go back to (as in Dialog).
+    if (from === doc.body || from === doc.documentElement) cameFrom.current = null;
+    else if (from instanceof HTMLElement && !event.currentTarget.contains(from)) cameFrom.current = from;
+  };
+
+  // D153: a tag removed while it holds focus hands focus on, in D136's order.
+  // The layout cleanup runs while the element is still in the document; the
+  // microtask runs after React has removed it. A tag still connected then was
+  // not removed (StrictMode's simulated unmount, or <Activity>), so it does
+  // nothing.
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    return () => {
+      if (!el || !el.contains(el.ownerDocument.activeElement)) return;
+      const root = groupOf(el);
+      const before = tagsIn(root);
+      const from = cameFrom.current;
+      queueMicrotask(() => {
+        if (el.isConnected) return;
+        const now = root?.isConnected ? tagsIn(root) : [];
+        const next = controlInPlace(before, now, el, dismissIn);
+        const back = from?.isConnected ? from : null;
+        handBackFocus({
+          departing: el,
+          candidates: [next, back],
+          reason: "tag-removed" as const,
+          onFocusReturn: onFocusReturnRef.current ?? undefined,
+        });
+      });
+    };
+  }, []);
+
   return (
     <span
-      ref={ref}
+      ref={setRef}
       className={cls}
       {...rest}
+      onFocus={handleFocus}
       data-psi-tag=""
       data-variant={variant}
       data-subtle={subtle ? "" : undefined}
