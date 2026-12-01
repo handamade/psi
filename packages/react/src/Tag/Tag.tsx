@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { HTMLAttributes, Ref } from "react";
 import styles from "./tag.module.css";
 
@@ -10,11 +11,21 @@ export interface TagProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: Variant;
   /** Use tinted background with semantic foreground. @default false */
   subtle?: boolean;
+  /** The status is no longer current: strikes the label with `.psi-struck`
+   * and puts a visually hidden word before it, because a line is not
+   * announced (D153). Keeps the variant's colours. @default false */
+  struck?: boolean;
+  /** The hidden word a struck tag starts with. A string replaces it (a
+   * translation, or a closer word such as "Cancelled:"); null drops it, when
+   * the text around the tag already says so. @default "No longer current:" */
+  struckLabel?: string | null;
   /** When provided, renders a dismiss button that calls this handler. */
   onDismiss?: () => void;
-  /** The dismiss button's accessible name, so several dismissible tags can
-   * each say what they remove ("Remove Berlin"). Sets the name only (D117's
-   * shape; D130). @default "Dismiss" */
+  /** Replaces the dismiss button's accessible name, which by default is
+   * "Remove" followed by the tag's text ("Remove Berlin"), so several
+   * dismissible tags each say what they remove (D130, D153). Changed in
+   * 0.41.0: the default name is "Remove" followed by the tag's text, not
+   * "Dismiss". Pass dismissLabel="Dismiss" to keep the old name. */
   dismissLabel?: string;
   /** Forwarded ref to the underlying `<span>` element. */
   ref?: Ref<HTMLSpanElement>;
@@ -37,31 +48,63 @@ const subtleVariantClass: Record<Variant, string> = {
 };
 
 /** Compact label for status or category; semantic variants, optional subtle
- * tint and dismiss button. */
+ * tint and dismiss button. The element carries `data-psi-tag`, `data-variant`,
+ * and `data-subtle` / `data-struck` when set — the stable hooks for tests and
+ * selectors; class names are private (D153). */
 export function Tag({
   variant = "neutral",
   subtle = false,
+  struck = false,
+  struckLabel = "No longer current:",
   onDismiss,
-  dismissLabel = "Dismiss",
+  dismissLabel,
   className,
   children,
   ref,
   ...rest
 }: TagProps) {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const buttonId = `${id}-dismiss`;
   const variantMap = subtle ? subtleVariantClass : variantClass;
   const cls = [styles.tag, variantMap[variant], className]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <span ref={ref} className={cls} {...rest}>
-      {children}
+    <span
+      ref={ref}
+      className={cls}
+      {...rest}
+      data-psi-tag=""
+      data-variant={variant}
+      data-subtle={subtle ? "" : undefined}
+      data-struck={struck ? "" : undefined}
+    >
+      {struck && struckLabel != null && (
+        <span className="psi-sr-only">{struckLabel}</span>
+      )}
+      <span
+        id={labelId}
+        className={[styles.label, struck && "psi-struck"]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {children}
+      </span>
       {onDismiss && (
         <button
           type="button"
+          id={buttonId}
           className={styles.dismiss}
           onClick={onDismiss}
-          aria-label={dismissLabel}
+          data-psi-tag-dismiss=""
+          {...(dismissLabel !== undefined
+            ? { "aria-label": dismissLabel }
+            : {
+                "aria-label": "Remove",
+                "aria-labelledby": `${buttonId} ${labelId}`,
+              })}
         >
           <svg
             width="12"

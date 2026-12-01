@@ -12,9 +12,19 @@
   user-select: none;
 }
 
+/* D153: the label is its own box so .psi-struck reaches the text (a line
+   does not propagate into an inline-flex box from outside). inline-flex
+   with the tag's gap, so an icon and text inside keep their spacing. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
 /* ── Dismiss button ──────────────────────────────────────────── */
 
 .dismiss {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -27,6 +37,19 @@
   margin-inline-start: var(--psi-space-2);
   margin-inline-end: calc(-1 * var(--psi-space-4));
   border-radius: var(--psi-radius-full);
+}
+
+/* D153: a 24px target (WCAG 2.5.8) without changing the 12px icon. Physical
+   top/left on purpose: translate is physical, so inset-inline-start would
+   put the box off-centre in a right-to-left page. */
+.dismiss::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  translate: -50% -50%;
 }
 
 .dismiss:hover {

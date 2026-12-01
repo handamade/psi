@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Tag } from "./Tag.js";
 
 describe("Tag", () => {
@@ -39,13 +41,13 @@ describe("Tag", () => {
 
   it("does not show dismiss button by default", () => {
     render(<Tag>Label</Tag>);
-    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("shows dismiss button when onDismiss is provided", () => {
     render(<Tag onDismiss={() => {}}>Label</Tag>);
     expect(
-      screen.getByRole("button", { name: "Dismiss" }),
+      screen.getByRole("button", { name: "Remove Label" }),
     ).toBeInTheDocument();
   });
 
@@ -53,7 +55,7 @@ describe("Tag", () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();
     render(<Tag onDismiss={onDismiss}>Dismissible</Tag>);
-    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    await user.click(screen.getByRole("button", { name: "Remove Dismissible" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -62,10 +64,87 @@ describe("Tag", () => {
     const tag = container.querySelector("span")!;
     expect(tag.className).toContain("neutral");
   });
-  it("names the dismiss button with dismissLabel (D130), defaulting to \"Dismiss\"", () => {
-    const { rerender } = render(<Tag onDismiss={() => {}}>Berlin</Tag>);
-    expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
-    rerender(<Tag onDismiss={() => {}} dismissLabel="Remove Berlin">Berlin</Tag>);
+});
+
+describe("Tag hooks (D153)", () => {
+  it("marks its element with data-psi-tag and data-variant, default included", () => {
+    const { container } = render(<Tag>Paid</Tag>);
+    const tag = container.firstElementChild!;
+    expect(tag).toHaveAttribute("data-psi-tag");
+    expect(tag).toHaveAttribute("data-variant", "neutral");
+    expect(tag).not.toHaveAttribute("data-subtle");
+    expect(tag).not.toHaveAttribute("data-struck");
+  });
+
+  it.each(["neutral", "accent", "success", "warning", "danger"] as const)("data-variant=%s", (variant) => {
+    const { container } = render(<Tag variant={variant}>x</Tag>);
+    expect(container.firstElementChild).toHaveAttribute("data-variant", variant);
+  });
+
+  it("has data-subtle and data-struck only when set", () => {
+    const { container } = render(<Tag variant="accent" subtle struck>Paid</Tag>);
+    const tag = container.firstElementChild!;
+    expect(tag).toHaveAttribute("data-subtle", "");
+    expect(tag).toHaveAttribute("data-struck", "");
+  });
+
+  it("marks the dismiss button with data-psi-tag-dismiss", () => {
+    render(<Tag onDismiss={() => {}}>Berlin</Tag>);
+    expect(screen.getByRole("button")).toHaveAttribute("data-psi-tag-dismiss");
+  });
+});
+
+describe("Tag struck (D153)", () => {
+  it("strikes the label, not the button, and says so in words", () => {
+    const { container } = render(<Tag struck onDismiss={() => {}}>Paid</Tag>);
+    const label = screen.getByText("Paid");
+    expect(label).toHaveClass("psi-struck");
+    expect(screen.getByRole("button")).not.toHaveClass("psi-struck");
+    const word = container.querySelector(".psi-sr-only")!;
+    expect(word).toHaveTextContent("No longer current:");
+    expect(label.contains(word)).toBe(false);
+  });
+
+  it("struckLabel replaces the word, and null drops it", () => {
+    const { container, rerender } = render(<Tag struck struckLabel="Cancelled:">Paid</Tag>);
+    expect(container.querySelector(".psi-sr-only")).toHaveTextContent("Cancelled:");
+    rerender(<Tag struck struckLabel={null}>Paid</Tag>);
+    expect(container.querySelector(".psi-sr-only")).toBeNull();
+  });
+
+  it("renders no word and no strike when not struck, struckLabel or not", () => {
+    const { container } = render(<Tag struckLabel="Cancelled:">Paid</Tag>);
+    expect(container.querySelector(".psi-sr-only")).toBeNull();
+    expect(screen.getByText("Paid")).not.toHaveClass("psi-struck");
+  });
+});
+
+describe("Tag dismiss name (D153)", () => {
+  it("is \"Remove\" followed by the tag's text", () => {
+    render(<><Tag onDismiss={() => {}}>Berlin</Tag><Tag onDismiss={() => {}}>Paris</Tag></>);
     expect(screen.getByRole("button", { name: "Remove Berlin" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Paris" })).toBeInTheDocument();
+  });
+
+  it("reads element children, and leaves the struck word out", () => {
+    render(<Tag struck onDismiss={() => {}}><b>Search:</b> berlin</Tag>);
+    expect(screen.getByRole("button", { name: "Remove Search: berlin" })).toBeInTheDocument();
+  });
+
+  it("dismissLabel wins and drops aria-labelledby", () => {
+    render(<Tag onDismiss={() => {}} dismissLabel="Dismiss">Berlin</Tag>);
+    const button = screen.getByRole("button", { name: "Dismiss" });
+    expect(button).not.toHaveAttribute("aria-labelledby");
+  });
+});
+
+describe("Tag dismiss hit area (D153)", () => {
+  it("draws a centred 24px pseudo-element on the button", () => {
+    const css = readFileSync(join(import.meta.dirname, "tag.module.css"), "utf8");
+    const before = /\.dismiss::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(before).toMatch(/width:\s*24px/);
+    expect(before).toMatch(/height:\s*24px/);
+    expect(before).toMatch(/translate:\s*-50% -50%/);
+    expect(/\.dismiss\s*\{([^}]*)\}/.exec(css)?.[1]).toMatch(/position:\s*relative/);
   });
 });
