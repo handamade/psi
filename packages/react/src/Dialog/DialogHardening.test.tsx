@@ -1,8 +1,8 @@
 // packages/react/src/Dialog/DialogHardening.test.tsx
 // D152: Dialog edge cases found by D149's reviews.
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { Activity, createRef } from "react";
-import { act, fireEvent, render } from "@testing-library/react";
+import { Activity, Suspense, createRef, use } from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -96,5 +96,46 @@ describe("Dialog: Activity keeps the own-close count right (D152)", () => {
     await nextTask();
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledWith("external");
+  });
+});
+
+describe("Dialog: a Suspense reveal reopens it (D152)", () => {
+  function Child({ promise }: { promise: Promise<string> | null }) {
+    return <span>{promise ? use(promise) : "ready"}</span>;
+  }
+
+  it("closes while the fallback shows, then reopens with initialFocus", async () => {
+    const cancel = createRef<HTMLButtonElement>();
+    const ui = (promise: Promise<string> | null) => (
+      <Suspense fallback={<p>Loading</p>}>
+        <Dialog open onClose={noop} title="T" initialFocus={cancel}>
+          <button ref={cancel}>Cancel</button>
+          <Child promise={promise} />
+        </Dialog>
+      </Suspense>
+    );
+    const { rerender } = render(ui(null));
+    const el = document.querySelector("dialog")!;
+    expect(el.open).toBe(true);
+
+    let resolve!: (v: string) => void;
+    const pending = new Promise<string>((r) => {
+      resolve = r;
+    });
+    await act(async () => {
+      rerender(ui(pending));
+    });
+    expect(screen.getByText("Loading")).toBeInTheDocument();
+    expect(el.open).toBe(false);
+    expect(document.body.style.overflow).toBe("");
+
+    await act(async () => {
+      resolve("done");
+      await pending;
+    });
+    expect(screen.getByText("done")).toBeInTheDocument();
+    expect(el.open).toBe(true);
+    expect(document.activeElement).toBe(cancel.current);
+    expect(document.body.style.overflow).toBe("hidden");
   });
 });

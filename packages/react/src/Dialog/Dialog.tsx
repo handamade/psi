@@ -165,6 +165,11 @@ export function Dialog({
   const descriptionId = useId();
   const onFocusReturnRef = useLatestRef(onFocusReturn);
   const openRef = useLatestRef(open);
+  const initialFocusRef = useLatestRef(initialFocus);
+  // D152: set when the D136 cleanup closed an open dialog. React keeps the
+  // component when Suspense hides it (or Activity does), and runs this
+  // layout effect again on reveal, which reopens it.
+  const hiddenClose = useRef(false);
   const onCloseRef = useLatestRef(onClose);
   const escapeClosesRef = useLatestRef(closeOnEscape ?? dismissible);
   // D149: StrictMode runs the mount effects twice; the warning prints once.
@@ -207,11 +212,22 @@ export function Dialog({
   // layout cleanups before it removes the component's host nodes, so this
   // close() reaches a dialog that is still connected, and the platform's own
   // restore runs, exactly as on the controlled close. Nothing is reported
-  // through onClose: the consumer removed it.
+  // through onClose: the consumer removed it. D152: Suspense and Activity run
+  // this cleanup when they hide the dialog, and keep the component. A modal
+  // that is hidden must close, or the page stays inert; on reveal this effect
+  // runs again and reopens it, as on any open. A real unmount discards the ref.
   useLayoutEffect(() => {
     const el = innerRef.current;
+    if (el && hiddenClose.current) {
+      hiddenClose.current = false;
+      if (openRef.current && !el.open) {
+        showModalTracked(el);
+        initialFocusRef.current?.current?.focus();
+      }
+    }
     return () => {
       if (el?.open) {
+        hiddenClose.current = true;
         ownCloses.current += 1;
         closeAndReport(el, "unmount", onFocusReturnRef.current);
       }
