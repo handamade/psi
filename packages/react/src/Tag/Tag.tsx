@@ -19,8 +19,17 @@ function groupOf(tag: HTMLElement): HTMLElement | null {
   if (parent?.tagName === "LI" && parent.parentElement) return parent.parentElement;
   return parent;
 }
+/** The group's own tags: a tag nested deeper, such as a Combobox chip in the
+ * same row, belongs to its own group and is never a place to hand focus. */
 const tagsIn = (root: HTMLElement | null) =>
-  root ? Array.from(root.querySelectorAll<HTMLElement>(TAG)) : [];
+  root
+    ? Array.from(root.querySelectorAll<HTMLElement>(TAG)).filter((t) => groupOf(t) === root)
+    : [];
+
+/** Where focus came from, carried to the tag a removed tag hands focus to.
+ * That tag's focus event has no relatedTarget (the focused node is gone), so
+ * without this a second removal in a row would lose the origin (D153). */
+const handedOrigins = new WeakMap<HTMLElement, HTMLElement>();
 
 type Variant = "neutral" | "accent" | "success" | "warning" | "danger";
 
@@ -86,6 +95,7 @@ export function Tag({
   dismissLabel,
   onFocusReturn,
   onFocus,
+  onBlur,
   className,
   children,
   ref,
@@ -111,11 +121,31 @@ export function Tag({
 
   const handleFocus = (event: FocusEvent<HTMLSpanElement>) => {
     onFocus?.(event);
+    const tag = event.currentTarget;
     const from = event.relatedTarget;
-    const doc = event.currentTarget.ownerDocument;
+    const doc = tag.ownerDocument;
     // <body> and <html> are "nowhere", not a place to go back to (as in Dialog).
-    if (from === doc.body || from === doc.documentElement) cameFrom.current = null;
-    else if (from instanceof HTMLElement && !event.currentTarget.contains(from)) cameFrom.current = from;
+    const nowhere = from == null || from === doc.body || from === doc.documentElement;
+    const handed = handedOrigins.get(tag);
+    if (nowhere && handed) {
+      // Focus handed on by a removed tag: inherit where focus came from.
+      handedOrigins.delete(tag);
+      cameFrom.current = handed;
+    } else if (from === doc.body || from === doc.documentElement) cameFrom.current = null;
+    else if (from instanceof HTMLElement && !tag.contains(from)) cameFrom.current = from;
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLSpanElement>) => {
+    onBlur?.(event);
+    const tag = event.currentTarget;
+    const to = event.relatedTarget;
+    if (to instanceof Node && tag.contains(to)) return;
+    // The window losing focus blurs with no relatedTarget but leaves the
+    // active element in place; focus has not left the tag.
+    if (to == null && tag.contains(tag.ownerDocument.activeElement)) return;
+    // Focus left the tag: its origin is stale. The removal cleanup has
+    // already captured `from` in a local, so clearing here is safe.
+    cameFrom.current = null;
   };
 
   // D153: a tag removed while it holds focus hands focus on, in D136's order.
@@ -135,12 +165,17 @@ export function Tag({
         const now = root?.isConnected ? tagsIn(root) : [];
         const next = controlInPlace(before, now, el, dismissIn);
         const back = from?.isConnected ? from : null;
+        const nextTag = next?.closest<HTMLElement>(TAG) ?? null;
+        if (nextTag && back) handedOrigins.set(nextTag, back);
         handBackFocus({
           departing: el,
           candidates: [next, back],
           reason: "tag-removed" as const,
           onFocusReturn: onFocusReturnRef.current ?? undefined,
         });
+        // Consumed by the next tag's focus handler, or stale if focus went
+        // elsewhere.
+        if (nextTag) handedOrigins.delete(nextTag);
       });
     };
   }, []);
@@ -151,6 +186,7 @@ export function Tag({
       className={cls}
       {...rest}
       onFocus={handleFocus}
+      onBlur={handleBlur}
       data-psi-tag=""
       data-variant={variant}
       data-subtle={subtle ? "" : undefined}

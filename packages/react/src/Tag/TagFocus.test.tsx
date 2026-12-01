@@ -73,6 +73,83 @@ describe("Tag focus after a dismiss (D153)", () => {
     expect(screen.getByRole("textbox", { name: "Add city" })).toHaveFocus();
   });
 
+  it("goes back where focus came from after several tags were removed in a row", async () => {
+    const user = userEvent.setup();
+    render(<Group initial={["Berlin", "Paris"]} />);
+    screen.getByRole("textbox", { name: "Add city" }).focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Remove Berlin" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await flush();
+    expect(screen.getByRole("button", { name: "Remove Paris" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await flush();
+    expect(screen.getByRole("textbox", { name: "Add city" })).toHaveFocus();
+  });
+
+  it("forgets where focus came from once focus leaves the tag", async () => {
+    const onFocusReturn = vi.fn();
+    const user = userEvent.setup();
+    render(<Group initial={["Berlin"]} onFocusReturn={onFocusReturn} />);
+    screen.getByRole("textbox", { name: "Add city" }).focus();
+    await user.tab();
+    const remove = screen.getByRole("button", { name: "Remove Berlin" });
+    expect(remove).toHaveFocus();
+    act(() => remove.blur());
+    // Back in from nowhere (relatedTarget null): the input is no longer where
+    // focus came from.
+    act(() => remove.focus());
+    await user.keyboard("{Enter}");
+    await flush();
+    expect(onFocusReturn).toHaveBeenCalledTimes(1);
+    expect(onFocusReturn.mock.calls[0]![0]).toMatchObject({ target: null, reason: "tag-removed" });
+  });
+
+  it("keeps where focus came from when focus moves within the tag", async () => {
+    const onFocusReturn = vi.fn();
+    const user = userEvent.setup();
+    render(<Group initial={["Berlin"]} onFocusReturn={onFocusReturn} />);
+    const input = screen.getByRole("textbox", { name: "Add city" });
+    input.focus();
+    await user.tab();
+    const tag = screen.getByRole("button", { name: "Remove Berlin" }).closest<HTMLElement>("[data-psi-tag]")!;
+    tag.tabIndex = -1;
+    act(() => tag.focus());
+    act(() => screen.getByRole("button", { name: "Remove Berlin" }).focus());
+    await user.keyboard("{Enter}");
+    await flush();
+    expect(onFocusReturn.mock.calls[0]![0]).toMatchObject({ target: input });
+  });
+
+  it("still calls the caller's onBlur", async () => {
+    const onBlur = vi.fn();
+    render(<Tag onDismiss={() => {}} onBlur={onBlur}>Berlin</Tag>);
+    const remove = screen.getByRole("button", { name: "Remove Berlin" });
+    act(() => remove.focus());
+    act(() => remove.blur());
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it("never hands focus to a tag nested deeper in the group, such as a chip", async () => {
+    function Row() {
+      const [tags, setTags] = useState(["Berlin", "Paris"]);
+      return (
+        <div>
+          {tags.map((t) => (
+            <Tag key={t} onDismiss={() => setTags((a) => a.filter((x) => x !== t))}>{t}</Tag>
+          ))}
+          <div><Tag onDismiss={() => {}}>Nested</Tag></div>
+        </div>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Row />);
+    screen.getByRole("button", { name: "Remove Paris" }).focus();
+    await user.keyboard("{Enter}");
+    await flush();
+    expect(screen.getByRole("button", { name: "Remove Berlin" })).toHaveFocus();
+  });
+
   it("tells onFocusReturn, with target null when there is nowhere to go", async () => {
     const onFocusReturn = vi.fn();
     const user = userEvent.setup();
