@@ -61,3 +61,26 @@ describe("Text (D109)", () => {
     expect(el.className).toMatch(/mine/);
   });
 });
+
+describe("Text struck (D153)", () => {
+  it("strikes the element and starts with a hidden word", () => {
+    const { container } = render(<Text struck>Meeting on Monday.</Text>);
+    const p = container.querySelector("p")!;
+    expect(p).toHaveClass("psi-struck");
+    expect(p.firstElementChild).toHaveClass("psi-sr-only");
+    expect(p.firstElementChild).toHaveTextContent("No longer current:");
+  });
+
+  it("struckLabel replaces the word, and null drops it", () => {
+    const { container, rerender } = render(<Text struck struckLabel="Moved:">Monday</Text>);
+    expect(container.querySelector(".psi-sr-only")).toHaveTextContent("Moved:");
+    rerender(<Text struck struckLabel={null}>Monday</Text>);
+    expect(container.querySelector(".psi-sr-only")).toBeNull();
+  });
+
+  it("is not struck by default", () => {
+    const { container } = render(<Text struckLabel="Moved:">Monday</Text>);
+    expect(container.querySelector("p")).not.toHaveClass("psi-struck");
+    expect(container.querySelector(".psi-sr-only")).toBeNull();
+  });
+});

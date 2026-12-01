@@ -12,6 +12,8 @@ A line or paragraph of text at one of Psi's text styles (D109). It gives a patte
 | `size` | `12 \| 14 \| 16 \| 18` | 14 | no | Font size in px; each size carries its own line height. |
 | `weight` | `"regular" \| "medium"` | regular | no |  |
 | `tone` | `"primary" \| "secondary"` | primary | no | `secondary` for supporting text. |
+| `struck` | `boolean` | false | no | The sentence is no longer current: strikes it with `.psi-struck` and starts it with a visually hidden word, because a line is not announced (D153). Keeps `tone`; add `tone="secondary"` to quieten it too. |
+| `struckLabel` | `string \| null` | No longer current: | no | The hidden word a struck Text starts with. A string replaces it; null drops it, when the sentence already says so. |
 | `ref` | `Ref<HTMLElement>` | — | no | Forwarded ref to the element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
