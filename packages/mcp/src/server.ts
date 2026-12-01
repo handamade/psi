@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { CheckInputError, checkMarkdown, type CheckIndex } from "./check/index.js";
 import type { Store } from "./store.js";
@@ -16,7 +16,7 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "composition patterns, semantic tokens, and guidance topics. Returns compact briefs " +
         "with ids for the get tool. Empty query returns an overview: topics, every " +
         "component by name, the icon count, and the patterns.",
-      inputSchema: { query: z.string().max(500).describe("Keywords, e.g. 'button variants' or 'bg token'") },
+      inputSchema: z.object({ query: z.string().max(500).describe("Keywords, e.g. 'button variants' or 'bg token'") }),
     },
     async ({ query }) => ({
       content: [{ type: "text", text: JSON.stringify(store.search(query), null, 1) }],
@@ -35,7 +35,7 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "a pattern ('pattern:destructive-confirm': recipe and preset), a topic " +
         "('topic:variants'), an icon ('icon:IconTrash'; 'icons:all' lists all of them), or " +
         "a hook ('hook:useToast': the page that tables its API). A bare name also works.",
-      inputSchema: { id: z.string().max(200).describe("An id from search results, or a bare name") },
+      inputSchema: z.object({ id: z.string().max(200).describe("An id from search results, or a bare name") }),
     },
     async ({ id }) => {
       const page = store.get(id);
@@ -64,7 +64,7 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "text and control pair meets WCAG AA. Returns the CSS to save, how to import it, and " +
         "the contrast of every gated pair. It never calls a model: to start from a brief such " +
         "as 'calm fintech', choose hue, chroma and radius yourself.",
-      inputSchema: {
+      inputSchema: z.object({
         color: z.string().optional().describe("A brand colour: a hex such as #3b82f6, or an oklch() string. Pass this or hue."),
         hue: z.number().optional().describe("OKLCH hue, 0 to 359. Pass this or color."),
         chroma: z
@@ -76,7 +76,7 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
           .optional()
           .describe("Control corner radius in px. Default 8."),
         name: z.string().optional().describe("kebab-case theme name. Default brand-<hue>."),
-      },
+      }),
     },
     async (input) => {
       try {
@@ -98,9 +98,9 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "missing required prop, a child a slot does not accept, or a component without the " +
         "accessible name it needs. Icons are checked too. Reports only; never rewrites the code. Spreads and computed " +
         "values are listed as skipped, not guessed.",
-      inputSchema: {
+      inputSchema: z.object({
         code: z.string().describe("TSX or JSX: a module, or one or more elements. At most 20000 characters."),
-      },
+      }),
     },
     async ({ code }) => {
       try {

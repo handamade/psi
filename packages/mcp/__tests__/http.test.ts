@@ -15,6 +15,21 @@ function rpc(id: number, method: string, params: object) {
   return JSON.stringify({ jsonrpc: "2.0", id, method, params });
 }
 
+// The SDK's 2025-era leg answers a POST with one SSE event and then closes
+// the response; Psi's v1 handler sent a bare JSON body (D151.3). Every
+// client must accept both, so the tests read both.
+async function reply(res: Response) {
+  const text = await res.text();
+  if (!(res.headers.get("content-type") ?? "").startsWith("text/event-stream")) return JSON.parse(text);
+  const messages = text
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => JSON.parse(line.slice("data: ".length)));
+  const final = messages.find((m) => "result" in m || "error" in m);
+  if (!final) throw new Error(`No JSON-RPC reply in the event stream: ${text.slice(0, 200)}`);
+  return final;
+}
+
 beforeAll(async () => {
   const index = await loadTestIndex();
   const handler = createMcpHandler(index);
@@ -38,7 +53,7 @@ describe("streamable HTTP handler (stateless)", () => {
       }),
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await reply(res);
     expect(body.result.serverInfo.name).toBe("psi");
   });
 
@@ -49,7 +64,7 @@ describe("streamable HTTP handler (stateless)", () => {
       body: rpc(2, "tools/call", { name: "search", arguments: { query: "button" } }),
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await reply(res);
     const briefs = JSON.parse(body.result.content[0].text);
     expect(briefs[0].id).toBe("component:Button");
   });
@@ -61,7 +76,7 @@ describe("streamable HTTP handler (stateless)", () => {
       body: rpc(3, "tools/call", { name: "get", arguments: { id: "component:Button" } }),
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await reply(res);
     expect(body.result.content[0].text).toContain("## Examples");
   });
 
@@ -72,7 +87,7 @@ describe("streamable HTTP handler (stateless)", () => {
       body: rpc(4, "tools/call", { name: "theme", arguments: { hue: 264, name: "ocean" } }),
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await reply(res);
     expect(body.result.content[0].text).toContain('[data-psi-theme="ocean-dark"]');
   });
 
@@ -83,15 +98,16 @@ describe("streamable HTTP handler (stateless)", () => {
       body: rpc(5, "tools/call", { name: "check", arguments: { code: '<Button size="md">x</Button>' } }),
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await reply(res);
     expect(body.result.content[0].text).toContain("invalid-value");
   });
 
   // A stateless server sends nothing of its own, so it offers no standalone
   // event stream. Accepting the GET held it open until the host killed it:
   // on Vercel, every client's stream ran the full 300s timeout and kept an
-  // instance alive around the clock. The spec lets such a server answer 405,
-  // and clients then carry on with POST alone.
+  // instance alive around the clock. Psi's own guard answered 405 under v1;
+  // since D151 the SDK's stateless legacy leg does, with the same status,
+  // `allow` header and error code.
   it.each(["GET", "DELETE"])("answers %s with 405 at once instead of holding a stream open", async (method) => {
     const res = await fetch(url, {
       method,

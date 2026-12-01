@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createStore } from "../src/store.js";
 import { createPsiServer } from "../src/server.js";
 import { loadTestIndex } from "./test-index.js";
