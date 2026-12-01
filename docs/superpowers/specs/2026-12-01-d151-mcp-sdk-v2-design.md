@@ -85,7 +85,28 @@ three things change:
 - It wraps that handler with `toNodeHandler` from
   `@modelcontextprotocol/node`.
 - Psi's own POST-only guard is removed. The SDK's stateless legacy path
-  already answers GET and DELETE with 405.
+  already answers GET, DELETE and every other non-POST method with 405,
+  `allow: POST` and a JSON-RPC error `-32000`, as Psi does today
+  (measured against 2.4.0 on 2026-12-01).
+- It passes two options, both for the serverless host:
+  - `responseMode: "json"`. A 2026-07-28 reply is always a single JSON
+    body and never an open stream. Psi's tools emit no progress, so
+    nothing is lost.
+  - `maxSubscriptions: 0`. A 2026-07-28 `subscriptions/listen` gets
+    `-32603` "Subscription limit reached" at once, instead of an SSE
+    stream the function holds until the platform timeout. Measured: by
+    default the stream stays open, so this is the 2026 counterpart of
+    today's 405 on GET.
+
+**One wire change for 2025-era clients.** The SDK's legacy leg builds its
+transport with `sessionIdGenerator: undefined` and nothing else. So a
+2025-era reply is now one SSE event (`event: message`), and then the
+response closes. Today's handler set `enableJsonResponse: true` and sent a
+bare JSON body. The protocol requires every client to accept both forms,
+since each POST already sends `accept: application/json,
+text/event-stream`. So this is not breaking. Keeping JSON would mean
+hand-routing with `isLegacyRequest` around a second transport, and the
+gain is not worth that much code.
 
 The rest stays as it is:
 
@@ -115,6 +136,19 @@ so stdio serves both eras just as HTTP does.
 The tool names, descriptions, handlers and outputs (`search`, `get`,
 `theme` and `check`) do not change.
 
+**7. The server stops claiming its tool list can change.**
+
+- **The problem.** `McpServer` advertises `tools: { listChanged: true }`
+  by default, and v1 did too. But Psi never sends a list-changed
+  notification: its tool list changes only with a release.
+- **Why it matters now.** In 2026-07-28 that claim invites a client to
+  open a `subscriptions/listen` stream, for nothing.
+- **The fix.** `createPsiServer` passes
+  `capabilities: { tools: { listChanged: false } }`. Measured on 2.4.0:
+  both `initialize` and `server/discover` then report `false`.
+- **Why the cache hint replaces it.** The 24-hour cache hint is the
+  honest signal: refetch the list daily.
+
 **6. It is a minor, and not breaking (D150).**
 
 - Code that imports `@handamade/psi-mcp`, `/http` or the CLI keeps
@@ -136,7 +170,8 @@ ships as 0.41.0.
 | `packages/mcp/src/cli.ts` | Uses `serveStdio` with a factory. |
 | `api/mcp.ts` | Changes only if the handler's types require it. Its shape and behaviour stay the same. |
 | `packages/mcp/__tests__/server.test.ts` | Imports `Client` from `@modelcontextprotocol/client` instead. The assertions do not change. |
-| `packages/mcp/__tests__/http.test.ts` | Gains three tests; see Testing. |
+| `packages/mcp/__tests__/http.test.ts` | A reply helper for JSON or SSE, plus four new tests; see Testing. |
+| `packages/mcp/__tests__/stdio.test.ts` | New: both protocol eras over stdio against the built CLI. |
 | `packages/mcp/README.md`, `packages/mcp/llms.txt` | Each gets one clause: the server speaks MCP 2026-07-28 and still answers 2025-era clients. |
 | `.changeset/d151-mcp-sdk-v2.md` | A minor bump for `@handamade/psi-mcp`. |
 | `pnpm-lock.yaml` | Regenerated. |
@@ -148,18 +183,35 @@ SDK, so they do not change.
 
 - **`server.test.ts`.** All seven tests keep their assertions: the tool
   list, theme, search, get, unknown ids, over-long input, and check. The
-  only change is the v2 `Client` and an in-memory transport from
-  `@modelcontextprotocol/client`. If v2 has no in-memory pair, the tests
-  drive the server through the HTTP handler's `fetch` instead.
-- **`http.test.ts`.** The five tests there today are initialize, a
-  stateless `tools/call`, and get, theme and check through the handler.
-  They stay unchanged. They already exercise the 2025-era path that
-  `legacy: 'stateless'` keeps. Three tests are added:
-  1. A 2026-07-28 `tools/list` request, sent with no `initialize` and with
-     client info in `_meta`, gets the four tools back. The result carries
-     `ttlMs: 86400000` and `cacheScope: "public"`.
-  2. A 2025-era `tools/list` result has no `ttlMs` and no `cacheScope`.
-  3. `GET` and `DELETE` are answered with 405.
+  only change is the v2 `Client` and `InMemoryTransport` from
+  `@modelcontextprotocol/client`, which v2 still ships. One test is added:
+  the server reports `tools.listChanged: false`.
+- **`http.test.ts`.**
+  - **Existing tests.** The five tests there today are initialize, a
+    stateless `tools/call`, and get, theme and check through the handler.
+    They keep their assertions, but read each reply through a helper that
+    accepts both a JSON body and a single SSE event (see D151.3). The
+    GET/DELETE 405 test stays as it is, and passes against the SDK's
+    answer.
+  - **New tests.**
+    1. A 2026-07-28 `tools/list` request, sent with no `initialize` and
+       with the `_meta` envelope, gets the four tools back as a JSON body.
+       The result carries `ttlMs: 86400000` and `cacheScope: "public"`.
+    2. A 2026-07-28 `server/discover` carries the same hint and reports
+       `tools.listChanged: false`.
+    3. A 2025-era `tools/list` result has no `ttlMs` and no `cacheScope`.
+    4. A 2026-07-28 `subscriptions/listen` is answered at once with error
+       `-32603`. The test sends it with a 2-second abort signal, so a
+       handler that holds a stream open fails the test instead of hanging
+       the suite.
+- **New `stdio.test.ts`.** It spawns the built `dist/cli.js` with the
+  v2 `StdioClientTransport`.
+  - **A 2025-era client** lists the four tools and gets
+    `component:Button`.
+  - **A 2026-07-28 client** (`versionNegotiation: { mode: "auto" }`) gets
+    the list with `ttlMs: 86400000`.
+  - **It needs a build first**, like the other tests that read `dist`.
+    The gates already run `pnpm build` before `pnpm test`.
 - **`tools/verify-published.mjs`.** It is unchanged. Its smoke test still
   runs `get`, `theme` and `check` against the installed tarball, which now
   also proves the v2 packages and zod 4 resolve outside the workspace.
