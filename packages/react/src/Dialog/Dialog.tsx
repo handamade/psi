@@ -10,6 +10,7 @@ import type {
 } from "react";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
+import { hasOpenLightDismissPopover } from "./escape.js";
 import { closeTracked, forgetModal, showModalTracked, topmostOpenModal } from "./modalStack.js";
 import { IconClose } from "../icons/index.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
@@ -70,7 +71,9 @@ export interface DialogProps
    * prevented, so the browser never closes the dialog on its own (D149), even
    * when focus has fallen back to the page body; an Escape a control inside
    * already prevented, such as an open Menu's, or one that ends an IME
-   * composition, is left alone. A consequential confirmation is
+   * composition, is left alone. An Escape while a native popover="auto" or
+   * "hint" inside is open is left to the browser, which closes that popover
+   * first (D152). A consequential confirmation is
    * `dismissible={false} closeOnEscape`: no close button, no backdrop
    * dismissal, and Escape cancels. @default dismissible */
   closeOnEscape?: boolean;
@@ -301,6 +304,7 @@ export function Dialog({
       if (e.target !== doc.body && e.target !== doc.documentElement) return;
       if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
       if (topmostOpenModal() !== el) return;
+      if (hasOpenLightDismissPopover(el)) return; // D152
       e.preventDefault();
       if (escapeClosesRef.current) onCloseRef.current("esc");
     };
@@ -347,6 +351,8 @@ export function Dialog({
     onKeyDown?.(e);
     // An Escape that ends an IME composition belongs to the input method.
     if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    // D152: an open native popover inside takes this Escape; the browser closes it.
+    if (innerRef.current && hasOpenLightDismissPopover(innerRef.current)) return;
     e.preventDefault();
     if (closeOnEscape ?? dismissible) onClose("esc");
   };

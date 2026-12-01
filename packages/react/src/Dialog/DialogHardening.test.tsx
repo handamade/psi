@@ -139,3 +139,54 @@ describe("Dialog: a Suspense reveal reopens it (D152)", () => {
     expect(document.body.style.overflow).toBe("hidden");
   });
 });
+
+describe("Dialog: an open native popover inside takes Escape (D152)", () => {
+  function fakeOpenPopover() {
+    const real = Element.prototype.querySelectorAll;
+    vi.spyOn(Element.prototype, "querySelectorAll").mockImplementation(function (this: Element, sel: string) {
+      if (sel === ":popover-open") return Array.from(this.querySelectorAll("[popover]")) as never;
+      return real.call(this, sel);
+    });
+  }
+
+  it("leaves Escape on a control inside alone and reports nothing", () => {
+    fakeOpenPopover();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="T">
+        <div popover="auto">
+          <button>In popover</button>
+        </div>
+      </Dialog>,
+    );
+    const notPrevented = fireEvent.keyDown(screen.getByText("In popover"), { key: "Escape" });
+    expect(notPrevented).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("leaves an Escape on <body> alone too", () => {
+    fakeOpenPopover();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="T">
+        <div popover="">x</div>
+      </Dialog>,
+    );
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("a manual popover leaves Escape with the dialog", () => {
+    fakeOpenPopover();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="T">
+        <div popover="manual">
+          <button>In popover</button>
+        </div>
+      </Dialog>,
+    );
+    expect(fireEvent.keyDown(screen.getByText("In popover"), { key: "Escape" })).toBe(false);
+    expect(onClose).toHaveBeenCalledWith("esc");
+  });
+});
