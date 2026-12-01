@@ -9,13 +9,25 @@ afterEach(() => vi.restoreAllMocks());
 const noop = () => {};
 
 describe("Dialog: one counted scroll lock (D152)", () => {
-  it("nested dialogs removed in one commit restore the page's scroll", () => {
+  it("nested dialogs removed in one commit leave the page scrollable", () => {
     const { rerender } = render(
       <Dialog open onClose={noop} title="Outer">
         <Dialog open onClose={noop} title="Inner">
           Body
         </Dialog>
       </Dialog>,
+    );
+    expect(document.body.style.overflow).toBe("hidden");
+    rerender(<></>);
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("sibling dialogs removed in one commit leave the page scrollable", () => {
+    const { rerender } = render(
+      <>
+        <Dialog open onClose={noop} title="A">a</Dialog>
+        <Dialog open onClose={noop} title="B">b</Dialog>
+      </>,
     );
     expect(document.body.style.overflow).toBe("hidden");
     rerender(<></>);
