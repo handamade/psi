@@ -20,6 +20,7 @@ A container that is still in the page, such as a closing `Menu`, `Dialog` or sid
 | `Menu` | It closes while focus is inside | The trigger | `"close"` |
 | `AppShell` | The sidebar closes while focus is inside | The toggle whose `aria-controls` names the sidebar, else `main` | `"sidebar-close"` |
 | `ToastRegion` | The toast that held focus is removed | The toast now at its position; after a pointer dismissal, or once the stack is empty, the element focused before the region; else the region | `"toast-removed"` |
+| `Tag` | The tag that held focus is removed | The dismiss button of the tag now in its place, in the same parent or list; else the element focused before the tag; else nowhere, so `onFocusReturn` gets `target: null` | `"tag-removed"` |
 
 Each takes `onFocusReturn`. `ToastProvider` passes it to its region.
 

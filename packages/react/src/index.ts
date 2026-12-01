@@ -65,7 +65,7 @@ export type { RadioGroupProps, RadioGroupContextValue } from "./RadioGroup/Radio
 export { Radio } from "./RadioGroup/Radio.js";
 export type { RadioProps } from "./RadioGroup/Radio.js";
 export { Tag } from "./Tag/Tag.js";
-export type { TagProps } from "./Tag/Tag.js";
+export type { TagProps, TagFocusReturnReason } from "./Tag/Tag.js";
 export { Tooltip } from "./Tooltip/Tooltip.js";
 export type { TooltipProps } from "./Tooltip/Tooltip.js";
 export { Toolbar } from "./Toolbar/Toolbar.js";

@@ -1,5 +1,35 @@
-import type { HTMLAttributes, Ref } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
+import type { FocusEvent, HTMLAttributes, Ref } from "react";
 import styles from "./tag.module.css";
+import { controlInPlace } from "../internal/focus/inPlace.js";
+import { handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
+import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+
+/** Why Tag hands focus back (D153). */
+export type TagFocusReturnReason = "tag-removed";
+
+const TAG = "[data-psi-tag]";
+const dismissIn = (tag: HTMLElement) =>
+  tag.querySelector<HTMLElement>("[data-psi-tag-dismiss]:not(:disabled)");
+
+/** The tags a removed tag is compared against: those in its parent, or, when
+ * the parent is an <li>, those in that list (D153). */
+function groupOf(tag: HTMLElement): HTMLElement | null {
+  const parent = tag.parentElement;
+  if (parent?.tagName === "LI" && parent.parentElement) return parent.parentElement;
+  return parent;
+}
+/** The group's own tags: a tag nested deeper, such as a Combobox chip in the
+ * same row, belongs to its own group and is never a place to hand focus. */
+const tagsIn = (root: HTMLElement | null) =>
+  root
+    ? Array.from(root.querySelectorAll<HTMLElement>(TAG)).filter((t) => groupOf(t) === root)
+    : [];
+
+/** Where focus came from, carried to the tag a removed tag hands focus to.
+ * That tag's focus event has no relatedTarget (the focused node is gone), so
+ * without this a second removal in a row would lose the origin (D153). */
+const handedOrigins = new WeakMap<HTMLElement, HTMLElement>();
 
 type Variant = "neutral" | "accent" | "success" | "warning" | "danger";
 
@@ -10,12 +40,28 @@ export interface TagProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: Variant;
   /** Use tinted background with semantic foreground. @default false */
   subtle?: boolean;
+  /** The status is no longer current: strikes the label with `.psi-struck`
+   * and puts a visually hidden word before it, because a line is not
+   * announced (D153). Keeps the variant's colours. @default false */
+  struck?: boolean;
+  /** The hidden word a struck tag starts with. A string replaces it (a
+   * translation, or a closer word such as "Cancelled:"); null drops it, when
+   * the text around the tag already says so. @default "No longer current:" */
+  struckLabel?: string | null;
   /** When provided, renders a dismiss button that calls this handler. */
   onDismiss?: () => void;
-  /** The dismiss button's accessible name, so several dismissible tags can
-   * each say what they remove ("Remove Berlin"). Sets the name only (D117's
-   * shape; D130). @default "Dismiss" */
+  /** Replaces the dismiss button's accessible name, which by default is
+   * "Remove" followed by the tag's text ("Remove Berlin"), so several
+   * dismissible tags each say what they remove (D130, D153). Changed in
+   * 0.41.0: the default name is "Remove" followed by the tag's text, not
+   * "Dismiss". Pass dismissLabel="Dismiss" to keep the old name. */
   dismissLabel?: string;
+  /** Called when the tag that held focus is removed and Psi is about to hand
+   * focus on (D147, D153): `event.target` is the dismiss button of the tag
+   * now in its place, else the element focused before the tag, else null.
+   * Focus your own element to take over, or call `preventDefault()` to leave
+   * focus where it is. See the Focus guide. */
+  onFocusReturn?: (event: FocusReturnEvent<TagFocusReturnReason>) => void;
   /** Forwarded ref to the underlying `<span>` element. */
   ref?: Ref<HTMLSpanElement>;
 }
@@ -37,31 +83,139 @@ const subtleVariantClass: Record<Variant, string> = {
 };
 
 /** Compact label for status or category; semantic variants, optional subtle
- * tint and dismiss button. */
+ * tint and dismiss button. The element carries `data-psi-tag`, `data-variant`,
+ * and `data-subtle` / `data-struck` when set — the stable hooks for tests and
+ * selectors; class names are private (D153). */
 export function Tag({
   variant = "neutral",
   subtle = false,
+  struck = false,
+  struckLabel = "No longer current:",
   onDismiss,
-  dismissLabel = "Dismiss",
+  dismissLabel,
+  onFocusReturn,
+  onFocus,
+  onBlur,
   className,
   children,
   ref,
   ...rest
 }: TagProps) {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const buttonId = `${id}-dismiss`;
   const variantMap = subtle ? subtleVariantClass : variantClass;
   const cls = [styles.tag, variantMap[variant], className]
     .filter(Boolean)
     .join(" ");
 
+  const innerRef = useRef<HTMLSpanElement | null>(null);
+  const cameFrom = useRef<HTMLElement | null>(null);
+  const onFocusReturnRef = useLatestRef(onFocusReturn);
+
+  const setRef = (node: HTMLSpanElement | null) => {
+    innerRef.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+
+  const handleFocus = (event: FocusEvent<HTMLSpanElement>) => {
+    onFocus?.(event);
+    const tag = event.currentTarget;
+    const from = event.relatedTarget;
+    const doc = tag.ownerDocument;
+    // <body> and <html> are "nowhere", not a place to go back to (as in Dialog).
+    const nowhere = from == null || from === doc.body || from === doc.documentElement;
+    const handed = handedOrigins.get(tag);
+    if (nowhere && handed) {
+      // Focus handed on by a removed tag: inherit where focus came from.
+      handedOrigins.delete(tag);
+      cameFrom.current = handed;
+    } else if (from === doc.body || from === doc.documentElement) cameFrom.current = null;
+    else if (from instanceof HTMLElement && !tag.contains(from)) cameFrom.current = from;
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLSpanElement>) => {
+    onBlur?.(event);
+    const tag = event.currentTarget;
+    const to = event.relatedTarget;
+    if (to instanceof Node && tag.contains(to)) return;
+    // The window losing focus blurs with no relatedTarget but leaves the
+    // active element in place; focus has not left the tag.
+    if (to == null && tag.contains(tag.ownerDocument.activeElement)) return;
+    // Focus left the tag: its origin is stale. The removal cleanup has
+    // already captured `from` in a local, so clearing here is safe.
+    cameFrom.current = null;
+  };
+
+  // D153: a tag removed while it holds focus hands focus on, in D136's order.
+  // The layout cleanup runs while the element is still in the document; the
+  // microtask runs after React has removed it. A tag still connected then was
+  // not removed (StrictMode's simulated unmount, or <Activity>), so it does
+  // nothing.
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    return () => {
+      if (!el || !el.contains(el.ownerDocument.activeElement)) return;
+      const root = groupOf(el);
+      const before = tagsIn(root);
+      const from = cameFrom.current;
+      queueMicrotask(() => {
+        if (el.isConnected) return;
+        const now = root?.isConnected ? tagsIn(root) : [];
+        const next = controlInPlace(before, now, el, dismissIn);
+        const back = from?.isConnected ? from : null;
+        const nextTag = next?.closest<HTMLElement>(TAG) ?? null;
+        if (nextTag && back) handedOrigins.set(nextTag, back);
+        handBackFocus({
+          departing: el,
+          candidates: [next, back],
+          reason: "tag-removed" as const,
+          onFocusReturn: onFocusReturnRef.current ?? undefined,
+        });
+        // Consumed by the next tag's focus handler, or stale if focus went
+        // elsewhere.
+        if (nextTag) handedOrigins.delete(nextTag);
+      });
+    };
+  }, []);
+
   return (
-    <span ref={ref} className={cls} {...rest}>
-      {children}
+    <span
+      ref={setRef}
+      className={cls}
+      {...rest}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      data-psi-tag=""
+      data-variant={variant}
+      data-subtle={subtle ? "" : undefined}
+      data-struck={struck ? "" : undefined}
+    >
+      {struck && struckLabel != null && (
+        <span className="psi-sr-only">{struckLabel}</span>
+      )}
+      <span
+        id={labelId}
+        className={[styles.label, struck && "psi-struck"]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {children}
+      </span>
       {onDismiss && (
         <button
           type="button"
+          id={buttonId}
           className={styles.dismiss}
           onClick={onDismiss}
-          aria-label={dismissLabel}
+          data-psi-tag-dismiss=""
+          {...(dismissLabel !== undefined
+            ? { "aria-label": dismissLabel }
+            : {
+                "aria-label": "Remove",
+                "aria-labelledby": `${buttonId} ${labelId}`,
+              })}
         >
           <svg
             width="12"

@@ -45,3 +45,12 @@ export const Heading: Story = {
     </Stack>
   ),
 };
+
+export const Struck: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-8)" }}>
+      <Text struck>The meeting is on Monday.</Text>
+      <Text struck tone="secondary" size={12}>Updated 12 February</Text>
+    </div>
+  ),
+};

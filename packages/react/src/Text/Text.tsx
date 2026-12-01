@@ -16,6 +16,15 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
   weight?: Weight;
   /** `secondary` for supporting text. @default "primary" */
   tone?: "primary" | "secondary";
+  /** The sentence is no longer current: strikes it with `.psi-struck` and
+   * starts it with a visually hidden word, because a line is not announced
+   * (D153). Keeps `tone`; add `tone="secondary"` to quieten it too.
+   * @default false */
+  struck?: boolean;
+  /** The hidden word a struck Text starts with. A string replaces it (a
+   * translation, or a closer word such as "Moved:"); null drops it, when the
+   * sentence already says so. @default "No longer current:" */
+  struckLabel?: string | null;
   /** Forwarded ref to the element. */
   ref?: Ref<HTMLElement>;
 }
@@ -35,16 +44,19 @@ export function Text({
   size = 14,
   weight = "regular",
   tone = "primary",
+  struck = false,
+  struckLabel = "No longer current:",
   className,
   children,
   ref,
   ...rest
 }: TextProps) {
-  const cls = [styles.text, styleClass[`${size}${weight}`], tone === "secondary" && styles.secondary, className]
+  const cls = [styles.text, styleClass[`${size}${weight}`], tone === "secondary" && styles.secondary, struck && "psi-struck", className]
     .filter(Boolean)
     .join(" ");
   return (
     <Tag ref={ref as Ref<never>} className={cls} {...rest}>
+      {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}
       {children}
     </Tag>
   );

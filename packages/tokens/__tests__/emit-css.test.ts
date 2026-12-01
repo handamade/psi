@@ -355,3 +355,21 @@ describe("text link utility (D119)", () => {
     expect(emitUtilitiesRoster().classes).toContain("psi-link");
   });
 });
+
+describe("struck utility (D153)", () => {
+  it("emits .psi-struck as a line-through in the text's own colour", () => {
+    const css = emitUtilitiesCSS();
+    const rule = css.match(/\.psi-struck\s*\{[^}]*\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![0]).toContain("text-decoration-line: line-through");
+    expect(rule![0]).toContain("text-decoration-thickness: from-font");
+    expect(rule![0]).toContain("text-decoration-color: currentColor");
+  });
+
+  it("registers in the roster with no scale", () => {
+    const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-struck");
+    expect(family).toBeDefined();
+    expect(family!.scale).toBeNull();
+    expect(emitUtilitiesRoster().classes).toContain("psi-struck");
+  });
+});

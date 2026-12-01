@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import type { Meta, StoryObj } from "storybook";
 import { Tag } from "./Tag.js";
+import { Button } from "../Button/Button.js";
 
 const meta: Meta<typeof Tag> = {
   title: "Components/Tag",
@@ -68,3 +69,34 @@ export const SubtleVariants: Story = {
     </div>
   ),
 };
+
+export const Struck: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-8)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--psi-space-8)" }}>
+        {(["neutral", "accent", "success", "warning", "danger"] as const).map((v) => (
+          <Tag key={v} variant={v} struck>{v}</Tag>
+        ))}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--psi-space-8)" }}>
+        {(["neutral", "accent", "success", "warning", "danger"] as const).map((v) => (
+          <Tag key={v} variant={v} subtle struck onDismiss={() => {}}>{v}</Tag>
+        ))}
+      </div>
+    </div>
+  ),
+};
+
+function FilterGroupDemo() {
+  const [tags, setTags] = useState(["Berlin", "Paris", "Rome"]);
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--psi-space-8)", alignItems: "center" }}>
+      <Button size={24} variant="ghost" onClick={() => setTags(["Berlin", "Paris", "Rome"])}>Reset</Button>
+      {tags.map((t) => (
+        <Tag key={t} onDismiss={() => setTags((a) => a.filter((x) => x !== t))}>{t}</Tag>
+      ))}
+    </div>
+  );
+}
+
+export const FilterGroup: Story = { render: () => <FilterGroupDemo /> };
