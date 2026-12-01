@@ -4,6 +4,8 @@ import { Dialog } from "./Dialog.js";
 import { Button } from "../Button/Button.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
+import { Checkbox } from "../Checkbox/Checkbox.js";
+import type { DialogCloseReason } from "./Dialog.js";
 
 const meta: Meta<typeof Dialog> = {
   title: "Components/Dialog",
@@ -206,4 +208,61 @@ function RemovedWhileOpenDemo() {
 
 export const RemovedWhileOpen: Story = {
   render: () => <RemovedWhileOpenDemo />,
+};
+
+/** D149 harness for apps/storybook/vr/dialog-outside-close.interaction.spec.ts.
+ * The consumer ignores onClose, so `open` stays true after any close Dialog
+ * did not make, and every reason it reports is listed in the output. Close
+ * and Remove are the two exits Psi makes itself: a controlled close and an
+ * unmount while open. The camera sees the controls alone. */
+function OutsideCloseHarnessDemo() {
+  const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [escapeCloses, setEscapeCloses] = useState(true);
+  const [reasons, setReasons] = useState<DialogCloseReason[]>([]);
+  return (
+    <>
+      <Checkbox checked={escapeCloses} onChange={(e) => setEscapeCloses(e.target.checked)}>
+        closeOnEscape
+      </Checkbox>
+      <Button
+        onClick={() => {
+          setMounted(true);
+          setOpen(true);
+        }}
+      >
+        Open dialog
+      </Button>
+      <output aria-label="Close reasons">{reasons.join(",")}</output>
+      {mounted && (
+        <Dialog
+          open={open}
+          onClose={(reason) => setReasons((prev) => [...prev, reason])}
+          closeOnEscape={escapeCloses}
+          title="Outside close"
+          footer={
+            <>
+              <Button variant="neutral" size={40} onClick={() => setOpen(false)}>
+                Close
+              </Button>
+              <Button variant="neutral" size={40} onClick={() => setMounted(false)}>
+                Remove
+              </Button>
+            </>
+          }
+        >
+          <p>Plain text.</p>
+          <form method="dialog">
+            <Button variant="accent" size={40} type="submit" value="confirmed">
+              Confirm
+            </Button>
+          </form>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export const OutsideCloseHarness: Story = {
+  render: () => <OutsideCloseHarnessDemo />,
 };
