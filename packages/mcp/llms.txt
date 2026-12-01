@@ -7,6 +7,6 @@ Four tools over a baked index of the generated artifacts. Each returns text; non
 - check({code}): findings on a JSX snippet: unknown-export, unknown-prop, invalid-value, missing-required, slot, accessible-name; icons are checked against their shared props and SVG attributes; an unknown prop's hint is the component's own prop first (a typo, or the same words: onValueChange → onChange), then a DOM attribute (D145); spreads and computed values are skipped, never guessed
 Ids: component:<Name>, tokens:<page>, guide:<id>, token:<name>, topic:<key>, pattern:<id>, icon:<Name>, icons:all, hook:<name>; bare names resolve case-insensitively (`icons` is icons:all).
 
-Connect: https://psi.kurkin.de/mcp (Streamable HTTP) or `npx @handamade/psi-mcp` (stdio).
+Connect: https://psi.kurkin.de/mcp (Streamable HTTP) or `npx @handamade/psi-mcp` (stdio). Both speak MCP 2026-07-28 and the 2025 versions; a 2026-07-28 tools/list is cacheable for 24 hours, public (D151).
 Agent context: `npx @handamade/psi-mcp init [--claude]` writes a marker-delimited block into AGENTS.md/CLAUDE.md (D44).
 The index bakes packages/react/dist/{manifest.json,patterns.json} (patterns.json: 24 composition patterns with clarifying parameters, blocked/gaps flags, preset JSX or components) + packages/tokens/dist/{guidance.json,resolved/*.json} + every docs page's markdown, rendered by the same builders as the docs site (D129) at publish; lockstep versioning keeps it truthful (D43).
