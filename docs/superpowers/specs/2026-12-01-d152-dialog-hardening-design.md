@@ -1,6 +1,6 @@
 # Dialog hardening: Escape for native popovers, closes that survive Activity and Suspense, a shared scroll lock, composed handlers, and a focus rescue (D152)
 
-Date: 2026-12-01. Status: **Designed**, on branch `d152-dialog-hardening`.
+Date: 2026-12-01. Status: **Implemented** on branch `d152-dialog-hardening`.
 
 Provenance: the reviews of D149 (#212, released in 0.40.0) found seven edge
 cases in `Dialog` and left them open. Two predate D149. All seven are in
