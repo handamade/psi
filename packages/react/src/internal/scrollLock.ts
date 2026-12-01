@@ -1,3 +1,4 @@
+// packages/react/src/internal/scrollLock.ts
 interface LockState {
   count: number;
   saved: string;

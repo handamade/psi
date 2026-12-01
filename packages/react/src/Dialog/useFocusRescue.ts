@@ -27,7 +27,8 @@ export function useFocusRescue(
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !open) return;
-    // The open effect has already focused a control by the time this runs.
+    // Dialog must call this hook after its open effect: the seed relies on the
+    // open effect having already focused a control by the time this runs.
     const current = dialog.ownerDocument.activeElement;
     let held: HTMLElement | null =
       current instanceof HTMLElement && current !== dialog && dialog.contains(current) ? current : null;
@@ -55,9 +56,16 @@ export function useFocusRescue(
       if (!held || !dialog.open || !departed(held, dialog)) return;
       const lost = held;
       held = null;
-      const initial = initialFocusRef.current?.current ?? null;
-      const usable = initial && initial !== lost && !departed(initial, dialog) ? initial : null;
-      handBackFocus({ departing: lost, candidates: [usable, dialog], reason: "rescue" });
+      // A widget's own rescue inside the dialog (Menu D131, a nested Dialog)
+      // runs first, because this observer was created before theirs: defer one
+      // microtask so theirs lands, then handBackFocus finds focus not lost and
+      // does nothing.
+      queueMicrotask(() => {
+        if (!dialog.open) return;
+        const initial = initialFocusRef.current?.current ?? null;
+        const usable = initial && initial !== lost && !departed(initial, dialog) ? initial : null;
+        handBackFocus({ departing: lost, candidates: [usable, dialog], reason: "rescue" });
+      });
     });
 
     dialog.addEventListener("focusin", onFocusIn);

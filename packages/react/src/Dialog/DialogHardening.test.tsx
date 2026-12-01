@@ -4,6 +4,8 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { Activity, Suspense, createRef, use, useRef, useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
+import { Menu } from "../Menu/Menu.js";
+import { MenuItem } from "../Menu/MenuItem.js";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -298,11 +300,70 @@ describe("Dialog: focus is rescued when the focused control goes (D152)", () => 
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Cancel")));
   });
 
-  it("focus the consumer placed in the same commit is left alone", async () => {
+  it("focus the consumer moved before the removal is left alone", async () => {
     render(<Harness withInitial mode="remove-and-refocus" />);
     press("Delete");
     await nextTask();
     expect(document.activeElement).toBe(screen.getByText("Other"));
+  });
+
+  it("removing the focused MenuItem of a Menu open inside a Dialog keeps focus in the menu", async () => {
+    function MenuHarness() {
+      const [items, setItems] = useState(["a", "b", "c"]);
+      const [menuOpen, setMenuOpen] = useState(false);
+      return (
+        <Dialog open onClose={() => {}} title="T">
+          <button onClick={() => setMenuOpen(true)}>OpenMenu</button>
+          <button onClick={() => setItems((x) => x.slice(1))}>Drop</button>
+          <Menu open={menuOpen} onClose={() => {}} trigger={<button>Actions</button>} aria-label="M">
+            {items.map((i) => (
+              <MenuItem key={i} onSelect={() => {}}>{i}</MenuItem>
+            ))}
+          </Menu>
+        </Dialog>
+      );
+    }
+    render(<MenuHarness />);
+    fireEvent.click(screen.getByText("OpenMenu"));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("a"));
+    fireEvent.click(screen.getByText("Drop"));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("b"));
+    await nextTask();
+    expect(document.activeElement?.textContent).toBe("b");
+  });
+
+  it("a nested dialog's rescue wins over the outer dialog's", async () => {
+    function NestedHarness() {
+      const [gone, setGone] = useState(false);
+      const outerInitial = useRef<HTMLButtonElement>(null);
+      const innerInitial = useRef<HTMLButtonElement>(null);
+      return (
+        <Dialog open onClose={() => {}} title="Outer" initialFocus={outerInitial}>
+          <button ref={outerInitial}>OuterInitial</button>
+          <Dialog
+            open
+            onClose={() => {}}
+            title="Inner"
+            initialFocus={innerInitial}
+            footer={
+              <>
+                <button ref={innerInitial}>InnerInitial</button>
+                {!gone && <button onClick={() => setGone(true)}>InnerDelete</button>}
+              </>
+            }
+          >
+            Body
+          </Dialog>
+        </Dialog>
+      );
+    }
+    render(<NestedHarness />);
+    const del = screen.getByText("InnerDelete", { selector: "button" });
+    act(() => del.focus());
+    fireEvent.click(del);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("InnerInitial")));
+    await nextTask();
+    expect(document.activeElement).toBe(screen.getByText("InnerInitial"));
   });
 
   it("the dialog takes focus only through tabIndex -1, and a consumer's tabIndex wins", () => {

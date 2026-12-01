@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import type { Meta, StoryObj } from "storybook";
 import { Dialog } from "./Dialog.js";
+import type { DialogCloseReason } from "./Dialog.js";
 import { Button } from "../Button/Button.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
@@ -219,7 +220,7 @@ function OutsideCloseHarnessDemo() {
   const [open, setOpen] = useState(false);
   const [escapeCloses, setEscapeCloses] = useState(true);
   const [innerOpen, setInnerOpen] = useState(false);
-  const [reasons, setReasons] = useState<string[]>([]);
+  const [reasons, setReasons] = useState<Array<DialogCloseReason | `inner:${DialogCloseReason}`>>([]);
   return (
     <>
       <Checkbox checked={escapeCloses} onChange={(e) => setEscapeCloses(e.target.checked)}>
