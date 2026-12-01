@@ -171,7 +171,8 @@ try {
 
   // ── The MCP's tools run from the installed tarball (D129) ─────────────
   // psi-mcp now has runtime dependencies (psi-tokens, @babel/parser) and a
-  // baked docs index; only a real install proves they resolve.
+  // baked docs index; only a real install proves they resolve. The HTTP handler
+  // is imported too, so @modelcontextprotocol/node resolves from the tarball (D151).
   const smoke = `
 import { loadIndex, createStore, themeMarkdown, checkMarkdown } from "${MCP_PKG}";
 const index = await loadIndex();
@@ -179,6 +180,8 @@ const page = createStore(index).get("component:Button");
 if (!page || !page.markdown.includes("## Examples")) throw new Error("get: no Button docs page");
 if (!themeMarkdown({ color: "#3b82f6", name: "smoke" }).includes('[data-psi-theme="smoke-dark"]')) throw new Error("theme: no dark rule");
 if (!checkMarkdown('<Button size="md">x</Button>', index).includes("invalid-value")) throw new Error("check: missed size=md");
+const { createMcpHandler } = await import("${MCP_PKG}/http");
+if (typeof createMcpHandler(index) !== "function") throw new Error("http: no handler");
 console.log("psi-mcp-ok");
 `;
   let mcpOk = true;
@@ -191,7 +194,7 @@ console.log("psi-mcp-ok");
     mcpOk = false;
     mcpDetail = String(e.stderr ?? e).split("\n").find((l) => l.includes("Error")) ?? "failed";
   }
-  note(mcpOk, "psi-mcp get, theme and check run from the tarball", mcpDetail);
+  note(mcpOk, "psi-mcp get, theme, check and the HTTP handler run from the tarball", mcpDetail);
 
   // ── The public export surface, read from the INSTALLED package ────────
   const dts = readFileSync(join(dir, "node_modules", REACT_PKG, "dist", "index.d.ts"), "utf8");

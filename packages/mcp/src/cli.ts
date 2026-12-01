@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { loadIndex } from "./index.js";
 import { createStore } from "./store.js";
 import { createPsiServer } from "./server.js";
@@ -11,6 +11,11 @@ if (command === "init") {
   await runInit({ cwd: process.cwd(), claude: process.argv.includes("--claude") });
 } else {
   const index = await loadIndex();
-  const server = createPsiServer(createStore(index), index.version, index);
-  await server.connect(new StdioServerTransport());
+  const store = createStore(index);
+  // serveStdio picks the protocol era from the client's opening message and
+  // serves 2025-era clients exactly as a hand-wired stdio server does (D151).
+  // Failures go to stderr, which stdio JSON-RPC leaves free.
+  serveStdio(() => createPsiServer(store, index.version, index), {
+    onerror: (error: Error) => console.error(error),
+  });
 }

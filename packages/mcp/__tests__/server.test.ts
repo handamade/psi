@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createStore } from "../src/store.js";
 import { createPsiServer } from "../src/server.js";
 import { loadTestIndex } from "./test-index.js";
@@ -65,5 +64,11 @@ describe("psi MCP server", () => {
     expect(res.content[0].text).toContain("**invalid-value**");
     const long = (await client.callTool({ name: "check", arguments: { code: "x".repeat(20_001) } })) as ToolCallResult;
     expect(long.isError).toBe(true);
+  });
+
+  it("does not claim its tool list can change", () => {
+    // The list changes only with a release, and no list-changed notification
+    // is ever sent; the 24-hour cache hint says when to refetch (D151.6).
+    expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false);
   });
 });
