@@ -5,6 +5,7 @@ import { Toast } from "./Toast.js";
 import type { ToastPoliteness, ToastVariant } from "./Toast.js";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { controlInPlace } from "../internal/focus/inPlace.js";
 import styles from "./toast.module.css";
 
 export type ToastPlacement = "top-start" | "top-end" | "bottom-start" | "bottom-end";
@@ -64,26 +65,6 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
     toast.querySelector<HTMLElement>("[data-psi-toast-dismiss]:not(:disabled)") ??
     toast.querySelector<HTMLElement>(FOCUSABLE)
   );
-}
-
-/** D136, step 1: a control in the toast now at the lost one's position (the
- * new last, if it was last), passing over toasts with nothing to focus —
- * forward first, then back. `before` is the stack as it was before the
- * removal; position counts the toasts ahead of the lost one that survived. */
-function nextControl(before: HTMLElement[], now: HTMLElement[], lost: HTMLElement): HTMLElement | null {
-  if (now.length === 0) return null;
-  const lostToast = before.find((t) => t.contains(lost)) ?? null;
-  let start: number;
-  if (lostToast?.isConnected) start = now.indexOf(lostToast);
-  else if (lostToast) start = before.slice(0, before.indexOf(lostToast)).filter((t) => t.isConnected).length;
-  else start = now.length - 1;
-  start = Math.min(Math.max(start, 0), now.length - 1);
-  const order = [...now.slice(start), ...now.slice(0, start).reverse()];
-  for (const toast of order) {
-    const control = controlIn(toast);
-    if (control) return control;
-  }
-  return null;
 }
 
 /** The positioned live region that holds the toast stack (D64).
@@ -222,7 +203,7 @@ export function ToastRegion({
         return;
       }
       const back = cameFrom?.isConnected ? cameFrom : null;
-      const next = byPointer && back ? null : nextControl(before, snapshot, lost);
+      const next = byPointer && back ? null : controlInPlace(before, snapshot, lost, controlIn);
       handBackFocus({
         departing: lost,
         candidates: [next, back, root],
