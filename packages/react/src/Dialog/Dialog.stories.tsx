@@ -5,7 +5,6 @@ import { Button } from "../Button/Button.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
-import type { DialogCloseReason } from "./Dialog.js";
 
 const meta: Meta<typeof Dialog> = {
   title: "Components/Dialog",
@@ -219,7 +218,8 @@ function OutsideCloseHarnessDemo() {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [escapeCloses, setEscapeCloses] = useState(true);
-  const [reasons, setReasons] = useState<DialogCloseReason[]>([]);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const [reasons, setReasons] = useState<string[]>([]);
   return (
     <>
       <Checkbox checked={escapeCloses} onChange={(e) => setEscapeCloses(e.target.checked)}>
@@ -257,6 +257,21 @@ function OutsideCloseHarnessDemo() {
               Confirm
             </Button>
           </form>
+          <Button variant="neutral" size={40} onClick={() => setInnerOpen(true)}>
+            Open nested
+          </Button>
+          <Dialog
+            open={innerOpen}
+            onClose={(reason) => setReasons((prev) => [...prev, `inner:${reason}`])}
+            title="Inner dialog"
+            footer={
+              <Button variant="neutral" size={40} onClick={() => setInnerOpen(false)}>
+                Close inner
+              </Button>
+            }
+          >
+            <p>Nested.</p>
+          </Dialog>
         </Dialog>
       )}
     </>

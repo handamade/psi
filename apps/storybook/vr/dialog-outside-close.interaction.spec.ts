@@ -124,3 +124,68 @@ test("unmounting an open dialog reports nothing @interaction", async ({ page }) 
   await expect(reasons(page)).toHaveText("");
   expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
 });
+
+/** D152: an open popover="auto" inside the dialog, focused or not, takes Escape. */
+async function showPopover(page: Page, { focusInside }: { focusInside: boolean }) {
+  await page.evaluate((focus) => {
+    const dialog = document.querySelector("dialog")!;
+    const pop = document.createElement("div");
+    pop.id = "d152-pop";
+    pop.setAttribute("popover", "auto");
+    const btn = document.createElement("button");
+    btn.textContent = "In popover";
+    pop.append(btn);
+    dialog.append(pop);
+    pop.showPopover();
+    if (focus) btn.focus();
+  }, focusInside);
+}
+
+const popoverOpen = (page: Page) =>
+  page.evaluate(() => document.getElementById("d152-pop")?.matches(":popover-open") ?? null);
+
+test("an open native popover inside takes Escape before the dialog @interaction", async ({ page }) => {
+  await open(page);
+  await showPopover(page, { focusInside: true });
+  await page.keyboard.press("Escape");
+  await expect.poll(() => popoverOpen(page)).toBe(false);
+  await settle(page);
+  await expect(reasons(page)).toHaveText("");
+  expect(await dialogOpen(page)).toBe(true);
+  // With the popover gone, the next Escape is the dialog's.
+  await page.keyboard.press("Escape");
+  await expect(reasons(page)).toHaveText("esc");
+});
+
+test("with focus on the body, an open popover still takes Escape first @interaction", async ({ page }) => {
+  await open(page);
+  await showPopover(page, { focusInside: false });
+  await blurToBody(page);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => popoverOpen(page)).toBe(false);
+  await settle(page);
+  await expect(reasons(page)).toHaveText("");
+  expect(await dialogOpen(page)).toBe(true);
+});
+
+test("a body Escape right after the top dialog is closed from code goes to the one below @interaction", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: "Open nested" }).click();
+  await expect(page.getByRole("dialog", { name: "Inner dialog" })).toBeVisible();
+  // In one task, before the inner dialog's `close` event: close it, drop
+  // focus to the body, and press Escape there.
+  const prevented = await page.evaluate(() => {
+    const inner = document.querySelectorAll("dialog")[1];
+    inner.close();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(prevented).toBe(true);
+  await expect(reasons(page)).toContainText("inner:external");
+  // Only the outer dialog's reason is a bare "esc".
+  expect((await reasons(page).textContent())?.split(",")).toContain("esc");
+});
