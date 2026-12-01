@@ -1,12 +1,16 @@
 // packages/react/src/Dialog/DialogHardening.test.tsx
 // D152: Dialog edge cases found by D149's reviews.
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { createRef } from "react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
 
 afterEach(() => vi.restoreAllMocks());
 
 const noop = () => {};
+
+/** Lets the stand-in's setTimeout(…, 0) `close` event run. */
+const nextTask = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 describe("Dialog: one counted scroll lock (D152)", () => {
   it("nested dialogs removed in one commit leave the page scrollable", () => {
@@ -48,5 +52,26 @@ describe("Dialog: one counted scroll lock (D152)", () => {
       </>,
     );
     expect(document.body.style.overflow).toBe("hidden");
+  });
+});
+
+describe("Dialog: the body-Escape goes to the topmost dialog still open (D152)", () => {
+  it("a top dialog closed from outside does not block the one below", async () => {
+    const lower = vi.fn();
+    const upper = vi.fn();
+    const upperRef = createRef<HTMLDialogElement>();
+    render(
+      <>
+        <Dialog open onClose={lower} title="Lower">a</Dialog>
+        <Dialog ref={upperRef} open onClose={upper} title="Upper">b</Dialog>
+      </>,
+    );
+    act(() => upperRef.current!.close());
+    // Before its `close` event: the closed dialog is still last in the old stack.
+    const notPrevented = fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(notPrevented).toBe(false);
+    expect(lower).toHaveBeenCalledWith("esc");
+    await nextTask();
+    expect(upper).toHaveBeenCalledWith("external");
   });
 });

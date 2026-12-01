@@ -10,6 +10,7 @@ import type {
 } from "react";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
+import { closeTracked, forgetModal, showModalTracked, topmostOpenModal } from "./modalStack.js";
 import { IconClose } from "../icons/index.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import { lockScroll } from "../internal/scrollLock.js";
@@ -106,10 +107,6 @@ const placementClass: Record<DialogPlacement, string> = {
   "inline-end": styles.inlineEnd,
 };
 
-/** D149: the open Psi modals, in the order Psi called showModal() on them, so
- * the last one is on top. Only that one handles an Escape aimed at <body>. */
-const openModals: HTMLDialogElement[] = [];
-
 /** D147: close, then report the platform's restore. The platform focuses the
  * opener inside close(), and a handler run before it could not focus outside
  * the still-open modal, so the event comes after. */
@@ -119,7 +116,7 @@ function closeAndReport(
   onFocusReturn: ((event: FocusReturnEvent<DialogFocusReturnReason>) => void) | undefined,
 ) {
   const held = isFocusLost(el, { includeNowhere: false });
-  el.close();
+  closeTracked(el);
   if (!held || !onFocusReturn) return;
   const doc = el.ownerDocument;
   const active = doc.activeElement;
@@ -190,7 +187,7 @@ export function Dialog({
     const el = innerRef.current;
     if (!el) return;
     if (open && !el.open) {
-      el.showModal();
+      showModalTracked(el);
       // D101: after the platform has focused its first control, so this wins.
       initialFocus?.current?.focus();
     } else if (!open && el.open) {
@@ -249,6 +246,9 @@ export function Dialog({
     };
 
     const onNativeClose = () => {
+      // D152: a stale `close` event (Psi's own, or StrictMode's) can arrive
+      // after a reopen; only an element that is closed now leaves the stack.
+      if (!el.open) forgetModal(el);
       const reason: DialogCloseReason = formClose ? "form" : "external";
       formClose = false;
       if (ownCloses.current > 0) {
@@ -269,32 +269,25 @@ export function Dialog({
     };
   }, []);
 
-  // D149: an Escape pressed while focus is nowhere (on <body>, after a click
-  // on plain text inside the dialog, or after the focused control was
-  // disabled or removed) never reaches the dialog's onKeyDown, and the
-  // browser would make its own close request. A document listener catches
-  // that one case, for the topmost open Psi modal only. Keyed like the open
-  // effect and declared after it, so the stack follows showModal() order.
+  // D149: an Escape pressed while focus is nowhere (on <body>) never reaches
+  // the dialog's onKeyDown, and the browser would make its own close request.
+  // A document listener catches that one case, for the topmost Psi modal that
+  // is still open (D152: closed ones are skipped, see modalStack.ts).
   useEffect(() => {
     const el = innerRef.current;
     if (!el || !open || !el.open) return;
     const doc = el.ownerDocument;
-    openModals.push(el);
 
     const onDocKeyDown = (e: KeyboardEvent) => {
       if (e.target !== doc.body && e.target !== doc.documentElement) return;
       if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
-      if (!el.open || openModals[openModals.length - 1] !== el) return;
+      if (topmostOpenModal() !== el) return;
       e.preventDefault();
       if (escapeClosesRef.current) onCloseRef.current("esc");
     };
 
     doc.addEventListener("keydown", onDocKeyDown);
-    return () => {
-      doc.removeEventListener("keydown", onDocKeyDown);
-      const i = openModals.lastIndexOf(el);
-      if (i !== -1) openModals.splice(i, 1);
-    };
+    return () => doc.removeEventListener("keydown", onDocKeyDown);
   }, [open, resync]);
 
   // D152: one counted lock for every Dialog, so nested dialogs removed in one
