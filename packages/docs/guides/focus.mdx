@@ -68,6 +68,8 @@ These keep focus inside a Psi widget, so its keyboard keeps working. They follow
 | `Pagination` | The arrow you pressed becomes disabled | The current page |
 | `CursorPagination` | The arrow you pressed becomes disabled | The other arrow |
 
+A widget's own rescue inside a `Dialog` runs before the `Dialog`'s, so the `Dialog`'s applies only when focus is still lost.
+
 ## Not covered
 
 Focus a widget manages for itself (`Combobox`'s input, moving between `Tabs`, a `Menu` or `Dialog` focusing its first control on open) is not a hand-back. An `AppShell` whose `sidebar` content is removed while it holds focus loses that focus before Psi can act: close the sidebar first, with `sidebarOpen={false}`.

@@ -217,11 +217,29 @@ One changeset, `"@handamade/psi-react": minor`: part 6 is breaking under
 D150's rule. It names all seven fixes in consumer language, and the breaking
 one first.
 
+**Amendment, 2026-12-01 (implementation reviews).**
+
+- The close listener forgets the element only when it is closed
+  (`if (!el.open) forgetModal(el)`): a stale `close` event after a reopen must
+  not drop the live modal.
+- The rescue seeds the held element from the active element when its effect
+  starts, because the open effect focuses first.
+- The rescue's hand-back is deferred one microtask, so a widget's own rescue
+  inside the dialog (`Menu`, a nested `Dialog`) runs first; `handBackFocus`
+  then finds focus not lost and does nothing.
+- The discriminating scroll-lock test is sibling dialogs removed in one
+  commit; nested removal already restored the lock in order.
+
 ## What changes
 
 | File | Change |
 | --- | --- |
 | `packages/react/src/Dialog/Dialog.tsx` | parts 1–7; JSDoc on the component (the `Changed in 0.41.0` sentence and the rescue), `closeOnEscape` (an open popover takes Escape) and `initialFocus` (also the rescue target) |
+| `packages/react/src/Dialog/modalStack.ts` | new, part 3 |
+| `packages/react/src/Dialog/escape.ts`, `escape.test.ts` | new, part 1 |
+| `packages/react/src/Dialog/useFocusRescue.ts` | new, part 7 |
+| `packages/react/src/Dialog/Dialog.stories.tsx` | the outside-close harness gains a nested dialog for the real-browser stack case; its closed render is unchanged |
+| `packages/react/docs/Dialog.md` | regenerated |
 | `packages/react/src/internal/scrollLock.ts` | new, part 5 |
 | `packages/react/src/internal/scrollLock.test.ts` | new: counting, out-of-order releases, a release called twice |
 | `packages/react/src/a11y-meta.ts` | Dialog's Escape row: an open light-dismiss popover inside takes Escape first; a note on the focus rescue |
@@ -230,7 +248,8 @@ one first.
 | `apps/storybook/vr/dialog-*.interaction.spec.ts` | the real-browser spec from the other session gains the cases below |
 | `.changeset/d152-dialog-hardening.md` | minor, as above |
 
-No token, CSS or story changes. No VR baseline changes: no story renders an
+No token or CSS changes, and no new stories. No VR baseline changes: the
+harness story's closed render is unchanged and no story renders an
 open dialog in a state these parts touch, and the focus ring on a focused
 `<dialog>` already exists.
 
@@ -298,7 +317,7 @@ Gates: `pnpm build && node tools/check-docs-drift.mjs && pnpm test && pnpm lint 
   see it, because the top layer's order has no API. Nothing asks for it.
 - **`Tooltip` inside a Dialog.** Its document listener hides the tooltip on
   Escape without preventing it, so the same Escape also closes the dialog.
-  That is `Tooltip`'s behaviour, not `Dialog`'s, and it is a follow-up.
+  That is `Tooltip`'s behaviour, not `Dialog`'s, and it is tracked elsewhere.
 - **`InlineAlert`'s dismiss**, which drops focus the same way part 7 fixes in
   `Dialog`. A follow-up.
 - **`form.getAttribute` clobbered by a control named `getAttribute`.** Noted
@@ -308,4 +327,12 @@ Gates: `pnpm build && node tools/check-docs-drift.mjs && pnpm test && pnpm lint 
 ## Follow-ups
 
 - `InlineAlert`: rescue focus when its dismiss removes the focused button.
-- `Tooltip`: prevent the Escape it handles, so a surrounding Dialog stays open.
+- A focused control that is moved (re-ordered) rather than removed is not
+  rescued.
+- Nested open dialogs revealed by Suspense/Activity, or mounted open in one
+  commit, reopen inner-first, so the outer ends on top.
+- A Suspense/Activity hide reports `onFocusReturn` reason "unmount" for a
+  dialog that later comes back.
+- A widget rescue that runs later than a microtask (for example a Pagination
+  page change applied in a transition) loses to the Dialog's rescue.
+- The popover check sees only light-DOM descendants of the dialog.
