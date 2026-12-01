@@ -19,6 +19,19 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: "2026-12-01",
+    tag: "release",
+    title: "0.41.0 — values that are no longer current, and a sturdier Dialog",
+    body: "Tag and Text take struck, which strikes the text and starts it with a visually hidden \"No longer current:\", because a line is not announced; struckLabel replaces the words or drops them. The .psi-struck utility strikes any other text. Tag now carries stable hooks for tests and selectors: data-psi-tag, data-variant, data-subtle and data-struck, and data-psi-tag-dismiss on its button. When a tag that holds focus is removed, focus moves to the tag now in its place, and the dismiss target is 24px with no change to the look. Dialog is harder to break: a native popover inside it gets its own Escape, it survives Activity and a Suspense re-suspend, nested dialogs share one scroll lock, and focus lost inside an open dialog goes to initialFocus or the dialog. The MCP server speaks MCP 2026-07-28 through the SDK's version 2, still answers 2025 clients, and lets clients cache its tool list for a day. Three breaking changes, each noted on its page: a dismissible Tag's button is named \"Remove\" and the tag's text, not \"Dismiss\" (pass dismissLabel=\"Dismiss\" to keep it); a Dialog's own onClick and onCancel now run before Dialog's handlers instead of replacing them; and createPsiServer returns the SDK v2 McpServer. 60 components, 24 patterns.",
+    links: [
+      { label: "Tag", href: "/docs/components/tag/" },
+      { label: "Text", href: "/docs/components/text/" },
+      { label: "Dialog", href: "/docs/components/dialog/" },
+      { label: "Focus guide", href: "/docs/get-started/focus/" },
+      { label: "AI guide", href: "/docs/get-started/ai/" },
+    ],
+  },
+  {
     date: "2026-11-30",
     tag: "release",
     title: "0.40.0 — hand-backs, and the defects a consumer works around",
