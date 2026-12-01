@@ -12,6 +12,7 @@ import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { IconClose } from "../icons/index.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
+import { lockScroll } from "../internal/scrollLock.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import styles from "./dialog.module.css";
 
@@ -296,13 +297,12 @@ export function Dialog({
     };
   }, [open, resync]);
 
-  useEffect(() => {
+  // D152: one counted lock for every Dialog, so nested dialogs removed in one
+  // commit restore the page in any order. A layout effect, so a Suspense
+  // re-suspend, which runs layout cleanups only, releases it too.
+  useLayoutEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    return lockScroll(innerRef.current?.ownerDocument ?? document);
   }, [open]);
 
   // D149: a dialog with no name is announced as just "dialog".
