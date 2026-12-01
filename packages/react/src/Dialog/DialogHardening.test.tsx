@@ -1,7 +1,7 @@
 // packages/react/src/Dialog/DialogHardening.test.tsx
 // D152: Dialog edge cases found by D149's reviews.
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { createRef } from "react";
+import { Activity, createRef } from "react";
 import { act, fireEvent, render } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
 
@@ -73,5 +73,28 @@ describe("Dialog: the body-Escape goes to the topmost dialog still open (D152)",
     expect(lower).toHaveBeenCalledWith("esc");
     await nextTask();
     expect(upper).toHaveBeenCalledWith("external");
+  });
+});
+
+describe("Dialog: Activity keeps the own-close count right (D152)", () => {
+  it("after hide and show, a genuine outside close is still reported", async () => {
+    const onClose = vi.fn();
+    const ref = createRef<HTMLDialogElement>();
+    const ui = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Dialog ref={ref} open onClose={onClose} title="T">Body</Dialog>
+      </Activity>
+    );
+    const { rerender } = render(ui("visible"));
+    rerender(ui("hidden"));
+    await nextTask();
+    rerender(ui("visible"));
+    await nextTask();
+    const el = document.querySelector("dialog")!;
+    expect(el.open).toBe(true);
+    act(() => el.close());
+    await nextTask();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith("external");
   });
 });

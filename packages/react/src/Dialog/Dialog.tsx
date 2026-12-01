@@ -176,6 +176,8 @@ export function Dialog({
   // event. Counted, not inferred from `open`: the event is a queued task, and
   // a passive cleanup or a quick reopen can run before it.
   const ownCloses = useRef(0);
+  // D152: the element the close/submit listeners are attached to.
+  const listenedOn = useRef<HTMLDialogElement | null>(null);
 
   const setRef = (node: HTMLDialogElement | null) => {
     innerRef.current = node;
@@ -222,10 +224,16 @@ export function Dialog({
   // true, the open effect reopens the element. Psi's own closes are counted
   // (`ownCloses`, bumped before each close() Psi makes on an open element) and
   // their `close` events swallowed: the event is a queued task that can arrive
-  // after this listener's passive cleanup (unmount) or after a reopen.
+  // after a passive cleanup (unmount) or after a reopen.
+  // D152: the listeners are attached once per element and never removed. The
+  // `close` event after each of Psi's own close() calls must find them, or
+  // `ownCloses` leaks: an <Activity mode="hidden"> runs this effect's cleanup
+  // before that event arrives, and then keeps the component. The element
+  // belongs to this component alone and is collected with it.
   useEffect(() => {
     const el = innerRef.current;
-    if (!el) return;
+    if (!el || listenedOn.current === el) return;
+    listenedOn.current = el;
     let formClose = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -262,11 +270,6 @@ export function Dialog({
 
     el.addEventListener("submit", onSubmit);
     el.addEventListener("close", onNativeClose);
-    return () => {
-      clearTimeout(timer);
-      el.removeEventListener("submit", onSubmit);
-      el.removeEventListener("close", onNativeClose);
-    };
   }, []);
 
   // D149: an Escape pressed while focus is nowhere (on <body>) never reaches
