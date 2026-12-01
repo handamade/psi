@@ -1,8 +1,8 @@
 // packages/react/src/Dialog/DialogHardening.test.tsx
 // D152: Dialog edge cases found by D149's reviews.
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { Activity, Suspense, createRef, use } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Activity, Suspense, createRef, use, useRef, useState } from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -224,5 +224,91 @@ describe("Dialog: a consumer's onClick and onCancel are composed (D152)", () => 
     const notPrevented = fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect(notPrevented).toBe(false);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("Dialog: focus is rescued when the focused control goes (D152)", () => {
+  function Harness({ withInitial, initialIsDelete, mode }: {
+    withInitial?: boolean;
+    initialIsDelete?: boolean;
+    mode: "remove" | "disable" | "remove-and-refocus";
+  }) {
+    const [gone, setGone] = useState(false);
+    const cancel = useRef<HTMLButtonElement>(null);
+    const del = useRef<HTMLButtonElement>(null);
+    const other = useRef<HTMLButtonElement>(null);
+    const initial = withInitial ? (initialIsDelete ? del : cancel) : undefined;
+    return (
+      <Dialog
+        open
+        onClose={() => {}}
+        title="T"
+        initialFocus={initial}
+        footer={
+          <>
+            <button ref={other}>Other</button>
+            <button ref={cancel}>Cancel</button>
+            {!(gone && mode !== "disable") && (
+              <button
+                ref={del}
+                disabled={gone && mode === "disable"}
+                onClick={() => {
+                  setGone(true);
+                  if (mode === "remove-and-refocus") other.current?.focus();
+                }}
+              >
+                Delete
+              </button>
+            )}
+          </>
+        }
+      >
+        Body
+      </Dialog>
+    );
+  }
+
+  const press = (name: string) => {
+    const btn = screen.getByText(name);
+    act(() => btn.focus());
+    fireEvent.click(btn);
+  };
+
+  it("removing it moves focus to initialFocus", async () => {
+    render(<Harness withInitial mode="remove" />);
+    press("Delete");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Cancel")));
+  });
+
+  it("without initialFocus, focus goes to the dialog", async () => {
+    render(<Harness mode="remove" />);
+    press("Delete");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+  });
+
+  it("an initialFocus that was the removed control falls back to the dialog", async () => {
+    render(<Harness withInitial initialIsDelete mode="remove" />);
+    press("Delete");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+  });
+
+  it("disabling it moves focus the same way", async () => {
+    render(<Harness withInitial mode="disable" />);
+    press("Delete");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Cancel")));
+  });
+
+  it("focus the consumer placed in the same commit is left alone", async () => {
+    render(<Harness withInitial mode="remove-and-refocus" />);
+    press("Delete");
+    await nextTask();
+    expect(document.activeElement).toBe(screen.getByText("Other"));
+  });
+
+  it("the dialog takes focus only through tabIndex -1, and a consumer's tabIndex wins", () => {
+    const { rerender } = render(<Dialog open onClose={() => {}} title="T">Body</Dialog>);
+    expect(screen.getByRole("dialog")).toHaveAttribute("tabindex", "-1");
+    rerender(<Dialog open onClose={() => {}} title="T" tabIndex={0}>Body</Dialog>);
+    expect(screen.getByRole("dialog")).toHaveAttribute("tabindex", "0");
   });
 });

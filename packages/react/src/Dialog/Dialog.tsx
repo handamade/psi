@@ -14,6 +14,7 @@ import { hasOpenLightDismissPopover } from "./escape.js";
 import { closeTracked, forgetModal, showModalTracked, topmostOpenModal } from "./modalStack.js";
 import { IconClose } from "../icons/index.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
+import { useFocusRescue } from "./useFocusRescue.js";
 import { lockScroll } from "../internal/scrollLock.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import styles from "./dialog.module.css";
@@ -79,7 +80,9 @@ export interface DialogProps
   closeOnEscape?: boolean;
   /** The element to focus each time the dialog opens, after the platform's own
    * focusing (D101), e.g. a ref to the footer's Cancel button. Without it, the
-   * platform focuses the first focusable control, as before. */
+   * platform focuses the first focusable control, as before. It is also where
+   * focus goes when the focused control inside is removed or disabled; without
+   * it, or when it cannot take focus, the dialog itself takes it (D152). */
   initialFocus?: RefObject<HTMLElement | null>;
   /** Called after the dialog closes while focus is inside it (D147), once the
    * platform has returned focus to the opener: `event.target` is the element
@@ -143,6 +146,10 @@ function closeAndReport(
  * same modality, focus trap, focus restore and dismissal reasons as a centered
  * one. There is deliberately no separate Drawer component — a sibling would
  * have to duplicate or wrap all of that.
+ *
+ * A focused control removed or disabled while the dialog is open hands focus
+ * to initialFocus, else to the dialog, which is tabIndex={-1} for this (D152).
+ * See the Focus guide.
  *
  * Changed in 0.41.0: a consumer's onClick and onCancel run before Dialog's own handlers instead of replacing them, so backdrop dismissal and the cancel event keep working. To stop either, call event.preventDefault() in your handler. */
 export function Dialog({
@@ -317,6 +324,8 @@ export function Dialog({
     return () => doc.removeEventListener("keydown", onDocKeyDown);
   }, [open, resync]);
 
+  useFocusRescue(innerRef, open, initialFocusRef);
+
   // D152: one counted lock for every Dialog, so nested dialogs removed in one
   // commit restore the page in any order. A layout effect, so a Suspense
   // re-suspend, which runs layout cleanups only, releases it too.
@@ -384,6 +393,7 @@ export function Dialog({
       ref={setRef}
       className={cls}
       data-placement={placement}
+      tabIndex={-1}
       aria-labelledby={title != null ? titleId : undefined}
       aria-describedby={describedBy}
       onCancel={handleCancel}
