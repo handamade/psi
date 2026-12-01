@@ -24,7 +24,7 @@ Compact label for status or category; semantic variants, optional subtle tint an
 |---|---|
 | Enter / Space (dismiss button) | onDismiss renders a real <button>; keyboard-dismissible. |
 
-Passive label otherwise; not in the tab order without onDismiss. dismissLabel names the dismiss button (default "Dismiss"), so several dismissible tags can each say what they remove (D130).
+Passive label otherwise; not in the tab order without onDismiss. The dismiss button is named "Remove" followed by the tag's text (aria-labelledby, D153); dismissLabel replaces the whole name. Its target is 24px (a pseudo-element) around a 12px icon. When a tag that holds focus is removed, focus moves to the dismiss button of the tag now in its place, else to where focus came from; onFocusReturn sees or redirects the move (D147). struck strikes the label and starts the tag with a visually hidden "No longer current:" (struckLabel replaces or drops it), because a line is not announced.
 
 ## Theming
 

@@ -102,7 +102,8 @@ export const a11yMeta: Record<string, A11yEntry> = {
   },
   Tag: {
     keyboard: [{ keys: "Enter / Space (dismiss button)", behavior: "onDismiss renders a real <button>; keyboard-dismissible." }],
-    notes: "Passive label otherwise; not in the tab order without onDismiss. dismissLabel names the dismiss button (default \"Dismiss\"), so several dismissible tags can each say what they remove (D130).",
+    notes:
+      "Passive label otherwise; not in the tab order without onDismiss. The dismiss button is named \"Remove\" followed by the tag's text (aria-labelledby, D153); dismissLabel replaces the whole name. Its target is 24px (a pseudo-element) around a 12px icon. When a tag that holds focus is removed, focus moves to the dismiss button of the tag now in its place, else to where focus came from; onFocusReturn sees or redirects the move (D147). struck strikes the label and starts the tag with a visually hidden \"No longer current:\" (struckLabel replaces or drops it), because a line is not announced.",
   },
   Tooltip: {
     keyboard: [
@@ -129,7 +130,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   Text: {
     keyboard: [{ keys: "Tab", behavior: "Not focusable." }],
     notes:
-      "Renders the element `as` names (p by default). Use h2–h4 for a heading at its outline level, whatever its `size`. The page's h1 is PageHeading (D118).",
+      "Renders the element `as` names (p by default). Use h2–h4 for a heading at its outline level, whatever its `size`. The page's h1 is PageHeading (D118). struck strikes the text and starts it with a visually hidden \"No longer current:\" (struckLabel replaces or drops it), because a line is not announced (D153).",
   },
   PageHeading: {
     keyboard: [{ keys: "Tab", behavior: "Not focusable." }],

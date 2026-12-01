@@ -21,8 +21,9 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
    * (D153). Keeps `tone`; add `tone="secondary"` to quieten it too.
    * @default false */
   struck?: boolean;
-  /** The hidden word a struck Text starts with. A string replaces it; null
-   * drops it, when the sentence already says so. @default "No longer current:" */
+  /** The hidden word a struck Text starts with. A string replaces it (a
+   * translation, or a closer word such as "Moved:"); null drops it, when the
+   * sentence already says so. @default "No longer current:" */
   struckLabel?: string | null;
   /** Forwarded ref to the element. */
   ref?: Ref<HTMLElement>;
