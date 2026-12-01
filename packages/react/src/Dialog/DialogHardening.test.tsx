@@ -190,3 +190,39 @@ describe("Dialog: an open native popover inside takes Escape (D152)", () => {
     expect(onClose).toHaveBeenCalledWith("esc");
   });
 });
+
+describe("Dialog: a consumer's onClick and onCancel are composed (D152)", () => {
+  it("onClick runs, and a backdrop click still reports backdrop", () => {
+    const onClose = vi.fn();
+    const onClick = vi.fn();
+    render(<Dialog open onClose={onClose} onClick={onClick} title="T">Body</Dialog>);
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith("backdrop");
+  });
+
+  it("an onClick that prevents the click stops the backdrop report", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} onClick={(e) => e.preventDefault()} title="T">Body</Dialog>);
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("onCancel runs, cancel stays prevented, and esc is reported", () => {
+    const onClose = vi.fn();
+    const onCancel = vi.fn();
+    render(<Dialog open onClose={onClose} onCancel={onCancel} title="T">Body</Dialog>);
+    const notPrevented = fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(notPrevented).toBe(false);
+    expect(onClose).toHaveBeenCalledWith("esc");
+  });
+
+  it("an onCancel that prevents the event stops the report, not the prevention", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} onCancel={(e) => e.preventDefault()} title="T">Body</Dialog>);
+    const notPrevented = fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+    expect(notPrevented).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

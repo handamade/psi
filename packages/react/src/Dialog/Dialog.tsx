@@ -142,7 +142,9 @@ function closeAndReport(
  * `inline-end` Dialog is a drawer, pinned full-height to that edge, with the
  * same modality, focus trap, focus restore and dismissal reasons as a centered
  * one. There is deliberately no separate Drawer component — a sibling would
- * have to duplicate or wrap all of that. */
+ * have to duplicate or wrap all of that.
+ *
+ * Changed in 0.41.0: a consumer's onClick and onCancel run before Dialog's own handlers instead of replacing them, so backdrop dismissal and the cancel event keep working. To stop either, call event.preventDefault() in your handler. */
 export function Dialog({
   open,
   onClose,
@@ -157,6 +159,8 @@ export function Dialog({
   onFocusReturn,
   closeLabel,
   onKeyDown,
+  onClick,
+  onCancel,
   "aria-describedby": ariaDescribedBy,
   className,
   children,
@@ -335,12 +339,19 @@ export function Dialog({
   const describedBy =
     [description != null ? descriptionId : null, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
 
+  // D152: the consumer's onCancel and onClick run first, as onKeyDown does
+  // (D149). Destructured out of the rest props, which are spread after these
+  // handlers and would otherwise replace them.
   const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
+    onCancel?.(e);
+    const declined = e.defaultPrevented;
     e.preventDefault(); // stay controlled — only onClose may flip `open`
-    if (closeOnEscape ?? dismissible) onClose("esc");
+    if (!declined && (closeOnEscape ?? dismissible)) onClose("esc");
   };
 
   const handleClick = (e: MouseEvent<HTMLDialogElement>) => {
+    onClick?.(e);
+    if (e.defaultPrevented) return;
     if (dismissible && e.target === innerRef.current) onClose("backdrop");
   };
 
