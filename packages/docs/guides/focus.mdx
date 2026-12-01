@@ -64,8 +64,11 @@ These keep focus inside a Psi widget, so its keyboard keeps working. They follow
 | Component | When | Where focus goes |
 | --- | --- | --- |
 | `Menu` | The focused item is removed | The item now at its position; in an empty menu, the menu |
+| `Dialog` | A focused control inside is removed or disabled | `initialFocus`, else the dialog |
 | `Pagination` | The arrow you pressed becomes disabled | The current page |
 | `CursorPagination` | The arrow you pressed becomes disabled | The other arrow |
+
+A widget's own rescue inside a `Dialog` runs before the `Dialog`'s, so the `Dialog`'s applies only when focus is still lost.
 
 ## Not covered
 
