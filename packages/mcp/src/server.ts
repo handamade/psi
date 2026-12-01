@@ -5,7 +5,21 @@ import type { Store } from "./store.js";
 import { ThemeError, themeMarkdown } from "./theme.js";
 
 export function createPsiServer(store: Store, version: string, index: CheckIndex): McpServer {
-  const server = new McpServer({ name: "psi", version });
+  const server = new McpServer(
+    { name: "psi", version },
+    {
+      // The tool list changes only with a release, and production deploys
+      // only on a release (D150), so a client may keep it for a day; it is
+      // the same for every caller. 2025-era responses never carry these (D151).
+      cacheHints: {
+        "tools/list": { ttlMs: 86_400_000, cacheScope: "public" },
+        "server/discover": { ttlMs: 86_400_000, cacheScope: "public" },
+      },
+      // No list-changed notification is ever sent; claiming one invites
+      // 2026-07-28 clients to open a listen stream for nothing (D151.7).
+      capabilities: { tools: { listChanged: false } },
+    },
+  );
 
   server.registerTool(
     "search",

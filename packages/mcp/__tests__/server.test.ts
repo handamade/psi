@@ -65,4 +65,10 @@ describe("psi MCP server", () => {
     const long = (await client.callTool({ name: "check", arguments: { code: "x".repeat(20_001) } })) as ToolCallResult;
     expect(long.isError).toBe(true);
   });
+
+  it("does not claim its tool list can change", () => {
+    // The list changes only with a release, and no list-changed notification
+    // is ever sent; the 24-hour cache hint says when to refetch (D151.7).
+    expect(client.getServerCapabilities()?.tools?.listChanged).toBe(false);
+  });
 });
