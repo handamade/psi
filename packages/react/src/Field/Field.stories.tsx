@@ -108,7 +108,7 @@ export const FileInput: Story = {
   render: () => (
     <div style={{ display: "grid", gap: 24 }}>
       {["", "psi-control-borderless", "psi-control-borderless psi-story-trigger-filled"].map((look) => (
-        <div key={look} style={{ display: "grid", gridTemplateColumns: "repeat(3, 160px)", gap: 24 }}>
+        <div key={look} style={{ display: "grid", gridTemplateColumns: "repeat(3, 200px)", gap: 24 }}>
           <Field label="Passport scan" description="PDF or JPEG.">
             <FileTrigger look={look} />
           </Field>

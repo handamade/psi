@@ -46,10 +46,19 @@ test("the error edge shows on bordered, borderless and filled triggers, and no s
   const read = await page.locator(".psi-control").evaluateAll((els) =>
     els.map((el) => {
       const cs = getComputedStyle(el);
-      return { border: cs.borderTopColor, opacity: cs.opacity, height: (el as HTMLElement).offsetHeight };
+      return {
+        border: cs.borderTopColor,
+        opacity: cs.opacity,
+        height: (el as HTMLElement).offsetHeight,
+        top: el.getBoundingClientRect().top,
+      };
     }),
   );
   expect(read.map((r) => r.height)).toEqual(Array(9).fill(32));
+  // No label wraps: the three triggers of a row share one top offset.
+  for (const row of [0, 3, 6]) {
+    expect(read.slice(row, row + 3).map((r) => r.top), `row ${row / 3 + 1} lines up`).toEqual(Array(3).fill(read[row]!.top));
+  }
   const clear = "rgba(0, 0, 0, 0)";
   expect(read.map((r) => r.border)).toEqual([rest, danger, rest, clear, danger, clear, clear, danger, clear]);
   expect(read.map((r) => r.opacity)).toEqual(["1", "1", "0.4", "1", "1", "0.4", "1", "1", "0.4"]);
