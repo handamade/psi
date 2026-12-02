@@ -103,9 +103,9 @@ export function expandSpecimen(slug: string, info: ExportInfo, specimen: Specime
   // An extra is drawn at the defaults, so it sits under the column its props
   // give, else the columns prop's default, else under none in particular ("").
   const shown = columns.filter((c) => c !== null).map(String);
-  const extraColumn = (props: Record<string, unknown>): string => {
+  const extraColumn = (props: object): string => {
     if (!specimen.columns) return "";
-    const own = props[specimen.columns];
+    const own = (props as Record<string, unknown>)[specimen.columns];
     if (own !== undefined) return String(own);
     const fallback = defaultOf(info, specimen.columns);
     return fallback !== null && shown.includes(fallback) ? fallback : "";
