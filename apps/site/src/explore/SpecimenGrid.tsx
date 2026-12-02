@@ -19,7 +19,7 @@ export function SpecimenGrid({ slug, title, grid }: { slug: string; title: strin
       )}
       {grid.rows.map((row) => (
         <div key={row} className="explore-row" data-row={row}>
-          <span className="explore-label">{row.replace(/^\+/, "")}</span>
+          <span className="explore-label">{row === "" && grid.rows.length > 1 ? "default" : row.replace(/^\+/, "")}</span>
           {grid.cells.map((cell, index) =>
             cell.row === row ? (
               <div
@@ -28,7 +28,7 @@ export function SpecimenGrid({ slug, title, grid }: { slug: string; title: strin
                 data-variant={cell.variant ?? undefined}
                 data-size={cell.size ?? undefined}
                 data-column={cell.column}
-                style={{ gridColumn: grid.columns.indexOf(cell.column) + 2 }}
+                style={{ gridColumn: grid.columns.includes(cell.column) ? grid.columns.indexOf(cell.column) + 2 : "2 / -1" }}
               >
                 {frame ? (
                   <iframe
@@ -37,6 +37,7 @@ export function SpecimenGrid({ slug, title, grid }: { slug: string; title: strin
                     data-frame={`/docs/explore/frame/${slug}/${index}/`}
                     src={`/docs/explore/frame/${slug}/${index}/`}
                     loading="lazy"
+                    tabIndex={-1}
                   />
                 ) : (
                   <div className="explore-specimen" inert>

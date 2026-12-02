@@ -43,6 +43,19 @@ describe("expandSpecimen", () => {
     expect(g.cells[1].props).toEqual({ open: true });
   });
 
+  it("puts an extra in the column its props give, else the default's, else none", () => {
+    const x = { extras: { plain: { open: true }, big: { size: 24 } } };
+    const g = expandSpecimen("thing", info, of({ rows: "variant", columns: "size", ...x }));
+    const col = (id: string) => g.cells.find((c) => c.id === `thing/+${id}`)!.column;
+    expect(col("plain")).toBe("32");
+    expect(col("big")).toBe("24");
+    const skipped = expandSpecimen("thing", info, of({ columns: "size", skip: [{ prop: "size", value: 32, reason: "r" }], extras: x.extras }));
+    expect(skipped.cells.find((c) => c.id === "thing/+plain")!.column).toBe("");
+    const noDefault = { ...info, props: info.props.map((p) => (p.name === "size" ? { ...p, default: null } : p)) };
+    expect(expandSpecimen("thing", noDefault, of({ columns: "size", extras: x.extras })).cells.find((c) => c.id === "thing/+plain")!.column).toBe("");
+    expect(expandSpecimen("thing", info, of(x)).cells.find((c) => c.id === "thing/+plain")!.column).toBe("");
+  });
+
   it("refuses an axis that is not a literal prop, and a skip with no reason", () => {
     expect(() => expandSpecimen("thing", info, of({ rows: "open" }))).toThrow(/"open" is not a prop with literal values/);
     expect(() => expandSpecimen("thing", info, of({ skip: [{ prop: "size", reason: " " }] }))).toThrow(/no reason/);

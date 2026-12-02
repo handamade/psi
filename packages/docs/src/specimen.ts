@@ -100,8 +100,18 @@ export function expandSpecimen(slug: string, info: ExportInfo, specimen: Specime
       return cell(parts.join("/") || "default", parts.join(", ") || "default", String(r ?? ""), String(c ?? ""), props);
     }),
   );
+  // An extra is drawn at the defaults, so it sits under the column its props
+  // give, else the columns prop's default, else under none in particular ("").
+  const shown = columns.filter((c) => c !== null).map(String);
+  const extraColumn = (props: Record<string, unknown>): string => {
+    if (!specimen.columns) return "";
+    const own = props[specimen.columns];
+    if (own !== undefined) return String(own);
+    const fallback = defaultOf(info, specimen.columns);
+    return fallback !== null && shown.includes(fallback) ? fallback : "";
+  };
   const extras = Object.entries(specimen.extras ?? {}).map(([name, props]) =>
-    cell(`+${name}`, name, `+${name}`, String(columns[0] ?? ""), { ...props }),
+    cell(`+${name}`, name, `+${name}`, extraColumn(props), { ...props }),
   );
   return {
     rows: [...rows.map((r) => String(r ?? "")), ...extras.map((e) => e.row)],
