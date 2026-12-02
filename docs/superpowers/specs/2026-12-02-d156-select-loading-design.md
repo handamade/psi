@@ -1,8 +1,6 @@
 # `Select` says when its options are loading (D156)
 
-Date: 2026-12-02. Status: **Approved** 2026-12-02, except the rule
-for an empty value in section 2, which was changed on request and waits for a
-yes. Branch
+Date: 2026-12-02. Status: **Approved** 2026-12-02. Branch
 `claude/d156-select-loading-66c932`. Milestone: 0.42.0, "the consumer's own
 controls".
 
@@ -74,7 +72,8 @@ renders one of its own before the caller's children:
 - **The select holds a value that is among the options (a refetch):** the
   closed control keeps showing it, as a closed `Combobox` does. The "Loading…"
   option is the first row of the list, `disabled`, so it can be read but not
-  picked. Keep passing the last options, as with `Combobox`.
+  picked. There it carries a value of its own, never the selected one, so
+  nothing that looks an option up by value (React, a test) finds it first. Keep passing the last options, as with `Combobox`.
 - **The select's value is `""`:** the list decides. While it offers **a choice**,
   meaning an enabled option of the caller's with a non-empty value, the `""`
   option stays in the closed control. While it offers none, the closed control
@@ -85,6 +84,8 @@ renders one of its own before the caller's children:
   - *Options cleared for a dependent select:* "Loading…".
   - *Options arriving while `loading` is still true:* the `""` option comes
     back at once.
+  - *A choice, but no `""` option at all* (no placeholder): the first enabled
+    option, as the browser and React pick today.
 
   **Why the list and not the option.** "All" and "Choose…" are the same markup,
   and their text is in the caller's language. Psi does not need to tell them
