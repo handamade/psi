@@ -10,6 +10,10 @@ export const selectVars: Record<string, string> = {
   "border-error": "var(--psi-fg-danger)",
   "focus-ring": "var(--psi-border-focus)",
   "chevron-fg": "var(--psi-fg-secondary)",
+  // D156: the closed control while its value is the "Loading…" option.
+  // Same source as --psi-combobox-status-fg; fgSecondary is gated at 4.5 on
+  // every surface (contrast-matrix).
+  "status-fg": "var(--psi-fg-secondary)",
 
   // ── Shape (D56) ──
   radius: "var(--psi-control-radius)",

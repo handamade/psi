@@ -52,6 +52,11 @@
   cursor: not-allowed;
 }
 
+/* D156: "Loading…" is a status, not a picked value. */
+.select:has(> option[data-psi-select-loading]:checked) {
+  color: var(--psi-select-status-fg);
+}
+
 /* ── Sizes ────────────────────────────────────────────────────── */
 
 .size24 {

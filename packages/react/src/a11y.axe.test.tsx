@@ -57,6 +57,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Field with its label beside its control", <Field label="Rows per page" labelPosition="start"><Select size={32}><option>50</option></Select></Field>],
   ["FieldStack with side labels", <FieldStack labelPosition="start"><Field label="Name" required><Input /></Field><Field group label="Status" error="Pick one."><RadioGroup value="a" onValueChange={() => {}}><Radio value="a">Active</Radio><Radio value="b">Blocked</Radio></RadioGroup></Field><Field><Checkbox>Notify the owner</Checkbox></Field></FieldStack>],
   ["Select", <label>Plan<Select size={32}><option>Free</option></Select></label>],
+  ["Select loading (D156)", <Field label="Plan" description="Billed monthly"><Select loading defaultValue=""><option value="" disabled>Choose a plan</option></Select></Field>],
   // D130: every story state. The popup renders in jsdom's hidden [popover], so the open list is exercised through its markup only.
   ["Combobox standalone", <Combobox options={[{ value: "ams", label: "Amsterdam" }, { value: "ber", label: "Berlin", description: "Germany" }, { value: "bru", label: "Brussels", disabled: true }]} aria-label="City" placeholder="Search cities" />],
   ["Combobox single with a value, clearable", <Combobox options={[{ value: "ams", label: "Amsterdam" }, { value: "ber", label: "Berlin", description: "Germany" }, { value: "bru", label: "Brussels", disabled: true }]} aria-label="City" defaultValue="ber" clearable />],
