@@ -1,6 +1,6 @@
 # One border-width token (D157)
 
-Date: 2026-12-02. Status: **Proposed**, waiting for approval, on branch
+Date: 2026-12-02. Status: **Approved** 2026-12-02 by the user, on branch
 `claude/d157-border-width-6ed7de`. Milestone: 0.42.0, "the consumer's own
 controls".
 
