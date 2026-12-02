@@ -92,8 +92,14 @@ them from attributes the element already has. No JavaScript is involved.
   outline-offset: var(--psi-focus-ring-offset-inset);
   border-color: transparent;
 }
-.psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }
+.psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }
+.psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
 ```
+
+- The transparent ring is scoped to `.psi-control .psi-control-input`, so an
+  element marked `psi-control-input` with no box around it keeps a visible ring.
+  The disabled cursor is on the input itself, so it shows over the input's own
+  area, which the box's cursor does not always reach.
 
 - The rule order is part of the design: focus is last, so the ring replaces the
   error border, as on `Input`. A disabled control also keeps its resting border

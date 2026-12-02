@@ -14,6 +14,8 @@ The class sets no height, padding, font or fill. Take those from the control ram
 
 Let the class draw the border. Psi's CSS is in cascade layers, so a border in your own unlayered CSS beats Psi's error colour.
 
+Do the same for `outline`. An unlayered `outline: none` on the element with `psi-control` removes the ring, and the border is transparent while focused, so no focus shows at all. Remove that rule, or put `psi-control` on a box around the control and `psi-control-input` on the element inside.
+
 **The box takes focus itself.** Put the class beside the wiring:
 
 ```tsx
@@ -22,16 +24,39 @@ const field = useFieldControl();
 <div role="combobox" tabIndex={0} aria-expanded="false" className="psi-control" {...field} />;
 ```
 
-**The box wraps the element that takes focus.** Put `psi-control-input` on that element. The box then shows its state, and one ring is drawn, around the box. A clear button in the same box draws its own ring and does not ring the box:
+**The box wraps the element that takes focus.** Put `psi-control-input` on that element. The box then shows its state, and one ring is drawn on the box. On keyboard focus the ring replaces the border, the error border included. A clear button in the same box draws its own ring and does not ring the box:
 
 ```tsx
-<div className="psi-control">
-  <input type="text" className="psi-control-input" {...field} />
+const field = useFieldControl({ native: true });
+
+<div className="psi-control clearable">
+  <input type="text" className="psi-control-input clearable-input" {...field} />
   <button type="button" aria-label="Clear" />
-</div>
+</div>;
+```
+
+The class resets nothing on the inner element, so the browser's own border would show inside the box's. Reset it:
+
+```css
+.clearable {
+  display: flex;
+  align-items: center;
+}
+
+.clearable-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
 ```
 
 **A control with no border.** Add `psi-control-borderless`. The border is transparent until the control is in error, then takes the error colour. It always takes its 1px, so nothing moves.
+
+**Three limits.** Do not nest one `psi-control` in another. A disabled `<fieldset>` disables native controls only, so set `aria-disabled` on an element with a role. In a `Toolbar`, use the Field's `controlWidth` to size a control whose box is not an `input` or `select`.
 
 ## The wiring: `useFieldControl()`
 

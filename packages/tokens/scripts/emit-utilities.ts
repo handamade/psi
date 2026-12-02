@@ -231,7 +231,8 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-control:is(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"]))) { opacity: 0.4; cursor: not-allowed; }`);
   lines.push(`  .psi-control:is(:focus-visible, :has(.psi-control-input:focus-visible)) { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); border-color: transparent; }`);
   lines.push(`  .psi-control-input { outline-offset: var(--psi-focus-ring-offset-inset); }`);
-  lines.push(`  .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }`);
+  lines.push(`  .psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }`);
+  lines.push(`  .psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }`);
 
   lines.push("");
   lines.push("  /* Reduced motion (D30): zero every duration token; anything driven by");

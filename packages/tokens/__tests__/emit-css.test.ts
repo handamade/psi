@@ -413,7 +413,12 @@ describe("own-control utilities (D155)", () => {
     expect(focus).toContain("outline: var(--psi-focus-ring-width) solid var(--psi-border-focus)");
     expect(focus).toContain("outline-offset: var(--psi-focus-ring-offset-inset)");
     expect(focus).toContain("border-color: transparent");
-    expect(css).toContain(".psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }");
+    expect(css).toContain(".psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }");
+    expect(css).not.toMatch(/^\s*\.psi-control-input:focus-visible/m);
+  });
+
+  it("dims the cursor on a disabled input, whether or not a box wraps it", () => {
+    expect(css).toContain('.psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }');
   });
 
   it("registers the three classes in the roster", () => {
