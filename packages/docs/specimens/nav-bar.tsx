@@ -1,13 +1,12 @@
 import { Button, NavBar } from "@handamade/psi-react";
-import { defineSpecimen, type Axes } from "../src/specimen";
+import { defineSpecimen } from "../src/specimen";
 
-type P = Axes<typeof NavBar, "fluid">;
-
-export default defineSpecimen<P>({
+// No `fluid` extra: it differs from the default only above the container's maximum width,
+// which a frame this narrow never reaches, so the wall would show two identical cells.
+export default defineSpecimen({
   frame: true,
-  extras: { fluid: { fluid: true } },
-  render: (props) => (
-    <NavBar brand={<strong>Acme</strong>} navLabel="Example" actions={<Button>Sign up</Button>} {...props}>
+  render: () => (
+    <NavBar brand={<strong>Acme</strong>} navLabel="Example" actions={<Button>Sign up</Button>}>
       <a href="#">Product</a>
       <a href="#">Pricing</a>
     </NavBar>
