@@ -12,7 +12,7 @@
   align-items: center;
   box-sizing: border-box;
   inline-size: 100%;
-  border: 1px solid var(--psi-combobox-border);
+  border: var(--psi-border-width) solid var(--psi-combobox-border);
   border-radius: var(--psi-combobox-radius);
   background-color: var(--psi-combobox-bg);
   color: var(--psi-combobox-fg);
@@ -138,23 +138,23 @@
 .size40 .values { padding-inline-start: var(--psi-combobox-40-padding-inline); }
 .size48 .values { padding-inline-start: var(--psi-combobox-48-padding-inline); }
 
-.size24 .input { block-size: calc(var(--psi-combobox-24-height) - 2px); }
-.size32 .input { block-size: calc(var(--psi-combobox-32-height) - 2px); }
-.size40 .input { block-size: calc(var(--psi-combobox-40-height) - 2px); }
-.size48 .input { block-size: calc(var(--psi-combobox-48-height) - 2px); }
+.size24 .input { block-size: calc(var(--psi-combobox-24-height) - 2 * var(--psi-border-width)); }
+.size32 .input { block-size: calc(var(--psi-combobox-32-height) - 2 * var(--psi-border-width)); }
+.size40 .input { block-size: calc(var(--psi-combobox-40-height) - 2 * var(--psi-border-width)); }
+.size48 .input { block-size: calc(var(--psi-combobox-48-height) - 2 * var(--psi-border-width)); }
 
-/* A 24px control holds 22px of content inside its border: the buttons
+/* A 24px control holds 24px less its two borders (22px): the buttons
    shrink to fit it rather than stretch the control. */
 .size24 .actions { padding-inline-end: 0; }
-.size24 .button { inline-size: 20px; block-size: 22px; }
+.size24 .button { inline-size: 20px; block-size: calc(24px - 2 * var(--psi-border-width)); }
 
 .multiple .values {
   padding-inline-start: var(--psi-space-4);
 }
 
-.multiple.size32 .values { padding-block: calc((var(--psi-combobox-32-height) - 2px - 24px) / 2); }
-.multiple.size40 .values { padding-block: calc((var(--psi-combobox-40-height) - 2px - 24px) / 2); }
-.multiple.size48 .values { padding-block: calc((var(--psi-combobox-48-height) - 2px - 24px) / 2); }
+.multiple.size32 .values { padding-block: calc((var(--psi-combobox-32-height) - 2 * var(--psi-border-width) - 24px) / 2); }
+.multiple.size40 .values { padding-block: calc((var(--psi-combobox-40-height) - 2 * var(--psi-border-width) - 24px) / 2); }
+.multiple.size48 .values { padding-block: calc((var(--psi-combobox-48-height) - 2 * var(--psi-border-width) - 24px) / 2); }
 
 .multiple .input { block-size: 24px; }
 .multiple.size32 .input { padding-inline-start: calc(var(--psi-combobox-32-padding-inline) - var(--psi-space-4)); }
@@ -173,7 +173,7 @@
   box-sizing: border-box;
   margin: var(--psi-space-4) 0;
   padding: var(--psi-space-4);
-  border: 1px solid var(--psi-combobox-popup-border);
+  border: var(--psi-border-width) solid var(--psi-combobox-popup-border);
   border-radius: var(--psi-combobox-popup-radius);
   background: var(--psi-combobox-popup-bg);
   color: var(--psi-combobox-option-fg);
@@ -182,9 +182,9 @@
      the highlighted option is scrolled into view as it moves. */
   max-block-size: var(--psi-combobox-popup-max-height);
   overflow: auto;
-  /* Two block margins, two paddings, two 1px borders. Read by
+  /* Two block margins, two paddings, two borders. Read by
      --psi-combobox-fit. */
-  --_psi-combobox-chrome: calc(4 * var(--psi-space-4) + 2px);
+  --_psi-combobox-chrome: calc(4 * var(--psi-space-4) + 2 * var(--psi-border-width));
 }
 
 .popup:not([data-open]):not(:popover-open) {

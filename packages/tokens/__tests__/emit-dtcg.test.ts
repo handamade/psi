@@ -32,6 +32,11 @@ describe("emitDTCG", () => {
     expect(parsed.color.bg.primary.$value).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i);
   });
 
+  it("exports the border width as a px dimension (D157)", () => {
+    const parsed = JSON.parse(emitDTCG("light", resolve(lightTheme, defaultPalette, defaultSlots)));
+    expect(parsed.dimension.borderWidth).toEqual({ $type: "dimension", $value: "1px" });
+  });
+
   it("exports the focus ring as px dimensions (D82)", () => {
     const parsed = JSON.parse(emitDTCG("light", resolve(lightTheme, defaultPalette, defaultSlots)));
     expect(parsed.dimension.focusRing).toEqual({

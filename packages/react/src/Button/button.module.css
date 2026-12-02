@@ -229,7 +229,7 @@
 .outline {
   background: var(--psi-button-outline-bg);
   color: var(--psi-button-outline-fg);
-  border: 1px solid var(--psi-button-outline-border);
+  border: var(--psi-border-width) solid var(--psi-button-outline-border);
 }
 .outline:hover:not(:disabled):not(.disabled) {
   background: var(--psi-button-outline-bg-hover);

@@ -1,7 +1,7 @@
 /* packages/react/src/Dialog/dialog.module.css */
 .dialog {
   padding: 0; /* panel owns spacing; a bare click on .dialog = backdrop click */
-  border: 1px solid var(--psi-dialog-border);
+  border: var(--psi-border-width) solid var(--psi-dialog-border);
   border-radius: var(--psi-dialog-radius);
   background: var(--psi-dialog-bg);
   color: var(--psi-dialog-fg);

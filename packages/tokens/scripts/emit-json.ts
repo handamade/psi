@@ -6,6 +6,7 @@ import { radiusScale } from "../src/scales/radius.js";
 import { typographyCombos, comboName, WEIGHT_VALUES, displayCombos, displayName } from "../src/scales/typography.js";
 import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
 import { breakpoints, container, zIndex } from "../src/scales/layout.js";
+import { borderWidth } from "../src/scales/border.js";
 import { focusRing } from "../src/scales/focus-ring.js";
 import { SCALE_SCOPES } from "../src/scopes.js";
 
@@ -41,6 +42,7 @@ export function emitResolvedJSON(
         },
         layout: { breakpoints, container, zIndex },
         focusRing,
+        borderWidth,
         scopes: SCALE_SCOPES,
       },
       typography: typographyCombos.map((c) => ({

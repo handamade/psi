@@ -130,6 +130,12 @@ describe("scales", () => {
     });
   });
 
+  describe("border width (D157)", () => {
+    it("is one px custom property, not rem", () => {
+      expect(emitScaleVarsCSS()).toContain("--psi-border-width: 1px;");
+    });
+  });
+
   describe("typography combos", () => {
     it("names are pixel-true", () => {
       expect(comboName({ fontSize: 16, lineHeight: 24, weight: "regular" })).toBe("16-24-regular");

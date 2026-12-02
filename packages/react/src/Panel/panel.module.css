@@ -1,6 +1,6 @@
 .panel {
   background: var(--psi-panel-bg);
-  border: 1px solid var(--psi-panel-border);
+  border: var(--psi-border-width) solid var(--psi-panel-border);
   border-radius: var(--psi-panel-radius);
   padding: var(--psi-panel-padding);
 }

@@ -24,14 +24,14 @@
      priority-plus collapse are out of scope (and deferred for Toolbar too). */
   flex-wrap: wrap;
   gap: var(--psi-space-4);
-  border-bottom: 1px solid var(--psi-tabs-list-border);
+  border-bottom: var(--psi-border-width) solid var(--psi-tabs-list-border);
 }
 
 .tabs[data-orientation="vertical"] .list {
   flex-direction: column;
   flex-wrap: nowrap;
   border-bottom: none;
-  border-inline-start: 1px solid var(--psi-tabs-list-border);
+  border-inline-start: var(--psi-border-width) solid var(--psi-tabs-list-border);
 }
 
 /* ── Tab ──────────────────────────────────────────────────────── */
@@ -77,7 +77,7 @@
   content: "";
   position: absolute;
   inset-inline: 0;
-  bottom: -1px;
+  bottom: calc(-1 * var(--psi-border-width));
   height: 2px;
   background: var(--psi-tabs-indicator);
 }
@@ -89,7 +89,7 @@
 .tabs[data-orientation="vertical"] .tab[aria-selected="true"]::after {
   inset-inline: auto;
   inset-block: 0;
-  inset-inline-start: -1px;
+  inset-inline-start: calc(-1 * var(--psi-border-width));
   width: 2px;
   height: auto;
 }

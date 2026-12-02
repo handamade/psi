@@ -21,7 +21,7 @@
   max-width: 420px;
   padding: var(--psi-space-12) var(--psi-space-16);
 
-  border: 1px solid var(--psi-toast-border);
+  border: var(--psi-border-width) solid var(--psi-toast-border);
   border-radius: var(--psi-toast-radius);
   background: var(--psi-toast-bg);
   color: var(--psi-toast-fg);

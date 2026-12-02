@@ -8,7 +8,7 @@
      the browser's own stylesheet already. */
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--psi-input-border);
+  border: var(--psi-border-width) solid var(--psi-input-border);
   border-radius: var(--psi-input-radius);
   background: var(--psi-input-bg);
   color: var(--psi-input-fg);

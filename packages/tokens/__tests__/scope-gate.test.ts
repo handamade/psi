@@ -206,3 +206,29 @@ describe("gateTheme refuses a theme whose duration would not zero (D141)", () =>
       .toThrow(/--psi-app-shell-sidebar-duration is 300ms.*var\(--psi-duration-<step>\).*var\(--psi-motion-<preset>-duration\)/);
   });
 });
+
+describe("a theme's border width is a px length of 1 or more (D157)", () => {
+  it.each(["1px", "1.5px", "2px"])("accepts %s", (value) => {
+    expect(checkOverrideScopes({ "border-width": value }, { widget: {} }, lightTheme)).toEqual([]);
+  });
+
+  // 0 removes the only edge a field has; a unitless 0 also breaks every calc().
+  it.each(["0", "0px", "0.5px", "thin", "0.125rem", "-2px", "calc(1px + 1px)"])("refuses %s", (value) => {
+    expect(checkOverrideScopes({ "border-width": value }, { widget: {} }, lightTheme)).toEqual([
+      expect.objectContaining({ component: "border", key: "width", group: "border-width", token: value }),
+    ]);
+  });
+
+  it("leaves a component's own border width alone: 0 removes the navbar's line (D110)", async () => {
+    const { componentVars } = await import("../src/components/registry.js");
+    expect(checkOverrideScopes({ "navbar-border-width": "0" }, componentVars, lightTheme)).toEqual([]);
+    expect(checkOverrideScopes({ "app-shell-sidebar-border-width": "var(--psi-border-width)" }, componentVars, lightTheme)).toEqual([]);
+  });
+
+  it("gateTheme names the token, the value and the accepted form", async () => {
+    const { gateTheme } = await import("../src/theme/gate.js");
+    const { defaultPalette, defaultSlots } = await import("../src/palettes/default.js");
+    expect(() => gateTheme("edgeless", lightTheme, defaultPalette, defaultSlots, { "border-width": "0" }))
+      .toThrow(/--psi-border-width is 0.*a px length of 1 or more/);
+  });
+});

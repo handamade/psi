@@ -36,7 +36,7 @@
  * D114 — sidebar-border and sidebar-border-width draw a line on the sidebar's
  * inline-end edge, the same pair as navbar's. Width 0 by default: no line and
  * no pixel. A transparent colour would have kept the pixel (D110 found that on
- * NavBar). The colour resolves under the sidebar's theme. No contrast pair: the
+ * NavBar); `var(--psi-border-width)` turns the line on (D157). The colour resolves under the sidebar's theme. No contrast pair: the
  * line separates two regions and identifies no control.
  *
  * D140 — sidebar-padding insets the sidebar's tree, 8px, which was hardcoded in

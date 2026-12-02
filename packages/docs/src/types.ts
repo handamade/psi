@@ -82,6 +82,8 @@ export interface Resolved {
       zIndex: Record<string, number>;
     };
     focusRing: Record<string, number>;
+    /** D157 — the shared border width, in px. */
+    borderWidth: number;
     scopes: Record<string, string[]>;
   };
 }

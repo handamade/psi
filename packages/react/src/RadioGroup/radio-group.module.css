@@ -40,7 +40,7 @@
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  border: 1px solid var(--psi-radio-group-circle-border);
+  border: var(--psi-border-width) solid var(--psi-radio-group-circle-border);
   border-radius: var(--psi-radius-full);
   background: var(--psi-radio-group-circle-bg);
   transition:

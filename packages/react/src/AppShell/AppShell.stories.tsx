@@ -238,13 +238,13 @@ export const WithBanner: Story = {
 };
 
 /** D114 — a sidebar on the page's own theme, set apart by a line:
- * `--psi-app-shell-sidebar-border-width` at `1px`. It is `0` by default. */
+ * `--psi-app-shell-sidebar-border-width` at `var(--psi-border-width)`. It is `0` by default. */
 export const SidebarLine: Story = {
   render: () => (
     <Demo
       initialOpen
       plainSidebar
-      shellStyle={{ "--psi-app-shell-sidebar-border-width": "1px" } as CSSProperties}
+      shellStyle={{ "--psi-app-shell-sidebar-border-width": "var(--psi-border-width)" } as CSSProperties}
     />
   ),
 };

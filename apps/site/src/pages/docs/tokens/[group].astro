@@ -189,6 +189,15 @@ const layoutSections = [
             <li><code>--psi-focus-ring-{kebab(k)}</code>: {v}px</li>
           ))}
         </ul>
+        <HeadingAnchor level={2} id="border-width">Border width</HeadingAnchor>
+        <ul>
+          <li><code>--psi-border-width</code>: {r.scales.borderWidth}px</li>
+        </ul>
+        <p>
+          The width of every border Psi draws. Use it for your own:{" "}
+          <code>border: var(--psi-border-width) solid var(--psi-border-faint)</code>. A theme may set it, at 1px or
+          more.
+        </p>
       </>
     )
   }

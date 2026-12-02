@@ -1,6 +1,6 @@
 .card {
   background: var(--psi-card-bg);
-  border: 1px solid var(--psi-card-border);
+  border: var(--psi-border-width) solid var(--psi-card-border);
   border-radius: var(--psi-card-radius);
   overflow: hidden;
 }

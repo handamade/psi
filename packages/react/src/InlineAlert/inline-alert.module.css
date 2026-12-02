@@ -20,19 +20,19 @@
 
 .inlineAlert[data-variant="neutral"] {
   background: var(--psi-inline-alert-bg-neutral);
-  border: 1px solid var(--psi-inline-alert-border-neutral);
+  border: var(--psi-border-width) solid var(--psi-inline-alert-border-neutral);
 }
 .inlineAlert[data-variant="success"] {
   background: var(--psi-inline-alert-bg-success);
-  border: 1px solid var(--psi-inline-alert-border-success);
+  border: var(--psi-border-width) solid var(--psi-inline-alert-border-success);
 }
 .inlineAlert[data-variant="warning"] {
   background: var(--psi-inline-alert-bg-warning);
-  border: 1px solid var(--psi-inline-alert-border-warning);
+  border: var(--psi-border-width) solid var(--psi-inline-alert-border-warning);
 }
 .inlineAlert[data-variant="danger"] {
   background: var(--psi-inline-alert-bg-danger);
-  border: 1px solid var(--psi-inline-alert-border-danger);
+  border: var(--psi-border-width) solid var(--psi-inline-alert-border-danger);
 }
 
 .icon {

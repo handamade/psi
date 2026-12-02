@@ -14,6 +14,14 @@ The class sets no height, padding, font or fill. Take those from the control ram
 
 Let the class draw the border. Psi's CSS is in cascade layers, so a border in your own unlayered CSS beats Psi's error colour.
 
+For a line the class does not draw, such as the edge of your own popup, use Psi's width with a Psi border colour:
+
+```css
+.date-popup {
+  border: var(--psi-border-width) solid var(--psi-border-faint);
+}
+```
+
 Do the same for `outline`. An unlayered `outline: none` on the element with `psi-control` removes the ring, and the border is transparent while focused, so no focus shows at all. Remove that rule, or put `psi-control` on a box around the control and `psi-control-input` on the element inside.
 
 **The box takes focus itself.** Put the class beside the wiring:
@@ -54,7 +62,7 @@ The class resets nothing on the inner element, so the browser's own border would
 }
 ```
 
-**A control with no border.** Add `psi-control-borderless`. The border is transparent until the control is in error, then takes the error colour. It always takes its 1px, so nothing moves.
+**A control with no border.** Add `psi-control-borderless`. The border is transparent until the control is in error, then takes the error colour. It always takes its width, so nothing moves.
 
 **Three limits.** Do not nest one `psi-control` in another. A disabled `<fieldset>` disables native controls only, so set `aria-disabled` on an element with a role. In a `Toolbar`, use the Field's `controlWidth` to size a control whose box is not an `input` or `select`.
 

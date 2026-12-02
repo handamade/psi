@@ -13,7 +13,9 @@ export const navbarVars: Record<string, string> = {
   border: "var(--psi-border-faint)",
   // D110 — 0 removes the line and its pixel, so the bar is exactly `height`. A
   // transparent border hides the line and keeps the pixel.
-  "border-width": "1px",
+  // D157 — the shared width by default, so a theme that moves Psi's lines moves
+  // this one.
+  "border-width": "var(--psi-border-width)",
   "link-fg": "var(--psi-fg-secondary)",
   "link-fg-hover": "var(--psi-fg-primary)",
   "focus-ring": "var(--psi-border-focus)",

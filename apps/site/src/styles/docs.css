@@ -64,7 +64,7 @@
 .docs-content :where(table):not([class]) :where(th, td) {
   text-align: start;
   padding: var(--psi-space-8);
-  border-bottom: 1px solid var(--psi-border-faint);
+  border-bottom: var(--psi-border-width) solid var(--psi-border-faint);
 }
 
 /* The anchor sits beside the heading, not in it, so the heading's accessible
@@ -155,7 +155,7 @@ h3.docs-heading {
  * box. Shiki paints the background from --shiki-background, so set that. */
 .docs-content > pre {
   padding: var(--site-pre-pad);
-  border: 1px solid var(--psi-border-faint);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
   border-radius: var(--psi-radius-8);
   --shiki-background: var(--psi-bg-secondary);
 }
@@ -170,7 +170,7 @@ h3.docs-heading {
 .example-preview {
   overflow-x: auto;
   padding: var(--psi-space-24);
-  border: 1px solid var(--psi-border-faint);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
   border-radius: var(--psi-radius-12);
   background: var(--psi-bg-primary);
 }
@@ -194,7 +194,7 @@ h3.docs-heading {
   display: block;
   inline-size: 100%;
   block-size: 320px;
-  border: 1px solid var(--psi-border-faint);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
   border-radius: var(--psi-radius-8);
 }
 
@@ -203,7 +203,7 @@ h3.docs-heading {
   padding: var(--site-swatch-pad);
   border-radius: var(--psi-radius-6);
   background: var(--psi-bg-primary);
-  border: 1px solid var(--psi-border-faint);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
 }
 
 .token-swatch-chip {

@@ -27,7 +27,9 @@ export class ThemeGateError extends Error {
           ? `--psi-${v.component}-${v.key} is page-scoped (D139) and binds ${v.token}, which a sub-theme would inherit unresolved`
           : v.group === "duration"
             ? `--psi-${v.component}-${v.key} is ${v.token}; a duration must be exactly ${v.scopes.join(" or ")}, so prefers-reduced-motion zeroes it (D141)`
-            : `--psi-${v.component}-${v.key} (${v.group}) binds ${v.token}`).join("; "));
+            : v.group === "border-width"
+              ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so every field keeps its edge (D157)`
+              : `--psi-${v.component}-${v.key} (${v.group}) binds ${v.token}`).join("; "));
     }
     super(`${theme} theme failed its gates — ${parts.join(" · ")}`);
     this.name = "ThemeGateError";
