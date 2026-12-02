@@ -32,7 +32,10 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
    * among the options keeps showing, so on a refetch keep passing the last
    * ones. The control stays enabled. When the read fails, set `loading` to
    * false and give the Field an `error`; a saved value then needs an `<option>`
-   * of its own, or the select falls back to its placeholder. @default false */
+   * of its own, or the select falls back to its placeholder. A `defaultValue` is
+   * held only when `loading` is true on the first render; a `defaultValue`
+   * whose option arrives later, with `loading` false at mount, is lost.
+   * @default false */
   loading?: boolean;
   /** Shown as an option while loading, and said by the live region. A string,
    * because an `<option>` holds only text. @default "Loading…" */

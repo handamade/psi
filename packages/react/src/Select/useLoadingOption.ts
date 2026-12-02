@@ -90,22 +90,27 @@ export function useLoadingOption(
 
   // form.reset() mid-load goes back to the default: the event fires before the
   // reset runs, so wait one task.
-  const resetting = useRef(false);
-  const latest = useRef(place);
+  // The reset event, kept so its defaultPrevented can be read once React's
+  // handler at the root has run; a pick after it sets this to null.
+  const resetting = useRef<Event | null>(null);
+  const latest = useRef({ place, defaultValue });
   useLayoutEffect(() => {
-    latest.current = place;
+    latest.current = { place, defaultValue };
   });
   useLayoutEffect(() => {
     const form = selectRef.current?.form;
     if (!loading || controlled || !form) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const onReset = () => {
+    const onReset = (event: Event) => {
       clearTimeout(timer);
-      resetting.current = true;
+      resetting.current = event;
       timer = setTimeout(() => {
-        resetting.current = false;
-        setPending(String(defaultValue ?? ""));
-        latest.current(String(defaultValue ?? ""));
+        const ev = resetting.current;
+        resetting.current = null;
+        if (!ev || ev.defaultPrevented) return;
+        const now = String(latest.current.defaultValue ?? "");
+        setPending(now);
+        latest.current.place(now);
       }, 0);
     };
     form.addEventListener("reset", onReset);
@@ -119,9 +124,11 @@ export function useLoadingOption(
   // option that matches `value` on every render.
   useLayoutEffect(() => {
     if (loading) return;
-    // A reset whose timer the end of the load pre-empted: the default is the value.
-    const current = resetting.current ? String(defaultValue ?? "") : released.current;
-    resetting.current = false;
+    // A reset whose timer the end of the load pre-empted: the default is the
+    // value, unless the reset was cancelled.
+    const ev = resetting.current;
+    const current = ev && !ev.defaultPrevented ? String(defaultValue ?? "") : released.current;
+    resetting.current = null;
     released.current = null;
     if (current === null || controlled || !selectRef.current) return;
     const real = Array.from(selectRef.current.options).find((o) => o.value === current);
@@ -131,6 +138,7 @@ export function useLoadingOption(
   /** After the caller's onChange: an uncontrolled pick drops a held default. */
   const handlePick = () => {
     if (!loading || controlled || !selectRef.current) return;
+    resetting.current = null;
     place(selectRef.current.value);
     setPending("");
   };

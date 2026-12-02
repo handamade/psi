@@ -412,6 +412,59 @@ describe.each([false, true])("D156 · form.reset() mid-load (StrictMode %s)", (s
   });
 });
 
+describe.each([false, true])("D156 · a prevented or superseded reset (StrictMode %s)", (strict) => {
+  const mount = (loading: boolean, children: ReactNode, onReset?: (e: React.FormEvent) => void) => {
+    const form = (
+      <form onReset={onReset}>
+        <Select name="x" aria-label="Plan" loading={loading} defaultValue="b">{children}</Select>
+      </form>
+    );
+    return strict ? <StrictMode>{form}</StrictMode> : form;
+  };
+  const prevent = (e: React.FormEvent) => e.preventDefault();
+
+  it("keeps the pick when the reset is prevented and the timer runs", async () => {
+    render(mount(true, aOnly, prevent));
+    fireEvent.change(select(), { target: { value: "a" } });
+    document.querySelector("form")!.reset();
+    await settle();
+    expect(select().value).toBe("a");
+    expect(submitted()).toBe("a");
+  });
+
+  it("keeps the pick when the reset is prevented and the load ends first", async () => {
+    const view = render(mount(true, aOnly, prevent));
+    fireEvent.change(select(), { target: { value: "a" } });
+    document.querySelector("form")!.reset();
+    view.rerender(mount(false, flat, prevent));
+    await settle();
+    expect(select().value).toBe("a");
+    expect(submitted()).toBe("a");
+  });
+
+  it("reads the current defaultValue at reset time", async () => {
+    const ui = (dv: string) => (
+      <form>
+        <Select name="x" aria-label="Plan" loading defaultValue={dv}>{aOnly}</Select>
+      </form>
+    );
+    const view = render(strict ? <StrictMode>{ui("b")}</StrictMode> : ui("b"));
+    view.rerender(strict ? <StrictMode>{ui("a")}</StrictMode> : ui("a"));
+    document.querySelector("form")!.reset();
+    await settle();
+    expect(select().value).toBe("a");
+  });
+
+  it("lets a pick after a reset win over the pending timer", async () => {
+    render(mount(true, aOnly));
+    document.querySelector("form")!.reset();
+    fireEvent.change(select(), { target: { value: "a" } });
+    await settle();
+    expect(select().value).toBe("a");
+    expect(submitted()).toBe("a");
+  });
+});
+
 describe("D156 · disabled optgroup", () => {
   const grouped = (
     <>
