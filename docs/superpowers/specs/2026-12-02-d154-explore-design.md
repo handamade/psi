@@ -1,6 +1,6 @@
 # The whole system on one page: an explorer at `/docs/explore/` (D154)
 
-Date: 2026-12-02. Status: **Designed**, waiting for the owner's review, on branch `d154-explore`.
+Date: 2026-12-02. Status: **Approved** 2026-12-02, on branch `d154-explore`.
 
 D154 had no `## Decisions` entry in any spec, no mention on any branch on `origin` and no open PR on 2026-12-02
 (D153 is the highest claimed). **Check it again when the PR opens.**
@@ -57,14 +57,16 @@ paste; a specimen is a cell in a grid, so they stay separate.
 
 ```tsx
 import { Button } from "@handamade/psi-react";
-import { defineSpecimen } from "../src/specimen.js";
+import { defineSpecimen, type Axes } from "../src/specimen";
 
-export default defineSpecimen({
-  component: "Button",
+type P = Axes<typeof Button, "variant" | "size" | "type" | "disabled" | "href">;
+
+export default defineSpecimen<P>({
   rows: "variant",
   columns: "size",
   render: (props) => <Button {...props}>Save</Button>,
   extras: { disabled: { disabled: true }, link: { href: "#" } },
+  skip: [{ prop: "type", reason: "Form behaviour, not a look." }],
 });
 ```
 
@@ -95,7 +97,7 @@ examples and `a11y.axe.test.tsx` already cover that. The inspector's specimen is
 
 ### 3. Forced states: a second copy of the stylesheets
 
-A Vite plugin in `apps/site` reads the built `styles.css` and `utilities.css` with PostCSS and replaces each dynamic
+A build-time route, `/docs/explore.css`, reads the built `styles.css` and `utilities.css` with PostCSS and replaces each dynamic
 pseudo-class, leaving every other selector, the order and the `@layer`s as they are:
 
 ```css
@@ -205,20 +207,21 @@ index, so no published package changes and **no changeset is needed**. Serving t
 | `packages/docs/src/specimen.ts` | `defineSpecimen`, and expanding one into cells from the manifest | manifest |
 | `packages/docs/specimens/*.tsx` | one specimen per docs page | `specimen.ts`, psi-react |
 | `packages/docs/src/graph.ts` | `buildTokenGraph`, dependents, unused tokens | built CSS and JSON |
-| `apps/site/vite-plugin-psi-explore.ts` | the two generated sheets and the graph data | PostCSS, `graph.ts` |
+| `packages/docs/src/explore-css.ts` | the two stylesheet transforms | PostCSS |
+| `apps/site/src/pages/docs/explore.css.ts` | serves both generated sheets as one file, linked after the bundled CSS | `explore-css.ts` |
 | `apps/site/src/explore/state.ts` | parse and write the URL; pure | none |
 | `apps/site/src/explore/*.tsx` | toolbar, inspector, Compare, Tokens | all of the above |
 | `apps/site/src/pages/docs/explore.astro` | the static wall and the islands | all of the above |
 
-PostCSS and its selector parser are in the lockfile only through other packages. They become direct dev dependencies of
-`apps/site` and `packages/docs`.
+PostCSS is in the lockfile only through other packages. It becomes a direct dependency of `packages/docs`, which is private.
 
 The inspector, Compare and the specimen registry load on first use, not with the page.
 
 ## Failures
 
 - **A docs page with no specimen, a specimen for no page, or an axis that is not a prop** fails a unit test and names the
-  file. A manifest value neither shown nor skipped with a reason fails it too.
+  file. A literal value of the
+  page's main export that is neither shown, nor the default, nor skipped with a reason fails it too.
 - **A specimen that throws while rendering** fails the site build. It is not caught.
 - **A selector or formula the graph cannot parse** throws with the selector or token named. A graph that silently drops
   an edge would answer "what does this touch" wrongly.
@@ -260,7 +263,8 @@ Gates: `pnpm build && node tools/check-docs-drift.mjs && pnpm test && pnpm lint 
 Three PRs, each useful without the next:
 
 1. **The wall:** specimens, both generated sheets, the Wall view with its filters, the URL and the twin's component half.
-2. **The graph:** `graph.ts`, the inspector, the Tokens view and the twin's token half.
+   Cells have no "Inspect" button yet: it would open nothing.
+2. **The graph:** `graph.ts`, the inspector and the cells' buttons, the Tokens view and the twin's token half.
 3. **Compare.**
 
 D150 applies: production builds wait while a changeset is pending, so the page goes live with the next release.
