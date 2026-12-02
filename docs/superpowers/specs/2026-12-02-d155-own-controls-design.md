@@ -138,7 +138,10 @@ control is in error, when it takes `--psi-fg-danger`.
   A 32px trigger measured 32px in every state.
 - `--psi-fg-danger` is gated at 4.5:1 on `--psi-bg-primary` and
   `--psi-bg-secondary`.
-- It works on a trigger with a fill of its own, because the class sets none.
+- The class sets no fill, so a trigger keeps its own. The border's outer edge
+  is on the page background, which is the gated pair. Its contrast against a
+  fill is not measured yet: the "File input" story shows a filled trigger in
+  error, and its check asks 3:1 against `--psi-fill-neutral4`.
 - In forced colours a transparent border is drawn, so a borderless control gains
   an edge there. An error looks like rest there, as on `Input` today. The
   Field's message line carries the error in both.
