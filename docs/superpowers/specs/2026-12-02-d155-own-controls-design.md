@@ -1,6 +1,7 @@
 # What Psi gives a form control it did not write (D155)
 
-Date: 2026-12-02. Status: **Designed**, on branch `claude/d155-custom-controls-7e457d`.
+Date: 2026-12-02. Status: **Approved** 2026-12-02, relayed by the
+coordinating session, on branch `claude/d155-custom-controls-7e457d`.
 Milestone: 0.42.0, "the consumer's own controls".
 
 D155 had no `## Decisions` entry in any spec and no branch on `origin` on
@@ -139,9 +140,11 @@ control is in error, when it takes `--psi-fg-danger`.
 - `--psi-fg-danger` is gated at 4.5:1 on `--psi-bg-primary` and
   `--psi-bg-secondary`.
 - The class sets no fill, so a trigger keeps its own. The border's outer edge
-  is on the page background, which is the gated pair. Its contrast against a
-  fill is not measured yet: the "File input" story shows a filled trigger in
-  error, and its check asks 3:1 against `--psi-fill-neutral4`.
+  is on the page background, which is the gated pair. Against a fill,
+  `--psi-fg-danger` on `--psi-fill-neutral4` measures 5.70 (light), 6.53 (dark),
+  5.87 (acme) and 6.54 (ember), on `--psi-bg-primary` and `--psi-bg-secondary`
+  alike. The lowest over `--psi-fill-neutral1` to `6` is 5.34. WCAG 1.4.11 asks
+  3:1.
 - In forced colours a transparent border is drawn, so a borderless control gains
   an edge there. An error looks like rest there, as on `Input` today. The
   Field's message line carries the error in both.
