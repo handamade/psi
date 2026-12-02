@@ -11,6 +11,7 @@ import { useModePref, type ModePref } from "../theme";
 const PAGES = [
   ["Docs", "/docs/"],
   ["Components", "/docs/components/"],
+  ["Explore", "/docs/explore/"],
 ] as const;
 
 const MORE = [

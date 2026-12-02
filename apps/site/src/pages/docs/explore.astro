@@ -1,0 +1,49 @@
+---
+import { PageHeading, Text } from "@handamade/psi-react";
+import Base from "../../layouts/Base.astro";
+import { CopyPage } from "../../components/CopyPage";
+import { DocsShell } from "../../components/DocsShell";
+import { ExploreToolbar } from "../../explore/ExploreToolbar";
+import { SpecimenGrid } from "../../explore/SpecimenGrid";
+import { exploreMd, options, sections } from "../../explore/sections";
+import "../../styles/docs.css";
+import "../../styles/explore.css";
+
+const description = "Every Psi component on one page, in every variant, size, state and theme.";
+---
+
+<Base title="Explore — Psi" description={description}>
+  <link slot="head" rel="canonical" href="https://psi.kurkin.de/docs/explore/" />
+  <link slot="head" rel="alternate" type="text/markdown" href="/docs/explore.md" />
+  <DocsShell client:load currentPath="/docs/explore/">
+    <div class="explore-page">
+      <div data-pagefind-body>
+        <PageHeading>Explore</PageHeading>
+        <Text>{description}</Text>
+      </div>
+      <div class="docs-actions"><CopyPage client:idle markdown={exploreMd()} /></div>
+      <ExploreToolbar client:only="react" {...options} />
+      <div id="explore-wall">
+        {
+          sections.map((s) => (
+            <section class="explore-section" data-section={s.names}>
+              <h2 class="docs-heading" id={s.slug}><a href={`/docs/components/${s.slug}/`}>{s.title}</a></h2>
+              <Text tone="secondary">{s.summary}</Text>
+              <div class="explore-scope" data-explore-scope data-psi-theme="light" data-psi-force="" role="group" aria-label={`${s.title} specimens`} tabindex="0">
+                {
+                  s.hydrate ? (
+                    <SpecimenGrid client:visible slug={s.slug} title={s.title} grid={s.grid} />
+                  ) : (
+                    <SpecimenGrid slug={s.slug} title={s.title} grid={s.grid} />
+                  )
+                }
+              </div>
+            </section>
+          ))
+        }
+      </div>
+    </div>
+  </DocsShell>
+  <!-- After the bundled sheets on purpose: a rule here must come later than the rule it copies. -->
+  <link rel="stylesheet" href="/docs/explore.css" />
+</Base>

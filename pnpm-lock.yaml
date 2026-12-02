@@ -189,6 +189,9 @@ importers:
       '@handamade/psi-tokens':
         specifier: workspace:*
         version: link:../tokens
+      postcss:
+        specifier: 8.5.33
+        version: 8.5.33
       react:
         specifier: ^19.2.0
         version: 19.2.7

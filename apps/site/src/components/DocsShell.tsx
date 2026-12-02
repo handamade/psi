@@ -12,7 +12,7 @@ export function DocsShell({
   currentPath,
   children,
 }: {
-  nav: NavSection[];
+  nav?: NavSection[];
   currentPath: string;
   children: ReactNode;
 }) {
@@ -41,10 +41,10 @@ export function DocsShell({
         ref={shellRef}
         className="docs-shell"
         skipLink={<SkipLink href="#main">Skip to content</SkipLink>}
-        header={<SiteChrome sidebar={{ open: sidebarOpen, onToggle: () => setSidebarOpen((o) => !o), id: "docs-sidebar" }} />}
-        sidebar={<DocsNav nav={nav} currentPath={currentPath} />}
+        header={<SiteChrome sidebar={nav && { open: sidebarOpen, onToggle: () => setSidebarOpen((o) => !o), id: "docs-sidebar" }} />}
+        sidebar={nav && <DocsNav nav={nav} currentPath={currentPath} />}
         sidebarId="docs-sidebar"
-        sidebarOpen={sidebarOpen}
+        sidebarOpen={nav ? sidebarOpen : false}
         mainId="main"
       >
         {children}

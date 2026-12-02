@@ -1,0 +1,72 @@
+.explore-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psi-space-24);
+  min-inline-size: 0;
+}
+
+/* Rows, cells and sections set their own display, which would beat the attribute. */
+.explore-page [hidden],
+.explore-scope [hidden] {
+  display: none;
+}
+
+.explore-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psi-space-8);
+  min-inline-size: 0;
+  margin-block-end: var(--psi-space-32);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 320px;
+}
+
+/* The specimens' own canvas: the theme paints it, as a page in that theme would. */
+.explore-scope {
+  overflow-x: auto;
+  padding: var(--psi-space-16);
+  border: 1px solid var(--psi-border-faint);
+  border-radius: var(--psi-radius-12);
+  background: var(--psi-bg-primary);
+  color: var(--psi-fg-primary);
+  font: var(--psi-text-14-20-regular);
+}
+
+.explore-grid {
+  display: grid;
+  gap: var(--psi-space-12) var(--psi-space-16);
+  align-items: center;
+  justify-content: start;
+}
+
+.explore-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.explore-label {
+  font: var(--psi-text-12-16-regular);
+  color: var(--psi-fg-secondary);
+}
+
+/* Layout containment keeps a fixed or absolute specimen (SkipLink) in its cell. */
+.explore-specimen {
+  contain: layout;
+}
+
+.explore-frame {
+  display: block;
+  inline-size: min(560px, 80vw);
+  block-size: 260px;
+  border: 1px solid var(--psi-border-faint);
+  border-radius: var(--psi-radius-8);
+}
+
+.explore-frame-body {
+  min-block-size: 100vh;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
