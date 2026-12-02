@@ -1,7 +1,8 @@
-import { useContext } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { SelectHTMLAttributes, Ref, ReactNode } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { offersChoice, useLoadingOption } from "./useLoadingOption.js";
 import styles from "./select.module.css";
 
 type Size = 24 | 32 | 40 | 48;
@@ -24,6 +25,26 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   size?: Size;
   /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
   error?: boolean;
+  /** The options are being read (D156). The closed control shows
+   * `loadingMessage` while the value's option isn't there yet, or while the
+   * value is empty and the list offers nothing to choose; the form still
+   * submits the value, and its option is selected when it arrives. A value
+   * among the options keeps showing, so on a refetch keep passing the last
+   * ones. The control stays enabled. When the read fails, set `loading` to
+   * false and give the Field an `error`; a saved value then needs an `<option>`
+   * of its own, or the select falls back to its placeholder. @default false */
+  loading?: boolean;
+  /** Shown as an option while loading, and said by the live region. A string,
+   * because an `<option>` holds only text. @default "Loading…" */
+  loadingMessage?: string;
+  /** Said by the live region when loading ends with something to choose and no
+   * error. @default "Options loaded" */
+  loadedMessage?: string;
+  /** When false, the Select has no live region of its own, as with Combobox's
+   * and Field's announce. The region speaks only while the select has focus,
+   * and is rendered only when `loading` is passed, so pass `loading={false}`
+   * rather than leaving it out between reads. @default true */
+  announce?: boolean;
   /** Forwarded ref to the underlying `<select>` element. */
   ref?: Ref<HTMLSelectElement>;
 }
@@ -40,18 +61,51 @@ const sizeClass: Record<Size, string> = {
  * several values, use Combobox (D130).
  * Inside a Field, id/aria-describedby/aria-invalid/required are wired
  * automatically (D49), and the Field's win over the caller's (D135): set a
- * known id with the Field's `htmlFor`. */
+ * known id with the Field's `htmlFor`.
+ * While its options load, pass `loading` (D156). */
 export function Select({
   size = 32,
   error = false,
+  loading,
+  loadingMessage = "Loading…",
+  loadedMessage = "Options loaded",
+  announce = true,
   className,
   ref,
   children,
+  onChange,
+  onBlur,
   ...rest
 }: SelectProps) {
   const field = useContext(FieldContext);
   const wiring = useFieldWiring("Select", rest);
   const invalid = error || (field?.invalid ?? false);
+  const busy = loading === true;
+  const { selectRef, optionRef, held, handlePick } = useLoadingOption(busy, rest.value, rest.defaultValue);
+
+  // Stable while the caller's ref is, so a callback ref isn't called per render.
+  const setRef = useCallback(
+    (node: HTMLSelectElement | null) => {
+      selectRef.current = node;
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref, selectRef],
+  );
+
+  // D156: said only to a user who is on the select when loading starts or
+  // ends. Anyone arriving later hears its value, "Loading…" or the real one.
+  const [status, setStatus] = useState("");
+  const wasBusy = useRef(busy);
+  useEffect(() => {
+    if (wasBusy.current === busy) return;
+    wasBusy.current = busy;
+    const select = selectRef.current;
+    if (!select?.matches(":focus")) return;
+    if (busy) setStatus(loadingMessage);
+    else setStatus(!invalid && offersChoice(select) ? loadedMessage : "");
+    // The change of `busy` is the trigger; the rest is read as it stands then.
+  }, [busy]);
 
   const cls = [
     styles.select,
@@ -63,13 +117,33 @@ export function Select({
     .join(" ");
 
   return (
-    <select
-      ref={ref}
-      className={cls}
-      {...rest}
-      {...wiring}
-    >
-      {children}
-    </select>
+    <>
+      <select
+        ref={setRef}
+        className={cls}
+        {...rest}
+        {...wiring}
+        onChange={(event) => {
+          onChange?.(event);
+          handlePick();
+        }}
+        onBlur={(event) => {
+          onBlur?.(event);
+          setStatus("");
+        }}
+      >
+        {busy && (
+          <option ref={optionRef} value={held} data-psi-select-loading>
+            {loadingMessage}
+          </option>
+        )}
+        {children}
+      </select>
+      {loading !== undefined && announce && (
+        <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-select-status>
+          {status}
+        </span>
+      )}
+    </>
   );
 }
