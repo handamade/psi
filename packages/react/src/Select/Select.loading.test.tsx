@@ -176,59 +176,60 @@ describe.each([
   ["controlled", { value: "" }],
   ["uncontrolled", {}],
 ] as const)("D156 · an empty value, %s", (_name, value) => {
-  it("keeps All through a refetch with the options kept", () => {
-    const s = stepper(false);
-    s.step({ loading: false, ...value }, <>{all}{ab}</>);
-    s.step({ loading: true, ...value }, <>{all}{ab}</>);
-    expect(shown()).toBe("All");
-    expect(submitted()).toBe("");
-  });
+  describe.each([false, true])("StrictMode %s", (strict) => {    it("keeps All through a refetch with the options kept", () => {
+      const s = stepper(strict);
+      s.step({ loading: false, ...value }, <>{all}{ab}</>);
+      s.step({ loading: true, ...value }, <>{all}{ab}</>);
+      expect(shown()).toBe("All");
+      expect(submitted()).toBe("");
+    });
 
-  it("keeps Choose… through a refetch, disabled or not", () => {
-    const s = stepper(false);
-    const empty = "value" in value ? value : { defaultValue: "" };
-    s.step({ loading: false, ...empty }, <>{chooseDisabled}{ab}</>);
-    s.step({ loading: true, ...empty }, <>{chooseDisabled}{ab}</>);
-    expect(shown()).toBe("Choose…");
-  });
+    it("keeps Choose… through a refetch, disabled or not", () => {
+      const s = stepper(strict);
+      const empty = "value" in value ? value : { defaultValue: "" };
+      s.step({ loading: false, ...empty }, <>{chooseDisabled}{ab}</>);
+      s.step({ loading: true, ...empty }, <>{chooseDisabled}{ab}</>);
+      expect(shown()).toBe("Choose…");
+    });
 
-  it.each([["All", all], ["a disabled Choose…", chooseDisabled], ["nothing", null]])(
-    "reads Loading… on a first load with only %s",
-    (_label, children) => {
-      const s = stepper(false);
-      s.step({ loading: true, ...value }, children);
+    it.each([["All", all], ["a disabled Choose…", chooseDisabled], ["nothing", null]])(
+      "reads Loading… on a first load with only %s",
+      (_label, children) => {
+        const s = stepper(strict);
+        s.step({ loading: true, ...value }, children);
+        expect(shown()).toBe("Loading…");
+      },
+    );
+
+    it("reads Loading… when the only other options are disabled", () => {
+      const s = stepper(strict);
+      s.step({ loading: true, ...value }, <>{all}<option value="a" disabled>A</option></>);
       expect(shown()).toBe("Loading…");
-    },
-  );
+    });
 
-  it("reads Loading… when the only other options are disabled", () => {
-    const s = stepper(false);
-    s.step({ loading: true, ...value }, <>{all}<option value="a" disabled>A</option></>);
-    expect(shown()).toBe("Loading…");
-  });
+    it("reads Loading… when the options are cleared with loading, then All", () => {
+      const s = stepper(strict);
+      s.step({ loading: false, ...value }, <>{all}{ab}</>);
+      s.step({ loading: true, ...value }, all);
+      expect(shown()).toBe("Loading…");
+      s.step({ loading: false, ...value }, <>{all}{ab}</>);
+      expect(shown()).toBe("All");
+    });
 
-  it("reads Loading… when the options are cleared with loading, then All", () => {
-    const s = stepper(false);
-    s.step({ loading: false, ...value }, <>{all}{ab}</>);
-    s.step({ loading: true, ...value }, all);
-    expect(shown()).toBe("Loading…");
-    s.step({ loading: false, ...value }, <>{all}{ab}</>);
-    expect(shown()).toBe("All");
-  });
+    it("reads Loading… when the options are cleared a render later", () => {
+      const s = stepper(strict);
+      s.step({ loading: true, ...value }, <>{all}{ab}</>);
+      expect(shown()).toBe("All");
+      s.step({ loading: true, ...value }, all);
+      expect(shown()).toBe("Loading…");
+    });
 
-  it("reads Loading… when the options are cleared a render later", () => {
-    const s = stepper(false);
-    s.step({ loading: true, ...value }, <>{all}{ab}</>);
-    expect(shown()).toBe("All");
-    s.step({ loading: true, ...value }, all);
-    expect(shown()).toBe("Loading…");
-  });
-
-  it("returns to All as soon as options arrive mid-load", () => {
-    const s = stepper(false);
-    s.step({ loading: true, ...value }, all);
-    s.step({ loading: true, ...value }, <>{all}{ab}</>);
-    expect(shown()).toBe("All");
+    it("returns to All as soon as options arrive mid-load", () => {
+      const s = stepper(strict);
+      s.step({ loading: true, ...value }, all);
+      s.step({ loading: true, ...value }, <>{all}{ab}</>);
+      expect(shown()).toBe("All");
+    });
   });
 });
 
@@ -346,5 +347,113 @@ describe("D156 · the live region", () => {
     s.step({ loading: true, announce: false }, choose);
     expect(region()).toBeNull();
     expect(shown()).toBe("Loading…");
+  });
+});
+
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 5)); });
+const SENTINEL = "psi-select-loading";
+const aOnly = <>{choose}<option value="a">A</option></>;
+const flat = <>{choose}<option value="a">A</option><option value="b">B</option></>;
+
+describe.each([false, true])("D156 · form.reset() mid-load (StrictMode %s)", (strict) => {
+  it("goes back to the held default after a pick, never to the sentinel", async () => {
+    const s = stepper(strict);
+    s.step({ loading: true, defaultValue: "b" }, aOnly);
+    fireEvent.change(select(), { target: { value: "a" } });
+    document.querySelector("form")!.reset();
+    expect(select().value).not.toBe(SENTINEL);
+    expect(submitted()).not.toBe(SENTINEL);
+    await settle();
+    expect(shown()).toBe("Loading…");
+    expect(submitted()).toBe("b");
+    expect(row()).toBeEnabled();
+    s.step({ loading: true, defaultValue: "b" }, aOnly);
+    expect(submitted()).toBe("b");
+    expect(row()).toBeEnabled();
+    s.step({ loading: false, defaultValue: "b" }, flat);
+    expect(shown()).toBe("B");
+    expect(s.onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the default when the row already holds it", async () => {
+    const s = stepper(strict);
+    s.step({ loading: true, defaultValue: "b" }, choose);
+    document.querySelector("form")!.reset();
+    await settle();
+    expect(shown()).toBe("Loading…");
+    expect(submitted()).toBe("b");
+    s.step({ loading: false, defaultValue: "b" }, <>{choose}{ab}</>);
+    expect(shown()).toBe("B");
+  });
+});
+
+describe("D156 · disabled optgroup", () => {
+  const grouped = (
+    <>
+      {all}
+      <optgroup label="Archived" disabled><option value="a">A</option></optgroup>
+    </>
+  );
+
+  it("offers no choice, so an empty value reads Loading…", () => {
+    const s = stepper(false);
+    s.step({ loading: true, value: "" }, grouped);
+    expect(shown()).toBe("Loading…");
+  });
+
+  it("does not say loaded at the end", () => {
+    const s = stepper(false);
+    s.step({ loading: true }, grouped);
+    act(() => select().focus());
+    s.step({ loading: false }, grouped);
+    expect(region()).toHaveTextContent("");
+  });
+});
+
+describe("D156 · the element, again", () => {
+  it("keeps the second of two options with the same value when it is picked", () => {
+    const s = stepper(false);
+    const twins = <><option value="x">First</option><option value="x">Second</option></>;
+    s.step({ loading: true }, twins);
+    select().options[2]!.selected = true; // [0] is the loading row
+    fireEvent.change(select());
+    expect(shown()).toBe("Second");
+    s.step({ loading: true }, twins);
+    expect(shown()).toBe("Second");
+  });
+
+  it("still lets React warn about a value without onChange", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<Select aria-label="Plan" value="a" loading>{ab}</Select>);
+    expect(error.mock.calls.flat().join(" ")).toMatch(/onChange/);
+    error.mockRestore();
+  });
+
+  it("renders one select and no sibling without loading", () => {
+    const { container } = render(<Select aria-label="Plan">{ab}</Select>);
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild!.tagName).toBe("SELECT");
+  });
+
+  it("adds only the region with loading={false}", () => {
+    const { container } = render(<Select aria-label="Plan" loading={false}>{ab}</Select>);
+    expect(container.children).toHaveLength(2);
+    expect(row()).toBeNull();
+    expect(container.children[1]).toBe(region());
+  });
+
+  it("keeps a value written through a ref while loading", () => {
+    const ref = createRef<HTMLSelectElement>();
+    const s = stepper(false);
+    s.step({ loading: true, ref }, flat);
+    ref.current!.value = "b";
+    s.step({ loading: true, ref }, flat);
+    expect(select()).toHaveValue("b");
+    expect(shown()).toBe("B");
+  });
+
+  it("gives the live region a 1px inline size", () => {
+    render(<Select aria-label="Plan" loading>{ab}</Select>);
+    expect((region() as HTMLElement).style.inlineSize).toBe("1px");
   });
 });

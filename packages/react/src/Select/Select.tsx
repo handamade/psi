@@ -123,10 +123,16 @@ export function Select({
         className={cls}
         {...rest}
         {...wiring}
-        onChange={(event) => {
-          onChange?.(event);
-          handlePick();
-        }}
+        // A controlled select needs no pick handling, and passing the caller's
+        // own onChange keeps React's "value without onChange" warning.
+        onChange={
+          rest.value != null
+            ? onChange
+            : (event) => {
+                onChange?.(event);
+                handlePick();
+              }
+        }
         onBlur={(event) => {
           onBlur?.(event);
           setStatus("");
@@ -140,7 +146,10 @@ export function Select({
         {children}
       </select>
       {loading !== undefined && announce && (
-        <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-select-status>
+        // 1px wide: in a Field with controlWidth, the Field's child rule would
+        // stretch a bare sr-only span to the control's width and could scroll
+        // a narrow page sideways.
+        <span className="psi-sr-only" style={{ inlineSize: 1 }} aria-live="polite" aria-atomic="true" data-psi-select-status>
           {status}
         </span>
       )}

@@ -5,8 +5,12 @@ import type { SelectHTMLAttributes } from "react";
  * the selected value, so a lookup by value never finds the row first. */
 const PARKED = "psi-select-loading";
 
+/** Whether the user can pick it: not disabled itself, nor through its optgroup. */
+const isEnabled = (option: HTMLOptionElement) =>
+  !option.disabled && !(option.parentElement instanceof HTMLOptGroupElement && option.parentElement.disabled);
+
 /** An option the user can pick that stands for something (D156). */
-const isChoice = (option: HTMLOptionElement) => option.value !== "" && !option.disabled;
+const isChoice = (option: HTMLOptionElement) => option.value !== "" && isEnabled(option);
 
 /** Whether the list offers a choice; a lone "Choose…" or "All" is none. */
 export function offersChoice(select: HTMLSelectElement): boolean {
@@ -46,35 +50,66 @@ export function useLoadingOption(
   const choose = (target: HTMLOptionElement) => {
     // form.reset() goes back to the caller's default, not to our option.
     if (defaultValue != null && target.value === String(defaultValue)) target.defaultSelected = true;
-    target.selected = true;
+    if (!target.selected) target.selected = true;
   };
 
-  const place = (current: string) => {
+  const place = (given: string) => {
     const select = selectRef.current;
     const ours = option.current;
     if (!select || !ours) return;
+    // Our parked value is never a value; fall back to the default.
+    const current = given === PARKED ? String(defaultValue ?? "") : given;
     const others = Array.from(select.options).filter((o) => o !== ours);
-    const match = others.find((o) => o.value === current);
+    // With two options of one value, the one the user is on stays.
+    const on = select.selectedOptions[0];
+    const match = on && on !== ours && on.value === current ? on : others.find((o) => o.value === current);
     const real =
       current !== ""
         ? match
         : others.some(isChoice)
-          ? (match ?? others.find((o) => !o.disabled))
+          ? (match ?? others.find(isEnabled))
           : undefined;
     if (real) {
+      // React set this at mount; left on, a reset would select the parked row.
+      // Cleared first, since clearing it can drop selectedness.
+      ours.defaultSelected = false;
       choose(real);
       ours.value = PARKED;
       ours.disabled = true;
     } else {
       ours.value = current;
       ours.disabled = false;
-      ours.selected = true;
+      if (defaultValue != null && current === String(defaultValue)) ours.defaultSelected = true;
+      if (!ours.selected) ours.selected = true;
     }
   };
 
   useLayoutEffect(() => {
     if (loading) place(controlled ? held : (selectRef.current?.value ?? ""));
   });
+
+  // form.reset() mid-load goes back to the default: the event fires before the
+  // reset runs, so wait one task.
+  const latest = useRef(place);
+  useLayoutEffect(() => {
+    latest.current = place;
+  });
+  useLayoutEffect(() => {
+    const form = selectRef.current?.form;
+    if (!loading || controlled || !form) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onReset = () => {
+      timer = setTimeout(() => {
+        setPending(String(defaultValue ?? ""));
+        latest.current(String(defaultValue ?? ""));
+      }, 0);
+    };
+    form.addEventListener("reset", onReset);
+    return () => {
+      form.removeEventListener("reset", onReset);
+      clearTimeout(timer);
+    };
+  }, [loading, controlled]);
 
   // The end of a load. A controlled select needs nothing: React selects the
   // option that matches `value` on every render.
