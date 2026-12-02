@@ -70,6 +70,15 @@ test.describe("component pages without JavaScript", () => {
     await expect(page.locator(".docs-content")).toContainText("utilities.css");
   });
 
+  test("the components index links every component's page, with its summary", async ({ page }) => {
+    await page.goto(`${BASE}/docs/components/`);
+    await expect(page.locator("h1")).toHaveText("Components");
+    const items = page.locator(".docs-content li");
+    const hrefs = await items.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    expect(hrefs).toEqual(componentSlugs().map((s) => `/docs/components/${s}/`));
+    for (const text of await items.allTextContents()) expect(text).toMatch(/^\w+: .{20,}\.$/);
+  });
+
   test("Button's page has its heading, an example's code and the props in the HTML", async ({ page }) => {
     await page.goto(`${BASE}/docs/components/button/`);
     await expect(page.locator("h1")).toHaveText("Button");
@@ -87,6 +96,15 @@ test("every component page exists and has no axe violations, light and dark", as
       expect(res?.status(), slug).toBe(200);
       expect(await runAxe(page), `${slug} (${theme})`).toEqual([]);
     }
+  }
+});
+
+test("the components index has no axe violations, light and dark", async ({ page }) => {
+  for (const theme of ["light", "dark"] as const) {
+    await page.addInitScript((t) => localStorage.setItem("psi-theme", t), theme);
+    const res = await page.goto(`${BASE}/docs/components/`, { waitUntil: "networkidle" });
+    expect(res?.status()).toBe(200);
+    expect(await runAxe(page), theme).toEqual([]);
   }
 });
 
@@ -118,12 +136,19 @@ test("every guide exists and has no axe violations, light and dark", async ({ pa
 // from apps/site/dist, which this gate serves. Links to them are correct in production.
 const ASSEMBLED_PATHS = ["/storybook/", "/llms.txt", "/packages/"];
 
+test("the gate's server answers a folder without a page with 404, as production does", async ({ request }) => {
+  // _astro/ holds built assets and never has an index.html. A 200 here is `serve`'s
+  // directory listing, and it would hide every link to a missing index page.
+  expect((await request.get(`${BASE}/_astro/`)).status()).toBe(404);
+});
+
 test("no internal link on a docs page points at a missing page", async ({ page, request }) => {
   test.setTimeout(300_000);
   const pages = [
     "/",
     "/docs/",
     "/docs/changelog/",
+    "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
     ...GUIDE_IDS.map((id) => `/docs/get-started/${id}/`),
@@ -155,6 +180,7 @@ test("every docs page fits 320px, in the document and in the main scroller", asy
   await page.setViewportSize({ width: 320, height: 800 });
   const paths = [
     "/docs/",
+    "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
     ...GUIDE_IDS.map((id) => `/docs/get-started/${id}/`),
@@ -267,6 +293,7 @@ test("every docs page has a markdown twin, and /docs/llms.txt lists exactly them
     "/docs/index.md",
     ...GUIDE_IDS.map((g) => `/docs/get-started/${g}.md`),
     "/docs/changelog.md",
+    "/docs/components.md",
     ...componentSlugs().map((s) => `/docs/components/${s}.md`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}.md`),
   ];

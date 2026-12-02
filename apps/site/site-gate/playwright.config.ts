@@ -14,7 +14,10 @@ export default defineConfig({
   workers: 2,
   use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   webServer: {
-    command: "npx serve -l 6210 ../dist",
+    // By default `serve` answers a folder without an index.html with a directory listing
+    // and status 200, where production answers 404. /docs/components/ was a live 404 that
+    // the link check passed for that reason. serve.json turns the listing off.
+    command: "npx serve -l 6210 -c ../site-gate/serve.json ../dist",
     port: 6210,
     reuseExistingServer: !process.env.CI,
   },

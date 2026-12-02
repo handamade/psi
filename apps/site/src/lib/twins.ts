@@ -1,9 +1,8 @@
 import { getCollection } from "astro:content";
 
-import { componentPages } from "../content/component-pages";
 import { GUIDE_ORDER } from "../content/docs-nav";
 import { tokenPages } from "../content/token-pages";
-import { getExport, summary } from "./components";
+import { componentEntries } from "./components-index";
 
 export interface TwinEntry {
   url: string;
@@ -23,10 +22,11 @@ export async function allTwins(): Promise<TwinEntry[]> {
       return { url: `/docs/get-started/${id}.md`, title: g.data.title, summary: g.data.description };
     }),
     { url: "/docs/changelog.md", title: "Changelog", summary: "Every Psi release, newest first." },
-    ...componentPages.map((p) => ({
-      url: `/docs/components/${p.slug}.md`,
-      title: p.title,
-      summary: summary(getExport(p.members[0]).description),
+    { url: "/docs/components.md", title: "Components", summary: "Every Psi component, with what it is for." },
+    ...componentEntries().map((e) => ({
+      url: `/docs/components/${e.slug}.md`,
+      title: e.title,
+      summary: e.summary,
     })),
     ...tokenPages.map((p) => ({
       url: `/docs/tokens/${p.slug}.md`,
