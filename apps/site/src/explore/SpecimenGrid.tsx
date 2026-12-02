@@ -28,7 +28,11 @@ export function SpecimenGrid({ slug, title, grid }: { slug: string; title: strin
                 data-variant={cell.variant ?? undefined}
                 data-size={cell.size ?? undefined}
                 data-column={cell.column}
-                style={{ gridColumn: grid.columns.includes(cell.column) ? grid.columns.indexOf(cell.column) + 2 : "2 / -1" }}
+                style={
+                  grid.columns.includes(cell.column)
+                    ? { gridColumn: grid.columns.indexOf(cell.column) + 2 }
+                    : { gridColumn: "2 / -1", justifySelf: "start" }
+                }
               >
                 {frame ? (
                   <iframe
