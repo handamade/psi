@@ -263,9 +263,10 @@ Tests first, each red before its change.
 - **The D82 sweep** reads the focused element, or the element after it. It
   learns `.psi-control-input`, whose ring is on its `.psi-control`, as it
   learned `Combobox`.
-- **`vr`:** the new story adds baselines. "Custom control" should not move, at 0
-  differing pixels; if it does, the CI render is looked at before it is
-  committed.
+- **`vr`:** the two new stories, "File input" and "Control box", add baselines.
+  "Custom control" moves by design. Its stand-in had no `box-sizing`, so its 40px
+  box drew at 42px. `.psi-control` is `border-box`, so it draws at 40. Both are
+  looked at in CI's render before a baseline is committed.
 - The five gates on Node 24. `pnpm vr` runs in CI only.
 
 ## Out of scope
