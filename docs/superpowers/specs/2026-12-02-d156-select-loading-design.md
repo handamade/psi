@@ -1,6 +1,8 @@
 # `Select` says when its options are loading (D156)
 
-Date: 2026-12-02. Status: **Proposed**, waiting for approval. Branch
+Date: 2026-12-02. Status: **Approved** 2026-12-02, except the rule
+for an empty value in section 2, which was changed on request and waits for a
+yes. Branch
 `claude/d156-select-loading-66c932`. Milestone: 0.42.0, "the consumer's own
 controls".
 
@@ -40,8 +42,9 @@ means: first render has only a placeholder, the next has options `a` and `b`.
 
 So a form saved while its options load submits an empty value over the saved
 one, and an uncontrolled default never comes back. A prototype of the design
-below passes every case in the table's first two rows: it submits `b` while
-loading and shows `b` afterwards.
+below fixes the first two rows: it submits `b` while loading and shows `b`
+afterwards. It also passes the empty-value cases of section 2, except the
+disabled-options one, which the tests cover.
 
 ## Decisions
 
@@ -65,15 +68,50 @@ A native list can hold nothing but options, so while `loading` is true Psi
 renders one of its own before the caller's children:
 `<option data-psi-select-loading>Loading…</option>`.
 
-- **The select holds no value, or a value that no option has yet:** that option
-  is selected, so the closed control reads "Loading…" instead of the
-  placeholder. It is enabled, so its value is submitted.
+- **The select holds a value that no option has yet:** that option is selected,
+  so the closed control reads "Loading…". It is enabled, so its value is
+  submitted.
 - **The select holds a value that is among the options (a refetch):** the
   closed control keeps showing it, as a closed `Combobox` does. The "Loading…"
   option is the first row of the list, `disabled`, so it can be read but not
   picked. Keep passing the last options, as with `Combobox`.
-- An option with the value `""` counts as no value. A select on "All"
-  (`value=""`) reads "Loading…" until its options arrive.
+- **The select's value is `""`:** the list decides. While it offers **a choice**,
+  meaning an enabled option of the caller's with a non-empty value, the `""`
+  option stays in the closed control. While it offers none, the closed control
+  reads "Loading…".
+  - *Refetch, last options kept:* "All" stays.
+  - *First load, only a `""` option:* "Loading…", whether it says "Choose…" or
+    "All".
+  - *Options cleared for a dependent select:* "Loading…".
+  - *Options arriving while `loading` is still true:* the `""` option comes
+    back at once.
+
+  **Why the list and not the option.** "All" and "Choose…" are the same markup,
+  and their text is in the caller's language. Psi does not need to tell them
+  apart: the request is about a control that looks ready with nothing in it,
+  and the list shows that. Its value is `""` in every case, so the rule changes
+  what is shown, not what is submitted, except that a `disabled` placeholder
+  submits no entry where the loading option submits `""`.
+
+  **Controlled and uncontrolled follow the same rule,** checked after each
+  render of the `Select` while it loads. The value compared is the caller's
+  `value`, or the DOM's. An uncontrolled `defaultValue` still held by the loading
+  option is not `""`, so it keeps "Loading…" until the user picks something,
+  and that pick drops it.
+
+  **Trade-offs.**
+  - "Choose…" also stays during a refetch, so the closed control does not show
+    that one is running. The list still works, and its first row says so.
+  - A first load that already offers a fixed choice ("All", "Unassigned", then
+    the fetched teams) reads "All", not "Loading…".
+  - "All" with a value of its own (`value="all"`) is an ordinary value among the
+    options, so it stays even on a first load.
+
+  **Not taken.** *"Has it loaded once?"*: a remount with cached options reads
+  "Loading…" over a valid "All", and a cleared dependent list would not read it.
+  *A `disabled`, `hidden` or `required` placeholder is not a choice, any other
+  is*: many "Choose…" options carry none of these, so the first-load gap would
+  stay for them. *A prop*: the caller would restate what the list already says.
 - **Colour:** the closed control uses a new token, `--psi-select-status-fg`
   (`--psi-fg-secondary`, the same source as `--psi-combobox-status-fg`), while
   the loading option is selected. The chevron, border and size do not change.
@@ -97,7 +135,9 @@ With a held value the field counts as filled.
   loading option carries `defaultValue`. When loading ends with it still
   selected, `Select` selects the real option with that value and makes it the
   form's default, so `form.reset()` returns to it.
-- **Uncontrolled, the user picks something while it loads:** the pick stands.
+- **Uncontrolled, the user picks something while it loads:** the pick stands
+  and the held default is dropped. After picking "All" in an otherwise empty
+  list, the closed control reads "Loading…" with the value `""`.
 - **Uncontrolled, a later load:** a pick that is still among the options stays.
   If the caller removes the options meanwhile, the pick is lost, as it is
   today. A dependent select (country, then city) wants that; otherwise keep the
@@ -119,7 +159,7 @@ With a held value the field counts as filled.
   has focus, the counterpart of `Combobox` speaking only while open, so a page
   with five loading selects does not make ten announcements. Blur empties it.
 - **`loadedMessage` is not said** when the select is invalid (`error`, or the
-  `Field`'s) or when no enabled option has a non-empty value. "Options loaded"
+  `Field`'s) or when the list offers no choice (section 2). "Options loaded"
   after a failure would be false.
 - **The region** is a `.psi-sr-only` sibling after the `<select>`. It is
   rendered only when the caller passes `loading` (either value) and `announce`
@@ -176,6 +216,14 @@ announced, describes the control, and draws the error border. `error` on a bare
   - without `loading`, the rendered DOM is identical to today's;
   - every case in section 3, asserting `value`, the displayed option and
     `FormData`, and that `onChange` does not fire;
+  - the `""` rule, each controlled and uncontrolled: "All" stays on a refetch
+    with options kept; "Loading…" on a first load with only "All", and with only
+    a `disabled` "Choose…"; "Loading…" when the options are cleared, in the same
+    render as `loading` or a later one, and "All" again at the end; "All" back
+    as soon as options arrive mid-load; "Choose…" stays on a refetch;
+  - a list whose only non-empty options are disabled offers no choice;
+  - `value="all"` as the only option stays on a first load;
+  - an uncontrolled held default is dropped by a pick of "All";
   - `required` blocks with no value and passes with a held one;
   - the loading option is disabled on a refetch and enabled while it holds the
     value;
