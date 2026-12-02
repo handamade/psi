@@ -8,11 +8,13 @@
     "./node": "./src/node.ts",
     "./trace": "./src/trace.ts",
     "./specimen": "./src/specimen.ts",
+    "./explore-css": "./src/explore-css.ts",
     "./package.json": "./package.json"
   },
   "dependencies": {
     "@handamade/psi-react": "workspace:*",
     "@handamade/psi-tokens": "workspace:*",
+    "postcss": "8.5.33",
     "react": "^19.2.0"
   },
   "devDependencies": {
