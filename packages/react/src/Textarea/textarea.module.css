@@ -15,7 +15,7 @@
   min-width: 0;
   padding-block: var(--psi-space-6);
   padding-inline: var(--psi-textarea-padding-inline);
-  border: 1px solid var(--psi-textarea-border);
+  border: var(--psi-border-width) solid var(--psi-textarea-border);
   border-radius: var(--psi-textarea-radius);
   background: var(--psi-textarea-bg);
   color: var(--psi-textarea-fg);

@@ -21,7 +21,7 @@
      sit flush against its trigger. */
   margin: var(--psi-space-4);
   padding: var(--psi-space-4);
-  border: 1px solid var(--psi-menu-border);
+  border: var(--psi-border-width) solid var(--psi-menu-border);
   border-radius: var(--psi-menu-radius);
   background: var(--psi-menu-bg);
   color: var(--psi-menu-fg);
@@ -30,8 +30,8 @@
      and focus() keeps the focused item in view. */
   max-block-size: var(--psi-menu-max-height);
   /* What sits between the content box and the room the menu is placed in:
-     two margins, two paddings, two 1px borders. Read by --psi-menu-fit. */
-  --_psi-menu-chrome: calc(4 * var(--psi-space-4) + 2px);
+     two margins, two paddings, two borders. Read by --psi-menu-fit. */
+  --_psi-menu-chrome: calc(4 * var(--psi-space-4) + 2 * var(--psi-border-width));
 }
 
 /* D131: a menu emptied while open takes focus itself (tabindex=-1), so Esc
@@ -110,7 +110,7 @@
      brief's draft CSS used background; this is the corrected form. */
   height: 0;
   margin: var(--psi-space-4) 0;
-  border-top: 1px solid var(--psi-menu-separator-border);
+  border-top: var(--psi-border-width) solid var(--psi-menu-separator-border);
 }
 
 /* ── Placement (D53) ──────────────────────────────────────────────

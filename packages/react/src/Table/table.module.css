@@ -1,7 +1,7 @@
 /* packages/react/src/Table/table.module.css */
 
 /* D126: the separate model, not collapse. A collapsed table does not round
-   its border: the background takes the curve and the 1px border meets in a
+   its border: the background takes the curve and the border meets in a
    square corner outside it. --_psi-table-corner is the border's inner radius,
    which the four corner cells take so a sticky header or a hovered first or
    last row stays inside the curve. It is private (not a token): TableContainer
@@ -13,9 +13,9 @@
   background: var(--psi-table-bg);
   color: var(--psi-table-fg);
   font: var(--psi-text-14-20-regular);
-  border: 1px solid var(--psi-table-border);
+  border: var(--psi-border-width) solid var(--psi-table-border);
   border-radius: var(--psi-table-radius);
-  --_psi-table-corner: calc(var(--psi-table-radius) - 1px);
+  --_psi-table-corner: calc(var(--psi-table-radius) - var(--psi-border-width));
 }
 
 /* ── Caption (D85) ───────────────────────────────────────────────
@@ -51,7 +51,7 @@
 
 .cell,
 .headerCell {
-  border-bottom: 1px solid var(--psi-table-cell-border);
+  border-bottom: var(--psi-border-width) solid var(--psi-table-cell-border);
 }
 
 /* The last row's bottom edge is the table's own border (D126). With several
@@ -272,7 +272,7 @@
   overflow: auto;
   scroll-padding-block-start: var(--_psi-table-head-size, 0px);
   background: var(--psi-table-bg);
-  border: 1px solid var(--psi-table-border);
+  border: var(--psi-border-width) solid var(--psi-table-border);
   border-radius: var(--psi-table-radius);
 }
 

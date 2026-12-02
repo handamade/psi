@@ -4,6 +4,7 @@ import { radiusScale } from "../src/scales/radius.js";
 import { typographyCombos, comboName, comboFontVar, WEIGHT_VALUES, displayCombos, displayName } from "../src/scales/typography.js";
 import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
 import { breakpoints, container, zIndex } from "../src/scales/layout.js";
+import { borderWidth } from "../src/scales/border.js";
 import { focusRing } from "../src/scales/focus-ring.js";
 import { lightTheme } from "../src/themes/light.js";
 
@@ -78,6 +79,8 @@ export function emitScaleVarsCSS(): string {
   lines.push(`    --psi-focus-ring-width: ${focusRing.width}px;`);
   lines.push(`    --psi-focus-ring-offset: ${focusRing.offset}px;`);
   lines.push(`    --psi-focus-ring-offset-inset: ${focusRing.offsetInset}px;`);
+  // Border width (D157) — see scales/border.ts.
+  lines.push(`    --psi-border-width: ${borderWidth}px;`);
 
   lines.push("");
 
@@ -224,7 +227,7 @@ export function emitUtilitiesCSS(): string {
   lines.push("     reads its state. State comes from aria-invalid, :disabled,");
   lines.push("     aria-disabled and :focus-visible. Order is load-bearing: focus is last,");
   lines.push("     so the ring replaces the error edge. No size, padding, font or fill. */");
-  lines.push(`  .psi-control { position: relative; box-sizing: border-box; border: 1px solid var(--psi-border-control); border-radius: var(--psi-control-radius); transition: border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease), outline var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease); }`);
+  lines.push(`  .psi-control { position: relative; box-sizing: border-box; border: var(--psi-border-width) solid var(--psi-border-control); border-radius: var(--psi-control-radius); transition: border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease), outline var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease); }`);
   lines.push(`  .psi-control:where(:hover:not(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"])))) { border-color: var(--psi-border-control-hover); }`);
   lines.push(`  .psi-control-borderless { border-color: transparent; }`);
   lines.push(`  .psi-control:is([aria-invalid="true"], :has(.psi-control-input[aria-invalid="true"])) { border-color: var(--psi-fg-danger); }`);

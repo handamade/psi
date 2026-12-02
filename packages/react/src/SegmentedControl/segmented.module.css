@@ -18,7 +18,7 @@
   inline-size: fit-content;
   max-inline-size: 100%;
   padding: var(--psi-segmented-inset);
-  border: 1px solid var(--psi-segmented-border);
+  border: var(--psi-border-width) solid var(--psi-segmented-border);
   border-radius: var(--psi-segmented-radius);
   background: var(--psi-segmented-bg);
   vertical-align: middle;
@@ -43,7 +43,7 @@
 
 /* ── Segment ──────────────────────────────────────────────────── */
 
-/* Stretches to the track's content box: the control's height minus the 1px
+/* Stretches to the track's content box: the control's height minus the
    outline and the inset on each side (18 / 26 / 34). */
 .segment {
   appearance: none;
@@ -96,14 +96,14 @@
   color: var(--psi-segmented-fg-hover);
 }
 
-/* The tint, the accent label, and a 1px inset ring: the tint alone is far
+/* The tint, the accent label, and an inset ring as wide as a border: the tint alone is far
    below 3:1 against an unselected segment (WCAG 1.4.11), and the ring is
    fg-accent, gated at 4.5 on bg-primary. Inset, so selecting moves nothing. */
 .segment[aria-checked="true"],
 .segment[aria-selected="true"] {
   background: var(--psi-segmented-selected-bg);
   color: var(--psi-segmented-selected-fg);
-  box-shadow: inset 0 0 0 1px var(--psi-segmented-selected-ring);
+  box-shadow: inset 0 0 0 var(--psi-border-width) var(--psi-segmented-selected-ring);
 }
 
 .segment[aria-disabled="true"] {

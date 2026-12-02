@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const ruleName = "psi/component-tokens-only";
-const ALLOWED_GLOBAL = /^--psi-(space|size|radius|text|font|duration|ease|motion|z|focus-ring)-/;
+// border-width (D157) is named whole: the rest of --psi-border-* are colours.
+const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z|focus-ring)-|border-width$)/;
 // componentName derived from filename: button.module.css → button; icon-button → button (declared alias)
 const ALIASES = { "icon-button": "button", "field-stack": "field" };
 
@@ -127,9 +128,40 @@ const motionRule = (enabled) => (root, result) => {
 motionRule.ruleName = motionRuleName;
 motionRule.messages = stylelint.utils.ruleMessages(motionRuleName, {});
 
+const borderRuleName = "psi/border-width";
+const BORDER_WIDTH_PROP = /^border(-(top|right|bottom|left|(block|inline)(-(start|end))?))?(-width)?$/;
+
+/** A width written out, 0 excepted: a number or a width keyword, outside var(). */
+const literalWidth = (value) => {
+  const rest = value.replace(/var\([^()]*\)/g, "");
+  return /\b(thin|medium|thick)\b/.test(rest) || (rest.match(/\d*\.?\d+/g) ?? []).some((n) => Number(n) !== 0);
+};
+
+/** D157 — one border width. In a component CSS Module a border takes its width
+ * from --psi-border-width or from the component's own token. A literal 1px
+ * renders the same at the default, so no visual test sees it; it only shows
+ * when a theme changes the width and one line stays behind. A mark drawn with
+ * a border (Checkbox's check) disables the rule on its line with a reason.
+ * A width repeated in another property (a height calc(), a box-shadow) is not
+ * read; apps/storybook/vr/border-width.interaction.spec.ts covers those. */
+const borderRule = (enabled) => (root, result) => {
+  if (!enabled) return;
+  if (!/\.module\.css$/.test(root.source?.input.file ?? "")) return;
+  root.walkDecls(BORDER_WIDTH_PROP, (decl) => {
+    if (!literalWidth(decl.value)) return;
+    stylelint.utils.report({
+      ruleName: borderRuleName, result, node: decl,
+      message: `literal width in "${decl.prop}" — bind var(--psi-border-width) (psi/border-width)`,
+    });
+  });
+};
+borderRule.ruleName = borderRuleName;
+borderRule.messages = stylelint.utils.ruleMessages(borderRuleName, {});
+
 export default [
   stylelint.createPlugin(ruleName, rule),
   stylelint.createPlugin(scopeRuleName, scopeRule),
   stylelint.createPlugin(focusRuleName, focusRule),
   stylelint.createPlugin(motionRuleName, motionRule),
+  stylelint.createPlugin(borderRuleName, borderRule),
 ];

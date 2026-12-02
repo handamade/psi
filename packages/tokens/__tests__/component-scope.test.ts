@@ -62,6 +62,12 @@ describe("overrideDependents (D139)", () => {
     expect(deps["control-24-height"]).toBeUndefined();
   });
 
+  it("re-declares the navbar's line in a theme that sets border-width (D157)", () => {
+    expect(overrideDependents({ "border-width": "2px" }, componentVars, scopes)).toEqual({
+      "navbar-border-width": "var(--psi-border-width)",
+    });
+  });
+
   it("leaves out a token the theme overrides itself", () => {
     const deps = overrideDependents(
       { "control-radius": "0", "button-radius": "9999px" },

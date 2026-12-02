@@ -4,7 +4,7 @@
   display: block;
   width: 100%;
   appearance: none;
-  border: 1px solid var(--psi-select-border);
+  border: var(--psi-border-width) solid var(--psi-select-border);
   border-radius: var(--psi-select-radius);
   background-color: var(--psi-select-bg);
   /* Chevron drawn with two gradient strokes — no url(), so a strict CSP

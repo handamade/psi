@@ -85,6 +85,16 @@ npx psi-theme ./theme.mjs --name acme-portal --out acme-portal.css
 
 The module default-exports the definition. It exits 0 when built, 1 when a gate refuses the theme, and 2 on a usage error.
 
+### Border width
+
+`--psi-border-width` is the width of every border Psi draws, `1px` by default. A theme sets it in `componentOverrides`, as a px length of 1 or more. The gate refuses anything else, because `0` would leave a field with no edge:
+
+```ts
+componentOverrides: { "border-width": "2px" },
+```
+
+Controls with a height token keep their height, and the line grows inward. A box with no set height, such as a `Card`, grows with its border. So do a centred `Dialog`, the `Checkbox` box and the line under a `NavBar`. Psi's tests check 1px and 2px. The gate does not see a value you set in your own CSS: keep the unit there, since Psi uses the token inside `calc()`.
+
 ## Derive a brand from a prompt
 
 `@handamade/psi-tokens/generate` derives a light and dark pair from a description. It is deterministic: the same prompt gives the same brand. Feed each member to `buildThemeCss` to get stylesheets you can load:

@@ -67,8 +67,8 @@ describe("app-shell sidebar line (D114)", () => {
 });
 
 describe("navbar border width (D110)", () => {
-  it("keeps today's 1px line by default", () => {
-    expect(componentVars.navbar["border-width"]).toBe("1px");
+  it("follows the shared border width, 1px by default (D157)", () => {
+    expect(componentVars.navbar["border-width"]).toBe("var(--psi-border-width)");
   });
 });
 

@@ -207,6 +207,7 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
         `## Focus ring\n\n${Object.entries(r.scales.focusRing)
           .map(([k, v]) => `- \`--psi-focus-ring-${kebab(k)}\`: ${v}px`)
           .join("\n")}`,
+        `## Border width\n\n- \`--psi-border-width\`: ${r.scales.borderWidth}px\n\nThe width of every border Psi draws. Use it for your own: \`border: var(--psi-border-width) solid var(--psi-border-faint)\`. A theme may set it, at 1px or more.`,
       );
       break;
     case "motion":

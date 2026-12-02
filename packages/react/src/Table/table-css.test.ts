@@ -15,7 +15,7 @@ describe("table.module.css (D126)", () => {
     expect(table).toMatch(/border-collapse:\s*separate/);
     expect(table).toMatch(/border-spacing:\s*0/);
     expect(table).toMatch(/border-radius:\s*var\(--psi-table-radius\)/);
-    expect(table).toMatch(/--_psi-table-corner:\s*calc\(var\(--psi-table-radius\)\s*-\s*1px\)/);
+    expect(table).toMatch(/--_psi-table-corner:\s*calc\(var\(--psi-table-radius\)\s*-\s*var\(--psi-border-width\)\)/);
     expect(css).not.toMatch(/border-collapse:\s*collapse/);
   });
 
@@ -62,7 +62,7 @@ describe("table.module.css (D126)", () => {
   it("moves the frame to the container and zeroes the table's own", () => {
     const container = rule(".container");
     expect(container).toMatch(/overflow:\s*auto/);
-    expect(container).toMatch(/border:\s*1px solid var\(--psi-table-border\)/);
+    expect(container).toMatch(/border:\s*var\(--psi-border-width\) solid var\(--psi-table-border\)/);
     expect(container).toMatch(/border-radius:\s*var\(--psi-table-radius\)/);
     const inner = rule(".container > .table");
     expect(inner).toMatch(/border:\s*0/);

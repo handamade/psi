@@ -12,7 +12,8 @@ export interface ScopeViolation {
 }
 
 const VAR_RE = /var\((--psi-[a-z0-9-]+)/g;
-const SCALE_RE = /^--psi-(space|size|radius|text|font|duration|ease|motion|z)-/;
+// border-width (D157) is named whole: the rest of --psi-border-* are colours.
+const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|border-width$)/;
 const camelToKebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /** Collect the semantic token names (camelCase) a component-token value
@@ -100,6 +101,18 @@ function durationViolation(component: string, key: string, value: string): Scope
   }];
 }
 
+/** D157: a theme sets the shared `border-width` to a px length of 1 or more.
+ * `0` removes the only edge a field has (WCAG 1.4.11), which the contrast gate
+ * cannot see, and a unitless `0` makes every calc() that reads the token
+ * invalid. A component's own border width (`navbar-border-width`) is not held:
+ * 0 there removes a line that separates two regions. */
+function borderWidthViolation(fullKey: string, value: string): ScopeViolation[] {
+  if (fullKey !== "border-width") return [];
+  const m = /^(\d*\.?\d+)px$/.exec(value.trim());
+  if (m !== null && Number(m[1]) >= 1) return [];
+  return [{ component: "border", key: "width", group: "border-width", token: value, scopes: ["a px length of 1 or more"] }];
+}
+
 /** D46 primary gate: every component token whose key declares a property
  * group (-bg/-fg/-border) may only bind semantic tokens scoped to it. */
 export function checkScopes(
@@ -136,6 +149,7 @@ export function checkOverrideScopes(
   const scopes = classifyComponentTokens(componentVars, Object.keys(theme));
   const violations: ScopeViolation[] = [];
   for (const [fullKey, value] of Object.entries(overrides)) {
+    violations.push(...borderWidthViolation(fullKey, value));
     const component = components.find((c) => fullKey.startsWith(`${c}-`));
     // D141: every -duration override, whether or not Psi knows its component.
     if (!component) {

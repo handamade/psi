@@ -25,7 +25,7 @@
 .explore-scope {
   overflow-x: auto;
   padding: var(--psi-space-16);
-  border: 1px solid var(--psi-border-faint);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
   border-radius: var(--psi-radius-12);
   background: var(--psi-bg-primary);
   color: var(--psi-fg-primary);
@@ -60,7 +60,7 @@
   display: block;
   inline-size: min(560px, 80vw);
   block-size: 260px;
-  border: 1px solid var(--psi-border-faint);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
   border-radius: var(--psi-radius-8);
 }
 

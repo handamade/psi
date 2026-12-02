@@ -30,7 +30,7 @@
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  border: 1px solid var(--psi-checkbox-box-border);
+  border: var(--psi-border-width) solid var(--psi-checkbox-box-border);
   border-radius: var(--psi-checkbox-box-radius);
   background: var(--psi-checkbox-box-bg);
   transition:
@@ -52,6 +52,7 @@
   height: 8px;
   color: var(--psi-checkbox-check-fg);
   border: solid currentColor;
+  /* stylelint-disable-next-line psi/border-width -- the check mark is a drawing, not a border */
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-0.5px, -0.5px);
 }

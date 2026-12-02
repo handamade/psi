@@ -386,7 +386,7 @@ describe("own-control utilities (D155)", () => {
     const rule = css.match(/\.psi-control \{[^}]*\}/)![0];
     expect(rule).toContain("position: relative");
     expect(rule).toContain("box-sizing: border-box");
-    expect(rule).toContain("border: 1px solid var(--psi-border-control)");
+    expect(rule).toContain("border: var(--psi-border-width) solid var(--psi-border-control)");
     expect(rule).toContain("border-radius: var(--psi-control-radius)");
     expect(rule).not.toMatch(/height|padding|font|background/);
   });

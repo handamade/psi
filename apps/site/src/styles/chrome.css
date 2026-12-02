@@ -5,7 +5,7 @@
  * place this number lives; each page that renders the bar pads its own end by it. */
 :root { --site-bar-clearance: calc(64px + env(safe-area-inset-bottom)); }
 .site-header { position: sticky; top: 0; z-index: var(--psi-z-nav); display: flex; align-items: center; gap: var(--psi-space-24);
-  block-size: 56px; padding-inline: var(--psi-space-24); background: var(--psi-bg-primary); border-block-end: 1px solid var(--psi-border-faint); }
+  block-size: 56px; padding-inline: var(--psi-space-24); background: var(--psi-bg-primary); border-block-end: var(--psi-border-width) solid var(--psi-border-faint); }
 .wordmark { display: inline-flex; align-items: center; gap: var(--psi-space-8); color: var(--psi-fg-primary); text-decoration: none; font: var(--psi-text-16-24-medium); }
 .site-nav { display: flex; gap: var(--psi-space-20); margin-inline-start: 0; }
 .site-nav a { color: var(--psi-fg-secondary); text-decoration: none; font: var(--psi-text-14-20-regular); }
@@ -26,7 +26,7 @@
   .docs-shell #docs-sidebar { padding-block-end: var(--site-bar-clearance); }
   .site-bottom-bar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--psi-z-nav);
     padding: var(--psi-space-4) var(--psi-space-8) calc(var(--psi-space-4) + env(safe-area-inset-bottom));
-    background: var(--psi-bg-primary); border-block-start: 1px solid var(--psi-border-faint); }
+    background: var(--psi-bg-primary); border-block-start: var(--psi-border-width) solid var(--psi-border-faint); }
   .site-bottom-bar a, .site-bottom-bar button { min-block-size: 48px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--psi-space-2);
     color: var(--psi-fg-secondary); text-decoration: none; background: none; border: 0; font: var(--psi-text-12-16-medium); cursor: pointer; }
 }
