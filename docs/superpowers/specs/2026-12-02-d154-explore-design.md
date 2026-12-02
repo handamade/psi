@@ -46,8 +46,9 @@ Read on `main` at `ba9670b5` (0.41.0).
 
 ## Decisions
 
-**D154. The site gains `/docs/explore/`, a generated page that shows every component as a live grid of its variants and
-sizes, compares like with like, and traces tokens in both directions.** It is read-only. The sections below are its parts.
+- **D154 — The site gains `/docs/explore/`, a generated page that shows every component as a live grid of its variants
+  and sizes, compares like with like, and traces tokens in both directions.** It is read-only. The sections below are its
+  parts.
 
 ### 1. Specimens: one small file per docs page
 
