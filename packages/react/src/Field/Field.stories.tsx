@@ -6,6 +6,8 @@ import { Select } from "../Select/Select.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Toolbar } from "../Toolbar/Toolbar.js";
 import { Switch } from "../Switch/Switch.js";
+import { IconButton } from "../IconButton/IconButton.js";
+import { IconClose } from "../icons/index.js";
 import { useFieldControl } from "./useFieldControl.js";
 import "./Field.stories.css";
 
@@ -58,8 +60,7 @@ export const RequiredText: Story = {
 
 /** A control Psi did not write — a combobox-shaped div standing in for one
  * built on another library. `useFieldControl()` gives it the Field's wiring;
- * Field.stories.css gives it the shared focus ring, as a consumer's own
- * control must (D82). */
+ * `.psi-control` draws the border, error, focus ring and the rest (D82, D155). */
 function StandInCombobox() {
   const field = useFieldControl();
   return (
@@ -67,7 +68,7 @@ function StandInCombobox() {
       role="combobox"
       tabIndex={0}
       aria-expanded="false"
-      className="psi-story-stand-in"
+      className="psi-control psi-story-stand-in"
       {...field}
     >
       Choose an airline
@@ -83,6 +84,65 @@ export const CustomControl: Story = {
     <div style={{ display: "grid", gap: 24, maxWidth: 420 }}>
       <Field label="Airline" required requiredText="(Required)" error="Pick one.">
         <StandInCombobox />
+      </Field>
+    </div>
+  ),
+};
+
+function FileTrigger({ look = "", disabled }: { look?: string; disabled?: boolean }) {
+  const field = useFieldControl({ native: true });
+  return (
+    <label className={`psi-control psi-story-trigger ${look}`}>
+      <input type="file" className="psi-sr-only psi-control-input" disabled={disabled} {...field} />
+      Choose a file
+    </label>
+  );
+}
+
+/** D155: a native file input behind a trigger of the consumer's own. The hook's
+ * `native` option wires it, and `.psi-control` draws Psi's looks on the trigger
+ * from the input's state. Each row: at rest, in error, disabled. First with a
+ * border, then borderless, where the edge shows only in error, then borderless
+ * on a fill. */
+export const FileInput: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24 }}>
+      {["", "psi-control-borderless", "psi-control-borderless psi-story-trigger-filled"].map((look) => (
+        <div key={look} style={{ display: "grid", gridTemplateColumns: "repeat(3, 200px)", gap: 24 }}>
+          <Field label="Passport scan" description="PDF or JPEG.">
+            <FileTrigger look={look} />
+          </Field>
+          <Field label="Passport scan" required requiredText="(Required)" error="Add a scan.">
+            <FileTrigger look={look} />
+          </Field>
+          <Field label="Passport scan" description="Uploaded.">
+            <FileTrigger look={look} disabled />
+          </Field>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+function ReferenceBox() {
+  const field = useFieldControl({ native: true });
+  return (
+    <div className="psi-control psi-story-box">
+      <input type="text" className="psi-control-input" defaultValue="AB-1204" {...field} />
+      <IconButton size={24} variant="ghost" aria-label="Clear the reference">
+        <IconClose />
+      </IconButton>
+    </div>
+  );
+}
+
+/** D155: a box that holds an input and a button. The box draws the input's
+ * ring. The button draws its own, and does not ring the box. */
+export const ControlBox: Story = {
+  render: () => (
+    <div style={{ maxWidth: 320 }}>
+      <Field label="Reference" description="From the invoice.">
+        <ReferenceBox />
       </Field>
     </div>
   ),

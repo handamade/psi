@@ -36,7 +36,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 ## Focus ring (--psi-focus-ring-*)
 - One ring for every focusable part (D82): `outline: var(--psi-focus-ring-width) solid <colour>` on `:focus-visible`, never on `:focus`, never a literal width or offset.
 - --psi-focus-ring-width (2px). --psi-focus-ring-offset (2px) draws the ring outside the control. --psi-focus-ring-offset-inset (-2px) draws it inside, for a control whose outside ring would be clipped or would land on a neighbour: a text field, a tab, a menu item, a row in a list, a panel against the viewport edge.
-- The colour is the component's own --psi-{component}-focus-ring in component CSS, and --psi-border-focus in app CSS. The three geometry tokens are independent px values, so an override on any sub-tree takes effect there; the inset offset is not derived from the width, so override both together.
+- `--psi-{component}-focus-ring` belongs to that Psi component: override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus` (D155). The three geometry tokens are independent px values, so an override on any sub-tree takes effect there; the inset offset is not derived from the width, so override both together.
 
 ## Typography: display, serif, mono, page heading
 - Fluid display tier: --psi-display-{min}-{max}-{weight} (e.g. --psi-display-56-128-black), clamp-based and pixel-true at both endpoints; pair with the matching .psi-display-* utility class for tracking/uppercase.
@@ -65,6 +65,9 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 
 ## Struck (.psi-struck)
 - .psi-struck draws a line through text that is no longer current (D153), in the text's own colour at the font's strikeout thickness; it reaches inline descendants but not inside an inline-flex or inline-block child. A line is not announced by screen readers, so add the meaning in words: a .psi-sr-only "No longer current:" before the text. React's Tag and Text do both through `struck`.
+
+## Own controls (.psi-control)
+- .psi-control, .psi-control-borderless and .psi-control-input (D155) draw Psi's field looks on a control Psi did not write: border, hover border, error border, focus ring and disabled look, read from aria-invalid="true", :disabled, aria-disabled="true" and :focus-visible. .psi-control goes on the visible box; when the box wraps the focusable element, that element takes .psi-control-input and the box shows its state and one ring. .psi-control-borderless keeps a transparent 1px edge that takes the error colour. They set no height, padding, font or fill (use --psi-control-{size}-*), and the class must own the border: an unlayered border beats the layered error colour, and an unlayered `outline: none` on the element with .psi-control removes the ring (the border is transparent while focused, so no focus shows): remove it, or put .psi-control on a box around the control and .psi-control-input on the element inside. See guide:own-controls.
 
 ## Dark-first brands
 - A brand theme can declare `base: "dark"` (see ember) so its formulas derive from the dark palette instead of light — use this for brands whose primary surface is a dark canvas rather than treating dark as an inverted afterthought. `base` also sets the theme's `color-scheme` (D116).

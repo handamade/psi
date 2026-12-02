@@ -32,7 +32,7 @@ export { FieldStack } from "./FieldStack/FieldStack.js";
 export type { FieldStackProps } from "./FieldStack/FieldStack.js";
 export type { FieldLabelPosition } from "./FieldStack/FieldStackContext.js";
 export { useFieldControl } from "./Field/useFieldControl.js";
-export type { FieldControlProps } from "./Field/useFieldControl.js";
+export type { FieldControlProps, UseFieldControlOptions } from "./Field/useFieldControl.js";
 export { Dialog } from "./Dialog/Dialog.js";
 export type { DialogProps, DialogCloseReason, DialogFocusReturnReason } from "./Dialog/Dialog.js";
 export type { FocusReturnEvent } from "./internal/focus/focusReturn.js";

@@ -17,6 +17,17 @@ function CustomCombobox() {
   return <div role="combobox" tabIndex={0} aria-expanded="false" aria-label="Airline" {...field} />;
 }
 
+/** A native file input in a styled trigger, joined to a Field (D155). */
+function FileTrigger() {
+  const field = useFieldControl({ native: true });
+  return (
+    <label className="psi-control">
+      <input type="file" className="psi-sr-only psi-control-input" {...field} />
+      Choose a file
+    </label>
+  );
+}
+
 const cases: Array<[string, React.ReactElement]> = [
   ["Button", <Button>Save</Button>],
   ["Button as disabled anchor", <Button href="/x" disabled>Link</Button>],
@@ -61,6 +72,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Field group", <Field group label="Notifications" description="Pick channels."><Checkbox>Email</Checkbox><Switch>Push</Switch></Field>],
   ["Field required in text", <Field label="Name" required requiredText="(Required)" description="As on the passport."><Input size={40} /></Field>],
   ["Field with a custom control", <Field label="Airline" error="Pick one." required><CustomCombobox /></Field>],
+  ["Field with a native file input (D155)", <Field label="Passport scan" error="Add a scan." required><FileTrigger /></Field>],
   ["Dialog", <Dialog open onClose={() => {}} title="Confirm" footer={<Button variant="danger">Delete</Button>}>Are you sure?</Dialog>],
   ["Dialog aria-label only", <Dialog open onClose={() => {}} aria-label="Quick action">Content</Dialog>],
   ["Dialog forced choice", <Dialog open onClose={() => {}} title="Pick one" dismissible={false} footer={<Button variant="accent">Keep</Button>}>No escape hatch.</Dialog>],

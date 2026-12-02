@@ -1,0 +1,103 @@
+---
+title: Your own controls
+description: How a form control Psi did not write takes a Field's wiring and Psi's border, error, focus and disabled looks.
+order: 8
+---
+
+A form often needs a control Psi does not ship: a file input, a date-time picker, a combo box from another library. Psi gives it two things. `useFieldControl()` joins it to a `Field`, and the `.psi-control` class draws Psi's looks on it.
+
+## The looks: `.psi-control`
+
+Put `psi-control` on the visible box of the control. It draws the border, the hover border, the error border, the focus ring and the disabled look of an `Input`. It reads the state from attributes the control already has: `aria-invalid="true"`, `disabled`, `aria-disabled="true"` and keyboard focus.
+
+The class sets no height, padding, font or fill. Take those from the control ramp, such as `--psi-control-32-height`.
+
+Let the class draw the border. Psi's CSS is in cascade layers, so a border in your own unlayered CSS beats Psi's error colour.
+
+Do the same for `outline`. An unlayered `outline: none` on the element with `psi-control` removes the ring, and the border is transparent while focused, so no focus shows at all. Remove that rule, or put `psi-control` on a box around the control and `psi-control-input` on the element inside.
+
+**The box takes focus itself.** Put the class beside the wiring:
+
+```tsx
+const field = useFieldControl();
+
+<div role="combobox" tabIndex={0} aria-expanded="false" className="psi-control" {...field} />;
+```
+
+**The box wraps the element that takes focus.** Put `psi-control-input` on that element. The box then shows its state, and one ring is drawn on the box. On keyboard focus the ring replaces the border, the error border included. A clear button in the same box draws its own ring and does not ring the box:
+
+```tsx
+const field = useFieldControl({ native: true });
+
+<div className="psi-control clearable">
+  <input type="text" className="psi-control-input clearable-input" {...field} />
+  <button type="button" aria-label="Clear" />
+</div>;
+```
+
+The class resets nothing on the inner element, so the browser's own border would show inside the box's. Reset it:
+
+```css
+.clearable {
+  display: flex;
+  align-items: center;
+}
+
+.clearable-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+```
+
+**A control with no border.** Add `psi-control-borderless`. The border is transparent until the control is in error, then takes the error colour. It always takes its 1px, so nothing moves.
+
+**Three limits.** Do not nest one `psi-control` in another. A disabled `<fieldset>` disables native controls only, so set `aria-disabled` on an element with a role. In a `Toolbar`, use the Field's `controlWidth` to size a control whose box is not an `input` or `select`.
+
+## The wiring: `useFieldControl()`
+
+Spread the result onto the element that takes focus, after your own props, so the Field's values win.
+
+- **An element with a role**, such as `div role="combobox"`: `useFieldControl()`. The role must admit `aria-required`.
+- **A native `input`, `select` or `textarea`**: `useFieldControl({ native: true })`. It leaves out `aria-labelledby` and `aria-required`. The Field's `<label for>` names the control, and `required` says it is required.
+
+## A file input
+
+Make the trigger the input's own `<label>` and hide the input with `psi-sr-only`:
+
+```tsx
+function FileTrigger() {
+  const field = useFieldControl({ native: true });
+  return (
+    <label className="psi-control psi-control-borderless file-trigger">
+      <input type="file" className="psi-sr-only psi-control-input" {...field} />
+      Choose a file
+    </label>
+  );
+}
+
+<Field label="Passport scan" error="Add a scan." required>
+  <FileTrigger />
+</Field>;
+```
+
+```css
+.file-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: var(--psi-control-32-height);
+  padding-inline: var(--psi-control-32-padding-inline);
+  font: var(--psi-control-32-font);
+}
+```
+
+A screen reader hears "Passport scan Choose a file", the error, and that the input is invalid. Do not put the wiring on a `<button>` that opens a hidden input: a button does not admit `aria-required`, and the required input is then not the element the user reaches.
+
+## The focus-ring colour
+
+`--psi-{component}-focus-ring` belongs to that Psi component. Override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus`. `.psi-control` already does. To change every ring at once, set `--psi-border-focus` in your theme.
