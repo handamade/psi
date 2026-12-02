@@ -267,7 +267,7 @@ Three PRs, each useful without the next:
 2. **The graph:** `graph.ts`, the inspector and the cells' buttons, the Tokens view and the twin's token half.
 3. **Compare.**
 
-D150 applies: production builds wait while a changeset is pending, so the page goes live with the next release.
+D150 applies: each PR goes live when it merges, unless a changeset with a bump is pending. Then it waits for that release.
 
 ## Not in scope
 
