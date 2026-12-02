@@ -1,9 +1,11 @@
 # The whole system on one page: an explorer at `/docs/explore/` (D154)
 
-Date: 2026-12-02. Status: **Approved** 2026-12-02, on branch `d154-explore`.
+Date: 2026-12-02. Status: **Approved** 2026-12-02. PR 1 of 3, the wall, is implemented on branch `d154-explore`.
+PRs 2 and 3 are not started.
 
 D154 had no `## Decisions` entry in any spec, no mention on any branch on `origin` and no open PR on 2026-12-02
-(D153 is the highest claimed). **Check it again when the PR opens.**
+(D153 is the highest claimed). It was checked again on 2026-12-02 and is still free.
+**Check it again when the PR opens.**
 
 ## Why
 
@@ -73,10 +75,17 @@ export default defineSpecimen<P>({
 - **Axis values are never typed in the file.** `rows` and `columns` name props, and their values come from
   `manifest.json`. A new variant appears on the wall with no edit. Either may be left out, so a component with no such
   prop is one cell.
-- **`extras`** are named sets of props shown once each, at the defaults: disabled, error, struck, indeterminate.
+- **`extras`** are named sets of props shown once each, at the defaults: disabled, error, struck, indeterminate. An
+  extra sits in the column its own props give, else in the column of the prop's default, else it spans the columns.
+  Its name is its row label.
+- **A specimen may give its component what it needs to show a difference.** `FieldStack` gets 520px, because a start
+  stack stacks its labels below 480px of its own width. `SegmentedControl`'s `fill` gets a width. `Toolbar`'s `start`
+  and `end` rows hold a labelled `Field`, which is what those alignments are for. An extra that would look the same in
+  its frame is left out (`NavBar`'s `fluid`).
 - **`skip`** leaves out an axis value or a whole axis, and requires a reason string.
-- **`frame: true`** renders the specimen in an iframe, as the docs example does. For `AppShell`, and for any other
-  component whose media queries answer to the viewport and would read wrongly in a cell.
+- **`frame: true`** renders the specimen in an iframe, as the docs example does. For `AppShell` and `NavBar`, and for
+  any other component whose media queries answer to the viewport and would read wrongly in a cell. The frame's
+  contents are inert and the iframe has `tabindex="-1"`, so it is no tab stop. Its title names the specimen.
 - **`hydrate: true`** is for a look that needs JavaScript, such as a checkbox's `indeterminate`.
 - **Overlays show closed.** `Dialog`, `Menu` and `Tooltip` sit on the wall as their trigger and open in the inspector.
   `Toast` is drawn in place as a `Toast`, not in a region.
@@ -89,7 +98,8 @@ Several hundred live controls would be several hundred tab stops, duplicate land
 - A sibling `<button>` covers the cell, named by what it shows: "Inspect Button, accent, 32". Pressing it opens the
   inspector.
 - Each component's cells are one tab stop, and the arrow keys move between them (roving `tabindex`). So the page has one
-  stop per component, not per cell.
+  stop per component, not per cell. In PR 1 there are no Inspect buttons, so each section's scroll area is its one tab
+  stop, which lets a keyboard user scroll it. PR 2 replaces it with the roving cells.
 - Sections use `content-visibility: auto`, so the browser skips drawing what is off screen.
 
 **What this costs:** axe skips inert content, so the wall proves nothing about the specimens' own accessibility. The docs
@@ -112,7 +122,10 @@ they should lose to. `@media (forced-colors: active)` is not a pseudo-class and 
 parser and not a regular expression.
 
 The wall's state filter sets one attribute: `hover`, `focus-visible`, or `hover active` for Pressed, since a pressed
-control is also hovered. Only this page loads the copy. The published packages do not change.
+control is also hovered. The toolbar's Focus option sets `focus-visible`. A forced focus skips `:disabled` elements,
+which can never have it, so the copy writes it as `:is(:focus-visible, [data-psi-force~="focus-visible"]
+:where(:not(:disabled)))`. `:where()` is 0, so the specificity stays. Only this page loads the copy. The published
+packages do not change.
 
 ### 4. Theme scopes that match a real page theme
 
@@ -123,6 +136,9 @@ A second generated sheet declares again, under `:where([data-explore-scope])`, e
 `components.css` declare under `:root`, in the same layers. Text styles and geometry then substitute inside the scope,
 and the theme's own block still wins. The four `--psi-font-*` roles are left out, so the site's fonts are inherited unless
 the theme sets its own.
+
+A framed specimen's document carries the attributes itself. The toolbar sets them in the loaded frame, or in its URL
+before it loads, so no filter adds a history entry.
 
 This does not reopen D139. A nested theme in an app should keep the page's geometry; a specimen should show what the
 theme looks like as a page. The sheet belongs to this page only.
@@ -159,13 +175,16 @@ a deliberate edit. Removing the three is not part of this decision.
 ### 6. The page
 
 The route is `apps/site/src/pages/docs/explore.astro`, in the site's own header and `AppShell`, full width, with no docs
-sidebar and no "On this page". The header and the docs sidebar's Get started section each gain an **Explore** link.
+sidebar and no "On this page". The header, the phone's bottom bar (now four items) and the docs sidebar's Get started
+section each gain an **Explore** link.
 
 Three views, in a `SegmentedControl`:
 
 - **Wall** (default). One section per docs page, in `componentPages` order: the name, linked to its docs page, what the
   grid covers, and the grid. Filters: text, variant, size, state, theme. A filter hides cells, and a section with none
-  left is hidden. When nothing is left, the page says so and offers "Clear filters".
+  left is hidden. A status line under the filters says how many specimens are shown and is announced. When nothing is
+  left, the page says so and offers "Clear filters". It resets text, variant and size, and keeps state and theme. An
+  extra or a one-axis cell matches the size and variant filters by its default.
 - **Compare.** A Psi `Table` whose rows are components and whose columns are one axis: size, variant, state or theme. A
   row appears only if the component has that axis. A value the component lacks is an empty cell with "Not available" for
   assistive technology. Columns are the union of the values: sizes ascending, variants in the order first met. For state
@@ -196,9 +215,10 @@ not shown.
 
 ### 7. The markdown twin
 
-`/docs/explore.md` is written by the site, as the changelog's is: each component with its axes and values, and each
-semantic token with the component tokens that reach it, in light. It joins `/docs/llms.txt`. It is not added to the MCP
-index, so no published package changes and **no changeset is needed**. Serving the graph through the MCP is deferred.
+`/docs/explore.md` is written by the site, as the changelog's is: each component with its axes' names and every
+specimen's label, and each semantic token with the component tokens that reach it, in light. It joins `/docs/llms.txt`.
+It is not added to the MCP index, so no published package changes and **no changeset is needed**. Serving the graph
+through the MCP is deferred.
 
 ## Where the code goes
 
@@ -210,12 +230,17 @@ index, so no published package changes and **no changeset is needed**. Serving t
 | `packages/docs/src/explore-css.ts` | the two stylesheet transforms | PostCSS |
 | `apps/site/src/pages/docs/explore.css.ts` | serves both generated sheets as one file, linked after the bundled CSS | `explore-css.ts` |
 | `apps/site/src/explore/state.ts` | parse and write the URL; pure | none |
+| `apps/site/src/explore/apply.ts` | filters the static wall and sets the state on scopes and frames | `state.ts` |
+| `apps/site/src/explore/registry.ts` | maps each slug to its specimen | `packages/docs/specimens` |
+| `apps/site/src/explore/sections.ts` | each page's grid, the filter options and the twin | `specimen.ts` |
+| `apps/site/src/pages/docs/explore/frame/[slug]/[index].astro` | one document for each framed cell | the registry |
 | `apps/site/src/explore/*.tsx` | toolbar, inspector, Compare, Tokens | all of the above |
 | `apps/site/src/pages/docs/explore.astro` | the static wall and the islands | all of the above |
 
 PostCSS is in the lockfile only through other packages. It becomes a direct dependency of `packages/docs`, which is private.
 
-The inspector, Compare and the specimen registry load on first use, not with the page.
+The inspector and Compare load on first use; the specimen registry loads with the first hydrated section scrolled into
+view.
 
 ## Failures
 
@@ -251,8 +276,11 @@ Real browser (`apps/site/site-gate/explore.spec.ts`):
 - A URL with every parameter restores the view; the page without JavaScript has every component's heading; no horizontal
   scroll at 320px outside Compare's table container; `/docs/explore.md` joins the twin tests' expected list.
 
-The first slice measures the page's HTML, gzipped, and its time to interactive, records both in the PR and adds a size
-budget to the gate at 1.25 times the measured HTML. No number is guessed here.
+The first slice measures the page's HTML, gzipped, and the time to a usable page, and adds a size budget to the gate at
+1.25 times the measured HTML. The built HTML is 19494 bytes gzipped and the budget is 25000, the measured size times
+1.25 rounded up to the next 1000. Both were measured again after the last fix wave. The time to a usable page is the
+time from navigation to a visible toolbar: 144 ms, the median of five runs in headless Chromium against a local server
+on 2026-12-02.
 
 `vr` is not extended. Its baselines are Storybook's, and the wall would repeat them.
 
