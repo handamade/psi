@@ -78,8 +78,10 @@ them from attributes the element already has. No JavaScript is involved.
   border-radius: var(--psi-control-radius);
   transition: border-color …feedback…, outline …feedback…;
 }
-.psi-control:hover { border-color: var(--psi-border-control-hover); }
-.psi-control-borderless, .psi-control-borderless:hover { border-color: transparent; }
+.psi-control:where(:hover:not(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"])))) {
+  border-color: var(--psi-border-control-hover);
+}
+.psi-control-borderless { border-color: transparent; }
 .psi-control:is([aria-invalid="true"], :has(.psi-control-input[aria-invalid="true"])) {
   border-color: var(--psi-fg-danger);
 }
@@ -92,6 +94,7 @@ them from attributes the element already has. No JavaScript is involved.
   outline-offset: var(--psi-focus-ring-offset-inset);
   border-color: transparent;
 }
+.psi-control-input { outline-offset: var(--psi-focus-ring-offset-inset); }
 .psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }
 .psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
 ```
@@ -103,8 +106,8 @@ them from attributes the element already has. No JavaScript is involved.
 
 - The rule order is part of the design: focus is last, so the ring replaces the
   error border, as on `Input`. A disabled control also keeps its resting border
-  on hover, as on `Input`; the hover rule excludes disabled, and its selector
-  must not outrank the error rule.
+  on hover, as on `Input`. `:where()` holds the hover rule at one class of
+  specificity, so the borderless and error rules outrank it.
 - **Two ways to use it.**
   - The element that takes focus is the visible box: `psi-control` on it, next
     to the spread wiring.
