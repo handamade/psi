@@ -148,6 +148,7 @@ test("no internal link on a docs page points at a missing page", async ({ page, 
     "/",
     "/docs/",
     "/docs/changelog/",
+    "/docs/explore/",
     "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
@@ -180,6 +181,7 @@ test("every docs page fits 320px, in the document and in the main scroller", asy
   await page.setViewportSize({ width: 320, height: 800 });
   const paths = [
     "/docs/",
+    "/docs/explore/",
     "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
@@ -293,6 +295,7 @@ test("every docs page has a markdown twin, and /docs/llms.txt lists exactly them
     "/docs/index.md",
     ...GUIDE_IDS.map((g) => `/docs/get-started/${g}.md`),
     "/docs/changelog.md",
+    "/docs/explore.md",
     "/docs/components.md",
     ...componentSlugs().map((s) => `/docs/components/${s}.md`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}.md`),
