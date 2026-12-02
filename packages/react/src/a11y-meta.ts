@@ -38,7 +38,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Arrow keys / typeahead", behavior: "Native option navigation." },
     ],
     notes:
-      "error: same contract as Input — sets a red border only. Inside a Field, aria-invalid and aria-describedby are wired automatically (D49); standalone, pair them yourself. No multiple (D130): pick several values with Combobox multiple.",
+      "error: same contract as Input — sets a red border only. Inside a Field, aria-invalid and aria-describedby are wired automatically (D49); standalone, pair them yourself. No multiple (D130): pick several values with Combobox multiple. While loading (D156) the value reads loadingMessage, as a native option Psi adds; on a refetch that option is a disabled first row and the value stays. A polite, visually hidden live region says loadingMessage and loadedMessage only while the select has focus, and loadedMessage not at all in error or with nothing to choose; announce={false} removes it. No aria-busy: it would sit on the focused control, where assistive tech may hold back its content. aria-describedby is untouched. In a hand-written <label> around the Select, the region's text joins the name; use Field or <label for>. Translatable: loadingMessage, loadedMessage.",
   },
   Combobox: {
     keyboard: [

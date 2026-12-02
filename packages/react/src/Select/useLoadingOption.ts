@@ -90,6 +90,7 @@ export function useLoadingOption(
 
   // form.reset() mid-load goes back to the default: the event fires before the
   // reset runs, so wait one task.
+  const resetting = useRef(false);
   const latest = useRef(place);
   useLayoutEffect(() => {
     latest.current = place;
@@ -99,7 +100,10 @@ export function useLoadingOption(
     if (!loading || controlled || !form) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onReset = () => {
+      clearTimeout(timer);
+      resetting.current = true;
       timer = setTimeout(() => {
+        resetting.current = false;
         setPending(String(defaultValue ?? ""));
         latest.current(String(defaultValue ?? ""));
       }, 0);
@@ -115,7 +119,9 @@ export function useLoadingOption(
   // option that matches `value` on every render.
   useLayoutEffect(() => {
     if (loading) return;
-    const current = released.current;
+    // A reset whose timer the end of the load pre-empted: the default is the value.
+    const current = resetting.current ? String(defaultValue ?? "") : released.current;
+    resetting.current = false;
     released.current = null;
     if (current === null || controlled || !selectRef.current) return;
     const real = Array.from(selectRef.current.options).find((o) => o.value === current);

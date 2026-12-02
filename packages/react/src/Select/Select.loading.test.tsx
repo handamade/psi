@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode, createRef } from "react";
 import type { ReactNode } from "react";
@@ -176,7 +176,8 @@ describe.each([
   ["controlled", { value: "" }],
   ["uncontrolled", {}],
 ] as const)("D156 · an empty value, %s", (_name, value) => {
-  describe.each([false, true])("StrictMode %s", (strict) => {    it("keeps All through a refetch with the options kept", () => {
+  describe.each([false, true])("StrictMode %s", (strict) => {
+    it("keeps All through a refetch with the options kept", () => {
       const s = stepper(strict);
       s.step({ loading: false, ...value }, <>{all}{ab}</>);
       s.step({ loading: true, ...value }, <>{all}{ab}</>);
@@ -384,6 +385,30 @@ describe.each([false, true])("D156 · form.reset() mid-load (StrictMode %s)", (s
     expect(submitted()).toBe("b");
     s.step({ loading: false, defaultValue: "b" }, <>{choose}{ab}</>);
     expect(shown()).toBe("B");
+  });
+
+  it("leaves the right value when loading ends before the reset timer runs", async () => {
+    const s = stepper(strict);
+    s.step({ loading: true, defaultValue: "b" }, aOnly);
+    fireEvent.change(select(), { target: { value: "a" } });
+    document.querySelector("form")!.reset();
+    s.step({ loading: false, defaultValue: "b" }, flat);
+    await settle();
+    expect(shown()).toBe("B");
+    expect(submitted()).toBe("b");
+    expect(row()).toBeNull();
+  });
+
+  it("is silent when it unmounts before the reset timer runs", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const s = stepper(strict);
+    s.step({ loading: true, defaultValue: "b" }, aOnly);
+    const form = document.querySelector("form")!;
+    form.reset();
+    cleanup();
+    await settle();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 });
 
