@@ -53,3 +53,53 @@ describe("useFieldControl (D84)", () => {
     expect(seen).toEqual({});
   });
 });
+
+/** A native control Psi did not write: a file input inside its trigger. */
+function NativeFile() {
+  const props = useFieldControl({ native: true });
+  return (
+    <label>
+      <input type="file" data-testid="file" {...props} />
+      Choose a file
+    </label>
+  );
+}
+
+describe("useFieldControl({ native: true }) (D155)", () => {
+  it("leaves out aria-labelledby and aria-required, and keeps the rest", () => {
+    let seen: Record<string, unknown> = {};
+    function Probe() {
+      seen = { ...useFieldControl({ native: true }) };
+      return null;
+    }
+    render(
+      <Field label="Passport scan" error="Add a scan." required htmlFor="scan">
+        <Probe />
+      </Field>,
+    );
+    expect(seen).toEqual({ id: "scan", "aria-describedby": "scan-message", "aria-invalid": true, required: true });
+  });
+
+  it("names a file input by the Field's label and its trigger's words", () => {
+    render(
+      <Field label="Passport scan" error="Add a scan." required requiredText="(Required)">
+        <NativeFile />
+      </Field>,
+    );
+    const el = screen.getByTestId("file");
+    expect(el).toHaveAccessibleName("Passport scan Choose a file");
+    expect(el).toHaveAccessibleDescription("Add a scan.");
+    expect(el).toBeRequired();
+    expect(el).toBeInvalid();
+  });
+
+  it("returns an empty object outside a Field", () => {
+    let seen: unknown;
+    function Probe() {
+      seen = useFieldControl({ native: true });
+      return null;
+    }
+    render(<Probe />);
+    expect(seen).toEqual({});
+  });
+});

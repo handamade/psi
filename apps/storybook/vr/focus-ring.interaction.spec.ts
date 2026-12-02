@@ -71,8 +71,13 @@ for (const s of stories) {
         // Checkbox and Switch keep the native input focusable and draw the
         // ring on the indicator that follows it. Combobox (D130) draws its
         // input's ring around the whole control, Tags and buttons included,
-        // and makes the input's own outline transparent: read the control.
-        const host = el.matches("input[role=combobox]") ? el.closest("[data-psi-combobox]") : null;
+        // and makes the input's own outline transparent: read the control. A control
+        // Psi did not write (D155) does the same with .psi-control-input inside .psi-control.
+        const host = el.matches("input[role=combobox]")
+          ? el.closest("[data-psi-combobox]")
+          : el.matches(".psi-control-input")
+            ? el.closest(".psi-control")
+            : null;
         const own = getComputedStyle(host ?? el);
         const next = el.nextElementSibling ? getComputedStyle(el.nextElementSibling) : null;
         const cs = !host && own.outlineStyle !== "solid" && next?.outlineStyle === "solid" ? next : own;
