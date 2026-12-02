@@ -218,6 +218,22 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-struck { text-decoration-line: line-through; text-decoration-thickness: from-font; text-decoration-color: currentColor; }`);
 
   lines.push("");
+  lines.push("  /* Own controls (D155): Psi's field looks for a control Psi did not write.");
+  lines.push("     .psi-control goes on the visible box. When the box wraps the element");
+  lines.push("     that takes focus, that element takes .psi-control-input and the box");
+  lines.push("     reads its state. State comes from aria-invalid, :disabled,");
+  lines.push("     aria-disabled and :focus-visible. Order is load-bearing: focus is last,");
+  lines.push("     so the ring replaces the error edge. No size, padding, font or fill. */");
+  lines.push(`  .psi-control { position: relative; box-sizing: border-box; border: 1px solid var(--psi-border-control); border-radius: var(--psi-control-radius); transition: border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease), outline var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease); }`);
+  lines.push(`  .psi-control:where(:hover:not(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"])))) { border-color: var(--psi-border-control-hover); }`);
+  lines.push(`  .psi-control-borderless { border-color: transparent; }`);
+  lines.push(`  .psi-control:is([aria-invalid="true"], :has(.psi-control-input[aria-invalid="true"])) { border-color: var(--psi-fg-danger); }`);
+  lines.push(`  .psi-control:is(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"]))) { opacity: 0.4; cursor: not-allowed; }`);
+  lines.push(`  .psi-control:is(:focus-visible, :has(.psi-control-input:focus-visible)) { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); border-color: transparent; }`);
+  lines.push(`  .psi-control-input { outline-offset: var(--psi-focus-ring-offset-inset); }`);
+  lines.push(`  .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }`);
+
+  lines.push("");
   lines.push("  /* Reduced motion (D30): zero every duration token; anything driven by");
   lines.push("     --psi-duration-* complies for free. psi.utilities wins over psi.base. */");
   lines.push("  @media (prefers-reduced-motion: reduce) {");
@@ -331,9 +347,16 @@ export function emitUtilitiesRoster(): {
     classes: ["psi-struck"],
   });
 
+  families.push({
+    prefix: "psi-control",
+    property: "position, box-sizing, border, border-radius, transition, opacity, cursor, outline, outline-offset",
+    scale: null,
+    classes: ["psi-control", "psi-control-borderless", "psi-control-input"],
+  });
+
   return {
     note:
-      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the reduced-motion duration zeroing live there.",
+      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the reduced-motion duration zeroing live there.",
     families,
     classes: [...new Set(families.flatMap((f) => f.classes))].sort(),
   };

@@ -373,3 +373,52 @@ describe("struck utility (D153)", () => {
     expect(emitUtilitiesRoster().classes).toContain("psi-struck");
   });
 });
+
+describe("own-control utilities (D155)", () => {
+  const css = emitUtilitiesCSS();
+  const at = (s: string) => {
+    const i = css.indexOf(s);
+    expect(i, s).toBeGreaterThan(-1);
+    return i;
+  };
+
+  it("draws the field border and binds the semantic tokens", () => {
+    const rule = css.match(/\.psi-control \{[^}]*\}/)![0];
+    expect(rule).toContain("position: relative");
+    expect(rule).toContain("box-sizing: border-box");
+    expect(rule).toContain("border: 1px solid var(--psi-border-control)");
+    expect(rule).toContain("border-radius: var(--psi-control-radius)");
+    expect(rule).not.toMatch(/height|padding|font|background/);
+  });
+
+  it("orders rest, hover, borderless, error, disabled, focus, so the ring replaces the error edge", () => {
+    const order = [
+      at(".psi-control {"),
+      at("border-color: var(--psi-border-control-hover)"),
+      at(".psi-control-borderless {"),
+      at("border-color: var(--psi-fg-danger)"),
+      at(".psi-control:is(:disabled"),
+      at(".psi-control:is(:focus-visible"),
+    ];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("keeps the hover rule at one class of specificity, so error and borderless outrank it", () => {
+    expect(css).toContain(".psi-control:where(:hover:not(");
+  });
+
+  it("draws the shared ring in --psi-border-focus, and one ring when the input is inside the box", () => {
+    const focus = css.match(/\.psi-control:is\(:focus-visible[^{]*\{[^}]*\}/)![0];
+    expect(focus).toContain(":has(.psi-control-input:focus-visible)");
+    expect(focus).toContain("outline: var(--psi-focus-ring-width) solid var(--psi-border-focus)");
+    expect(focus).toContain("outline-offset: var(--psi-focus-ring-offset-inset)");
+    expect(focus).toContain("border-color: transparent");
+    expect(css).toContain(".psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }");
+  });
+
+  it("registers the three classes in the roster", () => {
+    const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-control");
+    expect(family?.classes).toEqual(["psi-control", "psi-control-borderless", "psi-control-input"]);
+    expect(family?.scale).toBeNull();
+  });
+});
