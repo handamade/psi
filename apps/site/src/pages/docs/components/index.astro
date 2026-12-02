@@ -1,0 +1,19 @@
+---
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { COMPONENTS_INDEX_INTRO, componentEntries, componentsIndexMd } from "../../../lib/components-index";
+
+const entries = componentEntries();
+---
+
+<DocsLayout
+  title="Components"
+  description="Every Psi component, with what it is for."
+  headings={[]}
+  mdHref="/docs/components.md"
+  mdSource={componentsIndexMd(entries)}
+>
+  <p>{COMPONENTS_INDEX_INTRO}</p>
+  <ul>
+    {entries.map((e) => <li><a href={`/docs/components/${e.slug}/`}>{e.title}</a>: {e.summary}</li>)}
+  </ul>
+</DocsLayout>
