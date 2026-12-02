@@ -1,14 +1,18 @@
 import { gzipSync } from "node:zlib";
 import { test, expect, type Page } from "@playwright/test";
 
+import { THEMES } from "@handamade/psi-docs";
+
 import { BASE, runAxe } from "./helpers";
 
 const URL = `${BASE}/docs/explore/`;
-const THEMES = ["light", "dark", "acme", "ember"];
+// THEMES is the list the site and the frame route use, so a fifth theme is tested without an edit here.
+// Set EXPLORE_EXTRA_THEME=<name> to run the scope test with a theme that has no CSS (it must fail).
+const THEME_NAMES: string[] = [...THEMES, ...(process.env.EXPLORE_EXTRA_THEME ? [process.env.EXPLORE_EXTRA_THEME] : [])];
 // The four font roles are the only names `scopeRoot` leaves out: the site's own fonts are inherited.
 const FONT_ROLES = ["--psi-font-sans", "--psi-font-serif", "--psi-font-mono", "--psi-font-display"];
 // Fixed at the measured gzipped size of the built HTML times 1.25, rounded up to the next 1000.
-const BUDGET = 25000; // measured 19651 on 2026-12-02, times 1.25
+const BUDGET = 25000; // measured 19494 on 2026-12-02, times 1.25
 const wallState = (page: Page) =>
   page.locator("[data-explore-scope]").first().evaluate((el: HTMLElement) => [el.dataset.psiTheme, el.dataset.psiForce]);
 
@@ -47,6 +51,52 @@ test("Clear filters keeps the chosen state and theme", async ({ page }) => {
   expect(await wallState(page)).toEqual(["dark", "hover"]);
   await expect.poll(() => page.url()).toBe(`${URL}?state=hover&theme=dark`);
   await expect(page.getByLabel("Component")).toHaveValue("");
+  await expect(page.getByLabel("Component")).toBeFocused();
+});
+
+test("changing the theme or state adds no history entry, and Back leaves the page", async ({ page }) => {
+  await page.goto("about:blank");
+  await page.goto(URL, { waitUntil: "networkidle" });
+  const frameCell = page.locator('[data-cell^="app-shell"]').first();
+  await frameCell.scrollIntoViewIfNeeded();
+  const handle = await frameCell.locator("iframe").elementHandle();
+  const frame = (await handle!.contentFrame())!;
+  await frame.waitForSelector("#scope");
+  await frame.waitForLoadState("load");
+  const scope = () => frame.evaluate(() => [document.getElementById("scope")!.dataset.psiTheme, document.getElementById("scope")!.dataset.psiForce]);
+  const length = await page.evaluate(() => history.length);
+
+  await page.getByLabel("Specimen theme").selectOption("dark");
+  await page.getByLabel("Specimen theme").selectOption("ember");
+  await page.getByLabel("State").selectOption("pressed");
+  await expect.poll(scope).toEqual(["ember", "hover active"]);
+  expect(await page.evaluate(() => history.length)).toBe(length);
+  expect(frame.url()).toContain("/frame/app-shell/");
+
+  await page.goBack();
+  await expect.poll(() => page.url()).toBe("about:blank");
+});
+
+test("a frame that is still loading when the theme changes ends in the new state", async ({ page }) => {
+  await page.goto(URL, { waitUntil: "networkidle" });
+  const frameCell = page.locator('[data-cell^="app-shell"]').first();
+  const iframe = frameCell.locator("iframe");
+  await iframe.scrollIntoViewIfNeeded();
+  await page.getByLabel("Specimen theme").selectOption("dark");
+  await page.getByLabel("State").selectOption("focus");
+  const handle = await iframe.elementHandle();
+  const frame = (await handle!.contentFrame())!;
+  await expect
+    .poll(() => frame.evaluate(() => [document.getElementById("scope")?.dataset.psiTheme, document.getElementById("scope")?.dataset.psiForce]))
+    .toEqual(["dark", "focus-visible"]);
+});
+
+test("a forced focus skips disabled controls", async ({ page }) => {
+  await page.goto(`${URL}?state=focus`, { waitUntil: "networkidle" });
+  const outline = (cell: string) =>
+    page.locator(`[data-cell="${cell}"] button`).first().evaluate((b) => getComputedStyle(b).outlineStyle);
+  expect(await outline("button/+disabled")).toBe("none");
+  expect(await outline("button/accent/32")).not.toBe("none");
 });
 
 test.describe("forced states equal real ones", () => {
@@ -94,10 +144,10 @@ test.describe("forced states equal real ones", () => {
   }
 });
 
-for (const theme of THEMES) {
+for (const theme of THEME_NAMES) {
   test(`a ${theme} scope has the tokens of a ${theme} page`, async ({ page }) => {
     await page.goto(`${BASE}/docs/explore/frame/app-shell/0/?theme=${theme}`, { waitUntil: "networkidle" });
-    const differing = await page.evaluate(
+    const result = await page.evaluate(
       ([t, fonts]) => {
         const names = new Set<string>();
         const walk = (rules: CSSRuleList) => {
@@ -125,15 +175,23 @@ for (const theme of THEMES) {
         html.dataset.psiTheme = t;
         const asPage = read(html);
         html.dataset.psiTheme = "light";
+        const asLight = read(html);
         const asScope = read(scope);
-        if (names.size < 400) throw new Error(`only ${names.size} tokens found`);
-        return [...names]
-          .filter((n) => !fonts.includes(n) && asPage.get(n) !== asScope.get(n))
-          .map((n) => `${n}: page ${asPage.get(n)}, scope ${asScope.get(n)}`);
+        return {
+          // A theme with no CSS on the page reads empty here, and so does the scope: equal, and wrong.
+          filled: [...names].filter((n) => asPage.get(n) !== "").length,
+          names: names.size,
+          unlike: [...names].filter((n) => asPage.get(n) !== asLight.get(n)).length,
+          differing: [...names]
+            .filter((n) => !fonts.includes(n) && asPage.get(n) !== asScope.get(n))
+            .map((n) => `${n}: page ${asPage.get(n)}, scope ${asScope.get(n)}`),
+        };
       },
       [theme, FONT_ROLES] as const,
     );
-    expect(differing).toEqual([]);
+    expect(result.filled, `the page reads a value for ${result.filled} of ${result.names} token names; does ${theme} have CSS?`).toBeGreaterThan(400);
+    if (theme !== "light") expect(result.unlike, `${theme} reads the same as light in every token`).toBeGreaterThan(0);
+    expect(result.differing).toEqual([]);
   });
 }
 
@@ -192,5 +250,8 @@ test.describe("without JavaScript", () => {
 test("the page's HTML stays within its size", async ({ request }) => {
   const size = gzipSync(await (await request.get(URL)).body()).length;
   console.log(`explore HTML, gzipped: ${size}`);
-  expect(size).toBeLessThan(BUDGET);
+  expect(
+    size,
+    `the page grew past ${BUDGET}: measure it again, and if the growth is deliberate raise BUDGET to the new size times 1.25, rounded up to the next 1000`,
+  ).toBeLessThan(BUDGET);
 });
