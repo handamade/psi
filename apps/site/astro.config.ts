@@ -15,8 +15,8 @@ export default defineConfig({
   integrations: [
     react(),
     mdx(),
-    // The standalone example pages are noindex iframe targets.
-    sitemap({ filter: (page) => !page.includes("/docs/examples/") }),
+    // The standalone example and specimen pages are noindex iframe targets.
+    sitemap({ filter: (page) => !page.includes("/docs/examples/") && !page.includes("/docs/explore/frame/") }),
   ],
   vite: {
     plugins: [psiFacts()],

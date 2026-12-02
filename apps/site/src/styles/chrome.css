@@ -24,7 +24,7 @@
      the bar, so they pad their own ends; the homepage pads its footer (home.css). */
   .docs-shell main#main { padding-block-end: calc(var(--site-bar-clearance) + var(--psi-space-24)); }
   .docs-shell #docs-sidebar { padding-block-end: var(--site-bar-clearance); }
-  .site-bottom-bar { display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--psi-z-nav);
+  .site-bottom-bar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--psi-z-nav);
     padding: var(--psi-space-4) var(--psi-space-8) calc(var(--psi-space-4) + env(safe-area-inset-bottom));
     background: var(--psi-bg-primary); border-block-start: 1px solid var(--psi-border-faint); }
   .site-bottom-bar a, .site-bottom-bar button { min-block-size: 48px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--psi-space-2);

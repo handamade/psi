@@ -1,0 +1,32 @@
+---
+import Base from "../../../../../layouts/Base.astro";
+import { specimens } from "../../../../../explore/registry";
+import { sections } from "../../../../../explore/sections";
+import "../../../../../styles/explore.css";
+
+export function getStaticPaths() {
+  return sections
+    .filter((s) => specimens[s.slug].frame)
+    .flatMap((s) => s.grid.cells.map((cell, i) => ({ params: { slug: s.slug, index: String(i) }, props: { slug: s.slug, title: s.title, cell } })));
+}
+
+const { slug, title, cell } = Astro.props;
+const Specimen = () => specimens[slug].render(cell.props);
+---
+
+<Base title={`${title}, ${cell.label} — Psi`} description={`The ${title} specimen.`}>
+  <meta slot="head" name="robots" content="noindex" />
+  <div id="scope" class="explore-scope explore-frame-body" data-explore-scope data-psi-theme="light" data-psi-force="" inert>
+    <Specimen />
+  </div>
+  <link rel="stylesheet" href="/docs/explore.css" />
+  <script is:inline>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var scope = document.getElementById("scope");
+      var theme = params.get("theme");
+      if (["light", "dark", "acme", "ember"].indexOf(theme) !== -1) scope.dataset.psiTheme = theme;
+      scope.dataset.psiForce = params.get("force") || "";
+    })();
+  </script>
+</Base>

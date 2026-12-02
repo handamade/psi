@@ -22,6 +22,7 @@ export async function allTwins(): Promise<TwinEntry[]> {
       return { url: `/docs/get-started/${id}.md`, title: g.data.title, summary: g.data.description };
     }),
     { url: "/docs/changelog.md", title: "Changelog", summary: "Every Psi release, newest first." },
+    { url: "/docs/explore.md", title: "Explore", summary: "Every component with the variants, sizes and states it has." },
     { url: "/docs/components.md", title: "Components", summary: "Every Psi component, with what it is for." },
     ...componentEntries().map((e) => ({
       url: `/docs/components/${e.slug}.md`,
