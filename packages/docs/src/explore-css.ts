@@ -2,15 +2,17 @@ import postcss, { type Declaration } from "postcss";
 
 /** Each dynamic pseudo-class also matches inside `[data-psi-force~="<state>"]`
  * (D154). `:is()` takes its most specific argument, so specificity is
- * unchanged; a whole copy in the same layers keeps the source order, which a
- * sheet of extra rules would not. Selectors only: `@media (forced-colors:
- * active)` is not a pseudo-class. */
+ * unchanged. A forced focus skips `:disabled` elements, which can never have
+ * it; `:where()` is 0, so that costs nothing either. A whole copy in the same
+ * layers keeps the source order, which a sheet of extra rules would not.
+ * Selectors only: `@media (forced-colors: active)` is not a pseudo-class. */
 export function forceStates(css: string): string {
   const root = postcss.parse(css);
   root.walkRules((rule) => {
     rule.selector = rule.selector.replace(
       /(?<!:):(hover|focus-visible|active)(?![\w-])/g,
-      (_, state: string) => `:is(:${state}, [data-psi-force~="${state}"] *)`,
+      (_, state: string) =>
+        `:is(:${state}, [data-psi-force~="${state}"] ${state === "focus-visible" ? ":where(:not(:disabled))" : "*"})`,
     );
   });
   return root.toString();

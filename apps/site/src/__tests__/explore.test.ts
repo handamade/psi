@@ -62,4 +62,41 @@ describe("applyState", () => {
     expect(scope.dataset.psiForce).toBe("hover active");
     expect(wall.querySelector("iframe")!.getAttribute("src")).toBe("/f/?theme=ember&force=hover+active");
   });
+
+  describe("a frame", () => {
+    const frameOf = () => wall.querySelector<HTMLIFrameElement>("iframe")!;
+    const loaded = () => {
+      document.body.append(wall);
+      const doc = frameOf().contentDocument!;
+      doc.body.innerHTML = '<div id="scope" data-psi-theme="light" data-psi-force=""></div>';
+      return doc.getElementById("scope")!;
+    };
+
+    it("that has loaded gets the state in its scope, and its src is left alone", () => {
+      const scope = loaded();
+      applyState(wall, { ...DEFAULTS, theme: "ember", state: "pressed" });
+      expect(scope.dataset.psiTheme).toBe("ember");
+      expect(scope.dataset.psiForce).toBe("hover active");
+      expect(frameOf().hasAttribute("src")).toBe(false);
+      wall.remove();
+    });
+
+    it("that is still loading, or has not started, gets the state in its src", () => {
+      document.body.append(wall);
+      applyState(wall, { ...DEFAULTS, theme: "dark" });
+      expect(frameOf().getAttribute("src")).toBe("/f/?theme=dark&force=");
+      applyState(wall, { ...DEFAULTS, theme: "acme", state: "focus" });
+      expect(frameOf().getAttribute("src")).toBe("/f/?theme=acme&force=focus-visible");
+      wall.remove();
+    });
+
+    it("whose scope exists but whose document has not finished loading still gets it through the src", () => {
+      const scope = loaded();
+      Object.defineProperty(frameOf().contentDocument!, "readyState", { value: "loading", configurable: true });
+      applyState(wall, { ...DEFAULTS, theme: "dark" });
+      expect(frameOf().getAttribute("src")).toBe("/f/?theme=dark&force=");
+      expect(scope.dataset.psiTheme).toBe("light");
+      wall.remove();
+    });
+  });
 });

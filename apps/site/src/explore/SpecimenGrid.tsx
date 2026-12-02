@@ -39,7 +39,7 @@ export function SpecimenGrid({ slug, title, grid }: { slug: string; title: strin
                     className="explore-frame"
                     title={`${title}, ${cell.label}`}
                     data-frame={`/docs/explore/frame/${slug}/${index}/`}
-                    src={`/docs/explore/frame/${slug}/${index}/`}
+                    src={`/docs/explore/frame/${slug}/${index}/?theme=light&force=`}
                     loading="lazy"
                     tabIndex={-1}
                   />

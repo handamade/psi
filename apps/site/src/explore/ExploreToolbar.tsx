@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, InlineAlert, Input, Select, Text, Toolbar } from "@handamade/psi-react";
 import { THEMES } from "@handamade/psi-docs";
 
@@ -13,6 +13,7 @@ const THEME_LABELS = { light: "Light", dark: "Dark", acme: "Acme", ember: "Ember
 export function ExploreToolbar({ variants, sizes }: Options) {
   const [state, setState] = useState<ExploreState>(() => parseState(location.search, { variants, sizes }));
   const [shown, setShown] = useState<number | null>(null);
+  const component = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<ExploreState>) => setState((s) => ({ ...s, ...patch }));
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function ExploreToolbar({ variants, sizes }: Options) {
   return (
     <>
       <Toolbar role="search" aria-label="Filter specimens">
-        <Input type="search" aria-label="Component" placeholder="Component" value={state.q} onChange={(e) => set({ q: e.target.value })} />
+        <Input ref={component} type="search" aria-label="Component" placeholder="Component" value={state.q} onChange={(e) => set({ q: e.target.value })} />
         <Select aria-label="Variant" value={state.variant} onChange={(e) => set({ variant: e.target.value })}>
           <option value="">All variants</option>
           {variants.map((v) => <option key={v}>{v}</option>)}
@@ -45,7 +46,11 @@ export function ExploreToolbar({ variants, sizes }: Options) {
       {shown === 0 && (
         <InlineAlert
           title="No specimens match"
-          action={<Button onClick={() => setState({ ...DEFAULTS, state: state.state, theme: state.theme })}>Clear filters</Button>}
+          action={<Button onClick={() => {
+              setState({ ...DEFAULTS, state: state.state, theme: state.theme });
+              // The button leaves the page with the alert; keep the keyboard user's place.
+              component.current?.focus();
+            }}>Clear filters</Button>}
         >
           Not every component has every variant and size.
         </InlineAlert>

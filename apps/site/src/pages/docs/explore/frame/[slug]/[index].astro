@@ -1,4 +1,5 @@
 ---
+import { THEMES } from "@handamade/psi-docs";
 import Base from "../../../../../layouts/Base.astro";
 import { specimens } from "../../../../../explore/registry";
 import { sections } from "../../../../../explore/sections";
@@ -11,6 +12,7 @@ export function getStaticPaths() {
 }
 
 const { slug, title, cell } = Astro.props;
+const themes = THEMES;
 const Specimen = () => specimens[slug].render(cell.props);
 ---
 
@@ -20,12 +22,12 @@ const Specimen = () => specimens[slug].render(cell.props);
     <Specimen />
   </div>
   <link rel="stylesheet" href="/docs/explore.css" />
-  <script is:inline>
+  <script is:inline define:vars={{ themes }}>
     (function () {
       var params = new URLSearchParams(location.search);
       var scope = document.getElementById("scope");
       var theme = params.get("theme");
-      if (["light", "dark", "acme", "ember"].indexOf(theme) !== -1) scope.dataset.psiTheme = theme;
+      if (themes.indexOf(theme) !== -1) scope.dataset.psiTheme = theme;
       scope.dataset.psiForce = params.get("force") || "";
     })();
   </script>

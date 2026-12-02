@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 import { forceStates, scopeRoot } from "../src/explore-css";
 import { reactRoot, tokensRoot } from "../src/node";
 
-const FORCED = (s: string) => `:is(:${s}, [data-psi-force~="${s}"] *)`;
+// A forced focus skips `:disabled` elements, which can never have focus; `:where()` adds no specificity.
+const FORCED = (s: string) =>
+  s === "focus-visible"
+    ? `:is(:${s}, [data-psi-force~="${s}"] :where(:not(:disabled)))`
+    : `:is(:${s}, [data-psi-force~="${s}"] *)`;
 
 describe("forceStates", () => {
   it("rewrites each dynamic pseudo-class, inside :not() and lists too", () => {

@@ -33,6 +33,18 @@ export function applyState(wall: HTMLElement, state: ExploreState): number {
     scope.dataset.psiForce = force;
   }
   for (const frame of wall.querySelectorAll<HTMLIFrameElement>("iframe[data-frame]")) {
+    // Setting `src` on a document that has loaded adds a history entry, so Back would reset
+    // one frame and leave the page. A loaded frame is changed in place. One that is still
+    // loading, or has not started (a lazy frame), is sent to the current state through `src`:
+    // that navigation replaces the entry, and it also overrides the state its URL gave a
+    // document whose inline script has not run yet.
+    const doc = frame.contentDocument;
+    const scope = doc?.readyState === "complete" ? doc.getElementById("scope") : null;
+    if (scope) {
+      scope.dataset.psiTheme = state.theme;
+      scope.dataset.psiForce = force;
+      continue;
+    }
     const src = `${frame.dataset.frame}?${new URLSearchParams({ theme: state.theme, force })}`;
     if (frame.getAttribute("src") !== src) frame.setAttribute("src", src);
   }

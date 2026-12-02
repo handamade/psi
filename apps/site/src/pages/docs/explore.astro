@@ -26,10 +26,10 @@ const description = "Every Psi component on one page, in every variant, size, st
       <div id="explore-wall">
         {
           sections.map((s) => (
-            <section class="explore-section" data-section={s.names} aria-labelledby={s.slug}>
+            <section class="explore-section" data-section={s.names}>
               <h2 class="docs-heading" id={s.slug}><a href={`/docs/components/${s.slug}/`}>{s.title}</a></h2>
               <Text tone="secondary">{s.summary}</Text>
-              <div class="explore-scope" data-explore-scope data-psi-theme="light" data-psi-force="" role="region" aria-label={`${s.title} specimens`} tabindex="0">
+              <div class="explore-scope" data-explore-scope data-psi-theme="light" data-psi-force="" role="group" aria-label={`${s.title} specimens`} tabindex="0">
                 {
                   s.hydrate ? (
                     <SpecimenGrid client:visible slug={s.slug} title={s.title} grid={s.grid} />
