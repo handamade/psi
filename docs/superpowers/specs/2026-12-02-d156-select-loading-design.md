@@ -243,3 +243,26 @@ announced, describes the control, and draws the error border. `error` on a bare
   open native list does when its options arrive. That is the platform's
   behaviour.
 - All five gates on Node 24, and `vr` in CI.
+
+## As built
+
+Found in review, each with a test:
+
+- **`form.reset()` while loading** (uncontrolled) returns to `defaultValue`,
+  held again by the loading option if its option isn't there. A reset cancelled
+  with `preventDefault()` changes nothing, and a pick made after a reset wins.
+  React 19 resets a `<form action>` by itself, so this path is common.
+- **The live region sets its own `inlineSize: 1`.** "Out of flow" was not enough:
+  `Field[data-control-width]` sizes every direct child, and a region as wide as
+  the control scrolled a 375px page sideways.
+- **"Enabled" includes the `<optgroup>`:** options in a disabled group are not a
+  choice.
+- **A `defaultValue` is held only when `loading` is true on the first render.**
+  `useState(false)` followed by an effect is too late; the docs say so.
+
+Known limits, left as they are:
+
+- Uncontrolled, no `defaultValue`, and a `""` option that is not first: the
+  `""` option shows while loading, where the browser would pick the first.
+- A pick made while a default is held, then a `form.reset()` after the load,
+  goes to the placeholder. A plain `<select>` loses that default too.

@@ -88,8 +88,6 @@ export function useLoadingOption(
     if (loading) place(controlled ? held : (selectRef.current?.value ?? ""));
   });
 
-  // form.reset() mid-load goes back to the default: the event fires before the
-  // reset runs, so wait one task.
   // The reset event, kept so its defaultPrevented can be read once React's
   // handler at the root has run; a pick after it sets this to null.
   const resetting = useRef<Event | null>(null);
@@ -97,6 +95,8 @@ export function useLoadingOption(
   useLayoutEffect(() => {
     latest.current = { place, defaultValue };
   });
+  // form.reset() mid-load goes back to the default: the event fires before the
+  // reset runs, so wait one task.
   useLayoutEffect(() => {
     const form = selectRef.current?.form;
     if (!loading || controlled || !form) return;
