@@ -45,6 +45,8 @@ describe("scopeRoot", () => {
     const base = scopeRoot(readFileSync(join(tokensRoot, "dist", "base.css"), "utf8"));
     expect(base).toContain("--psi-text-14-20-regular:");
     expect(base).not.toContain("--psi-font-sans:");
+    expect(base).toContain("--psi-font-variant-numeric:");
+    for (const role of ["sans", "serif", "mono", "display"]) expect(base).not.toContain(`--psi-font-${role}:`);
     expect(scopeRoot(readFileSync(join(tokensRoot, "dist", "components.css"), "utf8"))).toContain("--psi-button-radius:");
     expect(scopeRoot(readFileSync(join(tokensRoot, "dist", "utilities.css"), "utf8"))).toContain("--psi-duration-150: 0.01ms");
   });

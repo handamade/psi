@@ -36,7 +36,7 @@ export function scopeRoot(css: string): string {
     }
     rule.each((node) => {
       const prop = (node as Declaration).prop ?? "";
-      if (!prop.startsWith("--psi-") || prop.startsWith("--psi-font-")) node.remove();
+      if (!prop.startsWith("--psi-") || /^--psi-font-(sans|serif|mono|display)$/.test(prop)) node.remove();
     });
     rule.selector = ":where([data-explore-scope])";
   });
