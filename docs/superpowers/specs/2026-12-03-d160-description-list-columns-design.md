@@ -1,6 +1,6 @@
 # DescriptionList: one term column for an inline list (D160)
 
-Date: 2026-12-03. Status: **Designed**, on branch `d160-description-list-columns`.
+Date: 2026-12-03. Status: **Approved**, on branch `d160-description-list-columns`.
 
 D160 was free on 2026-12-03: D158 is claimed on `d158-file-control` (PR #230)
 and D159 on the local branch `d159-combobox-status`, and nothing claims D160.
