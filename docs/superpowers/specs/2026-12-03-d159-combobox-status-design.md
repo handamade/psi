@@ -1,6 +1,6 @@
 # Combobox: a loading line only when there is nothing to show, a line for an empty list, and spoken lines for the caller (D159)
 
-Date: 2026-12-03. Status: **Designed**, on branch `d159-combobox-status`.
+Date: 2026-12-03. Status: **Approved**, on branch `d159-combobox-status`.
 
 D159 was free on 2026-12-03: D158 is claimed on the local branch
 `d158-file-control`, and nothing claims D159. **Check it again when the PR
