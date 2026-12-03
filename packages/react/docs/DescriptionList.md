@@ -8,7 +8,7 @@ Key/value display (D70): a `<dl>` of term/value pairs, the body `detail-drawer` 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | no | One DescriptionItem per field. |
-| `layout` | `"stacked" \| "inline"` | stacked | no | `stacked` puts the term above its value; `inline` puts them in a two-column grid, which is what a detail drawer wants. |
+| `layout` | `"stacked" \| "inline"` | stacked | no | `stacked` puts the term above its value; `inline` puts them in a two-column grid, which is what a detail drawer wants. Inline items share one term column, as wide as the longest term up to `--psi-description-list-term-max-width` (half the list), so the values line up (D160). An item inside a wrapper element keeps its own row. |
 | `gap` | `8 \| 12 \| 16` | 12 | no | Gap between pairs, in px. |
 | `ref` | `Ref<HTMLDListElement>` | — | no | Forwarded ref to the root element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |

@@ -30,15 +30,38 @@
   min-width: 0;
 }
 
-/* Two-column grid: the term column sizes to its content, the value takes the
-   rest. `start` on the term keeps a one-line label aligned with the first
-   line of a value that wraps to several. */
+/* D160: an inline list is one grid, so every value starts at one edge. The
+   term column is as wide as the longest term, up to
+   --psi-description-list-term-max-width (half the list), past which a term
+   wraps and its value keeps room. The gap prop stays the space between pairs,
+   now the row gap. */
+.list[data-layout="inline"] {
+  display: grid;
+  grid-template-columns: fit-content(var(--psi-description-list-term-max-width)) minmax(0, 1fr);
+  column-gap: var(--psi-space-16);
+}
+
+/* Anything that is not an item spans both columns. */
+.list[data-layout="inline"] > :not(.item) {
+  grid-column: 1 / -1;
+}
+
+/* An item inside a wrapper has no grid parent to share, so it keeps a
+   two-column grid of its own. `start` keeps a one-line term aligned with the
+   first line of a value that wraps to several. */
 .list[data-layout="inline"] .item {
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: var(--psi-space-16);
   row-gap: var(--psi-space-0);
   align-items: start;
+}
+
+/* An item lays its term and value on the list's columns. After the rule
+   above, which has the same specificity, so it wins for a direct child. */
+.list[data-layout="inline"] > .item {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
 .term {

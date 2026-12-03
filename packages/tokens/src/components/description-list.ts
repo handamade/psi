@@ -10,4 +10,7 @@ export const descriptionListVars: Record<string, string> = {
   "term-fg": "var(--psi-fg-secondary)",
   /** The <dd>. */
   "value-fg": "var(--psi-fg-primary)",
+  /** D160: the widest an inline list's shared term column gets, past which a
+   * term wraps. A percentage of the list, so a value keeps room in a drawer. */
+  "term-max-width": "50%",
 };
