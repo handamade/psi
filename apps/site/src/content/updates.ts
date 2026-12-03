@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: "2026-12-03",
+    tag: "release",
+    title: "0.42.0 — your own controls",
+    body: "A form control Psi did not write can now look and behave like one it did. The .psi-control utility draws an Input's border, hover, error, focus and disabled looks from the control's own attributes; .psi-control-input marks the focusable element inside a box, and .psi-control-borderless shows an edge only in error. useFieldControl({ native: true }) gives a native control the Field's wiring without aria-labelledby and aria-required, which it does not need. The focus-ring colour has one rule: --psi-border-focus for any element Psi did not write. The new guide, Your own controls, has all of it. Select says when its options are loading: loading shows \"Loading…\" in the closed control while there is nothing to choose or the value's option has not arrived, keeps the value meanwhile, and leaves the control enabled. loadingMessage and loadedMessage translate what it says, and announce={false} silences the live region. --psi-border-width, 1px, is the width of every border Psi draws, and yours to use. A theme may set it, at 1px or more; controls with a height token keep their height. Nothing looks different at the default, and nothing here is breaking. The docs also gain Explore, every component's variants, sizes and states on one page. 60 components, 24 patterns.",
+    links: [
+      { label: "Your own controls", href: "/docs/get-started/own-controls/" },
+      { label: "Field", href: "/docs/components/field/" },
+      { label: "Select", href: "/docs/components/select/" },
+      { label: "Spacing tokens", href: "/docs/tokens/spacing/" },
+      { label: "Theming", href: "/docs/get-started/theming/" },
+      { label: "AppShell", href: "/docs/components/app-shell/" },
+      { label: "Explore", href: "/docs/explore/" },
+    ],
+  },
+  {
     date: "2026-12-01",
     tag: "release",
     title: "0.41.0 — values that are no longer current, and a sturdier Dialog",
