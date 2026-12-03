@@ -196,7 +196,8 @@ export function Combobox(props: ComboboxProps) {
     toggleLabel = "Show options",
     removeLabel = defaultRemoveLabel,
     emptyMessage: emptyMessageProp,
-    noOptionsMessage = emptyMessageProp ?? "No options",
+    // An explicit null is the caller's silence, not unset.
+    noOptionsMessage = emptyMessageProp === undefined ? "No options" : emptyMessageProp,
     loadingMessage = "Loading…",
     resultsLabel = defaultResultsLabel,
     announce = true,
@@ -216,7 +217,7 @@ export function Combobox(props: ComboboxProps) {
     onBlur: onBlurProp,
     ...rest
   } = props;
-  const emptyMessage = emptyMessageProp ?? "No matches";
+  const emptyMessage = emptyMessageProp === undefined ? "No matches" : emptyMessageProp;
   const multiple = multipleProp === true;
   const size = sizeProp ?? 32;
 
@@ -534,7 +535,7 @@ export function Combobox(props: ComboboxProps) {
   useEffect(() => {
     if (spoken === lastSpoken.current) return;
     lastSpoken.current = spoken;
-    if (spoken !== "") onAnnounce?.(announcement);
+    if (spoken !== "" && announcement != null && announcement !== "") onAnnounce?.(announcement);
     // Keyed on the kind and the count: a message or a callback may be new on
     // every render.
   }, [spoken]);

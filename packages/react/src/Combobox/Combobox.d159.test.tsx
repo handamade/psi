@@ -66,6 +66,26 @@ describe("D159 · the status line", () => {
     await userEvent.type(input(), "q");
     expect(status()).toHaveTextContent("Keine Treffer");
   });
+
+  it("an explicit null emptyMessage stays silent, for both lines", async () => {
+    const onAnnounce = vi.fn();
+    render(combobox({ options: [], emptyMessage: null, onAnnounce }));
+    down();
+    expect(status()).toBeEmptyDOMElement();
+    await userEvent.type(input(), "q");
+    expect(status()).toBeEmptyDOMElement();
+    expect(onAnnounce).not.toHaveBeenCalled();
+  });
+
+  it("multi-select with nothing typed says No options, by key and by chevron", async () => {
+    render(combobox({ options: [], multiple: true } as Partial<ComboboxProps>));
+    down();
+    expect(status()).toHaveTextContent("No options");
+    fireEvent.keyDown(input(), { key: "Escape" });
+    await userEvent.click(screen.getByRole("button", { name: "Show options" }));
+    expect(status()).toHaveTextContent("No options");
+    expect(live()).toHaveTextContent("No options");
+  });
 });
 
 describe("D159 · onAnnounce", () => {
@@ -104,8 +124,16 @@ describe("D159 · onAnnounce", () => {
     down();
     rerender(combobox({ options: [], noOptionsMessage: <b>None</b>, onAnnounce: second }));
     expect(first).toHaveBeenCalledOnce();
+    expect(first.mock.calls[0]?.[0]).toEqual(<b>None</b>);
     expect(second).not.toHaveBeenCalled();
     rerender(combobox({ options: [], loading: true, onAnnounce: second }));
     expect(second).toHaveBeenCalledExactlyOnceWith("Loading…");
+  });
+
+  it("hands over the default No options line", () => {
+    const onAnnounce = vi.fn();
+    render(combobox({ options: [], onAnnounce }));
+    down();
+    expect(onAnnounce).toHaveBeenCalledExactlyOnceWith("No options");
   });
 });
