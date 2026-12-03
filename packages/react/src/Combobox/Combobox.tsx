@@ -33,8 +33,12 @@ interface ComboboxBaseProps extends InputAttributes {
    * blur, a clear. A caller that reads options as the user types listens
    * here. */
   onInputChange?: (text: string) => void;
-  /** A read is in flight: a status line shows, and the listbox is
-   * aria-busy. Keep passing the last options; they stay on screen. @default false */
+  /** A read is in flight: the listbox is aria-busy, and the loading line shows
+   * while there is no option to show (D159). Keep passing the last options; they
+   * stay on screen, with no line and nothing spoken until the read ends.
+   * Changed in 0.43.0: the loading line shows only while no option does; before,
+   * it also showed above the options on screen. Use moreMessage for a line beside
+   * them. @default false */
   loading?: boolean;
   /** A line after the listbox, for a cut-off caller-owned list ("Showing 50
    * of 812. Keep typing to narrow it."). */
@@ -59,18 +63,28 @@ interface ComboboxBaseProps extends InputAttributes {
   toggleLabel?: string;
   /** Each Tag's remove button, in multi-select. @default (label) => `Remove ${label}` */
   removeLabel?: (label: string) => string;
-  /** The status line when nothing matches. @default "No matches" */
+  /** The status line when the typed text matches nothing. Changed in 0.43.0: an
+   * empty list with no typed text says noOptionsMessage instead, which falls back
+   * to this message when you set it. @default "No matches" */
   emptyMessage?: ReactNode;
-  /** The status line while loading. @default "Loading…" */
+  /** The status line when there is nothing to choose from and nothing was typed
+   * (D159). @default emptyMessage when you set it, else "No options" */
+  noOptionsMessage?: ReactNode;
+  /** The status line while loading with no option to show. @default "Loading…" */
   loadingMessage?: ReactNode;
   /** What the live region says after filtering. @default "1 result" / "N results" */
   resultsLabel?: (count: number) => string;
   /** When false, the Combobox has no live region of its own: an application
    * that routes every announcement through one announcer sets this and
-   * speaks the count, the loading line and "No matches" itself, as with
-   * Field's announce. The status lines still show and still describe the
-   * input (aria-describedby). @default true (D134) */
+   * speaks the lines that onAnnounce hands it, as with Field's announce. The
+   * status lines still show and still describe the input (aria-describedby).
+   * @default true (D134) */
   announce?: boolean;
+  /** Called with each line the live region speaks: the result count, loading, no
+   * match, no options (D159). It runs when the kind of line or the count changes,
+   * and never for silence. Pair it with `announce={false}`, or each line is
+   * spoken twice. */
+  onAnnounce?: (message: ReactNode) => void;
   /** The list's open state, controlled (D134). Leave it unset and the list
    * opens and closes by itself. Set it and the list shows exactly while it
    * is true (and the Combobox isn't disabled): typing, the arrow keys and
@@ -181,10 +195,13 @@ export function Combobox(props: ComboboxProps) {
     clearLabel = "Clear",
     toggleLabel = "Show options",
     removeLabel = defaultRemoveLabel,
-    emptyMessage = "No matches",
+    emptyMessage: emptyMessageProp,
+    // An explicit null is the caller's silence, not unset.
+    noOptionsMessage = emptyMessageProp === undefined ? "No options" : emptyMessageProp,
     loadingMessage = "Loading…",
     resultsLabel = defaultResultsLabel,
     announce = true,
+    onAnnounce,
     open: openProp,
     onOpenChange,
     valueLabel,
@@ -200,6 +217,7 @@ export function Combobox(props: ComboboxProps) {
     onBlur: onBlurProp,
     ...rest
   } = props;
+  const emptyMessage = emptyMessageProp === undefined ? "No matches" : emptyMessageProp;
   const multiple = multipleProp === true;
   const size = sizeProp ?? 32;
 
@@ -505,10 +523,24 @@ export function Combobox(props: ComboboxProps) {
 
   const count = visible.length;
   const empty = count === 0;
-  const announcement = !open ? "" : loading ? loadingMessage : empty ? emptyMessage : resultsLabel(count);
+  // D159: a picked label in a list opened by the chevron is not typed text.
+  const typed = text.trim() !== "" && (multiple || edited);
+  const showStatus = empty;
+  const statusKind = loading ? "loading" : typed ? "no-match" : "no-options";
+  const statusMessage = loading ? loadingMessage : typed ? emptyMessage : noOptionsMessage;
+  // A read with options on screen is silent until it ends.
+  const spoken = !open ? "" : empty ? statusKind : loading ? "" : `results:${count}`;
+  const announcement = spoken === "" ? "" : empty ? statusMessage : resultsLabel(count);
+  const lastSpoken = useRef("");
+  useEffect(() => {
+    if (spoken === lastSpoken.current) return;
+    lastSpoken.current = spoken;
+    if (spoken !== "" && announcement != null && announcement !== "") onAnnounce?.(announcement);
+    // Keyed on the kind and the count: a message or a callback may be new on
+    // every render.
+  }, [spoken]);
   // D134: expanded only while a listbox shows; a status line alone isn't one.
   const expanded = open && !empty;
-  const showStatus = loading || empty;
   // The lines outside the listbox describe the input while they show (a
   // hidden element still lends its text when named, so name it only then).
   const describedBy =
@@ -640,7 +672,7 @@ export function Combobox(props: ComboboxProps) {
       >
         {showStatus && (
           <div id={statusId} className={styles.status} data-psi-combobox-status>
-            {loading ? loadingMessage : emptyMessage}
+            {statusMessage}
           </div>
         )}
         <div
