@@ -1,5 +1,26 @@
 # @handamade/psi-tokens
 
+## 0.42.0
+
+### Minor Changes
+
+- 18b5ba5: `Select` says when its options are loading (D156).
+
+  - `loading` shows "Loading…" in the closed control while the value's option isn't there yet, or while there is nothing to choose. The control stays enabled and focusable.
+  - The value is kept meanwhile, for `value` and `defaultValue`: a form submits it, and its option is selected when it arrives. A `defaultValue` is held only when `loading` is true on the first render; without that, a `defaultValue` whose option arrives later is lost.
+  - On a refetch, keep passing the last options: the value, or an "All" with an empty value, keeps showing.
+  - `loadingMessage` and `loadedMessage` translate the two messages; a polite live region says them while the select has focus. `announce={false}` removes it.
+  - New token: `--psi-select-status-fg`.
+
+- 23ade63: One border width, as a token (D157). `--psi-border-width` (`1px`) is the width of every border Psi draws, `.psi-control` included. Use it for your own: `border: var(--psi-border-width) solid var(--psi-border-faint)`.
+
+  - A theme may set it: `componentOverrides: { "border-width": "2px" }`. The theme gate holds it to a px length of 1 or more. Controls with a height token keep their height.
+  - `--psi-navbar-border-width` now follows it. Its value is still 1px, and `0` still removes the line.
+  - `resolved/*.json` has `scales.borderWidth`, and the DTCG export has `dimension.borderWidth`.
+  - Nothing looks different at the default.
+
+- 431a125: A form control Psi did not write can take Psi's looks and wiring (D155). The new `.psi-control` utility draws the border, hover, error, focus and disabled looks of an `Input` from the control's own attributes. `.psi-control-input` marks the focusable element inside a box, and `.psi-control-borderless` shows an edge only in error. `useFieldControl({ native: true })` leaves out `aria-labelledby` and `aria-required` for a native control. The focus-ring colour has one rule: `--psi-border-focus` for any element Psi did not write. New guide: Your own controls.
+
 ## 0.41.0
 
 ### Minor Changes

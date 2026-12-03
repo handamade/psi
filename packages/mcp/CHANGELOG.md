@@ -1,5 +1,14 @@
 # @handamade/psi-mcp
 
+## 0.42.0
+
+### Patch Changes
+
+- Updated dependencies [18b5ba5]
+- Updated dependencies [23ade63]
+- Updated dependencies [431a125]
+  - @handamade/psi-tokens@0.42.0
+
 ## 0.41.0
 
 ### Minor Changes
