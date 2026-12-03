@@ -1,6 +1,6 @@
 # A file control: `FileInput` and `FileTrigger` (D158)
 
-Date: 2026-12-03. Status: **Designed**, on branch `d158-file-control`.
+Date: 2026-12-03. Status: **Approved**, on branch `d158-file-control`.
 
 D158 was free on 2026-12-03: D157 is the highest decision any spec on
 `origin/main` claims, and there was no open PR. **Check it again when the PR
@@ -56,7 +56,7 @@ event was simulated. A real picker was not cancelled.
 
 **Anatomy.** A box with `Input`'s border, radius and four heights. At the start
 edge, a filled segment the height of the box holds the choose text. Beside it
-stands the file's name, or the empty text in the placeholder colour. A long name
+stands the file's name, or the empty text in `--psi-fg-secondary`. A long name
 ends in an ellipsis. A real `<input type="file">` with `opacity: 0` covers the
 whole box, on top.
 
@@ -73,6 +73,8 @@ whole box, on top.
   words. A caller's `title` wins.
 - **Looks** are `Input`'s in every state, read from the input with `:has()`: hover
   border, error border, the inset focus ring over any error, and disabled.
+- The native input's own focus ring is transparent, as `.psi-control-input`'s is
+  (D155), so one ring shows and the focus-ring gate still reads one.
 - The segment does not change on hover. The whole box is one target and its
   border already answers.
 
@@ -113,9 +115,15 @@ Native input attributes reach the input, except `type`, `size`, `value`,
   empties the input and fires `change`. Then `onFileChange(null)` runs.
 
 **Tokens.** A `--psi-file-input-*` family: `Input`'s keys, with
-`segment-bg` and `segment-fg` from the same semantic tokens as
-`--psi-button-neutral-bg` and `--psi-button-neutral-fg`. The segment's text pair
-joins the contrast gate if it is not covered there already.
+without `placeholder`, plus:
+
+- `empty-fg`: `--psi-fg-secondary`. A prototype used the placeholder colour and
+  the site gate's axe run failed it on contrast: "No file chosen" is text the user
+  reads, so WCAG 1.4.3 asks 4.5:1.
+- `segment-bg` and `segment-fg`: the semantic tokens of
+  `--psi-button-neutral-bg` and `--psi-button-neutral-fg`.
+- `segment-border`: `--psi-border-neutral`, a divider at the segment's end edge. In
+  `light` the fill alone is hard to see on the canvas.
 
 **Not taken:**
 
@@ -172,6 +180,7 @@ the browser's close request close the dialog.
 | `packages/react/src/Field/Field.stories.tsx` | Unchanged: its story is D155's own-trigger recipe |
 | `packages/react/src/index.ts`, `a11y-meta.ts`, `a11y.axe.test.tsx`, `scripts/emit-manifest.ts` | Both parts registered |
 | `packages/tokens/src/components/file-input.ts`, `guidance.ts` and the component registry | The token family and its guidance |
+| `packages/react/scripts/seed-patterns.test.ts` | `FileInput` joins the parts that take no children |
 | `packages/docs` (`src/pages.ts`, `specimens/`, `examples/`), `packages/react/docs/` | A page for each part |
 | `packages/react/llms.txt`, `packages/tokens/llms.txt`, READMEs and site prose | Rules for both parts; every component count goes from 60 to 62 |
 | `apps/storybook/vr` | New baselines from CI's render |
