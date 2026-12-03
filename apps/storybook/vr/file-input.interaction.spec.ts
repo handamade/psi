@@ -25,6 +25,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the picker opens from both ends of the box, by Enter and by Space @interaction", async ({ page }) => {
+  // Playwright intercepts file choosers only while a `filechooser` listener
+  // exists, and turns that on and off asynchronously. `waitForEvent` alone adds
+  // its listener just before each click and drops it after, so on a slow runner
+  // a click could reach Chromium before interception did: the chooser was
+  // cancelled unseen and the wait timed out (twice in CI; 26 of 40 runs at a 20x
+  // CPU throttle, 0 of 40 with this listener). A standing listener keeps it on.
+  page.on("filechooser", () => {});
   await page.goto(story("in-field"), { waitUntil: "networkidle" });
   const box = (await card(page).boundingBox())!;
   for (const x of [box.x + 8, box.x + box.width - 8]) {
