@@ -11,14 +11,14 @@ export interface OwnWiring {
 }
 
 /** What a native control Psi writes puts on its element inside a Field (D135).
- * Internal: Input, Select, Textarea, Checkbox and Switch spread it after the
- * caller's props.
+ * Internal: Input, Select, Textarea, FileInput, Checkbox and Switch spread it
+ * after the caller's props.
  *
  * The Field's wiring wins: its id (the one its <label for> points at), and
  * `true` for aria-invalid while it has an error and for required while it is
  * required. A caller adds to it and never undoes it: their aria-invalid or
  * required stands while the Field sets neither, and their aria-describedby
- * joins the Field's message, after `describedBy` (a Textarea's counter).
+ * joins the Field's message, after `describedBy` (a Textarea's counter, a FileInput's saved name).
  *
  * A choice control (Checkbox, Switch) in a group Field takes aria-invalid
  * only: the fieldset holds the label and the message, and `required` on a box

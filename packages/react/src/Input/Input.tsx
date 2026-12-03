@@ -8,7 +8,7 @@ type Size = 24 | 32 | 40 | 48;
 
 /** Input types Psi's Input supports. Deliberately narrower than the native
  * `HTMLInputTypeAttribute`: checkbox/radio/file/submit are separate controls
- * (Checkbox, Switch, Button), not variants of a text field (D60). */
+ * (Checkbox, Switch, FileInput, Button), not variants of a text field (D60). */
 export type InputType =
   | "text"
   | "search"
