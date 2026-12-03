@@ -34,10 +34,11 @@
    term column is as wide as the longest term, up to
    --psi-description-list-term-max-width (half the list), past which a term
    wraps and its value keeps room. The gap prop stays the space between pairs,
-   now the row gap. */
+   now the row gap. The fallback keeps the grid valid with a tokens package
+   older than the token. */
 .list[data-layout="inline"] {
   display: grid;
-  grid-template-columns: fit-content(var(--psi-description-list-term-max-width)) minmax(0, 1fr);
+  grid-template-columns: fit-content(var(--psi-description-list-term-max-width, 50%)) minmax(0, 1fr);
   column-gap: var(--psi-space-16);
 }
 
@@ -68,6 +69,10 @@
   color: var(--psi-description-list-term-fg);
   font: var(--psi-text-14-20-medium);
   min-width: 0;
+  /* D160: the term column is capped, so a term with no break point (a
+     snake_case key, a long compound) must wrap inside it rather than run into
+     its value. */
+  overflow-wrap: anywhere;
 }
 
 .value {

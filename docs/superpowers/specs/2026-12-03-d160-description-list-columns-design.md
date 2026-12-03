@@ -44,7 +44,7 @@ Read on `main` at `00bd0899`:
 ```css
 .list[data-layout="inline"] {
   display: grid;
-  grid-template-columns: fit-content(var(--psi-description-list-term-max-width)) minmax(0, 1fr);
+  grid-template-columns: fit-content(var(--psi-description-list-term-max-width, 50%)) minmax(0, 1fr);
   column-gap: var(--psi-space-16);
 }
 .list[data-layout="inline"] > .item {
@@ -62,6 +62,12 @@ Read on `main` at `00bd0899`:
 - **An item that is not a direct child** of the list, inside a wrapper element,
   keeps today's `auto 1fr` grid of its own. Subgrid needs a grid parent.
 - The stacked layout does not change.
+- The `50%` fallback keeps the grid valid when the react package is newer than
+  the tokens package, which its peer range allows. Without it the whole
+  `grid-template-columns` is invalid and every term and value stacks full-width.
+- The term gets `overflow-wrap: anywhere`, as the value has. The column is capped
+  below a term's min-content, so a term with no break point (a snake_case key,
+  a long compound) would otherwise run over the gap into its value.
 
 **2. `--psi-description-list-term-max-width`, default `50%`.**
 
@@ -72,7 +78,7 @@ Read on `main` at `00bd0899`:
 - A theme or an app can set it, as any component token.
 - **The cost.** In a list sized to its content, such as a flex item with no width,
   the cap is half of a narrow list and a term may wrap sooner than it has to. A
-  width on the list, or the token, fixes it.
+  width on the list, or the token, fixes it. `llms.txt` and the JSDoc say so.
 
 **Not taken:**
 
@@ -97,9 +103,9 @@ move to line up. The release notes say so.
 | `packages/tokens/src/components/description-list.ts` and its test | `term-max-width: "50%"` |
 | `DescriptionList.stories.tsx` | New: `InlineLongTerm` (a long term in a 240px column) and `InlineWrapped` (an item inside a wrapper) |
 | `apps/storybook/vr/description-list.interaction.spec.ts` | New. See Testing |
-| `apps/storybook/vr/stories.spec.ts-snapshots` | From CI's render: the `inline`, `gap-16` and `long-value-wraps` stories, the two new ones, and any pattern or drawer story that shows an inline list (`detail-drawer`, `copyable-id`, the drawer stories). Every other baseline stays |
-| `packages/react/llms.txt`, `packages/tokens/llms.txt` | The shared column and the token |
-| `.changeset/d160-description-list-columns.md` | Minor, for tokens and react |
+| `apps/storybook/vr/stories.spec.ts-snapshots` | From CI's render: the `inline`, `gap-16` and `long-value-wraps` stories, the two new ones, and any pattern story that shows an inline list (`patterns-presets--detail-drawer`, `patterns-presets--copyable-id`). No `Dialog` drawer story renders a list, so none moves. Every other baseline stays |
+| `packages/react/llms.txt` | The shared column, the cap's cost, and the token in the list of width tokens. `packages/tokens/llms.txt` lists no component token by name, so it does not change |
+| `.changeset/description-list-columns.md` | Minor, for tokens and react |
 | `CLAUDE.md` | The decision range |
 
 ## Testing
@@ -108,8 +114,10 @@ Real browser, `description-list.interaction.spec.ts`, on the stories:
 
 - `Inline`: every `<dd>` starts at the same x, and every `<dt>` at the same x.
 - `InlineLongTerm` at 240px: the term column is at most 120px wide, no value is
-  narrower than 80px, and the list does not overflow.
-- `InlineWrapped`: the wrapped item's value starts after its own term, as today.
+  narrower than 80px, the list does not overflow, and no term overflows its
+  `<dt>`, including one with no break point.
+- `InlineWrapped`: the wrapped item's value starts after its own term, as today,
+  and the wrapper spans the list's full width.
 - `Stacked`: each term is above its value, as today.
 
 Unit tests: the token value, and that the `<dl>` keeps `<div><dt/><dd/></div>`

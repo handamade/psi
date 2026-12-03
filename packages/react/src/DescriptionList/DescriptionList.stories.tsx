@@ -37,7 +37,7 @@ export const Gap16: Story = {
 };
 
 /** D160: a long term wraps at half the list, so its value keeps room in a
- * 240px column. */
+ * 240px column. A term with no break point wraps inside the column too. */
 export const InlineLongTerm: Story = {
   render: () => (
     <div style={{ width: 240 }}>
@@ -45,6 +45,7 @@ export const InlineLongTerm: Story = {
         <DescriptionItem term="Date">7 Aug 2026</DescriptionItem>
         <DescriptionItem term="Maximum number of cards per import">10000</DescriptionItem>
         <DescriptionItem term="Reference">TXN-9f2c4e7a1b8d63f05c9e2a7b4d1f8c60e3a5</DescriptionItem>
+        <DescriptionItem term="customer_identifier_value">cus_8f2c</DescriptionItem>
       </DescriptionList>
     </div>
   ),

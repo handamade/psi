@@ -8,7 +8,9 @@ export interface DescriptionListProps extends HTMLAttributes<HTMLDListElement> {
    * two-column grid, which is what a detail drawer wants. Inline items share
    * one term column, as wide as the longest term up to
    * `--psi-description-list-term-max-width` (half the list), so the values
-   * line up (D160). An item inside a wrapper element keeps its own row.
+   * line up (D160). An item inside a wrapper element keeps its own row. The
+   * cap is a share of the list, so give a list that shrinks to its content a
+   * width.
    * @default "stacked" */
   layout?: "stacked" | "inline";
   /** Gap between pairs, in px. @default 12 */
