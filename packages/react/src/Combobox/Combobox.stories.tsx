@@ -292,7 +292,19 @@ export const OpenMultiple: Story = {
 };
 
 export const OpenLoading: Story = {
+  render: () => column(320, <Combobox options={[]} filter={false} loading aria-label="City" />),
+  play: openList(),
+};
+
+/** A later read keeps the options, with no line above them (D159). */
+export const OpenLoadingWithOptions: Story = {
   render: () => column(320, <Combobox options={plain.slice(0, 4)} filter={false} loading aria-label="City" />),
+  play: openList(),
+};
+
+/** Nothing to choose from, and nothing typed (D159). */
+export const OpenNoOptions: Story = {
+  render: () => column(320, <Combobox options={[]} aria-label="City" />),
   play: openList(),
 };
 
