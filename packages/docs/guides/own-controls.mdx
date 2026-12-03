@@ -4,7 +4,7 @@ description: How a form control Psi did not write takes a Field's wiring and Psi
 order: 8
 ---
 
-A form often needs a control Psi does not ship: a file input, a date-time picker, a combo box from another library. Psi gives it two things. `useFieldControl()` joins it to a `Field`, and the `.psi-control` class draws Psi's looks on it.
+A form often needs a control Psi does not ship: a date-time picker, a combo box from another library. Psi gives it two things. `useFieldControl()` joins it to a `Field`, and the `.psi-control` class draws Psi's looks on it.
 
 ## The looks: `.psi-control`
 
@@ -75,10 +75,12 @@ Spread the result onto the element that takes focus, after your own props, so th
 
 ## A file input
 
+For a file, use `FileInput` in a `Field`, or `FileTrigger` for a button that acts on the file at once. Build your own trigger as below only when neither fits.
+
 Make the trigger the input's own `<label>` and hide the input with `psi-sr-only`:
 
 ```tsx
-function FileTrigger() {
+function ScanTrigger() {
   const field = useFieldControl({ native: true });
   return (
     <label className="psi-control psi-control-borderless file-trigger">
@@ -89,7 +91,7 @@ function FileTrigger() {
 }
 
 <Field label="Passport scan" error="Add a scan." required>
-  <FileTrigger />
+  <ScanTrigger />
 </Field>;
 ```
 
