@@ -8,11 +8,14 @@ describe("description-list tokens", () => {
     expect(descriptionListVars).toEqual({
       "term-fg": "var(--psi-fg-secondary)",
       "value-fg": "var(--psi-fg-primary)",
+      "term-max-width": "50%",
     });
   });
 
-  it("is pure indirection — every value is a var() reference", () => {
+  it("is pure indirection — every colour is a var() reference", () => {
     for (const [key, value] of Object.entries(descriptionListVars)) {
+      // D160: the term column's cap is a length of its own, a share of the list.
+      if (key === "term-max-width") continue;
       expect(value, `${key} must bind a token, not a literal`).toMatch(/^var\(--psi-[a-z0-9-]+\)$/);
     }
   });
