@@ -366,19 +366,20 @@ describe("Combobox: status lines and the live region", () => {
     expect(input()).not.toHaveAttribute("aria-activedescendant");
   });
 
-  it("loading shows a status line, sets aria-busy and keeps the options", () => {
+  it("loading keeps the options with no status line, and sets aria-busy (D159)", () => {
     const { rerender } = render(<Combobox options={cities} aria-label="City" filter={false} />);
     fireEvent.keyDown(input(), { key: "ArrowDown" });
     rerender(<Combobox options={cities} aria-label="City" filter={false} loading />);
-    expect(popup()).toHaveTextContent("Loading…");
+    expect(popup()).not.toHaveTextContent("Loading…");
     expect(listbox()).toHaveAttribute("aria-busy", "true");
     expect(options()).toHaveLength(4);
   });
 
   it("puts the more line and the status line outside the listbox", async () => {
-    render(<Combobox options={cities} aria-label="City" filter={false} moreMessage="Showing 4 of 812" loading />);
+    render(<Combobox options={[]} aria-label="City" filter={false} moreMessage="Showing 4 of 812" loading />);
     fireEvent.keyDown(input(), { key: "ArrowDown" });
     expect(popup()).toHaveTextContent("Showing 4 of 812");
+    expect(popup()).toHaveTextContent("Loading…");
     expect(listbox()).not.toHaveTextContent("Showing 4 of 812");
     expect(listbox()).not.toHaveTextContent("Loading…");
   });
@@ -480,7 +481,7 @@ describe("Combobox: translatable names", () => {
   });
 
   it("loadingMessage replaces Loading…", () => {
-    render(<Combobox options={cities} aria-label="City" loading loadingMessage="Lädt…" />);
+    render(<Combobox options={[]} aria-label="City" loading loadingMessage="Lädt…" />);
     fireEvent.keyDown(input(), { key: "ArrowDown" });
     expect(popup()).toHaveTextContent("Lädt…");
   });

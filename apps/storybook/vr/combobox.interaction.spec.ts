@@ -158,10 +158,16 @@ test("while loading, the previous options stay and the listbox is aria-busy @int
   await page.goto(story("caller-owned"), { waitUntil: "networkidle" });
   const input = page.getByRole("combobox");
   await input.click();
+  await page.keyboard.press("ArrowDown");
+  const top = () =>
+    popup(page).evaluate((el) => el.querySelector("[role=option]")!.getBoundingClientRect().top - el.getBoundingClientRect().top);
+  const before = await top();
   await page.keyboard.type("3");
   const listbox = page.getByRole("listbox");
   await expect(listbox).toHaveAttribute("aria-busy", "true");
-  await expect(popup(page)).toContainText("Loading…");
+  // D159: no line above the options, so the list does not move.
+  await expect(popup(page)).not.toContainText("Loading…");
+  expect(await top()).toBe(before);
   // The read hasn't landed: the first five items are still on screen.
   await expect(page.getByRole("option")).toHaveCount(5);
   await expect(page.getByRole("option").first()).toHaveText("Item 1");

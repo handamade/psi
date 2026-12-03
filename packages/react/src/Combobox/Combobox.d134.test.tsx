@@ -204,7 +204,7 @@ describe("D134 · the status and more lines describe the input while they show",
   it("names the loading line and the more line, after the Field's own description", () => {
     render(
       <Field label="City" description="Where you live">
-        <Combobox options={cities} filter={false} loading moreMessage="Showing 4 of 812" />
+        <Combobox options={[]} filter={false} loading moreMessage="Showing 4 of 812" />
       </Field>,
     );
     const fieldIds = describedIds();
