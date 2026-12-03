@@ -88,7 +88,9 @@ const inherited: Record<string, { names: Set<string>; parents: Set<string> }> = 
 const parser = withCustomConfig(join(root, "tsconfig.json"), {
   propFilter: (prop, component) => {
     const fromReact = prop.parent?.fileName.includes("node_modules") ?? false;
-    if (!fromReact || WELL_KNOWN_PASSTHROUGHS.includes(prop.name)) return true;
+    // A file input has no placeholder (D158).
+    const wellKnown = WELL_KNOWN_PASSTHROUGHS.includes(prop.name) && !(component.name === "FileInput" && prop.name === "placeholder");
+    if (!fromReact || wellKnown) return true;
     const entry = (inherited[component.name] ??= { names: new Set(), parents: new Set() });
     entry.names.add(prop.name);
     if (prop.parent?.name) entry.parents.add(prop.parent.name);

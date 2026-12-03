@@ -1,4 +1,7 @@
 import { createRef, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -114,5 +117,105 @@ describe("FileInput", () => {
     expect(box).toHaveClass("mine");
     expect(box.className).toContain("size48");
     expect(box).toHaveStyle({ maxWidth: "200px" });
+  });
+
+  it("controlled: a render between the browser's input and change events keeps the file", async () => {
+    function App() {
+      const [file, setFile] = useState<File | null>(null);
+      const [, setDirty] = useState(0);
+      return <form onInput={() => setDirty((n) => n + 1)}><FileInput file={file} onFileChange={setFile} /></form>;
+    }
+    render(<App />);
+    await userEvent.upload(native(), csv());
+    expect(screen.getByText("cards.csv")).toBeInTheDocument();
+    expect(native().files).toHaveLength(1);
+  });
+
+  it("controlled: the caller's onChange runs, and rendering in it keeps the file", async () => {
+    const onFileChange = vi.fn();
+    const onChange = vi.fn();
+    function App() {
+      const [, setCount] = useState(0);
+      return (
+        <FileInput
+          file={null}
+          onFileChange={onFileChange}
+          onChange={(e) => {
+            onChange(e.currentTarget.files?.length);
+            flushSync(() => setCount((n) => n + 1));
+          }}
+        />
+      );
+    }
+    render(<App />);
+    const file = csv();
+    await userEvent.upload(native(), file);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(1);
+    expect(onFileChange).toHaveBeenCalledExactlyOnceWith(file);
+  });
+
+  it("controlled: a form reset reports null, so the app's state follows", async () => {
+    function App() {
+      const [file, setFile] = useState<{ name: string } | null>({ name: "saved.csv" });
+      return <form data-testid="form"><FileInput file={file} onFileChange={setFile} /></form>;
+    }
+    render(<App />);
+    screen.getByTestId<HTMLFormElement>("form").reset();
+    await task();
+    expect(screen.getByText("No file chosen")).toBeInTheDocument();
+  });
+
+  it("hears a form reset inside a shadow root", async () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const container = host.attachShadow({ mode: "open" }).appendChild(document.createElement("div"));
+    const onFileChange = vi.fn();
+    const { unmount } = render(<form><FileInput file={{ name: "saved.csv" }} onFileChange={onFileChange} /></form>, { container });
+    container.querySelector("form")!.reset();
+    await task();
+    expect(onFileChange).toHaveBeenCalledExactlyOnceWith(null);
+    unmount();
+    host.remove();
+  });
+
+  it("the browser emptying the input reports null", async () => {
+    const onFileChange = vi.fn();
+    render(<FileInput onFileChange={onFileChange} />);
+    await userEvent.upload(native(), csv());
+    onFileChange.mockClear();
+    native().value = "";
+    fireEvent.change(native());
+    expect(onFileChange).toHaveBeenCalledExactlyOnceWith(null);
+    expect(screen.getByText("No file chosen")).toBeInTheDocument();
+  });
+
+  it("shows a file the browser restored before React was there", async () => {
+    const container = document.body.appendChild(document.createElement("div"));
+    container.innerHTML = renderToString(<FileInput />);
+    await userEvent.upload(native(), csv());
+    const root = await act(async () => hydrateRoot(container, <FileInput />));
+    expect(screen.getByText("cards.csv")).toBeInTheDocument();
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("describes the input by a shown name the native input does not hold", async () => {
+    const saved = { name: "saved.csv" };
+    const { rerender } = render(<Field label="Card file" description="CSV."><FileInput file={saved} /></Field>);
+    expect(native()).toHaveAccessibleDescription("CSV. saved.csv");
+    const file = csv();
+    await userEvent.upload(native(), file);
+    rerender(<Field label="Card file" description="CSV."><FileInput file={file} /></Field>);
+    expect(native()).toHaveAccessibleDescription("CSV.");
+    rerender(<Field label="Card file" description="CSV."><FileInput file={null} /></Field>);
+    expect(native()).toHaveAccessibleDescription("CSV.");
+    // The native input was emptied, so the same name is again not its own.
+    rerender(<Field label="Card file" description="CSV."><FileInput file={file} /></Field>);
+    expect(native()).toHaveAccessibleDescription("CSV. cards.csv");
+  });
+
+  it("isolates the file's name from the page's direction, and takes the caller's title", () => {
+    render(<FileInput title="Cards" file={{ name: "2026-12 cards (final)" }} />);
+    expect(screen.getByText("2026-12 cards (final)").tagName).toBe("BDI");
+    expect(native()).toHaveAttribute("title", "Cards");
   });
 });

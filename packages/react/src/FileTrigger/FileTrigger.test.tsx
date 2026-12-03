@@ -16,7 +16,8 @@ describe("FileTrigger", () => {
   });
 
   it("hands over the file and forgets it", async () => {
-    const onFileSelect = vi.fn();
+    // Cleared before the call, not after it.
+    const onFileSelect = vi.fn(() => expect(native().files).toHaveLength(0));
     render(<FileTrigger onFileSelect={onFileSelect}>Restore</FileTrigger>);
     const file = new File(["a"], "b.sqlite");
     await userEvent.upload(native(), file);
@@ -41,5 +42,29 @@ describe("FileTrigger", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect([...new FormData(screen.getByTestId<HTMLFormElement>("form"))]).toEqual([]);
     expect(ref.current).toBe(screen.getByRole("button"));
+  });
+
+  it("runs the caller's onClick before it opens the picker", async () => {
+    const order: string[] = [];
+    render(<FileTrigger onFileSelect={() => {}} onClick={() => order.push("onClick")}>Restore</FileTrigger>);
+    vi.spyOn(native(), "click").mockImplementation(() => order.push("picker"));
+    await userEvent.click(screen.getByRole("button"));
+    expect(order).toEqual(["onClick", "picker"]);
+  });
+
+  it("the hidden input's events do not reach the elements around it", async () => {
+    const onClick = vi.fn();
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <form onClick={onClick} onInput={onInput} onChange={onChange}>
+        <FileTrigger onFileSelect={() => {}}>Restore</FileTrigger>
+      </form>,
+    );
+    await userEvent.click(screen.getByRole("button"));
+    expect(onClick).toHaveBeenCalledOnce();
+    await userEvent.upload(native(), new File(["a"], "b.sqlite"));
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 /* No token family and no CSS Module, as CopyButton has none: every visual is
    Button's, which binds its own tokens and draws the focus ring. */
 import { useRef } from "react";
-import type { ChangeEvent, MouseEvent, Ref } from "react";
+import type { ChangeEvent, MouseEvent, Ref, SyntheticEvent } from "react";
 import { Button } from "../Button/Button.js";
 import type { ButtonProps } from "../Button/Button.js";
 
@@ -16,6 +16,10 @@ export interface FileTriggerProps extends Omit<ButtonProps, "href" | "target" | 
   /** Forwarded ref to the button. */
   ref?: Ref<HTMLButtonElement>;
 }
+
+/** The hidden input is an implementation detail: a row's onClick or a form's
+ * onChange around the button must not hear from it. */
+const keepInside = (event: SyntheticEvent) => event.stopPropagation();
 
 /** A Button that opens the browser's file picker and hands over the file (D158),
  * for an action such as "Restore a backup". It never submits a form, joins no
@@ -32,6 +36,7 @@ export function FileTrigger({ accept, capture, onFileSelect, onClick, ref, ...re
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    keepInside(event);
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (file) onFileSelect(file);
@@ -40,7 +45,16 @@ export function FileTrigger({ accept, capture, onFileSelect, onClick, ref, ...re
   return (
     <>
       <Button {...rest} ref={ref as ButtonProps["ref"]} type="button" onClick={handleClick} />
-      <input ref={inputRef} type="file" hidden accept={accept} capture={capture} onChange={handleChange} />
+      <input
+        ref={inputRef}
+        type="file"
+        hidden
+        accept={accept}
+        capture={capture}
+        onClick={keepInside}
+        onInput={keepInside}
+        onChange={handleChange}
+      />
     </>
   );
 }

@@ -52,6 +52,22 @@ export const AllSizes: Story = {
   ),
 };
 
+/** A form that re-renders on `input`, which the browser sends before `change`.
+ * The chosen file must survive that render (D158). */
+export const InFormThatTracksChanges: Story = {
+  render: function Render() {
+    const [file, setFile] = React.useState<{ name: string } | null>(null);
+    const [edits, setEdits] = React.useState(0);
+    return (
+      <form onInput={() => setEdits((n) => n + 1)} style={{ maxWidth: 320 }}>
+        <Field label="Card file" description={edits > 0 ? "Not saved" : "No changes"}>
+          <FileInput file={file} onFileChange={setFile} />
+        </Field>
+      </form>
+    );
+  },
+};
+
 /** A cancelled picker must not close the dialog (D158). */
 export const InDialog: Story = {
   render: function Render() {

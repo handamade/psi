@@ -66,8 +66,11 @@ whole box, on top.
   `Field`'s label (D155 measured the same). It is under the input, so it takes no
   clicks. The label needs the input's id: the `Field`'s, the caller's, or one from
   `useId`.
-- The name text is `aria-hidden`. The native input already exposes the file's
-  name, and a second copy would be read twice. With no file, the browser exposes
+- The name text is `aria-hidden`. The native input already exposes its own
+  file's name, and a second copy would be read twice. When the box shows a name
+  the native input does not hold, such as a saved file's, the text is also the
+  input's `aria-describedby` target. Found in review: Chromium exposed that name
+  nowhere. With no file, the browser exposes
   its own words in its own language. Psi cannot change them.
 - The input carries `title=""`, so the browser shows no tooltip with its own
   words. A caller's `title` wins.
@@ -102,7 +105,11 @@ Native input attributes reach the input, except `type`, `size`, `value`,
 - *Controlled*: the box shows `file.name`. `file` takes anything with a `name`, so
   an app can keep its own record of the file. When `file` is `null` and the input
   still holds a file, Psi clears the input. It checks after every change too, so
-  an app that refuses a file by leaving `file` at `null` gets an empty input.
+  an app that refuses a file by leaving `file` at `null` gets an empty input. It
+  does not check on other renders. Found in review: the browser fires `input`
+  before `change`, and a form that renders on `input` lost the file. An app that
+  sets `file` later, after a check of its own, has already refused the file, so
+  the docs say to set it at once, and to `null` if the check fails.
 - `file` never puts a file *into* the input. Native form submission sends the file
   the user chose.
 - **Why `file` exists.** `input.value = ""` fires no event, so an app that clears
@@ -148,6 +155,8 @@ without `placeholder`, plus:
   `preventDefault()` in it keeps the picker closed. `ref` is the button.
 - The input's value is cleared after each choice, before `onFileSelect` runs, so
   the same file can be chosen again. The `File` stays valid.
+- The hidden input's `click`, `input` and `change` do not reach the elements
+  around it. A row's `onClick` or a form's `onChange` hears only the button.
 - It shows no file name and announces nothing. The app reports the result, as with
   `CopyButton` (D86).
 - It is an action and not a field. The docs say to use `FileInput` in a `Field`

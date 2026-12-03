@@ -9,13 +9,12 @@ A file field: a bordered box with the caller's words and the chosen file's name,
 |---|---|---|---|---|
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Height in px (24 \| 32 \| 40 \| 48). |
 | `error` | `boolean` | false | no | Show error styling. Inside a Field, the Field's error also lights this. |
-| `file` | `{ name: string; } \| null` | — | no | The chosen file, for controlled use: anything with a `name`, or `null` for none. It is what the box shows, and it never puts a file into the native input. `null` clears the native input. Leave it out for uncontrolled use. |
-| `onFileChange` | `((file: File \| null) => void)` | — | no | Called with the chosen `File`, or with `null` when the file is gone: the browser emptied the input, or the form was reset. `accept` is only a hint to the picker, and a dropped file can be of any type, so check the file here. |
-| `chooseText` | `string` | Choose a file | no | Visible text of the segment with no file. Part of the control's name. |
-| `changeText` | `string` | Change | no | Visible text of the segment with a file. Part of the control's name. |
+| `file` | `{ name: string; } \| null` | — | no | The chosen file, for controlled use: anything with a `name`, or `null` for none. It is what the box shows, and it never puts a file into the native input. `null` clears the native input. Leave it out for uncontrolled use. `required` asks for a file in the native input, so leave `required` out when a saved file is enough. |
+| `onFileChange` | `((file: File \| null) => void)` | — | no | Called with the chosen `File`, or with `null` when the file is gone: the browser emptied the input, or the form was reset. `accept` is only a hint to the picker, and a dropped file can be of any type, so check the file here. With `file`, set it before this returns: a choice that leaves `file` at `null` is refused and the native input emptied. For a check that takes time, set `file` at once, and `null` if the check fails. |
+| `chooseText` | `string` | Choose a file | no | Visible text of the segment with no file. Part of the control's name; an `aria-label` replaces it, so include these words there. |
+| `changeText` | `string` | Change | no | Visible text of the segment with a file. Part of the control's name, as `chooseText` is. |
 | `emptyText` | `string` | No file chosen | no | Shown beside the segment with no file. |
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the native `<input type="file">`. |
-| `placeholder` | `string` | — | no | Native placeholder text shown while the field is empty (only on components whose host element supports it). |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
 ## Keyboard & assistive tech
@@ -24,7 +23,7 @@ A file field: a bordered box with the caller's words and the chosen file's name,
 |---|---|
 | Enter / Space | Opens the browser's file picker. One tab stop: the native input. |
 
-A native <input type=file> covers the box (D158). Its name is the Field's label followed by the segment's text. The browser exposes the chosen file's name, or its own words for no file in its own language, so the name shown in the box is aria-hidden. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input.
+A native <input type=file> covers the box (D158). Its name is the Field's label followed by the segment's text. The browser exposes the chosen file's name, or its own words for no file in its own language, so the name shown in the box is aria-hidden. When the box shows a name the native input does not hold, such as a saved file's, that name is the input's description, while its value still says there is no file. An aria-label replaces the whole name, the segment's words included. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input.
 
 ## Theming
 
@@ -46,6 +45,7 @@ Override `--psi-file-input-*` custom properties at any scope; interactive states
 - Width of a control: <Field controlWidth={80|120|160|240|320|480}> sizes the control it wraps in px and lets it shrink in a narrower column; the label and message keep the Field's width. Pick the step from the value: at size 32 an Input fits about 7/12/17/26/36/55 digits (an ICCID's 20 digits → 240; a page-size Select → 80). Without it the control fills the Field. A FieldStack stops at --psi-field-stack-max-width (640px). In a Toolbar, the control of a top-labelled Field without controlWidth takes --psi-toolbar-control-width (200px), as a bare control does, so filter-form and date-range-filter rows are even; controlWidth replaces it, and a side-labelled Field (Rows per page) keeps its content width (D135).
 - A popup's maximum height is --psi-popup-max-height (320px), shared by every popup through its own alias (--psi-menu-max-height, --psi-combobox-popup-max-height); past it the popup scrolls. Override the alias for one component, the shared token for all (D131).
 - Select for a short fixed list; Combobox when the list is long enough to search, or more than one value is picked (D130). Combobox takes options as data ({value, label, description?, disabled?}), filters as the user types, and with multiple shows the picked values as Tags. Select has no multiple. While a Select's options load, pass loading, never disabled: it keeps focus and the value (D156).
+- FileInput in a Field when the file is one of a form's values; FileTrigger, a Button that opens the picker, when the app acts on the file at once (D158). Both take one file. accept only filters the picker: check the file in the handler and on the server.
 - Use Dialog for blocking modal flows — title/footer slots, dismissible gate; danger stays on the footer Buttons, one accent per group.
 - Text links are Link (React) or the .psi-link class on any <a>: accent colour, underlined at rest, never by colour alone (D119). A router app passes its own link as Link's only child. Button href is for an action that should look like a button. Inside a NavItem or among NavBar's links, pass your router link itself, not Link.
 - Pick between Tabs, SegmentedControl and RadioGroup by the job (D132). Switch 2–4 views of one region compactly (Map/Trace, Preview/Code): <Tabs> with a <SegmentedControl aria-label> (no value: Tabs owns it) of <Segment>s in place of TabList, outside the TabPanels, plus a TabPanel per segment. Switch page sections, more than 4 views, or a vertical list: Tabs + TabList + Tab. Pick one of 2–4 short options that applies at once (Light/Dark/System, a theme): <SegmentedControl aria-label value onValueChange>, a radio group wherever it sits (value makes it one). A value a form submits, options with descriptions, or more than 4: RadioGroup (Select for many). An action: Button or Toolbar. Segment labels are one or two words; the control never wraps, and truncates them when its container is narrower; fill shares the width equally. Sizes 24|32|40.
