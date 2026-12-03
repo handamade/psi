@@ -61,6 +61,8 @@ const COMPONENTS = [
   "InlineAlert",
   "Skeleton",
   "CopyButton",
+  "FileInput",
+  "FileTrigger",
   "Count",
   "Tabs",
   "TabList",

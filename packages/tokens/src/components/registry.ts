@@ -8,6 +8,7 @@ import { skeletonVars } from "./skeleton.js";
 import { skipLinkVars } from "./skip-link.js";
 import { navTreeVars } from "./nav-tree.js";
 import { appShellVars } from "./app-shell.js";
+import { fileInputVars } from "./file-input.js";
 import { inputVars } from "./input.js";
 import { selectVars } from "./select.js";
 import { surfaceVars } from "./surface.js";
@@ -48,6 +49,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   count: countVars,
   dialog: dialogVars,
   field: fieldVars,
+  "file-input": fileInputVars,
   input: inputVars,
   "inline-alert": inlineAlertVars,
   link: linkVars,

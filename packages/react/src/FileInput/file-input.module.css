@@ -1,0 +1,129 @@
+/* D158. The looks are Input's, read from the native input that covers the box. */
+
+/* ── Base ─────────────────────────────────────────────────────── */
+
+.box {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--psi-border-width) solid var(--psi-file-input-border);
+  border-radius: var(--psi-file-input-radius);
+  background: var(--psi-file-input-bg);
+  color: var(--psi-file-input-fg);
+  transition:
+    border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    outline var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+.segment {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-inline-end: var(--psi-border-width) solid var(--psi-file-input-segment-border);
+  background: var(--psi-file-input-segment-bg);
+  color: var(--psi-file-input-segment-fg);
+  white-space: nowrap;
+}
+
+.name {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--psi-file-input-empty-fg);
+}
+
+/* Over everything: the browser handles the click, the drop and the keys. */
+.native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The box draws the ring. This one is transparent, so one ring shows (D155). */
+.native:focus-visible {
+  outline: var(--psi-focus-ring-width) solid transparent;
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+.native:disabled {
+  cursor: not-allowed;
+}
+
+.box:hover:not(:has(.native:disabled)) {
+  border-color: var(--psi-file-input-border-hover);
+}
+
+/* ── Sizes ────────────────────────────────────────────────────── */
+
+.size24 {
+  height: var(--psi-file-input-24-height);
+  font: var(--psi-file-input-24-font);
+}
+
+.size24 > .segment,
+.size24 > .name {
+  padding-inline: var(--psi-file-input-24-padding-inline);
+}
+
+.size32 {
+  height: var(--psi-file-input-32-height);
+  font: var(--psi-file-input-32-font);
+}
+
+.size32 > .segment,
+.size32 > .name {
+  padding-inline: var(--psi-file-input-32-padding-inline);
+}
+
+.size40 {
+  height: var(--psi-file-input-40-height);
+  font: var(--psi-file-input-40-font);
+}
+
+.size40 > .segment,
+.size40 > .name {
+  padding-inline: var(--psi-file-input-40-padding-inline);
+}
+
+.size48 {
+  height: var(--psi-file-input-48-height);
+  font: var(--psi-file-input-48-font);
+}
+
+.size48 > .segment,
+.size48 > .name {
+  padding-inline: var(--psi-file-input-48-padding-inline);
+}
+
+/* ── States ───────────────────────────────────────────────────── */
+
+.box.error,
+.box.error:hover:not(:has(.native:disabled)) {
+  border-color: var(--psi-file-input-border-error);
+}
+
+/* Inset (D82): the ring replaces the border, over any error. */
+.box:has(.native:focus-visible),
+.box:has(.native:focus-visible):hover:not(:has(.native:disabled)) {
+  outline: var(--psi-focus-ring-width) solid var(--psi-file-input-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+  border-color: transparent;
+}
+
+.box:has(.native:disabled) {
+  opacity: 0.4;
+}

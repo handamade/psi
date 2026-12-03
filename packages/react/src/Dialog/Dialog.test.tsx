@@ -217,6 +217,15 @@ describe("Dialog initial focus, Escape and the close label (D101)", () => {
     expect(onClose).toHaveBeenCalledWith("close-button");
   });
 
+  it("a file input's bubbling cancel is not the dialog's (D158)", () => {
+    const onClose = vi.fn();
+    render(confirm({ onClose }));
+    const cancel = new Event("cancel", { bubbles: true, cancelable: true });
+    fireEvent(screen.getAllByRole("button")[0]!, cancel);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(cancel.defaultPrevented).toBe(false);
+  });
+
   it("closeLabel shows a text close button named by its text", async () => {
     const onClose = vi.fn();
     render(confirm({ onClose, closeLabel: "Close" }));

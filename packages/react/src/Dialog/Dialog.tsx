@@ -353,6 +353,9 @@ export function Dialog({
   // handlers and would otherwise replace them.
   const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
     onCancel?.(e);
+    // D158: a file input inside sends a bubbling `cancel` when its picker is
+    // cancelled. That is not a request to close the dialog.
+    if (e.target !== e.currentTarget) return;
     const declined = e.defaultPrevented;
     e.preventDefault(); // stay controlled — only onClose may flip `open`
     if (!declined && (closeOnEscape ?? dismissible)) onClose("esc");

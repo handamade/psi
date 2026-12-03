@@ -258,6 +258,16 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "Not a live region: it renders no role and no aria-live, announces nothing, and does not change its label or icon after a copy, so a screen reader hears the same button before and after. The application speaks the result: onCopy reports \"copied\" or \"failed\" (a rejected write, or no clipboard API), and the application routes that through its announcer or a Toast (D86). The label is visible text; the icon is aria-hidden and only reinforces it. Focus stays on the button.",
   },
+  FileInput: {
+    keyboard: [{ keys: "Enter / Space", behavior: "Opens the browser's file picker. One tab stop: the native input." }],
+    notes:
+      "A native <input type=file> covers the box (D158). Its name is the Field's label followed by the segment's text. The browser exposes the chosen file's name, or its own words for no file in its own language, so the name shown in the box is aria-hidden. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input.",
+  },
+  FileTrigger: {
+    keyboard: [{ keys: "Enter / Space", behavior: "Opens the browser's file picker." }],
+    notes:
+      "One tab stop: the Button. The native input is hidden and joins no form's data (D158). It announces nothing: the application reports what became of the file.",
+  },
   Count: {
     keyboard: [],
     notes:

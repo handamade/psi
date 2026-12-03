@@ -6,7 +6,7 @@ import {
   Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, Tooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, Count, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell,
+  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell,
   Tabs, TabList, Tab, TabPanel, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -18,7 +18,7 @@ function CustomCombobox() {
 }
 
 /** A native file input in a styled trigger, joined to a Field (D155). */
-function FileTrigger() {
+function OwnFileTrigger() {
   const field = useFieldControl({ native: true });
   return (
     <label className="psi-control">
@@ -73,7 +73,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Field group", <Field group label="Notifications" description="Pick channels."><Checkbox>Email</Checkbox><Switch>Push</Switch></Field>],
   ["Field required in text", <Field label="Name" required requiredText="(Required)" description="As on the passport."><Input size={40} /></Field>],
   ["Field with a custom control", <Field label="Airline" error="Pick one." required><CustomCombobox /></Field>],
-  ["Field with a native file input (D155)", <Field label="Passport scan" error="Add a scan." required><FileTrigger /></Field>],
+  ["Field with a native file input (D155)", <Field label="Passport scan" error="Add a scan." required><OwnFileTrigger /></Field>],
   ["Dialog", <Dialog open onClose={() => {}} title="Confirm" footer={<Button variant="danger">Delete</Button>}>Are you sure?</Dialog>],
   ["Dialog aria-label only", <Dialog open onClose={() => {}} aria-label="Quick action">Content</Dialog>],
   ["Dialog forced choice", <Dialog open onClose={() => {}} title="Pick one" dismissible={false} footer={<Button variant="accent">Keep</Button>}>No escape hatch.</Dialog>],
@@ -164,6 +164,9 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Skeleton text", <div aria-busy="true"><Skeleton lines={3} /></div>],
   ["Skeleton block", <div aria-busy="true"><Skeleton variant="block" size={48} /></div>],
   ["CopyButton", <CopyButton value="ORD-1042" />],
+  ["FileInput in a Field (D158)", <Field label="Card file" required error="Add a file."><FileInput /></Field>],
+  ["FileInput on its own (D158)", <FileInput aria-label="Card file" file={{ name: "cards.csv" }} />],
+  ["FileTrigger (D158)", <FileTrigger onFileSelect={() => {}}>Restore a backup</FileTrigger>],
   ["Count neutral and attention (D124)", <Text>Cards <Count value={238} /> stuck <Count value={4} tone="attention" label="4 stuck" /></Text>],
   ["SegmentedControl on its own (D132)", <SegmentedControl aria-label="Color scheme" value="light" onValueChange={() => {}}><Segment value="light">Light</Segment><Segment value="dark">Dark</Segment><Segment value="system">System</Segment></SegmentedControl>],
   ["SegmentedControl with a disabled segment, size 24, fill (D132)", <SegmentedControl aria-label="Theme" value="light" onValueChange={() => {}} size={24} fill><Segment value="light">light</Segment><Segment value="dark">dark</Segment><Segment value="acme" disabled>acme</Segment><Segment value="ember">ember</Segment></SegmentedControl>],
