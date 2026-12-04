@@ -1,0 +1,170 @@
+/** D162 — six categorical chart series, solved per theme.
+ *
+ * Hues are fixed. Each series takes one of three WCAG 2 contrast levels against
+ * the surfaces a chart sits on (the page and a Panel or Card), at one chroma
+ * shared by all six. Which series takes which level is searched: the
+ * assignment that keeps every pair furthest apart, with normal vision and with
+ * three colour-vision deficiencies simulated, wins. Equal lightness would leave
+ * hue alone to tell series apart, and hue is what those deficiencies take away.
+ * See docs/superpowers/specs/2026-12-04-d162-chart-colours-design.md. */
+import {
+  clampChroma,
+  displayable,
+  filterDeficiencyDeuter,
+  filterDeficiencyProt,
+  filterDeficiencyTrit,
+  formatHex,
+  oklab,
+  type Oklch,
+  type Rgb,
+} from "culori";
+import { solveL } from "./solve.js";
+
+export const CHART_HUES = [260, 25, 155, 75, 300, 200] as const;
+export const CHART_LEVELS = [3, 4.5, 7] as const;
+export const CHART_DELTA_E_FLOOR = 7;
+export const CHART_SERIES_NAMES = [
+  "dataSeries1", "dataSeries2", "dataSeries3", "dataSeries4", "dataSeries5", "dataSeries6",
+] as const;
+export const CHART_SERIES_SCOPES = ["surface", "border", "fill", "stroke"] as const;
+
+export type Colour = string | Oklch | Rgb;
+export type View = "normal" | "protanopia" | "deuteranopia" | "tritanopia";
+export interface ClosestPair { a: number; b: number; view: View; deltaE: number }
+export interface SolvedSeries {
+  chroma: number;
+  /** The contrast level each series took, in series order. */
+  levels: number[];
+  series: { l: number; c: number; h: number }[];
+  hexes: string[];
+  worst: ClosestPair;
+}
+
+export class ChartSeriesError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChartSeriesError";
+  }
+}
+
+const VIEWS: [View, (c: Colour) => Colour][] = [
+  ["normal", (c) => c],
+  ["protanopia", filterDeficiencyProt(1)],
+  ["deuteranopia", filterDeficiencyDeuter(1)],
+  ["tritanopia", filterDeficiencyTrit(1)],
+];
+
+/** OKLab distance × 100. About 2 is a barely visible difference side by side. */
+export function deltaE(a: Colour, b: Colour): number {
+  const A = oklab(a)!;
+  const B = oklab(b)!;
+  return 100 * Math.hypot(A.l - B.l, A.a - B.a, A.b - B.b);
+}
+
+/** The two series that are hardest to tell apart, over every pair and view. */
+export function closestPair(colours: readonly Colour[]): ClosestPair {
+  let worst: ClosestPair = { a: 0, b: 0, view: "normal", deltaE: Infinity };
+  for (const [view, see] of VIEWS) {
+    const seen = colours.map(see);
+    for (let i = 0; i < seen.length; i++) {
+      for (let j = i + 1; j < seen.length; j++) {
+        const d = deltaE(seen[i]!, seen[j]!);
+        if (d < worst.deltaE) worst = { a: i + 1, b: j + 1, view, deltaE: d };
+      }
+    }
+  }
+  return worst;
+}
+
+const oklchOf = (l: number, c: number, h: number): Oklch => ({ mode: "oklch", l, c, h });
+
+/** The lightness at which a hue clears `target` on every surface, or null. */
+function lightnessFor(
+  c: number, h: number, surfaces: readonly string[], target: number, direction: "darker" | "lighter",
+): number | null {
+  let l: number | null = null;
+  for (const against of surfaces) {
+    const solved = solveL({ c, h, against, target, direction });
+    if (!solved.cleared) return null;
+    l = l === null ? solved.l : direction === "darker" ? Math.min(l, solved.l) : Math.max(l, solved.l);
+  }
+  return l;
+}
+
+const floor4 = (n: number) => Math.floor(n * 1e4) / 1e4;
+const ceil4 = (n: number) => Math.ceil(n * 1e4) / 1e4;
+const hexOf = (o: Oklch) => formatHex(clampChroma(o, "oklch"))!;
+const cache = new Map<string, SolvedSeries>();
+
+export function solveChartSeries(opts: {
+  surfaces: readonly string[];
+  direction: "darker" | "lighter";
+}): SolvedSeries {
+  const key = `${opts.surfaces.join(",")}|${opts.direction}`;
+  const hit = cache.get(key);
+  if (hit) return structuredClone(hit);
+  const { surfaces, direction } = opts;
+
+  // Every hue must reach every level at zero chroma, or no chroma will do.
+  for (const h of CHART_HUES) {
+    for (const t of CHART_LEVELS) {
+      if (lightnessFor(0, h, surfaces, t, direction) === null) {
+        throw new ChartSeriesError(
+          `chart series: hue ${h} cannot reach ${t}:1 on ${surfaces.join(" and ")} (${direction})`,
+        );
+      }
+    }
+  }
+
+  // Even chroma: the highest at which every hue reaches every level in sRGB.
+  let lo = 0;
+  let hi = 0.37;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    const ok = CHART_HUES.every((h) => CHART_LEVELS.every((t) => {
+      const l = lightnessFor(mid, h, surfaces, t, direction);
+      return l !== null && displayable(oklchOf(l, mid, h));
+    }));
+    if (ok) lo = mid; else hi = mid;
+  }
+  const chroma = lo;
+  const grid = CHART_HUES.map((h) => CHART_LEVELS.map((t) => oklchOf(lightnessFor(chroma, h, surfaces, t, direction)!, chroma, h)));
+
+  // The assignment of levels that keeps every pair furthest apart.
+  let best = { score: -1, assignment: [] as number[] };
+  for (let k = 0; k < CHART_LEVELS.length ** CHART_HUES.length; k++) {
+    const assignment: number[] = [];
+    let x = k;
+    for (let i = 0; i < CHART_HUES.length; i++) {
+      assignment.push(x % CHART_LEVELS.length);
+      x = Math.floor(x / CHART_LEVELS.length);
+    }
+    const score = closestPair(assignment.map((t, i) => grid[i]![t]!)).deltaE;
+    if (score > best.score) best = { score, assignment };
+  }
+
+  // Round towards more contrast, so a rounded series never drops below its
+  // level: down when solving darker, up when solving lighter. Chroma rounds
+  // down, which only moves a colour further inside sRGB.
+  const roundL = direction === "darker" ? floor4 : ceil4;
+  const series = best.assignment.map((t, i) => {
+    const o = grid[i]![t]!;
+    return { l: roundL(o.l), c: floor4(o.c), h: CHART_HUES[i]! };
+  });
+  const hexes = series.map((s) => hexOf(oklchOf(s.l, s.c, s.h)));
+  const worst = closestPair(hexes);
+  if (worst.deltaE < CHART_DELTA_E_FLOOR) {
+    throw new ChartSeriesError(
+      `chart series: series ${worst.a} and ${worst.b} are ΔE ${worst.deltaE.toFixed(1)} apart under ${worst.view} on ${surfaces.join(" and ")}; the floor is ${CHART_DELTA_E_FLOOR}`,
+    );
+  }
+  const result: SolvedSeries = {
+    chroma: floor4(chroma),
+    levels: best.assignment.map((t) => CHART_LEVELS[t]!),
+    series,
+    hexes,
+    worst,
+  };
+  cache.set(key, result);
+  return structuredClone(result);
+}

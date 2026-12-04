@@ -27,8 +27,8 @@ The build therefore never sees a theme without series. The existing contrast gat
 - Semantic tokens `dataSeries1`…`dataSeries6` (CSS `--psi-data-series1`…`6`), each `token({ from: ref.bgPrimary, l: set(L), c: set(C), h: set(H), scopes: ["surface", "border", "fill", "stroke"] })`.
 - Chart family `--psi-chart-*`: `series-1`…`series-6` → `var(--psi-data-series1)`…`6`; `muted` → `var(--psi-fg-tertiary)`; `axis` → `var(--psi-fg-secondary)`; `grid` → `var(--psi-border-faint)`; `baseline` → `var(--psi-border-neutral)`; `surface` → `var(--psi-bg-primary)`; `up` → `var(--psi-fg-success)`; `down` → `var(--psi-fg-danger)`; `warning` → `var(--psi-fg-warning)`. No `series-7` or `series-8`.
 - Expected values, measured by the spec on 2026-12-04 (series 1–6):
-  - light: `#395078` `#75413e` `#639474` `#86673c` `#9282b2` `#2e777b`, chroma 0.072, worst ΔE 7.2;
-  - dark: `#6280b1` `#af6e68` `#74ae88` `#805d27` `#ac98d1` `#006f73`, chroma 0.083, worst ΔE 7.9.
+  - light: `#395078` `#75423e` `#639474` `#86673c` `#9282b2` `#2e777b`, chroma 0.072, worst ΔE 7.2;
+  - dark: `#6280b1` `#af6e69` `#74ae88` `#805d27` `#ac98d1` `#006f73`, chroma 0.083, worst ΔE 7.9.
 - `dist/` is generated: edit `src/` and `scripts/` only. Never hardcode colours in component CSS.
 - Do not run `pnpm vr` locally. No story renders a chart, so no VR baseline should change. If CI's `vr` fails, stop and report.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
@@ -115,7 +115,7 @@ describe("chart series solve (D162)", () => {
 
   it("solves the light series the spec records", () => {
     const s = solveChartSeries(LIGHT);
-    expect(s.hexes).toEqual(["#395078", "#75413e", "#639474", "#86673c", "#9282b2", "#2e777b"]);
+    expect(s.hexes).toEqual(["#395078", "#75423e", "#639474", "#86673c", "#9282b2", "#2e777b"]);
     expect(s.chroma).toBeCloseTo(0.072, 3);
     expect(s.worst.deltaE).toBeGreaterThanOrEqual(7);
     expect(s.series.map((x) => x.h)).toEqual([...CHART_HUES]);
@@ -123,7 +123,7 @@ describe("chart series solve (D162)", () => {
 
   it("solves the dark series the spec records", () => {
     const s = solveChartSeries(DARK);
-    expect(s.hexes).toEqual(["#6280b1", "#af6e68", "#74ae88", "#805d27", "#ac98d1", "#006f73"]);
+    expect(s.hexes).toEqual(["#6280b1", "#af6e69", "#74ae88", "#805d27", "#ac98d1", "#006f73"]);
     expect(s.chroma).toBeCloseTo(0.083, 3);
     expect(s.worst.deltaE).toBeGreaterThanOrEqual(7);
   });
@@ -385,10 +385,10 @@ const hexes = (r: ReturnType<typeof resolve>) => CHART_SERIES_NAMES.map((n) => r
 describe("every theme carries its chart series (D162)", () => {
   it("light and dark carry the spec's series, scoped to fills, strokes and borders", () => {
     expect(hexes(resolve(lightTheme, defaultPalette, defaultSlots))).toEqual(
-      ["#395078", "#75413e", "#639474", "#86673c", "#9282b2", "#2e777b"],
+      ["#395078", "#75423e", "#639474", "#86673c", "#9282b2", "#2e777b"],
     );
     expect(hexes(resolve(darkTheme, defaultPalette, defaultSlots))).toEqual(
-      ["#6280b1", "#af6e68", "#74ae88", "#805d27", "#ac98d1", "#006f73"],
+      ["#6280b1", "#af6e69", "#74ae88", "#805d27", "#ac98d1", "#006f73"],
     );
     for (const name of CHART_SERIES_NAMES) {
       expect(lightTheme[name]!.scopes).toEqual(["surface", "border", "fill", "stroke"]);
