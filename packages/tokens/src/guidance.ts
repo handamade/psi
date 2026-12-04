@@ -60,6 +60,18 @@ export const guidance = {
     container: "Use .psi-container — max-width 1312px, gutter 40px stepping to 24px under md.",
     zIndex: { nav: 100, overlay: 1000, tooltip: 1100 },
   },
+  // D161 — a level is a shadow on a surface and its border, never instead of the border.
+  elevation: {
+    levels: {
+      flat: "No shadow: the page, Card at rest, Table, an empty placeholder.",
+      raised: "var(--psi-shadow-raised): Panel, Switch's thumb, a Card with hoverLift on hover, a node on a canvas, your own sticky header once content scrolls under it.",
+      overlay: "var(--psi-shadow-overlay): Menu, the Combobox popup, Toast, Tooltip, and anything that floats over content, transient or not, such as a pinned view or an always-visible floating control.",
+      modal: "var(--psi-shadow-modal): Dialog, drawers included, over --psi-scrim-heavy.",
+    },
+    rule: "Bind a level through a component token (--psi-menu-shadow: var(--psi-shadow-overlay)), so one component can be changed alone. Keep the border: forced-colours mode drops box-shadow, and the border keeps the layer visible there.",
+    zIndex: "Elevation is how high a surface looks; --psi-z-* is what paints over what. Usual pairs: raised and sticky with --psi-z-sticky, overlay and modal with --psi-z-overlay, a tooltip with --psi-z-tooltip. Neither is derived from the other.",
+    light: "One light for the page. --psi-light-x and --psi-light-y (unitless, from the light toward the page) default to 0.5 and 1: shadows fall down and a little to the right, and the top and left edges are lit. Set both on :root to move the light, from your own script if it should follow the pointer; leave it at rest under prefers-reduced-motion. Page-wide only: a value set on another element does not reach the levels. --psi-shadow-highlight: transparent drops the lit edge.",
+  },
   recipes: {
     mediaTint: "Apply .psi-media-tint to media elements; the brand defines --psi-media-tint (D35). Hover/focus reveals true color over --psi-duration-450 --psi-ease-soft.",
     tabularNumerals: "Apply .psi-tabular to numeric content for fixed-width digits; --psi-font-variant-numeric is tabular-nums (D62). Table's numeric columns bind the token directly rather than via the utility class.",
