@@ -9,6 +9,43 @@ const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|m
 // componentName derived from filename: button.module.css → button; icon-button → button (declared alias)
 const ALIASES = { "icon-button": "button", "field-stack": "field" };
 
+// D161: a literal colour in component CSS is one no theme can change. The
+// value is read with var(), url() and comments removed, so a token name such
+// as --psi-fg-static-white or a file name is never taken for a colour. Allowed:
+// transparent, currentColor, the CSS-wide keywords, and forced-colours system
+// colours (CanvasText, Highlight, ...), which forced-colours rules need.
+const COLOUR_FUNCTION = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\(/i;
+const HEX_COLOUR = /#[0-9a-f]{3,8}\b/i;
+const NAMED_COLOURS = new Set(
+  ("aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown " +
+    "burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan " +
+    "darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid " +
+    "darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet " +
+    "deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro " +
+    "ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki " +
+    "lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow " +
+    "lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray " +
+    "lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine " +
+    "mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise " +
+    "mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab " +
+    "orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru " +
+    "pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown " +
+    "seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan " +
+    "teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen").split(" "),
+);
+const stripNonValues = (value) =>
+  value.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/url\([^)]*\)/gi, " ").replace(/var\([^)]*\)/gi, " ");
+
+function literalColour(value) {
+  const v = stripNonValues(value);
+  const fn = v.match(COLOUR_FUNCTION);
+  if (fn) return fn[0];
+  const hex = v.match(HEX_COLOUR);
+  if (hex) return hex[0];
+  for (const word of v.match(/[a-z]+/gi) ?? []) if (NAMED_COLOURS.has(word.toLowerCase())) return word;
+  return undefined;
+}
+
 const rule = (enabled) => (root, result) => {
   if (!enabled) return;
   const file = root.source?.input.file ?? "";
@@ -36,6 +73,13 @@ const rule = (enabled) => (root, result) => {
       stylelint.utils.report({
         ruleName, result, node: decl,
         message: `literal z-index — use var(--psi-z-*) (psi/component-tokens-only)`,
+      });
+    }
+    const colour = literalColour(decl.value);
+    if (colour) {
+      stylelint.utils.report({
+        ruleName, result, node: decl,
+        message: `literal colour "${colour}" — bind a var(--psi-*) token (psi/component-tokens-only)`,
       });
     }
   });
