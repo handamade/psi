@@ -1,5 +1,12 @@
 # @handamade/psi-tokens
 
+## 0.44.0
+
+### Minor Changes
+
+- 5e7efd6: Elevation: three shadow levels, `--psi-shadow-raised`, `--psi-shadow-overlay` and `--psi-shadow-modal`, built from three theme colours (`--psi-shadow-key`, `--psi-shadow-ambient` and `--psi-shadow-highlight`, the lit edge) and one light for the page. `--psi-light-x` and `--psi-light-y` default to 0.5 and 1, so shadows fall down and a little to the right and the top and left edges are lit; set both on `:root` to move the light. Menu, the Combobox popup, Toast and Tooltip take the overlay level, Dialog the modal one, and Panel, Switch's thumb and a Card with `hoverLift` (on hover) the raised one, each through its own token, such as `--psi-menu-shadow`. Every border stays. These components look different: each gains a shadow and a lit edge. `ui-sdk.css` maps `--ui-shadow` to the overlay level. The DTCG output carries the levels as shadow tokens. (D161)
+- 833df84: Chart colours: six categorical series, `--psi-chart-series-1` to `--psi-chart-series-6`, solved for each theme from six fixed hues. Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and with protanopia, deuteranopia and tritanopia simulated; Psi's build fails any of its own themes that would break either rule. A theme built with `buildThemeCss` or derived for the `theme` tool still fails when a series cannot reach 3:1, but when two series land closer than ΔE 7 on its canvas it ships the best solve with a warning naming the pair, the view and the value. The values live in `--psi-data-series1` to `--psi-data-series6`. Chart role tokens alias tokens Psi already has: `--psi-chart-muted`, `-axis`, `-grid`, `-baseline` and `-surface`, and `--psi-chart-up`, `-down` and `-warning` for meaning, which should always come with a sign or an arrow. The `theme` tool lists a generated theme's series. (D162)
+
 ## 0.43.0
 
 ### Minor Changes

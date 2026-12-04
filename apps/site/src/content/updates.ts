@@ -19,6 +19,25 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: "2026-12-05",
+    tag: "release",
+    title: "0.44.0 — elevation and chart colours",
+    body: "Psi has elevation. Three shadow levels, --psi-shadow-raised, --psi-shadow-overlay and --psi-shadow-modal, sit on top of a surface and its border, never instead of the border. One light lights the page: --psi-light-x and --psi-light-y default to 0.5 and 1, so shadows fall down and a little to the right and the top and left edges are lit; set both on :root to move the light, or --psi-shadow-highlight: transparent to drop the lit edge. Menu, the Combobox popup, Toast and Tooltip take the overlay level, Dialog the modal one, and Panel, Switch's thumb and a Card with hoverLift (on hover) the raised one, each through its own token, such as --psi-menu-shadow. These components look different: each gains a shadow and a lit edge. In dark themes the shadows are near-black and stronger, because a shadow barely shows on a dark canvas. Component CSS may no longer hold a literal colour; the lint rule that enforces it found one, Switch's thumb, now a token. ui-sdk.css maps --ui-shadow to the overlay level. Psi also has chart colours: six series, --psi-chart-series-1 to --psi-chart-series-6, solved for each theme. Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and with protanopia, deuteranopia and tritanopia simulated. Use them in order. --psi-chart-up, -down and -warning carry meaning, and each wants a sign or an arrow beside it; --psi-chart-axis, -grid, -baseline, -muted and -surface draw the rest. A theme you build gets its own six series; if its canvas keeps two series closer than Psi's own themes allow, it still builds and warns, naming the pair. The theme tool lists a generated theme's series. 62 components, 24 patterns.",
+    links: [
+      { label: "Elevation", href: "/docs/tokens/layout/" },
+      { label: "Chart colours", href: "/docs/tokens/color/" },
+      { label: "Theming", href: "/docs/get-started/theming/" },
+      { label: "Menu", href: "/docs/components/menu/" },
+      { label: "Combobox", href: "/docs/components/combobox/" },
+      { label: "Toast", href: "/docs/components/toast/" },
+      { label: "Tooltip", href: "/docs/components/tooltip/" },
+      { label: "Dialog", href: "/docs/components/dialog/" },
+      { label: "Panel", href: "/docs/components/panel/" },
+      { label: "Switch", href: "/docs/components/switch/" },
+      { label: "Card", href: "/docs/components/card/" },
+    ],
+  },
+  {
     date: "2026-12-04",
     tag: "release",
     title: "0.43.0 — Combobox, DescriptionList and the file control",
