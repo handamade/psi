@@ -1,3 +1,5 @@
+html { background: var(--psi-bg-primary); color: var(--psi-fg-primary); }
+
 .lab { display: grid; gap: var(--psi-space-24); padding-block: var(--psi-space-24); }
 .lab-topbar { display: flex; flex-wrap: wrap; gap: var(--psi-space-16); align-items: end; }
 .lab-main { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--psi-space-16); align-items: start; }
