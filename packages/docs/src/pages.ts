@@ -63,7 +63,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "display", title: "Display", covers: ["display"] },
   { slug: "spacing", title: "Spacing", covers: ["scales.space", "scales.size", "scales.radius", "scales.focusRing", "scales.borderWidth"] },
   { slug: "motion", title: "Motion", covers: ["scales.motion"] },
-  { slug: "layout", title: "Layout", covers: ["scales.layout"] },
+  { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];
 
 export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls"] as const;

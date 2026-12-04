@@ -19,6 +19,12 @@ describe("themingSection (HAN-41)", () => {
     expect(s).not.toContain("hover");
   });
 
+  it("does not read a hover-shadow token as a derived hover state (D161)", () => {
+    const css = "--psi-card-bg: x;\n--psi-card-hover-shadow: var(--psi-shadow-raised);";
+    const s = themingSection("--psi-card-*", css, states);
+    expect(s).toBe("Override `--psi-card-*` custom properties at any scope.");
+  });
+
   it("states there is nothing to override for a token-less component", () => {
     const s = themingSection("--psi-toolbar-*", null, states);
     expect(s).not.toContain("Override");

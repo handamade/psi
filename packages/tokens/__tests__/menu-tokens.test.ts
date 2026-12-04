@@ -19,6 +19,8 @@ describe("menu tokens", () => {
       "focus-ring": "var(--psi-border-focus)",
       "text-fg": "var(--psi-fg-secondary)",
       "max-height": "var(--psi-popup-max-height)",
+      // D161: a menu floats over content.
+      shadow: "var(--psi-shadow-overlay)",
     });
   });
 

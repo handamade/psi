@@ -22,6 +22,7 @@
   padding: var(--psi-space-12) var(--psi-space-16);
 
   border: var(--psi-border-width) solid var(--psi-toast-border);
+  box-shadow: var(--psi-toast-shadow);
   border-radius: var(--psi-toast-radius);
   background: var(--psi-toast-bg);
   color: var(--psi-toast-fg);

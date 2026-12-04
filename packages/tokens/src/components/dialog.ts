@@ -15,4 +15,6 @@ export const dialogVars: Record<string, string> = {
   // D82 — the ring on the <dialog> and on a drawer's scrolling panel, which
   // are tab stops themselves; the controls inside carry their own.
   "focus-ring": "var(--psi-border-focus)",
+  // D161 — a modal, drawers included.
+  shadow: "var(--psi-shadow-modal)",
 };

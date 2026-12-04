@@ -84,6 +84,11 @@ export interface Resolved {
     focusRing: Record<string, number>;
     /** D157 — the shared border width, in px. */
     borderWidth: number;
+    /** D161 — the light's default direction and each level's layers. */
+    elevation: {
+      light: { x: number; y: number };
+      levels: Record<string, { colour: "highlight" | "key" | "ambient"; length: number; blur: number; inset?: true }[]>;
+    };
     scopes: Record<string, string[]>;
   };
 }

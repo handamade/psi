@@ -28,5 +28,5 @@
   padding: var(--psi-card-gap);
 }
 
-.hoverLift { transition: transform var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease); }
-.hoverLift:hover { transform: translateY(-6px); }
+.hoverLift { transition: transform var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease), box-shadow var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease); }
+.hoverLift:hover { transform: translateY(-6px); box-shadow: var(--psi-card-hover-shadow); }

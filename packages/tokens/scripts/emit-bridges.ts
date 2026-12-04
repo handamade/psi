@@ -1,4 +1,4 @@
-import { uiSdkTokenMap, uiSdkColourRoles, uiSdkLeftAlone, UI_SDK_LAYER_LINE, UI_SDK_TAILWIND_LAYER_LINE } from "../src/bridges/ui-sdk.js";
+import { uiSdkTokenMap, uiSdkColourRoles, uiSdkOtherRoles, uiSdkLeftAlone, UI_SDK_LAYER_LINE, UI_SDK_TAILWIND_LAYER_LINE } from "../src/bridges/ui-sdk.js";
 import { extractRingRules } from "../src/bridges/ui-sdk-ring.js";
 
 /** D146 — dist/ui-sdk.css. Generated; edit src/bridges/ui-sdk.ts instead. */
@@ -29,7 +29,7 @@ export function emitUiSdkJSON(version: string): string {
     uiSdkVersion: version,
     layerLine: UI_SDK_LAYER_LINE,
     tailwindLayerLine: UI_SDK_TAILWIND_LAYER_LINE,
-    map: Object.entries(uiSdkTokenMap).map(([k, v]) => ({ name: `--ui-${k}`, value: v, role: uiSdkColourRoles[k] ?? null })),
+    map: Object.entries(uiSdkTokenMap).map(([k, v]) => ({ name: `--ui-${k}`, value: v, role: uiSdkColourRoles[k] ?? uiSdkOtherRoles[k] ?? null })),
     leftAlone: uiSdkLeftAlone.map((k) => `--ui-${k}`),
   }, null, 2) + "\n";
 }

@@ -47,12 +47,12 @@ layers come after Tailwind's `components` and a utility class still wins:
 Every colour is one Psi semantic token. The text, accent, control-border, danger and focus colours sit in roles Psi's
 contrast gate checks; the hairline, the surfaces and the scrim carry no contrast duty. To retune UI SDK, retune Psi: set
 the Psi token at a theme root (`:root` or a `[data-psi-theme]` element), where the map resolves, never `--ui-*`
-directly.
+directly. `--ui-shadow` follows `--psi-shadow-overlay`, Psi's overlay elevation level, so it turns with the theme
+and with a page-wide light.
 
 ## What is left alone
 
-{bridge.leftAlone.map((n, i) => <>{i > 0 && ", "}<code>{n}</code></>)}. The shadow has no Psi token to follow, and
-it follows light and dark through the `color-scheme` each Psi theme sets. The icons are mask shapes, so they take
+{bridge.leftAlone.map((n, i) => <>{i > 0 && ", "}<code>{n}</code></>)}. The icons are mask shapes, so they take
 their colour from the element.
 
 ## The focus ring

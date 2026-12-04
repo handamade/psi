@@ -19,6 +19,7 @@ export const uiSdkTokenMap: Record<string, string> = {
   ring: "var(--psi-border-focus)",
   "ring-border": "var(--psi-border-focus)",
   overlay: "var(--psi-scrim-medium)",
+  shadow: "var(--psi-shadow-overlay)",
   radius: "var(--psi-control-radius)",
   spacing: "var(--psi-space-4)",
   // The two literals: Psi's type tokens are `font` shorthands with no size
@@ -48,11 +49,13 @@ export const uiSdkColourRoles: Record<string, UiSdkRole> = {
   overlay: "scrim",
 };
 
-/** Left as UI SDK sets them (spec §2): no Psi elevation token for the shadow;
- * the icons are mask shapes; the component knobs follow the map
- * (--ui-rating-color follows --ui-primary). */
+/** Map entries that are not colours but still carry a role label in the docs table. */
+export const uiSdkOtherRoles: Record<string, string> = {
+  shadow: "elevation",
+};
+
+/** Left as UI SDK sets them (spec §2): the icons are mask shapes; the component knobs follow the map (--ui-rating-color follows --ui-primary). --ui-shadow maps to the overlay level since D161. */
 export const uiSdkLeftAlone: string[] = [
-  "shadow",
   "icon", "icon-size",
   "icon-calendar", "icon-check", "icon-chevron", "icon-eye", "icon-eye-off",
   "icon-minus", "icon-pipette", "icon-plus", "icon-star", "icon-x",

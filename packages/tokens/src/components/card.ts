@@ -4,4 +4,6 @@ export const cardVars: Record<string, string> = {
   bg: "transparent",
   gap: "var(--psi-space-16)",
   radius: "var(--psi-radius-8)",
+  // D161 — hoverLift's height; a Card at rest is flat.
+  "hover-shadow": "var(--psi-shadow-raised)",
 };

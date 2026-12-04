@@ -3,7 +3,9 @@
  * `tokens/dist/components/<name>.vars.css`, or null when no family exists.
  * `families` are the component token families its stylesheets bind when it
  * has none of its own — a member of the Table family binds `--psi-table-*`
- * (D128), and saying it binds "scale tokens only" was false. */
+ * (D128), and saying it binds "scale tokens only" was false. A family has
+ * derived hover states only when a token's name ends in `-hover`: a
+ * `-hover-shadow` (D161) is a lift, not a state. */
 export function themingSection(
   tokenName: string,
   varsCss: string | null,
@@ -18,7 +20,7 @@ export function themingSection(
     }
     return `This component has no \`${tokenName}\` tokens — its styling binds scale tokens only, so there is nothing component-scoped to override. Theme changes reach it through the semantic tokens of its children and surroundings.`;
   }
-  const hasInteractiveStates = varsCss.includes("-hover");
+  const hasInteractiveStates = /-hover\s*:/.test(varsCss);
   if (!hasInteractiveStates) {
     return `Override \`${tokenName}\` custom properties at any scope.`;
   }

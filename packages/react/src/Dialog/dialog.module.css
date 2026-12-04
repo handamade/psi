@@ -2,6 +2,7 @@
 .dialog {
   padding: 0; /* panel owns spacing; a bare click on .dialog = backdrop click */
   border: var(--psi-border-width) solid var(--psi-dialog-border);
+  box-shadow: var(--psi-dialog-shadow);
   border-radius: var(--psi-dialog-radius);
   background: var(--psi-dialog-bg);
   color: var(--psi-dialog-fg);

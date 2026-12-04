@@ -8,9 +8,10 @@ import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
 import { breakpoints, container } from "../src/scales/layout.js";
 import { borderWidth } from "../src/scales/border.js";
 import { focusRing } from "../src/scales/focus-ring.js";
+import { lightDirection, elevationLevels } from "../src/scales/elevation.js";
 import { SCALE_SCOPES } from "../src/scopes.js";
 
-const GROUPS = ["bg", "fg", "fill", "border", "scrim"] as const;
+const GROUPS = ["bg", "fg", "fill", "border", "scrim", "shadow"] as const;
 
 export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
   const color: Record<string, Record<string, unknown>> = {};
@@ -47,6 +48,19 @@ export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
       // px, not rem (D157) — see scales/border.ts.
       borderWidth: { $type: "dimension", $value: `${borderWidth}px` },
     },
+    // D161 — each level at the default light; offsets are the direction
+    // times the layer's length, as in the CSS.
+    shadow: Object.fromEntries(Object.entries(elevationLevels).map(([level, layers]) => [level, {
+      $type: "shadow",
+      $value: layers.map((l) => ({
+        color: `{color.shadow.${l.colour}}`,
+        offsetX: `${lightDirection.x * l.length}px`,
+        offsetY: `${lightDirection.y * l.length}px`,
+        blur: `${l.blur}px`,
+        spread: "0px",
+        ...("inset" in l && l.inset ? { inset: true } : {}),
+      })),
+    }])),
     typography: Object.fromEntries(typographyCombos.map((c) => [comboName(c), {
       $type: "typography",
       $value: { fontFamily: `{fontFamily.${c.role ?? "sans"}}`, fontSize: `${c.fontSize}px`, lineHeight: `${c.lineHeight}px`, fontWeight: WEIGHT_VALUES[c.weight] },

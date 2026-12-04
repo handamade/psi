@@ -16,7 +16,7 @@ describe("emitUiSdkCSS (D146)", () => {
     expect(css.match(/:root, :host, \[data-psi-theme\] \{/g)).toHaveLength(1);
     expect(css).toContain("--ui-primary: var(--psi-fill-accent);");
     expect(css).toContain("--ui-line-height: calc(20 / 14);");
-    expect(css).not.toContain("--ui-shadow:");
+    expect(css).toContain("--ui-shadow: var(--psi-shadow-overlay);");
   });
 
   it("sets width and offset on the eight outline rings, and width on the box-shadow ring", () => {
@@ -34,6 +34,6 @@ describe("emitUiSdkJSON (D146)", () => {
     expect(j.tailwindLayerLine).toContain("psi.utilities, utilities;");
     expect(j.map).toContainEqual({ name: "--ui-input", value: "var(--psi-border-control)", role: "control-border" });
     expect(j.map).toContainEqual({ name: "--ui-radius", value: "var(--psi-control-radius)", role: null });
-    expect(j.leftAlone).toContain("--ui-shadow");
+    expect(j.leftAlone).not.toContain("--ui-shadow");
   });
 });
