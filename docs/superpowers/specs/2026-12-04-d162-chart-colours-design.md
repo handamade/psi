@@ -65,10 +65,10 @@ Measured with this method on 2026-12-04, against both surfaces:
 
 | Theme | Chroma | Worst ΔE | Series 1–6 |
 | --- | --- | --- | --- |
-| light | 0.072 | 7.2 | `#395078` `#75423e` `#639474` `#86673c` `#9282b2` `#2e777b` |
-| dark | 0.083 | 7.9 | `#6280b1` `#af6e69` `#74ae88` `#805d27` `#ac98d1` `#006f73` |
+| light | 0.072 | 7.1 | `#395078` `#75423e` `#639474` `#86673c` `#9282b2` `#2e777b` |
+| dark | 0.083 | 7.8 | `#6280b1` `#af6e69` `#74ae88` `#805d27` `#ac98d1` `#006f73` |
 | acme | 0.073 | 7.3 | `#3a527a` `#77433f` `#477859` `#a78659` `#776795` `#4e979a` |
-| ember | 0.081 | 7.8 | `#5e7baa` `#a86a64` `#6fa883` `#7a5925` `#a593c9` `#006a6e` |
+| ember | 0.081 | 7.8 | `#5e7baa` `#a86a64` `#6fa783` `#7a5925` `#a593c9` `#006a6e` |
 
 The build produces these values. The table records what it should produce, and
 a test pins the light and dark rows.
@@ -83,7 +83,7 @@ generates.
   is at least **7**. ΔE is the OKLab distance × 100. It is measured four times,
   with normal vision and with protanopia, deuteranopia and tritanopia simulated
   by culori's `filterDeficiencyProt`, `filterDeficiencyDeuter` and
-  `filterDeficiencyTrit` at severity 1. All four themes clear it, at 7.2 to 7.9.
+  `filterDeficiencyTrit` at severity 1. All four themes clear it, at 7.1 to 7.8.
 - **Either failure fails the build**, with the theme, the pair or the series,
   and the measured value in the message. A theme whose canvas leaves no
   solution, where a hue cannot reach a level in sRGB, fails the same way.
