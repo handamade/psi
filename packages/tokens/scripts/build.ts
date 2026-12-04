@@ -102,6 +102,10 @@ function build(): void {
           console.error(`  CONTRAST FAILURES in ${themeName}:`);
           for (const f of e.contrastFailures) console.error(`    ${f.fg} on ${f.bg}: ${f.ratio} (need ${f.minRatio})`);
         }
+        if (e.chartFailures.length > 0) {
+          console.error(`  CHART FAILURES in ${themeName}:`);
+          for (const f of e.chartFailures) console.error(`    ${f}`);
+        }
         if (e.scopeViolations.length > 0) {
           console.error(`  SCOPE VIOLATIONS in ${themeName}:`);
           for (const v of e.scopeViolations) {

@@ -1,7 +1,9 @@
 import { token, set, cap, slot, ref } from "../dsl/builders.js";
 import type { ThemeDef } from "../dsl/types.js";
+import { withChartSeries } from "../generate/chart-series.js";
+import { defaultPalette, defaultSlots } from "../palettes/default.js";
 
-export const darkTheme: ThemeDef = {
+const darkBase: ThemeDef = {
   bgPrimary: token({ from: slot.ink, l: set(0.15), c: set(0.01), scopes: ["surface"] }),
   bgSecondary: token({ from: slot.ink, l: set(0.2), c: set(0.015), scopes: ["surface"] }),
 
@@ -92,3 +94,6 @@ export const darkTheme: ThemeDef = {
   bgInverted: token({ from: ref.fgPrimary, scopes: ["surface"] }),
   fgOnInverted: token({ from: ref.bgPrimary, scopes: ["text"] }),
 };
+
+/** D162: the base plus six chart series solved from its own surfaces. */
+export const darkTheme: ThemeDef = withChartSeries(darkBase, defaultPalette, defaultSlots, "dark");

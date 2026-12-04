@@ -49,7 +49,7 @@ Tokens you set on the page's theme do not cross into a sub-themed element. Set t
 
 ## Build a theme of your own
 
-`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them.
+`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them. It also throws when a chart series cannot reach 3:1 on the page and on a Panel or Card; when two chart series land closer than ΔE 7 on your canvas, it still builds and adds a warning naming the pair, the colour-vision view and the value.
 
 ```ts
 import { buildThemeCss } from "@handamade/psi-tokens/theme";
@@ -118,7 +118,7 @@ export declare function parsePrompt(prompt: string): BrandVector;
 export declare function deriveTheme(v: BrandVector): DerivedPair;
 ```
 
-`deriveTheme` solves each member of the pair to WCAG AA. It never returns a theme below AA: when it cannot reach AA, it throws.
+`deriveTheme` solves each member of the pair to WCAG AA. It never returns a theme below AA: when it cannot reach AA, it throws. When two chart series land closer than ΔE 7, it returns the theme with that member's `warnings` naming the pair, the view and the value.
 
 `serializeCustomerTheme(pair)` is for a different job. It writes the TypeScript source of a theme file plus the registry lines that add it, for a theme registry such as Psi's own repository. Use `buildThemeCss` when you only need CSS.
 

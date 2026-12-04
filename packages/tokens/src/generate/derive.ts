@@ -13,6 +13,7 @@ import {
   type CustomerTheme,
 } from "../themes/customers/index.js";
 import { buildBrandPalette } from "./palette.js";
+import { CHART_SERIES_NAMES, chartFloorWarning, closestPair } from "./chart-series.js";
 import { hexFor, solveL } from "./solve.js";
 import type { BrandVector } from "./types.js";
 
@@ -21,6 +22,10 @@ export interface DerivedTheme {
   customerTheme: CustomerTheme;
   resolved: ResolvedTheme;
   customProperties: Record<string, string>;
+  /** Non-fatal warnings, the same channel buildThemeCss returns: chart series
+   * whose closest pair is under ΔE 7 (D162) ship with one naming the pair, the
+   * view and the value. */
+  warnings: string[];
 }
 
 export interface DerivedPair {
@@ -53,13 +58,14 @@ function withAlpha(hex: string, alpha: number): string {
 /**
  * The gate, and it must be the SAME set `scripts/build.ts` runs over every
  * committed theme: `[...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs]`,
- * 49 pairs (33 until D106, 38 until D120, 40 until D122, 46 until D119's
+ * 61 pairs (49 until D162's six chart series on both surfaces; 33 until D106, 38 until D120, 40 until D122, 46 until D119's
  * fgAccent on bgSecondary, 47 until D146's `borderFocus` on both surfaces; D62
- * and D86 had grown it). The twelve non-text pairs (D106, D120, D122, D146) are
- * not solved here: `borderControl`, `borderControlHover`, `fillControl` and
- * `fillControlHover` are fixed alphas of `fgPrimary`, and the sweep test proves
- * they hold; `borderFocus` needs no solving because it aliases `fgAccent`,
- * already gated at 4.5 on both surfaces.
+ * and D86 had grown it). The twenty-four non-text pairs (D106, D120, D122,
+ * D146, D162) are not solved here: `borderControl`, `borderControlHover`,
+ * `fillControl` and `fillControlHover` are fixed alphas of `fgPrimary`, and the
+ * sweep test proves they hold; `borderFocus` needs no solving because it
+ * aliases `fgAccent`, already gated at 4.5 on both surfaces; the twelve chart
+ * series pairs are solved by `assembleCustomerTheme`, in `chart-series.ts`.
  *
  * Checking only `wcagAAPairs` (28) is what let "a theme derived from any
  * prompt clears the AA matrix by construction" ship false a third time. The
@@ -266,7 +272,14 @@ function deriveMember(
     customProperties[`--psi-${name}`] = value;
   }
 
-  return { mode, customerTheme, resolved, customProperties };
+  const warnings: string[] = [];
+  const chart = chartFloorWarning(
+    mode === "dark" ? `${v.name}-dark` : v.name,
+    closestPair(CHART_SERIES_NAMES.map((n) => resolved[n]!.hex)),
+  );
+  if (chart) warnings.push(chart);
+
+  return { mode, customerTheme, resolved, customProperties, warnings };
 }
 
 /**

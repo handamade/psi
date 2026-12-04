@@ -1,9 +1,11 @@
 // D81 — @handamade/psi-tokens/theme: build a gated theme outside the Psi repo.
 // A consumer keeps its brand's definition in its own repository; nothing
 // client-named has to ship in this package.
-import { assembleCustomerTheme, customerColorScheme, type CustomerTheme } from "../themes/customers/index.js";
+import { customerColorScheme, mergeCustomerTheme, type CustomerTheme } from "../themes/customers/index.js";
+import { ChartSeriesError, withChartSeries } from "../generate/chart-series.js";
 import { emitThemeCSS } from "../emit/css.js";
 import { gateTheme } from "./gate.js";
+import type { ThemeDef } from "../dsl/types.js";
 
 export { ThemeGateError } from "./gate.js";
 export type { CustomerTheme, BrandFonts } from "../themes/customers/index.js";
@@ -14,19 +16,35 @@ export interface ThemeBuild {
   /** The theme's CSS, scoped to `[data-psi-theme="<name>"]`. Load it after
    * `base.css`; apply it with the attribute on any element. */
   css: string;
-  /** Non-fatal gamut warnings. */
+  /** Non-fatal warnings: gamut, and chart series whose closest pair is under
+   * ΔE 7 (D162), naming the pair, the view and the value. */
   warnings: string[];
 }
 
 /** Build one theme through the same gates as Psi's shipped themes: the
  * definition is validated, then refused with a ThemeGateError if any WCAG AA
- * contrast pair or D46 token scope fails. */
+ * contrast pair or D46 token scope fails, or if a chart series cannot reach
+ * 3:1 on the page and on a Panel or Card. Chart series whose closest pair is
+ * under ΔE 7 still build, with a warning, where Psi's own themes would fail. */
 export function buildThemeCss(name: string, theme: CustomerTheme): ThemeBuild {
   if (name === "light" || name === "dark") {
     throw new Error(`"${name}" is a built-in theme name; choose another`);
   }
-  const def = assembleCustomerTheme(theme);
-  const { warnings } = gateTheme(name, def, theme.palette, theme.slots, theme.componentOverrides);
+  // The same assembly as assembleCustomerTheme, split so a canvas no series
+  // can be solved for is reported by the gate alongside its AA failures.
+  const merged = mergeCustomerTheme(theme);
+  let def: ThemeDef = merged;
+  const chartFailures: string[] = [];
+  try {
+    def = withChartSeries(merged, theme.palette, theme.slots, customerColorScheme(theme));
+  } catch (e) {
+    if (!(e instanceof ChartSeriesError)) throw e;
+    chartFailures.push(e.message);
+  }
+  const { warnings } = gateTheme(name, def, theme.palette, theme.slots, theme.componentOverrides, {
+    chartDeltaE: "warn",
+    chartFailures,
+  });
   const css = emitThemeCSS(name, def, theme.palette, theme.slots, customerColorScheme(theme), {
     fonts: theme.fonts,
     componentOverrides: theme.componentOverrides,

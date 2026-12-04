@@ -3,7 +3,8 @@ import { customerThemes, assembleCustomerTheme } from "../src/themes/customers/i
 import { acmePalette, acmeSlots } from "../src/themes/customers/acme.js";
 import { lightTheme } from "../src/themes/light.js";
 import { darkTheme } from "../src/themes/dark.js";
-import { token, slot } from "../src/dsl/builders.js";
+import { token, slot, set } from "../src/dsl/builders.js";
+import { CHART_SERIES_NAMES } from "../src/generate/chart-series.js";
 
 describe("customer theme registry", () => {
   it("has an acme entry with a palette and slots", () => {
@@ -18,7 +19,11 @@ describe("customer theme registry", () => {
   // optional) is what matters, so assert it directly.
   it("does not require overrides to be set", () => {
     const def = assembleCustomerTheme({ palette: acmePalette, slots: acmeSlots });
-    expect(def).toEqual(lightTheme);
+    // D162: the chart series are re-solved against the customer's own surfaces,
+    // so they differ from the base's; everything else is the base unchanged.
+    const withoutSeries = (t: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(t).filter(([name]) => !CHART_SERIES_NAMES.some((n) => n === name)));
+    expect(withoutSeries(def)).toEqual(withoutSeries(lightTheme));
   });
 
   it("every registered slot name resolves to a key in its own palette", () => {
@@ -45,7 +50,8 @@ describe("dark-first customer themes (D27)", () => {
   });
 
   it("merges overrides over the dark base", () => {
-    const overrides = { bgPrimary: token({ from: slot.canvas }) };
+    // D162: dark-ink surface, so the series solve (lighter) stays reachable.
+    const overrides = { bgPrimary: token({ from: slot.ink, l: set(0.1) }) };
     const def = assembleCustomerTheme({ palette: acmePalette, slots: acmeSlots, base: "dark", overrides });
     // D46: an override without its own scopes inherits the base token's scopes.
     expect(def.bgPrimary).toEqual({ ...overrides.bgPrimary, scopes: darkTheme.bgPrimary.scopes });

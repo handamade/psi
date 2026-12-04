@@ -8,7 +8,8 @@
  *
  * `rgb` is here for contrast-matrix.ts, which enters this program via
  * derive.ts. `differenceCiede2000` is here for gamut.ts, which enters it via
- * the D81 theme gate (src/theme/gate.ts).
+ * the D81 theme gate (src/theme/gate.ts). `oklab`, `displayable` and the
+ * `filterDeficiency*` functions are here for `chart-series.ts` (D162).
  */
 declare module "culori" {
   export interface Oklch {
@@ -34,4 +35,19 @@ declare module "culori" {
   export function oklch(color: string | Oklch | Rgb): Oklch | undefined;
   /** Returns a ΔE2000 metric over two colours. */
   export function differenceCiede2000(): (a: string | Oklch | Rgb, b: string | Oklch | Rgb) => number;
+
+  export interface Oklab {
+    mode: "oklab";
+    l: number;
+    a: number;
+    b: number;
+    alpha?: number;
+  }
+  export function oklab(color: string | Oklch | Rgb): Oklab | undefined;
+  /** True when the colour is inside sRGB without clamping. */
+  export function displayable(color: string | Oklch | Rgb): boolean;
+  /** Colour-vision deficiency simulation (Machado et al.); severity 0..1. */
+  export function filterDeficiencyProt(severity?: number): (color: string | Oklch | Rgb) => Rgb;
+  export function filterDeficiencyDeuter(severity?: number): (color: string | Oklch | Rgb) => Rgb;
+  export function filterDeficiencyTrit(severity?: number): (color: string | Oklch | Rgb) => Rgb;
 }

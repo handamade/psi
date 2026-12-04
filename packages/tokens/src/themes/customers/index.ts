@@ -1,4 +1,5 @@
 import type { ColorScheme, Palette, SlotMap, ThemeDef, TokenDef } from "../../dsl/types.js";
+import { withChartSeries } from "../../generate/chart-series.js";
 import { lightTheme } from "../light.js";
 import { darkTheme } from "../dark.js";
 import { acmePalette, acmeSlots, acmeOverrides } from "./acme.js";
@@ -14,7 +15,9 @@ export interface CustomerTheme {
   /** Which default theme the brand's formulas build on (D27), and so the
    * `color-scheme` its CSS declares (D116). Default: "light". */
   base?: ColorScheme;
-  /** Optional semantic-token formula overrides, merged over the base theme. */
+  /** Optional semantic-token formula overrides, merged over the base theme.
+   * `dataSeries1`–`6` are the exception: they are replaced by the series solved
+   * for this theme's own surfaces (D162), so an override of them has no effect. */
   overrides?: ThemeDef;
   /** Optional brand-level font role assignment (D29). */
   fonts?: BrandFonts;
@@ -31,10 +34,18 @@ export function customerColorScheme(c: CustomerTheme): ColorScheme {
   return c.base === "dark" ? "dark" : "light";
 }
 
-/** Assemble the full semantic ThemeDef for a customer brand (D27). D46: an
- * override inherits the base token's scopes unless it declares its own — a
- * brand retuning fgOnAccent's formula must not silently unscope it. */
+/** Assemble the full semantic ThemeDef for a customer brand (D27): its
+ * overrides merged over its base, then its chart series solved (D162). Throws
+ * ChartSeriesError when a series cannot reach 3:1 on the theme's surfaces. */
 export function assembleCustomerTheme(c: CustomerTheme): ThemeDef {
+  // D162: chart series are solved against this theme's own surfaces.
+  return withChartSeries(mergeCustomerTheme(c), c.palette, c.slots, customerColorScheme(c));
+}
+
+/** The overrides merged over the base theme, before the chart series are
+ * solved. D46: an override inherits the base token's scopes unless it declares
+ * its own — a brand retuning fgOnAccent's formula must not silently unscope it. */
+export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
   const base = customerColorScheme(c) === "dark" ? darkTheme : lightTheme;
   const merged: Record<string, TokenDef> = { ...base };
   for (const [name, def] of Object.entries(c.overrides ?? {})) {

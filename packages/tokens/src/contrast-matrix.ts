@@ -210,4 +210,10 @@ export const nonTextPairs: ContrastPair[] = [
   { fg: "fillStaticWhite", bg: "fillControlHover", minRatio: 3 },
   { fg: "borderFocus", bg: "bgPrimary", minRatio: 3 },   // focus ring, D82 (D146)
   { fg: "borderFocus", bg: "bgSecondary", minRatio: 3 }, // focus ring on Panel, Dialog, Menu (D146)
+  // D162 — each chart series is a graphical object (WCAG 1.4.11) on the page
+  // and on a Panel or Card.
+  ...[1, 2, 3, 4, 5, 6].flatMap((n) => [
+    { fg: `dataSeries${n}`, bg: "bgPrimary", minRatio: 3 },
+    { fg: `dataSeries${n}`, bg: "bgSecondary", minRatio: 3 },
+  ]),
 ];

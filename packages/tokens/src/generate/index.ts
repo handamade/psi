@@ -12,3 +12,14 @@ export {
   type ChromaWord,
   type RadiusRung,
 } from "./types.js";
+export {
+  solveChartSeries,
+  closestPair,
+  describeClosestPair,
+  deltaE,
+  ChartSeriesError,
+  CHART_HUES,
+  CHART_LEVELS,
+  CHART_DELTA_E_FLOOR,
+  CHART_SERIES_NAMES,
+} from "./chart-series.js";

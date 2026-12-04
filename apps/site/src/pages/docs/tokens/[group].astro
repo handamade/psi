@@ -16,7 +16,10 @@ const { page } = Astro.props as { page: TokenPage };
 const r = resolved("light");
 const g = guidance();
 const sections: Record<TokenPage["slug"], { slug: string; text: string }[]> = {
-  color: [{ slug: "semantic-colours", text: "Semantic colours" }],
+  color: [
+    { slug: "semantic-colours", text: "Semantic colours" },
+    { slug: "charts", text: "Charts" },
+  ],
   typography: [{ slug: "text-styles", text: "Text styles" }],
   display: [{ slug: "display-styles", text: "Display styles" }],
   spacing: [
@@ -91,6 +94,29 @@ const layoutSections = [
             </TableBody>
           </Table>
         </ScrollRegion>
+        <HeadingAnchor level={2} id="charts">Charts</HeadingAnchor>
+        <p>
+          Six series, <code>--psi-chart-series-1</code> to <code>--psi-chart-series-6</code>, solved for each theme.
+          Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and
+          with protanopia, deuteranopia and tritanopia simulated. Psi's build fails any of its own themes that would break either
+          rule. A theme you build fails on the first; on the second it builds, with a warning naming the closest pair.
+        </p>
+        <ul>
+          <li>Use the series in order, 1 to 6.</li>
+          <li>
+            Never use a series to mean good, bad or warning. Use <code>--psi-chart-up</code>,{" "}
+            <code>--psi-chart-down</code> and <code>--psi-chart-warning</code>, each with a sign or an arrow beside the
+            colour.
+          </li>
+          <li>
+            Past six categories, group the rest as Other in <code>--psi-chart-muted</code>, or label marks directly.
+          </li>
+          <li>
+            <code>--psi-chart-axis</code>, <code>--psi-chart-grid</code>, <code>--psi-chart-baseline</code> and{" "}
+            <code>--psi-chart-surface</code> are for tick labels, gridlines, the zero line and the ring around a dot.
+          </li>
+          <li>The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check it yourself.</li>
+        </ul>
       </>
     )
   }

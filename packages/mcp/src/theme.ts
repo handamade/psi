@@ -1,12 +1,18 @@
 import {
   ACCENT_CHROMA,
+  CHART_DELTA_E_FLOOR,
+  CHART_SERIES_NAMES,
   CHROMA_WORDS,
+  ChartSeriesError,
   RADIUS_RUNGS,
+  closestPair,
   contrastReport,
+  describeClosestPair,
   deriveTheme,
   parseColor,
   type BrandVector,
   type ChromaWord,
+  type DerivedPair,
   type DerivedTheme,
   type RadiusRung,
 } from "@handamade/psi-tokens/generate";
@@ -106,6 +112,9 @@ export function themeMarkdown(input: ThemeInput): string {
   try {
     pair = deriveTheme(vector);
   } catch (err) {
+    if (err instanceof ChartSeriesError) {
+      throw new ThemeError(`The solver could not give this theme chart series that reach 3:1 on its surfaces: ${err.message}`);
+    }
     throw new ThemeError(`The solver could not bring this theme to WCAG AA: ${(err as Error).message}`);
   }
   const { name } = vector;
@@ -138,6 +147,32 @@ export function themeMarkdown(input: ThemeInput): string {
         "|---|---|---|---|",
         ...light.map((r, i) => `| \`${r.fg}\` on \`${r.bg}\` | ${r.ratio.toFixed(2)} | ${dark[i].ratio.toFixed(2)} | ${r.minRatio} |`),
       ].join("\n"),
+      chartSeriesSection(pair),
     ].join("\n\n") + "\n"
   );
+}
+
+/** The `## Chart series` section. A member whose closest pair is under ΔE 7
+ * still ships its best solve (D162); the section says which pair, in which
+ * view, rather than claiming every pair stays apart. */
+export function chartSeriesSection(pair: Pick<DerivedPair, "light" | "dark">): string {
+  const hexes = (m: DerivedTheme) => CHART_SERIES_NAMES.map((n) => m.resolved[n]!.hex);
+  const light = closestPair(hexes(pair.light));
+  const dark = closestPair(hexes(pair.dark));
+  const below = ([["Light", light], ["Dark", dark]] as const).filter(([, w]) => w.deltaE < CHART_DELTA_E_FLOOR);
+  return [
+    "## Chart series",
+    below.length === 0
+      ? "Solved for this theme: each clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and three colour-vision deficiencies simulated. Use them in order through `--psi-chart-series-1` to `-6`."
+      : "Solved for this theme: each clears 3:1 on the page and on a Panel or Card. Use them in order through `--psi-chart-series-1` to `-6`.",
+    [
+      "| Series | Light | Dark |",
+      "|---|---|---|",
+      ...CHART_SERIES_NAMES.map((n, i) => `| ${i + 1} | \`${pair.light.resolved[n]!.hex}\` | \`${pair.dark.resolved[n]!.hex}\` |`),
+      "",
+      `Closest pair: ΔE ${light.deltaE.toFixed(1)} light, ${dark.deltaE.toFixed(1)} dark.`,
+      ...below.map(([mode, w]) =>
+        `${mode}: ${describeClosestPair(w)}, under Psi's floor of ΔE ${CHART_DELTA_E_FLOOR}. This canvas allows no better solve; give those two series a label or a pattern as well as colour.`),
+    ].join("\n"),
+  ].join("\n\n");
 }
