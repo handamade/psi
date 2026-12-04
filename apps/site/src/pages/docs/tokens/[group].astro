@@ -271,8 +271,13 @@ const layoutSections = [
           <li><code>--psi-shadow-modal</code>: Dialog, over <code>--psi-scrim-heavy</code>.</li>
         </ul>
         <p>
+          Anything that floats over content is overlay, transient or not: a pinned view or an always-visible floating
+          control is overlay. A node on a canvas is raised. An empty placeholder is flat.
+        </p>
+        <p>
           Elevation is how high a surface looks; <code>--psi-z-*</code> is what paints over what. Raised pairs with{" "}
-          <code>--psi-z-sticky</code> when it is sticky, overlay and modal with <code>--psi-z-overlay</code>.
+          <code>--psi-z-sticky</code> when it is sticky, overlay and modal with <code>--psi-z-overlay</code>, and a tooltip
+          with <code>--psi-z-tooltip</code>. Neither is derived from the other.
         </p>
         <p>
           One light lights the page. <code>--psi-light-x</code> and <code>--psi-light-y</code> default to{" "}
