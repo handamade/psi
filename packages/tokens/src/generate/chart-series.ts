@@ -18,7 +18,7 @@ import {
   type Oklch,
   type Rgb,
 } from "culori";
-import { solveL } from "./solve.js";
+import { contrastOf, solveL } from "./solve.js";
 import { resolve } from "../dsl/resolver.js";
 import { ref, set, token } from "../dsl/builders.js";
 import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
@@ -150,9 +150,23 @@ export function solveChartSeries(opts: {
   // level: down when solving darker, up when solving lighter. Chroma rounds
   // down, which only moves a colour further inside sRGB.
   const roundL = direction === "darker" ? floor4 : ceil4;
+  // Rounding chroma can still nudge a hex channel the wrong way (OKLab lightness
+  // is not relative luminance), so a series that lands just under the 3:1 the
+  // gate holds it to is stepped towards more contrast, 0.0001 at a time, until
+  // every surface clears it. The 4.5 and 7 levels are targets, not gated, so
+  // they keep the solved values.
+  const GATE_RATIO = 3;
+  const step = direction === "darker" ? -1e-4 : 1e-4;
   const series = best.assignment.map((t, i) => {
     const o = grid[i]![t]!;
-    return { l: roundL(o.l), c: floor4(o.c), h: CHART_HUES[i]! };
+    const c = floor4(o.c);
+    let l = roundL(o.l);
+    for (let n = 0; n < 200 && l >= 0 && l <= 1; n++) {
+      const hex = hexOf(oklchOf(l, c, CHART_HUES[i]!));
+      if (surfaces.every((s) => contrastOf(hex, s) >= GATE_RATIO)) break;
+      l = Math.round((l + step) * 1e4) / 1e4;
+    }
+    return { l, c, h: CHART_HUES[i]! };
   });
   const hexes = series.map((s) => hexOf(oklchOf(s.l, s.c, s.h)));
   const worst = closestPair(hexes);

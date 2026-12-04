@@ -7,6 +7,7 @@ import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutWarnings } from "../gamut.js";
 import { checkContrast, wcagAAPairs, componentLabelPairs, nonTextPairs, type ContrastResult } from "../contrast-matrix.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
+import { closestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
 
 /** Thrown when a theme fails the WCAG AA contrast gate or the D46 scope gate. */
@@ -15,8 +16,10 @@ export class ThemeGateError extends Error {
     readonly theme: string,
     readonly contrastFailures: readonly ContrastResult[],
     readonly scopeViolations: readonly ScopeViolation[],
+    readonly chartFailures: readonly string[] = [],
   ) {
     const parts: string[] = [];
+    if (chartFailures.length > 0) parts.push(`${chartFailures.length} chart failures: ${chartFailures.join("; ")}`);
     if (contrastFailures.length > 0) {
       parts.push(`${contrastFailures.length} contrast failures: ` +
         contrastFailures.map((f) => `${f.fg} on ${f.bg} ${f.ratio} (need ${f.minRatio})`).join("; "));
@@ -60,8 +63,23 @@ export function gateTheme(
     ...checkScopes(componentVars, theme),
     ...checkOverrideScopes(componentOverrides, componentVars, theme),
   ];
-  if (contrastFailures.length > 0 || scopeViolations.length > 0) {
-    throw new ThemeGateError(name, contrastFailures, scopeViolations);
+
+  // D162 — every pair of chart series told apart under three deficiencies.
+  const chartFailures: string[] = [];
+  const series = CHART_SERIES_NAMES.map((n) => resolved[n]?.hex);
+  if (series.every((hex): hex is string => hex !== undefined)) {
+    const worst = closestPair(series);
+    if (worst.deltaE < CHART_DELTA_E_FLOOR) {
+      chartFailures.push(
+        `dataSeries${worst.a} and dataSeries${worst.b} are ΔE ${worst.deltaE.toFixed(1)} apart under ${worst.view} (need ${CHART_DELTA_E_FLOOR})`,
+      );
+    }
+  } else {
+    chartFailures.push("the theme does not carry all six chart series");
+  }
+
+  if (contrastFailures.length > 0 || scopeViolations.length > 0 || chartFailures.length > 0) {
+    throw new ThemeGateError(name, contrastFailures, scopeViolations, chartFailures);
   }
   return { resolved, warnings };
 }
