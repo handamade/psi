@@ -1,0 +1,34 @@
+.lab { display: grid; gap: var(--psi-space-24); padding-block: var(--psi-space-24); }
+.lab-topbar { display: flex; flex-wrap: wrap; gap: var(--psi-space-16); align-items: end; }
+.lab-main { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--psi-space-16); align-items: start; }
+.lab-notice { font: var(--psi-text-14-20-regular); color: var(--psi-fg-secondary); }
+
+.lab-lines { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--psi-space-4) var(--psi-space-8); align-items: center; }
+.lab-row-label { font: var(--psi-text-12-16-regular); color: var(--psi-fg-secondary); }
+.lab-header { display: flex; gap: var(--psi-space-2); font: var(--psi-text-12-16-regular); color: var(--psi-fg-secondary); }
+.lab-header > span { flex: 1; text-align: center; }
+.lab-header > .lab-wcag { color: var(--psi-fg-primary); font: var(--psi-text-12-16-medium); }
+.lab-track { position: relative; display: flex; gap: var(--psi-space-2); padding-block-start: var(--psi-space-16); }
+.lab-cell { flex: 1; block-size: var(--psi-size-32); border: 0; padding: 0; cursor: pointer; position: relative; }
+.lab-cell[data-state="reduced"]::after {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline-end: 0;
+  inline-size: var(--psi-size-24); block-size: var(--psi-size-24); scale: 0.25; transform-origin: top right; background: var(--psi-bg-primary);
+}
+.lab-cell[data-state="unreachable"] { cursor: not-allowed; background: var(--psi-bg-secondary) !important; }
+.lab-cell[data-state="unreachable"]::before {
+  content: ""; position: absolute; inset-inline: 0; inset-block-start: 50%;
+  border-block-start: var(--psi-border-width) solid var(--psi-border-strong); rotate: -20deg;
+}
+.lab-pin {
+  position: absolute; inset-block-start: 0; translate: -50% 0;
+  font: var(--psi-text-12-16-regular); color: var(--psi-fg-primary); white-space: nowrap;
+}
+.lab-pin[data-kind="pick"] { font: var(--psi-text-12-16-medium); color: var(--psi-fg-accent); }
+
+.lab-strip { display: grid; grid-template-columns: 7rem repeat(var(--lab-n), minmax(0, 1fr)) 9rem; gap: var(--psi-space-4); align-items: center; }
+.lab-swatch { block-size: var(--psi-size-24); }
+.lab-flag { color: var(--psi-fg-danger); }
+.lab-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--psi-space-16); }
+.lab-chart-on-primary { background: var(--psi-bg-primary); }
+.lab-chart-on-secondary { background: var(--psi-bg-secondary); }
+.lab-snippet { font: var(--psi-text-12-16-regular); font-family: ui-monospace, monospace; white-space: pre; color: var(--psi-fg-primary); }

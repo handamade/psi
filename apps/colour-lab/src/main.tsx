@@ -8,6 +8,7 @@ import "@handamade/psi-tokens/acme.css";
 import "@handamade/psi-tokens/components.css";
 import "@handamade/psi-tokens/utilities.css";
 import "@handamade/psi-react/styles";
+import "./lab.css";
 import { App } from "./App.js";
 
 createRoot(document.getElementById("root")!).render(
