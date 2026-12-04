@@ -77,11 +77,13 @@ export const darkTheme: ThemeDef = {
   scrimMedium: token({ from: ref.bgPrimary, alpha: 0.35, scopes: ["surface"] }),
   scrimHeavy: token({ from: ref.bgPrimary, alpha: 0.82, scopes: ["surface"] }),
 
-  // Shadows (D161): stronger than light, because a shadow barely shows on a
-  // dark canvas; the lit edge is a dim line of the ink.
-  shadowKey: token({ from: ref.bgPrimary, l: set(0.15), c: cap(0.02), alpha: 0.4, scopes: ["shadow"] }),
-  shadowAmbient: token({ from: ref.bgPrimary, l: set(0.15), c: cap(0.02), alpha: 0.5, scopes: ["shadow"] }),
-  shadowHighlight: token({ from: ref.fgPrimary, alpha: 0.08, scopes: ["shadow"] }),
+  // Shadows (D161): the dark canvas sits at lightness 0.15, so a shadow at
+  // 0.15 would be the canvas's own colour and show at no alpha. Dark shadows
+  // are a near-black at the canvas's hue, stronger than light. The lit edge
+  // is brighter than light's would be because it carries more of the layer.
+  shadowKey: token({ from: ref.bgPrimary, l: set(0.02), c: cap(0.02), alpha: 0.55, scopes: ["shadow"] }),
+  shadowAmbient: token({ from: ref.bgPrimary, l: set(0.02), c: cap(0.02), alpha: 0.7, scopes: ["shadow"] }),
+  shadowHighlight: token({ from: ref.fgPrimary, alpha: 0.14, scopes: ["shadow"] }),
 
   /** D46: the deliberate inversion pair (tooltip). Pure refs — always
    * byte-identical with fgPrimary/bgPrimary in every theme — but scoped

@@ -54,14 +54,16 @@ scrims:
 - `shadowKey`, a tight contact shadow, and `shadowAmbient`, a soft spread.
   The third, `shadowHighlight`, is the lit edge, described with the light
   below.
-- The key and ambient colours each come from `ref.bgPrimary` with lightness set to 0.15, chroma capped at
-  0.02 and the canvas's hue kept. So it is a near-black that leans toward the
-  canvas's tint and never a literal colour.
-- **Starting alphas:** light theme, key 0.10 and ambient 0.14; dark theme, key
-  0.40 and ambient 0.50. Dark themes need the stronger alpha because a shadow
-  barely shows on a dark canvas. The plan's visual check tunes these numbers
-  against the stories. The light raised level should land near the consumer's
-  hand-set `0 2px 8px #0003`.
+- The key and ambient colours each come from `ref.bgPrimary` with chroma
+  capped at 0.02 and the canvas's hue kept. So each is a near-black that leans
+  toward the canvas's tint and never a literal colour. Light uses lightness
+  0.15. Dark uses lightness 0.02: the dark canvas sits at 0.15, so a shadow at
+  0.15 would be the canvas's own colour and show at no alpha. The visual check
+  found this.
+- **Alphas:** light theme, key 0.10, ambient 0.14, lit edge 0.6; dark theme,
+  key 0.55, ambient 0.70, lit edge 0.14 (from `ref.fgPrimary`). Dark themes
+  need the stronger alpha because a shadow barely shows on a dark canvas. The
+  light raised level lands near a hand-set `0 2px 8px #0003`.
 - Customer themes (Acme, Ember) and generated themes take the shadow colours from
   the generator's derivation, by the same rule as their scrims.
 - **A new property group, `shadow`** (`box-shadow`), in `src/scopes.ts`. The
@@ -89,7 +91,7 @@ scrims:
   layer with no blur, offset by the direction, so it moves with the light and
   sits on the edges, never under text. Light theme: from `ref.bgPrimary`,
   alpha 0.6, which reads only on a surface darker than the canvas. Dark theme:
-  from `ref.fgPrimary`, alpha 0.08, a dim edge. It is scoped to `shadow` and
+  from `ref.fgPrimary`, alpha 0.14, a dim edge that is brighter than light's, since it carries more of the layer. It is scoped to `shadow` and
   unpaired by the contrast gate, like the other two. A page that wants shadows
   without the lit edge sets `--psi-shadow-highlight: transparent`.
 

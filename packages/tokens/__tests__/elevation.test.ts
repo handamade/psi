@@ -74,9 +74,11 @@ describe("elevation (D161)", () => {
     const dark = resolve(darkTheme, defaultPalette, defaultSlots);
     expect(light.shadowKey.oklch.alpha).toBe(0.1);
     expect(light.shadowAmbient.oklch.alpha).toBe(0.14);
-    expect(dark.shadowKey.oklch.alpha).toBe(0.4);
-    expect(dark.shadowAmbient.oklch.alpha).toBe(0.5);
+    expect(dark.shadowKey.oklch.alpha).toBe(0.55);
+    expect(dark.shadowAmbient.oklch.alpha).toBe(0.7);
+    expect(dark.shadowHighlight.oklch.alpha).toBe(0.14);
     expect(light.shadowKey.oklch.l).toBeCloseTo(0.15, 5);
+    expect(dark.shadowKey.oklch.l).toBeCloseTo(0.02, 5);
     expect(light.shadowKey.oklch.c).toBeLessThanOrEqual(0.02);
   });
 
