@@ -3,6 +3,14 @@
 Research input for the 0.44.0 chart-colours spec. This note claims no decision
 number; the spec that acts on it does.
 
+**Acted on by D162** (`docs/superpowers/specs/2026-12-04-d162-chart-colours-design.md`,
+#238). D162 kept this note's six hues, levels and search. It solves against `bgPrimary`
+and `bgSecondary` together, keeping the lower ratio, where this note measured against
+`bgPrimary` alone. So the figures differ slightly: light's worst ΔE is 7.1 there and
+7.2 here, and dark's chroma is 0.083 there and 0.080 here. D162's spec has the shipped
+values. The lab that explores them
+is D163.
+
 ## Why now
 
 The ledger arc spec (2026-08-05) ruled chart components out permanently and

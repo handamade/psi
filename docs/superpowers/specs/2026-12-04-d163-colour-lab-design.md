@@ -1,14 +1,16 @@
-# Colour lab: a private tool for seeing and choosing colours (D162)
+# Colour lab: a private tool for seeing and choosing colours (D163)
 
 Date: 2026-12-04. Status: **Draft**, design approved in conversation 2026-12-04, awaiting review of this document.
+**Implementation starts after #238 (D162, chart colours) merges**, because the lab reads what D162 ships.
 
-D162 had no `## Decisions` entry in any spec, no mention on any branch on `origin` or in any worktree, and no open PR on
-2026-12-04 (D161, elevation, is the highest claimed, merged as #237). **Check it again when the PR opens.**
+This spec first claimed D162, which chart colours (#238) claimed in parallel. It moved to D163, which on 2026-12-04
+had no `## Decisions` entry in any spec, no mention on any branch on `origin` or in any worktree, and no open PR.
+**Check it again when the PR opens.**
 
 ## Why
 
-Psi's colours are OKLCH formulas solved against contrast targets (D19, D37, D39), and the chart token contract
-promised by the ledger arc spec (2026-08-05) is about to add more of them. Nothing shows that space. To see where
+Psi's colours are OKLCH formulas solved against contrast targets (D19, D37, D39), and D162 adds six chart series
+solved per theme and gated on telling them apart. Nothing shows that space. To see where
 `fgAccent` sits, what its neighbours would be, how much room a hue has, or whether six chart series stay apart for a
 colourblind reader, the owner has to run throwaway scripts. The research note
 `docs/research/2026-12-04-chart-colours-contrast-solved.md` was written that way.
@@ -46,9 +48,23 @@ Read on `main` at `5e7efd63` (0.43.0, with D161 merged).
   not-for-merge branch inside Storybook.
 - Psi has `SegmentedControl`, `Select`, `Input`, `CopyButton`, `Card`, `Table` and `Button`. It has **no slider**.
 
+**What D162 adds** (read on `origin/d162-chart-colours` at `32470327`, PR #238, open):
+
+- Every theme carries `dataSeries1` … `dataSeries6` in its resolved JSON, with scopes
+  `["surface", "border", "fill", "stroke"]`.
+- `@handamade/psi-tokens/generate` exports `solveChartSeries`, `closestPair`, `deltaE`, `CHART_HUES`
+  (260, 25, 155, 75, 300, 200), `CHART_LEVELS` (3, 4.5, 7) and `CHART_DELTA_E_FLOOR` (7).
+- `solveChartSeries({ surfaces, direction })` returns the even chroma, the level each series took, the series and the
+  closest pair. It solves against every surface given and keeps the lower ratio. The build passes `bgPrimary` and
+  `bgSecondary`. It **only solves `CHART_HUES`**: it takes no hue list.
+- `closestPair` measures ΔE (OKLab × 100) under normal vision and culori's protanopia, deuteranopia and tritanopia
+  filters at severity 1, and returns the worst pair. The D162 gate fails Psi's own themes below ΔE 7.
+- The shipped series round lightness towards more contrast and nudge it until 3:1 clears on both surfaces, so a
+  shipped hex can sit a hair darker (light) or lighter (dark) than an unrounded solve.
+
 ## Decisions
 
-- **D162 — The repository gains `apps/colour-lab`, a private, read-only Vite + React app that shows Psi's colours as
+- **D163 — The repository gains `apps/colour-lab`, a private, read-only Vite + React app that shows Psi's colours as
   swatch lines solved against contrast steps, and checks candidate chart colours under colour-blindness
   simulation.** It is never deployed or published and carries no changeset. The sections below are its parts.
 
@@ -105,13 +121,13 @@ clamped to sRGB, so:
 interface LabState {
   v: 1;
   theme: "light" | "dark" | "ember" | "acme";
-  surface: string;           // a semantic token name; default "bgPrimary"
+  surface: "chart" | string; // "chart" or a semantic token name; default "chart"
   steps: number[];           // default [1.15, 1.4, 1.8, 2.4, 3, 4.5, 6, 8, 11]
   chroma: Chroma;            // grid-wide mode; default "max"
   rows: { id: string; name: string; h: number }[];  // added rows only
   picks: Pick[];             // in series order
   optimiseSteps: number[];   // default [3, 4.5, 7]
-  threshold: number;         // ΔE line shown in the workbench; default 7
+  threshold: number;         // ΔE line shown in the workbench; default CHART_DELTA_E_FLOOR (7)
 }
 ```
 
@@ -119,8 +135,18 @@ The whole state is JSON, then base64url, in `location.hash`, written on change t
 the back button does not walk every slider move. A hash that fails to decode, or whose `v` is not 1, falls back to
 the defaults and shows one line: "The link's saved state couldn't be read, so the lab started fresh."
 
-Surfaces offered: `bgPrimary`, `bgSecondary`, `fillNeutral1`, `fillNeutral2`, `fillNeutral3`. Charts sit on cards and
-panels as well as the page.
+Surfaces offered:
+
+- **Page + card** (`"chart"`, the default): `bgPrimary` and `bgSecondary` together, keeping the lower ratio, exactly
+  as the D162 solve and gate measure. Every solve on this surface passes both to `solveL` and keeps the lightness
+  that clears both.
+- `bgPrimary`, `bgSecondary`, `fillNeutral1`, `fillNeutral2` and `fillNeutral3` on their own, for looking at one
+  surface.
+
+**Default picks are Psi's series.** With an empty hash, the picks are the current theme's D162 series as recipes:
+`CHART_HUES` in order, each at the level `solveChartSeries` gave it, at its even chroma. A **Reset to Psi's series**
+button rebuilds them for the current theme. It's needed because the best levels differ by theme, while a pick
+keeps its level when the theme changes.
 
 ### 4. Swatch lines
 
@@ -154,6 +180,8 @@ scale, between the first and last step.
   its scopes. One with chroma ≥ 0.03 pins on the row whose hue is closest, if that is within 10°. One with chroma
   < 0.03 pins on the neutral row. Each is labelled with its name and ratio, e.g. `fgAccent 5.91`. Tokens with alpha
   are not pinned in this version.
+- The D162 series are pinned this way, since their scopes include `"surface"`. So the shipped series always show on
+  the rails beside your picks.
 - **Pick pins:** every pick pins on the row with its hue, in a distinct style, and slides along the row as its target
   changes.
 
@@ -176,15 +204,21 @@ The picks are the series, in order.
 - **Series rows:** a swatch, the name, the contrast against the surface, pass or fail at 3:1, and buttons to move the
   series up or down.
 - **Vision strips:** the series as seen with normal vision and with deuteranopia, protanopia and tritanopia at
-  severity 1 (culori's `filterDeficiency*`). Each strip shows the smallest OKLab ΔE (×100) between any two series,
-  and which pair it is. A strip below `threshold` is flagged. The threshold is advice, not a gate: choosing it is the
-  chart spec's job.
+  severity 1, using the same culori filters as D162's `closestPair`. Each strip shows the smallest ΔE between any
+  two series, measured with `deltaE` from `psi-tokens/generate`, and which pair it is. A strip below `threshold` is
+  flagged.
+- **Worst case, from the gate's own code:** `closestPair(series)`, shown as "worst ΔE 7.1, series 2 and 4,
+  tritanopia". Beside it, the same figure for Psi's shipped series on this theme, so a change can be judged against
+  what ships. Below `CHART_DELTA_E_FLOOR` the line reads "under the gate's floor": D162 would fail one of Psi's
+  themes there.
 - **ΔE matrix:** every pair, at the worst case across the four vision types. The closest pair is highlighted.
 - **Sample charts:** a line chart and a bar chart, drawn as plain SVG on the chosen surface, viewable through any of
-  the four vision filters.
+  the four vision filters. On page + card, each chart is drawn twice, on `bgPrimary` and on `bgSecondary`.
 - **Optimise steps:** keeps each series' hue and chroma, searches every assignment of `optimiseSteps` to the series,
-  and applies the one with the highest worst-case ΔE. It is the brute-force search from the research note. It is
-  disabled above 8 series (3⁸ = 6,561 assignments), with the note "Past 8 series, colour alone can't keep them apart:
+  and applies the one with the highest worst-case ΔE, scored with `closestPair`. It is the brute-force search from
+  the research note, and the same search `solveChartSeries` runs. The lab keeps its own copy only because
+  `solveChartSeries` takes no hue list (see Follow-ups). Ties go to the first assignment in enumeration order, as in
+  D162. It is disabled above 8 series (3⁸ = 6,561 assignments), with the note "Past 8 series, colour alone can't keep them apart:
   add labels or patterns."
 
 ### 7. Copy out
@@ -201,8 +235,8 @@ The picks are the series, in order.
 ```
 apps/colour-lab/src/
   colour/solve.ts      resolveChroma, solvePick, maxChroma (wraps psi-tokens/generate)
-  colour/vision.ts     simulate(hex, type), deltaE(a, b)
-  colour/optimise.ts   optimiseSteps(picks, steps, surface, theme)
+  colour/vision.ts     simulate(hex, view), per-view minimum; ΔE and worst case come from psi-tokens/generate
+  colour/optimise.ts   optimiseSteps(picks, steps, surfaces, direction), scored with closestPair
   state/types.ts       LabState, Pick, defaults
   state/url.ts         encode, decode
   data/themes.ts       imports resolved JSON per theme; slot rows; token pins
@@ -220,8 +254,11 @@ Vitest, picked up by the root `pnpm test`:
 - `solve`: a pick with `fgAccent`'s hue and chroma, solved at a target of 5.91 against light `bgPrimary`, lands
   within 0.005 L of `fgAccent`. Hue 75, chroma 0.15, target 11 on light reports chroma reduced. A target of 19 on
   light reports unreachable.
-- `optimise`: the research note's six hues (260, 25, 155, 75, 300, 200), at fixed chroma 0.072 on light and 0.080 on
-  dark, with steps [3, 4.5, 7], reproduce worst-case ΔE 7.2 and 7.8 (±0.1).
+- `optimise`: `CHART_HUES` at the chroma `solveChartSeries` returns, with `CHART_LEVELS`, on the `"chart"` surface,
+  gives the same levels as `solveChartSeries` for light and dark, and a worst-case ΔE within 0.1 of its `worst`
+  (7.1 light, 7.8 dark per D162's table).
+- `defaults`: the default picks for each theme resolve to colours within ΔE 0.5 of that theme's shipped
+  `dataSeries1–6`. They aren't identical, because D162 rounds and nudges lightness.
 - `themes`: the themes in `data/themes.ts` are exactly the files in `packages/tokens/dist/resolved/`, so a new theme
   cannot be missed.
 
@@ -252,3 +289,5 @@ To be registered when the PR merges:
 - **A gradient preview in the colour lab**, once gradient tokens exist: path through OKLab vs OKLCH, and text
   contrast over it.
 - **Psi has no slider component.** The lab uses a styled native range input.
+- **`solveChartSeries` could take a hue list** (defaulting to `CHART_HUES`). The lab's optimiser would then be a call
+  instead of a copy, and trying other hues would run Psi's real solve.
