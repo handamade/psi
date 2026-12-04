@@ -1,6 +1,6 @@
 import { Button, Field, IconButton, Input } from "@handamade/psi-react";
 import { parseColor } from "@handamade/psi-tokens/generate";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { allRows, buildGrid, contextFor, type Cell } from "../colour/grid.js";
 import { tokenPins, type Pin } from "../colour/pins.js";
 import { logPos } from "../colour/scale.js";
@@ -9,7 +9,8 @@ import type { LabState, Row } from "../state/types.js";
 
 type Update = (fn: (s: LabState) => LabState) => void;
 const WCAG_MARKS = new Set([3, 4.5]);
-const PIN_GAP = 0.12;
+const PIN_LABEL_PX = 140;
+const DEFAULT_TRACK_PX = 400;
 
 /** Greedy lane per position (0..1): the lowest lane whose last pin is at least `minGap` to the left. Returns lanes in input order. */
 export function assignLanes(positions: number[], minGap: number): number[] {
@@ -86,8 +87,19 @@ function RowLine({ row, cells, pins, picks, pos, onPick, onSelect, update }: {
   onSelect: (id: string) => void;
   update: Update;
 }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [trackPx, setTrackPx] = useState(DEFAULT_TRACK_PX);
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const measure = () => { if (el.clientWidth > 0) setTrackPx(el.clientWidth); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const positions = [...pins.map((p) => pos(p.contrast)), ...picks.map((p) => pos(p.contrast))];
-  const lanes = assignLanes(positions, PIN_GAP);
+  const lanes = assignLanes(positions, PIN_LABEL_PX / trackPx);
   const laneCount = Math.max(1, ...lanes.map((l) => l + 1));
   const laneTop = (i: number) => `calc(var(--psi-space-16) * ${lanes[i]!})`;
   return (
@@ -102,7 +114,7 @@ function RowLine({ row, cells, pins, picks, pos, onPick, onSelect, update }: {
           </>
         )}
       </div>
-      <div className="lab-track" style={{ paddingBlockStart: `calc(var(--psi-space-16) * ${laneCount})` }}>
+      <div ref={trackRef} className="lab-track" style={{ paddingBlockStart: `calc(var(--psi-space-16) * ${laneCount})` }}>
         {cells.map((cell) => (
           <button key={cell.step} type="button" className="lab-cell" data-state={cell.solved.state}
             aria-label={`${row.name} at ${cell.step}:1${cell.solved.state === "reduced" ? ", chroma reduced" : cell.solved.state === "unreachable" ? ", unreachable" : ""}`}
