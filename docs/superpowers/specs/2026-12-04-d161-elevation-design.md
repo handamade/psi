@@ -131,7 +131,7 @@ other component token.
 | Component | Token | Level |
 | --- | --- | --- |
 | `Menu` | `--psi-menu-shadow` | overlay |
-| `Combobox` popup | `--psi-combobox-shadow` | overlay |
+| `Combobox` popup | `--psi-combobox-popup-shadow` | overlay |
 | `Toast` | `--psi-toast-shadow` | overlay |
 | `Tooltip` | `--psi-tooltip-shadow` | overlay |
 | `Dialog` | `--psi-dialog-shadow` | modal |
@@ -170,8 +170,8 @@ other component token.
 - **UI SDK bridge (`ui-sdk.css`):** `--ui-shadow` maps to
   `--psi-shadow-overlay`. The comment that says Psi has no elevation token
   goes.
-- **Docs:** a new Elevation section on the token page that already carries
-  Focus ring. It lists the four levels, their shadows, their usual z-index, the
+- **Docs:** a new Elevation section on the Layout token page, beside Z-index,
+  since the docs pair the two. It lists the four levels, their shadows, their usual z-index, the
   components bound to each, and the light direction with its page-wide rule.
   The guidance index (`guidance.ts`) gains an elevation entry, so the MCP's
   `search` and `get` serve it.
@@ -205,7 +205,7 @@ other component token.
 | File | Change |
 | --- | --- |
 | `packages/tokens/src/themes/light.ts`, `dark.ts` | `shadowKey`, `shadowAmbient`, `shadowHighlight` |
-| `packages/tokens/src/generate/derive.ts` | the three shadow colours for generated and customer themes |
+| `packages/tokens/src/themes/customers/*` | no change: customer and generated themes are assembled from the base light and dark themes, so they take the three shadow colours with them; a test confirms it |
 | `packages/tokens/src/scopes.ts` | the `shadow` property group |
 | `packages/tokens/src/scales/elevation.ts` | new: the light direction and the three levels' geometry |
 | `packages/tokens/src/components/*.ts` | `menu`, `combobox`, `toast`, `tooltip`, `dialog`, `panel`, `switch`, `card`: the shadow token |
@@ -214,7 +214,7 @@ other component token.
 | `packages/tokens/src/guidance.ts` | the elevation entry |
 | `packages/react/src/{Menu,Combobox,Toast,Tooltip,Dialog,Panel,Switch,Card}/*.module.css` | `box-shadow` bound to the component's token |
 | `tools/stylelint-plugin-psi-tokens.mjs` | the literal-colour check. No allowed name is added: component CSS binds only its own `--psi-<component>-shadow` |
-| `apps/site/src/pages/docs/tokens/[group].astro` | the Elevation section |
+| `packages/tokens/scripts/emit-json.ts`, `packages/docs/src/{types,pages,markdown}.ts`, `apps/site/src/pages/docs/tokens/[group].astro` | `scales.elevation` in the resolved JSON, and the Elevation section on the Layout page and its markdown twin |
 | `.changeset/d161-elevation.md` | minor for tokens and react |
 | `CLAUDE.md` | the decision range becomes D1–D161 |
 
