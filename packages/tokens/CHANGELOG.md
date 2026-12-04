@@ -1,5 +1,12 @@
 # @handamade/psi-tokens
 
+## 0.43.0
+
+### Minor Changes
+
+- 86072fb: `FileInput` is a file field for use in a `Field`: Input's box and sizes, your own words, the chosen file's name, and a native input underneath that takes clicks, keys and a dropped file. `FileTrigger` is a Button that opens the file picker and hands you the file. `Dialog` no longer closes when a file picker inside it is cancelled. (D158)
+- 92978d6: `DescriptionList layout="inline"`: every value now starts at one edge. The items share one term column, as wide as the longest term up to half the list, past which a term wraps, so a long term no longer squeezes its value in a narrow drawer. `--psi-description-list-term-max-width` changes the cap. Inline lists look different: values after short terms move to line up. (D160)
+
 ## 0.42.0
 
 ### Minor Changes

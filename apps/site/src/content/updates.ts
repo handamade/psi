@@ -19,6 +19,19 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: "2026-12-04",
+    tag: "release",
+    title: "0.43.0 — Combobox, DescriptionList and the file control",
+    body: "Psi has a file control. FileInput is a file field for a Field: Input's box and sizes, your own words, the chosen file's name, and a native input underneath that takes clicks, keys and a dropped file. FileTrigger is a Button that opens the file picker and hands you the file. A Dialog no longer closes when a file picker inside it is cancelled. Combobox's status lines say why the list is empty. The loading line shows only while there is no option to show, so a list read from a server no longer moves on every read. An empty list with nothing typed says noOptionsMessage (\"No options\"), and onAnnounce hands over each line the live region would speak, for an app with its own announcer. Breaking: loading no longer shows its line above options already on screen (use moreMessage for a line beside them), and an empty list with nothing typed now says noOptionsMessage (\"No options\") instead of emptyMessage (\"No matches\"); a custom emptyMessage still covers it unless you also set noOptionsMessage. DescriptionList's inline layout starts every value at one edge: the items share one term column, as wide as the longest term up to half the list, and --psi-description-list-term-max-width changes the cap. Inline lists look different, because values after short terms move to line up. 62 components, 24 patterns.",
+    links: [
+      { label: "FileInput", href: "/docs/components/file-input/" },
+      { label: "FileTrigger", href: "/docs/components/file-trigger/" },
+      { label: "Dialog", href: "/docs/components/dialog/" },
+      { label: "Combobox", href: "/docs/components/combobox/" },
+      { label: "DescriptionList", href: "/docs/components/description-list/" },
+    ],
+  },
+  {
     date: "2026-12-03",
     tag: "release",
     title: "0.42.0 — your own controls",

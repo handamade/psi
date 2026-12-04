@@ -1,5 +1,16 @@
 # @handamade/psi-react
 
+## 0.43.0
+
+### Minor Changes
+
+- 86072fb: `FileInput` is a file field for use in a `Field`: Input's box and sizes, your own words, the chosen file's name, and a native input underneath that takes clicks, keys and a dropped file. `FileTrigger` is a Button that opens the file picker and hands you the file. `Dialog` no longer closes when a file picker inside it is cancelled. (D158)
+- 7fa05e9: `Combobox`: the loading line shows only while there is no option to show, so a list read from a server no longer moves on every read. An empty list with nothing typed says `noOptionsMessage` ("No options"; your `emptyMessage` when you set only that). `onAnnounce` hands over each line the live region would speak, for an app with its own announcer and `announce={false}`. (D159)
+
+  **Breaking:** `loading` no longer shows its line above options already on screen; use `moreMessage` for a line beside them. An empty list with nothing typed now says `noOptionsMessage` ("No options") instead of `emptyMessage` ("No matches"); a custom `emptyMessage` still covers it unless you set `noOptionsMessage` too.
+
+- 92978d6: `DescriptionList layout="inline"`: every value now starts at one edge. The items share one term column, as wide as the longest term up to half the list, past which a term wraps, so a long term no longer squeezes its value in a narrow drawer. `--psi-description-list-term-max-width` changes the cap. Inline lists look different: values after short terms move to line up. (D160)
+
 ## 0.42.0
 
 ### Minor Changes
