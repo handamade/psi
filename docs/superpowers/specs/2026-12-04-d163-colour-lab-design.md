@@ -255,8 +255,9 @@ Vitest, picked up by the root `pnpm test`:
   within 0.005 L of `fgAccent`. Hue 75, chroma 0.15, target 11 on light reports chroma reduced. A target of 19 on
   light reports unreachable.
 - `optimise`: `CHART_HUES` at the chroma `solveChartSeries` returns, with `CHART_LEVELS`, on the `"chart"` surface,
-  gives the same levels as `solveChartSeries` for light and dark, and a worst-case ΔE within 0.1 of its `worst`
+  gives the same levels as `solveChartSeries` for light and dark, and a worst-case ΔE within 0.2 of its `worst`
   (7.1 light, 7.8 dark per D162's table).
+  D162 measures its rounded, nudged hexes, and the lab the unrounded grid: 0.02 apart on light, 0.14 on dark.
 - `defaults`: the default picks for each theme resolve to colours within ΔE 0.5 of that theme's shipped
   `dataSeries1–6`. They aren't identical, because D162 rounds and nudges lightness.
 - `themes`: the themes in `data/themes.ts` are exactly the files in `packages/tokens/dist/resolved/`, so a new theme
