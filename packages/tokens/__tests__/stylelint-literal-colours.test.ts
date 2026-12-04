@@ -32,7 +32,19 @@ describe("psi/component-tokens-only: literal colours (D161)", () => {
   it("does not read colour words inside token names, urls or comments", async () => {
     expect(await lintCSS(".x { color: var(--psi-widget-static-white); }")).toEqual([]);
     expect(await lintCSS(".x { background-image: url(red.svg); }")).toEqual([]);
-    expect(await lintCSS(".x { /* black */ color: var(--psi-widget-fg); }")).toEqual([]);
+    expect(await lintCSS(".x { color: var(--psi-widget-fg) /* black */; }")).toEqual([]);
+  });
+
+  for (const fallback of ["#000", "red", "rgb(0 0 0)"]) {
+    it(`reports a var() fallback ${fallback}`, async () => {
+      const warnings = await lintCSS(`.x { color: var(--psi-widget-x, ${fallback}); }`);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toMatch(/literal colour/);
+    });
+  }
+
+  it("allows a var() fallback that is another token", async () => {
+    expect(await lintCSS(".x { color: var(--psi-widget-a, var(--psi-widget-b)); }")).toEqual([]);
   });
 
   it("does not mistake other words for colours", async () => {

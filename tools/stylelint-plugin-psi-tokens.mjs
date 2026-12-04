@@ -10,7 +10,8 @@ const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|m
 const ALIASES = { "icon-button": "button", "field-stack": "field" };
 
 // D161: a literal colour in component CSS is one no theme can change. The
-// value is read with var(), url() and comments removed, so a token name such
+// value is read with url(), comments and var() token names removed (a var()
+// fallback is still read, so var(--x, #000) is a literal), so a token name such
 // as --psi-fg-static-white or a file name is never taken for a colour. Allowed:
 // transparent, currentColor, the CSS-wide keywords, and forced-colours system
 // colours (CanvasText, Highlight, ...), which forced-colours rules need.
@@ -34,7 +35,7 @@ const NAMED_COLOURS = new Set(
     "teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen").split(" "),
 );
 const stripNonValues = (value) =>
-  value.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/url\([^)]*\)/gi, " ").replace(/var\([^)]*\)/gi, " ");
+  value.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/url\([^)]*\)/gi, " ").replace(/var\(\s*--[\w-]+/gi, "(");
 
 function literalColour(value) {
   const v = stripNonValues(value);
