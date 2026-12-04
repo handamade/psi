@@ -21,6 +21,7 @@ import { toolbarVars } from "./toolbar.js";
 import { textVars } from "./text.js";
 import { tooltipVars } from "./tooltip.js";
 import { cardVars } from "./card.js";
+import { chartVars } from "./chart.js";
 import { controlVars } from "./control.js";
 import { countVars } from "./count.js";
 import { dialogVars } from "./dialog.js";
@@ -44,6 +45,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   banner: bannerVars,
   button: buttonVars,
   card: cardVars,
+  chart: chartVars,
   checkbox: checkboxVars,
   combobox: comboboxVars,
   control: controlVars,

@@ -72,6 +72,15 @@ export const guidance = {
     zIndex: "Elevation is how high a surface looks; --psi-z-* is what paints over what. Usual pairs: raised and sticky with --psi-z-sticky, overlay and modal with --psi-z-overlay, a tooltip with --psi-z-tooltip. Neither is derived from the other.",
     light: "One light for the page. --psi-light-x and --psi-light-y (unitless, from the light toward the page) default to 0.5 and 1: shadows fall down and a little to the right, and the top and left edges are lit. Set both on :root to move the light, from your own script if it should follow the pointer; leave it at rest under prefers-reduced-motion. A value set on an element below it does not reach the levels unless that element carries data-psi-theme. --psi-shadow-highlight: transparent on :root drops the lit edge.",
   },
+  // D162 — six categorical series, solved per theme and gated.
+  charts: {
+    series: "--psi-chart-series-1 … --psi-chart-series-6. Solved per theme: every series clears 3:1 on the page (--psi-bg-primary) and on a Panel or Card (--psi-bg-secondary), and every pair stays apart (ΔE 7 or more) with normal vision and with protanopia, deuteranopia and tritanopia simulated.",
+    order: "Use the series in order, 1 to 6. The order is what keeps neighbours apart for colour-blind readers.",
+    meaning: "Never use a series to mean good, bad or warning. Use --psi-chart-up, --psi-chart-down and --psi-chart-warning, each with a sign or an arrow beside the colour, because up and down are still red against green (WCAG 1.4.1).",
+    moreThanSix: "Past six categories, group the rest as Other in --psi-chart-muted, or label marks directly. Colour alone does not tell more than six apart.",
+    roles: "--psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison and de-emphasised marks, --psi-chart-surface for the ring around a dot.",
+    surfaces: "The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check the contrast yourself.",
+  },
   recipes: {
     mediaTint: "Apply .psi-media-tint to media elements; the brand defines --psi-media-tint (D35). Hover/focus reveals true color over --psi-duration-450 --psi-ease-soft.",
     tabularNumerals: "Apply .psi-tabular to numeric content for fixed-width digits; --psi-font-variant-numeric is tabular-nums (D62). Table's numeric columns bind the token directly rather than via the utility class.",

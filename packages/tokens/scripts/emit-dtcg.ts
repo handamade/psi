@@ -11,7 +11,7 @@ import { focusRing } from "../src/scales/focus-ring.js";
 import { lightDirection, elevationLevels } from "../src/scales/elevation.js";
 import { SCALE_SCOPES } from "../src/scopes.js";
 
-const GROUPS = ["bg", "fg", "fill", "border", "scrim", "shadow"] as const;
+const GROUPS = ["bg", "fg", "fill", "border", "scrim", "shadow", "data"] as const;
 
 export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
   const color: Record<string, Record<string, unknown>> = {};
