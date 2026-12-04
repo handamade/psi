@@ -9,12 +9,29 @@ import type { LabState, Row } from "../state/types.js";
 
 type Update = (fn: (s: LabState) => LabState) => void;
 const WCAG_MARKS = new Set([3, 4.5]);
+const PIN_GAP = 0.12;
+
+/** Greedy lane per position (0..1): the lowest lane whose last pin is at least `minGap` to the left. Returns lanes in input order. */
+export function assignLanes(positions: number[], minGap: number): number[] {
+  const order = positions.map((_, i) => i).sort((a, b) => positions[a]! - positions[b]!);
+  const lastInLane: number[] = [];
+  const lanes: number[] = new Array<number>(positions.length).fill(0);
+  for (const i of order) {
+    const x = positions[i]!;
+    let lane = lastInLane.findIndex((last) => x - last >= minGap);
+    if (lane === -1) lane = lastInLane.length;
+    lastInLane[lane] = x;
+    lanes[i] = lane;
+  }
+  return lanes;
+}
 
 export function SwatchLines({ state, update, onSelect }: { state: LabState; update: Update; selected: string | null; onSelect: (id: string) => void }) {
   const rows = useMemo(() => allRows(state.theme, state.rows, state.rowOrder), [state.theme, state.rows, state.rowOrder]);
   const ctx = useMemo(() => contextFor(state.theme, state.surface, rows), [state.theme, state.surface, rows]);
   const grid = useMemo(() => buildGrid(rows, state.steps, state.chroma, ctx), [rows, state.steps, state.chroma, ctx]);
   const pins = useMemo(() => tokenPins(state.theme, rows, ctx.surfaces), [state.theme, rows, ctx.surfaces]);
+  const pickContrast = useMemo(() => new Map(state.picks.map((p) => [p.id, solvePick(p, ctx).contrast])), [state.picks, ctx]);
   const min = state.steps[0]!;
   const max = state.steps[state.steps.length - 1]!;
   const [newHue, setNewHue] = useState("");
@@ -46,7 +63,7 @@ export function SwatchLines({ state, update, onSelect }: { state: LabState; upda
           <RowLine key={row.id} row={row} cells={grid[r]!} update={update}
             pins={pins.filter((p) => p.rowId === row.id)}
             picks={state.picks.filter((p) => Math.abs(((p.h - row.h + 540) % 360) - 180) < 0.5)
-              .map((p) => ({ id: p.id, name: p.name, contrast: solvePick(p, ctx).contrast }))}
+              .map((p) => ({ id: p.id, name: p.name, contrast: pickContrast.get(p.id)! }))}
             pos={(ratio) => logPos(ratio, min, max)}
             onPick={(step) => pick(row.name, row.h, step)} onSelect={onSelect} />
         ))}
@@ -69,6 +86,10 @@ function RowLine({ row, cells, pins, picks, pos, onPick, onSelect, update }: {
   onSelect: (id: string) => void;
   update: Update;
 }) {
+  const positions = [...pins.map((p) => pos(p.contrast)), ...picks.map((p) => pos(p.contrast))];
+  const lanes = assignLanes(positions, PIN_GAP);
+  const laneCount = Math.max(1, ...lanes.map((l) => l + 1));
+  const laneTop = (i: number) => `calc(var(--psi-space-16) * ${lanes[i]!})`;
   return (
     <>
       <div className="lab-row-label">
@@ -81,21 +102,23 @@ function RowLine({ row, cells, pins, picks, pos, onPick, onSelect, update }: {
           </>
         )}
       </div>
-      <div className="lab-track">
+      <div className="lab-track" style={{ paddingBlockStart: `calc(var(--psi-space-16) * ${laneCount})` }}>
         {cells.map((cell) => (
           <button key={cell.step} type="button" className="lab-cell" data-state={cell.solved.state}
+            aria-label={`${row.name} at ${cell.step}:1${cell.solved.state === "reduced" ? ", chroma reduced" : cell.solved.state === "unreachable" ? ", unreachable" : ""}`}
             style={{ background: cell.solved.hex }}
             disabled={cell.solved.state === "unreachable"}
             title={`oklch(${cell.solved.l.toFixed(3)} ${cell.solved.c.toFixed(3)} ${cell.solved.h}) · ${cell.solved.hex} · ${cell.solved.contrast.toFixed(2)}:1${cell.solved.state === "reduced" ? " · chroma reduced" : ""}`}
             onClick={() => onPick(cell.step)} />
         ))}
-        {pins.map((p) => (
-          <span key={p.token} className="lab-pin" data-kind="token" style={{ insetInlineStart: `${pos(p.contrast) * 100}%` }}>
+        {pins.map((p, i) => (
+          <span key={p.token} className="lab-pin" data-kind="token" style={{ insetInlineStart: `${pos(p.contrast) * 100}%`, insetBlockStart: laneTop(i) }}>
             │{p.token} {p.contrast.toFixed(2)}
           </span>
         ))}
-        {picks.map((p) => (
-          <button key={p.id} type="button" className="lab-pin" data-kind="pick" style={{ insetInlineStart: `${pos(p.contrast) * 100}%` }}
+        {picks.map((p, j) => (
+          <button key={p.id} type="button" className="lab-pin" data-kind="pick" aria-label={`${p.name}, ${p.contrast.toFixed(2)}:1`}
+            style={{ insetInlineStart: `${pos(p.contrast) * 100}%`, insetBlockStart: laneTop(pins.length + j) }}
             onClick={() => onSelect(p.id)}>◆{p.name}</button>
         ))}
       </div>
