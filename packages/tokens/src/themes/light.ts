@@ -1,7 +1,9 @@
 import { token, set, delta, cap, slot, ref } from "../dsl/builders.js";
 import type { ThemeDef } from "../dsl/types.js";
+import { withChartSeries } from "../generate/chart-series.js";
+import { defaultPalette, defaultSlots } from "../palettes/default.js";
 
-export const lightTheme: ThemeDef = {
+const lightBase: ThemeDef = {
   bgPrimary: token({ from: slot.canvas, scopes: ["surface"] }),
   bgSecondary: token({ from: slot.canvas, l: delta(+0.03), scopes: ["surface"] }),
 
@@ -91,3 +93,6 @@ export const lightTheme: ThemeDef = {
   bgInverted: token({ from: ref.fgPrimary, scopes: ["surface"] }),
   fgOnInverted: token({ from: ref.bgPrimary, scopes: ["text"] }),
 };
+
+/** D162: the base plus six chart series solved from its own surfaces. */
+export const lightTheme: ThemeDef = withChartSeries(lightBase, defaultPalette, defaultSlots, "light");

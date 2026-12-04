@@ -1,4 +1,5 @@
 import type { ColorScheme, Palette, SlotMap, ThemeDef, TokenDef } from "../../dsl/types.js";
+import { withChartSeries } from "../../generate/chart-series.js";
 import { lightTheme } from "../light.js";
 import { darkTheme } from "../dark.js";
 import { acmePalette, acmeSlots, acmeOverrides } from "./acme.js";
@@ -43,7 +44,8 @@ export function assembleCustomerTheme(c: CustomerTheme): ThemeDef {
       ? { ...def, scopes: baseScopes }
       : def;
   }
-  return merged;
+  // D162: chart series are solved against this theme's own surfaces.
+  return withChartSeries(merged, c.palette, c.slots, customerColorScheme(c));
 }
 
 export const customerThemes: Record<string, CustomerTheme> = {

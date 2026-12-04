@@ -19,6 +19,9 @@ import {
   type Rgb,
 } from "culori";
 import { solveL } from "./solve.js";
+import { resolve } from "../dsl/resolver.js";
+import { ref, set, token } from "../dsl/builders.js";
+import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
 
 export const CHART_HUES = [260, 25, 155, 75, 300, 200] as const;
 export const CHART_LEVELS = [3, 4.5, 7] as const;
@@ -167,4 +170,28 @@ export function solveChartSeries(opts: {
   };
   cache.set(key, result);
   return structuredClone(result);
+}
+
+/** A theme with its six chart series solved from its own surfaces. Any series
+ * the theme already carries (a customer theme starts from its base's) is
+ * replaced, so every theme is solved against its own canvas. */
+export function withChartSeries(theme: ThemeDef, palette: Palette, slots: SlotMap, scheme: "light" | "dark"): ThemeDef {
+  const names = new Set<string>(CHART_SERIES_NAMES);
+  const base: ThemeDef = Object.fromEntries(Object.entries(theme).filter(([name]) => !names.has(name)));
+  const r = resolve(base, palette, slots);
+  const solved = solveChartSeries({
+    surfaces: [r.bgPrimary!.hex, r.bgSecondary!.hex],
+    direction: scheme === "dark" ? "lighter" : "darker",
+  });
+  const out: ThemeDef = { ...base };
+  solved.series.forEach((s, i) => {
+    out[CHART_SERIES_NAMES[i]!] = token({
+      from: ref.bgPrimary,
+      l: set(s.l),
+      c: set(s.c),
+      h: set(s.h),
+      scopes: [...CHART_SERIES_SCOPES],
+    });
+  });
+  return out;
 }
