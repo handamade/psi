@@ -7,6 +7,7 @@ import {
   deltaE,
   solveChartSeries,
 } from "../src/generate/chart-series.js";
+import { contrastOf } from "../src/generate/solve.js";
 
 const LIGHT = { surfaces: ["#eceff2", "#f6f9fc"], direction: "darker" } as const;
 const DARK = { surfaces: ["#080c0f", "#11171d"], direction: "lighter" } as const;
@@ -51,5 +52,16 @@ describe("chart series solve (D162)", () => {
     // A mid-grey canvas: no colour reaches 7:1 against it in either direction's half.
     expect(() => solveChartSeries({ surfaces: ["#777777"], direction: "darker" })).toThrow(ChartSeriesError);
     expect(() => solveChartSeries({ surfaces: ["#777777"], direction: "darker" })).toThrow(/hue \d+ .*7:1/);
+  });
+
+  it("holds every series to 3:1 on every surface after rounding, nudging where it must", () => {
+    // The last pair is the "forest" canvas: rounding alone leaves a series at 2.99:1 there.
+    const cases = [LIGHT, DARK, { surfaces: ["#fafdfa", "#ffffff"], direction: "darker" } as const];
+    for (const c of cases) {
+      const { hexes } = solveChartSeries(c);
+      for (const hex of hexes) {
+        for (const surface of c.surfaces) expect(contrastOf(hex, surface)).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });

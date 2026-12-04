@@ -56,7 +56,10 @@ opens.**
   fixed once.
 - **Rounding:** lightness and chroma to 4 decimals, towards more contrast:
   lightness down when solving darker and up when solving lighter, chroma down.
-  A rounded series then never drops below its level. Hue as given.
+  3:1 on both surfaces is guaranteed: after rounding, lightness is nudged
+  0.0001 at a time towards more contrast until every surface clears it. 4.5 and
+  7 are placement targets, which 8-bit rounding can miss by about 0.02. Hue as
+  given.
 
 Measured with this method on 2026-12-04, against both surfaces:
 

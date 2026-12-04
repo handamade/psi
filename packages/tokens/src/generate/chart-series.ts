@@ -166,6 +166,15 @@ export function solveChartSeries(opts: {
       if (surfaces.every((s) => contrastOf(hex, s) >= GATE_RATIO)) break;
       l = Math.round((l + step) * 1e4) / 1e4;
     }
+    const hex = hexOf(oklchOf(l, c, CHART_HUES[i]!));
+    for (const surface of surfaces) {
+      const ratio = contrastOf(hex, surface);
+      if (ratio < GATE_RATIO) {
+        throw new ChartSeriesError(
+          `chart series: hue ${CHART_HUES[i]} reaches only ${ratio.toFixed(2)}:1 on ${surface}, under the ${GATE_RATIO}:1 floor (${direction})`,
+        );
+      }
+    }
     return { l, c, h: CHART_HUES[i]! };
   });
   const hexes = series.map((s) => hexOf(oklchOf(s.l, s.c, s.h)));
