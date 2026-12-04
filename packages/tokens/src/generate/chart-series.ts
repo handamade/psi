@@ -147,7 +147,11 @@ export function solveChartSeries(opts: {
   const chroma = lo;
   const grid = CHART_HUES.map((h) => CHART_LEVELS.map((t) => oklchOf(lightnessFor(chroma, h, surfaces, t, direction)!, chroma, h)));
 
-  // The assignment of levels that keeps every pair furthest apart.
+  // The assignment of levels that keeps every pair furthest apart. Each of the
+  // 18 grid colours is seen under each view and taken to OKLab once, up front;
+  // scoring an assignment is then the same min over 15 pairs × 4 views that
+  // closestPair takes, without converting a colour 729 times over.
+  const seen = VIEWS.map(([, see]) => grid.map((row) => row.map((o) => oklab(see(o))!)));
   let best = { score: -1, assignment: [] as number[] };
   for (let k = 0; k < CHART_LEVELS.length ** CHART_HUES.length; k++) {
     const assignment: number[] = [];
@@ -156,7 +160,19 @@ export function solveChartSeries(opts: {
       assignment.push(x % CHART_LEVELS.length);
       x = Math.floor(x / CHART_LEVELS.length);
     }
-    const score = closestPair(assignment.map((t, i) => grid[i]![t]!)).deltaE;
+    let score = Infinity;
+    scoring: for (const labs of seen) {
+      for (let i = 0; i < assignment.length; i++) {
+        const A = labs[i]![assignment[i]!]!;
+        for (let j = i + 1; j < assignment.length; j++) {
+          const B = labs[j]![assignment[j]!]!;
+          const d = 100 * Math.hypot(A.l - B.l, A.a - B.a, A.b - B.b);
+          if (d < score) score = d;
+          // Only a strictly higher score replaces the best, so stop early.
+          if (score <= best.score) break scoring;
+        }
+      }
+    }
     if (score > best.score) best = { score, assignment };
   }
 

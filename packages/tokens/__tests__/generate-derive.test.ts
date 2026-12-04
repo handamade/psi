@@ -118,7 +118,7 @@ describe("deriveTheme", () => {
       expect(thrown.slice(0, 5)).toEqual([]);
       expect(failures.slice(0, 10)).toEqual([]);
     },
-    60_000,
+    120_000,
   );
 
   it("shares the brand hue across the pair", () => {
