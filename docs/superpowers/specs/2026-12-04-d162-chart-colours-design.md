@@ -54,7 +54,9 @@ opens.**
   deterministic. A dark canvas reverses which hues read as heavy, so the
   assignment differs between themes. That is why it is solved per theme and not
   fixed once.
-- **Rounding:** lightness and chroma to 4 decimals, hue as given.
+- **Rounding:** lightness and chroma to 4 decimals, towards more contrast:
+  lightness down when solving darker and up when solving lighter, chroma down.
+  A rounded series then never drops below its level. Hue as given.
 
 Measured with this method on 2026-12-04, against both surfaces:
 
