@@ -1,6 +1,7 @@
 import { PageHeading, Text } from "@handamade/psi-react";
 import { useState } from "react";
 import { useLabState } from "./state/useLabState.js";
+import { PickPanel } from "./views/PickPanel.js";
 import { SwatchLines } from "./views/SwatchLines.js";
 import { TopBar } from "./views/TopBar.js";
 
@@ -14,7 +15,7 @@ export function App() {
       <TopBar state={state} update={update} />
       <div className="lab-main">
         <SwatchLines state={state} update={update} selected={selected} onSelect={setSelected} />
-        <aside aria-label="Pick" />
+        <PickPanel state={state} update={update} selected={selected} onSelect={setSelected} />
       </div>
     </main>
   );

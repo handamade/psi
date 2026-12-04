@@ -35,3 +35,5 @@ html { background: var(--psi-bg-primary); color: var(--psi-fg-primary); }
 .lab-chart-on-primary { background: var(--psi-bg-primary); }
 .lab-chart-on-secondary { background: var(--psi-bg-secondary); }
 .lab-snippet { font: var(--psi-text-12-16-regular); font-family: ui-monospace, monospace; white-space: pre; color: var(--psi-fg-primary); }
+
+.lab input[type="range"] { accent-color: var(--psi-fill-accent); inline-size: 100%; }
