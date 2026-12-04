@@ -170,6 +170,7 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
             ...THEMES.map((th) => `${t.byTheme[th].oklch} (${t.byTheme[th].hex})`),
           ]),
         ),
+        "## Charts\n\nSix series, `--psi-chart-series-1` to `--psi-chart-series-6`, solved for each theme. Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and with protanopia, deuteranopia and tritanopia simulated. The build fails a theme that would break either rule.\n\n- Use the series in order, 1 to 6.\n- Never use a series to mean good, bad or warning. Use `--psi-chart-up`, `--psi-chart-down` and `--psi-chart-warning`, each with a sign or an arrow beside the colour.\n- Past six categories, group the rest as Other in `--psi-chart-muted`, or label marks directly.\n- `--psi-chart-axis`, `--psi-chart-grid`, `--psi-chart-baseline` and `--psi-chart-surface` are for tick labels, gridlines, the zero line and the ring around a dot.\n- The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check it yourself.",
       );
       break;
     case "typography":
