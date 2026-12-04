@@ -25,7 +25,8 @@ html { background: var(--psi-bg-primary); color: var(--psi-fg-primary); }
   position: absolute; inset-block-start: 0; translate: -50% 0;
   font: var(--psi-text-12-16-regular); color: var(--psi-fg-primary); white-space: nowrap;
 }
-.lab-pin[data-kind="pick"] { font: var(--psi-text-12-16-medium); color: var(--psi-fg-accent); }
+/* A button: reset the UA box so it fits one 16px lane; the UA focus outline stays. */
+.lab-pin[data-kind="pick"] { margin: 0; padding: 0; border: 0; background: none; block-size: auto; font: var(--psi-text-12-16-medium); color: var(--psi-fg-accent); }
 
 .lab-strip { display: grid; grid-template-columns: 7rem repeat(var(--lab-n), minmax(0, 1fr)) 9rem; gap: var(--psi-space-4); align-items: center; }
 .lab-swatch { block-size: var(--psi-size-24); }
