@@ -8,9 +8,7 @@
  * every other overlay speaks). The tinted alternative was measured and also
  * passes contrast; it is rejected on design grounds, not on the gate.
  *
- * Note there is NO shadow key: --psi-shadow-* does not exist in any form, and
- * neither Menu nor Dialog declares a box-shadow. Psi's elevated surfaces are
- * border + background. Do not write --psi-shadow-overlay.
+ * Toast takes the overlay level since D161, over its border.
  *
  * The three semantic icon foregrounds sit on bgSecondary (what --psi-surface-bg
  * resolves to), so contrast-matrix.ts gates fgSuccess/fgWarning/fgDanger there
@@ -28,6 +26,6 @@ export const toastVars: Record<string, string> = {
   // D136 — the ring on the region, the last place a removed toast's focus
   // goes. The same binding as Menu's ring (D82), so no new contrast pair.
   "focus-ring": "var(--psi-border-focus)",
-  // D161
+  // D161: floats over content.
   shadow: "var(--psi-shadow-overlay)",
 };

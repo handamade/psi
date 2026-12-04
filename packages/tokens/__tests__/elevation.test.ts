@@ -61,6 +61,17 @@ describe("elevation (D161)", () => {
     expect(css).toContain("--psi-light-y: 1;");
   });
 
+  it("declares the light once, in the scale vars, and in no component or theme block", () => {
+    const scopes = classifyComponentTokens(componentVars, Object.keys(lightTheme));
+    const components = Object.entries(componentVars)
+      .map(([name, vars]) => emitComponentVarsCSS(name, vars, scopes))
+      .join("\n");
+    const all = `${emitScaleVarsCSS()}\n${components}`;
+    expect(all.match(/--psi-light-x:/g)).toHaveLength(1);
+    expect(all.match(/--psi-light-y:/g)).toHaveLength(1);
+    expect(components).not.toMatch(/--psi-light-[xy]:/);
+  });
+
   it("scopes the three shadow colours to box-shadow", () => {
     expect(expandScopes(["shadow"])).toEqual(["box-shadow"]);
     for (const name of ["shadowKey", "shadowAmbient", "shadowHighlight"] as const) {

@@ -49,6 +49,11 @@ export const uiSdkColourRoles: Record<string, UiSdkRole> = {
   overlay: "scrim",
 };
 
+/** Map entries that are not colours but still carry a role label in the docs table. */
+export const uiSdkOtherRoles: Record<string, string> = {
+  shadow: "elevation",
+};
+
 /** Left as UI SDK sets them (spec §2): the icons are mask shapes; the component knobs follow the map (--ui-rating-color follows --ui-primary). --ui-shadow maps to the overlay level since D161. */
 export const uiSdkLeftAlone: string[] = [
   "icon", "icon-size",

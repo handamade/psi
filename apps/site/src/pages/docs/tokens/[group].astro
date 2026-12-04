@@ -261,7 +261,8 @@ const layoutSections = [
         <HeadingAnchor level={2} id="elevation">Elevation</HeadingAnchor>
         <p>
           A level is a shadow on a surface and its border, never in place of the border: forced-colours mode drops
-          shadows, and the border keeps the layer visible there. Bind a level through a component token, such as{" "}
+          shadows, and a bordered surface keeps its layer visible through the border (Tooltip has no border and relies on
+          forced colours' own contrast). Bind a level through a component token, such as{" "}
           <code>--psi-menu-shadow: var(--psi-shadow-overlay)</code>.
         </p>
         <ul>
@@ -282,8 +283,9 @@ const layoutSections = [
         <p>
           One light lights the page. <code>--psi-light-x</code> and <code>--psi-light-y</code> default to{" "}
           {r.scales.elevation.light.x} and {r.scales.elevation.light.y}: shadows fall down and a little to the right,
-          and the top and left edges are lit. Set both on <code>:root</code> to move the light. A value set on any other
-          element does not reach the levels. <code>--psi-shadow-highlight: transparent</code> drops the lit edge.
+          and the top and left edges are lit. Set both on <code>:root</code> to move the light. A value set on an element
+          below it does not reach the levels unless that element carries <code>data-psi-theme</code>.{" "}
+          <code>--psi-shadow-highlight: transparent</code> on <code>:root</code> drops the lit edge.
         </p>
       </>
     )

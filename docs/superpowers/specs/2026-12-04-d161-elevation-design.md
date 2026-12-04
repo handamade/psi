@@ -91,9 +91,10 @@ scrims:
   layer with no blur, offset by the direction, so it moves with the light and
   sits on the edges, never under text. Light theme: from `ref.bgPrimary`,
   alpha 0.6, which reads only on a surface darker than the canvas. Dark theme:
-  from `ref.fgPrimary`, alpha 0.14, a dim edge that is brighter than light's, since it carries more of the layer. It is scoped to `shadow` and
-  unpaired by the contrast gate, like the other two. A page that wants shadows
-  without the lit edge sets `--psi-shadow-highlight: transparent`.
+  from `ref.fgPrimary`, alpha 0.14, a thin light line on the dark surface. It
+  is scoped to `shadow` and unpaired by the contrast gate, like the other two.
+  A page that wants shadows without the lit edge sets
+  `--psi-shadow-highlight: transparent`.
 
 **The levels' geometry is shared by every theme.** Each level is three
 layers: the lit edge, then key, then ambient. Each layer's offset is the
