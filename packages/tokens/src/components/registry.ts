@@ -37,6 +37,7 @@ import { descriptionListVars } from "./description-list.js";
 import { textareaVars } from "./textarea.js";
 import { radioGroupVars } from "./radio-group.js";
 import { segmentedVars } from "./segmented.js";
+import { shadowVars } from "./shadow.js";
 
 export const componentVars: Record<string, Record<string, string>> = {
   "app-shell": appShellVars,
@@ -61,6 +62,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   popup: popupVars,
   "radio-group": radioGroupVars,
   segmented: segmentedVars,
+  shadow: shadowVars,
   select: selectVars,
   skeleton: skeletonVars,
   "nav-tree": navTreeVars,

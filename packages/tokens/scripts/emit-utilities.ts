@@ -5,6 +5,7 @@ import { typographyCombos, comboName, comboFontVar, WEIGHT_VALUES, displayCombos
 import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
 import { breakpoints, container, zIndex } from "../src/scales/layout.js";
 import { borderWidth } from "../src/scales/border.js";
+import { lightDirection } from "../src/scales/elevation.js";
 import { focusRing } from "../src/scales/focus-ring.js";
 import { lightTheme } from "../src/themes/light.js";
 
@@ -81,6 +82,9 @@ export function emitScaleVarsCSS(): string {
   lines.push(`    --psi-focus-ring-offset-inset: ${focusRing.offsetInset}px;`);
   // Border width (D157) — see scales/border.ts.
   lines.push(`    --psi-border-width: ${borderWidth}px;`);
+  // Light direction (D161) — unitless, page-wide; see scales/elevation.ts.
+  lines.push(`    --psi-light-x: ${lightDirection.x};`);
+  lines.push(`    --psi-light-y: ${lightDirection.y};`);
 
   lines.push("");
 

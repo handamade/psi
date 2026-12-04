@@ -79,6 +79,12 @@ export const lightTheme: ThemeDef = {
   scrimMedium: token({ from: ref.bgPrimary, alpha: 0.35, scopes: ["surface"] }),
   scrimHeavy: token({ from: ref.bgPrimary, alpha: 0.82, scopes: ["surface"] }),
 
+  // Shadows (D161): a near-black at the canvas's hue, and the lit edge. Never
+  // text pairs, so they carry no AA gate entries, as the scrims do not.
+  shadowKey: token({ from: ref.bgPrimary, l: set(0.15), c: cap(0.02), alpha: 0.1, scopes: ["shadow"] }),
+  shadowAmbient: token({ from: ref.bgPrimary, l: set(0.15), c: cap(0.02), alpha: 0.14, scopes: ["shadow"] }),
+  shadowHighlight: token({ from: ref.bgPrimary, alpha: 0.6, scopes: ["shadow"] }),
+
   /** D46: the deliberate inversion pair (tooltip). Pure refs — always
    * byte-identical with fgPrimary/bgPrimary in every theme — but scoped
    * for what they ARE: an inverted surface and the label on it. */

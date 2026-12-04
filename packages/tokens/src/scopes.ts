@@ -26,6 +26,8 @@ export const PROPERTY_GROUPS: Record<string, readonly string[]> = {
     "border-inline-start", "border-inline-end",
     "border-block-start", "border-block-end",
   ],
+  // D161 — the three shadow colours bind box-shadow only, through the levels.
+  shadow: ["box-shadow"],
   gap: [
     "gap", "row-gap", "column-gap",
     "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
