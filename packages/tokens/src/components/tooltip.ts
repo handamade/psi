@@ -5,4 +5,6 @@ export const tooltipVars: Record<string, string> = {
 
   // D56: tracks a sharper theme down, never rounder than radius-6.
   radius: "min(var(--psi-control-radius), var(--psi-radius-6))",
+  // D161
+  shadow: "var(--psi-shadow-overlay)",
 };

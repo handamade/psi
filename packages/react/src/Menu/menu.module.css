@@ -22,6 +22,7 @@
   margin: var(--psi-space-4);
   padding: var(--psi-space-4);
   border: var(--psi-border-width) solid var(--psi-menu-border);
+  box-shadow: var(--psi-menu-shadow);
   border-radius: var(--psi-menu-radius);
   background: var(--psi-menu-bg);
   color: var(--psi-menu-fg);

@@ -7,4 +7,6 @@ export const panelVars: Record<string, string> = {
   border: "var(--psi-surface-border)",
   radius: "var(--psi-surface-radius)",
   padding: "var(--psi-surface-padding)",
+  // D161 — an in-page surface.
+  shadow: "var(--psi-shadow-raised)",
 };

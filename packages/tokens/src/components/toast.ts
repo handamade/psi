@@ -28,4 +28,6 @@ export const toastVars: Record<string, string> = {
   // D136 — the ring on the region, the last place a removed toast's focus
   // goes. The same binding as Menu's ring (D82), so no new contrast pair.
   "focus-ring": "var(--psi-border-focus)",
+  // D161
+  shadow: "var(--psi-shadow-overlay)",
 };

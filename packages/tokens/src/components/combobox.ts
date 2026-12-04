@@ -48,4 +48,6 @@ export const comboboxVars: Record<string, string> = {
 
   // ── The status and "more" lines: MenuText's value ──
   "status-fg": "var(--psi-fg-secondary)",
+  // D161 — the popup floats over content.
+  "popup-shadow": "var(--psi-shadow-overlay)",
 };

@@ -24,4 +24,6 @@ export const menuVars: Record<string, string> = {
   // D131 — past this the menu scrolls. An alias of the shared popup cap, so a
   // theme retunes every popup at once and can still override Menu's alone.
   "max-height": "var(--psi-popup-max-height)",
+  // D161 — a menu floats over content.
+  shadow: "var(--psi-shadow-overlay)",
 };

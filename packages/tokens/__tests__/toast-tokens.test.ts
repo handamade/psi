@@ -16,6 +16,8 @@ describe("toast tokens", () => {
       "icon-fg-danger": "var(--psi-fg-danger)",
       // D136: the ring on the region when it takes a removed toast's focus.
       "focus-ring": "var(--psi-border-focus)",
+      // D161
+      shadow: "var(--psi-shadow-overlay)",
     });
   });
 
@@ -31,12 +33,8 @@ describe("toast tokens", () => {
     }
   });
 
-  it("declares no shadow key — Psi has no elevation scale", () => {
-    // An earlier draft of the spec carried `shadow: var(--psi-shadow-overlay)`.
-    // No --psi-shadow-* token exists in any form, and neither menu.module.css
-    // nor dialog.module.css declares a box-shadow: Psi's elevated surfaces are
-    // border + background. Adding an elevation scale is its own decision.
-    expect(Object.keys(toastVars).some((k) => k.includes("shadow"))).toBe(false);
+  it("binds its shadow to the overlay level (D161)", () => {
+    expect(toastVars.shadow).toBe("var(--psi-shadow-overlay)");
   });
 
   it("gates each status foreground on the elevated surface", () => {

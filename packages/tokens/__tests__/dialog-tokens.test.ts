@@ -13,6 +13,8 @@ describe("dialog tokens", () => {
       "title-fg": "var(--psi-fg-primary)",
       "description-fg": "var(--psi-fg-secondary)",
       "focus-ring": "var(--psi-border-focus)",
+      // D161: a modal, drawers included.
+      shadow: "var(--psi-shadow-modal)",
     });
   });
 

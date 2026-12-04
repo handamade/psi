@@ -8,4 +8,6 @@ export const switchVars: Record<string, string> = {
   "track-bg-checked": "var(--psi-fill-accent)",
   "thumb-bg": "var(--psi-fill-static-white)",
   "focus-ring": "var(--psi-border-focus)",
+  // D161 — was a literal rgba(0, 0, 0, 0.16), which no theme could change.
+  "thumb-shadow": "var(--psi-shadow-raised)",
 };
