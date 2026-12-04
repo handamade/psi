@@ -74,7 +74,7 @@ export const guidance = {
   },
   // D162 — six categorical series, solved per theme and gated.
   charts: {
-    series: "--psi-chart-series-1 … --psi-chart-series-6. Solved per theme: every series clears 3:1 on the page (--psi-bg-primary) and on a Panel or Card (--psi-bg-secondary), and every pair stays apart (ΔE 7 or more) with normal vision and with protanopia, deuteranopia and tritanopia simulated.",
+    series: "--psi-chart-series-1 … --psi-chart-series-6. Solved per theme: every series clears 3:1 on the page (--psi-bg-primary) and on a Panel or Card (--psi-bg-secondary), and every pair stays apart (ΔE 7 or more) with normal vision and with protanopia, deuteranopia and tritanopia simulated. Psi's own themes are held to ΔE 7; a theme built with buildThemeCss or the MCP theme tool whose canvas allows no better still builds, with a warning naming the closest pair.",
     order: "Use the series in order, 1 to 6. The order is what keeps neighbours apart for colour-blind readers.",
     meaning: "Never use a series to mean good, bad or warning. Use --psi-chart-up, --psi-chart-down and --psi-chart-warning, each with a sign or an arrow beside the colour, because up and down are still red against green (WCAG 1.4.1).",
     moreThanSix: "Past six categories, group the rest as Other in --psi-chart-muted, or label marks directly. Colour alone does not tell more than six apart.",

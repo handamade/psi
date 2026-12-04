@@ -15,6 +15,7 @@ export {
 export {
   solveChartSeries,
   closestPair,
+  describeClosestPair,
   deltaE,
   ChartSeriesError,
   CHART_HUES,

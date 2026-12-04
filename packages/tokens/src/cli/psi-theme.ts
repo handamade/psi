@@ -38,7 +38,7 @@ export async function run(argv: readonly string[]): Promise<number> {
 
   try {
     const { css, warnings } = buildThemeCss(name, theme);
-    for (const w of warnings) console.warn(`psi-theme: gamut warning [${name}] ${w}`);
+    for (const w of warnings) console.warn(`psi-theme: warning [${name}] ${w}`);
     if (out) writeFileSync(out, css);
     else process.stdout.write(css);
     return 0;

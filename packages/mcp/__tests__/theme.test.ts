@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deriveTheme, parseColor } from "@handamade/psi-tokens/generate";
 
-import { ThemeError, chromaWordFor, themeMarkdown, themeVector } from "../src/theme.js";
+import { ThemeError, chartSeriesSection, chromaWordFor, themeMarkdown, themeVector } from "../src/theme.js";
 
 describe("themeVector", () => {
   it("reduces a hex to its hue and the nearest chroma word", () => {
@@ -90,5 +90,19 @@ describe("themeMarkdown chart series (D162)", () => {
     expect(md).toMatch(/\| 1 \| `#[0-9a-f]{6}` \| `#[0-9a-f]{6}` \|/);
     expect(md).toMatch(/\| 6 \| `#[0-9a-f]{6}` \| `#[0-9a-f]{6}` \|/);
     expect(md).toContain("--psi-data-series1:");
+  });
+});
+
+describe("chart series under the ΔE floor (D162)", () => {
+  it("ships the series and says which pair is under ΔE 7, in which view, instead of failing", () => {
+    const pair = deriveTheme({ hue: 250, chroma: "balanced", mode: "light", radius: 8, name: "brand-250" });
+    expect(pair.light.warnings).toEqual([]);
+    // Two series the same colour stand in for a canvas the solve cannot hold apart.
+    const twins = { ...pair.light, resolved: { ...pair.light.resolved, dataSeries2: pair.light.resolved.dataSeries1! } };
+    const md = chartSeriesSection({ ...pair, light: twins });
+    expect(md).toMatch(/\| 6 \| `#[0-9a-f]{6}` \| `#[0-9a-f]{6}` \|/);
+    expect(md).toContain("Light: dataSeries1 and dataSeries2 are ΔE 0.0 apart under normal, under Psi's floor of ΔE 7.");
+    expect(md).not.toContain("Dark: dataSeries");
+    expect(chartSeriesSection(pair)).not.toContain("under Psi's floor");
   });
 });

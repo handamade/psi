@@ -10,7 +10,7 @@ cycle. The charts package follows in 0.45.0 and draws with these tokens.
 
 A consumer incubated the token names and drew its charts with a validated
 reference palette: eight series, fixed hex values per light and dark. Measured
-the way the research note `docs/research/2026-12-04-chart-colours-contrast-solved.md`
+the way the chart-colour research note, 2026-12-04,
 measures, that palette does not hold up:
 
 | | Light | Dark |
@@ -84,9 +84,19 @@ generates.
   with normal vision and with protanopia, deuteranopia and tritanopia simulated
   by culori's `filterDeficiencyProt`, `filterDeficiencyDeuter` and
   `filterDeficiencyTrit` at severity 1. All four themes clear it, at 7.1 to 7.8.
-- **Either failure fails the build**, with the theme, the pair or the series,
-  and the measured value in the message. A theme whose canvas leaves no
-  solution, where a hue cannot reach a level in sRGB, fails the same way.
+- **A series under 3:1 fails the build for every theme**, with the theme, the
+  series and the measured value in the message. A theme whose canvas leaves no
+  solution, where a hue cannot reach a level in sRGB, fails the same way. For a
+  consumer theme (`buildThemeCss`) this is a `ThemeGateError` that names the
+  theme, carries `chartFailures` and keeps the theme's AA failures beside them.
+- **The ΔE floor fails the build for Psi's shipped themes** (light, dark, acme,
+  ember). A consumer theme (`buildThemeCss`) or a generated one (`deriveTheme`,
+  and so the `theme` tool) whose best solve lands under ΔE 7 still builds: it
+  ships that best solve with a warning naming the closest pair
+  (`dataSeriesA` and `dataSeriesB`), the view and the value. Such canvases
+  exist and built on 0.43: a plain `#ffffff` page with a `#e5e7eb` Panel is
+  ΔE 6.9 under tritanopia. The solve returns its closest pair and each caller
+  decides.
 - The series are scoped to fills, strokes and borders, never text, so the text
   contrast matrix does not pair them. This gate is theirs.
 
@@ -157,7 +167,10 @@ generates.
 **6. Release.**
 
 - A minor bump for `@handamade/psi-tokens`. Every token is new, so nothing is
-  breaking, and no `Changed in` note is needed.
+  breaking, and no `Changed in` note is needed. That holds for consumer
+  themes too: one whose canvas cannot keep every pair ΔE 7 apart builds with a
+  warning rather than failing, so every theme that built on 0.43 still builds,
+  unless no series can reach 3:1 on its surfaces at all.
 - `@handamade/psi-react` does not change. No story renders a chart, so no VR
   baseline changes.
 

@@ -12,7 +12,7 @@ The build therefore never sees a theme without series. The existing contrast gat
 
 **Tech Stack:** TypeScript token pipeline (`packages/tokens`), culori 4, Vitest, the MCP server (`packages/mcp`), Astro docs (`apps/site`, `packages/docs`).
 
-**Spec:** `docs/superpowers/specs/2026-12-04-d162-chart-colours-design.md`. Read it before Task 1. Research behind it: `docs/research/2026-12-04-chart-colours-contrast-solved.md`.
+**Spec:** `docs/superpowers/specs/2026-12-04-d162-chart-colours-design.md`. Read it before Task 1. Research behind it: the chart-colour research note, 2026-12-04.
 
 ## Global Constraints
 
@@ -22,7 +22,7 @@ The build therefore never sees a theme without series. The existing contrast gat
 - One chroma for all six series: the highest at which every hue reaches every level inside sRGB, on both surfaces. Bisect between 0 and 0.37, 30 iterations.
 - Assignment search: all 729 (3⁶) assignments. Keep the one with the largest worst-case ΔE. On a tie, keep the first in enumeration order (assignment index `k` from 0, hue `i`'s level is digit `i` of `k` in base 3, least significant first).
 - ΔE: OKLab Euclidean distance × 100, over all 15 pairs, in four views: normal, and culori's `filterDeficiencyProt(1)`, `filterDeficiencyDeuter(1)` and `filterDeficiencyTrit(1)`.
-- Gate floor: worst ΔE ≥ **7**. Every series ≥ **3:1** on `bgPrimary` and on `bgSecondary`.
+- Gate floor: worst ΔE ≥ **7** fails the build for Psi's shipped themes; a consumer or generated theme under it ships its best solve with a warning naming the pair, view and value. Every series ≥ **3:1** on `bgPrimary` and on `bgSecondary`, fatal for every theme.
 - Rounding: lightness and chroma to 4 decimals, towards more contrast (lightness down when solving darker, up when solving lighter; chroma down). 3:1 on both surfaces is guaranteed: after rounding, lightness is nudged 0.0001 at a time towards more contrast until every surface clears it. 4.5 and 7 are placement targets, which 8-bit rounding can miss by about 0.02. Hue as given.
 - Semantic tokens `dataSeries1`…`dataSeries6` (CSS `--psi-data-series1`…`6`), each `token({ from: ref.bgPrimary, l: set(L), c: set(C), h: set(H), scopes: ["surface", "border", "fill", "stroke"] })`.
 - Chart family `--psi-chart-*`: `series-1`…`series-6` → `var(--psi-data-series1)`…`6`; `muted` → `var(--psi-fg-tertiary)`; `axis` → `var(--psi-fg-secondary)`; `grid` → `var(--psi-border-faint)`; `baseline` → `var(--psi-border-neutral)`; `surface` → `var(--psi-bg-primary)`; `up` → `var(--psi-fg-success)`; `down` → `var(--psi-fg-danger)`; `warning` → `var(--psi-fg-warning)`. No `series-7` or `series-8`.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHART_HUES,
   CHART_LEVELS,
+  CHART_DELTA_E_FLOOR,
   ChartSeriesError,
   closestPair,
   deltaE,
@@ -46,6 +47,15 @@ describe("chart series solve (D162)", () => {
 
   it("gives the same answer twice", () => {
     expect(solveChartSeries(LIGHT)).toEqual(solveChartSeries(LIGHT));
+  });
+
+  it("returns its best solve with the closest pair when that is under the ΔE floor, for the caller to judge", () => {
+    // A plain white page with a #e5e7eb Panel: ΔE 6.9 under tritanopia.
+    const s = solveChartSeries({ surfaces: ["#ffffff", "#e5e7eb"], direction: "darker" });
+    expect(s.hexes).toHaveLength(6);
+    expect(s.worst.view).toBe("tritanopia");
+    expect(s.worst.deltaE).toBeLessThan(CHART_DELTA_E_FLOOR);
+    expect(s.worst.deltaE).toBeGreaterThan(6);
   });
 
   it("refuses a canvas that leaves no solution, naming the hue and the level", () => {

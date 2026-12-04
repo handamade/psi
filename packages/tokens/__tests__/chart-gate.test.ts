@@ -32,6 +32,20 @@ describe("the chart gate (D162)", () => {
     expect(gate(twins)).toThrow(/dataSeries1 and dataSeries2 .*ΔE 0\.0/);
   });
 
+  it("warns instead of failing on the ΔE floor when asked to, for consumer themes", () => {
+    const twins = { ...lightTheme, dataSeries2: lightTheme.dataSeries1! };
+    const { warnings } = gateTheme("trial", twins, defaultPalette, defaultSlots, {}, { chartDeltaE: "warn" });
+    expect(warnings.join("\n")).toMatch(/"trial".*dataSeries1 and dataSeries2 .*ΔE 0\.0 .*under normal/);
+  });
+
+  it("fails a series below 3:1 even when the ΔE floor only warns", () => {
+    const faint = {
+      ...lightTheme,
+      dataSeries3: token({ from: ref.bgPrimary, l: set(0.9), c: set(0.02), h: set(155), scopes: ["surface", "border", "fill", "stroke"] }),
+    };
+    expect(() => gateTheme("trial", faint, defaultPalette, defaultSlots, {}, { chartDeltaE: "warn" })).toThrow(/dataSeries3 on bgPrimary/);
+  });
+
   it("fails a series below 3:1", () => {
     const faint = {
       ...lightTheme,

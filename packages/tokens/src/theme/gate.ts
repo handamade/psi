@@ -7,7 +7,7 @@ import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutWarnings } from "../gamut.js";
 import { checkContrast, wcagAAPairs, componentLabelPairs, nonTextPairs, type ContrastResult } from "../contrast-matrix.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
-import { closestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
+import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
 
 /** Thrown when a theme fails the WCAG AA contrast gate or the D46 scope gate. */
@@ -41,38 +41,57 @@ export class ThemeGateError extends Error {
 
 export interface GatedTheme {
   resolved: ResolvedTheme;
-  /** Non-fatal gamut warnings. */
+  /** Non-fatal warnings: gamut, and for a consumer theme the chart ΔE floor. */
   warnings: string[];
 }
 
+export interface GateOptions {
+  /** D162 — what a chart closest pair under ΔE 7 does. "fail" (the default)
+   * holds Psi's shipped themes to it; "warn" lets a consumer theme ship its
+   * best solve with a warning. 3:1 on both surfaces is fatal either way. */
+  chartDeltaE?: "fail" | "warn";
+  /** Chart failures found before gating, when the series could not be solved
+   * at all. The theme's own series pairs are then left out of the contrast
+   * report, which would only repeat them, and every other failure is kept. */
+  chartFailures?: readonly string[];
+}
+
 /** Validate, resolve and gate one theme. Throws ValidationError on a malformed
- * definition and ThemeGateError on any contrast or scope failure. */
+ * definition and ThemeGateError on any contrast, scope or chart failure. */
 export function gateTheme(
   name: string,
   theme: ThemeDef,
   palette: Palette,
   slots: SlotMap,
   componentOverrides: Record<string, string> = {},
+  options: GateOptions = {},
 ): GatedTheme {
   validate(theme, slots);
   const resolved = resolve(theme, palette, slots);
   const warnings = gamutWarnings(resolved, theme, palette, slots);
 
-  const contrastFailures = checkContrast(resolved, [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs]).filter((r) => !r.pass);
+  const unsolved = (options.chartFailures ?? []).length > 0;
+  const seriesNames = new Set<string>(CHART_SERIES_NAMES);
+  const contrastFailures = checkContrast(resolved, [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs])
+    .filter((r) => !r.pass && !(unsolved && seriesNames.has(r.fg)));
   const scopeViolations = [
     ...checkScopes(componentVars, theme),
     ...checkOverrideScopes(componentOverrides, componentVars, theme),
   ];
 
   // D162 — every pair of chart series told apart under three deficiencies.
-  const chartFailures: string[] = [];
+  // A shipped theme fails under the floor; a consumer theme warns (options).
+  const chartFailures: string[] = [...(options.chartFailures ?? [])];
   const series = CHART_SERIES_NAMES.map((n) => resolved[n]?.hex);
-  if (series.every((hex): hex is string => hex !== undefined)) {
+  if (unsolved) {
+    // Already failed; its series are its base's, not a solve for this canvas.
+  } else if (series.every((hex): hex is string => hex !== undefined)) {
     const worst = closestPair(series);
-    if (worst.deltaE < CHART_DELTA_E_FLOOR) {
-      chartFailures.push(
-        `dataSeries${worst.a} and dataSeries${worst.b} are ΔE ${worst.deltaE.toFixed(1)} apart under ${worst.view} (need ${CHART_DELTA_E_FLOOR})`,
-      );
+    if (options.chartDeltaE === "warn") {
+      const warning = chartFloorWarning(name, worst);
+      if (warning) warnings.push(warning);
+    } else if (worst.deltaE < CHART_DELTA_E_FLOOR) {
+      chartFailures.push(`${describeClosestPair(worst)} (need ${CHART_DELTA_E_FLOOR})`);
     }
   } else {
     chartFailures.push("the theme does not carry all six chart series");

@@ -64,6 +64,18 @@ export function deltaE(a: Colour, b: Colour): number {
   return 100 * Math.hypot(A.l - B.l, A.a - B.a, A.b - B.b);
 }
 
+/** The closest pair in the words the gate's failure and the warnings share. */
+export function describeClosestPair(worst: ClosestPair): string {
+  return `dataSeries${worst.a} and dataSeries${worst.b} are ΔE ${worst.deltaE.toFixed(1)} apart under ${worst.view}`;
+}
+
+/** The warning a consumer or generated theme carries when its best solve is
+ * under the ΔE floor, or null when it clears it. */
+export function chartFloorWarning(theme: string, worst: ClosestPair): string | null {
+  if (worst.deltaE >= CHART_DELTA_E_FLOOR) return null;
+  return `chart series in "${theme}": ${describeClosestPair(worst)}, under Psi's floor of ΔE ${CHART_DELTA_E_FLOOR}; the best solve for this canvas ships`;
+}
+
 /** The two series that are hardest to tell apart, over every pair and view. */
 export function closestPair(colours: readonly Colour[]): ClosestPair {
   let worst: ClosestPair = { a: 0, b: 0, view: "normal", deltaE: Infinity };
@@ -97,6 +109,8 @@ function lightnessFor(
 const floor4 = (n: number) => Math.floor(n * 1e4) / 1e4;
 const ceil4 = (n: number) => Math.ceil(n * 1e4) / 1e4;
 const hexOf = (o: Oklch) => formatHex(clampChroma(o, "oklch"))!;
+// Keyed by surface pair and direction: one entry per distinct canvas, so the
+// key space stays small and the cache never needs to evict.
 const cache = new Map<string, SolvedSeries>();
 
 export function solveChartSeries(opts: {
@@ -178,12 +192,10 @@ export function solveChartSeries(opts: {
     return { l, c, h: CHART_HUES[i]! };
   });
   const hexes = series.map((s) => hexOf(oklchOf(s.l, s.c, s.h)));
+  // The ΔE floor is not judged here: this is the best solve the canvas allows,
+  // and `worst` says how close it came. The gate fails a shipped Psi theme
+  // under the floor and warns for a consumer or generated one (D162).
   const worst = closestPair(hexes);
-  if (worst.deltaE < CHART_DELTA_E_FLOOR) {
-    throw new ChartSeriesError(
-      `chart series: series ${worst.a} and ${worst.b} are ΔE ${worst.deltaE.toFixed(1)} apart under ${worst.view} on ${surfaces.join(" and ")}; the floor is ${CHART_DELTA_E_FLOOR}`,
-    );
-  }
   const result: SolvedSeries = {
     chroma: floor4(chroma),
     levels: best.assignment.map((t) => CHART_LEVELS[t]!),
