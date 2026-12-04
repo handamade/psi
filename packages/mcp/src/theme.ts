@@ -1,7 +1,10 @@
 import {
   ACCENT_CHROMA,
+  CHART_SERIES_NAMES,
   CHROMA_WORDS,
+  ChartSeriesError,
   RADIUS_RUNGS,
+  closestPair,
   contrastReport,
   deriveTheme,
   parseColor,
@@ -106,6 +109,9 @@ export function themeMarkdown(input: ThemeInput): string {
   try {
     pair = deriveTheme(vector);
   } catch (err) {
+    if (err instanceof ChartSeriesError) {
+      throw new ThemeError(`The solver could not give this theme chart series that pass Psi's chart gate: ${err.message}`);
+    }
     throw new ThemeError(`The solver could not bring this theme to WCAG AA: ${(err as Error).message}`);
   }
   const { name } = vector;
@@ -137,6 +143,15 @@ export function themeMarkdown(input: ThemeInput): string {
         "| Pair | Light | Dark | Minimum |",
         "|---|---|---|---|",
         ...light.map((r, i) => `| \`${r.fg}\` on \`${r.bg}\` | ${r.ratio.toFixed(2)} | ${dark[i].ratio.toFixed(2)} | ${r.minRatio} |`),
+      ].join("\n"),
+      "## Chart series",
+      "Solved for this theme: each clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and three colour-vision deficiencies simulated. Use them in order through `--psi-chart-series-1` to `-6`.",
+      [
+        "| Series | Light | Dark |",
+        "|---|---|---|",
+        ...CHART_SERIES_NAMES.map((n, i) => `| ${i + 1} | \`${pair.light.resolved[n]!.hex}\` | \`${pair.dark.resolved[n]!.hex}\` |`),
+        "",
+        `Closest pair: ΔE ${closestPair(CHART_SERIES_NAMES.map((n) => pair.light.resolved[n]!.hex)).deltaE.toFixed(1)} light, ${closestPair(CHART_SERIES_NAMES.map((n) => pair.dark.resolved[n]!.hex)).deltaE.toFixed(1)} dark.`,
       ].join("\n"),
     ].join("\n\n") + "\n"
   );

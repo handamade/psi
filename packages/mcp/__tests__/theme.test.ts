@@ -82,3 +82,13 @@ describe("themeMarkdown", () => {
     }
   });
 });
+
+describe("themeMarkdown chart series (D162)", () => {
+  it("lists six series for light and dark, with the CSS carrying them", () => {
+    const md = themeMarkdown({ hue: 250 });
+    expect(md).toContain("## Chart series");
+    expect(md).toMatch(/\| 1 \| `#[0-9a-f]{6}` \| `#[0-9a-f]{6}` \|/);
+    expect(md).toMatch(/\| 6 \| `#[0-9a-f]{6}` \| `#[0-9a-f]{6}` \|/);
+    expect(md).toContain("--psi-data-series1:");
+  });
+});
