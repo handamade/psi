@@ -39,14 +39,16 @@ export function Workbench({ state, update, onSelect }: { state: LabState; update
       <Stack gap={16}>
         <Stack gap={8}>
           {state.picks.map((p, i) => (
-            <div key={p.id} className="lab-strip" style={columns(1)}>
+            <div key={p.id} className="lab-series">
               <Button variant="ghost" size={24} onClick={() => onSelect(p.id)}>{i + 1}. {p.name}</Button>
               <div className="lab-swatch" style={{ background: solved[i]!.hex }} />
               <Text className={solved[i]!.contrast < 3 ? "lab-flag" : undefined}>
                 {solved[i]!.contrast.toFixed(2)}:1 {solved[i]!.contrast >= 3 ? "passes 3:1" : "fails 3:1"}
+              </Text>
+              <div className="lab-series-move">
                 <Button variant="ghost" size={24} disabled={i === 0} onClick={() => update((s) => ({ ...s, picks: move(s.picks, i, -1) }))} aria-label={`Move ${p.name} up`}>↑</Button>
                 <Button variant="ghost" size={24} disabled={i === state.picks.length - 1} onClick={() => update((s) => ({ ...s, picks: move(s.picks, i, 1) }))} aria-label={`Move ${p.name} down`}>↓</Button>
-              </Text>
+              </div>
             </div>
           ))}
         </Stack>
@@ -58,7 +60,7 @@ export function Workbench({ state, update, onSelect }: { state: LabState; update
               <Text>{v}</Text>
               {hexes.map((h, i) => <div key={i} className="lab-swatch" style={{ background: simulate(h, v) }} />)}
               <Text className={m && m.deltaE < state.threshold ? "lab-flag" : undefined}>
-                {m ? `min ΔE ${m.deltaE.toFixed(1)} (${m.a} and ${m.b})` : "—"}
+                {m ? `min ΔE ${m.deltaE.toFixed(1)} (${m.a} and ${m.b})${m.deltaE < state.threshold ? " · below threshold" : ""}` : "—"}
               </Text>
             </div>
           );
@@ -88,17 +90,21 @@ export function Workbench({ state, update, onSelect }: { state: LabState; update
                 {matrix.map((row, i) => (
                   <TableRow key={i}>
                     <TableHeaderCell>{i + 1}</TableHeaderCell>
-                    {row.map((d, j) => (
-                      <TableCell key={j} numeric className={worst && ((worst.a === i + 1 && worst.b === j + 1) || (worst.a === j + 1 && worst.b === i + 1)) ? "lab-flag" : undefined}>
-                        {Number.isFinite(d) ? d.toFixed(1) : "—"}
-                      </TableCell>
-                    ))}
+                    {row.map((d, j) => {
+                      const closest = !!worst && ((worst.a === i + 1 && worst.b === j + 1) || (worst.a === j + 1 && worst.b === i + 1));
+                      return (
+                        <TableCell key={j} numeric className={closest ? "lab-flag" : undefined}>
+                          {Number.isFinite(d) ? d.toFixed(1) : "—"}{closest ? " *" : ""}
+                        </TableCell>
+                      );
+                    })}
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </TableContainer>
         )}
+        {hexes.length >= 2 && <Text tone="secondary">* closest pair</Text>}
 
         <SegmentedControl aria-label="Chart vision" value={chartView} onValueChange={(v) => setChartView(v as View)}>
           {VIEWS.map((v) => <Segment key={v} value={v}>{v}</Segment>)}

@@ -29,6 +29,8 @@ html { background: var(--psi-bg-primary); color: var(--psi-fg-primary); }
 .lab-pin[data-kind="pick"] { margin: 0; padding: 0; border: 0; background: none; block-size: auto; font: var(--psi-text-12-16-medium); color: var(--psi-fg-accent); }
 
 .lab-strip { display: grid; grid-template-columns: 7rem repeat(var(--lab-n), minmax(0, 1fr)) 9rem; gap: var(--psi-space-4); align-items: center; }
+.lab-series { display: grid; grid-template-columns: 12rem var(--psi-size-48) 10rem auto; gap: var(--psi-space-8); align-items: center; }
+.lab-series-move { display: flex; gap: var(--psi-space-4); }
 .lab-swatch { block-size: var(--psi-size-24); }
 .lab-flag { color: var(--psi-fg-danger); }
 .lab-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--psi-space-16); }
