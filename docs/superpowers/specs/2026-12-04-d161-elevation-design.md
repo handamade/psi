@@ -15,8 +15,9 @@ decision of its own.
 The first named consumer is an app that draws a canvas of nodes, pinned views
 and floating control islands. Until Psi has levels, it sets its three shadow
 variables to `none`. A later request asks for a light direction, so shadows
-fall one way across the page and grow with the level. The user chose to build
-the levels with that direction in mind now, page-wide only.
+fall one way across the page and grow with the level, and the side of a
+raised surface that faces the light is lit. The user chose to build both into
+the levels now, with the light page-wide only.
 
 D161 was free on 2026-12-04: there is no `### D161` on `origin/main`, no open
 PR, and no branch or changeset names it. **Check the number again when the PR
@@ -24,7 +25,7 @@ opens.**
 
 ## Decisions
 
-### D161: three shadow levels, raised, overlay and modal, built from two theme shadow colours and a page-wide light direction; components bind a level through their own token; the border stays; literal colours are rejected in component CSS
+### D161: three shadow levels, raised, overlay and modal, built from theme shadow colours and a page-wide light that sets their direction and lights one edge; components bind a level through their own token; the border stays; literal colours are rejected in component CSS
 
 **1. A level is a shadow, not a surface.**
 
@@ -47,11 +48,13 @@ Four levels, named by role, as `--psi-z-*` and `--psi-scrim-*` are:
 | overlay | `--psi-shadow-overlay` | medium: anything that floats over content |
 | modal | `--psi-shadow-modal` | large: a modal, over the heavy scrim |
 
-**Two semantic shadow colours per theme**, in the theme files beside the
+**Three semantic shadow colours per theme**, in the theme files beside the
 scrims:
 
 - `shadowKey`, a tight contact shadow, and `shadowAmbient`, a soft spread.
-- Each comes from `ref.bgPrimary` with lightness set to 0.15, chroma capped at
+  The third, `shadowHighlight`, is the lit edge, described with the light
+  below.
+- The key and ambient colours each come from `ref.bgPrimary` with lightness set to 0.15, chroma capped at
   0.02 and the canvas's hue kept. So it is a near-black that leans toward the
   canvas's tint and never a literal colour.
 - **Starting alphas:** light theme, key 0.10 and ambient 0.14; dark theme, key
@@ -59,19 +62,20 @@ scrims:
   barely shows on a dark canvas. The plan's visual check tunes these numbers
   against the stories. The light raised level should land near the consumer's
   hand-set `0 2px 8px #0003`.
-- Customer themes (Acme, Ember) and generated themes take both colours from
+- Customer themes (Acme, Ember) and generated themes take the shadow colours from
   the generator's derivation, by the same rule as their scrims.
 - **A new property group, `shadow`** (`box-shadow`), in `src/scopes.ts`. The
-  two colours are scoped to it, and the contrast gate does not pair them.
+  shadow colours are scoped to it, and the contrast gate does not pair them.
 
 **The light direction**, a scale with two tokens, `--psi-light-x` and
 `--psi-light-y`:
 
 - Both are unitless and point from the light toward the page. The defaults are
-  `0` and `1`: shadows fall straight down, which is how the levels look with no
-  light set.
-- A page that wants a direction sets both on `:root`, for example `-0.5` and
-  `1` for a light up and to the right. A page that wants the light to move, such
+  `0.5` and `1`: the light sits up and to the left, so every shadow falls down
+  and a little to the right, and the top and left edges are lit.
+- A page that wants another direction sets both on `:root`, for example `-0.5`
+  and `1` for a light up and to the right. `0` and `1` puts the light straight
+  above. A page that wants the light to move, such
   as following the pointer, sets them from its own script. Psi ships nothing
   that moves. The docs say to leave the light at rest under
   `prefers-reduced-motion`.
@@ -80,26 +84,37 @@ scrims:
   `:root` and on every `[data-psi-theme]` element (see below), so a direction
   set elsewhere does not reach them. Scoping the light to one section is not
   part of D161.
-- A lit side, a highlight on the face toward the light, is out. It is the part
-  closest to decoration, and it would need a second token per level.
+- **The lit side.** A third theme colour, `shadowHighlight`, draws a 1px inner
+  edge on the side of an elevated surface that faces the light. It is an inset
+  layer with no blur, offset by the direction, so it moves with the light and
+  sits on the edges, never under text. Light theme: from `ref.bgPrimary`,
+  alpha 0.6, which reads only on a surface darker than the canvas. Dark theme:
+  from `ref.fgPrimary`, alpha 0.08, a dim edge. It is scoped to `shadow` and
+  unpaired by the contrast gate, like the other two. A page that wants shadows
+  without the lit edge sets `--psi-shadow-highlight: transparent`.
 
-**The levels' geometry is shared by every theme.** Each level is two layers,
-key then ambient. Each layer's offset is the direction times the layer's
-length:
+**The levels' geometry is shared by every theme.** Each level is three
+layers: the lit edge, then key, then ambient. Each layer's offset is the
+direction times the layer's length:
 
-| Level | Key layer | Ambient layer |
-| --- | --- | --- |
-| raised | offset 1px, blur 2px | offset 2px, blur 8px |
-| overlay | offset 2px, blur 4px | offset 8px, blur 24px |
-| modal | offset 4px, blur 8px | offset 16px, blur 48px |
+| Level | Lit edge (inset) | Key layer | Ambient layer |
+| --- | --- | --- | --- |
+| raised | offset 1px, blur 0 | offset 1px, blur 2px | offset 2px, blur 8px |
+| overlay | offset 1px, blur 0 | offset 2px, blur 4px | offset 8px, blur 24px |
+| modal | offset 1px, blur 0 | offset 4px, blur 8px | offset 16px, blur 48px |
 
 For example:
 
 ```css
 --psi-shadow-raised:
+  inset calc(var(--psi-light-x) * 1px) calc(var(--psi-light-y) * 1px) 0 var(--psi-shadow-highlight),
   calc(var(--psi-light-x) * 1px) calc(var(--psi-light-y) * 1px) 2px var(--psi-shadow-key),
   calc(var(--psi-light-x) * 2px) calc(var(--psi-light-y) * 2px) 8px var(--psi-shadow-ambient);
 ```
+
+An inset shadow with a positive offset paints the inner top and left edges, so
+with the direction pointing down and right, the lit edge is on the side facing
+the light.
 
 - The three levels are declared under `:where(:root, [data-psi-theme])`, as
   component tokens are. So a section with its own theme gets its own shadow
@@ -149,9 +164,9 @@ other component token.
 
 **5. Outputs.**
 
-- **DTCG:** each level is a composite `shadow` token with two layers, resolved
-  at the default direction, per theme. The two shadow colours are `color`
-  tokens.
+- **DTCG:** each level is a composite `shadow` token with three layers, the
+  first `inset`, resolved at the default direction, per theme. The three shadow
+  colours are `color` tokens.
 - **UI SDK bridge (`ui-sdk.css`):** `--ui-shadow` maps to
   `--psi-shadow-overlay`. The comment that says Psi has no elevation token
   goes.
@@ -161,7 +176,8 @@ other component token.
   The guidance index (`guidance.ts`) gains an elevation entry, so the MCP's
   `search` and `get` serve it.
 - **Figma** (D144, at the release): the three levels as effect styles at the
-  default direction. The direction stays a code-only switch.
+  default direction, the lit edge as an inner shadow. The direction stays a
+  code-only switch.
 
 **6. Literal colours are rejected in component CSS.**
 
@@ -180,15 +196,16 @@ other component token.
 - A minor bump for `@handamade/psi-tokens` and `@handamade/psi-react`.
 - No code that compiled stops compiling, and no prop changes. It does change
   how things look: every overlay, `Dialog`, `Panel`, `Switch`'s thumb, and a
-  lifted `Card` gain a shadow. The changeset says so, as D160's did. No
+  lifted `Card` gain a shadow that falls down and a little to the right, and a
+  lit top and left edge. The changeset says so, as D160's did. No
   `Changed in` note, because no documented behaviour changes.
 
 ## What changes
 
 | File | Change |
 | --- | --- |
-| `packages/tokens/src/themes/light.ts`, `dark.ts` | `shadowKey`, `shadowAmbient` |
-| `packages/tokens/src/generate/derive.ts` | the two shadow colours for generated and customer themes |
+| `packages/tokens/src/themes/light.ts`, `dark.ts` | `shadowKey`, `shadowAmbient`, `shadowHighlight` |
+| `packages/tokens/src/generate/derive.ts` | the three shadow colours for generated and customer themes |
 | `packages/tokens/src/scopes.ts` | the `shadow` property group |
 | `packages/tokens/src/scales/elevation.ts` | new: the light direction and the three levels' geometry |
 | `packages/tokens/src/components/*.ts` | `menu`, `combobox`, `toast`, `tooltip`, `dialog`, `panel`, `switch`, `card`: the shadow token |
@@ -203,20 +220,22 @@ other component token.
 
 ## Testing
 
-- **Tokens:** each level resolves in all four themes. Dark alphas are higher
-  than light. With the default direction, every layer's x offset is 0.
+- **Tokens:** each level resolves in all four themes, with three layers, the
+  first inset. Dark key and ambient alphas are higher than light. With the
+  default direction, every layer's x offset is half its y offset.
   `--psi-light-x` and `--psi-light-y` appear once, on `:root`. The levels are
   declared under `:where(:root, [data-psi-theme])`.
-- **Theme gate:** the contrast gate still passes, with the two shadow colours
-  unpaired. A generated theme has both colours.
+- **Theme gate:** the contrast gate still passes, with the three shadow
+  colours unpaired. A generated theme has all three.
 - **Lint:** rule tests show the check rejects each literal form above and
   allows each allowed keyword. The rule runs over every component's CSS with
   no report.
 - **Bridge:** the UI SDK test expects `--ui-shadow: var(--psi-shadow-overlay)`.
 - **Components:** a unit test per bound component reads its `box-shadow`
   token. One interaction test, in a real browser, sets `--psi-light-x: -1` on
-  `:root` and checks that a `Menu`'s computed `box-shadow` has a negative x
-  offset. That proves the page-wide light reaches a component.
+  `:root` and checks that a `Menu`'s computed `box-shadow` has negative x
+  offsets on all three layers. That proves the page-wide light reaches a
+  component, lit edge included.
 - **VR:** every story with an overlay, `Dialog`, `Panel`, `Switch` or a lifted
   `Card` changes. CI's renders replace those baselines (D89 allows 0 differing
   pixels).
@@ -228,7 +247,6 @@ other component token.
 - **A light scoped to one section.** Page-wide only. Scoping would mean
   re-declaring the levels wherever a light can be set, such as under
   `[data-psi-light]`.
-- **A lit side** on raised surfaces.
 - **A point light that follows the pointer** (the consumer's "lamp"). It would
   need a component and a hook. The directional light covers the need.
 - **A sticky header that becomes raised on scroll.**
