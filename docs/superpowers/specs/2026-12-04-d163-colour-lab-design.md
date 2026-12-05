@@ -1,7 +1,6 @@
 # Colour lab: a private tool for seeing and choosing colours (D163)
 
-Date: 2026-12-04. Status: **Draft**, design approved in conversation 2026-12-04, awaiting review of this document.
-**Implementation starts after #238 (D162, chart colours) merges**, because the lab reads what D162 ships.
+Date: 2026-12-04. Status: **Implemented** on branch `d163-colour-lab`; design approved in conversation 2026-12-04.
 
 This spec first claimed D162, which chart colours (#238) claimed in parallel. It moved to D163, which on 2026-12-04
 had no `## Decisions` entry in any spec, no mention on any branch on `origin` or in any worktree, and no open PR.
@@ -124,6 +123,7 @@ interface LabState {
   surface: "chart" | string; // "chart" or a semantic token name; default "chart"
   steps: number[];           // default [1.15, 1.4, 1.8, 2.4, 3, 4.5, 6, 8, 11]
   chroma: Chroma;            // grid-wide mode; default "max"
+  rowOrder: "hue" | "added";
   rows: { id: string; name: string; h: number }[];  // added rows only
   picks: Pick[];             // in series order
   optimiseSteps: number[];   // default [3, 4.5, 7]
@@ -177,20 +177,24 @@ row, appends it to the series and selects it.
 scale, between the first and last step.
 
 - **Token pins:** every semantic token in the theme's resolved JSON that is opaque and has `"text"` or `"surface"` in
-  its scopes. One with chroma ≥ 0.03 pins on the row whose hue is closest, if that is within 10°. One with chroma
-  < 0.03 pins on the neutral row. Each is labelled with its name and ratio, e.g. `fgAccent 5.91`. Tokens with alpha
+  its scopes. One with chroma > 0.03 pins on the row whose hue is closest, if that is within 10°. One with chroma
+  ≤ 0.03 (`fgPrimary` itself is exactly 0.03) pins on the neutral row. Each is labelled with its name and ratio, e.g. `fgAccent 5.91`. Tokens with alpha
   are not pinned in this version.
 - The D162 series are pinned this way, since their scopes include `"surface"`. So the shipped series always show on
   the rails beside your picks.
-- **Pick pins:** every pick pins on the row with its hue, in a distinct style, and slides along the row as its target
-  changes.
+- **Pick pins:** every pick pins on the closest row within 10° (the same window as token pins), in a distinct style,
+  and slides along the row as its target changes.
+- **Implicit rows:** a pick whose hue is more than 10° from every slot row and added row gets an implicit row,
+  labelled `hue N` like a slot row (not removable, not renamable). Implicit rows within 10° of each other collapse to
+  the first. They take part in the grid and the "even" pool like any coloured row, and come and go with the picks, so
+  no pick or series is ever hidden for lack of a row.
 
 ### 5. The pick panel
 
 Shows the selected pick and has:
 
 - **Sliders** for hue (0–360, step 1), chroma (0–0.37, step 0.001, plus a mode choice of number, max or even) and
-  contrast (1–21, step 0.05, on a log track). They are native `<input type="range">`, styled with `--psi-*` tokens,
+  contrast (1–21, on a log track; the stored target snaps to 0.05). They are native `<input type="range">`, styled with `--psi-*` tokens,
   because Psi has no slider.
 - **Read-only values:** the solved L, `oklch()`, hex, the contrast against the surface, and the chroma reduced or
   unreachable state.
@@ -227,7 +231,9 @@ The picks are the series, in order.
 - **The set**, as two snippets, each beginning with a comment that names the theme, the surface and the worst-case
   ΔE:
   - **Palette anchors**, in the shape of `palettes/default.ts`, resolved for the current theme:
-    `teal: { l: 0.512, c: 0.072, h: 200 },`
+    `teal: { l: 0.512, c: 0.072, h: 200 },`. Chroma rounds down to three decimals and lightness rounds towards
+    more contrast (down on light themes, up on dark), then is nudged 0.001 at a time until the hex clears the pick's
+    target on every surface, as D162 does, so a pasted anchor never lands under its target.
   - **Recipes**, theme-independent: `{ name: "teal", h: 200, target: 4.5, chroma: 0.072 },`
 
 ### 8. Modules
