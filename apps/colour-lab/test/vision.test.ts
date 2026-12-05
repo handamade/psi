@@ -1,7 +1,8 @@
-import { CHART_HUES, CHART_LEVELS, closestPair, solveChartSeries } from "@handamade/psi-tokens/generate";
+import { CHART_HUES, CHART_LEVELS, closestPair, hexFor, solveChartSeries } from "@handamade/psi-tokens/generate";
 import { describe, expect, it } from "vitest";
 import { direction, surfaceHexes, token } from "../src/data/themes.js";
 import { MAX_OPTIMISE, optimiseSteps } from "../src/colour/optimise.js";
+import { lightnessFor } from "../src/colour/solve.js";
 import { minPair, simulate, worstMatrix } from "../src/colour/vision.js";
 
 const series = (theme: "light" | "dark") =>
@@ -41,6 +42,16 @@ describe("optimiseSteps", () => {
       expect(Math.abs(result.worst - solved.worst.deltaE)).toBeLessThan(0.2);
     });
   }
+
+  it("scores the clamped colours the lab shows, not raw out-of-gamut OKLCH", () => {
+    const surfaces = surfaceHexes("light", "chart");
+    // Chroma 0.25 is far outside sRGB at most hues and levels here.
+    const series = [155, 25, 260, 90].map((h) => ({ h, c: 0.25 }));
+    const steps = [3, 4.5, 7];
+    const { targets, worst } = optimiseSteps(series, steps, surfaces, "darker");
+    const shown = series.map(({ h, c }, i) => hexFor(lightnessFor(c, h, surfaces, targets[i]!, "darker").l, c, h));
+    expect(Math.abs(worst - closestPair(shown).deltaE)).toBeLessThan(1e-6);
+  });
 
   it("refuses more than 8 series", () => {
     const nine = Array.from({ length: MAX_OPTIMISE + 1 }, (_, i) => ({ h: i * 40, c: 0.05 }));

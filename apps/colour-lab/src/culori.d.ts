@@ -6,6 +6,7 @@ declare module "culori" {
   export interface Oklab { mode: "oklab"; l: number; a: number; b: number; alpha?: number }
   export function formatHex(color: string | Oklch | Rgb): string | undefined;
   export function oklab(color: string | Oklch | Rgb): Oklab | undefined;
+  export function clampChroma(color: Oklch, mode: "oklch"): Oklch;
   export function displayable(color: string | Oklch | Rgb): boolean;
   export function filterDeficiencyProt(severity?: number): (color: string | Oklch | Rgb) => Rgb;
   export function filterDeficiencyDeuter(severity?: number): (color: string | Oklch | Rgb) => Rgb;

@@ -1,5 +1,5 @@
-import { closestPair } from "@handamade/psi-tokens/generate";
-import { filterDeficiencyDeuter, filterDeficiencyProt, filterDeficiencyTrit, oklab, type Oklab, type Oklch, type Rgb } from "culori";
+import { closestPair, hexFor } from "@handamade/psi-tokens/generate";
+import { clampChroma, filterDeficiencyDeuter, filterDeficiencyProt, filterDeficiencyTrit, oklab, type Oklab, type Oklch, type Rgb } from "culori";
 import { lightnessFor } from "./solve.js";
 
 export const MAX_OPTIMISE = 8;
@@ -17,8 +17,11 @@ export function optimiseSteps(
   if (series.length > MAX_OPTIMISE) {
     throw new Error("Past 8 series, colour alone can't keep them apart: add labels or patterns.");
   }
-  const grid: Oklch[][] = series.map(({ h, c }) =>
-    steps.map((t) => ({ mode: "oklch", l: lightnessFor(c, h, surfaces, t, direction).l, c, h })),
+  // Score what the lab shows: the colour sRGB clamps each cell to, not raw OKLCH that may lie outside it.
+  // (Clamped, not 8-bit rounded: rounding would shift ties away from D162's choices. `worst` is on the shown hexes.)
+  const lightness = series.map(({ h, c }) => steps.map((t) => lightnessFor(c, h, surfaces, t, direction).l));
+  const grid: Oklch[][] = series.map(({ h, c }, i) =>
+    steps.map((_, k) => clampChroma({ mode: "oklch", l: lightness[i]![k]!, c, h }, "oklch")),
   );
   const seen: Oklab[][][] = SEE.map((see) => grid.map((row) => row.map((o) => oklab(see(o))!)));
   let best = { score: -1, assignment: [] as number[] };
@@ -42,6 +45,6 @@ export function optimiseSteps(
     if (score > best.score) best = { score, assignment };
   }
   const targets = best.assignment.map((a) => steps[a]!);
-  const worst = closestPair(best.assignment.map((a, i) => grid[i]![a]!)).deltaE;
+  const worst = closestPair(best.assignment.map((a, i) => hexFor(lightness[i]![a]!, series[i]!.c, series[i]!.h))).deltaE;
   return { targets, worst };
 }
