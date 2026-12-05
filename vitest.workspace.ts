@@ -4,6 +4,7 @@ export default defineWorkspace([
   "packages/*",
   "apps/storybook",
   "apps/site",
+  "apps/colour-lab",
   "api",
   "tools",
 ]);
