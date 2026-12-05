@@ -11,7 +11,7 @@ export function CopyOut({ state }: { state: LabState }) {
   const solved = state.picks.map((p) => solvePick(p, ctx));
   const worst = solved.length >= 2 ? closestPair(solved.map((s) => s.hex)) : null;
   const header = snippetHeader(state.theme, state.surface, worst);
-  const palette = paletteSnippet(state.picks, solved, header);
+  const palette = paletteSnippet(state.picks, solved, header, ctx.direction, ctx.surfaces);
   const recipes = recipeSnippet(state.picks, solved, header);
   return (
     <section aria-label="Copy the set">

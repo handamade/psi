@@ -1,8 +1,8 @@
-import { deltaE } from "@handamade/psi-tokens/generate";
+import { contrastOf, deltaE, hexFor } from "@handamade/psi-tokens/generate";
 import { describe, expect, it } from "vitest";
 import { allRows, contextFor } from "../src/colour/grid.js";
 import { solvePick } from "../src/colour/solve.js";
-import { token } from "../src/data/themes.js";
+import { direction, surfaceHexes, token } from "../src/data/themes.js";
 import { defaultState, psiSeriesPicks } from "../src/state/defaults.js";
 import { paletteSnippet, recipeSnippet, snippetHeader } from "../src/state/snippets.js";
 import { THEME_NAMES } from "../src/state/types.js";
@@ -44,13 +44,13 @@ describe("snippets", () => {
     { l: 0.6, c: 0.072, h: 25, hex: "#c5736c", contrast: 3, state: "ok" as const },
   ];
   const header = snippetHeader("light", "chart", { a: 1, b: 2, view: "tritanopia", deltaE: 7.14 });
+  const surfaces = surfaceHexes("light", "chart");
 
-  it("writes palette anchors in palettes/default.ts's shape", () => {
-    expect(paletteSnippet(picks, solved, header)).toBe(
-      "// colour lab — theme light, surface page + card, worst ΔE 7.1 (series 1 and 2, tritanopia)\n" +
-      "teal: { l: 0.512, c: 0.072, h: 200 },\n" +
-      "\"my red\": { l: 0.6, c: 0.072, h: 25 },\n",
-    );
+  it("writes palette anchors in palettes/default.ts's shape, lightness rounded towards more contrast", () => {
+    const text = paletteSnippet(picks, solved, header, "darker", surfaces);
+    expect(text).toMatch(/^\/\/ colour lab — theme light, surface page \+ card, worst ΔE 7\.1 \(series 1 and 2, tritanopia\)\n/);
+    expect(text).toContain("teal: { l: 0.512, c: 0.072, h: 200 },\n");
+    expect(text).toContain("\"my red\": { l: ");
   });
 
   it("writes theme-independent recipes", () => {
@@ -60,4 +60,22 @@ describe("snippets", () => {
       "{ name: \"my red\", h: 25, target: 3, chroma: 0.072 },\n",
     );
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    it(`every anchor clears its pick's target on every surface (${theme})`, () => {
+      const surf = surfaceHexes(theme, "chart");
+      const dir = direction(theme);
+      const ps = [25, 100, 155, 200, 260, 330].flatMap((h) =>
+        [3, 4.5, 7].map((target) => ({ id: `${h}-${target}`, name: `p${h}-${target}`, h, target, chroma: "max" as const })));
+      const ctx = contextFor(theme, "chart", allRows(theme, [], "hue", ps));
+      const sol = ps.map((p) => solvePick(p, ctx));
+      const lines = paletteSnippet(ps, sol, "", dir, surf).split("\n").filter(Boolean);
+      expect(lines).toHaveLength(ps.length);
+      lines.forEach((line, i) => {
+        const m = /l: ([\d.]+), c: ([\d.]+), h: ([\d.]+)/.exec(line)!;
+        const hex = hexFor(Number(m[1]), Number(m[2]), Number(m[3]));
+        for (const s of surf) expect(contrastOf(hex, s)).toBeGreaterThanOrEqual(ps[i]!.target);
+      });
+    });
+  }
 });
