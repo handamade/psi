@@ -7,6 +7,7 @@ import { defaultState, psiSeriesPicks } from "../src/state/defaults.js";
 import { paletteSnippet, recipeSnippet, snippetHeader } from "../src/state/snippets.js";
 import { THEME_NAMES } from "../src/state/types.js";
 import { decode, encode } from "../src/state/url.js";
+import { parseSteps } from "../src/views/TopBar.js";
 
 describe("url", () => {
   it("round-trips a state, unicode names included", () => {
@@ -28,7 +29,7 @@ describe("defaults", () => {
   for (const theme of THEME_NAMES) {
     it(`starts from Psi's series on ${theme}, within ΔE 0.5 of what ships`, () => {
       const picks = psiSeriesPicks(theme);
-      const ctx = contextFor(theme, "chart", allRows(theme, [], "hue"));
+      const ctx = contextFor(theme, "chart", allRows(theme, [], "hue", picks));
       picks.forEach((p, i) => {
         const shipped = token(theme, `dataSeries${i + 1}`).hex;
         expect(deltaE(solvePick(p, ctx).hex, shipped)).toBeLessThan(0.5);
@@ -78,4 +79,13 @@ describe("snippets", () => {
       });
     });
   }
+});
+
+describe("parseSteps", () => {
+  it("sorts and de-duplicates", () => expect(parseSteps("4.5, 3, 4.5, 7")).toEqual([3, 4.5, 7]));
+  it("needs two distinct steps", () => {
+    expect(parseSteps("3")).toEqual([]);
+    expect(parseSteps("3, 3")).toEqual([]);
+    expect(parseSteps("")).toEqual([]);
+  });
 });

@@ -7,7 +7,7 @@ import { paletteSnippet, recipeSnippet, snippetHeader } from "../state/snippets.
 import type { LabState } from "../state/types.js";
 
 export function CopyOut({ state }: { state: LabState }) {
-  const ctx = useMemo(() => contextFor(state.theme, state.surface, allRows(state.theme, state.rows, state.rowOrder)), [state]);
+  const ctx = useMemo(() => contextFor(state.theme, state.surface, allRows(state.theme, state.rows, state.rowOrder, state.picks)), [state]);
   const solved = state.picks.map((p) => solvePick(p, ctx));
   const worst = solved.length >= 2 ? closestPair(solved.map((s) => s.hex)) : null;
   const header = snippetHeader(state.theme, state.surface, worst);

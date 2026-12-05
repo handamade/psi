@@ -12,8 +12,9 @@ export type Chroma = number | "max" | "even";
 export interface Pick { id: string; name: string; h: number; target: number; chroma: Chroma }
 
 /** A swatch-line row. `fixedC` pins its chroma (the neutral row) and keeps it
- * out of the "even" minimum. `slot` rows come from the theme and can't be removed. */
-export interface Row { id: string; name: string; h: number; fixedC?: number; slot?: boolean }
+ * out of the "even" minimum. `slot` rows come from the theme and can't be removed.
+ * `implicit` rows exist only so a pick whose hue has no row still shows: they come and go with the picks. */
+export interface Row { id: string; name: string; h: number; fixedC?: number; slot?: boolean; implicit?: boolean }
 
 export interface LabState {
   v: 1;

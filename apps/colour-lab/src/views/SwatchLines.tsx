@@ -1,7 +1,7 @@
 import { Button, Field, IconButton, Input } from "@handamade/psi-react";
 import { parseColor } from "@handamade/psi-tokens/generate";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { allRows, buildGrid, contextFor, type Cell } from "../colour/grid.js";
+import { allRows, buildGrid, contextFor, rowFor, type Cell } from "../colour/grid.js";
 import { tokenPins, type Pin } from "../colour/pins.js";
 import { logPos } from "../colour/scale.js";
 import { solvePick } from "../colour/solve.js";
@@ -28,7 +28,7 @@ export function assignLanes(positions: number[], minGap: number): number[] {
 }
 
 export function SwatchLines({ state, update, onSelect }: { state: LabState; update: Update; selected: string | null; onSelect: (id: string) => void }) {
-  const rows = useMemo(() => allRows(state.theme, state.rows, state.rowOrder), [state.theme, state.rows, state.rowOrder]);
+  const rows = useMemo(() => allRows(state.theme, state.rows, state.rowOrder, state.picks), [state.theme, state.rows, state.rowOrder, state.picks]);
   const ctx = useMemo(() => contextFor(state.theme, state.surface, rows), [state.theme, state.surface, rows]);
   const grid = useMemo(() => buildGrid(rows, state.steps, state.chroma, ctx), [rows, state.steps, state.chroma, ctx]);
   const pins = useMemo(() => tokenPins(state.theme, rows, ctx.surfaces), [state.theme, rows, ctx.surfaces]);
@@ -47,9 +47,10 @@ export function SwatchLines({ state, update, onSelect }: { state: LabState; upda
     setNewHue("");
   };
 
-  const pick = (rowName: string, h: number, step: number) => {
+  const pick = (row: Row, step: number) => {
     const id = `pick-${Date.now()}`;
-    update((s) => ({ ...s, picks: [...s.picks, { id, name: rowName, h, target: step, chroma: s.chroma }] }));
+    // A neutral-row cell is solved at the row's own chroma, so the pick keeps it.
+    update((s) => ({ ...s, picks: [...s.picks, { id, name: row.name, h: row.h, target: step, chroma: row.fixedC ?? s.chroma }] }));
     onSelect(id);
   };
 
@@ -63,10 +64,10 @@ export function SwatchLines({ state, update, onSelect }: { state: LabState; upda
         {rows.map((row, r) => (
           <RowLine key={row.id} row={row} cells={grid[r]!} update={update}
             pins={pins.filter((p) => p.rowId === row.id)}
-            picks={state.picks.filter((p) => Math.abs(((p.h - row.h + 540) % 360) - 180) < 0.5)
+            picks={state.picks.filter((p) => rowFor(rows, p.h)?.id === row.id)
               .map((p) => ({ id: p.id, name: p.name, contrast: pickContrast.get(p.id)! }))}
             pos={(ratio) => logPos(ratio, min, max)}
-            onPick={(step) => pick(row.name, row.h, step)} onSelect={onSelect} />
+            onPick={(step) => pick(row, step)} onSelect={onSelect} />
         ))}
       </div>
       <Field label="Add a hue" description="An angle (0–360), or a hex or oklch() colour" error={error ?? undefined}>
@@ -105,7 +106,7 @@ function RowLine({ row, cells, pins, picks, pos, onPick, onSelect, update }: {
   return (
     <>
       <div className="lab-row-label">
-        {row.slot ? `${row.name} ${Math.round(row.h)}°` : (
+        {row.slot || row.implicit ? `${row.name} ${Math.round(row.h)}°` : (
           <>
             <Input aria-label="Row name" size={24} value={row.name}
               onChange={(e) => update((s) => ({ ...s, rows: s.rows.map((x) => x.id === row.id ? { ...x, name: e.target.value } : x) }))} />

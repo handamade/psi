@@ -27,7 +27,7 @@ function ContrastSlider({ pickId, target, onTarget }: { pickId: string; target: 
 }
 
 export function PickPanel({ state, update, selected, onSelect }: { state: LabState; update: Update; selected: string | null; onSelect: (id: string | null) => void }) {
-  const rows = useMemo(() => allRows(state.theme, state.rows, state.rowOrder), [state.theme, state.rows, state.rowOrder]);
+  const rows = useMemo(() => allRows(state.theme, state.rows, state.rowOrder, state.picks), [state.theme, state.rows, state.rowOrder, state.picks]);
   const ctx = useMemo(() => contextFor(state.theme, state.surface, rows), [state.theme, state.surface, rows]);
   const pick = state.picks.find((p) => p.id === selected);
   const solved = useMemo(() => (pick ? solvePick(pick, ctx) : null), [pick, ctx]);

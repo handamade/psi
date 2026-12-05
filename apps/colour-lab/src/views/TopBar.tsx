@@ -7,8 +7,11 @@ const SURFACE_LABEL: Record<string, string> = {
   fillNeutral1: "fillNeutral1", fillNeutral2: "fillNeutral2", fillNeutral3: "fillNeutral3",
 };
 
-const parseSteps = (text: string) =>
-  text.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n >= 1 && n <= 21).sort((a, b) => a - b);
+/** Distinct ratios in 1–21, ascending; fewer than two can't make a scale, so they parse to nothing. */
+export const parseSteps = (text: string): number[] => {
+  const steps = [...new Set(text.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n >= 1 && n <= 21))].sort((a, b) => a - b);
+  return steps.length >= 2 ? steps : [];
+};
 
 export function TopBar({ state, update }: { state: LabState; update: (fn: (s: LabState) => LabState) => void }) {
   const [stepsText, setStepsText] = useState(state.steps.join(", "));
@@ -26,7 +29,7 @@ export function TopBar({ state, update }: { state: LabState; update: (fn: (s: La
       </Field>
       <Field label="Steps" labelPosition="start" description="Contrast ratios, comma-separated">
         <Input value={stepsText} onChange={(e) => setStepsText(e.target.value)}
-          onBlur={() => { const steps = parseSteps(stepsText); if (steps.length) update((s) => ({ ...s, steps })); setStepsText(parseSteps(stepsText).join(", ") || state.steps.join(", ")); }} />
+          onBlur={() => { const steps = parseSteps(stepsText); if (steps.length) update((s) => ({ ...s, steps })); setStepsText((steps.length ? steps : state.steps).join(", ")); }} />
       </Field>
       <SegmentedControl aria-label="Chroma" value={mode}
         onValueChange={(v) => update((s) => ({ ...s, chroma: v === "fixed" ? 0.08 : (v as "max" | "even") }))}>
