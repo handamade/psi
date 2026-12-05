@@ -34,8 +34,6 @@ html { background: var(--psi-bg-primary); color: var(--psi-fg-primary); }
 .lab-swatch { block-size: var(--psi-size-24); }
 .lab-flag { color: var(--psi-fg-danger); }
 .lab-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--psi-space-16); }
-.lab-chart-on-primary { background: var(--psi-bg-primary); }
-.lab-chart-on-secondary { background: var(--psi-bg-secondary); }
 .lab-snippet { font: var(--psi-text-12-16-regular); font-family: ui-monospace, monospace; white-space: pre; color: var(--psi-fg-primary); }
 
 .lab input[type="range"] { accent-color: var(--psi-fill-accent); inline-size: 100%; }

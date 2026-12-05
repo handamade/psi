@@ -8,7 +8,7 @@ import { allRows, contextFor } from "../colour/grid.js";
 import { MAX_OPTIMISE, optimiseSteps } from "../colour/optimise.js";
 import { resolveChroma, solvePick } from "../colour/solve.js";
 import { minPair, simulate, VIEWS, worstMatrix, type View } from "../colour/vision.js";
-import { token } from "../data/themes.js";
+import { surfaceHexes, token } from "../data/themes.js";
 import { psiSeriesPicks } from "../state/defaults.js";
 import type { LabState } from "../state/types.js";
 
@@ -17,7 +17,7 @@ const move = <T,>(xs: T[], i: number, d: number) => { const ys = [...xs]; const 
 const columns = (n: number) => ({ "--lab-n": n }) as CSSProperties;
 
 export function Workbench({ state, update, onSelect }: { state: LabState; update: Update; onSelect: (id: string) => void }) {
-  const rows = useMemo(() => allRows(state.theme, state.rows, state.rowOrder), [state.theme, state.rows, state.rowOrder]);
+  const rows = useMemo(() => allRows(state.theme, state.rows, state.rowOrder, state.picks), [state.theme, state.rows, state.rowOrder, state.picks]);
   const ctx = useMemo(() => contextFor(state.theme, state.surface, rows), [state.theme, state.surface, rows]);
   const solved = useMemo(() => state.picks.map((p) => solvePick(p, ctx)), [state.picks, ctx]);
   const hexes = solved.map((s) => s.hex);
@@ -110,9 +110,8 @@ export function Workbench({ state, update, onSelect }: { state: LabState; update
           {VIEWS.map((v) => <Segment key={v} value={v}>{v}</Segment>)}
         </SegmentedControl>
         <div className="lab-charts">
-          {(state.surface === "chart" ? ["primary", "secondary"] : ["primary"]).map((surface) => (
-            <SampleCharts key={surface} hexes={hexes.map((h) => simulate(h, chartView))}
-              className={state.surface === "chart" && surface === "secondary" ? "lab-chart-on-secondary" : "lab-chart-on-primary"} />
+          {(state.surface === "chart" ? surfaceHexes(state.theme, "chart") : surfaceHexes(state.theme, state.surface)).map((bg, k) => (
+            <SampleCharts key={k} hexes={hexes.map((h) => simulate(h, chartView))} background={bg} />
           ))}
         </div>
       </Stack>
@@ -120,10 +119,10 @@ export function Workbench({ state, update, onSelect }: { state: LabState; update
   );
 }
 
-function SampleCharts({ hexes, className }: { hexes: string[]; className: string }) {
+function SampleCharts({ hexes, background }: { hexes: string[]; background: string }) {
   const w = 320, h = 120;
   return (
-    <div className={className}>
+    <div style={{ background }}>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Sample line chart">
         {hexes.map((c, i) => (
           <polyline key={i} fill="none" stroke={c} strokeWidth={2.5}
