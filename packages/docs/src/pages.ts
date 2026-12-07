@@ -49,7 +49,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "textarea", title: "Textarea", members: ["Textarea"] },
   { slug: "toast", title: "Toast", members: ["Toast", "ToastRegion", "ToastProvider", "Announcement"], hooks: ["useToast"] },
   { slug: "toolbar", title: "Toolbar", members: ["Toolbar"] },
-  { slug: "tooltip", title: "Tooltip", members: ["Tooltip"] },
+  { slug: "tooltip", title: "Tooltip", members: ["Tooltip", "PointTooltip"] },
 ];
 
 export interface TokenPage {

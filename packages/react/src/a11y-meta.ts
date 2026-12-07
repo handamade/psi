@@ -113,6 +113,13 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "Hover opens after a short delay; content is linked via aria-describedby while visible. Trigger must accept onMouseEnter/Leave and onFocus/Blur props (cloned in automatically) — no ref forwarding required.",
   },
+  PointTooltip: {
+    keyboard: [
+      { keys: "Escape", behavior: "Calls onDismiss while open (WCAG 1.4.13). Without onDismiss, nothing happens." },
+    ],
+    notes:
+      "Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer.",
+  },
   Panel: {
     keyboard: [
       { keys: "Tab", behavior: "Skipped — Panel itself is not focusable; focus moves through its children." },

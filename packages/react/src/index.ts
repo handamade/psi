@@ -68,6 +68,8 @@ export { Tag } from "./Tag/Tag.js";
 export type { TagProps, TagFocusReturnReason } from "./Tag/Tag.js";
 export { Tooltip } from "./Tooltip/Tooltip.js";
 export type { TooltipProps } from "./Tooltip/Tooltip.js";
+export { PointTooltip } from "./Tooltip/PointTooltip.js";
+export type { PointTooltipProps } from "./Tooltip/PointTooltip.js";
 export { Toolbar } from "./Toolbar/Toolbar.js";
 export type { ToolbarProps } from "./Toolbar/Toolbar.js";
 export { Menu, MenuContext } from "./Menu/Menu.js";
