@@ -7,6 +7,8 @@
  * wcagAAPairs, and the geometry keys carry no bg/fg/border segment so
  * keyGroup() returns undefined and they stay out of both D46 gates.
  *
+ * bar-gap (D165) spaces TabsBar's items; geometry, so outside both D46 gates.
+ *
  * fg-disabled is deliberately NOT contrast-gated. Disabled text is exempt from
  * WCAG 1.4.3, and gating it would force a contrast that defeats the
  * affordance — the same reasoning behind Menu's item-fg-disabled, which binds
@@ -18,6 +20,7 @@ export const tabsVars: Record<string, string> = {
   "bg-hover": "var(--psi-fill-neutral3)",
   indicator: "var(--psi-fill-accent)",
   "list-border": "var(--psi-border-faint)",
+  "bar-gap": "var(--psi-space-12)",
   "focus-ring": "var(--psi-border-focus)",
   "32-height": "var(--psi-control-32-height)",
   "40-height": "var(--psi-control-40-height)",
