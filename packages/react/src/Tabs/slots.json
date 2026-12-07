@@ -6,6 +6,7 @@
         "components": [
           "TabList",
           "SegmentedControl",
+          "TabsBar",
           "TabPanel"
         ]
       },

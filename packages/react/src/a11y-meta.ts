@@ -359,6 +359,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "Renders role=\"tabpanel\" with aria-labelledby pointing back at its tab. Unselected panels stay in the DOM with `hidden`. Its content does not see its Tabs (D132): a panel renders its children under an empty TabsContext, so a Tab, TabList or SegmentedControl in a panel never wires itself to the outer tab set.",
   },
+  TabsBar: {
+    keyboard: [],
+    notes:
+      "A plain <div> with no role and no tab stop (D165): the tab list inside it keeps its own keys and its one tab stop (D93). It sits outside every TabPanel, so the list reads its Tabs. Hold one tab list in a bar; check cannot count it, since the bar's slot takes any content. Horizontal Tabs only: in a vertical set, development builds warn and it renders as a plain block.",
+  },
   SegmentedControl: {
     keyboard: [
       { keys: "Tab", behavior: "Enters the control at its selected segment (one stop for the whole control), then leaves it. When value matches no segment, the first enabled segment holds the stop and none is selected; a selected disabled segment keeps the stop (D93)." },

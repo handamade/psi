@@ -6,6 +6,9 @@ import { Tabs, TabsContext } from "./Tabs.js";
 import { TabList } from "./TabList.js";
 import { Tab } from "./Tab.js";
 import { TabPanel } from "./TabPanel.js";
+import { TabsBar } from "./TabsBar.js";
+import { SegmentedControl } from "../SegmentedControl/SegmentedControl.js";
+import { Segment } from "../SegmentedControl/Segment.js";
 
 function Fixture({
   value = "all",
@@ -340,5 +343,74 @@ describe("Tabs when value matches no tab (D93)", () => {
     );
     expect(stopsOf()).toHaveLength(1);
     expect(stopsOf()[0]).toHaveTextContent("B");
+  });
+});
+
+describe("TabsBar (D165)", () => {
+  function Bar({ list }: { list: "tabs" | "segments" }) {
+    const [value, setValue] = useState("chart");
+    return (
+      <Tabs value={value} onValueChange={setValue}>
+        <TabsBar>
+          <h3>Spending</h3>
+          {list === "tabs" ? (
+            <TabList aria-label="Spending: view">
+              <Tab value="chart">Chart</Tab>
+              <Tab value="table">Table</Tab>
+            </TabList>
+          ) : (
+            <SegmentedControl aria-label="Spending: view">
+              <Segment value="chart">Chart</Segment>
+              <Segment value="table">Table</Segment>
+            </SegmentedControl>
+          )}
+        </TabsBar>
+        <TabPanel value="chart">The chart</TabPanel>
+        <TabPanel value="table">The table</TabPanel>
+      </Tabs>
+    );
+  }
+
+  it.each(["tabs", "segments"] as const)("a %s list in a bar still selects its panels", async (list) => {
+    render(<Bar list={list} />);
+    expect(screen.getByRole("tabpanel", { name: "Chart" })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Table" }));
+    expect(screen.getByRole("tabpanel", { name: "Table" })).toBeVisible();
+    expect(screen.getByText("The chart")).not.toBeVisible();
+  });
+
+  it.each(["tabs", "segments"] as const)("a %s list in a bar keeps one tab stop (D93)", (list) => {
+    render(<Bar list={list} />);
+    expect(screen.getByRole("tab", { name: "Chart" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tab", { name: "Table" })).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("is a plain div with no role, holding its children", () => {
+    const { container } = render(<Bar list="tabs" />);
+    const bar = screen.getByText("Spending").parentElement!;
+    expect(bar.tagName).toBe("DIV");
+    expect(bar).not.toHaveAttribute("role");
+    expect(bar).toContainElement(screen.getByRole("tablist"));
+    expect(container.querySelectorAll("[role='tablist']")).toHaveLength(1);
+  });
+
+  it("warns in a vertical Tabs", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Tabs value="a" onValueChange={() => {}} orientation="vertical">
+        <TabsBar>
+          <TabList aria-label="Views"><Tab value="a">A</Tab></TabList>
+        </TabsBar>
+        <TabPanel value="a">A</TabPanel>
+      </Tabs>,
+    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Psi TabsBar"));
+    warn.mockRestore();
+  });
+
+  it("throws outside Tabs", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<TabsBar>x</TabsBar>)).toThrow(/Psi TabsBar: must be rendered inside <Tabs>/);
+    vi.restoreAllMocks();
   });
 });

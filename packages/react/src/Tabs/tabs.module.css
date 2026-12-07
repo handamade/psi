@@ -94,6 +94,39 @@
   height: auto;
 }
 
+/* ── Bar (D165) ───────────────────────────────────────────────── */
+
+/* A tab list beside a title, a legend or actions. Items keep source order and
+   wrap when narrow. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--psi-tabs-bar-gap);
+}
+
+/* A TabList's rule would stop at the list's width, so the bar draws it across
+   its whole width and the list drops its own. A SegmentedControl has no rule,
+   so a bar around one draws none. */
+.bar:has(> .list) {
+  border-bottom: var(--psi-border-width) solid var(--psi-tabs-list-border);
+}
+
+/* The selected tab's indicator rides its list's bottom edge, so the list
+   reaches the bar's bottom and its tabs sit there: the indicator lands on the
+   bar's rule whatever the height of the title beside it. */
+.bar > .list {
+  align-self: stretch;
+  align-items: flex-end;
+  border-bottom: none;
+}
+
+.tabs[data-orientation="vertical"] .bar {
+  display: block;
+  border-bottom: none;
+}
+
 /* ── Panel ────────────────────────────────────────────────────── */
 
 .panel {

@@ -7,7 +7,7 @@ import {
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
   Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell,
-  Tabs, TabList, Tab, TabPanel, SegmentedControl, Segment,
+  Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
 
@@ -174,6 +174,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["SegmentedControl on its own (D132)", <SegmentedControl aria-label="Color scheme" value="light" onValueChange={() => {}}><Segment value="light">Light</Segment><Segment value="dark">Dark</Segment><Segment value="system">System</Segment></SegmentedControl>],
   ["SegmentedControl with a disabled segment, size 24, fill (D132)", <SegmentedControl aria-label="Theme" value="light" onValueChange={() => {}} size={24} fill><Segment value="light">light</Segment><Segment value="dark">dark</Segment><Segment value="acme" disabled>acme</Segment><Segment value="ember">ember</Segment></SegmentedControl>],
   ["SegmentedControl inside Tabs (D132)", <Tabs value="map" onValueChange={() => {}}><SegmentedControl aria-label="Diagram"><Segment value="map">Map</Segment><Segment value="trace">Trace</Segment></SegmentedControl><TabPanel value="map">The map</TabPanel><TabPanel value="trace">The trace</TabPanel></Tabs>],
+  ["Tabs with a TabsBar (D165)", <Tabs value="chart" onValueChange={() => {}}><TabsBar><h3>Spending</h3><SegmentedControl aria-label="Spending: view"><Segment value="chart">Chart</Segment><Segment value="table">Table</Segment></SegmentedControl></TabsBar><TabPanel value="chart">The chart</TabPanel><TabPanel value="table">The table</TabPanel></Tabs>],
   ["Tabs horizontal", <Tabs value="all" onValueChange={() => {}}><TabList aria-label="Views"><Tab value="all">All</Tab><Tab value="flagged">Flagged</Tab></TabList><TabPanel value="all">All rows</TabPanel><TabPanel value="flagged">Flagged rows</TabPanel></Tabs>],
   ["Tabs vertical", <Tabs value="all" onValueChange={() => {}} orientation="vertical"><TabList aria-label="Views"><Tab value="all">All</Tab><Tab value="flagged">Flagged</Tab></TabList><TabPanel value="all">All rows</TabPanel><TabPanel value="flagged">Flagged rows</TabPanel></Tabs>],
   ["Tabs with a disabled tab", <Tabs value="all" onValueChange={() => {}}><TabList aria-label="Views"><Tab value="all">All</Tab><Tab value="archived" disabled>Archived</Tab></TabList><TabPanel value="all">All rows</TabPanel><TabPanel value="archived">Archived rows</TabPanel></Tabs>],

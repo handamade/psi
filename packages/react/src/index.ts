@@ -131,6 +131,8 @@ export { Tab } from "./Tabs/Tab.js";
 export type { TabProps } from "./Tabs/Tab.js";
 export { TabPanel } from "./Tabs/TabPanel.js";
 export type { TabPanelProps } from "./Tabs/TabPanel.js";
+export { TabsBar } from "./Tabs/TabsBar.js";
+export type { TabsBarProps } from "./Tabs/TabsBar.js";
 export { SegmentedControl, SegmentedContext } from "./SegmentedControl/SegmentedControl.js";
 export type {
   SegmentedControlProps,

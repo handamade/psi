@@ -70,6 +70,7 @@ const COMPONENTS = [
   "TabList",
   "Tab",
   "TabPanel",
+  "TabsBar",
   "SegmentedControl",
   "Segment",
 ];
@@ -141,6 +142,7 @@ const COMPONENT_DIR: Record<string, string> = {
   TabList: "Tabs",
   Tab: "Tabs",
   TabPanel: "Tabs",
+  TabsBar: "Tabs",
   NavTree: "NavTree",
   NavGroup: "NavTree",
   NavItem: "NavTree",
