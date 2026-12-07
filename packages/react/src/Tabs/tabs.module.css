@@ -116,7 +116,7 @@
 /* The selected tab's indicator rides its list's bottom edge, so the list
    reaches the bar's bottom and its tabs sit there: the indicator lands on the
    bar's rule whatever the height of the title beside it. */
-.bar > .list {
+.tabs:not([data-orientation="vertical"]) .bar > .list {
   align-self: stretch;
   align-items: flex-end;
   border-bottom: none;

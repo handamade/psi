@@ -77,7 +77,7 @@ function BarDemo({ list }: { list: "tabs" | "segments" }) {
 }
 
 /** A title and a segmented Chart/Table switch in one row. */
-export const BarWithSegments = { render: () => <BarDemo list="segments" /> };
+export const BarWithSegments: Story = { render: () => <BarDemo list="segments" /> };
 
 /** A TabList in a bar: the rule runs the bar's width, under the title too. */
-export const BarWithTabList = { render: () => <BarDemo list="tabs" /> };
+export const BarWithTabList: Story = { render: () => <BarDemo list="tabs" /> };

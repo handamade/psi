@@ -134,7 +134,8 @@ tell a consumer whose `valueText` omits the limit to add the words ("€40 over"
   form field.
 
 **Invalid input.** A `max` that is not finite or not above 0 has no scale to
-read. Development builds warn. The root renders with no role, the track stays
+read, and a `value` that is not finite has no reading; both are treated the
+same way. Development builds warn. The root renders with no role, the track stays
 `aria-hidden` with an empty bar, and the label and `valueText` read as text. A `warnAt` outside
 (0, 1] warns in development builds and falls back to 0.9.
 
@@ -151,7 +152,7 @@ read. Development builds warn. The root renders with no role, the track stays
 then rests on `valueText` alone, which is why 1.4.1 already requires it to say
 the amount.
 
-**Out of scope for `Meter`:** progress through a task, a separate request, segments or ticks,
+**Out of scope for `Meter`:** progress through a task (a separate request), segments or ticks,
 `min` other than 0, and a "low is bad" region. The native element's `low`,
 `high` and `optimum` were considered and rejected as harder to read than two
 kinds.
@@ -191,7 +192,7 @@ does not change.
 - It sits 8px (`--psi-space-8`) from the point, centred on `x`.
 - It is clamped sideways so it stays inside its positioned ancestor: measured
   after layout, as the incubated `tooltipCentre` does. A bubble wider than the
-  ancestor aligns to its start edge.
+  ancestor aligns to its left edge.
 - It does not flip or clamp vertically. A chart leaves room above its plot, or
   asks for `"bottom"`.
 - It draws from `Tooltip`'s tokens: the inverted surface and text, the radius

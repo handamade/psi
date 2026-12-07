@@ -102,6 +102,20 @@ describe("Meter (D165): invalid input", () => {
     expect(screen.getByText("3 seats")).toBeInTheDocument();
   });
 
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "value of %s warns, and renders no meter and an empty bar",
+    (value) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { container } = render(<Meter label="Seats" value={value} max={500} valueText="some seats" />);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("Psi Meter: value"));
+      expect(screen.queryByRole("meter")).toBeNull();
+      expect(container.querySelector("[aria-valuenow]")).toBeNull();
+      expect(ratio(container)).toBe("0");
+      expect(screen.getByText("Seats")).toBeInTheDocument();
+      expect(screen.getByText("some seats")).toBeInTheDocument();
+    },
+  );
+
   it.each([0, 1.2])("warnAt of %s warns and falls back to 0.9", (warnAt) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { container } = render(<Meter label="Groceries" value={450} max={500} warnAt={warnAt} />);

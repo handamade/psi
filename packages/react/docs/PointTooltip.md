@@ -12,9 +12,9 @@ A tooltip at a point (D165): a data mark or a crosshair inside a chart. Not a mo
 | `y` | `number` | — | yes | The point, in px from the top of the nearest positioned ancestor. |
 | `placement` | `"top" \| "bottom"` | top | no | The bubble sits 8px above or below the point. It does not flip: leave room above the plot, or ask for `"bottom"`. |
 | `children` | `ReactNode` | — | yes | The bubble's content. It is hidden from assistive tech: say it with `announce`, and show it in the chart's table view. |
-| `announce` | `string` | — | no | Spoken through the tooltip's own polite live region whenever it changes. Set it when the keyboard moves to a point, not on each pointer move, which would flood a screen reader. |
+| `announce` | `string` | — | no | Spoken through the tooltip's own polite live region whenever it changes. Set it when the keyboard moves to a point, not on each pointer move, which would flood a screen reader. Keep `PointTooltip` mounted and switch `open`: a live region is spoken only when its text changes after it is mounted, so mounting it with `announce` already set is not spoken. |
 | `onDismiss` | `(() => void)` | — | no | Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that hover opens must pass it. |
-| `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
+| `className` | `string` | — | no | On the bubble. |
 
 ## Keyboard & assistive tech
 
@@ -22,7 +22,7 @@ A tooltip at a point (D165): a data mark or a crosshair inside a chart. Not a mo
 |---|---|
 | Escape | Calls onDismiss while open (WCAG 1.4.13). Without onDismiss, nothing happens. |
 
-Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer.
+Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer.
 
 ## Theming
 
@@ -50,5 +50,5 @@ This component has no `--psi-point-tooltip-*` tokens of its own. Its styling bin
 - Pick between Tabs, SegmentedControl and RadioGroup by the job (D132). Switch 2–4 views of one region compactly (Map/Trace, Preview/Code): <Tabs> with a <SegmentedControl aria-label> (no value: Tabs owns it) of <Segment>s in place of TabList, outside the TabPanels, plus a TabPanel per segment. Switch page sections, more than 4 views, or a vertical list: Tabs + TabList + Tab. Pick one of 2–4 short options that applies at once (Light/Dark/System, a theme): <SegmentedControl aria-label value onValueChange>, a radio group wherever it sits (value makes it one). A value a form submits, options with descriptions, or more than 4: RadioGroup (Select for many). An action: Button or Toolbar. Segment labels are one or two words; the control never wraps, and truncates them when its container is narrower; fill shares the width equally. Sizes 24|32|40.
 - A count after a label is Count (D124): neutral by default; tone="attention" is a pill and should carry a label ("4 stuck"), since the tone is visual. A Count is never a live region. In a NavTree, pass it as NavItem's count, and an icon as icon on NavItem or NavGroup; the icon is decorative and sized by the tree.
 - A value against a limit or a goal is Meter (D165): <Meter label value max valueText>. kind="limit" (default) is neutral below warnAt (0.9), warning from warnAt to max inclusive, danger past max; kind="goal" fills in the accent and turns success at max. Psi does not format money: pass valueText, and say the limit in it ("€540 of €500") so the level never rests on colour. It is not progress through a task.
-- A tooltip at a data point or a crosshair is PointTooltip (D165), not Tooltip: <PointTooltip open x y announce onDismiss> inside the positioned plot. The bubble is aria-hidden; announce speaks through its own polite live region. Set announce on keyboard moves, not pointer moves, and pass onDismiss so Escape closes it.
+- A tooltip at a data point or a crosshair is PointTooltip (D165), not Tooltip: <PointTooltip open x y announce onDismiss> inside the positioned plot. The bubble is aria-hidden; announce speaks through its own polite live region. Keep it mounted and switch open; set announce on keyboard moves, not pointer moves, and pass onDismiss so Escape closes it.
 - A title, a legend or actions in the same row as a Tabs set's tab list go in <TabsBar>, a part of Tabs (D165): one TabList or SegmentedControl plus anything else. Never wrap the tab list in a div of your own: check refuses it.

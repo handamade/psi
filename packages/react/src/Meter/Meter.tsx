@@ -8,7 +8,8 @@ type MeterLevel = "ok" | "near" | "over" | "filling" | "reached";
 export interface MeterProps {
   /** Names the meter. Shown above the bar, at the start. */
   label: ReactNode;
-  /** The amount. */
+  /** The amount. Must be finite; otherwise development builds warn, and the
+   * bar renders empty and is no meter. */
   value: number;
   /** The limit or the goal. Must be finite and above 0; otherwise development
    * builds warn, and the bar renders empty and is no meter. */
@@ -56,27 +57,36 @@ export function Meter({
 }: MeterProps) {
   const labelId = useId();
   const validMax = Number.isFinite(max) && max > 0;
+  const validValue = Number.isFinite(value);
   const validWarnAt = Number.isFinite(warnAt) && warnAt > 0 && warnAt <= 1;
 
   useEffect(() => {
     if (validMax || process.env.NODE_ENV === "production") return;
     console.warn(
       `Psi Meter: max must be a finite number above 0; got ${max}. ` +
-        `The bar renders empty and is hidden from assistive tech.`,
+        `It is no meter: the bar renders empty, and the label and valueText read as plain text.`,
     );
   }, [validMax, max]);
+
+  useEffect(() => {
+    if (validValue || process.env.NODE_ENV === "production") return;
+    console.warn(
+      `Psi Meter: value must be a finite number; got ${value}. ` +
+        `It is no meter: the bar renders empty, and the label and valueText read as plain text.`,
+    );
+  }, [validValue, value]);
 
   useEffect(() => {
     if (validWarnAt || process.env.NODE_ENV === "production") return;
     console.warn(`Psi Meter: warnAt must be above 0 and at most 1; got ${warnAt}. Using ${DEFAULT_WARN_AT}.`);
   }, [validWarnAt, warnAt]);
 
-  const ratio = validMax && Number.isFinite(value) ? value / max : 0;
+  const ratio = validMax && validValue ? value / max : 0;
   const level = levelOf(ratio, kind, validWarnAt ? warnAt : DEFAULT_WARN_AT);
   const fill = Math.min(Math.max(ratio, 0), 1);
   const text = valueText ?? `${value} of ${max}`;
 
-  const meterAttrs: HTMLAttributes<HTMLDivElement> = validMax
+  const meterAttrs: HTMLAttributes<HTMLDivElement> = validMax && validValue
     ? {
         role: "meter",
         "aria-labelledby": labelId,

@@ -8,7 +8,7 @@ A value against a limit or a goal (D165), such as €340 of a €500 budget. A l
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `label` | `ReactNode` | — | yes | Names the meter. Shown above the bar, at the start. |
-| `value` | `number` | — | yes | The amount. |
+| `value` | `number` | — | yes | The amount. Must be finite; otherwise development builds warn, and the bar renders empty and is no meter. |
 | `max` | `number` | — | yes | The limit or the goal. Must be finite and above 0; otherwise development builds warn, and the bar renders empty and is no meter. |
 | `kind` | `"limit" \| "goal"` | limit | no | `limit`: reaching `max` is bad, as in a budget. `goal`: reaching it is good, as in savings. |
 | `warnAt` | `number` | 0.9 | no | `limit` only. The share of `max` where the warning starts, above 0 and at most 1. |
@@ -22,7 +22,7 @@ A value against a limit or a goal (D165), such as €340 of a €500 budget. A l
 |---|---|
 
 
-Not focusable: it reports a value, it is not a control. The root is role="meter", named by the label (aria-labelledby), with aria-valuemin 0, aria-valuemax max, aria-valuenow clamped to the range and aria-valuetext valueText, so an over-limit value still reads true ("€540 of €500"). The meter's children are presentational, so the label and valueText are read once. The bar is aria-hidden. With a max that is not finite and above 0 it is no meter: development builds warn, the bar is empty, and the label and valueText read as text. The level shows as colour and in the text; say the limit in valueText so it never rests on colour (WCAG 1.4.1).
+Not focusable: it reports a value, it is not a control. The root is role="meter", named by the label (aria-labelledby), with aria-valuemin 0, aria-valuemax max, aria-valuenow clamped to the range and aria-valuetext valueText, so an over-limit value still reads true ("€540 of €500"). The meter's children are presentational, so the label and valueText are read once. The bar is aria-hidden. With a max that is not finite and above 0, or a value that is not finite, it is no meter: development builds warn, the bar is empty, and the label and valueText read as text. The level shows as colour and in the text; say the limit in valueText so it never rests on colour (WCAG 1.4.1).
 
 ## Theming
 
@@ -50,5 +50,5 @@ Override `--psi-meter-*` custom properties at any scope.
 - Pick between Tabs, SegmentedControl and RadioGroup by the job (D132). Switch 2–4 views of one region compactly (Map/Trace, Preview/Code): <Tabs> with a <SegmentedControl aria-label> (no value: Tabs owns it) of <Segment>s in place of TabList, outside the TabPanels, plus a TabPanel per segment. Switch page sections, more than 4 views, or a vertical list: Tabs + TabList + Tab. Pick one of 2–4 short options that applies at once (Light/Dark/System, a theme): <SegmentedControl aria-label value onValueChange>, a radio group wherever it sits (value makes it one). A value a form submits, options with descriptions, or more than 4: RadioGroup (Select for many). An action: Button or Toolbar. Segment labels are one or two words; the control never wraps, and truncates them when its container is narrower; fill shares the width equally. Sizes 24|32|40.
 - A count after a label is Count (D124): neutral by default; tone="attention" is a pill and should carry a label ("4 stuck"), since the tone is visual. A Count is never a live region. In a NavTree, pass it as NavItem's count, and an icon as icon on NavItem or NavGroup; the icon is decorative and sized by the tree.
 - A value against a limit or a goal is Meter (D165): <Meter label value max valueText>. kind="limit" (default) is neutral below warnAt (0.9), warning from warnAt to max inclusive, danger past max; kind="goal" fills in the accent and turns success at max. Psi does not format money: pass valueText, and say the limit in it ("€540 of €500") so the level never rests on colour. It is not progress through a task.
-- A tooltip at a data point or a crosshair is PointTooltip (D165), not Tooltip: <PointTooltip open x y announce onDismiss> inside the positioned plot. The bubble is aria-hidden; announce speaks through its own polite live region. Set announce on keyboard moves, not pointer moves, and pass onDismiss so Escape closes it.
+- A tooltip at a data point or a crosshair is PointTooltip (D165), not Tooltip: <PointTooltip open x y announce onDismiss> inside the positioned plot. The bubble is aria-hidden; announce speaks through its own polite live region. Keep it mounted and switch open; set announce on keyboard moves, not pointer moves, and pass onDismiss so Escape closes it.
 - A title, a legend or actions in the same row as a Tabs set's tab list go in <TabsBar>, a part of Tabs (D165): one TabList or SegmentedControl plus anything else. Never wrap the tab list in a div of your own: check refuses it.

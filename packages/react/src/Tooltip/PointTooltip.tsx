@@ -17,11 +17,14 @@ export interface PointTooltipProps {
   children: ReactNode;
   /** Spoken through the tooltip's own polite live region whenever it changes.
    * Set it when the keyboard moves to a point, not on each pointer move,
-   * which would flood a screen reader. */
+   * which would flood a screen reader. Keep `PointTooltip` mounted and switch
+   * `open`: a live region is spoken only when its text changes after it is
+   * mounted, so mounting it with `announce` already set is not spoken. */
   announce?: string;
   /** Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that
    * hover opens must pass it. */
   onDismiss?: () => void;
+  /** On the bubble. */
   className?: string;
 }
 

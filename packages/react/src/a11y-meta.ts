@@ -118,7 +118,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Escape", behavior: "Calls onDismiss while open (WCAG 1.4.13). Without onDismiss, nothing happens." },
     ],
     notes:
-      "Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer.",
+      "Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer.",
   },
   Panel: {
     keyboard: [
@@ -283,7 +283,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   Meter: {
     keyboard: [],
     notes:
-      "Not focusable: it reports a value, it is not a control. The root is role=\"meter\", named by the label (aria-labelledby), with aria-valuemin 0, aria-valuemax max, aria-valuenow clamped to the range and aria-valuetext valueText, so an over-limit value still reads true (\"€540 of €500\"). The meter's children are presentational, so the label and valueText are read once. The bar is aria-hidden. With a max that is not finite and above 0 it is no meter: development builds warn, the bar is empty, and the label and valueText read as text. The level shows as colour and in the text; say the limit in valueText so it never rests on colour (WCAG 1.4.1).",
+      "Not focusable: it reports a value, it is not a control. The root is role=\"meter\", named by the label (aria-labelledby), with aria-valuemin 0, aria-valuemax max, aria-valuenow clamped to the range and aria-valuetext valueText, so an over-limit value still reads true (\"€540 of €500\"). The meter's children are presentational, so the label and valueText are read once. The bar is aria-hidden. With a max that is not finite and above 0, or a value that is not finite, it is no meter: development builds warn, the bar is empty, and the label and valueText read as text. The level shows as colour and in the text; say the limit in valueText so it never rests on colour (WCAG 1.4.1).",
   },
   SkipLink: {
     keyboard: [
