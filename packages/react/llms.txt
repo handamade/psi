@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-62 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop.
+65 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop.
 
 ## Machine-readable artifacts
 - dist/manifest.json: full component/prop inventory with types and defaults
@@ -119,6 +119,14 @@
 - `tone="attention"` is a pill in the warning tint and medium weight (never colour alone). The tone is visual, so give it a `label`: `<Count value={4} tone="attention" label="4 stuck" />`. `label` replaces the number for a screen reader. Start it with the number shown.
 - Its text joins the name of the link or button it sits in ("Cards 238"). Put it in `NavItem`'s `count`, or inline in a `Tab` or `TableCaption` after a space.
 
+## Meter
+- `<Meter label="Groceries" value={340} max={500} valueText="€340 of €500" />` is a value against a limit (D165). `kind="goal"` for something to reach. A limit is neutral below `warnAt` (default 0.9), warning from there to `max` inclusive, and danger past `max`. A goal fills in the accent and turns success at `max`.
+- `valueText` is shown and spoken (`aria-valuetext`). Psi does not format money: pass the words, and say the limit, so an over-limit value reads as over without the colour. `role="meter"`, named by `label`. Not progress through a task. There is no size prop.
+
+## PointTooltip
+- `<PointTooltip open={active !== null} x={px} y={py} announce={readout} onDismiss={clear}>…</PointTooltip>` is a tooltip at a point, inside a positioned plot (D165). Controlled; it opens at once, clamps sideways inside the plot, and sits 8px above the point (`placement="bottom"` for below; it never flips).
+- The bubble is `aria-hidden`. The focusable plot names itself; `announce` speaks through the tooltip's own polite live region. Set it on keyboard moves, not pointer moves. Pass `onDismiss` so Escape closes it. Use `Tooltip` for a hint on a trigger.
+
 ## Toast family (4) + useToast
 - `<Toast variant="neutral|success|warning|danger" action={...} onDismiss={...} dismissLabel>message</Toast>` is presentational and **controlled** (D64): it holds no state, runs no timer and never removes itself — `onDismiss` reports and the owner disposes. Variants are Tag's **status** axis, not the flat action variants; there is deliberately no `accent`. The variant's meaning is announced by a visually hidden status word, so never rely on the icon colour alone; `statusLabel="Fehler:"` replaces that word with a translated one and `statusLabel={null}` drops it (D83). `dismissLabel="Schließen"` renames the dismiss button (default "Dismiss notification"); it sets the accessible name only (D117).
 - `<ToastRegion placement="bottom-end">` is the positioned container and must wrap every toast. It is itself a `role="region"` landmark named by `aria-label` (default "Notifications"; a `role` you pass never replaces it) and renders **two always-present live wrappers** (`role="status"` polite, `role="alert"` assertive, both `aria-atomic="false"` so only the message just added is spoken) (D90), and routes each child into one: by its `politeness` prop when it names one, otherwise by variant — neutral/success polite, warning/danger assertive. Set `politeness="assertive"` on a success toast when the outcome of the user's own action should interrupt (D83). Whatever it holds, the region is exactly two live regions. Other HTML attributes, `data-*` included, land on its root element: mark it `data-react-aria-top-layer` if the app uses React Aria overlays, or they hide it. It sits on the native top layer via `popover="manual"`, so a toast raised from inside a modal `Dialog` is still painted above the backdrop and still announced — though not clickable until the dialog closes, since `showModal()` makes everything outside the dialog inert. Raise toasts *after* the dialog closes if they carry an `action`. A toast that held focus hands it on when it goes, however it goes (dismiss, timer, eviction, `clear()`, or a stack composed by hand): to the toast now at its position (its dismiss button, else its first control), then, once the stack is empty, back to the element focused before focus entered the region, then to the region itself (`tabindex="-1"`). A mouse click on a dismiss goes back first. Never to the page (D136); do not move focus yourself.
@@ -145,13 +153,14 @@
 - `NavItem` takes `href` and `current` for plain links and presets: `<NavItem href="#sales" current>Sales</NavItem>` renders the anchor with `aria-current="page"`. A compose tree can hold only manifest components, so a preset cannot put a raw `<a>` in a `NavItem`; router apps keep passing their own link as the child.
 - **Do not put a `ToastRegion` at `top-start` in an app with a skip link:** the native top layer paints over the focused link. Its default, `bottom-end`, is clear of it.
 
-## Tabs family (4)
+## Tabs family (5)
 - `<Tabs value={v} onValueChange={setV} orientation="horizontal|vertical">` is **controlled-only** (D67): `value` and `onValueChange` are required, there is no `defaultValue`, and Tabs never selects itself. Compose `<TabList aria-label="…">` with one `<Tab value>` each, then one `<TabPanel value>` per tab.
 - **Values are strings, not indices**, and `Tab`/`TabPanel` pair by value — their source order need not match, though keeping it matching reads better.
 - **Activation is automatic**: arrow keys move focus and selection together. There is no manual-activation mode. Arrows follow the orientation's axis (Left/Right horizontal, Up/Down vertical) with wrap; Home/End jump to the first/last enabled tab; disabled tabs are skipped and use `aria-disabled`, not the `disabled` attribute.
 - **Every panel renders; unselected ones get `hidden`.** So `aria-controls` always resolves and panel DOM state survives a switch. If a panel is expensive, render less *inside* it (`{selected ? <Heavy/> : null}`) rather than omitting the `TabPanel` — omitting it leaves the tab's `aria-controls` pointing at nothing.
 - **A `value` that matches no tab** (an address naming a tab the user may not see) still leaves the list one tab stop: the first enabled tab takes it, or the first tab when all are disabled (D93). Nothing is selected, and development builds warn with the value. The selection stays yours; `Tabs` never picks one. A selected tab that is disabled keeps the stop, as before.
 - `TabList` requires `aria-label`. The active panel is itself a tab stop, so a panel with no focusable content is still reachable.
+- `<TabsBar>` (D165) puts one tab list (a `TabList` or a `SegmentedControl`) in a row with a title, a legend or actions: `<Tabs><TabsBar><Text as="h3">Spending</Text><SegmentedControl aria-label="Spending: view">…</SegmentedControl></TabsBar><TabPanel …/></Tabs>`. A plain div, no role; a `TabList` inside it gives its rule to the whole bar. Horizontal only. Do not wrap the list in your own element: `check` refuses it.
 
 ## SegmentedControl (2)
 - `<SegmentedControl aria-label="…" size={24|32|40} fill>` with 2–4 `<Segment value>Label</Segment>` is a pill with one segment selected: the accent tint, the accent label and a 1px inset ring, never colour alone (D132). Controlled only; no `defaultValue`.

@@ -8,7 +8,7 @@ branch, worktree or PR mentions D165. **Check it again when the PR opens.**
 
 ## Why
 
-Milestone 0.45.0 is the charts package (P334). The user split it into two
+Milestone 0.45.0 is the charts package. The user split it into two
 decisions on 2026-12-07:
 
 - **D165 (this spec)** adds the three pieces a chart needs that are not charts.
@@ -16,14 +16,13 @@ decisions on 2026-12-07:
 - **D166** is `@handamade/psi-charts` on visx 4. It builds on D165's tooltip
   and bar.
 
-The finance app incubated all three in `../psi-finance/src/psi-charts/`, and
-they were reviewed and tested there:
+A consumer app incubated all three, where they were reviewed and tested:
 
-| Request | What the app needed | What it did |
-| --- | --- | --- |
-| P335 | A value against a limit, such as €340 of a €500 budget, and a savings goal | `Meter`, reading from a chart table, with the levels ok, near (from 90%) and over |
-| P341 | A tooltip at a data mark or crosshair inside an SVG | Its own `ChartTooltip`: an `aria-hidden` bubble at x,y, with a polite live region on the focusable plot |
-| P344 | A chart's title and legend in the same row as its Chart/Table switch | `display: contents` on the `Tabs` root and a grid on its parent, because `check` rejects anything else in `Tabs` |
+| Need | What the consumer did |
+| --- | --- |
+| A value against a limit, such as €340 of a €500 budget, and a savings goal | `Meter`, reading from a chart table, with the levels ok, near (from 90%) and over |
+| A tooltip at a data mark or crosshair inside an SVG | Its own `ChartTooltip`: an `aria-hidden` bubble at x,y, with a polite live region on the focusable plot |
+| A chart's title and legend in the same row as its Chart/Table switch | `display: contents` on the `Tabs` root and a grid on its parent, because `check` rejects anything else in `Tabs` |
 
 ## What's there today
 
@@ -35,7 +34,7 @@ they were reviewed and tested there:
 - **`Tabs`** declares its body in `Tabs/slots.json`. The body accepts
   `TabList`, `SegmentedControl` and `TabPanel`, and nothing else, so `check`
   rejects a wrapper around the tab list.
-- **There is no meter or progress component.** P18, progress through a task,
+- **There is no meter or progress component.** Progress through a task
   is a separate request and stays one.
 - **Local live regions have a precedent.** `Combobox` and `Select` each keep a
   `psi-sr-only` region with `aria-live="polite"` and `aria-atomic="true"` for
@@ -80,7 +79,7 @@ in every theme.
 
 ## Decisions
 
-### 1. `Meter`: a value against a limit or a goal (P335)
+### 1. `Meter`: a value against a limit or a goal
 
 ```tsx
 <Meter label="Groceries" value={340} max={500} valueText="€340 of €500" />
@@ -152,12 +151,12 @@ read. Development builds warn. The root renders with no role, the track stays
 then rests on `valueText` alone, which is why 1.4.1 already requires it to say
 the amount.
 
-**Out of scope for `Meter`:** progress through a task (P18), segments or ticks,
+**Out of scope for `Meter`:** progress through a task, a separate request, segments or ticks,
 `min` other than 0, and a "low is bad" region. The native element's `low`,
 `high` and `optimum` were considered and rejected as harder to read than two
 kinds.
 
-### 2. `PointTooltip`: a tooltip at a point (P341)
+### 2. `PointTooltip`: a tooltip at a point
 
 ```tsx
 <div className="plot" style={{ position: "relative" }}>
@@ -220,7 +219,7 @@ nothing, and the docs say a hover-opened tooltip must pass it.
 **Out of scope for `PointTooltip`:** a portal, viewport positioning, arrows, an
 interactive bubble, and vertical collision handling.
 
-### 3. `TabsBar`: a row beside the tab list (P344)
+### 3. `TabsBar`: a row beside the tab list
 
 ```tsx
 <Tabs value={view} onValueChange={setView}>
@@ -333,13 +332,13 @@ bar.
 - `Stat`: it reads from chart tables, and the `summary-tiles` pattern covers
   tiles. It moves with D166.
 - The chart components, the Sankey chart, and the package work: D166.
-- P18, progress through a task.
+- Progress through a task, a separate request.
 
 ## Follow-ups
 
 - **D166** builds `PointTooltip` and `TabsBar` into the chart frame, and drops
   the incubated `ChartTooltip` and the `display: contents` recipe.
-- **The finance app** can replace its `Meter`, its tooltip and its tabs recipe
-  once 0.45.0 is published. That is the app's change.
+- **Consumers** that built their own meter, tooltip or tabs recipe can replace them
+  once 0.45.0 is published. That is each consumer's change.
 - **The Figma library** gains `Meter` and `TabsBar` after the release (D144).
   `PointTooltip` is drawn as a `Tooltip` there.
