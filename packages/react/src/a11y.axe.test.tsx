@@ -6,7 +6,7 @@ import {
   Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, Tooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell,
+  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell,
   Tabs, TabList, Tab, TabPanel, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -168,6 +168,8 @@ const cases: Array<[string, React.ReactElement]> = [
   ["FileInput on its own (D158)", <FileInput aria-label="Card file" file={{ name: "cards.csv" }} />],
   ["FileTrigger (D158)", <FileTrigger onFileSelect={() => {}}>Restore a backup</FileTrigger>],
   ["Count neutral and attention (D124)", <Text>Cards <Count value={238} /> stuck <Count value={4} tone="attention" label="4 stuck" /></Text>],
+  ["Meter limit at each level (D165)", <div><Meter label="Groceries" value={340} max={500} valueText="€340 of €500" /><Meter label="Transport" value={460} max={500} /><Meter label="Dining" value={540} max={500} valueText="€540 of €500, €40 over" /></div>],
+  ["Meter goal, filling and reached (D165)", <div><Meter kind="goal" label="Holiday fund" value={1200} max={2000} /><Meter kind="goal" label="Laptop" value={2000} max={2000} /></div>],
   ["SegmentedControl on its own (D132)", <SegmentedControl aria-label="Color scheme" value="light" onValueChange={() => {}}><Segment value="light">Light</Segment><Segment value="dark">Dark</Segment><Segment value="system">System</Segment></SegmentedControl>],
   ["SegmentedControl with a disabled segment, size 24, fill (D132)", <SegmentedControl aria-label="Theme" value="light" onValueChange={() => {}} size={24} fill><Segment value="light">light</Segment><Segment value="dark">dark</Segment><Segment value="acme" disabled>acme</Segment><Segment value="ember">ember</Segment></SegmentedControl>],
   ["SegmentedControl inside Tabs (D132)", <Tabs value="map" onValueChange={() => {}}><SegmentedControl aria-label="Diagram"><Segment value="map">Map</Segment><Segment value="trace">Trace</Segment></SegmentedControl><TabPanel value="map">The map</TabPanel><TabPanel value="trace">The trace</TabPanel></Tabs>],

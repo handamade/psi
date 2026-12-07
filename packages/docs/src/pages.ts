@@ -29,6 +29,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "input", title: "Input", members: ["Input"] },
   { slug: "link", title: "Link", members: ["Link"] },
   { slug: "menu", title: "Menu", members: ["Menu", "MenuItem", "MenuSeparator", "MenuText"] },
+  { slug: "meter", title: "Meter", members: ["Meter"] },
   { slug: "nav-bar", title: "NavBar", members: ["NavBar"] },
   { slug: "nav-tree", title: "NavTree", members: ["NavTree", "NavGroup", "NavItem"] },
   { slug: "page-heading", title: "PageHeading", members: ["PageHeading"] },

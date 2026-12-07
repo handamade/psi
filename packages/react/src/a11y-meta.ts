@@ -273,6 +273,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "A <span> with no role and no aria-live (D124): a count that changes announces nothing on its own; an app's own announcer speaks a change. Its visible text joins the name of the link or button it sits in (\"Cards 238\", \"Cards 999+\"). label replaces the number for a screen reader (the number becomes aria-hidden, the label psi-sr-only): start it with the number shown. The attention tone is a pill in medium weight, never colour alone, but the tone itself is visual, so an attention count should carry a label.",
   },
+  Meter: {
+    keyboard: [],
+    notes:
+      "Not focusable: it reports a value, it is not a control. The root is role=\"meter\", named by the label (aria-labelledby), with aria-valuemin 0, aria-valuemax max, aria-valuenow clamped to the range and aria-valuetext valueText, so an over-limit value still reads true (\"€540 of €500\"). The meter's children are presentational, so the label and valueText are read once. The bar is aria-hidden. With a max that is not finite and above 0 it is no meter: development builds warn, the bar is empty, and the label and valueText read as text. The level shows as colour and in the text; say the limit in valueText so it never rests on colour (WCAG 1.4.1).",
+  },
   SkipLink: {
     keyboard: [
       { keys: "Tab", behavior: "Takes focus and becomes visible at the inline-start top corner, drawing the shared focus ring. Put it first in the document so it is the first tab stop." },

@@ -1,0 +1,84 @@
+/* packages/react/src/Meter/meter.module.css — D165. Colours alias the
+   semantic layer in packages/tokens/src/components/meter.ts. --psi-meter-ratio
+   is not a token: the component sets it inline, 0 to 1. */
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psi-space-6);
+  min-inline-size: 0;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--psi-space-8);
+}
+
+.label {
+  color: var(--psi-meter-label-fg);
+  font: var(--psi-text-14-20-medium);
+}
+
+.value {
+  color: var(--psi-meter-value-fg);
+  font: var(--psi-text-12-16-regular);
+  font-variant-numeric: var(--psi-font-variant-numeric);
+}
+
+/* fillNeutral4 is 1.10:1 on the canvas, so an inset 1px outline shows the
+   track's extent at 3:1 or better (meter-tokens.test.ts). */
+.track {
+  box-sizing: border-box;
+  overflow: hidden;
+  height: var(--psi-meter-height);
+  border-radius: var(--psi-meter-radius);
+  background: var(--psi-meter-track-bg);
+  box-shadow: inset 0 0 0 var(--psi-border-width) var(--psi-meter-track-border);
+}
+
+/* The fill tokens are -fg keys, so they bind color (D46) and the fill paints
+   currentColor. */
+.fill {
+  height: 100%;
+  inline-size: calc(var(--psi-meter-ratio, 0) * 100%);
+  border-radius: inherit;
+  background-color: currentColor;
+}
+
+.meter[data-level="ok"] .fill {
+  color: var(--psi-meter-ok-fg);
+}
+
+.meter[data-level="near"] .fill {
+  color: var(--psi-meter-near-fg);
+}
+
+.meter[data-level="over"] .fill {
+  color: var(--psi-meter-over-fg);
+}
+
+.meter[data-level="filling"] .fill {
+  color: var(--psi-meter-filling-fg);
+}
+
+.meter[data-level="reached"] .fill {
+  color: var(--psi-meter-reached-fg);
+}
+
+/* Forced colours drop box-shadow and repaint backgrounds. The outline becomes
+   a border and the fill paints CanvasText; the level then rests on
+   valueText, which WCAG 1.4.1 already asks to say the amount. */
+@media (forced-colors: active) {
+  .track {
+    border: var(--psi-border-width) solid CanvasText;
+    box-shadow: none;
+  }
+
+  .fill {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}

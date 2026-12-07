@@ -64,6 +64,7 @@ const COMPONENTS = [
   "FileInput",
   "FileTrigger",
   "Count",
+  "Meter",
   "Tabs",
   "TabList",
   "Tab",
