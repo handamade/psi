@@ -20,9 +20,11 @@ for (const s of stories) {
       // `vr:true` tells play functions they run for the camera (tooltip
       // stories open their bubbles only then — HAN-39).
       await page.goto(`/iframe.html?id=${s.id}&globals=theme:${theme};vr:true`, { waitUntil: "networkidle" });
-      if (s.id.startsWith("components-tooltip")) {
+      if (s.id.startsWith("components-tooltip") && !s.id.startsWith("components-tooltip--at-a-point")) {
         // Tooltip stories open the bubble via a play fn (hover + 150ms delay);
         // wait for it deterministically instead of racing the fixed settle below.
+        // PointTooltip's stories (D165) render open at once, and its bubble is
+        // aria-hidden with no role, so they take the plain settle.
         await page.waitForSelector('[role="tooltip"]', { state: "visible", timeout: 5000 });
       }
       if (s.id.startsWith("components-combobox--open-")) {
