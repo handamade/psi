@@ -72,6 +72,12 @@ shows the track's extent at 3:1 or better. The fill meets the track's inside,
 not the outline, at 4.21:1 or better. The fill touching the outline at its ends
 is the low figure in the last column, and that edge carries no meaning.
 
+The table composites each fill over the canvas and then compares it with the
+track, the cautious case. `meter-tokens.test.ts` measures as the meter is
+painted: the fill over the track. That gives `fgSecondary` 4.64 against the
+track, and the outline over the track 3.47 against the canvas. Both clear 3:1
+in every theme.
+
 ## Decisions
 
 ### 1. `Meter`: a value against a limit or a goal (P335)
@@ -118,7 +124,10 @@ amount and the limit, so "€540 of €500" reads as over without the red. The d
 tell a consumer whose `valueText` omits the limit to add the words ("€40 over").
 
 **Accessibility.**
-- The track is `role="meter"`, named by `aria-labelledby` pointing at the label.
+- The root is `role="meter"`, named by `aria-labelledby` pointing at the label.
+  A meter's children are presentational, so the label and `valueText` are read
+  once, as the meter's name and value, not again as text before it.
+- The track is always `aria-hidden`.
 - `aria-valuemin` is 0 and `aria-valuemax` is `max`.
 - `aria-valuenow` is `value` clamped to the range, as ARIA requires.
 - `aria-valuetext` is `valueText`, so an over-limit value still reads true.
@@ -126,8 +135,8 @@ tell a consumer whose `valueText` omits the limit to add the words ("€40 over"
   form field.
 
 **Invalid input.** A `max` that is not finite or not above 0 has no scale to
-read. Development builds warn. The track renders `aria-hidden` with no role and
-an empty bar, and the label and `valueText` still show. A `warnAt` outside
+read. Development builds warn. The root renders with no role, the track stays
+`aria-hidden` with an empty bar, and the label and `valueText` read as text. A `warnAt` outside
 (0, 1] warns in development builds and falls back to 0.9.
 
 **Look.**
@@ -236,6 +245,9 @@ a title, a legend or actions.
 - The gap is `--psi-tabs-bar-gap`, which aliases `--psi-space-12`.
 - It wraps when narrow. Items keep source order, so the consumer places the
   list.
+- A selected tab draws its indicator on its list's bottom edge. So a `TabList`
+  in a bar stretches to the bar's height with its tabs at the bottom, and the
+  indicator lands on the bar's rule however tall the title beside it is.
 
 **The underline.** A `TabList` draws a bottom border. Inside a bar it would
 stop at the list's width, so `.bar:has(> .list)` draws the border across the
@@ -263,13 +275,13 @@ which still works. The docs name `TabsBar` as the way to do it.
 | --- | --- |
 | `packages/react/src/Meter/` | New: component, CSS Module, stories, tests |
 | `packages/react/src/Tooltip/PointTooltip.tsx` | New, with its rules in `tooltip.module.css`, stories and tests |
-| `packages/react/src/Tabs/TabsBar.tsx`, `tabs.module.css`, `slots.json` | New part; the bar's rules; `Tabs` accepts it |
+| `packages/react/src/Tabs/TabsBar.tsx`, `TabsBar.slots.json`, `tabs.module.css`, `slots.json` | New part; its free slot; the bar's rules; `Tabs` accepts it |
 | `packages/react/src/index.ts`, `a11y-meta.ts`, `a11y.axe.test.tsx`, `scripts/emit-manifest.ts` | The three parts registered: `TabsBar` in `Tabs/` and `PointTooltip` in `Tooltip/` via `COMPONENT_DIR` |
 | `packages/tokens/src/components/meter.ts` and the component registry | `--psi-meter-*`: the track, the outline, the five fills, the label and value text, the height and the radius |
 | `packages/tokens/src/components/tabs.ts` | `bar-gap` |
 | `packages/tokens/src/guidance.ts` | `Meter` kinds and levels; `PointTooltip`'s announce rule; the chart guidance names all three |
 | `packages/tokens` tests | `meter-tokens.test.ts`: every fill at 3:1 or better against the track and both canvases, and the outline at 3:1 or better against both canvases, per theme |
-| `packages/docs`, `packages/react/docs/` | Pages for `Meter` and `PointTooltip`; a `TabsBar` section on the `Tabs` page |
+| `packages/docs`, `packages/react/docs/` | A page for `Meter`; `PointTooltip` on the `Tooltip` page and `TabsBar` on the `Tabs` page, as members (one page per folder); each gets its own generated doc and MCP `get` |
 | `packages/react/llms.txt`, `packages/tokens/llms.txt`, READMEs and site prose | Rules for the three parts. Every component count goes from 62 to 65 |
 | `apps/storybook/vr` | New baselines from CI's render, for the new stories only |
 | `.changeset/d165-meter-point-tooltip-tabs-bar.md` | Minor, for tokens and react |
