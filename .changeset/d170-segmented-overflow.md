@@ -3,4 +3,4 @@
 "@handamade/psi-tokens": minor
 ---
 
-`SegmentedControl` takes `overflow="menu"`: when its container is narrower than its labels, trailing segments move into a More menu at the end of the pill instead of every label truncating, and the More button shows the selection when it has moved. The default stays `"truncate"`. `MenuItem` takes `checked`, which makes it one of a set of choices (`menuitemradio`) with a check mark. (D170)
+`SegmentedControl` takes `overflow="select"`: when a radio group's labels no longer fit their container, the whole control becomes a `Select` of the same options, value and name, instead of every label truncating, and comes back once they fit. Inside `Tabs` it keeps truncating. The default stays `"truncate"`. (D170)

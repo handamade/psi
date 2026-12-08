@@ -29,7 +29,7 @@ function SettingDemo({
   fill?: boolean;
   disabled?: string[];
   label?: string;
-  overflow?: "truncate" | "menu";
+  overflow?: "truncate" | "select";
 }) {
   const values = labels.map((l) => l.toLowerCase());
   const [value, setValue] = useState(initial ?? values[0]);
@@ -115,52 +115,24 @@ export const Narrow: Story = {
 
 const RANGE = ["Last 7 days", "Last 30 days", "This quarter", "All time"];
 
-/** overflow="menu" (D170): trailing segments move into a More menu as the
- * width shrinks. At 480px all four fit; at 320px two show; at 200px the More
- * button stands alone. When the selection is in the menu, the More button
- * carries its label and the selected look. With fill, a collapsed control's
- * button takes the whole pill. */
-export const OverflowMenu: Story = {
+/** overflow="select" (D170): when the labels no longer fit their container,
+ * the whole control becomes a Select of the same options, value and name. At
+ * 480px the pill fits; at 320px and 200px the Select stands in, at sizes 32
+ * and 24; with fill it takes the whole width. */
+export const OverflowSelect: Story = {
   render: () => (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--psi-space-16)" }}>
-      {[480, 320, 200].map((w) => (
-        <div key={w} style={{ width: `${w}px`, display: "flex", flexDirection: "column", gap: "var(--psi-space-8)" }}>
-          <SettingDemo label="Range" labels={RANGE} overflow="menu" />
-          <SettingDemo label="Range" labels={RANGE} overflow="menu" initial="all time" />
+      {[480, 320].map((w) => (
+        <div key={w} style={{ width: `${w}px` }}>
+          <SettingDemo label="Range" labels={RANGE} overflow="select" initial="this quarter" />
         </div>
       ))}
+      <div style={{ width: "200px" }}>
+        <SettingDemo label="Range" labels={RANGE} overflow="select" size={24} />
+      </div>
       <div style={{ width: "240px" }}>
-        <SettingDemo label="Range" labels={RANGE} overflow="menu" fill />
+        <SettingDemo label="Range" labels={RANGE} overflow="select" fill />
       </div>
     </div>
   ),
-};
-
-function TabsOverflowDemo() {
-  const views = ["Map", "Trace", "Timeline", "Log"];
-  const [value, setValue] = useState("map");
-  return (
-    <div style={{ width: "240px" }}>
-      <Tabs value={value} onValueChange={setValue}>
-        <SegmentedControl aria-label="Diagram" overflow="menu">
-          {views.map((v) => (
-            <Segment key={v} value={v.toLowerCase()}>
-              {v}
-            </Segment>
-          ))}
-        </SegmentedControl>
-        {views.map((v) => (
-          <TabPanel key={v} value={v.toLowerCase()}>
-            {v} view
-          </TabPanel>
-        ))}
-      </Tabs>
-    </div>
-  );
-}
-
-/** overflow="menu" inside Tabs: a moved tab stays in the tab list, hidden,
- * so its TabPanel stays labelled; the menu selects it. */
-export const OverflowMenuTabs: Story = {
-  render: () => <TabsOverflowDemo />,
 };

@@ -1,18 +1,7 @@
-import {
-  Children,
-  createContext,
-  isValidElement,
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Children, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
-import { Menu } from "../Menu/Menu.js";
-import { MenuItem } from "../Menu/MenuItem.js";
-import { IconChevronDown } from "../icons/IconChevronDown.js";
-import { fitWithHysteresis } from "./fitSegments.js";
+import { Select } from "../Select/Select.js";
+import { segmentsFit } from "./fitSegments.js";
 import { TabsContext } from "../Tabs/Tabs.js";
 import { useRovingStop } from "../Tabs/useRovingStop.js";
 import type { RovingEntry } from "../Tabs/useRovingStop.js";
@@ -23,7 +12,7 @@ export type SegmentedControlSize = 24 | 32 | 40;
 
 /** What a SegmentedControl does when its container is narrower than its
  * labels (D170). */
-export type SegmentedControlOverflow = "truncate" | "menu";
+export type SegmentedControlOverflow = "truncate" | "select";
 
 /** What a SegmentedControl gives its Segments (D132). */
 export interface SegmentedContextValue {
@@ -36,9 +25,6 @@ export interface SegmentedContextValue {
   register?: (entry: RovingEntry) => () => void;
   /** Tabs' id prefix, so a segment and its TabPanel find each other. Empty in radio mode. */
   idPrefix: string;
-  /** Values of the segments moved into the More menu (D170). Absent when
-   * `overflow` is `"truncate"`. */
-  hidden?: ReadonlySet<string>;
 }
 
 export const SegmentedContext = createContext<SegmentedContextValue | null>(null);
@@ -61,17 +47,16 @@ export interface SegmentedControlProps
    * container is narrower. @default false */
   fill?: boolean;
   /** What happens when the container is narrower than the labels (D170).
-   * `"truncate"`: every label truncates with an ellipsis. `"menu"`: trailing
-   * segments move, one at a time, into a More menu at the end of the pill; if
-   * the selected one moves, the More button shows its label. Below two shown
-   * segments the More button stands alone. With `"menu"` the control takes
-   * its container's width and draws the pill at its start, so give it a
-   * container sized to the room it may use; `className` and `style` go on that
-   * outer box, everything else (the ARIA props, `ref`) on the group.
+   * `"truncate"`: every label truncates with an ellipsis. `"select"`: the
+   * whole control becomes a `Select` of the same options, value and name, and
+   * comes back once the labels fit again; measured against the container,
+   * not the screen. For the radio group only: inside `Tabs` it truncates, and
+   * development builds warn. With `"select"` the control takes its
+   * container's width and draws the pill at its start; `className` and
+   * `style` go on that outer box, everything else (the ARIA props, `ref`) on
+   * the group. Segment labels must be text, since an `<option>` holds only text.
    * @default "truncate" */
   overflow?: SegmentedControlOverflow;
-  /** The More button's label, for localisation (D170). @default "More" */
-  moreLabel?: string;
   /** Accessible name for the group: the radio group, or the tab list inside `Tabs`. */
   "aria-label"?: string;
   /** Id of the element that names the group, in place of `aria-label`. */
@@ -104,7 +89,6 @@ export function SegmentedControl({
   size = 32,
   fill = false,
   overflow = "truncate",
-  moreLabel = "More",
   children,
   className,
   style,
@@ -112,7 +96,6 @@ export function SegmentedControl({
   ref,
   ...rest
 }: SegmentedControlProps) {
-  const menuMode = overflow === "menu";
   // D132: `value` decides. Given, the control is a radio group wherever it is
   // (a setting beside a tab list included). Left out, it is the tab list of
   // the Tabs it sits in. A TabPanel hides its Tabs from its content, so a
@@ -121,41 +104,40 @@ export function SegmentedControl({
   const ctxTabs = useContext(TabsContext);
   const tabs = standalone ? null : ctxTabs;
   const inTabs = tabs !== null;
-  const own = useRovingStop(value ?? "", "SegmentedControl", "segment");
   const innerRef = useRef<HTMLDivElement | null>(null);
+  // D170: a Select stands in for a radio group only; a tab list keeps its role.
+  const selectMode = overflow === "select" && !inTabs;
+  const warnTabs = overflow === "select" && inTabs;
+  useEffect(() => {
+    if (warnTabs && process.env.NODE_ENV !== "production") {
+      console.warn(
+        'Psi SegmentedControl: overflow="select" applies to the radio group only. Inside Tabs ' +
+          "the control is a tab list, which a Select cannot stand in for, so it truncates.",
+      );
+    }
+  }, [warnTabs]);
+  const segments = readSegments(children);
+  const fit = useCollapse({
+    enabled: selectMode,
+    groupRef: innerRef,
+    fill,
+    remeasureKey: `${size}|${fill}|${segments.map((s) => `${s.value}\u0000${s.text}`).join("\u0001")}`,
+  });
+
+  const own = useRovingStop(value ?? "", "SegmentedControl", "segment");
 
   const select = inTabs ? tabs.onValueChange : onValueChange;
   const handleKeyDown = useTabsKeyboard({
     listRef: innerRef,
     orientation: inTabs ? "horizontal" : "both",
     onValueChange: (v) => select?.(v),
-    // D170: a segment moved into the More menu is out of the arrow keys' reach.
-    itemSelector: "[data-psi-segment]:not([hidden])",
+    itemSelector: "[data-psi-segment]",
     // A radio group skips a disabled segment, as native radios do; a tab list
     // reaches it without selecting it, as Tabs does (D131).
     skipDisabled: !inTabs,
   });
 
-  const segments = readSegments(children);
-  const selectedValue = inTabs ? tabs.value : (value ?? "");
-  const fit = useSegmentOverflow({
-    enabled: menuMode,
-    segments,
-    selected: segments.findIndex((s) => s.value === selectedValue),
-    groupRef: innerRef,
-    fill,
-    remeasureKey: `${size}|${fill}|${moreLabel}|${segments.map((s) => `${s.value}\u0000${s.text}`).join("\u0001")}`,
-  });
-  const hidden = useMemo(
-    () =>
-      menuMode
-        ? new Set(segments.slice(fit.shown).map((s) => s.value))
-        : undefined,
-    // segments is rebuilt each render; its values are what matters.
-    [menuMode, fit.shown, segments.map((s) => s.value).join("\u0001")],
-  );
-
-  const baseCtx = useMemo<SegmentedContextValue | null>(() => {
+  const ctx = useMemo<SegmentedContextValue | null>(() => {
     if (tabs) {
       return {
         mode: "tabs",
@@ -169,20 +151,6 @@ export function SegmentedControl({
     if (value === undefined || onValueChange === undefined) return null;
     return { mode: "radio", value, onValueChange, tabStop: own.tabStop, register: own.register, idPrefix: "" };
   }, [tabs, value, onValueChange, own.tabStop, own.register]);
-
-  // D170: when the stop sits on a segment in the More menu, the first shown
-  // enabled segment takes it, so Tab still reaches the group.
-  const ctx = useMemo<SegmentedContextValue | null>(() => {
-    if (!baseCtx || !hidden) return baseCtx;
-    let tabStop = baseCtx.tabStop;
-    if (hidden.has(tabStop)) {
-      const firstShown = segments.find(
-        (s) => !hidden.has(s.value) && !s.disabled,
-      );
-      if (firstShown) tabStop = firstShown.value;
-    }
-    return { ...baseCtx, tabStop, hidden };
-  }, [baseCtx, hidden]);
 
   // Every hook has run; now the misuse checks (D67's posture: a silent
   // failure would surface far from its cause).
@@ -208,16 +176,14 @@ export function SegmentedControl({
       ref={setRef}
       role={inTabs ? "tablist" : "radiogroup"}
       aria-orientation={inTabs ? "horizontal" : undefined}
-      data-size={menuMode ? undefined : size}
-      data-fill={menuMode ? undefined : fill || undefined}
-      style={menuMode ? undefined : style}
-      className={
-        menuMode
-          ? styles.group
-          : [styles.root, styles[`size${size}`], fill && styles.fill, className]
-              .filter(Boolean)
-              .join(" ")
-      }
+      hidden={fit.collapsed || undefined}
+      data-size={size}
+      data-fill={fill || undefined}
+      data-measuring={fit.measuring || undefined}
+      style={selectMode ? undefined : style}
+      className={[styles.root, styles[`size${size}`], fill && styles.fill, !selectMode && className]
+        .filter(Boolean)
+        .join(" ")}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(e);
         if (!e.defaultPrevented) handleKeyDown(e);
@@ -227,203 +193,133 @@ export function SegmentedControl({
     </div>
   );
 
-  if (!menuMode) return group;
+  if (!selectMode) return group;
 
-  const moved = fit.measuring ? [] : segments.slice(fit.shown);
-  const selectedMoved = moved.find((s) => s.value === ctx.value);
-  const groupName = rest["aria-label"];
+  const matched = segments.some((s) => s.value === ctx.value);
   return (
     <div
       ref={fit.boxRef}
       data-psi-segmented-overflow
-      className={[styles.overflowBox, fill && styles.fill, className]
-        .filter(Boolean)
-        .join(" ")}
+      className={[styles.overflowBox, fill && styles.fill, className].filter(Boolean).join(" ")}
       style={style}
     >
-      <div
-        ref={fit.pillRef}
-        data-size={size}
-        data-fill={fill || undefined}
-        data-measuring={fit.measuring || undefined}
-        data-collapsed={(!fit.measuring && fit.shown === 0) || undefined}
-        className={[styles.root, styles[`size${size}`], fill && styles.fill]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        {group}
-        {(fit.measuring || moved.length > 0) && (
-          <OverflowMenu
-            moreLabel={moreLabel}
-            groupName={groupName}
-            items={fit.measuring ? segments : moved}
-            selectedValue={ctx.value}
-            selectedLabel={fit.measuring ? undefined : selectedMoved?.label}
-            measuring={fit.measuring}
-            buttonRef={fit.moreRef}
-            onSelect={(v) => select?.(v)}
-          />
-        )}
-      </div>
+      {group}
+      {fit.collapsed && (
+        <Select
+          ref={fit.selectRef}
+          size={size}
+          aria-label={rest["aria-label"]}
+          aria-labelledby={rest["aria-labelledby"]}
+          value={ctx.value}
+          onChange={(e) => ctx.onValueChange(e.target.value)}
+          className={styles.collapsed}
+          data-psi-segmented-select
+        >
+          {/* A value that matches no segment selects nothing, as the radio group does. */}
+          {!matched && <option value={ctx.value} disabled hidden />}
+          {segments.map((s) => (
+            <option key={s.value} value={s.value} disabled={s.disabled}>
+              {s.text || s.value}
+            </option>
+          ))}
+        </Select>
+      )}
     </div>
   );
 }
 
 interface SegmentInfo {
   value: string;
-  label: ReactNode;
-  /** The label as text when it is a string or number: the remeasure key. */
+  /** The label as text, for an `<option>` and the remeasure key. */
   text: string;
   disabled: boolean;
 }
 
-/** The Segments among the children, in order (D170). The More menu lists them
- * by these props, so Segments are direct children (an array or a map of them
+/** The Segments among the children, in order (D170). The Select lists them by
+ * these props, so Segments are direct children (an array or a map of them
  * counts; a fragment or a wrapper hides them). */
 function readSegments(children: ReactNode): SegmentInfo[] {
   const out: SegmentInfo[] = [];
   for (const child of Children.toArray(children)) {
-    if (
-      !isValidElement<{
-        value?: unknown;
-        children?: ReactNode;
-        disabled?: boolean;
-      }>(child)
-    )
-      continue;
+    if (!isValidElement<{ value?: unknown; children?: ReactNode; disabled?: boolean }>(child)) continue;
     const { value, children: label, disabled } = child.props;
     if (typeof value !== "string") continue;
     out.push({
       value,
-      label,
-      text:
-        typeof label === "string" || typeof label === "number"
-          ? String(label)
-          : "",
+      text: typeof label === "string" || typeof label === "number" ? String(label) : "",
       disabled: disabled === true,
     });
   }
   return out;
 }
 
-interface OverflowState {
-  /** How many leading segments show; the rest are in the More menu. */
-  shown: number;
-  /** The one render that shows everything, unclipped, to be measured. */
-  measuring: boolean;
-  boxRef: (node: HTMLDivElement | null) => void;
-  pillRef: (node: HTMLDivElement | null) => void;
-  moreRef: (node: HTMLButtonElement | null) => void;
-}
-
-interface Measured {
-  widths: number[];
-  moreWidth: number;
-  chevronExtra: number;
-}
-
-const width = (el: Element | null | undefined) =>
-  el ? el.getBoundingClientRect().width : 0;
+const width = (el: Element | null | undefined) => (el ? el.getBoundingClientRect().width : 0);
 const px = (v: string) => {
   const n = Number.parseFloat(v);
   return Number.isFinite(n) ? n : 0;
 };
 
-/** Measures each segment's natural width once per change of labels, size or
- * fonts, then fits on every resize of the outer box from that cache, so a
- * resize never measures (D170). Both run in layout effects, before paint. */
-function useSegmentOverflow({
+/** Whether the control has collapsed into its Select (D170). The segments'
+ * natural widths are measured once per change of labels, size, fill or fonts,
+ * in one render that shows them unclipped; a ResizeObserver on the outer box
+ * then re-fits from that cache, so a resize never measures. Both run in layout
+ * effects, before paint. Focus inside the control follows it across a switch. */
+function useCollapse({
   enabled,
-  segments,
-  selected,
   groupRef,
   fill,
   remeasureKey,
 }: {
   enabled: boolean;
-  segments: SegmentInfo[];
-  selected: number;
   groupRef: { current: HTMLDivElement | null };
   fill: boolean;
   remeasureKey: string;
-}): OverflowState {
-  const count = segments.length;
-  const [shown, setShown] = useState(count);
-  const [measuring, setMeasuring] = useState(true);
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [measuring, setMeasuring] = useState(enabled);
   const [fontsTick, setFontsTick] = useState(0);
   const box = useRef<HTMLDivElement | null>(null);
-  const pill = useRef<HTMLDivElement | null>(null);
-  const more = useRef<HTMLButtonElement | null>(null);
-  const measured = useRef<Measured | null>(null);
-  const shownRef = useRef(count);
-  const live = useRef({ selected, fill });
-  live.current = { selected, fill };
+  const select = useRef<HTMLSelectElement | null>(null);
+  const widths = useRef<number[] | null>(null);
+  const chrome = useRef(0);
+  const collapsedRef = useRef(false);
+  const fillRef = useRef(fill);
+  fillRef.current = fill;
+  const moveFocus = useRef(false);
 
   const refit = () => {
-    const m = measured.current;
-    const boxEl = box.current;
-    const pillEl = pill.current;
-    if (!m || !boxEl || !pillEl) return;
-    const cs = getComputedStyle(pillEl);
-    const chrome =
-      px(cs.paddingLeft) +
-      px(cs.paddingRight) +
-      px(cs.borderLeftWidth) +
-      px(cs.borderRightWidth);
-    const next = fitWithHysteresis(
-      {
-        widths: m.widths,
-        available: width(boxEl) - chrome,
-        moreWidth: m.moreWidth,
-        chevronExtra: m.chevronExtra,
-        selected: live.current.selected,
-        fill: live.current.fill,
-      },
-      shownRef.current,
-    );
-    shownRef.current = next;
-    setShown(next);
+    if (!widths.current || !box.current) return;
+    const next = !segmentsFit(widths.current, width(box.current) - chrome.current, {
+      fill: fillRef.current,
+      collapsed: collapsedRef.current,
+    });
+    if (next === collapsedRef.current) return;
+    moveFocus.current = box.current.contains(document.activeElement);
+    collapsedRef.current = next;
+    setCollapsed(next);
   };
 
-  // A change of labels, size or fonts: show everything for one render.
+  // A change of labels, size, fill or fonts: show the segments for one render.
   useLayoutEffect(() => {
     if (enabled) setMeasuring(true);
   }, [enabled, remeasureKey, fontsTick]);
 
   useLayoutEffect(() => {
     if (!enabled || !measuring) return;
-    const segs = Array.from(
-      groupRef.current?.querySelectorAll<HTMLElement>("[data-psi-segment]") ??
-        [],
-    );
-    const first = segs[0];
-    const segPadding = first
-      ? width(first) - width(first.firstElementChild)
-      : 0;
-    const moreEl = more.current;
-    const moreWidth = width(moreEl);
-    const moreLabelWidth = width(
-      moreEl?.querySelector("[data-psi-more-label]"),
-    );
-    measured.current = {
-      widths: segs.map((el) => width(el)),
-      moreWidth,
-      chevronExtra: Math.max(0, moreWidth - moreLabelWidth - segPadding),
-    };
-    shownRef.current = count;
+    const group = groupRef.current;
+    const segs = Array.from(group?.querySelectorAll<HTMLElement>("[data-psi-segment]") ?? []);
+    widths.current = segs.map((el) => width(el));
+    if (group) {
+      const cs = getComputedStyle(group);
+      chrome.current = px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
+    }
     setMeasuring(false);
     refit();
-    // refit reads refs only.
-  }, [enabled, measuring, count, groupRef]);
-
-  // The selection or fill moved: the button's width may have changed.
-  useLayoutEffect(() => {
-    if (enabled && !measuring) refit();
-  }, [enabled, selected, fill]);
+    // refit reads refs only; groupRef is stable.
+  }, [enabled, measuring, groupRef]);
 
   useLayoutEffect(() => {
-    if (!enabled || typeof ResizeObserver === "undefined" || !box.current)
-      return;
+    if (!enabled || typeof ResizeObserver === "undefined" || !box.current) return;
     const ro = new ResizeObserver(() => refit());
     ro.observe(box.current);
     return () => ro.disconnect();
@@ -441,85 +337,24 @@ function useSegmentOverflow({
     };
   }, [enabled]);
 
+  // Focus was inside the control when it switched: keep it there, on the
+  // Select, or on the segment that holds the group's tab stop.
+  useLayoutEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    if (collapsed) select.current?.focus();
+    else groupRef.current?.querySelector<HTMLElement>('[data-psi-segment][tabindex="0"]')?.focus();
+  }, [collapsed, groupRef]);
+
+  const shown = enabled && collapsed && !measuring;
   return {
-    shown: !enabled || measuring ? count : Math.min(shown, count),
+    collapsed: shown,
     measuring: enabled && measuring,
-    boxRef: (node) => {
+    boxRef: (node: HTMLDivElement | null) => {
       box.current = node;
     },
-    pillRef: (node) => {
-      pill.current = node;
-    },
-    moreRef: (node) => {
-      more.current = node;
+    selectRef: (node: HTMLSelectElement | null) => {
+      select.current = node;
     },
   };
-}
-
-/** The More button and its menu of the segments that did not fit (D170). The
- * button sits after the group, not in it: a radiogroup owns only radios and a
- * tablist only tabs. It is the control's second Tab stop. */
-function OverflowMenu({
-  moreLabel,
-  groupName,
-  items,
-  selectedValue,
-  selectedLabel,
-  measuring,
-  buttonRef,
-  onSelect,
-}: {
-  moreLabel: string;
-  groupName: string | undefined;
-  items: SegmentInfo[];
-  selectedValue: string;
-  selectedLabel: ReactNode | undefined;
-  measuring: boolean;
-  buttonRef: (node: HTMLButtonElement | null) => void;
-  onSelect: (value: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const showsSelected = selectedLabel !== undefined;
-  const selectedText = items.find((s) => s.value === selectedValue)?.text;
-  // The visible text leads the name (WCAG 2.5.3); "More" follows a moved
-  // selection so the button never sounds like a plain option.
-  const ariaLabel = showsSelected
-    ? `${selectedText || ""}, ${moreLabel}`
-    : groupName
-      ? `${moreLabel}, ${groupName}`
-      : undefined;
-  return (
-    <Menu
-      open={open && !measuring}
-      onClose={() => setOpen(false)}
-      placement="bottom-end"
-      trigger={
-        <button
-          ref={buttonRef}
-          type="button"
-          data-psi-segmented-more
-          data-selected={showsSelected || undefined}
-          aria-label={ariaLabel}
-          className={[styles.segment, styles.more].join(" ")}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span className={styles.label} data-psi-more-label>
-            {showsSelected ? selectedLabel : moreLabel}
-          </span>
-          <IconChevronDown size={16} />
-        </button>
-      }
-    >
-      {items.map((s) => (
-        <MenuItem
-          key={s.value}
-          checked={s.value === selectedValue}
-          disabled={s.disabled}
-          onSelect={() => onSelect(s.value)}
-        >
-          {s.label}
-        </MenuItem>
-      ))}
-    </Menu>
-  );
 }
