@@ -20,7 +20,7 @@ export function newestRun(filenames) {
 
 /**
  * Release versions from `refname<TAB>YYYY-MM-DD` lines (git for-each-ref).
- * The three packages share one version, so each version counts once, at the
+ * The packages share one version, so each version counts once, at the
  * earliest date any of its tags carries.
  */
 export function releaseDates(tagLines) {

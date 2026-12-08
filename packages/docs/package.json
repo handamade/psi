@@ -12,6 +12,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@handamade/psi-charts": "workspace:*",
     "@handamade/psi-react": "workspace:*",
     "@handamade/psi-tokens": "workspace:*",
     "postcss": "8.5.33",

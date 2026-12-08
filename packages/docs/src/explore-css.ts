@@ -56,12 +56,14 @@ export function scopeRoot(css: string): string {
   return root.toString();
 }
 
-export function exploreCss(sheets: { base: string; components: string; utilities: string; react: string }): string {
+/** D166: `charts` is @handamade/psi-charts' sheet, whose plot takes focus. */
+export function exploreCss(sheets: { base: string; components: string; utilities: string; react: string; charts?: string }): string {
   return [
     scopeRoot(sheets.base),
     scopeRoot(sheets.components),
     scopeRoot(sheets.utilities),
     forceStates(sheets.utilities),
     forceStates(sheets.react),
+    ...(sheets.charts === undefined ? [] : [forceStates(sheets.charts)]),
   ].join("\n");
 }

@@ -17,12 +17,14 @@
     }
   },
   // global.d.ts declares `*.module.css` and `process` for the psi-react
-  // sources the stories import.
+  // sources the stories import. It covers the psi-charts sources too, whose own
+  // global.d.ts declares the same two and would clash if both were included.
   "include": [
     "src",
     ".storybook",
     "scripts",
     "../../packages/react/src/**/*.stories.tsx",
-    "../../packages/react/src/global.d.ts"
+    "../../packages/react/src/global.d.ts",
+    "../../packages/charts/src/**/*.stories.tsx"
   ]
 }

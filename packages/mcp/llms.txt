@@ -9,4 +9,5 @@ Ids: component:<Name>, tokens:<page>, guide:<id>, token:<name>, topic:<key>, pat
 
 Connect: https://psi.kurkin.de/mcp (Streamable HTTP) or `npx @handamade/psi-mcp` (stdio). Both speak MCP 2026-07-28 and the 2025 versions; a 2026-07-28 tools/list is cacheable for 24 hours, public (D151).
 Agent context: `npx @handamade/psi-mcp init [--claude]` writes a marker-delimited block into AGENTS.md/CLAUDE.md (D44).
+Charts: the index also bakes packages/charts/dist/manifest.json and its docs; get component:LineChart returns the chart page, check validates imports from @handamade/psi-react and @handamade/psi-charts and flags unknown exports, init's AGENTS.md lists the sixth stylesheet, and the index maps each package to its export names.
 The index bakes packages/react/dist/{manifest.json,patterns.json} (patterns.json: 24 composition patterns with clarifying parameters, blocked/gaps flags, preset JSX or components) + packages/tokens/dist/{guidance.json,resolved/*.json} + every docs page's markdown, rendered by the same builders as the docs site (D129) at publish; lockstep versioning keeps it truthful (D43).

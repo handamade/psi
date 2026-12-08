@@ -138,14 +138,18 @@ export interface GuideSource {
 export interface DocsInput {
   /** @handamade/psi-react's version. */
   version: string;
+  /** @handamade/psi-react's components only, as in "{n} React 19 components" (D166). */
   componentCount: number;
+  /** D166: @handamade/psi-charts' components, counted apart. */
+  chartComponentCount: number;
   iconCount: number;
   exports: ExportInfo[];
   /** D145. */
   icons: IconsInfo;
   /** D145. */
   hooks: HookInfo[];
-  /** packages/react/docs/<Export>.md, without its leading comment line. */
+  /** packages/react/docs/<Export>.md (D166: packages/charts/docs/ for a
+   * chart), without its leading comment line. */
   generatedDocs: Record<string, string>;
   guidance: Guidance;
   uiSdk: UiSdkBridge;

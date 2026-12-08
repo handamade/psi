@@ -108,6 +108,8 @@ const index = withDocs(
     tokensDist: `${pkgs}tokens/dist`,
     reactDist: `${pkgs}react/dist`,
     reactDocs: `${pkgs}react/docs`,
+    chartsDist: `${pkgs}charts/dist`,
+    chartsDocs: `${pkgs}charts/docs`,
     version: "0.0.0-measure",
   }),
 );

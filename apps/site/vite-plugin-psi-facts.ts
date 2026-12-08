@@ -92,6 +92,13 @@ export function psiFacts(): PsiFactsPlugin {
 
       const componentNames = manifest.components.map((c) => c.name);
       const pkgRoot = dirname(pkgPath);
+      // D166: chart pages link to their Charts/<Name> stories. componentCount
+      // below stays react's, as in "{n} React 19 components".
+      const chartsManifestPath = require.resolve("@handamade/psi-charts/manifest.json");
+      const chartsManifest = JSON.parse(readFileSync(chartsManifestPath, "utf8")) as {
+        components: { name: string }[];
+      };
+      const chartsRoot = join(dirname(chartsManifestPath), "..");
 
       const facts = {
         componentCount: manifest.components.length,
@@ -100,7 +107,10 @@ export function psiFacts(): PsiFactsPlugin {
         version: pkg.version,
         componentNames,
         iconNames: manifest.icons,
-        storyTitles: readStoryTitles(pkgRoot, componentNames),
+        storyTitles: {
+          ...readStoryTitles(pkgRoot, componentNames),
+          ...readStoryTitles(chartsRoot, chartsManifest.components.map((c) => c.name)),
+        },
       };
 
       const specsDir = fileURLToPath(new URL("../../docs/superpowers/specs/", import.meta.url));

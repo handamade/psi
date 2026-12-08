@@ -28,7 +28,7 @@ export interface Report {
   skipped: string[];
 }
 
-const PSI = "@handamade/psi-react";
+const REACT = "@handamade/psi-react";
 const ALWAYS_ALLOWED = new Set(["key", "ref"]);
 
 /** The literal members of a manifest type string, or null when any member is
@@ -210,6 +210,7 @@ export function runCheck(code: string, index: CheckIndex): Report {
   // D145: an icon is checked like a component whose props every icon shares.
   const iconEntries: ComponentEntry[] = index.icons.names.map((name) => ({
     name,
+    package: REACT,
     description: "",
     props: index.icons.props,
     slots: [],
@@ -219,10 +220,15 @@ export function runCheck(code: string, index: CheckIndex): Report {
     doc: "",
   }));
   const components = new Map([...index.components, ...iconEntries].map((c) => [c.name, c]));
-  const exported = new Set(index.exports);
+  // D166: each Psi package with its exports; an older index knows only react's.
+  const packages: Record<string, string[]> = index.packages ?? { [REACT]: index.exports };
+  const exported = new Set(Object.values(packages).flat());
+  const isPsi = (source: unknown): source is string => typeof source === "string" && Object.hasOwn(packages, source);
 
   // Imports from Psi: local name → exported name.
   const psiLocals = new Map<string, string>();
+  /** The Psi packages this file imports from, in order of first import. */
+  const psiSources = new Set<string>();
   const otherLocals = new Set<string>();
   const definedHere = new Set<string>();
   const capitalized = (name: unknown): name is string => typeof name === "string" && /^[A-Z]/.test(name);
@@ -233,7 +239,9 @@ export function runCheck(code: string, index: CheckIndex): Report {
       return;
     }
     if (n.type !== "ImportDeclaration") return;
-    const fromPsi = (n.source as AnyNode).value === PSI;
+    const source = (n.source as AnyNode).value;
+    const fromPsi = isPsi(source);
+    if (fromPsi) psiSources.add(source);
     for (const spec of n.specifiers as AnyNode[]) {
       const local = (spec.local as AnyNode).name as string;
       if (!fromPsi) {
@@ -243,15 +251,16 @@ export function runCheck(code: string, index: CheckIndex): Report {
       if (spec.type !== "ImportSpecifier") continue;
       const imported = spec.imported as AnyNode;
       const name = (imported.name ?? imported.value) as string;
-      if (!exported.has(name)) {
-        const near = nearest(name, index.exports);
-        find(imported, "unknown-export", `\`${name}\` is not exported by ${PSI}${near ? `; did you mean \`${near}\`?` : "."}`);
+      if (!packages[source].includes(name)) {
+        const near = nearest(name, packages[source]);
+        find(imported, "unknown-export", `\`${name}\` is not exported by ${source}${near ? `; did you mean \`${near}\`?` : "."}`);
         continue;
       }
       psiLocals.set(local, name);
     }
   });
   const hasPsiImport = psiLocals.size > 0;
+  const notImported = `not imported from ${[...psiSources].join(" or ")}`;
 
   /** The Psi component a tag names, or null (recording why in notChecked). */
   function componentFor(tag: string): ComponentEntry | null {
@@ -265,14 +274,14 @@ export function runCheck(code: string, index: CheckIndex): Report {
       return null;
     }
     if (otherLocals.has(tag) && !psiLocals.has(tag)) {
-      report.notChecked.set(tag, hasPsiImport ? `not imported from ${PSI}` : "imported from elsewhere");
+      report.notChecked.set(tag, hasPsiImport ? notImported : "imported from elsewhere");
       return null;
     }
     const exportName = hasPsiImport ? psiLocals.get(tag) : components.has(tag) ? tag : undefined;
     if (exportName === undefined) {
       report.notChecked.set(
         tag,
-        hasPsiImport ? `not imported from ${PSI}` : exported.has(tag) ? "a Psi export with no manifest entry" : "not a Psi export",
+        hasPsiImport ? notImported : exported.has(tag) ? "a Psi export with no manifest entry" : "not a Psi export",
       );
       return null;
     }

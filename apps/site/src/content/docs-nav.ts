@@ -23,7 +23,14 @@ export const docsNav: NavSection[] = [
   },
   {
     label: "Components",
-    links: componentPages.map((p) => ({ label: p.title, href: `/docs/components/${p.slug}/` })),
+    links: componentPages.filter((p) => !p.package).map((p) => ({ label: p.title, href: `/docs/components/${p.slug}/` })),
+  },
+  // D166: @handamade/psi-charts' pages, beside the components they build on.
+  {
+    label: "Charts",
+    links: componentPages
+      .filter((p) => p.package === "@handamade/psi-charts")
+      .map((p) => ({ label: p.title, href: `/docs/components/${p.slug}/` })),
   },
   {
     label: "Tokens",

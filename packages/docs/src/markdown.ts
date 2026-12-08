@@ -53,7 +53,7 @@ export function componentPageMd(input: DocsInput, page: ComponentPage): string {
     [
       `# ${page.title}`,
       main.description,
-      fence("ts", `import { ${page.members.join(", ")} } from "@handamade/psi-react";`),
+      fence("ts", `import { ${page.members.join(", ")} } from "${page.package ?? "@handamade/psi-react"}";`),
       "## Examples",
       ...examples.map((e) => `### ${e.name}\n\n${fence("tsx", e.source)}`),
       ...page.members.map((m) => `## ${m}\n\n${memberBody(input, m)}`),
@@ -170,7 +170,7 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
             ...THEMES.map((th) => `${t.byTheme[th].oklch} (${t.byTheme[th].hex})`),
           ]),
         ),
-        "## Charts\n\nSix series, `--psi-chart-series-1` to `--psi-chart-series-6`, solved for each theme. Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and with protanopia, deuteranopia and tritanopia simulated. Psi's build fails any of its own themes that would break either rule. A theme you build fails on the first; on the second it builds, with a warning naming the closest pair.\n\n- Use the series in order, 1 to 6.\n- Never use a series to mean good, bad or warning. Use `--psi-chart-up`, `--psi-chart-down` and `--psi-chart-warning`, each with a sign or an arrow beside the colour.\n- Past six categories, group the rest as Other in `--psi-chart-muted`, or label marks directly.\n- `--psi-chart-axis`, `--psi-chart-grid`, `--psi-chart-baseline` and `--psi-chart-surface` are for tick labels, gridlines, the zero line and the ring around a dot.\n- The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check it yourself.",
+        "## Charts\n\nSix series, `--psi-chart-series-1` to `--psi-chart-series-6`, solved for each theme. Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and with protanopia, deuteranopia and tritanopia simulated. Psi's build fails any of its own themes that would break either rule. A theme you build fails on the first; on the second it builds, with a warning naming the closest pair.\n\n- Use the series in order, 1 to 6.\n- Never use a series to mean good, bad or warning. Use `--psi-chart-up`, `--psi-chart-down` and `--psi-chart-warning`, each with a sign or an arrow beside the colour.\n- Past six categories, group the rest as Other in `--psi-chart-muted`, or label marks directly. It clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue.\n- `--psi-chart-axis`, `--psi-chart-grid`, `--psi-chart-baseline` and `--psi-chart-surface` are for tick labels, gridlines, the zero line and the ring around a dot.\n- The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check it yourself.\n- Changed in 0.45.0: `--psi-chart-muted` aliases `--psi-border-control` (was `--psi-fg-tertiary`, under 3:1 in light and acme).",
       );
       break;
     case "typography":
