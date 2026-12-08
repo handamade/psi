@@ -1,18 +1,32 @@
 {
   "name": "@handamade/psi-charts",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "license": "MIT",
   "description": "Bar, line and sparkline charts, Stat and ChartTable for the Psi (Ψ) design system, on visx 4",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    ".": { "import": "./dist/index.js", "types": "./dist/index.d.ts" },
-    "./styles": { "types": "./dist/styles.d.ts", "default": "./dist/styles.css" },
-    "./styles.css": { "types": "./dist/styles.d.ts", "default": "./dist/styles.css" },
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./styles": {
+      "types": "./dist/styles.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./styles.css": {
+      "types": "./dist/styles.d.ts",
+      "default": "./dist/styles.css"
+    },
     "./manifest.json": "./dist/manifest.json"
   },
-  "files": ["dist", "docs", "README.md", "llms.txt"],
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "llms.txt"
+  ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json && tsx scripts/emit-styles-dts.ts && tsx scripts/emit-manifest.ts && tsx scripts/emit-docs.ts",
     "dev": "vite build --watch"
