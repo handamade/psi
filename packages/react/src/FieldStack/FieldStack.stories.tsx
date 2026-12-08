@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FieldStack } from "./FieldStack.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
@@ -16,7 +16,7 @@ const meta: Meta<typeof FieldStack> = {
 export default meta;
 type Story = StoryObj<typeof FieldStack>;
 
-function Form({ labelPosition = "start" as const, longLabel = false }) {
+function Form({ labelPosition = "start", longLabel = false }: { labelPosition?: "start" | "top"; longLabel?: boolean }) {
   const [status, setStatus] = React.useState("active");
   return (
     <FieldStack labelPosition={labelPosition}>

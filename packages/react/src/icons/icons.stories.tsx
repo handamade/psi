@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as iconModule from "./index.js";
 
 // Built from the barrel, not a hand-kept list: the hand-kept one fell four

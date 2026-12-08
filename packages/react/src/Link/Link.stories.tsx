@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { AnchorHTMLAttributes, Ref } from "react";
 import { Link } from "./Link.js";
 import { Text } from "../Text/Text.js";

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SkipLink } from "./SkipLink.js";
 
 /** D88 — a plain anchor, no script. Press Tab to bring it into view; Enter

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RadioGroup } from "./RadioGroup.js";
 import { Radio } from "./Radio.js";
 import { Field } from "../Field/Field.js";

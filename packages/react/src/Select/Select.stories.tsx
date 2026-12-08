@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Select } from "./Select.js";
 import { Field } from "../Field/Field.js";
 import { Button } from "../Button/Button.js";

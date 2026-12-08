@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SegmentedControl } from "./SegmentedControl.js";
 import type { SegmentedControlSize } from "./SegmentedControl.js";
 import { Segment } from "./Segment.js";

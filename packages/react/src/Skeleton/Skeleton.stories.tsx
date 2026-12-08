@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Table } from "../Table/Table.js";
 import { TableHead } from "../Table/TableHead.js";
 import { TableBody } from "../Table/TableBody.js";

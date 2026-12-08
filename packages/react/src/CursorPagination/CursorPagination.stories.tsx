@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CursorPagination } from "./CursorPagination.js";
 
 /** D85 — a pager for a list that pages by opaque token: no page count, no

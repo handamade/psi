@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileTrigger } from "./FileTrigger.js";
 
 const meta: Meta<typeof FileTrigger> = {

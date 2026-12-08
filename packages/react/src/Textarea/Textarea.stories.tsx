@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Textarea } from "./Textarea.js";
 import { Field } from "../Field/Field.js";
 
