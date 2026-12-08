@@ -13,6 +13,10 @@ describe("columns", () => {
     expect(column(data, "month").kind).toBe("time");
     expect(() => column(data, "nope")).toThrow(/"nope"/);
   });
+  it("throws for a money column without a currency when it is looked up, whatever its cells hold", () => {
+    const blank: TypedTable = { columns: [{ key: "spend", kind: "money" }], rows: [{ spend: null }] };
+    expect(() => column(blank, "spend")).toThrow(/money column "spend" has no currency/);
+  });
   it("reads numbers and missing cells", () => {
     expect(numberAt(data.rows[0]!, "total_spend")).toBe(100);
     expect(isMissing(data.rows[1]!, "total_spend")).toBe(true);

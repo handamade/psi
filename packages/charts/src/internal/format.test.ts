@@ -27,6 +27,12 @@ describe("formatCell", () => {
     expect(formatCell(-3, { key: "p", kind: "percent", signed: true }, L)).toBe("−3.0%");
     expect(formatCell(0.04, { key: "p", kind: "percent", signed: true }, L)).toBe("0.0%");
   });
+  it("shows a value that rounds to zero as zero, never \"-0\"", () => {
+    expect(formatCell(-0.04, { key: "p", kind: "percent" }, L)).toBe("0.0%");
+    expect(formatCell(-0.4, eur, L)).toBe("€0.00");
+    expect(formatCell(-0, { key: "n", kind: "count" }, L)).toBe("0");
+    expect(formatCell(-0.06, { key: "p", kind: "percent" }, L)).toMatch(/0\.1%$/);
+  });
   it("formats counts, labels and missing values", () => {
     expect(formatCell(12345, { key: "n", kind: "count" }, L)).toBe("12,345");
     expect(formatCell("Rent", { key: "c", kind: "label" }, L)).toBe("Rent");

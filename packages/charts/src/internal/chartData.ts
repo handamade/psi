@@ -13,11 +13,18 @@ export function tableLabels(specs: SeriesSpec[]): Record<string, string> {
   return Object.fromEntries(specs.map((s) => [s.key, s.label]));
 }
 
-/** The value axis' domain: always includes zero; a flat one gets one currency unit (or 1) of height so it still has a scale. */
+/** The value axis' domain: always includes zero; a flat one gets one currency unit (or 1) of height so it still has a scale.
+ * Money and count ticks land on whole units, so a side that holds values reaches at least one whole unit (100 cents for EUR,
+ * 1 yen for JPY): otherwise the nearest whole tick would fall outside the plot. */
 export function valueDomain(values: number[], valueCol: Column, locale?: string): [number, number] {
-  const lo = Math.min(0, ...values);
-  const hi = Math.max(0, ...values);
-  return [lo, hi === lo ? lo + moneyUnit(valueCol, locale) : hi];
+  const unit = moneyUnit(valueCol, locale);
+  const whole = valueCol.kind === "money" || valueCol.kind === "count";
+  let lo = Math.min(0, ...values);
+  let hi = Math.max(0, ...values);
+  if (hi === lo) return [lo, lo + unit];
+  if (whole && lo < 0) lo = Math.min(lo, -unit);
+  if (whole && hi > 0) hi = Math.max(hi, unit);
+  return [lo, hi];
 }
 
 /** Ticks and the largest absolute domain value (what tick labels are abbreviated against) for a built value scale. */

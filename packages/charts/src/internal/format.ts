@@ -2,7 +2,8 @@ import type { Cell, Column } from "../types";
 
 const MINUS = "−";
 
-function currencyOf(column: Column): string {
+/** A money column's currency. column() checks it when a chart reads the column, so a missing one throws at first render, not at the first non-empty cell. */
+export function currencyOf(column: Column): string {
   if (!column.currency) throw new Error(`Psi charts: money column "${column.key}" has no currency`);
   return column.currency;
 }
@@ -35,10 +36,21 @@ function formatTime(value: string, column: Column, locale: string | undefined, s
   return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(date);
 }
 
+/** Whether a number reads as zero once formatted for its column: money to the minor unit, a percent to one decimal, a count to Intl's three. */
+export function showsAsZero(n: number, column: Column): boolean {
+  const places = column.kind === "percent" ? 10 : column.kind === "count" ? 1000 : 1;
+  return Math.round(Math.abs(n) * places) === 0;
+}
+
 /** Puts + or − before a formatted magnitude when the column is signed and the value is not zero once rounded. */
-function sign(body: string, n: number, column: Column, isZero: boolean): string {
-  if (!column.signed || isZero) return body;
+function sign(body: string, n: number, column: Column): string {
+  if (!column.signed || showsAsZero(n, column)) return body;
   return `${n > 0 ? "+" : MINUS}${body}`;
+}
+
+/** A number that reads as zero is zero, so a small negative never shows as "-0.0%" or "-€0.00". */
+function shown(n: number, column: Column): number {
+  return showsAsZero(n, column) ? 0 : n;
 }
 
 /** A cell as text, from its column's kind (D166). Missing is "—". */
@@ -46,23 +58,23 @@ export function formatCell(value: Cell | undefined, column: Column, locale?: str
   if (value === null || value === undefined) return "—";
   switch (column.kind) {
     case "money": {
-      const n = Number(value);
+      const n = shown(Number(value), column);
       const unit = moneyUnit(column, locale);
       const fmt = new Intl.NumberFormat(locale, { style: "currency", currency: currencyOf(column) });
       if (!column.signed) return fmt.format(n / unit);
-      return sign(fmt.format(Math.abs(n) / unit), n, column, Math.round(Math.abs(n)) === 0);
+      return sign(fmt.format(Math.abs(n) / unit), n, column);
     }
     case "count": {
-      const n = Number(value);
+      const n = shown(Number(value), column);
       const fmt = new Intl.NumberFormat(locale);
       if (!column.signed) return fmt.format(n);
-      return sign(fmt.format(Math.abs(n)), n, column, n === 0);
+      return sign(fmt.format(Math.abs(n)), n, column);
     }
     case "percent": {
-      const n = Number(value);
+      const n = shown(Number(value), column);
       const fmt = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       if (!column.signed) return `${fmt.format(n)}%`;
-      return `${sign(fmt.format(Math.abs(n)), n, column, Math.round(Math.abs(n) * 10) === 0)}%`;
+      return `${sign(fmt.format(Math.abs(n)), n, column)}%`;
     }
     case "time":
       return formatTime(String(value), column, locale, false);

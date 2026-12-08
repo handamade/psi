@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TypedTable } from "../types";
 import { Stat } from "./Stat";
 
@@ -10,6 +10,8 @@ const table = (now: number, before: number): TypedTable => ({
   ],
   rows: [{ total: now, previous: before }],
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 const props = { label: "Spending", field: "total", locale: "en-GB" } as const;
 
@@ -53,6 +55,32 @@ describe("Stat", () => {
     const delta = screen.getByText(/vs previous period/);
     expect(delta).toHaveTextContent("▲ +€2,340.00 vs previous period");
     expect(delta.textContent).not.toContain("%");
+  });
+
+  it("is neutral when the change rounds to zero at display precision (float noise)", () => {
+    const pct: TypedTable = {
+      columns: [
+        { key: "rate", kind: "percent" },
+        { key: "before", kind: "percent" },
+      ],
+      // (0.1 + 0.2) - 0.3 is 5.6e-17, which "0.0%" cannot show
+      rows: [{ rate: 0.1 + 0.2, before: 0.3 }],
+    };
+    render(<Stat {...props} label="Rate" field="rate" data={pct} compare="before" />);
+    const delta = screen.getByText(/vs previous period/);
+    expect(delta).toHaveAttribute("data-tone", "neutral");
+    expect(delta).toHaveTextContent("= 0.0% (0.0%) vs previous period");
+  });
+
+  it("throws for an unknown compare column, as for an unknown field", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Stat {...props} data={table(234000, 222000)} compare="nope" />)).toThrow(/"nope"/);
+  });
+
+  it("throws at render for a money column without a currency, even when its cells are empty", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const blank: TypedTable = { columns: [{ key: "total", kind: "money" }], rows: [{ total: null }] };
+    expect(() => render(<Stat {...props} data={blank} />)).toThrow(/"total" has no currency/);
   });
 
   it("draws no change without compare", () => {

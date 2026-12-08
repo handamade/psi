@@ -1,8 +1,11 @@
 import type { Cell, Column, PartialLabels, Row, TypedTable } from "../types";
+import { currencyOf } from "./format";
 
+/** A column by key. Throws for an unknown key, and for a money column with no currency, whatever its cells hold. */
 export function column(data: TypedTable, key: string): Column {
   const found = data.columns.find((c) => c.key === key);
   if (!found) throw new Error(`Psi charts: column "${key}" is not in the data`);
+  if (found.kind === "money") currencyOf(found);
   return found;
 }
 
