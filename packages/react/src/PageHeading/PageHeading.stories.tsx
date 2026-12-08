@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PageHeading } from "./PageHeading.js";
 import { Stack } from "../Stack/Stack.js";
 import { Text } from "../Text/Text.js";

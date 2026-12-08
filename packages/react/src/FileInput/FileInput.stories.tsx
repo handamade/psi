@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "../Dialog/Dialog.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";

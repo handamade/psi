@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Count } from "./Count.js";
 import { Tabs } from "../Tabs/Tabs.js";
 import { TabList } from "../Tabs/TabList.js";

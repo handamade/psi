@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
 import { Banner } from "./Banner.js";
 

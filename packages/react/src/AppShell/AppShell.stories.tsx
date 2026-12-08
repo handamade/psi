@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppShell } from "./AppShell.js";
 import { SkipLink } from "../SkipLink/SkipLink.js";
 import { NavBar } from "../NavBar/NavBar.js";

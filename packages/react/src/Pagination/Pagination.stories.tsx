@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Pagination } from "./Pagination.js";
 
 const meta: Meta<typeof Pagination> = { title: "Data/Pagination", component: Pagination };

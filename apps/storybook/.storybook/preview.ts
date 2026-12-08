@@ -1,4 +1,4 @@
-import type { Preview } from "storybook";
+import type { Preview } from "@storybook/react-vite";
 import { createElement } from "react";
 
 import "./layers.css";
