@@ -4,7 +4,7 @@
 
 - `BarChart` — grouped or stacked, vertical or horizontal.
 - `LineChart` — one to six series, a marker shape each, direct labels at the line ends.
-- `Sparkline` — one inline line, named by its endpoints. The one chart with no table view.
+- `Sparkline` — one inline line (`x` and `y` columns), `role="img"` named by its endpoints. No table view and no keyboard reading.
 - `Stat` — one number, with an optional signed change against a comparison.
 - `ChartTable` — the same typed data as a table.
 
@@ -36,7 +36,7 @@ Every component takes one typed table. Each column says what it holds, so number
 - Kinds: `label`, `time`, `money`, `count`, `percent`.
 - `money` cells are integer minor units (pence, cents). `currency` (an ISO 4217 code) is required on a money column and is never guessed; a missing one throws.
 - `percent` cells are percentage points: `12.5` reads "12.5%".
-- `time` cells are ISO strings (`YYYY-MM-DD`, `YYYY-MM`, `YYYY`) with a `grain`, formatted in UTC.
+- `time` cells are ISO strings (`YYYY-MM-DD`, `YYYY-MM`, `YYYY`) formatted in UTC. `grain` (`day`, `week`, `month` or `year`; a week is its first day, as `YYYY-MM-DD`) is optional and inferred from the cell when left out.
 - `signed: true` always shows + or − (U+2212); zero carries neither.
 - `null` is a missing value: "—" in a table, a gap in a line, no bar.
 - `locale` is a prop on every component. Unset, it is the runtime's default locale, not a fixed one.
@@ -49,7 +49,7 @@ Every component takes one typed table. Each column says what it holds, so number
 - `compare` is a comparison column (such as the previous period), drawn muted and dashed or outlined, with one series only.
 - Series are told apart by order, legend, marker shapes and direct labels as well as colour. Muted marks are told apart by position and label, never by hue.
 - Up and down always carry a sign or an arrow, never colour alone.
-- Every chart except `Sparkline` can switch to a table view, and reads by arrow keys (Home, End and Escape too) through a polite live region.
+- `BarChart` and `LineChart` switch between chart and table views (`view`, `defaultView`, `onViewChange`) and read by arrow keys (Home, End and Escape too) through a polite live region. `Stat` is a figure, `ChartTable` is the table, and `Sparkline` is an image (`role="img"`) with a text name.
 
 ## Example
 
