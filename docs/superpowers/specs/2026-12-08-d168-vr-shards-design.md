@@ -62,6 +62,16 @@ reflow sweep).
      files and only the package index, so five installs cost what one did.
      When the package set moves and the cache misses, all five download at
      once until the next run saves the new set.
+     A slow mirror is not the only apt fault. In run 48173758643, `vr 4/4`'s
+     runner listed no Ubuntu mirror at all, only `packages.microsoft.com`, so
+     `playwright install --with-deps` could not find a single font package and
+     the job failed on the same image the other three shards passed on. Five
+     installs a run make that five times as likely to hit, and a cache does not
+     help apt resolve names. So when that install fails, the step installs the
+     cached files this image lacks or has older with `dpkg -i`, then runs
+     `playwright install chromium` without `--with-deps`. Those are the same
+     packages, at the same versions, that a full run left installed. With no
+     cache, the job still fails.
   6. **`test:site` runs `fullyParallel`** (`apps/site/site-gate/playwright.config.ts`).
      Every test opens its own page; none uses `serial`, `beforeAll` or
      module-level state that a test writes. Locally: 156 s → 102 s, 79 passed,

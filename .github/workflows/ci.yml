@@ -121,7 +121,21 @@ jobs:
           cached=("$HOME"/apt-debs/*.deb)
           echo "${#cached[@]} cached .deb file(s)"
           if (( ${#cached[@]} )); then sudo cp "${cached[@]}" /var/cache/apt/archives/; fi
-          pnpm exec playwright install --with-deps chromium
+          if ! pnpm exec playwright install --with-deps chromium; then
+            # D168: a runner whose apt sees no Ubuntu mirror resolves no package
+            # at all, cache or not. The cache holds what a full run installed:
+            # put on the files this image lacks or has older, then the browser.
+            (( ${#cached[@]} )) || exit 1
+            todo=()
+            for f in "${cached[@]}"; do
+              pkg=$(dpkg-deb -f "$f" Package); ver=$(dpkg-deb -f "$f" Version)
+              have=$(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true)
+              if [ -z "$have" ] || dpkg --compare-versions "$ver" gt "$have"; then todo+=("$f"); fi
+            done
+            echo "apt failed; installing ${#todo[@]} cached .deb file(s) directly"
+            if (( ${#todo[@]} )); then sudo dpkg -i "${todo[@]}"; fi
+            pnpm exec playwright install chromium
+          fi
           # Keep only the files whose package and version are now installed,
           # so a cache never carries versions apt has moved past.
           rm -rf "$HOME/apt-debs" && mkdir -p "$HOME/apt-debs"
