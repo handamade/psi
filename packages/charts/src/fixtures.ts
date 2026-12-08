@@ -1,0 +1,67 @@
+import type { TypedTable } from "./types";
+
+const months = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"];
+
+/** Six months of household spending in euro cents; June is still running. */
+export const monthlySpend: TypedTable = {
+  columns: [
+    { key: "month", kind: "time", grain: "month" },
+    { key: "rent", kind: "money", currency: "EUR" },
+    { key: "food", kind: "money", currency: "EUR" },
+    { key: "travel", kind: "money", currency: "EUR" },
+    { key: "other", kind: "money", currency: "EUR" },
+  ],
+  rows: [
+    { month: months[0]!, rent: 90000, food: 32000, travel: 0, other: 4000 },
+    { month: months[1]!, rent: 90000, food: 34000, travel: 12000, other: 5500 },
+    { month: months[2]!, rent: 90000, food: 36000, travel: 60000, other: 6000 },
+    { month: months[3]!, rent: 90000, food: 33500, travel: null, other: 9000 },
+    { month: months[4]!, rent: 90000, food: 38000, travel: 24000, other: 7000 },
+    { month: months[5]!, rent: 90000, food: 18000, travel: 8000, other: 4500 },
+  ],
+  partial: { rows: [5], current: 5 },
+};
+
+/** Money in and out: income is positive, refunds and fees are negative. */
+export const negativeFlows: TypedTable = {
+  columns: [
+    { key: "month", kind: "time", grain: "month" },
+    { key: "income", kind: "money", currency: "EUR" },
+    { key: "refunds", kind: "money", currency: "EUR" },
+    { key: "fees", kind: "money", currency: "EUR" },
+  ],
+  rows: [
+    { month: months[0]!, income: 320000, refunds: -12000, fees: -3000 },
+    { month: months[1]!, income: 340000, refunds: -8000, fees: -3500 },
+    { month: months[2]!, income: 310000, refunds: -20000, fees: -2500 },
+    { month: months[3]!, income: 355000, refunds: -5000, fees: -4000 },
+  ],
+};
+
+/** One series and the previous period beside it. */
+export const singleWithCompare: TypedTable = {
+  columns: [
+    { key: "month", kind: "time", grain: "month" },
+    { key: "spend", kind: "money", currency: "EUR" },
+    { key: "previous", kind: "money", currency: "EUR" },
+  ],
+  rows: [
+    { month: months[0]!, spend: 152000, previous: 140000 },
+    { month: months[1]!, spend: 161500, previous: 148000 },
+    { month: months[2]!, spend: 192000, previous: 151000 },
+    { month: months[3]!, spend: 150000, previous: 160000 },
+  ],
+};
+
+/** Seven count series: one past what colour can tell apart. */
+export const sevenSeries: TypedTable = {
+  columns: [
+    { key: "week", kind: "time", grain: "week" },
+    ...["a", "b", "c", "d", "e", "f", "g"].map((key) => ({ key, kind: "count" as const })),
+  ],
+  rows: [
+    { week: "2026-03-02", a: 12, b: 9, c: 7, d: 6, e: 5, f: 3, g: 2 },
+    { week: "2026-03-09", a: 14, b: 8, c: 9, d: 5, e: 6, f: 4, g: 1 },
+    { week: "2026-03-16", a: 11, b: 10, c: 6, d: 7, e: 4, f: 2, g: 3 },
+  ],
+};

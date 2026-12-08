@@ -20,7 +20,8 @@ export function getStaticPaths() {
 const { page } = Astro.props as { page: ComponentPage };
 const main = getExport(page.members[0]);
 const infos = page.members.map(getExport);
-const importLine = `import { ${page.members.join(", ")} } from "@handamade/psi-react";`;
+// D166: a chart page's members come from @handamade/psi-charts.
+const importLine = `import { ${page.members.join(", ")} } from "${page.package ?? "@handamade/psi-react"}";`;
 const importHtml = await highlight(importLine, "ts");
 const exampleHtml = await Promise.all(
   examplesFor(page.slug).map(async (e) => ({ name: e.name, html: await highlight(e.source, "tsx") })),

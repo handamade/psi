@@ -5,9 +5,9 @@ import type { ChildNode, PluginCreator } from "postcss";
  * first and rank it below psi.base and psi.theme. */
 export const LAYER_ORDER = "psi.base, psi.theme, psi.components, psi.utilities";
 
-/** psi-react's own CSS Modules, and nothing else: the token stylesheets are
+/** Psi's component packages' CSS Modules (psi-react and psi-charts), and nothing else: the token stylesheets are
  * layered already, and Storybook runs this plugin over every stylesheet. */
-const COMPONENT_MODULE = /[\\/]packages[\\/]react[\\/]src[\\/].+\.module\.css/;
+const COMPONENT_MODULE = /[\\/]packages[\\/](?:react|charts)[\\/]src[\\/].+\.module\.css/;
 
 /** At-rules left at top level, unlayered. `@font-face` and `@property` register
  * a global name rather than style an element, and what a layer means for them
@@ -20,7 +20,7 @@ const staysUnlayered = (node: ChildNode) =>
   (UNLAYERED.has(node.name) || (node.name === "layer" && node.nodes === undefined));
 
 /**
- * D94: wraps each psi-react CSS Module in `@layer psi.components`, so the
+ * D94: wraps each psi-react and psi-charts CSS Module in `@layer psi.components`, so the
  * utilities in `@layer psi.utilities` win over a component's own values.
  *
  * Registered in both the library build (vite.config.ts) and Storybook's

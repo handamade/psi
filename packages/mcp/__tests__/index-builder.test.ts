@@ -10,6 +10,8 @@ const inputs = {
   tokensDist: `${pkgs}tokens/dist`,
   reactDist: `${pkgs}react/dist`,
   reactDocs: `${pkgs}react/docs`,
+  chartsDist: `${pkgs}charts/dist`,
+  chartsDocs: `${pkgs}charts/docs`,
   version: "0.0.0-test",
 };
 
@@ -90,5 +92,45 @@ describe("buildIndex", () => {
     expect(destructiveConfirm).toBeDefined();
     expect(destructiveConfirm!.blocked).toBe(false);
     expect(destructiveConfirm!.preset).toBeTypeOf("string");
+  });
+
+  it("indexes the chart components, each with its package (D166)", async () => {
+    const index = await buildIndex(inputs);
+    const line = index.components.find((c) => c.name === "LineChart");
+    expect(line).toMatchObject({ package: "@handamade/psi-charts" });
+    expect(line!.doc).toContain("LineChart");
+    expect(index.components.find((c) => c.name === "Button")!.package).toBe("@handamade/psi-react");
+    for (const name of ["BarChart", "LineChart", "Sparkline", "Stat", "ChartTable"]) {
+      expect(index.components.find((c) => c.name === name)?.package, name).toBe("@handamade/psi-charts");
+    }
+  });
+
+  it("lists each package's exports, and keeps exports react's (D166)", async () => {
+    const index = await buildIndex(inputs);
+    expect(Object.keys(index.packages).sort()).toEqual(["@handamade/psi-charts", "@handamade/psi-react"]);
+    const charts = index.packages["@handamade/psi-charts"];
+    expect(charts).toEqual(expect.arrayContaining(["BarChart", "BarChartProps", "TypedTable"]));
+    expect(charts).toEqual([...charts].sort());
+    expect(charts.some((n) => n.startsWith("type "))).toBe(false);
+    expect(index.packages["@handamade/psi-react"]).toEqual(index.exports);
+    expect(index.exports).not.toContain("BarChart");
+  });
+
+  it("keeps every attributeSet index valid across both packages (D166)", async () => {
+    const index = await buildIndex(inputs);
+    for (const c of index.components) {
+      if (c.attributeSet !== null) expect(index.attributeSets[c.attributeSet], c.name).toBeDefined();
+    }
+    const button = index.components.find((c) => c.name === "Button")!;
+    expect(index.attributeSets[button.attributeSet!]).toContain("onClick");
+  });
+
+  it("getting-started names the charts package and its stylesheet (D166)", async () => {
+    const index = await buildIndex(inputs);
+    const gs = index.topics["getting-started"] as { install: string; charts: string; cssImports: string[] };
+    expect(gs.install).toBe("npm install @handamade/psi-tokens @handamade/psi-react");
+    expect(gs.charts).toContain("npm install @handamade/psi-charts");
+    expect(gs.cssImports).toHaveLength(6);
+    expect(gs.cssImports[5]).toMatch(/^@handamade\/psi-charts\/styles/);
   });
 });

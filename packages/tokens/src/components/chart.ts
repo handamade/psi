@@ -9,8 +9,13 @@ export const chartVars: Record<string, string> = {
   "series-4": "var(--psi-data-series4)",
   "series-5": "var(--psi-data-series5)",
   "series-6": "var(--psi-data-series6)",
-  // De-emphasised and comparison marks.
-  muted: "var(--psi-fg-tertiary)",
+  // De-emphasised, comparison and "Other" marks. border-control, which the AA
+  // gate holds to 3:1 on bgPrimary and bgSecondary in every theme (D166).
+  // Changed in 0.45.0: was var(--psi-fg-tertiary), which measured 2.84:1 in
+  // light and 2.88:1 in acme.
+  muted: "var(--psi-border-control)",
+  // The plot's :focus-visible outline (D166).
+  "focus-ring": "var(--psi-border-focus)",
   // Tick labels.
   axis: "var(--psi-fg-secondary)",
   grid: "var(--psi-border-faint)",

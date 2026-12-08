@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { forceStates, scopeRoot } from "../src/explore-css";
+import { exploreCss, forceStates, scopeRoot } from "../src/explore-css";
 import { reactRoot, tokensRoot } from "../src/node";
 
 // A forced focus skips `:disabled` elements, which can never have focus; `:where()` adds no specificity.
@@ -53,5 +53,13 @@ describe("scopeRoot", () => {
     for (const role of ["sans", "serif", "mono", "display"]) expect(base).not.toContain(`--psi-font-${role}:`);
     expect(scopeRoot(readFileSync(join(tokensRoot, "dist", "components.css"), "utf8"))).toContain("--psi-button-radius:");
     expect(scopeRoot(readFileSync(join(tokensRoot, "dist", "utilities.css"), "utf8"))).toContain("--psi-duration-150: 0.01ms");
+  });
+});
+
+describe("exploreCss", () => {
+  it("forces the charts' states too, after react's (D166)", () => {
+    const out = exploreCss({ base: "", components: "", utilities: "", react: ".r:hover{a:1}", charts: ".c:focus-visible{b:1}" });
+    expect(out).toContain('[data-psi-force~="focus-visible"]');
+    expect(out.indexOf(".c:is(")).toBeGreaterThan(out.indexOf(".r:is("));
   });
 });

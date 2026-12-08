@@ -161,6 +161,48 @@ describe("check: the API rules", () => {
   });
 });
 
+describe("check: @handamade/psi-charts (D166)", () => {
+  const CHARTS = 'import { BarChart } from "@handamade/psi-charts";\n';
+
+  it("checks a chart imported from psi-charts", () => {
+    const md = run(CHARTS + '<BarChart data={d} label="x" x="m" series={["a"]} layout="stacked" />');
+    expect(md).toContain("No problems found.");
+    expect(md).toContain("1 Psi element: BarChart.");
+  });
+
+  it("flags a value outside a chart prop's union", () => {
+    const found = lines(run(CHARTS + '<BarChart data={d} label="x" x="m" series={["a"]} layout="stack" />'), "invalid-value");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain('`layout` on `BarChart` is "stack"');
+    expect(found[0]).toContain('"stacked"');
+  });
+
+  it("flags a misspelt chart export, naming psi-charts and the nearest name", () => {
+    const found = lines(run('import { Barchart } from "@handamade/psi-charts";\n'), "unknown-export");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/`Barchart` is not exported by @handamade\/psi-charts; did you mean `BarChart`\?/);
+  });
+
+  it("flags a psi-react export imported from psi-charts", () => {
+    const found = lines(run('import { Button } from "@handamade/psi-charts";\n'), "unknown-export");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("`Button` is not exported by @handamade/psi-charts");
+  });
+
+  it("checks both packages' imports in one file", () => {
+    const md = run(
+      'import { Card } from "@handamade/psi-react";\n' + CHARTS +
+        '<Card><BarChart data={d} label="x" x="m" series={["a"]} layout="stack" /></Card>',
+    );
+    expect(lines(md, "invalid-value")).toHaveLength(1);
+    expect(md).toMatch(/2 Psi elements: (Card, BarChart|BarChart, Card)\./);
+  });
+
+  it("checks a chart written with no import", () => {
+    expect(lines(run('<BarChart data={d} label="x" x="m" series={["a"]} layout="stack" />'), "invalid-value")).toHaveLength(1);
+  });
+});
+
 describe("check: slots (D45 contracts)", () => {
   const PSI =
     'import { Banner, Button, DescriptionItem, DescriptionList, Link, Menu, Segment, SegmentedControl, Tab, TabList, TabPanel, Tabs, TabsBar } from "@handamade/psi-react";\n';

@@ -109,13 +109,18 @@ const layoutSections = [
             colour.
           </li>
           <li>
-            Past six categories, group the rest as Other in <code>--psi-chart-muted</code>, or label marks directly.
+            Past six categories, group the rest as Other in <code>--psi-chart-muted</code>, or label marks directly. It clears 3:1 on the page and a Panel or Card, and is told apart from the series by
+            position and label, not hue.
           </li>
           <li>
             <code>--psi-chart-axis</code>, <code>--psi-chart-grid</code>, <code>--psi-chart-baseline</code> and{" "}
             <code>--psi-chart-surface</code> are for tick labels, gridlines, the zero line and the ring around a dot.
           </li>
           <li>The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check it yourself.</li>
+          <li>
+            Changed in 0.45.0: <code>--psi-chart-muted</code> aliases <code>--psi-border-control</code> (was
+            <code>--psi-fg-tertiary</code>, under 3:1 in light and acme).
+          </li>
         </ul>
       </>
     )

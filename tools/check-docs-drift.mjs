@@ -10,6 +10,12 @@ const manifest = JSON.parse(
 const nc = manifest.components.length;
 const ni = manifest.icons.length;
 
+// D166: @handamade/psi-charts counts its own components.
+const chartsManifest = JSON.parse(
+  await readFile("packages/charts/dist/manifest.json", "utf8"),
+);
+const ncc = chartsManifest.components.length;
+
 const patterns = JSON.parse(
   await readFile("packages/react/dist/patterns.json", "utf8"),
 );
@@ -27,6 +33,8 @@ const claims = [
   ["packages/react/llms.txt", /(\d+) composition patterns/, np],
   ["packages/mcp/README.md", /(\d+) composition patterns/, np],
   ["packages/mcp/llms.txt", /(\d+) composition patterns/, np],
+  ["packages/charts/README.md", /(\d+) chart components/, ncc],
+  ["packages/charts/llms.txt", /(\d+) chart components/, ncc],
   // D76: the public site is a prose artifact too. It stated "18 components"
   // across six releases precisely because nothing here looked at apps/site.
   // These entries are belt-and-braces over virtual:psi-facts — the plugin makes
@@ -124,4 +132,4 @@ for (const file of (await readdir(guidesDir)).filter((f) => f.endsWith(".mdx")))
 }
 
 if (failed) process.exit(1);
-console.log(`docs drift check passed: ${nc} components, ${np} patterns stated consistently`);
+console.log(`docs drift check passed: ${nc} components, ${ncc} chart components, ${np} patterns stated consistently`);

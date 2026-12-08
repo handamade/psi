@@ -1,19 +1,33 @@
 ---
 import DocsLayout from "../../../layouts/DocsLayout.astro";
-import { COMPONENTS_INDEX_INTRO, componentEntries, componentsIndexMd } from "../../../lib/components-index";
+import HeadingAnchor from "../../../components/HeadingAnchor.astro";
+import { CHARTS_INDEX_INTRO, COMPONENTS_INDEX_INTRO, componentEntries, componentsIndexMd } from "../../../lib/components-index";
 
 const entries = componentEntries();
+// D166: chart pages come from @handamade/psi-charts and get their own heading.
+const charts = entries.filter((e) => e.package);
 ---
 
 <DocsLayout
   title="Components"
   description="Every Psi component, with what it is for."
-  headings={[]}
+  headings={charts.length > 0 ? [{ depth: 2, slug: "charts", text: "Charts" }] : []}
   mdHref="/docs/components.md"
   mdSource={componentsIndexMd(entries)}
 >
   <p>{COMPONENTS_INDEX_INTRO}</p>
   <ul>
-    {entries.map((e) => <li><a href={`/docs/components/${e.slug}/`}>{e.title}</a>: {e.summary}</li>)}
+    {entries.filter((e) => !e.package).map((e) => <li><a href={`/docs/components/${e.slug}/`}>{e.title}</a>: {e.summary}</li>)}
   </ul>
+  {
+    charts.length > 0 && (
+      <>
+        <HeadingAnchor level={2} id="charts">Charts</HeadingAnchor>
+        <p>{CHARTS_INDEX_INTRO}</p>
+        <ul>
+          {charts.map((e) => <li><a href={`/docs/components/${e.slug}/`}>{e.title}</a>: {e.summary}</li>)}
+        </ul>
+      </>
+    )
+  }
 </DocsLayout>

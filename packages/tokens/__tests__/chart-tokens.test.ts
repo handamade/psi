@@ -8,6 +8,24 @@ import { resolve } from "../src/dsl/resolver.js";
 import { defaultPalette, defaultSlots } from "../src/palettes/default.js";
 import { lightTheme } from "../src/themes/light.js";
 import { guidance } from "../src/guidance.js";
+import { wcagContrast } from "culori";
+import { darkTheme } from "../src/themes/dark.js";
+import { assembleCustomerTheme, customerThemes } from "../src/themes/customers/index.js";
+import { compositeHex } from "../src/contrast-matrix.js";
+
+const themes = [
+  ["light", resolve(lightTheme, defaultPalette, defaultSlots)],
+  ["dark", resolve(darkTheme, defaultPalette, defaultSlots)],
+  ...Object.entries(customerThemes).map(
+    ([name, c]) => [name, resolve(assembleCustomerTheme(c), c.palette, c.slots)] as const,
+  ),
+] as const;
+type Resolved = (typeof themes)[number][1];
+const CANVASES = ["bgPrimary", "bgSecondary"] as const;
+const over = (r: Resolved, token: string, base: string) => {
+  const t = r[token as keyof Resolved] as { hex: string; oklch: { alpha?: number } };
+  return compositeHex(t.hex, t.oklch.alpha ?? 1, base);
+};
 
 describe("chart tokens (D162)", () => {
   it("aliases six series and the role tokens", () => {
@@ -18,7 +36,8 @@ describe("chart tokens (D162)", () => {
       "series-4": "var(--psi-data-series4)",
       "series-5": "var(--psi-data-series5)",
       "series-6": "var(--psi-data-series6)",
-      muted: "var(--psi-fg-tertiary)",
+      muted: "var(--psi-border-control)",
+      "focus-ring": "var(--psi-border-focus)",
       axis: "var(--psi-fg-secondary)",
       grid: "var(--psi-border-faint)",
       baseline: "var(--psi-border-neutral)",
@@ -45,5 +64,15 @@ describe("chart tokens (D162)", () => {
     expect(guidance.charts.order).toMatch(/1 to 6/);
     expect(guidance.charts.meaning).toMatch(/--psi-chart-up/);
     expect(guidance.charts.moreThanSix).toMatch(/Other/);
+  });
+});
+
+describe("chart muted (D166)", () => {
+  it.each(themes)("clears 3:1 on both canvases in %s", (_name, r) => {
+    for (const canvas of CANVASES) {
+      const bg = over(r, canvas, "#ffffff");
+      // --psi-chart-muted aliases borderControl (D166): measured 3.23–3.41:1.
+      expect(wcagContrast(over(r, "borderControl", bg), bg)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

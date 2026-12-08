@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-65 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop.
+65 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop. Charts are not here: BarChart, LineChart, Sparkline, Stat and ChartTable come from @handamade/psi-charts (see packages/charts/llms.txt).
 
 ## Machine-readable artifacts
 - dist/manifest.json: full component/prop inventory with types and defaults

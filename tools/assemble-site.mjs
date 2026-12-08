@@ -12,6 +12,7 @@ const storybookDist = path.join(repo, "apps/storybook/storybook-static");
 const rootLlmsTxt = path.join(repo, "llms.txt");
 const tokensLlmsTxt = path.join(repo, "packages/tokens/llms.txt");
 const reactLlmsTxt = path.join(repo, "packages/react/llms.txt");
+const chartsLlmsTxt = path.join(repo, "packages/charts/llms.txt");
 const out = path.join(repo, "site-dist");
 
 for (const dir of [siteDist, storybookDist]) {
@@ -23,7 +24,7 @@ for (const dir of [siteDist, storybookDist]) {
   }
 }
 
-for (const file of [rootLlmsTxt, tokensLlmsTxt, reactLlmsTxt]) {
+for (const file of [rootLlmsTxt, tokensLlmsTxt, reactLlmsTxt, chartsLlmsTxt]) {
   try {
     await access(file);
   } catch {
@@ -44,12 +45,15 @@ await cp(storybookDist, path.join(out, "storybook"), { recursive: true });
 // repo-relative paths the root file already names. That invents no new
 // artifact (unlike the brief's `tokens-llms.txt` / `react-llms.txt`,
 // rejected in Task 10): it preserves the paths the served file promises (D76).
+// D166 adds packages/charts/llms.txt beside react's, at its repo path too.
 await cp(rootLlmsTxt, path.join(out, "llms.txt"));
 await mkdir(path.join(out, "packages/tokens"), { recursive: true });
 await mkdir(path.join(out, "packages/react"), { recursive: true });
+await mkdir(path.join(out, "packages/charts"), { recursive: true });
 await cp(tokensLlmsTxt, path.join(out, "packages/tokens/llms.txt"));
 await cp(reactLlmsTxt, path.join(out, "packages/react/llms.txt"));
+await cp(chartsLlmsTxt, path.join(out, "packages/charts/llms.txt"));
 
 console.log(
-  `site-dist assembled: / (site) + /storybook/ + /llms.txt + /packages/tokens/llms.txt + /packages/react/llms.txt (${out})`,
+  `site-dist assembled: / (site) + /storybook/ + /llms.txt + /packages/tokens/llms.txt + /packages/react/llms.txt + /packages/charts/llms.txt (${out})`,
 );

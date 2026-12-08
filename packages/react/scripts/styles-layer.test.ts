@@ -97,6 +97,12 @@ describe("psiComponentsLayer plugin", () => {
     expect(top).toEqual(["@property", "@font-face", "@layer", "@layer"]);
   });
 
+  it("wraps a psi-charts module too", () => {
+    const out = postcss.parse(run(".a { color: red }", "/repo/packages/charts/src/internal/chart.module.css"));
+    const layer = out.nodes.filter((n) => n.type === "atrule" && n.params === "psi.components");
+    expect(layer).toHaveLength(1);
+  });
+
   it("leaves CSS that is not a psi-react module alone", () => {
     // Storybook runs the plugin over every stylesheet it loads; the token
     // stylesheets are layered already and must not be wrapped twice.
