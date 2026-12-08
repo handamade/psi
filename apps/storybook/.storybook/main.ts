@@ -1,6 +1,6 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import { mergeConfig } from "vite";
-import { psiComponentsLayer } from "../../../packages/react/scripts/components-layer";
+import { psiComponentsLayer } from "../../../packages/react/scripts/components-layer.ts";
 
 const config: StorybookConfig = {
   stories: [

@@ -13,12 +13,12 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^10.6.7",
-    "@storybook/addon-docs": "^10.6.7",
-    "@storybook/react-vite": "^10.6.7",
+    "@storybook/addon-a11y": "^11.0.2",
+    "@storybook/addon-docs": "^11.0.2",
+    "@storybook/react-vite": "^11.0.2",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/react": "0.1.0-beta.17",
-    "storybook": "^10.6.7",
+    "storybook": "^11.0.2",
     "vite": "^6.0.0"
   }
 }
