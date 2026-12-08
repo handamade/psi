@@ -1,12 +1,21 @@
 # @handamade/psi-charts
 
-5 chart components for Psi (Ψ): bar, line and sparkline charts, Stat and ChartTable, on visx 4.
+5 chart components for Psi (Ψ): BarChart, LineChart, Sparkline, Stat, ChartTable, on visx 4. Peers: @handamade/psi-react, @handamade/psi-tokens, React 19.
 
-Import six stylesheets, in this order:
+## Machine-readable artifacts
+- dist/manifest.json: full component/prop inventory with types and defaults
+- docs/{Component}.md: per-component docs (props, keyboard, theming)
 
-- @handamade/psi-tokens/base.css
-- one theme css from @handamade/psi-tokens
-- @handamade/psi-tokens/components.css
-- @handamade/psi-tokens/utilities.css
-- @handamade/psi-react/styles
-- @handamade/psi-charts/styles
+## Rules for generated code
+- import { LineChart, type TypedTable } from "@handamade/psi-charts";
+- Import six stylesheets, in this order: @handamade/psi-tokens/base.css, one theme css from @handamade/psi-tokens, @handamade/psi-tokens/components.css, @handamade/psi-tokens/utilities.css, @handamade/psi-react/styles, @handamade/psi-charts/styles. Without the sixth, charts render unstyled; development builds warn once.
+- Colours come from --psi-chart-* tokens only; there is no colour prop.
+- Data is one TypedTable: { columns: [{ key, kind, currency?, grain?, signed? }], rows, partial? }. Kinds: label | time | money | count | percent.
+- Money cells are integer minor units; `currency` (ISO 4217) is required on a money column, never guessed (a missing one throws). Percent cells are percentage points (12.5 = "12.5%"). Time cells are ISO strings (YYYY-MM-DD, YYYY-MM, YYYY) read in UTC. null = missing ("—", a gap in a line, no bar).
+- Pass `locale` (no fixed default: the runtime's). formatCell(value, column, locale) formats the same way elsewhere.
+- BarChart and LineChart: data, label, x (label or time column), series (1–6 columns, drawn in order as series 1–6). BarChart adds layout "grouped" | "stacked" and orientation "vertical" | "horizontal".
+- `other`: a column drawn after the series, muted, labelled "Other"; never summed for you. `compare`: a comparison column, muted and dashed or outlined, one series only (ignored in the plot with several series or stacked bars). More than six series warns and the extras draw muted.
+- Series are told apart by order, legend, marker shapes and direct labels, not colour alone. Muted marks are told apart by position and label, never by hue.
+- Up and down always carry a sign (+ or −, U+2212) or an arrow. Stat: field, compare, goodDirection ("up" | "down", default "up"; a spending stat passes "down").
+- Every chart except Sparkline switches between chart and table views (view, defaultView, onViewChange) and reads by arrow keys, Home, End and Escape through a polite live region. Sparkline is role="img" named by its endpoints.
+- Minimal: <LineChart data={t} label="Account balances" x="month" series={["current", "savings"]} locale="en-GB" /> with money columns { key: "current", kind: "money", currency: "GBP" } in pence.
