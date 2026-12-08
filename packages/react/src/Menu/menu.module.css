@@ -91,6 +91,16 @@
   background: var(--psi-menu-item-bg);
 }
 
+/* A choice item (D170) keeps a 16px column for its check mark, empty when
+   unchecked, so the labels of a set line up. The mark is the item's colour:
+   aria-checked carries the state, the mark only shows it. */
+.check {
+  display: inline-flex;
+  flex: none;
+  inline-size: 16px;
+  margin-inline-end: var(--psi-space-8);
+}
+
 /* ── Text (D99) ───────────────────────────────────────────────── */
 
 /* A line that is not an action: the item's padding and the menu's font, in
