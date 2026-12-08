@@ -24,7 +24,7 @@ export function Plot({ label, keysLabel, active, readout, tooltip, measureRef, c
       aria-label={`${label}. ${keysLabel}`}
       onKeyDown={active.onKeyDown}
       onBlur={active.clear}
-      onPointerLeave={active.clear}
+      onPointerLeave={active.leave}
     >
       {children}
       <PointTooltip open={tooltip !== null} x={tooltip?.x ?? 0} y={tooltip?.y ?? 0} announce={active.byKey ? readout : ""} onDismiss={active.clear}>

@@ -120,11 +120,28 @@ describe("BarChart", () => {
     expect(document.querySelector('[data-placement="top"]')).toBeNull();
   });
 
-  it("pointer leave clears the tooltip", () => {
+  it("a mouse leaving the plot clears the point it chose", () => {
     render(<BarChart {...spend} />);
-    fireEvent.pointerEnter(hits()[0]!);
-    fireEvent.pointerLeave(plotOf());
+    fireEvent.pointerEnter(hits()[0]!, { pointerType: "mouse" });
+    expect(document.querySelector('[data-placement="top"]')).not.toBeNull();
+    fireEvent.pointerLeave(plotOf(), { pointerType: "mouse" });
     expect(document.querySelector('[data-placement="top"]')).toBeNull();
+  });
+
+  it("a touch ending keeps the tapped point: pointerleave follows pointerup on touch", () => {
+    render(<BarChart {...spend} />);
+    fireEvent.pointerEnter(hits()[1]!, { pointerType: "touch" });
+    fireEvent.pointerLeave(plotOf(), { pointerType: "touch" });
+    expect(document.querySelector('[data-placement="top"]')).not.toBeNull();
+  });
+
+  it("a mouse leaving the plot keeps a point chosen by key", async () => {
+    render(<BarChart {...spend} />);
+    plotOf().focus();
+    await userEvent.keyboard("{ArrowRight}");
+    fireEvent.pointerLeave(plotOf(), { pointerType: "mouse" });
+    expect(document.querySelector('[data-placement="top"]')).not.toBeNull();
+    expect(region().textContent).not.toBe("");
   });
 
   it("warns once about a seventh series and draws it muted", () => {

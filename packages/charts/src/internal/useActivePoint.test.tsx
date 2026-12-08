@@ -8,8 +8,16 @@ function Harness({ count }: { count: number }) {
   return <div tabIndex={0} data-testid="p" data-active={a.active ?? ""} data-bykey={String(a.byKey)} onKeyDown={a.onKeyDown} onPointerEnter={() => a.point(1)} />;
 }
 
+/** What reached the key handler above the plot, as Psi's Dialog sees it: it skips an Escape only when the default was prevented. */
+let seen: { key: string; prevented: boolean }[] = [];
+
 async function setup(count = 4) {
-  render(<Harness count={count} />);
+  seen = [];
+  render(
+    <div onKeyDown={(e) => seen.push({ key: e.key, prevented: e.defaultPrevented })}>
+      <Harness count={count} />
+    </div>,
+  );
   const el = screen.getByTestId("p");
   el.focus();
   return el;
@@ -35,10 +43,25 @@ describe("useActivePoint", () => {
     await userEvent.keyboard("{Home}");
     expect(el).toHaveAttribute("data-active", "0");
   });
-  it("Escape clears", async () => {
+  it("Escape clears an active point and keeps the key from a Dialog around it", async () => {
     const el = await setup();
     await userEvent.keyboard("{ArrowRight}{Escape}");
     expect(el).toHaveAttribute("data-active", "");
+    expect(seen.find((k) => k.key === "Escape")).toEqual({ key: "Escape", prevented: true });
+  });
+  it("Escape with nothing active passes through untouched, so a Dialog around the chart closes", async () => {
+    await setup();
+    await userEvent.keyboard("{Escape}");
+    expect(seen).toEqual([{ key: "Escape", prevented: false }]);
+  });
+  it("leaves Alt, Ctrl and Meta with an arrow, Home or End to the browser", async () => {
+    const el = await setup();
+    await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}{Control>}{ArrowRight}{/Control}{Meta>}{ArrowDown}{End}{/Meta}");
+    expect(el).toHaveAttribute("data-active", "");
+    expect(seen.filter((k) => k.key.startsWith("Arrow") || k.key === "End").map((k) => k.prevented)).toEqual([false, false, false, false]);
+    await userEvent.keyboard("{ArrowRight}");
+    expect(el).toHaveAttribute("data-active", "0");
+    expect(seen.at(-1)).toEqual({ key: "ArrowRight", prevented: true });
   });
   it("ArrowDown and ArrowUp move like Right and Left", async () => {
     const el = await setup();

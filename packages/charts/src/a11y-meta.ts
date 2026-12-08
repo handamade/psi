@@ -16,7 +16,7 @@ const plotKeys: A11yEntry["keyboard"] = [
   { keys: "Tab", behavior: "Focuses the plot, one tab stop." },
   { keys: "← / →, ↑ / ↓", behavior: "Move to the previous or next category, and speak it." },
   { keys: "Home / End", behavior: "Move to the first or last category." },
-  { keys: "Escape", behavior: "Clears the active category." },
+  { keys: "Escape", behavior: "Clears the active category. With none active it passes on, so a Dialog around the chart closes." },
 ];
 
 const plotNotes =

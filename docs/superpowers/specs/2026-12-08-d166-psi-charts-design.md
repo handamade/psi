@@ -258,9 +258,15 @@ the first naming its row; default all), `labels`, `locale`, `partialLabels`,
   values."
 - **Keys:** the arrow keys move between categories (both axes, so a
   horizontal bar chart reads with Up and Down), Home and End go to the ends,
-  and Escape clears the active category.
+  and Escape clears the active category. Escape is taken (its default
+  prevented) only when it clears one, so inside a Dialog the first Escape
+  closes the tooltip and the next closes the Dialog. Alt, Ctrl or Cmd with
+  any of these keys is left to the browser.
 - **Pointer:** entering a category's hit area makes it active and opens the
-  tooltip. Leaving the plot clears it.
+  tooltip. A mouse or pen leaving the plot clears the category it chose. A
+  touch keeps it, since `pointerleave` follows every lift of the finger: the
+  next tap moves it and a tap outside the plot (blur) clears it. A category
+  chosen by key stays when the pointer leaves.
 - **Tooltip:** D165's `PointTooltip`, anchored above the category's highest
   point. Values first, each with its key, then its name. `onDismiss` clears
   the active category.
