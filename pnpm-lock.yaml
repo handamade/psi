@@ -180,6 +180,9 @@ importers:
 
   apps/storybook:
     dependencies:
+      '@handamade/psi-charts':
+        specifier: workspace:*
+        version: link:../../packages/charts
       '@handamade/psi-react':
         specifier: workspace:*
         version: link:../../packages/react
