@@ -1,5 +1,5 @@
 import { PointTooltip } from "@handamade/psi-react";
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode, Ref } from "react";
 import type { ActivePoint } from "./useActivePoint";
 import styles from "./chart.module.css";
 
@@ -9,7 +9,7 @@ export interface PlotProps {
   active: ActivePoint;
   readout: string;
   tooltip: { x: number; y: number; content: ReactNode } | null;
-  measureRef: RefObject<HTMLDivElement | null>;
+  measureRef: Ref<HTMLDivElement>;
   children: ReactNode;
 }
 
