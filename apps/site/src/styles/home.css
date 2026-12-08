@@ -226,6 +226,17 @@
   .home-hero h1 { font-size: 64px; }
 }
 
+/* ------------------------------------------------------- hero background */
+/* The band is the hero at the page's full width, pulled up under the header: 48px is
+ * the header's height in chrome.css. The header is transparent until the page scrolls,
+ * so at load the pattern runs behind both. It fades out before the first section's rule. */
+.home-hero-band { position: relative; margin-block-start: -48px; padding-block-start: 48px; }
+.home-hero-band > .home-wrap { position: relative; }
+.hero-shader { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--psi-duration-350);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.hero-shader[data-ready] { opacity: 1; }
+.hero-shader-canvas { position: absolute; inset: 0; }
+
 /* ------------------------------------------------ page frame and sections (D133) */
 /* One container for the page: 16px gutter on phones, wider as the screen does.
  * `.psi-container` keeps a 24px phone gutter, so the page has its own. */
