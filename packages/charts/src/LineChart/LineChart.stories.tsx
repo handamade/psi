@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { monthlySpend, singleWithCompare } from "../fixtures";
 import { LineChart } from "./LineChart";
 

@@ -2,8 +2,29 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "rootDir": "src",
-    "outDir": "dist"
+    // Typecheck only. Storybook and Vite compile this app, and the stories it
+    // loads live in packages/react/src, outside any rootDir this app could name.
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "allowImportingTsExtensions": true,
+    // The library's stories sit in packages/react, which does not depend on
+    // Storybook. Resolve their Storybook imports from this app instead.
+    "paths": {
+      "@storybook/react-vite": ["./node_modules/@storybook/react-vite/dist/index.d.ts"],
+      "storybook/test": ["./node_modules/storybook/dist/test/index.d.ts"]
+    }
   },
-  "include": ["src", ".storybook"]
+  // global.d.ts declares `*.module.css` and `process` for the psi-react
+  // sources the stories import. It covers the psi-charts sources too, whose own
+  // global.d.ts declares the same two and would clash if both were included.
+  "include": [
+    "src",
+    ".storybook",
+    "scripts",
+    "../../packages/react/src/**/*.stories.tsx",
+    "../../packages/react/src/global.d.ts",
+    "../../packages/charts/src/**/*.stories.tsx"
+  ]
 }

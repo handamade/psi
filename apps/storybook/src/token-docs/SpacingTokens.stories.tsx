@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 const meta: Meta = {
   title: "Tokens and Assets/Spacing",

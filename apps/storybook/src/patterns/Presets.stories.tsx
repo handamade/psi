@@ -5,7 +5,7 @@
 // approximation of one, so a pattern's JSON and its story cannot drift
 // apart and a new 14th pattern gets a story with no hand-authoring.
 
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as Psi from "../../../../packages/react/src/index.js";
 import { renderPresetElement } from "../../../../packages/react/scripts/patterns.js";
 import patternsFile from "@handamade/psi-react/patterns.json";
@@ -20,8 +20,9 @@ type Story = StoryObj;
 function preset(id: string) {
   const pattern = patternsFile.patterns.find((p) => p.id === id);
   if (!pattern) throw new Error(`emit-pattern-stories: no pattern "${id}" in patterns.json`);
+  // A pattern with gaps has no preset to mount; its story renders nothing.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the JSON-imported pattern/manifest data's inferred shape doesn't structurally match Pattern/ManifestComponent, and Psi (a namespace import covering both components and TypeScript types) doesn't structurally match Record<string, ComponentType<any>> — both are genuine, deliberate boundary casts.
-  return () => renderPresetElement(pattern as any, manifestFile.components as any, Psi as any);
+  return () => renderPresetElement(pattern as any, manifestFile.components as any, Psi as any) ?? <></>;
 }
 
 export const AccountMenu: Story = {

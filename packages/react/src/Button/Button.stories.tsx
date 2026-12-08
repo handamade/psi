@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./Button.js";
 import { IconPlus } from "../icons/IconPlus.js";
 import { IconClose } from "../icons/IconClose.js";

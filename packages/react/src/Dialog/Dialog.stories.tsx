@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "./Dialog.js";
 import type { DialogCloseReason } from "./Dialog.js";
 import { Button } from "../Button/Button.js";

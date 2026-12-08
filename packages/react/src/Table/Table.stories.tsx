@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Table } from "./Table.js";
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
@@ -149,7 +149,7 @@ export const Empty: Story = {
   render: () => (
     <Table>
       <TableHead><TableRow><TableHeaderCell>Date</TableHeaderCell><TableHeaderCell numeric>Amount</TableHeaderCell></TableRow></TableHead>
-      <TableBody />
+      <TableBody>{null}</TableBody>
     </Table>
   ),
 };

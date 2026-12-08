@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Meter } from "./Meter.js";
 
 const meta: Meta<typeof Meter> = { title: "Components/Meter", component: Meter };

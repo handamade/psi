@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { NavTree } from "./NavTree.js";
 import { NavGroup } from "./NavGroup.js";
 import { NavItem } from "./NavItem.js";

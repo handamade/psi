@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { monthlySpend } from "../fixtures";
 import { Sparkline } from "./Sparkline";
 

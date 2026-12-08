@@ -506,7 +506,7 @@ export function validatePatterns(
   return {
     gaps: Object.fromEntries(
       patterns
-        .map((p) => [p.id, [...p.gaps, ...(unmetRequirements.get(p.id) ?? [])]] as const)
+        .map((p): [string, string[]] => [p.id, [...p.gaps, ...(unmetRequirements.get(p.id) ?? [])]])
         .filter(([, list]) => list.length > 0),
     ),
   };

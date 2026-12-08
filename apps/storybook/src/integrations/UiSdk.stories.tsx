@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 // D146: web.css sets global element rules (a, hr, code, kbd), so only this file imports it.
 import "@ui-sdk/core/web.css";
 import "@handamade/psi-tokens/ui-sdk.css";
