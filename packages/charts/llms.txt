@@ -1,0 +1,12 @@
+# @handamade/psi-charts
+
+5 chart components for Psi (Ψ): bar, line and sparkline charts, Stat and ChartTable, on visx 4.
+
+Import six stylesheets, in this order:
+
+- @handamade/psi-tokens/base.css
+- one theme css from @handamade/psi-tokens
+- @handamade/psi-tokens/components.css
+- @handamade/psi-tokens/utilities.css
+- @handamade/psi-react/styles
+- @handamade/psi-charts/styles
