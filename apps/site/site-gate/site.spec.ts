@@ -99,7 +99,8 @@ test("the hero's derive labels clear AA at both slider extremes", async ({ page 
     });
 
   const atRest = await measure();
-  expect(atRest.length, "no derive labels found — the widget moved or was removed").toBe(3);
+  // Three swatches, each with a name and the formula under it.
+  expect(atRest.length, "no derive labels found — the widget moved or was removed").toBe(6);
   for (const { text, ratio } of atRest) {
     expect(ratio, `derive label "${text}" at rest measures ${ratio}:1`).toBeGreaterThanOrEqual(4.5);
   }
@@ -409,7 +410,8 @@ test("hydrating the homepage logs no errors, with a stored dark mode and brand",
   // The brand was read and kept: the console re-derived it rather than rejecting it.
   await expect(page.locator("html")).toHaveAttribute("data-psi-custom", "");
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem("psi-brand")))!).vector.name).toBe("gate-brand");
-  await expect(page.locator("header.site-header").getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+  // The header's mode button names the mode that is showing.
+  await expect(page.locator("header.site-header").getByRole("button", { name: "Colour mode: dark" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

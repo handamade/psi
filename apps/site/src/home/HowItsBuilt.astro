@@ -1,10 +1,16 @@
 ---
+import { Button } from "@handamade/psi-react";
 import { decisionCount } from "virtual:psi-facts";
+import { ContrastSpecimen } from "./ContrastSpecimen";
+
+const SIZES = [24, 32, 40, 48] as const;
+const VARIANTS = ["accent", "accent-subtle", "neutral", "neutral-subtle", "ghost", "danger", "danger-subtle", "outline"] as const;
+const SWATCHES = [["anchor", "fillAccent", "slot.accent"], ["ink", "fgAccent", "l set for text"], ["tint", "fillTintAccent", "fgAccent, alpha"], ["hover", "on hover", "l − 0.04"]];
 const RULES = [
-  { title: "Colors are formulas, not swatches", body: "A semantic color is an OKLCH formula over a few brand anchors. Change one anchor and every hover, active and tint follows:", code: "fgAccent: token({ from: slot.accent, l: set(0.48) })", href: "/docs/get-started/theming/", link: "Theming" },
-  { title: "Names say the pixels", body: "psi-gap-8 is 8px. A size is 24 | 32 | 40 | 48, never S/M/L.", href: "/docs/get-started/sizes-and-variants/", link: "Sizes and variants" },
-  { title: "Variants say what they are", body: "accent, neutral, danger, each with a -subtle, plus ghost and outline. One accent per group.", href: "/docs/get-started/sizes-and-variants/", link: "Sizes and variants" },
-  { title: "Contrast is a gate", body: "A theme that fails WCAG AA fails the build. A theme the console derives is solved to AA before it renders.", href: "/docs/get-started/dark-mode/", link: "Dark mode" },
+  { key: "colors", title: "Colors are formulas, not swatches", body: "A semantic color is an OKLCH formula over a few brand anchors. Change one anchor and every hover, active and tint follows:", code: "fgAccent: token({ from: slot.accent, l: set(0.48) })", href: "/docs/get-started/theming/", link: "Theming" },
+  { key: "names", title: "Names say the pixels", body: "psi-gap-8 is 8px. A size is 24 | 32 | 40 | 48, never S/M/L.", href: "/docs/get-started/sizes-and-variants/", link: "Sizes and variants" },
+  { key: "variants", title: "Variants say what they are", body: "accent, neutral, danger, each with a -subtle, plus ghost and outline. One accent per group.", href: "/docs/get-started/sizes-and-variants/", link: "Sizes and variants" },
+  { key: "contrast", title: "Contrast is a gate", body: "A theme that fails WCAG AA fails the build. A theme the console derives is solved to AA before it renders.", href: "/docs/get-started/dark-mode/", link: "Dark mode" },
 ];
 ---
 <section class="home-section" aria-labelledby="how-h">
@@ -14,7 +20,31 @@ const RULES = [
     {RULES.map((r) => (
       <div class="rule">
         <dt>{r.title}</dt>
-        <dd>{r.body} {r.code && <code>{r.code}</code>} <a href={r.href}>{r.link}</a></dd>
+        {/* Each rule is shown at work. The buttons are specimens, not controls, so they are inert. */}
+        {r.key === "colors" && (
+          <dd class="rule-spec spec-swatched" aria-hidden="true">
+            <span class="spec-swatches">
+              {SWATCHES.map(([kind, name, how]) => (
+                <span class="swatch"><span class="swatch-chip" data-kind={kind}>{kind === "ink" && "Aa"}</span><span class="swatch-name">{name}</span><span class="swatch-note">{how}</span></span>
+              ))}
+            </span>
+          </dd>
+        )}
+        {r.key === "names" && (
+          <dd class="rule-spec spec-stack" inert>
+            <span class="spec-row psi-gap-8">{SIZES.map((n) => <Button size={n}>{n}</Button>)}</span>
+            <span class="spec-note">psi-gap-8 between them</span>
+          </dd>
+        )}
+        {r.key === "variants" && (
+          <dd class="rule-spec" inert>
+            <span class="spec-row spec-wrap psi-gap-8">{VARIANTS.map((v) => <Button size={24} variant={v}>{v}</Button>)}</span>
+          </dd>
+        )}
+        {r.key === "contrast" && (
+          <dd class="rule-spec spec-swatched"><ContrastSpecimen client:visible /></dd>
+        )}
+        <dd class="rule-text">{r.body} {r.code && <code>{r.code}</code>} <a href={r.href}>{r.link}</a></dd>
       </div>
     ))}
   </dl>
