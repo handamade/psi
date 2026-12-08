@@ -166,7 +166,9 @@ export function createStore(index: PsiIndex): Store {
   for (const [slug, page] of Object.entries(index.docs.components)) {
     for (const h of page.hooks ?? []) hookPage.set(h, slug);
   }
-  for (const name of index.exports.filter((e) => /^use[A-Z]/.test(e))) {
+  // D166: every package's exports; an index from before it has only react's.
+  const allExports = index.packages ? Object.values(index.packages).flat() : index.exports;
+  for (const name of allExports.filter((e) => /^use[A-Z]/.test(e))) {
     if (!hookPage.has(name)) throw new Error(`psi-mcp: hook "${name}" is on no docs page`);
   }
 

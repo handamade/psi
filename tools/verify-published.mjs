@@ -39,15 +39,20 @@ const version = args.find((a) => !a.startsWith("--")) ?? "latest";
 const REACT_PKG = "@handamade/psi-react";
 const TOKENS_PKG = "@handamade/psi-tokens";
 const MCP_PKG = "@handamade/psi-mcp";
-/** All five, in the order the docs prescribe. utilities.css is the one that
- * gets forgotten — .psi-container and the reduced-motion zeroing live there. */
+const CHARTS_PKG = "@handamade/psi-charts";
+/** All six, in the order the docs prescribe. utilities.css is the one that
+ * gets forgotten — .psi-container and the reduced-motion zeroing live there.
+ * The charts stylesheet is the sixth, for pages that draw charts (D166). */
 const STYLESHEETS = [
   `${TOKENS_PKG}/base.css`,
   `${TOKENS_PKG}/light.css`,
   `${TOKENS_PKG}/components.css`,
   `${TOKENS_PKG}/utilities.css`,
   `${REACT_PKG}/styles`,
+  `${CHARTS_PKG}/styles`,
 ];
+/** psi-charts was first published with 0.45.0 (D166). */
+const CHARTS_SINCE = [0, 45];
 
 const failures = [];
 const note = (ok, label, detail = "") => {
@@ -93,6 +98,24 @@ const install = (pkgArgs, cwd, { attempts = 3, waitMs = 5000 } = {}) => {
 };
 
 /**
+ * Export names from a compiled entry's declarations: every `export { … }` and
+ * `export type { … }`. A name under an inline `type` modifier
+ * (`export { A, type AProps }`) is a type, like one in `export type { … }`.
+ */
+const exportSurface = (dts) => {
+  const values = [];
+  const types = [];
+  for (const m of dts.matchAll(/^export\s+(type\s+)?\{([^}]+)\}/gm)) {
+    for (const raw of m[2].split(",").map((n) => n.trim()).filter(Boolean)) {
+      const inlineType = /^type\s+/.test(raw);
+      const name = raw.replace(/^type\s+/, "").split(/\s+as\s+/).pop();
+      (m[1] || inlineType ? types : values).push(name);
+    }
+  }
+  return { values, types };
+};
+
+/**
  * Every concrete subpath a consumer can import, read from the INSTALLED
  * package's own `exports` map rather than a list maintained by hand.
  *
@@ -125,9 +148,18 @@ try {
 
   const installed = JSON.parse(readFileSync(join(dir, "node_modules", REACT_PKG, "package.json"), "utf8"));
   console.log(`  resolved to ${installed.version}\n`);
+  const [maj, min] = installed.version.split(".").map(Number);
 
-  // ── LICENSE ships in both tarballs (#54's fix, which nothing in-repo checks)
-  for (const pkg of [REACT_PKG, TOKENS_PKG, MCP_PKG]) {
+  // ── D166: psi-charts ships in lockstep from 0.45.0. It is installed at the
+  // exact version react resolved to, so `latest` cannot pair a new react with
+  // an old charts. A release before it is bisected without charts.
+  const withCharts = maj > CHARTS_SINCE[0] || min >= CHARTS_SINCE[1];
+  if (withCharts) install([`${CHARTS_PKG}@${installed.version}`], dir);
+  else console.log(`  ..   ${installed.version} predates ${CHARTS_PKG}; its checks are skipped\n`);
+  const stylesheets = withCharts ? STYLESHEETS : STYLESHEETS.filter((s) => !s.startsWith(CHARTS_PKG));
+
+  // ── LICENSE ships in every tarball (#54's fix, which nothing in-repo checks)
+  for (const pkg of [REACT_PKG, TOKENS_PKG, MCP_PKG, ...(withCharts ? [CHARTS_PKG] : [])]) {
     note(existsSync(join(dir, "node_modules", pkg, "LICENSE")), `LICENSE present in ${pkg}`);
   }
 
@@ -135,7 +167,6 @@ try {
   // whatever `files` says, but not this file; a `files` edit that drops it
   // would publish Lucide's and Feather's work without their notices.
   // Releases before 0.37.0 predate the notice, so bisecting one skips this.
-  const [maj, min] = installed.version.split(".").map(Number);
   if (maj > 0 || min >= 37) {
     note(
       existsSync(join(dir, "node_modules", REACT_PKG, "THIRD-PARTY-NOTICES.md")),
@@ -151,11 +182,12 @@ try {
   // require while being perfectly healthy. Adding the new subpath to the old
   // mechanism would have turned this check red on a good package.
   const specs = [...new Set([
-    ...STYLESHEETS,
+    ...stylesheets,
     `${TOKENS_PKG}/ui-sdk.css`, // D146: optional, resolved only
     `${TOKENS_PKG}/ui-sdk.json`,
     ...installedSubpaths(REACT_PKG, dir),
     ...installedSubpaths(TOKENS_PKG, dir),
+    ...(withCharts ? installedSubpaths(CHARTS_PKG, dir) : []),
   ])];
   for (const spec of specs) {
     let ok = true;
@@ -178,6 +210,8 @@ import { loadIndex, createStore, themeMarkdown, checkMarkdown } from "${MCP_PKG}
 const index = await loadIndex();
 const page = createStore(index).get("component:Button");
 if (!page || !page.markdown.includes("## Examples")) throw new Error("get: no Button docs page");
+${withCharts ? `const chart = createStore(index).get("component:LineChart");
+if (!chart || !chart.markdown.includes('from "${CHARTS_PKG}"')) throw new Error("get: no LineChart docs page importing from ${CHARTS_PKG}");` : ""}
 if (!themeMarkdown({ color: "#3b82f6", name: "smoke" }).includes('[data-psi-theme="smoke-dark"]')) throw new Error("theme: no dark rule");
 if (!checkMarkdown('<Button size="md">x</Button>', index).includes("invalid-value")) throw new Error("check: missed size=md");
 const { createMcpHandler } = await import("${MCP_PKG}/http");
@@ -197,29 +231,33 @@ console.log("psi-mcp-ok");
   note(mcpOk, "psi-mcp get, theme, check and the HTTP handler run from the tarball", mcpDetail);
 
   // ── The public export surface, read from the INSTALLED package ────────
-  const dts = readFileSync(join(dir, "node_modules", REACT_PKG, "dist", "index.d.ts"), "utf8");
-  const values = [];
-  const types = [];
-  for (const m of dts.matchAll(/^export\s+(type\s+)?\{([^}]+)\}/gm)) {
-    const names = m[2].split(",").map((n) => n.trim().split(/\s+as\s+/).pop()).filter(Boolean);
-    (m[1] ? types : values).push(...names);
-  }
+  const readSurface = (pkg) => exportSurface(readFileSync(join(dir, "node_modules", pkg, "dist", "index.d.ts"), "utf8"));
+  const { values, types } = readSurface(REACT_PKG);
   note(values.length > 0, `parsed export surface`, `${values.length} values, ${types.length} types`);
 
   // ── The generated consumer ────────────────────────────────────────────
   // Every value is imported AND referenced at runtime, so a name present in
   // the type surface but absent from the JS fails the bundle, not just tsc.
-  writeFileSync(
-    join(dir, "src", "surface.ts"),
+  // One file per package, so names two packages share cannot collide.
+  const surfaceFile = (pkg, { values, types }, name) =>
     [
-      `import { ${values.join(", ")} } from "${REACT_PKG}";`,
-      types.length ? `import type { ${types.join(", ")} } from "${REACT_PKG}";` : "",
+      `import { ${values.join(", ")} } from "${pkg}";`,
+      types.length ? `import type { ${types.join(", ")} } from "${pkg}";` : "",
       types.length ? `export type { ${types.join(", ")} };` : "",
-      `export const surface: unknown[] = [${values.join(", ")}];`,
-      `if (surface.some((v) => v === undefined)) throw new Error("a published export is undefined at runtime");`,
+      `export const ${name}: unknown[] = [${values.join(", ")}];`,
+      `if (${name}.some((v) => v === undefined)) throw new Error("a published export of ${pkg} is undefined at runtime");`,
       "",
-    ].filter(Boolean).join("\n"),
-  );
+    ].filter(Boolean).join("\n");
+  writeFileSync(join(dir, "src", "surface.ts"), surfaceFile(REACT_PKG, { values, types }, "surface"));
+  const chartsSurface = withCharts ? readSurface(CHARTS_PKG) : null;
+  if (chartsSurface) {
+    note(
+      chartsSurface.values.includes("BarChart"),
+      `parsed ${CHARTS_PKG} export surface`,
+      `${chartsSurface.values.length} values, ${chartsSurface.types.length} types`,
+    );
+    writeFileSync(join(dir, "src", "charts-surface.ts"), surfaceFile(CHARTS_PKG, chartsSurface, "chartsSurface"));
+  }
 
   // ── Every identifier a published preset renders must be importable ────
   // This is the check that actually catches D74, and it took two attempts to
@@ -263,15 +301,23 @@ console.log("psi-mcp-ok");
       ? `      <Button variant="accent" size={40}>{${canUse("IconMoreHorizontal") ? "<IconMoreHorizontal />" : '"Go"'}}</Button>`
       : null,
     canUse("Tag") ? `      <Tag variant="accent" subtle>{surface.length} exports</Tag>` : null,
+    chartsSurface ? `      <BarChart data={chartData} label="Smoke" x="m" series={["a"]} width={320} />` : null,
   ].filter(Boolean);
   const smokeImports = ["DescriptionList", "DescriptionItem", "Button", "IconMoreHorizontal", "Tag"].filter(canUse);
 
   writeFileSync(
     join(dir, "src", "app.tsx"),
-    `${STYLESHEETS.map((s) => `import ${JSON.stringify(s)};`).join("\n")}
+    `${stylesheets.map((s) => `import ${JSON.stringify(s)};`).join("\n")}
 import { createRoot } from "react-dom/client";
 ${smokeImports.length ? `import { ${smokeImports.join(", ")} } from "${REACT_PKG}";` : ""}
 import { surface } from "./surface.js";
+${chartsSurface ? `import { BarChart, type TypedTable } from "${CHARTS_PKG}";
+import { chartsSurface } from "./charts-surface.js";
+
+const chartData: TypedTable = {
+  columns: [{ key: "m", kind: "time", grain: "month" }, { key: "a", kind: "count" }],
+  rows: [{ m: "2026-01", a: 3 }, { m: "2026-02", a: chartsSurface.length }],
+};` : ""}
 
 // A real composition, so the bundle exercises components rather than only
 // resolving their names.

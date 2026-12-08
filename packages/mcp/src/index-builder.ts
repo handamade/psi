@@ -8,12 +8,19 @@ export interface BuildInputs {
   tokensDist: string;
   reactDist: string;
   reactDocs: string;
+  /** D166: @handamade/psi-charts' dist/ and docs/, read like react's. */
+  chartsDist: string;
+  chartsDocs: string;
   version: string;
 }
+
+const REACT = "@handamade/psi-react";
+const CHARTS = "@handamade/psi-charts";
 
 /** Release-versioned onboarding facts; travels with the index (spec: topics). */
 export const GETTING_STARTED = {
   install: "npm install @handamade/psi-tokens @handamade/psi-react",
+  charts: "npm install @handamade/psi-charts — BarChart, LineChart, Sparkline, Stat, ChartTable on visx 4",
   cssImports: [
     "@handamade/psi-tokens/base.css",
     "@handamade/psi-tokens/<theme>.css — one per theme you use (light|dark|acme|ember)",
@@ -21,6 +28,8 @@ export const GETTING_STARTED = {
     "@handamade/psi-tokens/utilities.css — REQUIRED: .psi-container + reduced-motion zeroing",
     "@handamade/psi-react/styles — REQUIRED: component CSS. Separate export; the JS never " +
       "imports it for you. Without it every component renders unstyled (HAN-17 finding).",
+    "@handamade/psi-charts/styles — only on pages that draw charts: chart CSS. Without it every " +
+      "chart renders unstyled; development builds warn.",
   ],
   themeAttribute: 'Set data-psi-theme="light|dark|acme|ember" on <html> or a subtree root.',
   rules:
@@ -57,6 +66,25 @@ interface ManifestComponent {
   accessibleName: { oneOf: string[] } | null;
 }
 
+interface AttributesFile {
+  sets: string[][];
+  components: Record<string, number>;
+  icons?: number;
+}
+
+/** The export surface, as verify-published reads it: every `export { … }`
+ * and `export type { … }` in a compiled entry's declarations, with an inline
+ * `type` modifier (`export { A, type AProps }`) dropped from the name. */
+function exportNames(dts: string): string[] {
+  const names = [...dts.matchAll(/^export\s+(?:type\s+)?\{([^}]+)\}/gm)].flatMap((m) =>
+    m[1]
+      .split(",")
+      .map((n) => n.trim().replace(/^type\s+/, "").split(/\s+as\s+/).pop()!)
+      .filter(Boolean),
+  );
+  return [...new Set(names)].sort();
+}
+
 /** Shape of `packages/tokens/dist/resolved/<theme>.json`. */
 interface ResolvedTheme {
   tokens: Record<string, { formula: string; oklch: Oklch; hex: string }>;
@@ -80,20 +108,14 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
   const patternsFile = (await readJson(join(inputs.reactDist, "patterns.json"))) as {
     patterns: PatternEntry[];
   };
-  const attributes = (await readJson(join(inputs.reactDist, "attributes.json"))) as {
-    sets: string[][];
-    components: Record<string, number>;
-    icons?: number;
+  const attributes = (await readJson(join(inputs.reactDist, "attributes.json"))) as AttributesFile;
+  const reactExports = exportNames(await readFile(join(inputs.reactDist, "index.d.ts"), "utf8"));
+  // D166: the charts package ships the same three artifacts, components only.
+  const chartsManifest = (await readJson(join(inputs.chartsDist, "manifest.json"))) as {
+    components: ManifestComponent[];
   };
-  // The export surface, as verify-published reads it: every `export { … }`
-  // and `export type { … }` in the compiled entry's declarations.
-  const dts = await readFile(join(inputs.reactDist, "index.d.ts"), "utf8");
-  const exportNames = [...dts.matchAll(/^export\s+(?:type\s+)?\{([^}]+)\}/gm)].flatMap((m) =>
-    m[1]
-      .split(",")
-      .map((n) => n.trim().split(/\s+as\s+/).pop()!)
-      .filter(Boolean),
-  );
+  const chartsAttributes = (await readJson(join(inputs.chartsDist, "attributes.json"))) as AttributesFile;
+  const chartsExports = exportNames(await readFile(join(inputs.chartsDist, "index.d.ts"), "utf8"));
   const guidance = (await readJson(join(inputs.tokensDist, "guidance.json"))) as Record<
     string,
     unknown
@@ -105,18 +127,29 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
     )) as ResolvedTheme;
   }
 
+  // One attributeSets array for both packages: the charts' set indices are
+  // offset by react's set count, so every attributeSet stays valid into it.
+  const offset = attributes.sets.length;
+  const sources = [
+    { pkg: REACT, components: manifest.components, docs: inputs.reactDocs, sets: attributes.components, offset: 0 },
+    { pkg: CHARTS, components: chartsManifest.components, docs: inputs.chartsDocs, sets: chartsAttributes.components, offset },
+  ] as const;
   const components: ComponentEntry[] = [];
-  for (const c of manifest.components) {
-    components.push({
-      name: c.name,
-      description: c.description,
-      props: c.props,
-      slots: c.slots,
-      attributes: c.attributes,
-      attributeSet: attributes.components[c.name] ?? null,
-      accessibleName: c.accessibleName,
-      doc: await readFile(join(inputs.reactDocs, `${c.name}.md`), "utf8"),
-    });
+  for (const source of sources) {
+    for (const c of source.components) {
+      const set = source.sets[c.name];
+      components.push({
+        name: c.name,
+        package: source.pkg,
+        description: c.description,
+        props: c.props,
+        slots: c.slots,
+        attributes: c.attributes,
+        attributeSet: set === undefined ? null : set + source.offset,
+        accessibleName: c.accessibleName,
+        doc: await readFile(join(source.docs, `${c.name}.md`), "utf8"),
+      });
+    }
   }
 
   const light = resolved.light;
@@ -138,9 +171,10 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
     tokens,
     patterns: patternsFile.patterns,
     scales: light.scales,
-    attributeSets: attributes.sets,
+    attributeSets: [...attributes.sets, ...chartsAttributes.sets],
     contracts: manifest.contracts,
-    exports: [...new Set(exportNames)].sort(),
+    exports: reactExports,
+    packages: { [REACT]: reactExports, [CHARTS]: chartsExports },
     icons: {
       names: manifest.icons,
       props: manifest.iconDetails.props,

@@ -35,6 +35,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
+    "@handamade/psi-charts": "workspace:*",
     "@handamade/psi-docs": "workspace:*",
     "@handamade/psi-react": "workspace:*",
     "@modelcontextprotocol/client": "^2.4.0",
