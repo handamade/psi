@@ -1,0 +1,227 @@
+import { scaleBand, scaleLinear } from "@visx/scale";
+import type { ReactElement } from "react";
+import { ChartTable } from "../ChartTable/ChartTable";
+import { ChartFrame } from "../internal/ChartFrame";
+import { column, isMissing, isPartialRow, numberAt, partialSuffix } from "../internal/columns";
+import { cx } from "../internal/cx";
+import { axisTicks, formatAxisLabel, formatCell, formatTick, moneyUnit } from "../internal/format";
+import { labelEvery, roundedBar } from "../internal/geometry";
+import { TipContent, type LegendItem } from "../internal/Legend";
+import { Plot } from "../internal/Plot";
+import { buildSeries, readoutText, slotName, type SeriesSpec } from "../internal/series";
+import { segmentSpan, stackRow } from "../internal/stack";
+import { useActivePoint } from "../internal/useActivePoint";
+import { useChartWidth } from "../internal/useChartWidth";
+import { useDevWarnings } from "../internal/useDevWarnings";
+import { DEFAULT_PARTIAL_LABELS, type ChartProps } from "../types";
+import styles from "../internal/chart.module.css";
+
+export interface BarChartProps extends ChartProps {
+  /** Side by side, or stacked from zero (positives up, negatives down). @default "grouped" */
+  layout?: "grouped" | "stacked";
+  /** @default "vertical" */
+  orientation?: "vertical" | "horizontal";
+  /** Before a stacked category's total in the tooltip and the readout. @default "total" */
+  totalLabel?: string;
+}
+
+const BAR_MAX = 24;
+const GAP = 2;
+const RADIUS = 4;
+const MARGIN_V = { top: 8, right: 8, bottom: 24, left: 56 };
+const MARGIN_H = { top: 8, right: 16, bottom: 24, left: 112 };
+
+/** Bars by category, grouped or stacked (D166). Series 1 to 6 in order, told apart by order and the legend as well as colour; Other and a comparison are muted. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable. */
+export function BarChart(props: BarChartProps) {
+  const {
+    data, label, x, locale, layout = "grouped", orientation = "vertical", totalLabel = "total",
+    titleAs = "span", chartTabLabel = "Chart", tableTabLabel = "Table", emptyLabel = "No data",
+    keysLabel = "Use the arrow keys to read values.", partialLabels = DEFAULT_PARTIAL_LABELS,
+  } = props;
+  const horizontal = orientation === "horizontal";
+  const stacked = layout === "stacked";
+  const [measureRef, width] = useChartWidth(props.width);
+  const rows = data.rows;
+  const active = useActivePoint(rows.length);
+  const xCol = column(data, x);
+  const { specs, warnings } = buildSeries(data, {
+    series: props.series, other: props.other, compare: props.compare, labels: props.labels,
+    allowCompare: !stacked, compareRule: stacked ? "is not drawn in a stacked chart" : "needs exactly one series",
+  });
+  useDevWarnings(warnings);
+
+  const valueCol = specs[0]!.column;
+  const nBars = stacked ? 1 : specs.length;
+  const m = horizontal ? MARGIN_H : MARGIN_V;
+  const rowHeight = stacked ? 32 : Math.max(32, nBars * 12 + 16);
+  const height = props.height ?? (horizontal ? rows.length * rowHeight + m.top + m.bottom : 240);
+  const plotW = Math.max(0, width - m.left - m.right);
+  const plotH = Math.max(0, height - m.top - m.bottom);
+
+  const stacks = stacked
+    ? rows.map((r) => stackRow(specs.map((s) => ({ key: s.key, value: isMissing(r, s.key) ? null : numberAt(r, s.key) }))))
+    : [];
+  const values = stacked
+    ? stacks.flatMap((st) => st.flatMap((s) => [s.start, s.end]))
+    : rows.flatMap((r) => specs.filter((s) => !isMissing(r, s.key)).map((s) => numberAt(r, s.key)));
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const keys = rows.map((_, i) => String(i));
+  const band = scaleBand<string>({ domain: keys, range: [0, horizontal ? plotH : plotW], padding: 0.2 });
+  const scale = scaleLinear<number>({
+    domain: [min, max === min ? min + moneyUnit(valueCol, locale) : max],
+    range: horizontal ? [0, plotW] : [plotH, 0],
+    nice: true,
+  });
+  const zero = scale(0);
+  const ticks = axisTicks(scale.domain() as [number, number], scale.ticks(4), valueCol, locale);
+  const domainMax = Math.max(...scale.domain().map(Math.abs));
+  const thick = Math.max(1, Math.min(BAR_MAX, (band.bandwidth() - (nBars - 1) * GAP) / nBars));
+  const groupSize = thick * nBars + GAP * (nBars - 1);
+  const every = horizontal ? 1 : labelEvery(rows.length, plotW);
+  const centerOf = (i: number) => (band(String(i)) ?? 0) + band.bandwidth() / 2;
+
+  // A vertical stack reads top to bottom: its legend and tooltip list the last series first.
+  const visual: SeriesSpec[] = stacked && !horizontal ? [...specs].reverse() : specs;
+  const legend: LegendItem[] | undefined = specs.length > 1 ? visual.map((spec) => ({ spec, mark: "bar" })) : undefined;
+
+  const titleAt = (i: number) => formatCell(rows[i]![x], xCol, locale) + partialSuffix(data, i, partialLabels);
+  const present = (i: number, list: SeriesSpec[]) => list.filter((s) => !isMissing(rows[i]!, s.key));
+  const totalAt = (i: number) =>
+    stacked ? { label: totalLabel, value: formatCell(specs.reduce((sum, s) => sum + numberAt(rows[i]!, s.key), 0), valueCol, locale) } : undefined;
+
+  const a = active.active;
+  let tooltip: { x: number; y: number; content: ReactElement } | null = null;
+  let readout = "";
+  if (a !== null) {
+    const top = stacked
+      ? Math.max(0, ...stacks[a]!.map((s) => s.end))
+      : Math.max(0, ...present(a, specs).map((s) => numberAt(rows[a]!, s.key)));
+    const content = (
+      <TipContent
+        title={titleAt(a)}
+        rows={present(a, visual).map((spec) => ({ spec, value: formatCell(rows[a]![spec.key], spec.column, locale) }))}
+        total={totalAt(a)}
+        mark="bar"
+      />
+    );
+    tooltip = horizontal
+      ? { x: m.left + scale(top), y: m.top + centerOf(a), content }
+      : { x: m.left + centerOf(a), y: m.top + scale(top), content };
+    readout = readoutText(titleAt(a), present(a, specs).map((s) => ({ label: s.label, value: formatCell(rows[a]![s.key], s.column, locale) })), totalAt(a));
+  }
+
+  const markClass = (spec: SeriesSpec, i: number) => {
+    const slot = styles[slotName(spec.slot)];
+    if (spec.kind === "compare" || isPartialRow(data, i)) return cx(styles.hollow, styles.stroke, slot);
+    return cx(styles.fill, slot);
+  };
+
+  /** One bar. `from` and `to` are the pixel bounds along the value axis (from < to), `across` where the bar starts on the category axis. */
+  const bar = (key: string, spec: SeriesSpec, i: number, from: number, to: number, across: number, positive: boolean, radius: number, outermost?: boolean) => {
+    const d = horizontal
+      ? roundedBar(from, across, to - from, thick, positive ? "right" : "left", radius)
+      : roundedBar(across, from, thick, to - from, positive ? "top" : "bottom", radius);
+    if (!d) return null;
+    return (
+      <path
+        key={key}
+        d={d}
+        className={markClass(spec, i)}
+        data-series={spec.key}
+        data-outermost={outermost === undefined ? undefined : String(outermost)}
+        data-y={horizontal ? across : from}
+        data-h={horizontal ? thick : to - from}
+      />
+    );
+  };
+
+  const table = (
+    <ChartTable
+      data={data}
+      label={label}
+      locale={locale}
+      partialLabels={partialLabels}
+      keys={[x, ...props.series, ...(props.other ? [props.other] : []), ...(props.compare ? [props.compare] : [])]}
+      labels={Object.fromEntries(specs.map((s) => [s.key, s.label]))}
+    />
+  );
+
+  return (
+    <ChartFrame
+      label={label} titleAs={titleAs} view={props.view} defaultView={props.defaultView} onViewChange={props.onViewChange}
+      legend={legend} empty={rows.length === 0} emptyLabel={emptyLabel} chartTabLabel={chartTabLabel} tableTabLabel={tableTabLabel}
+      table={table} className={props.className}
+    >
+      <Plot label={label} keysLabel={keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef}>
+        {width > 0 ? (
+          <svg className={styles.svg} width={width} height={height} aria-hidden="true">
+            <g transform={`translate(${m.left},${m.top})`}>
+              {ticks.map((t) => {
+                const p = scale(t);
+                return horizontal ? (
+                  <g key={t}>
+                    <line className={styles.grid} x1={p} x2={p} y1={0} y2={plotH} />
+                    <text className={styles.tick} x={p} y={plotH + 16} textAnchor="middle">{formatTick(t, valueCol, domainMax, locale)}</text>
+                  </g>
+                ) : (
+                  <g key={t}>
+                    <line className={styles.grid} x1={0} x2={plotW} y1={p} y2={p} />
+                    <text className={styles.tick} x={-8} y={p} dy="0.32em" textAnchor="end">{formatTick(t, valueCol, domainMax, locale)}</text>
+                  </g>
+                );
+              })}
+              {a !== null ? (
+                horizontal ? (
+                  <line className={styles.crosshair} x1={0} x2={plotW} y1={centerOf(a)} y2={centerOf(a)} />
+                ) : (
+                  <line className={styles.crosshair} x1={centerOf(a)} x2={centerOf(a)} y1={0} y2={plotH} />
+                )
+              ) : null}
+              {rows.map((row, i) => {
+                const k = String(i);
+                const bandStart = band(k) ?? 0;
+                const across = bandStart + (band.bandwidth() - groupSize) / 2;
+                const step = band.step();
+                const hitStart = bandStart - (step - band.bandwidth()) / 2;
+                return (
+                  <g key={k}>
+                    {stacked
+                      ? stacks[i]!.map((seg) => {
+                          const spec = specs.find((s) => s.key === seg.key)!;
+                          const span = segmentSpan(scale(seg.start), scale(seg.end), seg.outermost, GAP);
+                          if (!span) return null;
+                          return bar(seg.key, spec, i, span[0], span[1], across, seg.value > 0, seg.outermost ? RADIUS : 0, seg.outermost);
+                        })
+                      : specs.map((spec, s) => {
+                          if (isMissing(row, spec.key)) return null;
+                          const v = numberAt(row, spec.key);
+                          const end = scale(v);
+                          return bar(spec.key, spec, i, Math.min(zero, end), Math.max(zero, end), across + s * (thick + GAP), v >= 0, RADIUS);
+                        })}
+                    {horizontal ? (
+                      <text className={styles.tick} x={-8} y={centerOf(i)} dy="0.32em" textAnchor="end">{formatAxisLabel(row[x], xCol, locale)}</text>
+                    ) : i % every === 0 ? (
+                      <text className={styles.tick} x={centerOf(i)} y={plotH + 16} textAnchor="middle">{formatAxisLabel(row[x], xCol, locale)}</text>
+                    ) : null}
+                    <rect
+                      className={styles.hit}
+                      x={horizontal ? 0 : hitStart} y={horizontal ? hitStart : 0}
+                      width={horizontal ? plotW : step} height={horizontal ? step : plotH}
+                      onPointerEnter={() => active.point(i)}
+                    />
+                  </g>
+                );
+              })}
+              {horizontal ? (
+                <line className={styles.baseline} x1={zero} x2={zero} y1={0} y2={plotH} />
+              ) : (
+                <line className={styles.baseline} x1={0} x2={plotW} y1={zero} y2={zero} />
+              )}
+            </g>
+          </svg>
+        ) : null}
+      </Plot>
+    </ChartFrame>
+  );
+}
