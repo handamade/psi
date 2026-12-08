@@ -67,14 +67,30 @@ reflow sweep).
      module-level state that a test writes. Locally: 156 s → 102 s, 79 passed,
      twice in a row.
 
-  Measured on this PR:
+  Measured on this PR (runs 48169978674 and 48172336657; the docs-only row
+  is probe PR #256, one blank line in a plan, opened against this branch):
 
   | Run | Before | After |
   | --- | --- | --- |
-  | diff that reaches a render | 15m38s (PR), 19m27s (`main`) | MEASURED |
-  | longest `vr` shard | 8m41s for all of `vr` | MEASURED |
-  | `test:site` | 2m59s | MEASURED |
-  | docs-only diff | 3m37s | MEASURED |
+  | diff that reaches a render | 15m38s (PR), 19m27s (`main`) | **5m18s, 5m24s** |
+  | `vr` | 8m41s, one runner | 110–193 s per shard |
+  | `test:site` | 2m59s | 2m18s, 2m25s |
+  | `checks` (build, drift, unit tests, lint) | inside the 15m38s | 2m55s–3m59s |
+  | docs-only diff | 3m37s | **3m25s** (browser jobs 6–11 s each) |
+
+  Each browser job spends about 2 min before its gate starts: ~15 s of
+  checkout and setup, 45–65 s building, 42–52 s installing Chromium. The
+  slowest shard sets the time, and it is always `vr 4/4` (172–193 s against
+  110–127 s for `vr 1/4`): Playwright splits by test count, not duration, and
+  the last shard holds the full-page token specimens. `vr 1/4` holds the
+  interaction specs.
+
+  The failure path was run once on purpose: two baselines swapped for other
+  stories' images, one in `vr 3/4` and one in `vr 4/4` (run 48171132409, then
+  reverted). Both shards failed, the other two ran to the end, `ci` failed
+  with `checks: success`, `browser: failure`, and the run kept one artifact,
+  `vr-baselines` (10.4 MB), whose `test-results/` held both `-actual.png`
+  files at the paths `vr/README.md` names.
 
   Weighed and not taken:
 
@@ -87,8 +103,11 @@ reflow sweep).
   - **A separate scope job that skips browser jobs.** Adds a job hop to every
     run, and makes "skipped" a legitimate result `ci` would have to tell from
     a fault.
-  - **More shards.** Each shard carries ~2.5 min of setup, build and install
-    that sharding cannot split, so a fifth shard saves under 30 s.
+  - **More shards.** Each shard carries ~2 min of setup, build and install
+    that sharding cannot split, so a fifth shard saves under 40 s.
+  - **Building while Chromium installs**, in the background of one step. It
+    would take ~45 s off every browser job, at the cost of a step that hides
+    one of two failures. Worth its own change if 5.5 min still hurts.
 
 ## Consequences
 
