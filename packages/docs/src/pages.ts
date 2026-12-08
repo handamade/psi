@@ -5,6 +5,8 @@ export interface ComponentPage {
   members: string[];
   /** D145: hooks documented on this page, e.g. useToast on Toast's. */
   hooks?: string[];
+  /** The npm package the page's members come from. Absent: @handamade/psi-react. The site's nav groups chart pages under Charts. */
+  package?: "@handamade/psi-charts";
 }
 
 export const componentPages: ComponentPage[] = [
@@ -50,6 +52,12 @@ export const componentPages: ComponentPage[] = [
   { slug: "toast", title: "Toast", members: ["Toast", "ToastRegion", "ToastProvider", "Announcement"], hooks: ["useToast"] },
   { slug: "toolbar", title: "Toolbar", members: ["Toolbar"] },
   { slug: "tooltip", title: "Tooltip", members: ["Tooltip", "PointTooltip"] },
+  // D166: @handamade/psi-charts.
+  { slug: "bar-chart", title: "BarChart", members: ["BarChart"], package: "@handamade/psi-charts" },
+  { slug: "chart-table", title: "ChartTable", members: ["ChartTable"], package: "@handamade/psi-charts" },
+  { slug: "line-chart", title: "LineChart", members: ["LineChart"], package: "@handamade/psi-charts" },
+  { slug: "sparkline", title: "Sparkline", members: ["Sparkline"], package: "@handamade/psi-charts" },
+  { slug: "stat", title: "Stat", members: ["Stat"], package: "@handamade/psi-charts" },
 ];
 
 export interface TokenPage {

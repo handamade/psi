@@ -6,8 +6,13 @@ export interface PropDoc {
   description: string;
 }
 
+/** D166: the npm packages whose components the index serves. */
+export type PsiPackage = "@handamade/psi-react" | "@handamade/psi-charts";
+
 export interface ComponentEntry {
   name: string;
+  /** The package that exports it, and the one to import it from (D166). */
+  package: PsiPackage;
   description: string;
   props: PropDoc[];
   /** Full generated markdown doc (includes the a11y/keyboard table). */
@@ -135,6 +140,9 @@ export interface PsiIndex {
   contracts: Record<string, string[]>;
   /** Every name @handamade/psi-react exports, values and types. */
   exports: string[];
+  /** D166: each Psi package specifier, with every name it exports, sorted.
+   * `exports` stays react's, so its readers keep their meaning. */
+  packages: Record<string, string[]>;
   /** D145. */
   icons: IconsEntry;
   /** D145. */

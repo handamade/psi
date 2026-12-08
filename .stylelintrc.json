@@ -4,7 +4,7 @@
   "rules": { "psi/component-tokens-only": true, "psi/token-scopes": true, "psi/focus-ring": true, "psi/motion-presets": true, "psi/border-width": true },
   "overrides": [
     {
-      "files": ["packages/react/src/**/*.module.css"],
+      "files": ["packages/react/src/**/*.module.css", "packages/charts/src/**/*.module.css"],
       "rules": {
         "function-disallowed-list": [["url"], { "message": "url() in component CSS loads a resource a strict CSP (default-src 'self', no data:) blocks — draw it with CSS or render a component (D81)" }]
       }

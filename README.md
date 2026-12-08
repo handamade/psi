@@ -18,6 +18,7 @@ OKLCH-based design system for web applications, built on four core principles:
 
 - **packages/tokens** — Formula DSL, token definitions, codegen, CSS + JSON artifacts
 - **packages/react** — 65 React 19 components (Button, IconButton, Card, Panel, Stack, Text, PageHeading, Toolbar, NavBar, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AspectRatio, Input, Select, Combobox, Field, FieldStack, Dialog, Checkbox, Switch, Textarea, RadioGroup, Radio, Tag, Tooltip, PointTooltip, Menu, MenuItem, MenuSeparator, MenuText, Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination, Toast, ToastRegion, ToastProvider, Announcement, Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment, DescriptionList, DescriptionItem, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, Meter) + 38 icons
+- **packages/charts** — 5 chart components (BarChart, LineChart, Sparkline, Stat, ChartTable) on visx 4, in `@handamade/psi-charts`; see [its README](packages/charts/README.md)
 - **packages/figma-plugin** — In-repo Figma plugin syncing resolved tokens
 - **apps/storybook** — Workbench and generated component documentation
 - **apps/site** — Public website: the homepage (the theme console, the surfaces trace and the Canopy showcase), the changelog at `/docs/changelog/`, and the docs at `/docs/` (guides, a page per component, token pages), built with Psi itself
@@ -53,6 +54,7 @@ Vercel from this repo:
 - [**Plans**](docs/superpowers/plans/) — the implementation plan for each spec
 - [**@handamade/psi-tokens README**](packages/tokens/README.md) — Token usage and theming
 - [**@handamade/psi-react README**](packages/react/README.md) — Component usage and API
+- [**@handamade/psi-charts README**](packages/charts/README.md) — Charts, the data shape and the six stylesheets
 
 For AI: see [llms.txt](llms.txt) and per-package llms.txt files for machine-readable artifacts.
 

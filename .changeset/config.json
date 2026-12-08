@@ -6,6 +6,7 @@
     [
       "@handamade/psi-tokens",
       "@handamade/psi-react",
+      "@handamade/psi-charts",
       "@handamade/psi-mcp"
     ]
   ],

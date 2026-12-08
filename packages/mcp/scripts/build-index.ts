@@ -11,6 +11,8 @@ const index = withDocs(await buildIndex({
   tokensDist: `${pkgsRoot}tokens/dist`,
   reactDist: `${pkgsRoot}react/dist`,
   reactDocs: `${pkgsRoot}react/docs`,
+  chartsDist: `${pkgsRoot}charts/dist`,
+  chartsDocs: `${pkgsRoot}charts/docs`,
   version: pkg.version,
 }));
 

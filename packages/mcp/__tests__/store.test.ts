@@ -250,6 +250,19 @@ describe("get", () => {
     expect(page.markdown).toContain("## Examples");
   });
 
+  it("returns a chart's page, importing from psi-charts (D166)", () => {
+    const page = store.get("component:LineChart")!;
+    expect(page).toMatchObject({ id: "component:LineChart", kind: "component", title: "LineChart" });
+    expect(page.markdown).toBe(index.docs.components["line-chart"].markdown);
+    expect(page.markdown).toContain('import { LineChart } from "@handamade/psi-charts";');
+  });
+
+  it("refuses an index whose chart component is on no page (D166)", () => {
+    const docs = structuredClone(index.docs);
+    delete docs.components["line-chart"];
+    expect(() => createStore({ ...index, docs })).toThrow(/export "LineChart" has no docs page/);
+  });
+
   it("returns an icon's page, by id or bare name (D145)", () => {
     const page = store.get("icon:IconTrash")!;
     expect(page).toMatchObject({ id: "icon:IconTrash", kind: "icon", title: "IconTrash" });

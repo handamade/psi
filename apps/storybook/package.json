@@ -7,6 +7,7 @@
     "build": "tsx scripts/emit-pattern-stories.ts && storybook build"
   },
   "dependencies": {
+    "@handamade/psi-charts": "workspace:*",
     "@handamade/psi-react": "workspace:*",
     "@handamade/psi-tokens": "workspace:*",
     "react": "^19.2.0",
