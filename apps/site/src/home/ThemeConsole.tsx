@@ -246,14 +246,15 @@ export function ThemeConsole() {
         <div className="derive-row" aria-hidden="true">
           {(
             [
-              ["base", "derive-swatch--base"],
-              ["l−0.04", "derive-swatch--hover"],
-              ["l−0.08", "derive-swatch--active"],
+              ["fillAccent", "base", "derive-swatch--base"],
+              ["on hover", "l − 0.04", "derive-swatch--hover"],
+              ["on press", "l − 0.08", "derive-swatch--active"],
             ] as const
-          ).map(([label, cls]) => (
-            <div className="derive-cell" key={cls}>
-              <div className={`derive-swatch ${cls}`} />
-              <span className="annot">{label}</span>
+          ).map(([name, how, cls]) => (
+            <div className="derive-cell swatch" key={cls}>
+              <div className={`swatch-chip ${cls}`} />
+              <span className="annot swatch-name">{name}</span>
+              <span className="annot swatch-note">{how}</span>
             </div>
           ))}
         </div>

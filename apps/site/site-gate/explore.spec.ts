@@ -12,7 +12,7 @@ const THEME_NAMES: string[] = [...THEMES, ...(process.env.EXPLORE_EXTRA_THEME ? 
 // The four font roles are the only names `scopeRoot` leaves out: the site's own fonts are inherited.
 const FONT_ROLES = ["--psi-font-sans", "--psi-font-serif", "--psi-font-mono", "--psi-font-display"];
 // Fixed at the measured gzipped size of the built HTML times 1.25, rounded up to the next 1000.
-const BUDGET = 25000; // measured 19494 on 2026-12-02, times 1.25
+const BUDGET = 33000; // measured 26383 on 2026-12-08, times 1.25: the charts specimens and the new site header
 const wallState = (page: Page) =>
   page.locator("[data-explore-scope]").first().evaluate((el: HTMLElement) => [el.dataset.psiTheme, el.dataset.psiForce]);
 
