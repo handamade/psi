@@ -19,6 +19,7 @@
     "@handamade/psi-mcp": "workspace:*",
     "@handamade/psi-react": "workspace:*",
     "@handamade/psi-tokens": "workspace:*",
+    "@paper-design/shaders-react": "0.0.84",
     "astro": "7.4.12",
     "marked": "18.2.0",
     "oxc-transform-react": "0.156.0",
