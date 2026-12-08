@@ -2,6 +2,12 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+// D167: without this, Playwright runs one file's tests in one worker, so this
+// file's ~1270 screenshots ran serially on 1 of the 4 workers (14.5 of 17.8 min
+// on 2026-12-08) while the interaction specs finished on the other 3. Every
+// test opens its own page, so the order they run in cannot reach a pixel.
+test.describe.configure({ mode: "parallel" });
+
 interface IndexEntry { id: string; type: string; title: string; }
 // Root package.json has "type": "module", so this spec runs as ESM under Playwright's
 // loader — __dirname isn't defined there. Use import.meta.dirname (Node 20.11+) instead.
