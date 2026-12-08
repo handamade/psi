@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { docSection, summary } from "../src/data";
 import { componentPageMd } from "../src/markdown";
-import { allExportNames, getExport, loadDocsInput, readGeneratedDoc } from "../src/node";
+import { allExportNames, getExport, indexExports, loadDocsInput, readGeneratedDoc } from "../src/node";
 import { componentPages } from "../src/pages";
 
 const require = createRequire(import.meta.url);
@@ -51,6 +51,40 @@ describe("componentPages", () => {
     const slugs = componentPages.map((p) => p.slug);
     expect(slugs.every((s) => /^[a-z][a-z0-9-]*$/.test(s))).toBe(true);
     expect(new Set(slugs).size).toBe(slugs.length);
+  });
+});
+
+describe("indexExports (D166)", () => {
+  const info = (name: string) => ({ name, description: "", props: [] });
+
+  it("throws when two packages export the same name", () => {
+    expect(() =>
+      indexExports([
+        { name: "@handamade/psi-react", root: "/r", components: [info("Button"), info("Stat")] },
+        { name: "@handamade/psi-charts", root: "/c", components: [info("Stat")] },
+      ]),
+    ).toThrow('Both @handamade/psi-react and @handamade/psi-charts export "Stat"');
+  });
+
+  it("maps each export to the one package that owns it", () => {
+    const index = indexExports([
+      { name: "@handamade/psi-react", root: "/r", components: [info("Button")] },
+      { name: "@handamade/psi-charts", root: "/c", components: [info("Stat")] },
+    ]);
+    expect(index.get("Button")?.pkg.root).toBe("/r");
+    expect(index.get("Stat")?.pkg.name).toBe("@handamade/psi-charts");
+  });
+
+  it("names every package searched when an export is missing", () => {
+    expect(() => getExport("NoSuchThing")).toThrow(
+      'No export "NoSuchThing" in the manifest.json of @handamade/psi-react, @handamade/psi-charts',
+    );
+  });
+
+  it("lists each real export once, and reads a chart's doc from the charts package", () => {
+    const names = allExportNames();
+    expect(new Set(names).size).toBe(names.length);
+    expect(readGeneratedDoc("BarChart").startsWith("# BarChart")).toBe(true);
   });
 });
 
