@@ -3,9 +3,10 @@ import { LinePath } from "@visx/shape";
 import type { ReactElement } from "react";
 import { ChartTable } from "../ChartTable/ChartTable";
 import { ChartFrame } from "../internal/ChartFrame";
-import { column, isMissing, isPartialRow, numberAt, partialSuffix } from "../internal/columns";
+import { categoryTitle, tableKeys, tableLabels, valueAxis, valueDomain } from "../internal/chartData";
+import { column, isMissing, isPartialRow, numberAt } from "../internal/columns";
 import { cx } from "../internal/cx";
-import { axisTicks, formatAxisLabel, formatCell, formatTick, moneyUnit } from "../internal/format";
+import { formatAxisLabel, formatCell, formatTick } from "../internal/format";
 import { labelEvery } from "../internal/geometry";
 import { spreadLabels } from "../internal/labels";
 import { TipContent, type LegendItem } from "../internal/Legend";
@@ -48,9 +49,7 @@ export function LineChart(props: LineChartProps) {
 
   const plotH = Math.max(0, height - MARGIN.top - MARGIN.bottom);
   const values = rows.flatMap((r) => specs.filter((s) => !isMissing(r, s.key)).map((s) => numberAt(r, s.key)));
-  const lo = Math.min(0, ...values);
-  const hi = Math.max(0, ...values);
-  const py = scaleLinear<number>({ domain: [lo, hi === lo ? lo + moneyUnit(valueCol, locale) : hi], range: [plotH, 0], nice: true });
+  const py = scaleLinear<number>({ domain: valueDomain(values, valueCol, locale), range: [plotH, 0], nice: true });
 
   const lastIndex = (s: SeriesSpec) => {
     for (let i = rows.length - 1; i >= 0; i--) if (!isMissing(rows[i]!, s.key)) return i;
@@ -69,11 +68,10 @@ export function LineChart(props: LineChartProps) {
   const px = scalePoint<string>({ domain: keys, range: [0, plotW], padding: 0.5 });
   const at = (i: number) => px(String(i)) ?? 0;
   const step = px.step();
-  const ticks = axisTicks(py.domain() as [number, number], py.ticks(4), valueCol, locale);
-  const domainMax = Math.max(...py.domain().map(Math.abs));
+  const { ticks, domainMax } = valueAxis(py, valueCol, locale);
   const every = labelEvery(rows.length, plotW);
 
-  const titleAt = (i: number) => formatCell(rows[i]![x], xCol, locale) + partialSuffix(data, i, partialLabels);
+  const titleAt = (i: number) => categoryTitle(data, x, xCol, i, locale, partialLabels);
   const present = (i: number) => specs.filter((s) => !isMissing(rows[i]!, s.key));
   const a = active.active;
   let tooltip: { x: number; y: number; content: ReactElement } | null = null;
@@ -113,10 +111,20 @@ export function LineChart(props: LineChartProps) {
     return out;
   };
 
+  /** A present point with no present neighbour draws no line, so it gets a marker of its own (hollow when partial). */
+  const isolated = (spec: SeriesSpec, end: number) => {
+    const out: ReactElement[] = [];
+    rows.forEach((r, i) => {
+      if (i === end || isMissing(r, spec.key)) return;
+      const lonely = (j: number) => j < 0 || j >= rows.length || isMissing(rows[j]!, spec.key);
+      if (lonely(i - 1) && lonely(i + 1)) out.push(marker(spec, i, isPartialRow(data, i)));
+    });
+    return out;
+  };
+
   const table = (
     <ChartTable data={data} label={label} locale={locale} partialLabels={partialLabels}
-      keys={[x, ...props.series, ...(props.other ? [props.other] : []), ...(props.compare ? [props.compare] : [])]}
-      labels={Object.fromEntries(specs.map((s) => [s.key, s.label]))} />
+      keys={tableKeys(props)} labels={tableLabels(specs)} />
   );
 
   return (
@@ -150,7 +158,7 @@ export function LineChart(props: LineChartProps) {
               ))}
               {a !== null
                 ? present(a).map((spec) => marker(spec, a, isPartialRow(data, a)))
-                : ends.map(({ spec, i }) => marker(spec, i, isPartialRow(data, i)))}
+                : ends.flatMap(({ spec, i }) => [...isolated(spec, i), marker(spec, i, isPartialRow(data, i))])}
               {direct && spread
                 ? ends.map(({ spec }, k) => (
                     <text key={spec.key} className={styles.directLabel} x={plotW + 8} y={spread[k]} dy="0.32em">{spec.label}</text>

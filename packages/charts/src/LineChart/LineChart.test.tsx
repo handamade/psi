@@ -106,6 +106,39 @@ describe("LineChart", () => {
     expect(connectors).toHaveLength(1);
   });
 
+  const lonely = (rows: (number | null)[], partial?: number[]) => ({
+    data: {
+      columns: [{ key: "week", kind: "time" as const, grain: "week" as const }, { key: "a", kind: "count" as const }],
+      rows: rows.map((a, i) => ({ week: `2026-03-${String(2 + i * 7).padStart(2, "0")}`, a })),
+      partial: partial ? { rows: partial } : undefined,
+    },
+    label: "Spending", x: "week", series: ["a"], locale: "en", width: 640,
+  });
+
+  it("an isolated partial point keeps a hollow marker", () => {
+    render(<LineChart {...lonely([4, null, 6, null, 8], [2])} />);
+    const markers = Array.from(document.querySelectorAll("path[data-shape]"));
+    // row 2 (isolated, partial) and row 4 (the end), plus row 0 (isolated)
+    expect(markers).toHaveLength(3);
+    const hollow = markers.filter((m) => m.classList.contains("hollow"));
+    expect(hollow).toHaveLength(1);
+    expect(markers.filter((m) => !m.classList.contains("hollow"))).toHaveLength(2);
+  });
+
+  it("an isolated point that is not partial keeps a filled marker, and the end is not drawn twice", () => {
+    render(<LineChart {...lonely([4, null, 6, 7])} />);
+    const markers = Array.from(document.querySelectorAll("path[data-shape]"));
+    expect(markers).toHaveLength(2);
+    markers.forEach((m) => expect(m).toHaveClass("marker", "fill"));
+    const xs = markers.map((m) => m.getAttribute("d"));
+    expect(new Set(xs).size).toBe(2);
+  });
+
+  it("a lone series point that is both the end and isolated gets one marker", () => {
+    render(<LineChart {...lonely([4, null, 6])} />);
+    expect(document.querySelectorAll("path[data-shape]")).toHaveLength(2);
+  });
+
   it("reads each category on a key move, without a total", async () => {
     render(<LineChart {...spend} />);
     plotOf().focus();

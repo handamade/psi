@@ -2,9 +2,10 @@ import { scaleBand, scaleLinear } from "@visx/scale";
 import type { ReactElement } from "react";
 import { ChartTable } from "../ChartTable/ChartTable";
 import { ChartFrame } from "../internal/ChartFrame";
-import { column, isMissing, isPartialRow, numberAt, partialSuffix } from "../internal/columns";
+import { categoryTitle, tableKeys, tableLabels, valueAxis, valueDomain } from "../internal/chartData";
+import { column, isMissing, isPartialRow, numberAt } from "../internal/columns";
 import { cx } from "../internal/cx";
-import { axisTicks, formatAxisLabel, formatCell, formatTick, moneyUnit } from "../internal/format";
+import { formatAxisLabel, formatCell, formatTick } from "../internal/format";
 import { labelEvery, roundedBar } from "../internal/geometry";
 import { TipContent, type LegendItem } from "../internal/Legend";
 import { Plot } from "../internal/Plot";
@@ -66,18 +67,15 @@ export function BarChart(props: BarChartProps) {
   const values = stacked
     ? stacks.flatMap((st) => st.flatMap((s) => [s.start, s.end]))
     : rows.flatMap((r) => specs.filter((s) => !isMissing(r, s.key)).map((s) => numberAt(r, s.key)));
-  const min = Math.min(0, ...values);
-  const max = Math.max(0, ...values);
   const keys = rows.map((_, i) => String(i));
   const band = scaleBand<string>({ domain: keys, range: [0, horizontal ? plotH : plotW], padding: 0.2 });
   const scale = scaleLinear<number>({
-    domain: [min, max === min ? min + moneyUnit(valueCol, locale) : max],
+    domain: valueDomain(values, valueCol, locale),
     range: horizontal ? [0, plotW] : [plotH, 0],
     nice: true,
   });
   const zero = scale(0);
-  const ticks = axisTicks(scale.domain() as [number, number], scale.ticks(4), valueCol, locale);
-  const domainMax = Math.max(...scale.domain().map(Math.abs));
+  const { ticks, domainMax } = valueAxis(scale, valueCol, locale);
   const thick = Math.max(1, Math.min(BAR_MAX, (band.bandwidth() - (nBars - 1) * GAP) / nBars));
   const groupSize = thick * nBars + GAP * (nBars - 1);
   const every = horizontal ? 1 : labelEvery(rows.length, plotW);
@@ -87,7 +85,7 @@ export function BarChart(props: BarChartProps) {
   const visual: SeriesSpec[] = stacked && !horizontal ? [...specs].reverse() : specs;
   const legend: LegendItem[] | undefined = specs.length > 1 ? visual.map((spec) => ({ spec, mark: "bar" })) : undefined;
 
-  const titleAt = (i: number) => formatCell(rows[i]![x], xCol, locale) + partialSuffix(data, i, partialLabels);
+  const titleAt = (i: number) => categoryTitle(data, x, xCol, i, locale, partialLabels);
   const present = (i: number, list: SeriesSpec[]) => list.filter((s) => !isMissing(rows[i]!, s.key));
   const totalAt = (i: number) =>
     stacked ? { label: totalLabel, value: formatCell(specs.reduce((sum, s) => sum + numberAt(rows[i]!, s.key), 0), valueCol, locale) } : undefined;
@@ -149,8 +147,8 @@ export function BarChart(props: BarChartProps) {
       label={label}
       locale={locale}
       partialLabels={partialLabels}
-      keys={[x, ...props.series, ...(props.other ? [props.other] : []), ...(props.compare ? [props.compare] : [])]}
-      labels={Object.fromEntries(specs.map((s) => [s.key, s.label]))}
+      keys={tableKeys(props)}
+      labels={tableLabels(specs)}
     />
   );
 
