@@ -55,4 +55,15 @@ describe("axis labels and ticks", () => {
     expect(axisTicks([0, 300], [0, 50, 100, 150, 200, 250, 300], eur, L)).toEqual([0, 100, 200, 300]);
     expect(axisTicks([0, 10], [0, 5, 10], { key: "n", kind: "count" }, L)).toEqual([0, 5, 10]);
   });
+  it("keeps count ticks whole", () => {
+    expect(axisTicks([0, 3], [0, 0.5, 1, 1.5, 2, 2.5, 3], { key: "n", kind: "count" }, L)).toEqual([0, 1, 2, 3]);
+  });
+  it("writes percent ticks without a forced decimal", () => {
+    const p: Column = { key: "p", kind: "percent" };
+    expect(formatTick(20, p, 40, L)).toBe("20%");
+    expect(formatTick(12.5, p, 40, L)).toBe("12.5%");
+  });
+  it("never repeats a fallback tick", () => {
+    expect(axisTicks([0, 40], [0, 10, 20, 30, 40], eur, L)).toEqual([0]);
+  });
 });

@@ -92,14 +92,17 @@ export function formatTick(value: number, column: Column, domainMax: number, loc
     const compact = Math.abs(domainMax) >= 10000;
     return new Intl.NumberFormat(locale, compact ? { notation: "compact", maximumFractionDigits: 1 } : {}).format(value);
   }
+  if (column.kind === "percent") {
+    return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(value)}%`;
+  }
   return formatCell(value, { ...column, signed: false }, locale);
 }
 
-/** Value-axis ticks. Money ticks land on whole major units so two ticks never read the same. */
+/** Value-axis ticks. Money and count ticks land on whole units so two ticks never read the same. */
 export function axisTicks(domain: [number, number], ticks: number[], column: Column, locale?: string): number[] {
-  if (column.kind !== "money") return ticks;
+  if (column.kind !== "money" && column.kind !== "count") return ticks;
   const unit = moneyUnit(column, locale);
   const whole = ticks.filter((t) => t % unit === 0);
   if (whole.length >= 2) return whole;
-  return [Math.round(domain[0] / unit) * unit, Math.round(domain[1] / unit) * unit];
+  return [...new Set([Math.round(domain[0] / unit) * unit, Math.round(domain[1] / unit) * unit])];
 }
