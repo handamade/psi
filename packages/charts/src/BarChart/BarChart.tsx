@@ -20,7 +20,7 @@ import styles from "../internal/chart.module.css";
 export interface BarChartProps extends ChartProps {
   /** Side by side, or stacked from zero (positives up, negatives down). @default "grouped" */
   layout?: "grouped" | "stacked";
-  /** @default "vertical" */
+  /** Bars rise from the baseline, or run from it with the category labels at the start. @default "vertical" */
   orientation?: "vertical" | "horizontal";
   /** Before a stacked category's total in the tooltip and the readout. @default "total" */
   totalLabel?: string;

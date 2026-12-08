@@ -14,7 +14,7 @@
   },
   "files": ["dist", "docs", "README.md", "llms.txt"],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json && tsx scripts/emit-styles-dts.ts",
+    "build": "vite build && tsc -p tsconfig.build.json && tsx scripts/emit-styles-dts.ts && tsx scripts/emit-manifest.ts && tsx scripts/emit-docs.ts",
     "dev": "vite build --watch"
   },
   "dependencies": {

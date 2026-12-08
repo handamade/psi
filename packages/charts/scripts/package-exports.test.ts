@@ -36,4 +36,16 @@ describe("published exports", () => {
     expect(text).toContain("@layer psi.components");
     expect(text).toContain("--psi-chart-styles");
   });
+
+  it("keeps every export target inside the published files list, and built", () => {
+    // `files` is ["dist", "docs", "README.md", "llms.txt"]: an export pointing
+    // anywhere else resolves in the workspace and 404s from the tarball.
+    const targets = Object.values(pkg.exports).flatMap((entry) =>
+      typeof entry === "string" ? [entry] : Object.values(entry as Record<string, string>),
+    );
+    for (const t of targets) {
+      expect(t.startsWith("./dist/"), `${t} must live under dist/`).toBe(true);
+      expect(existsSync(join(root, t)), `${t} must exist after a build`).toBe(true);
+    }
+  });
 });

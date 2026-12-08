@@ -16,13 +16,13 @@ export interface SparklineProps {
   x: string;
   /** The value column. */
   y: string;
-  /** @default 120 */
+  /** The svg's width, in px. @default 120 */
   width?: number;
-  /** @default 32 */
+  /** The svg's height, in px. @default 32 */
   height?: number;
   /** For every number and date. Unset: the runtime's default locale. */
   locale?: string;
-  /** @default { current: "so far", other: "part" } */
+  /** The words after an incomplete point's time in the name. @default { current: "so far", other: "part" } */
   partialLabels?: PartialLabels;
   /** On the `<svg>`. */
   className?: string;

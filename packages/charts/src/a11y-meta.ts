@@ -1,0 +1,42 @@
+/**
+ * Single-source keyboard/assistive-tech metadata, rendered into generated
+ * docs (see scripts/emit-docs.ts). The type is copied from
+ * packages/react/src/a11y-meta.ts; every claim is checked against the
+ * component's implementation.
+ */
+export interface A11yEntry {
+  keyboard: Array<{ keys: string; behavior: string }>;
+  notes?: string;
+  /** Machine-readable form of "Requires an accessible name": at least one of
+   * these attributes must be present. Read by the MCP's check tool (D129). */
+  accessibleName?: { oneOf: string[] };
+}
+
+const plotKeys: A11yEntry["keyboard"] = [
+  { keys: "Tab", behavior: "Focuses the plot, one tab stop." },
+  { keys: "← / →, ↑ / ↓", behavior: "Move to the previous or next category, and speak it." },
+  { keys: "Home / End", behavior: "Move to the first or last category." },
+  { keys: "Escape", behavior: "Clears the active category." },
+];
+
+const plotNotes =
+  "The plot is one tab stop, a group named \"{label}. {keysLabel}\". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. The Chart/Table switch is a SegmentedControl in a TabsBar, named \"{label}: view\", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel, partialLabels.";
+
+export const a11yMeta: Record<string, A11yEntry> = {
+  BarChart: { keyboard: plotKeys, notes: plotNotes, accessibleName: { oneOf: ["label"] } },
+  LineChart: { keyboard: plotKeys, notes: plotNotes, accessibleName: { oneOf: ["label"] } },
+  Sparkline: {
+    keyboard: [],
+    notes: "Not focusable. role=\"img\", named from its label and its first and last values; no table view.",
+    accessibleName: { oneOf: ["label"] },
+  },
+  Stat: {
+    keyboard: [],
+    notes: "Not focusable. The arrow is aria-hidden; the sign carries the direction, so the change never rests on colour (WCAG 1.4.1).",
+  },
+  ChartTable: {
+    keyboard: [],
+    notes: "A native table. The caption names it, the first column is a row header, and an incomplete row says so in its row header.",
+    accessibleName: { oneOf: ["label"] },
+  },
+};
