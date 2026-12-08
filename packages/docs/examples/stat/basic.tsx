@@ -1,4 +1,5 @@
 import { Stat, type TypedTable } from "@handamade/psi-charts";
+import { Stack } from "@handamade/psi-react";
 
 /** This month's figures beside last month's. Amounts are pence. */
 const november: TypedTable = {
@@ -13,9 +14,9 @@ const november: TypedTable = {
 
 export default function StatBasic() {
   return (
-    <div style={{ display: "flex", gap: 32, flexWrap: "wrap" }}>
+    <Stack gap={32}>
       <Stat data={november} label="Spending" field="spending" compare="lastMonth" goodDirection="down" compareLabel="vs October" locale="en-GB" />
       <Stat data={november} label="Income" field="income" compare="lastIncome" compareLabel="vs October" locale="en-GB" />
-    </div>
+    </Stack>
   );
 }

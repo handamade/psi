@@ -15,7 +15,19 @@ export const UpIsBad: Story = {
   args: { label: "Spending", goodDirection: "down" },
 };
 
-/** Income rose, which is good news. */
+/** Income rose, which is good news: the change takes the up tone. */
 export const UpIsGood: Story = {
-  args: { label: "Income", goodDirection: "up" },
+  args: {
+    label: "Income",
+    goodDirection: "up",
+    data: {
+      columns: [
+        { key: "income", kind: "money", currency: "EUR" },
+        { key: "previous", kind: "money", currency: "EUR" },
+      ],
+      rows: [{ income: 438500, previous: 412000 }],
+    },
+    field: "income",
+    compare: "previous",
+  },
 };
