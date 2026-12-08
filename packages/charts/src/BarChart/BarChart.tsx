@@ -28,6 +28,8 @@ export interface BarChartProps extends ChartProps {
 const BAR_MAX = 24;
 const GAP = 2;
 const RADIUS = 4;
+/** Half of `.hollow`'s 2px stroke: a hollow bar is inset by it, so the stroke's outer edge lands where a filled bar's edge would. Keep in step with chart.module.css. */
+const STROKE_HALF = 1;
 const MARGIN_V = { top: 8, right: 8, bottom: 24, left: 56 };
 const MARGIN_H = { top: 8, right: 16, bottom: 24, left: 112 };
 
@@ -117,11 +119,16 @@ export function BarChart(props: BarChartProps) {
     return cx(styles.fill, slot);
   };
 
-  /** One bar. `from` and `to` are the pixel bounds along the value axis (from < to), `across` where the bar starts on the category axis. */
+  /** One bar. A hollow one is inset by half its stroke on every side. `from` and `to` are the pixel bounds along the value axis (from < to), `across` where the bar starts on the category axis. */
   const bar = (key: string, spec: SeriesSpec, i: number, from: number, to: number, across: number, positive: boolean, radius: number, outermost?: boolean) => {
+    const hollow = spec.kind === "compare" || isPartialRow(data, i);
+    const inset = hollow ? STROKE_HALF : 0;
+    const f = from + inset;
+    const t = to - inset;
+    const w = thick - 2 * inset;
     const d = horizontal
-      ? roundedBar(from, across, to - from, thick, positive ? "right" : "left", radius)
-      : roundedBar(across, from, thick, to - from, positive ? "top" : "bottom", radius);
+      ? roundedBar(f, across + inset, t - f, w, positive ? "right" : "left", radius)
+      : roundedBar(across + inset, f, w, t - f, positive ? "top" : "bottom", radius);
     if (!d) return null;
     return (
       <path
@@ -130,8 +137,8 @@ export function BarChart(props: BarChartProps) {
         className={markClass(spec, i)}
         data-series={spec.key}
         data-outermost={outermost === undefined ? undefined : String(outermost)}
-        data-y={horizontal ? across : from}
-        data-h={horizontal ? thick : to - from}
+        data-y={horizontal ? across + inset : f}
+        data-h={horizontal ? w : t - f}
       />
     );
   };

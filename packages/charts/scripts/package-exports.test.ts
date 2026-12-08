@@ -26,7 +26,14 @@ describe("published exports", () => {
   });
 
   it("emits the declaration the types condition points at", () => {
-    // dist/styles.css is not asserted here: it appears once the chart CSS lands.
     expect(existsSync(join(root, "dist", "styles.d.ts"))).toBe(true);
+  });
+
+  it("builds a stylesheet in @layer psi.components that carries the sentinel (D94) — run `pnpm build` first", () => {
+    const css = join(root, "dist", "styles.css");
+    expect(existsSync(css)).toBe(true);
+    const text = readFileSync(css, "utf8");
+    expect(text).toContain("@layer psi.components");
+    expect(text).toContain("--psi-chart-styles");
   });
 });

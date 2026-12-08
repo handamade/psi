@@ -32,7 +32,9 @@ describe("BarChart", () => {
     // Jan: rent, food, (travel 0 has no segment), other
     expect(segs.map((s) => s.getAttribute("data-series"))).toEqual(["rent", "food", "other"]);
     expect(segs.map((s) => s.getAttribute("data-outermost"))).toEqual(["false", "false", "true"]);
-    expect(segs[2]!.getAttribute("d")).toContain("Q");
+    // Radius 0 draws a degenerate corner: a Q whose control point is its end point.
+    const degenerate = (el: Element) => /Q([\d.]+),([\d.]+) \1,\2/.test(el.getAttribute("d")!);
+    expect(segs.map(degenerate)).toEqual([true, true, false]);
     const [rent, food, other] = segs;
     // vertical: later segments sit higher
     expect(num(food!, "data-y") + num(food!, "data-h")).toBeCloseTo(num(rent!, "data-y") - 2);
@@ -47,7 +49,7 @@ describe("BarChart", () => {
     expect(num(get("income"), "data-y") + num(get("income"), "data-h")).toBeLessThanOrEqual(baseline);
     expect(num(get("refunds"), "data-y")).toBeGreaterThanOrEqual(baseline);
     // fees stack below refunds, with a 2px gap
-    expect(num(get("fees"), "data-y")).toBeGreaterThanOrEqual(num(get("refunds"), "data-y") + num(get("refunds"), "data-h"));
+    expect(num(get("fees"), "data-y")).toBeCloseTo(num(get("refunds"), "data-y") + num(get("refunds"), "data-h") + 2);
     // the outermost negative segment rounds its lower end (a top-rounded bar starts "M x,y V")
     expect(get("fees").getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+H[\d.]+V[\d.]+Q/);
     expect(get("income").getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+V[\d.]+Q/);
@@ -167,6 +169,37 @@ describe("BarChart", () => {
     });
     expect(last[0]).toHaveClass("s1");
     expect(last[1]).toHaveClass("s2");
+  });
+
+  it("hollow bars are inset by the half stroke: the gap stays 2px and nothing crosses the baseline", () => {
+    render(<BarChart {...spend} layout="stacked" />);
+    const baseline = num(document.querySelector("line.baseline")!, "y1");
+    const segs = Array.from(hits()[5]!.parentElement!.querySelectorAll("path"));
+    segs.forEach((p) => expect(p).toHaveClass("hollow"));
+    expect(segs.map((p) => p.getAttribute("data-series"))).toEqual(["rent", "food", "travel", "other"]);
+    // outer edge of the stroke: 1px beyond data-y and data-h
+    const top = (p: Element) => num(p, "data-y") - 1;
+    const bottom = (p: Element) => num(p, "data-y") + num(p, "data-h") + 1;
+    const [rent, food, travel, other] = segs as [Element, Element, Element, Element];
+    expect(top(rent) - bottom(food)).toBeCloseTo(2);
+    expect(top(food) - bottom(travel)).toBeCloseTo(2);
+    expect(top(travel) - bottom(other)).toBeCloseTo(2);
+    expect(bottom(rent)).toBeCloseTo(baseline);
+  });
+
+  it("grouped hollow bars keep the 2px between neighbours and stop at the baseline", () => {
+    render(<BarChart {...spend} />);
+    const baseline = num(document.querySelector("line.baseline")!, "y1");
+    const paths5 = Array.from(hits()[5]!.parentElement!.querySelectorAll("path"));
+    paths5.forEach((p) => expect(num(p, "data-y") + num(p, "data-h") + 1).toBeCloseTo(baseline));
+    // the x extent of each path, from the "x,y" points in its d
+    const extent = (p: Element) => {
+      const xs = Array.from(p.getAttribute("d")!.matchAll(/([\d.]+),[\d.]+/g)).map((m) => Number(m[1]));
+      return [Math.min(...xs), Math.max(...xs)] as const;
+    };
+    for (let k = 0; k < paths5.length - 1; k++) {
+      expect(extent(paths5[k + 1]!)[0] - 1 - (extent(paths5[k]!)[1] + 1)).toBeCloseTo(2);
+    }
   });
 
   it("switches to a table with a caption and the series columns", async () => {
