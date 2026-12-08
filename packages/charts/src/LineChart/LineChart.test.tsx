@@ -1,0 +1,156 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { monthlySpend, sevenSeries, singleWithCompare } from "../fixtures";
+import { LineChart, type LineChartProps } from "./LineChart";
+
+afterEach(() => vi.restoreAllMocks());
+
+const plotOf = () => screen.getByRole("group", { name: /Spending\. Use the arrow keys/ });
+const region = () => document.querySelector('[aria-live="polite"]')!;
+const hits = () => Array.from(document.querySelectorAll("rect.hit"));
+const num = (el: Element, attr: string) => Number(el.getAttribute(attr));
+
+const spend: LineChartProps = { data: monthlySpend, label: "Spending", x: "month", series: ["rent", "food", "travel"], locale: "en", width: 640 };
+const six: LineChartProps = { data: sevenSeries, label: "Spending", x: "week", series: ["a", "b", "c", "d", "e", "f"], locale: "en", width: 640 };
+
+describe("LineChart", () => {
+  it("draws one line per series, in order, each with its slot", () => {
+    render(<LineChart {...spend} />);
+    const lines = Array.from(document.querySelectorAll("path.line.stroke"));
+    expect(lines).toHaveLength(3);
+    expect(lines.map((l) => (["s1", "s2", "s3"] as const).find((s) => l.classList.contains(s)))).toEqual(["s1", "s2", "s3"]);
+  });
+
+  it("marks each series' last present point with its own shape; series 6 is a hollow ring", () => {
+    render(<LineChart {...six} />);
+    const markers = Array.from(document.querySelectorAll("path[data-shape]"));
+    expect(markers.map((m) => m.getAttribute("data-shape"))).toEqual(["circle", "square", "triangle", "diamond", "cross", "ring"]);
+    markers.slice(0, 5).forEach((m) => expect(m).not.toHaveClass("hollow"));
+    expect(markers[5]).toHaveClass("hollow", "stroke", "s6");
+  });
+
+  it("labels the line ends directly when there is room, and then draws no legend", () => {
+    render(<LineChart {...spend} />);
+    const labels = Array.from(document.querySelectorAll("text.directLabel"));
+    expect(labels.map((l) => l.textContent)).toEqual(["Rent", "Food", "Travel"]);
+    expect(document.querySelector("ul")).toBeNull();
+    // spread: neighbours are at least 16px apart
+    const ys = labels.map((l) => num(l, "y")).sort((a, b) => a - b);
+    expect(ys[1]! - ys[0]!).toBeGreaterThanOrEqual(16 - 1e-9);
+    expect(ys[2]! - ys[1]!).toBeGreaterThanOrEqual(16 - 1e-9);
+  });
+
+  it("falls back to a legend with line keys when the plot is narrow", () => {
+    render(<LineChart {...spend} width={260} />);
+    expect(document.querySelectorAll("text.directLabel")).toHaveLength(0);
+    const items = within(screen.getByRole("figure")).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual(["Rent", "Food", "Travel"]);
+    items.forEach((li) => expect(li.querySelector("svg.key line.line")).not.toBeNull());
+  });
+
+  it("falls back to a legend when the labels cannot be spread", () => {
+    render(<LineChart {...spend} height={60} />);
+    expect(document.querySelectorAll("text.directLabel")).toHaveLength(0);
+    expect(within(screen.getByRole("figure")).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("falls back to a legend when a label is too long for the margin", () => {
+    render(<LineChart {...spend} labels={{ rent: "Rent and everything else you pay each month" }} />);
+    expect(document.querySelectorAll("text.directLabel")).toHaveLength(0);
+    expect(within(screen.getByRole("figure")).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("a single series has no direct label and no legend", () => {
+    render(<LineChart {...spend} series={["rent"]} />);
+    expect(document.querySelectorAll("text.directLabel")).toHaveLength(0);
+    expect(document.querySelector("ul")).toBeNull();
+  });
+
+  it("draws the comparison dashed and muted", () => {
+    render(<LineChart data={singleWithCompare} label="Spending" x="month" series={["spend"]} compare="previous" locale="en" width={640} />);
+    const lines = Array.from(document.querySelectorAll("path.line.stroke"));
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toHaveClass("s1");
+    expect(lines[0]).not.toHaveClass("dashed");
+    expect(lines[1]).toHaveClass("dashed", "muted");
+    expect(Array.from(document.querySelectorAll("text.directLabel")).map((l) => l.textContent)).toEqual(["Spend", "Previous"]);
+  });
+
+  it("stops the solid line before a partial point and joins it with a dashed connector", () => {
+    render(<LineChart {...spend} />);
+    const rent = document.querySelector("path.line.s1")!;
+    // Jan to May: one subpath of five points, never reaching June
+    const d = rent.getAttribute("d")!;
+    expect(d.match(/M/g)).toHaveLength(1);
+    expect(d.match(/L/g)).toHaveLength(4);
+    const connectors = Array.from(document.querySelectorAll("line.line.dashed.s1"));
+    expect(connectors).toHaveLength(1);
+    // the connector ends where May's point is (its start) and runs on to June
+    const lastSolid = d.match(/L([\d.]+),([\d.]+)$/)!;
+    expect(num(connectors[0]!, "x1")).toBeCloseTo(Number(lastSolid[1]));
+    expect(num(connectors[0]!, "y1")).toBeCloseTo(Number(lastSolid[2]));
+    expect(num(connectors[0]!, "x2")).toBeGreaterThan(num(connectors[0]!, "x1"));
+    // the last marker is hollow
+    const marker = document.querySelector('path[data-shape="circle"]')!;
+    expect(marker).toHaveClass("hollow", "stroke", "s1");
+    expect(marker).not.toHaveClass("fill");
+  });
+
+  it("a missing value leaves a gap: the path restarts", () => {
+    render(<LineChart {...spend} />);
+    const travel = document.querySelector("path.line.s3")!;
+    expect(travel.getAttribute("d")!.match(/M/g)).toHaveLength(2);
+    // April is null, so no connector spans it
+    const connectors = Array.from(document.querySelectorAll("line.line.dashed.s3"));
+    expect(connectors).toHaveLength(1);
+  });
+
+  it("reads each category on a key move, without a total", async () => {
+    render(<LineChart {...spend} />);
+    plotOf().focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(region().textContent).toBe("Jan 2026: Rent €900.00, Food €320.00, Travel €0.00");
+    await userEvent.keyboard("{End}");
+    expect(region().textContent).toBe("Jun 2026 (so far): Rent €900.00, Food €180.00, Travel €80.00");
+    // the markers follow the active category, and a crosshair appears
+    expect(document.querySelectorAll("path[data-shape]")).toHaveLength(3);
+    expect(document.querySelector("line.crosshair")).not.toBeNull();
+  });
+
+  it("a pointer move shows the tooltip but announces nothing", () => {
+    render(<LineChart {...spend} />);
+    fireEvent.pointerEnter(hits()[2]!);
+    const tip = document.querySelector('[data-placement="top"]')!;
+    expect(tip).toHaveTextContent("Mar 2026");
+    expect(tip).toHaveTextContent("€600.00");
+    expect(region().textContent).toBe("");
+    expect(document.querySelectorAll("path[data-shape]")).toHaveLength(3);
+  });
+
+  it("a hit rectangle covers each category, edge to edge", () => {
+    render(<LineChart {...spend} />);
+    const rects = hits();
+    expect(rects).toHaveLength(6);
+    expect(num(rects[0]!, "x")).toBeCloseTo(0);
+    for (let k = 0; k < rects.length - 1; k++) expect(num(rects[k]!, "x") + num(rects[k]!, "width")).toBeCloseTo(num(rects[k + 1]!, "x"));
+  });
+
+  it("is one tab stop named by the label and the key help", () => {
+    render(<LineChart {...spend} />);
+    expect(plotOf()).toHaveAttribute("tabindex", "0");
+    expect(plotOf().querySelectorAll("[tabindex]")).toHaveLength(0);
+  });
+
+  it("warns that a comparison needs exactly one series", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<LineChart {...spend} series={["rent", "food"]} compare="travel" />);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toMatch(/needs exactly one series/);
+  });
+
+  it("shows the empty label when there are no rows", () => {
+    render(<LineChart {...spend} data={{ ...monthlySpend, rows: [], partial: undefined }} />);
+    expect(screen.getByText("No data")).toBeInTheDocument();
+  });
+});
