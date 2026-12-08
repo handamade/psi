@@ -43,9 +43,58 @@ jobs:
 
       - run: pnpm test
 
-      - run: pnpm exec playwright install --with-deps chromium
+      # D167: a pull request whose diff reaches neither Storybook nor the site
+      # skips the browser gates below. The job still runs and reports `ci`, so
+      # the ruleset's required check is met. Pushes to main run everything.
+      - id: scope
+        run: node tools/ci-scope.mjs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
 
-      - run: pnpm vr
+      # D167: `--with-deps` apt-installs Chromium's libraries and fonts. The
+      # archive mirror sometimes serves them at ~40 kB/s (21.5 MB took 8m23s on
+      # 2026-12-08), so the .deb files are cached. apt still resolves the same
+      # versions from a fresh index and only skips downloading files it already
+      # holds with a matching checksum, so what gets installed (and rendered) is
+      # unchanged.
+      - id: apt-restore
+        if: steps.scope.outputs.vr == 'true' || steps.scope.outputs.site == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/apt-debs
+          key: playwright-apt-${{ runner.os }}-none
+          restore-keys: playwright-apt-${{ runner.os }}-
+
+      - id: browsers
+        if: steps.scope.outputs.vr == 'true' || steps.scope.outputs.site == 'true'
+        run: |
+          shopt -s nullglob
+          cached=("$HOME"/apt-debs/*.deb)
+          echo "${#cached[@]} cached .deb file(s)"
+          if (( ${#cached[@]} )); then sudo cp "${cached[@]}" /var/cache/apt/archives/; fi
+          pnpm exec playwright install --with-deps chromium
+          # Keep only the files whose package and version are now installed,
+          # so a cache never carries versions apt has moved past.
+          rm -rf "$HOME/apt-debs" && mkdir -p "$HOME/apt-debs"
+          for f in /var/cache/apt/archives/*.deb; do
+            pkg=$(dpkg-deb -f "$f" Package); ver=$(dpkg-deb -f "$f" Version)
+            if [ "$(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null)" = "$ver" ]; then cp "$f" "$HOME/apt-debs/"; fi
+          done
+          kept=$(ls "$HOME/apt-debs" | wc -l)
+          echo "$kept .deb file(s) to cache"
+          if (( kept )); then
+            echo "key=playwright-apt-${{ runner.os }}-$(ls "$HOME/apt-debs" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.browsers.outputs.key != '' && steps.browsers.outputs.key != steps.apt-restore.outputs.cache-matched-key
+        uses: actions/cache/save@v4
+        with:
+          path: ~/apt-debs
+          key: ${{ steps.browsers.outputs.key }}
+
+      - if: steps.scope.outputs.vr == 'true'
+        run: pnpm vr
         env: { CI: "true" }
 
       - if: failure()
@@ -60,6 +109,7 @@ jobs:
       # apps/site/dist already exists from the `pnpm build` step above —
       # apps/site is a workspace package with its own `build` script, so
       # `pnpm -r run build` builds it same as every other package.
-      - run: pnpm test:site
+      - if: steps.scope.outputs.site == 'true'
+        run: pnpm test:site
 
       - run: pnpm lint

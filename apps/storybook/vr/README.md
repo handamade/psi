@@ -25,6 +25,12 @@ pnpm vr      # runs Playwright against the built Storybook, diffs against baseli
 `pnpm vr` serves `storybook-static/` via `npx serve` on port 6208 and exits non-zero
 on any visual diff (`maxDiffPixels: 0`, per-pixel `threshold: 0.02`).
 
+In CI, a pull request whose diff touches only paths no build reads (`docs/`,
+`.changeset/`, `tools/generation-eval/`, root markdown) skips `vr`; every other
+diff and every push to `main` runs it in full (D167, `tools/lib/ci-scope.mjs`).
+`stories.spec.ts` runs its tests in parallel across the four workers; before
+D167 the whole file ran in one of them.
+
 ### Why absolute maxDiffPixels and a strict threshold (HAN-20)
 
 Two masking layers let real regressions through the old config
