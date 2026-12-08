@@ -8,5 +8,5 @@
     "noEmit": false
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.tsx", "src/**/*.stories.tsx"]
+  "exclude": ["src/fixtures.ts", "src/**/*.test.tsx", "src/**/*.stories.tsx"]
 }

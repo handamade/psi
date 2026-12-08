@@ -1,0 +1,87 @@
+/* Psi charts (D166). Every colour is a --psi-chart-* token; marks take theirs
+   from a property class (.fill/.stroke) and a slot class (.s1–.s6, .muted). */
+
+.chart {
+  /* The stylesheet sentinel: stylesCheck.ts warns when it is missing. */
+  --psi-chart-styles: 1;
+  display: grid;
+  gap: var(--psi-space-8);
+  min-width: 0;
+  margin: 0;
+}
+
+.title { margin: 0; }
+
+.empty {
+  margin: 0;
+  padding: var(--psi-space-24) 0;
+  text-align: center;
+  font: var(--psi-text-14-20-regular);
+  color: var(--psi-chart-axis);
+}
+
+.plot { position: relative; min-width: 0; }
+
+.plot:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-chart-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset);
+  border-radius: var(--psi-radius-4);
+}
+
+.svg { display: block; overflow: visible; }
+
+.tick, .directLabel { fill: var(--psi-chart-axis); font: var(--psi-text-12-16-regular); font-variant-numeric: tabular-nums; }
+.grid { stroke: var(--psi-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.baseline, .crosshair { stroke: var(--psi-chart-baseline); stroke-width: 1; shape-rendering: crispEdges; }
+.hit { fill: transparent; }
+
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dashed { stroke-dasharray: 4 4; }
+.marker { stroke: var(--psi-chart-surface); stroke-width: 2; }
+.hollow { fill: var(--psi-chart-surface); stroke-width: 2; }
+
+.fill.s1 { fill: var(--psi-chart-series-1); }
+.fill.s2 { fill: var(--psi-chart-series-2); }
+.fill.s3 { fill: var(--psi-chart-series-3); }
+.fill.s4 { fill: var(--psi-chart-series-4); }
+.fill.s5 { fill: var(--psi-chart-series-5); }
+.fill.s6 { fill: var(--psi-chart-series-6); }
+.fill.muted { fill: var(--psi-chart-muted); }
+.stroke.s1 { stroke: var(--psi-chart-series-1); }
+.stroke.s2 { stroke: var(--psi-chart-series-2); }
+.stroke.s3 { stroke: var(--psi-chart-series-3); }
+.stroke.s4 { stroke: var(--psi-chart-series-4); }
+.stroke.s5 { stroke: var(--psi-chart-series-5); }
+.stroke.s6 { stroke: var(--psi-chart-series-6); }
+.stroke.muted { stroke: var(--psi-chart-muted); }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--psi-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legend li { display: flex; align-items: center; gap: var(--psi-space-6); font: var(--psi-text-12-16-regular); color: var(--psi-chart-axis); }
+.key { display: block; flex: none; overflow: visible; }
+
+.tip { display: grid; gap: var(--psi-space-2); white-space: nowrap; }
+.tipRow { display: flex; align-items: center; gap: var(--psi-space-6); }
+.tipRow strong { font-variant-numeric: tabular-nums; }
+
+.sparkline { display: block; overflow: visible; }
+
+.stat { display: grid; gap: var(--psi-space-4); }
+.statValue { margin: 0; font: var(--psi-text-24-32-medium); font-variant-numeric: tabular-nums; }
+.delta { margin: 0; font: var(--psi-text-12-16-medium); color: var(--psi-chart-axis); }
+.delta[data-tone="good"] { color: var(--psi-chart-up); }
+.delta[data-tone="bad"] { color: var(--psi-chart-down); }
+
+@media (forced-colors: active) {
+  .fill.s1, .fill.s2, .fill.s3, .fill.s4, .fill.s5, .fill.s6, .fill.muted { fill: CanvasText; }
+  .stroke.s1, .stroke.s2, .stroke.s3, .stroke.s4, .stroke.s5, .stroke.s6, .stroke.muted { stroke: CanvasText; }
+  .hollow { fill: Canvas; }
+  .marker { stroke: Canvas; }
+  .tick, .directLabel { fill: CanvasText; }
+}
