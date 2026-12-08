@@ -1,0 +1,228 @@
+# Table toolbar: active filters, column settings and export (D169)
+
+Date: 2026-12-08. Status: **Draft — proposal, not approved.** On branch
+`claude/project-thread-4rxtux`, not pushed.
+
+D169 looked free on 2026-12-08: D164 is claimed on the unmerged
+`d164-pen-dev-kit` worktree, D168 on `origin/d168-vr-shards`, and no spec,
+branch or `## Decisions` entry claims D169. **Check it again when the PR opens.**
+
+Marked **Guess** wherever this draft decides something nobody has asked for or
+measured. Each guess is also an open question at the end.
+
+## Why
+
+A consumer's list screens put the same three controls around every table, and
+Psi has a recipe for none of them:
+
+1. **Active filters.** The filters in force, as removable tags between the
+   filters and the table. Removing one reruns the query without it.
+2. **Column settings.** Show or hide columns and change their order, restore the
+   screen's default, and keep the layout per user.
+3. **Export.** One control that offers the table in several file formats,
+   holds while the file is made, and says so on the screen when it is refused
+   ("Too many rows to export. Narrow the filter.").
+
+The consumer built all three on another component library, about 500 lines
+across five files, and wired them into more than twenty list screens.
+Nothing in them is specific to that consumer. The recurring parts are what Psi
+should own: the layout of the row, the accessible names, where focus goes, and
+the busy and refused states of an export.
+
+## What's there today
+
+Read on `main` at `bc3684e`:
+
+- **`filter-toolbar`** composes a `Toolbar` with a search `Input`, a `Select`
+  and one `Tag` standing for "an active filter". It does not name the tags as a
+  group, offer Clear all, or say what a dismissed tag does to focus.
+- **`filter-form`** is the labelled, submitted form (`as="form"`, Find). It has
+  no Reset, and no place for the filters that the last submit applied.
+- **`Tag` with `onDismiss`** already does the per-tag work: its dismiss button
+  is named "Remove " plus the tag's text (D130, D153), and focus moves to the
+  next tag's dismiss button when one goes (D147).
+- **`Menu`** has `MenuItem`, `MenuText` and `MenuSeparator`. It has no checkable
+  item, so a column list cannot be a menu without a new item kind.
+- **`Dialog`** has `title`, `footer` and `dismissible`. A column list fits in it.
+- **`Toolbar`** wraps on overflow and has `gap` and `align`, but no way to push
+  a group to the end of the row. `Stack` is vertical only.
+- **`bulk-action-bar`** already carries an Export button, as a bulk action on
+  selected rows. That is a different control: it exports the selection, not
+  the filtered table, and has no formats.
+- **Icons**: no download, no columns, and no plain arrow up (`IconArrowDown`
+  and `IconArrowUpRight` exist).
+
+## Decisions
+
+### D169: a table's toolbar is a pattern of existing components, plus three icons and a `justify` prop on Toolbar
+
+No new component. Three patterns, each usable alone, and one that composes them.
+
+**1. `active-filters` pattern.**
+
+- A `Toolbar` named "Active filters" (`role="group"` comes from the label),
+  holding one dismissible `Tag` per filter in force. A tag's text is the filter
+  as a person reads it: "Status = Pending", "Submitted: last 7 days".
+- **Clear all**, a ghost `Button` at the end, when two or more tags show. One
+  tag needs no Clear all: its own × does the same thing.
+- With no filter in force, the row renders nothing, not an empty group.
+- **The tags show the filters applied, not the ones being edited.** Under
+  `filter-form`, a field changed and not yet submitted does not add a tag.
+  Under `filter-toolbar`, where every change applies, the two are the same.
+- **Focus.** `Tag` already moves focus to the next tag. When the last tag goes,
+  the row goes too. **Guess:** focus moves to the table's container, which is a
+  tab stop (D126) and is what changed. Clear all does the same. The pattern's
+  preset wires `onFocusReturn` for it.
+
+**2. `export-menu` pattern.**
+
+- A `Menu` whose trigger is a neutral `Button` with `IconDownload` and the label
+  "Export", and one `MenuItem` per format ("CSV", "XLSX", "PDF"…). Which
+  formats, and whether the control shows at all, is the screen's to say.
+- **While a file is made** the trigger is `disabled` and carries
+  `aria-busy="true"`; its label does not change.
+- **A refusal** shows in an `InlineAlert` (`variant="danger"`) under the
+  toolbar row, in the words the server gave, and stays until the next export
+  or until the person dismisses it. Nothing is downloaded.
+- The preset holds `open`, `busy` and `error` and takes
+  `onExport(format): Promise<void>`. **Guess:** a promise rather than a pair of
+  callbacks, because the consumer's code already looked like that and the
+  preset can then own the busy state.
+- The content says what the file holds: the rows the filters select and the
+  columns the person's settings show, in their order. That is the screen's
+  promise to keep, not Psi's.
+
+**3. `column-settings` pattern.**
+
+- A neutral `Button` with `IconColumns` and the label "Columns" opens a
+  `Dialog` titled "Columns".
+- The dialog lists every column, in the current order, one row each: a
+  `Checkbox` labelled with the column's header ("Show Status" as its name), and
+  two `IconButton`s, Move up and Move down, named with the header ("Move Status
+  up"). The first row's Move up and the last row's Move down are disabled.
+- **Buttons, not drag.** Every move is a keyboard stop with a name. Drag would
+  need a second, keyboard-only path anyway.
+- **After a move, focus stays on the same button of the moved row**, so a
+  person can press it again to keep moving. At an edge, where that button
+  becomes disabled, focus goes to the row's other move button. **Guess**: the
+  consumer did not handle this, and the button they pressed was disabled under
+  them.
+- Footer: **Default** (ghost) restores every column, shown, in the screen's
+  order; **Cancel** (neutral) closes without change; **Apply** (accent) hands
+  the layout over and closes. Apply is disabled while every column is hidden.
+- The layout is `{ id, visible }[]`. Apply hands over `null` when the draft
+  equals the default, so a consumer that stores layouts stores nothing and a
+  later change to the screen's default reaches the person.
+- **Psi does not fit a saved layout to today's columns.** A saved id the screen
+  dropped, or a column the screen gained, is the consumer's to resolve; the
+  pattern's content says how (drop the unknown ids, append the new ones shown).
+  **Guess:** the arithmetic stays out of the package; see open question 3.
+- `Table` holds no state (D62), so the consumer renders the visible columns in
+  the layout's order. The pattern's content says so.
+
+**4. `table-toolbar` pattern.**
+
+```
+[ Status = Pending ×] [ Submitted: last 7 days ×] [Clear all]   [⤓ Export ▾] [▥ Columns]
+┌ TableContainer ─────────────────────────────────────────────────────────┐
+```
+
+- One `Toolbar` above the `TableContainer`: `active-filters`' tags at the start,
+  `export-menu` and `column-settings` at the end. Under `filter-form` or
+  `filter-toolbar`, which stay where they are.
+- The row wraps as every `Toolbar` does. When the tags fill the line, the end
+  group drops to its own line and stays at the end.
+- An export refusal shows under the row, above the table.
+- **Guess:** one row rather than two (tags, then actions). A list screen already
+  spends its top on filters; the consumer's version used two rows and the
+  second was mostly empty.
+- **Guess:** Export before Columns, as the consumer had it.
+
+**5. `Toolbar` gets `justify`.**
+
+- `justify?: "start" | "space-between"`, default `"start"`. `space-between`
+  puts the first child at the start and the last child at the end; the
+  `table-toolbar` pattern gives it two children, each a `Toolbar` of its own.
+- **Guess:** a prop rather than a spacer element, because a pattern cannot add
+  CSS and an empty `<span>` with `flex: 1` is the kind of thing an agent copies
+  wrong.
+
+**6. Three icons.** `IconDownload`, `IconColumns` and `IconArrowUp`, from the
+same set as the others, with keywords ("export", "download"; "columns",
+"column settings"; "up", "move up", "sort ascending").
+
+**Not taken:**
+
+- *A `TableToolbar` component.* Every part already exists and the consumer
+  needed different subsets per screen: some lists export and some do not, some
+  roles see Export and some do not. A component would grow a prop per subset.
+  Revisit after two consumers have used the patterns.
+- *Column settings in a `Menu` with checkable items.* Reordering does not fit a
+  menu, and a menu closes on each choice.
+- *A "Columns" popover rather than a dialog.* Psi has no non-modal popover with
+  form content, and Apply/Cancel wants a modal.
+- *Export as a `Select`.* A select keeps a value; export is an action.
+- *Saved layouts in Psi.* Where a layout is kept (server, local storage) is the
+  consumer's.
+
+## Compatibility
+
+Not breaking. `Toolbar` gains an optional prop whose default is today's
+behaviour. Three icons and three patterns are added; no existing pattern changes
+its composition. `filter-toolbar`'s and `filter-form`'s intents gain one sentence
+pointing to `active-filters`.
+
+## What changes
+
+| File | Change |
+| --- | --- |
+| `packages/react/patterns/active-filters.json` | New (decision 1) |
+| `packages/react/patterns/export-menu.json` | New (decision 2), with `state` (D143) |
+| `packages/react/patterns/column-settings.json` | New (decision 3), with `state` |
+| `packages/react/patterns/table-toolbar.json` | New (decision 4) |
+| `packages/react/patterns/filter-toolbar.json`, `filter-form.json` | One sentence in `intent` pointing to `active-filters` |
+| `packages/react/src/Toolbar/Toolbar.tsx`, `toolbar.module.css`, test, story | `justify` (decision 5) |
+| `packages/react/src/icons/` | `IconDownload`, `IconColumns`, `IconArrowUp`, keywords |
+| `packages/react/llms.txt`, `README`s, site copy | Pattern count 24 → 28, and anything else `check-docs-drift` names |
+| `apps/storybook` | Pattern preset stories for the four patterns; new `vr` baselines from CI's render |
+| `apps/site/src/content/updates.ts` | Only at the release that ships it |
+| `.changeset/table-toolbar.md` | Minor, react |
+| `CLAUDE.md` | The decision range |
+
+## Testing
+
+- **Unit:** each preset renders; `active-filters` renders nothing with no tags
+  and shows Clear all from two tags; `export-menu` disables its trigger while
+  the promise is pending and shows the refusal text when it rejects;
+  `column-settings` disables Apply with every column hidden, hands `null` for
+  the default layout, and disables the edge move buttons.
+- **Interaction (real browser):** removing the last tag moves focus to the
+  table's container; a move keeps focus on the moved row; at an edge focus goes
+  to the row's other button; `justify="space-between"` keeps the end group at
+  the end after it wraps.
+- **axe** on the four preset stories through the existing gate.
+- **Generation eval:** one task that asks for "a table with filters, export and
+  column settings" and scores whether the agent reaches for `table-toolbar`.
+
+## Out of scope
+
+The count line and the capped-results warning above a table, filter fields
+themselves (they are `filter-form` and `date-range-filter`), per-column sort
+(D62), saved views, and column width or pinning.
+
+## Open questions
+
+1. **Focus after the last tag goes:** the table's container, or the first filter
+   field? (Decision 1.)
+2. **One row or two** for tags and actions? (Decision 4.)
+3. **Layout arithmetic:** should Psi export pure helpers (`defaultLayout`,
+   `fitLayout`, `moveColumn`, `isDefaultLayout`, ~40 lines) so every consumer
+   does not rewrite them? D62 keeps state out of `Table`; these hold none, but
+   they would be the package's first non-component runtime export besides icons.
+4. **`justify` on Toolbar**, or a pattern-only spacer?
+5. **The export refusal**: dismissible, or does it stay until the next export?
+
+## Follow-ups
+
+To the register when this merges: a `TableToolbar` component, if two consumers
+end up wiring the same subset.
