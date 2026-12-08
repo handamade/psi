@@ -157,7 +157,7 @@ type TypedTable = {
 | `width` | `number` | | A fixed width in px. Otherwise the chart fills its container |
 | `height` | `number` | `240` | The plot's height in px. A horizontal bar chart sizes from its rows unless given one |
 | `locale` | `string` | runtime default | For every number and date |
-| `chartTabLabel`, `tableTabLabel`, `emptyLabel`, `partialLabels` | `string`, `{ current, other }` | English | The words, following `psi-react`'s `xxxLabel` props |
+| `chartTabLabel`, `tableTabLabel`, `emptyLabel`, `keysLabel`, `partialLabels` | `string`, `{ current, other }` | English | The words, following `psi-react`'s `xxxLabel` props. `keysLabel` ends the plot's name ("Use the arrow keys to read values.") |
 | `className` | `string` | | On the `<figure>` |
 
 - **More than six series:** a development warning names the extra columns and
@@ -178,7 +178,10 @@ type TypedTable = {
   segment is drawn 2px shorter, so the canvas shows through, and every segment
   keeps D162's 3:1 against the canvas. Only the outermost segment on each side
   gets the 4px rounded data end; the rest are square.
-- **Stacked readout and tooltip** end with the category's total.
+- **Stacked readout and tooltip** end with the category's total, after
+  `totalLabel` (default "total").
+- **`compare` in a stacked chart** warns in development and is left out of
+  the plot, as with several series.
 
 **`LineChart`:**
 
@@ -278,7 +281,7 @@ the first naming its row; default all), `labels`, `locale`, `partialLabels`,
 - **Axes:** tick labels in text-12-16, `--psi-chart-axis`, tabular figures.
   Gridlines are `--psi-chart-grid`, and the zero line is `--psi-chart-baseline`.
   The value axis takes about four ticks from a nice scale. Money ticks land on
-  whole major units and switch to compact notation ("€12K") once the axis
+  whole major units and switch to compact notation ("€12k" in en-GB) once the axis
   reaches 10,000. Category labels are thinned so they stay at least 48px apart.
 - **Colours:** series `n` is `--psi-chart-series-n`. Nothing else in the
   package names a colour: every value is a `--psi-chart-*` token or a scale
@@ -300,10 +303,13 @@ warns once, naming `@handamade/psi-charts/styles`. This is the failure D68 and
 the "five stylesheets" rule were about: it shows up instead of passing
 silently.
 
-#### 5. `--psi-chart-muted` points at `--psi-border-control`
+#### 5. `--psi-chart-muted` points at `--psi-border-control`, and the plot gets a focus ring
 
 - `packages/tokens/src/components/chart.ts`: `muted` becomes
   `var(--psi-border-control)`.
+- The family gains `focus-ring: var(--psi-border-focus)`, as `table` and
+  `tabs` have: the stylelint focus rule binds a plot's `:focus-visible`
+  outline to its family's ring.
 - The AA gate already holds `borderControl` to 3:1 on `bgPrimary` and
   `bgSecondary` for every theme, consumer and generated ones included
   (`contrast-matrix.ts`). So muted marks inherit the guarantee. A token test
@@ -324,8 +330,9 @@ five. The rule is written everywhere the five are listed: `CLAUDE.md`, the
 
 - **Pages:** chart pages use the component page machinery at
   `/docs/components/<slug>`, one page per component. `componentPages` gains a
-  `package` field, so the import line reads `@handamade/psi-charts`, and a
-  `group`, so the nav shows them under a "Charts" heading. Each page has an
+  `package` field, so the import line reads `@handamade/psi-charts`, and the
+  nav shows those pages under a "Charts" heading (the group follows the
+  package, so there is no second field to keep in step). Each page has an
   example and a specimen.
 - **MCP:** the index reads the charts manifest and docs. Each component entry
   carries its `package`. `get component:LineChart` serves the page, and
