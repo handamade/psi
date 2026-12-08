@@ -19,6 +19,23 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: "2026-12-08",
+    tag: "release",
+    title: "0.45.0 — charts, Meter, PointTooltip and TabsBar",
+    body: "Psi draws charts. A new package, @handamade/psi-charts, has BarChart (grouped or stacked, vertical or horizontal), LineChart, Sparkline, Stat and ChartTable, built on visx 4. You hand each one a typed table whose columns say what they hold, so every number and date formats itself, and money is whole minor units with a currency you must name. Every chart can switch to a table, is read point by point with the arrow keys, and tells its series apart by order, legend, marker shapes and direct labels, not by colour alone. Charts draw only with the chart colours from 0.44.0: six series in order, then Other and comparisons in --psi-chart-muted. A page that draws charts imports @handamade/psi-charts/styles after the five Psi stylesheets; a development build warns when it is missing. psi-react gains three components the charts build on and you can use on their own. Meter shows a value against a limit, such as €340 of a €500 budget, turning to warning from 90% and danger past the limit, or against a goal, in the accent until it is reached. PointTooltip is a tooltip at a point in a chart, with its own live region for what the keyboard reaches. TabsBar puts a tab list in one row with a title or a legend. One colour changes: --psi-chart-muted now aliases --psi-border-control instead of --psi-fg-tertiary, which measured under 3:1 in the light and acme themes, so Other and comparison marks look different; the chart family also gains --psi-chart-focus-ring. The MCP serves and checks the chart components. 65 components, 5 chart components, 24 patterns.",
+    links: [
+      { label: "BarChart", href: "/docs/components/bar-chart/" },
+      { label: "LineChart", href: "/docs/components/line-chart/" },
+      { label: "Sparkline", href: "/docs/components/sparkline/" },
+      { label: "Stat", href: "/docs/components/stat/" },
+      { label: "ChartTable", href: "/docs/components/chart-table/" },
+      { label: "Meter", href: "/docs/components/meter/" },
+      { label: "Tooltip", href: "/docs/components/tooltip/" },
+      { label: "Tabs", href: "/docs/components/tabs/" },
+      { label: "Chart colours", href: "/docs/tokens/color/" },
+    ],
+  },
+  {
     date: "2026-12-05",
     tag: "release",
     title: "0.44.0 — elevation and chart colours",
