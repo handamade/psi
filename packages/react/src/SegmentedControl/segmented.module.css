@@ -41,6 +41,48 @@
   height: var(--psi-segmented-40-height);
 }
 
+/* ── Overflow into a More menu (D170) ─────────────────────────── */
+
+/* overflow="menu": the outer box takes the container's width, which is the
+   room the fit is measured against; the pill inside stays as wide as what it
+   shows. The group is the radiogroup or tablist, a plain row inside the pill. */
+.overflowBox {
+  display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.overflowBox > .root {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.overflowBox.fill > .root {
+  flex: 1 1 auto;
+}
+
+.group {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.fill > .group {
+  flex: 1 1 auto;
+}
+
+.segment[hidden] {
+  display: none;
+}
+
+/* The one render that measures: nothing shrinks, so every width is natural.
+   It never paints; the fit replaces it before the frame. */
+.root[data-measuring] .group,
+.root[data-measuring] .segment {
+  flex: none;
+}
+
 /* ── Segment ──────────────────────────────────────────────────── */
 
 /* Stretches to the track's content box: the control's height minus the
@@ -100,7 +142,8 @@
    below 3:1 against an unselected segment (WCAG 1.4.11), and the ring is
    fg-accent, gated at 4.5 on bg-primary. Inset, so selecting moves nothing. */
 .segment[aria-checked="true"],
-.segment[aria-selected="true"] {
+.segment[aria-selected="true"],
+.more[data-selected] {
   background: var(--psi-segmented-selected-bg);
   color: var(--psi-segmented-selected-fg);
   box-shadow: inset 0 0 0 var(--psi-border-width) var(--psi-segmented-selected-ring);
@@ -118,12 +161,52 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
+/* The More button (D170) is drawn as a segment and keeps its natural width,
+   in fill mode too; after the segment rules, so it wins over them. A label it
+   carries for a moved selection may truncate; the chevron never does. */
+.segment.more {
+  flex: none;
+  gap: var(--psi-space-4);
+}
+
+.segment.more[data-selected] {
+  flex: 0 1 auto;
+}
+
+/* Collapsed (no segment shown): the empty group takes no room, and with fill
+   the More button takes the whole pill, as the segments did. */
+.root[data-collapsed] > .group {
+  flex: none;
+}
+
+.fill[data-collapsed] .segment.more,
+.fill[data-collapsed] > [data-psi-menu-trigger] {
+  flex: 1 1 auto;
+}
+
+/* Menu wraps its trigger in an anchor box; that box is the pill's flex item,
+   so it is what may shrink to let a carried label truncate. */
+.root > [data-psi-menu-trigger] {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.segment.more > svg {
+  flex: none;
+}
+
+.segment.more:not([data-selected]):hover {
+  background: var(--psi-segmented-bg-hover);
+  color: var(--psi-segmented-fg-hover);
+}
+
 /* Forced colours drop the tint and the box-shadow ring, which would leave the
    selected segment looking like the rest. Paint it in the system's selection
    colours instead. */
 @media (forced-colors: active) {
   .segment[aria-checked="true"],
-  .segment[aria-selected="true"] {
+  .segment[aria-selected="true"],
+  .more[data-selected] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

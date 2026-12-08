@@ -287,6 +287,10 @@ The owner chose one standalone component over a `Tabs` variant and a
   - So the guidance is: 2–4 segments of one or two words. Five or more options,
     or long labels, are a `Select` (a setting) or an underlined `TabList` (views),
     which wraps.
+  - D170 adds `overflow="menu"`: instead of truncating, trailing segments move
+    into a More menu at the end of the pill, and the More button carries the
+    selection when it moves. The default stays `"truncate"`, as above. See
+    `2026-12-08-d170-segmented-overflow-design.md`.
 
   ### Which one to pick (Tabs, RadioGroup, SegmentedControl)
 

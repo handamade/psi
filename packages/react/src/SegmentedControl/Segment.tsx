@@ -71,6 +71,7 @@ export function Segment({ value, children, disabled = false, className, ref }: S
       aria-controls={inTabs ? panelId(ctx.idPrefix, value) : undefined}
       aria-disabled={disabled || undefined}
       data-psi-segment
+      hidden={ctx.hidden?.has(value) || undefined}
       data-value={value}
       tabIndex={ctx.tabStop === value ? 0 : -1}
       className={[styles.segment, className].filter(Boolean).join(" ")}

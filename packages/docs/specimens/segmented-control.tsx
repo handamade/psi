@@ -1,11 +1,11 @@
 import { Segment, SegmentedControl } from "@handamade/psi-react";
 import { defineSpecimen, type Axes } from "../src/specimen";
 
-type P = Axes<typeof SegmentedControl, "size" | "fill">;
+type P = Axes<typeof SegmentedControl, "size" | "fill" | "overflow">;
 
 export default defineSpecimen<P>({
   columns: "size",
-  extras: { fill: { fill: true } },
+  extras: { fill: { fill: true }, "overflow menu": { overflow: "menu" } },
   render: (props) => {
     const control = (
       <SegmentedControl aria-label="View" value="list" onValueChange={() => {}} {...props}>
@@ -15,6 +15,8 @@ export default defineSpecimen<P>({
       </SegmentedControl>
     );
     // `fill` takes the width it is given, and a cell gives it none: so give it some.
-    return props.fill ? <div style={{ inlineSize: 320 }}>{control}</div> : control;
+    if (props.fill) return <div style={{ inlineSize: 320 }}>{control}</div>;
+    // overflow="menu" takes its container's width too; a narrow one shows the More button (D170).
+    return props.overflow === "menu" ? <div style={{ inlineSize: 160 }}>{control}</div> : control;
   },
 });

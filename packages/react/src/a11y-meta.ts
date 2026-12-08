@@ -168,7 +168,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   MenuItem: {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates; Menu reports onClose(\"item-select\") but does not close itself." }],
     notes:
-      "Renders a real <button>. disabled sets aria-disabled (not the disabled attribute) so the item stays focusable and discoverable: the arrow keys, Home, End and typeahead reach it (D131), and activating it does nothing and reports nothing. variant=\"danger\" is for destructive actions only.",
+      "Renders a real <button>. disabled sets aria-disabled (not the disabled attribute) so the item stays focusable and discoverable: the arrow keys, Home, End and typeahead reach it (D131), and activating it does nothing and reports nothing. variant=\"danger\" is for destructive actions only. With checked (D170) it is role=\"menuitemradio\" with aria-checked, one of a set of choices; the check mark is aria-hidden, so the name stays the label.",
   },
   MenuSeparator: {
     keyboard: [],
@@ -370,9 +370,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Arrow Right / Arrow Left", behavior: "Moves to the next/previous segment, wrapping at both ends, and selects it. On its own (a radio group) a disabled segment is skipped, as native radios do; inside Tabs it takes focus but not the selection, as a disabled Tab does (D131)." },
       { keys: "Arrow Down / Arrow Up", behavior: "On its own (a radio group): the same as Right/Left, as in the APG radio group. Inside Tabs (a tab list): ignored, as in a horizontal TabList." },
       { keys: "Home / End", behavior: "Jumps to the first or last segment (the first or last enabled one in a radio group) and selects it unless it is disabled." },
+      { keys: "Tab (overflow=\"menu\")", behavior: "When segments have moved into the More menu (D170), the More button is a second stop after the group. The arrows, Home and End reach only the shown segments; while the selection is in the menu, the first shown enabled segment holds the group's stop." },
+      { keys: "Enter / Space / Arrow Down (More button)", behavior: "Opens the More menu on its first item (Arrow Up on its last). Choosing an item selects that segment, and focus returns to the More button." },
     ],
     notes:
-      "Two roles, told apart by value (D132). With value and onValueChange it is role=\"radiogroup\", for a setting that applies at once, wherever it renders. Without them, inside Tabs (outside its TabPanels) it is the role=\"tablist\" (aria-orientation=\"horizontal\"), in place of TabList, and Tabs owns the value; anywhere else that throws. Requires an accessible name: aria-label or aria-labelledby. It is not a form field: it submits nothing and does not join a Field; a form value is a RadioGroup. The selected segment shows by the accent tint, the accent label and a 1px inset ring that clears 3:1, so never by colour alone; in forced colours it paints Highlight.",
+      "Two roles, told apart by value (D132). With value and onValueChange it is role=\"radiogroup\", for a setting that applies at once, wherever it renders. Without them, inside Tabs (outside its TabPanels) it is the role=\"tablist\" (aria-orientation=\"horizontal\"), in place of TabList, and Tabs owns the value; anywhere else that throws. Requires an accessible name: aria-label or aria-labelledby. It is not a form field: it submits nothing and does not join a Field; a form value is a RadioGroup. The selected segment shows by the accent tint, the accent label and a 1px inset ring that clears 3:1, so never by colour alone; in forced colours it paints Highlight. With overflow=\"menu\" (D170) the More button sits beside the group, not in it (a radiogroup owns only radios, a tablist only tabs); moved segments stay in the group with hidden, so Tabs' aria-controls still resolve. The button is named \"More, <group name>\", or \"<label>, More\" when it carries a moved selection, which it also shows by the selected look; its menu lists the moved segments as menuitemradio.",
     accessibleName: { oneOf: ["aria-label", "aria-labelledby"] },
   },
   Segment: {
