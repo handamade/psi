@@ -39,6 +39,24 @@ function typeToString(p: { type: { name: string; value?: { value: string }[] } }
   return p.type.name;
 }
 
+/**
+ * A default as react's manifest writes it. react's components destructure their
+ * defaults in the signature, where docgen reads a typed value: "neutral", 32.
+ * BarChart and LineChart cannot (height depends on orientation, and the props
+ * object is read whole), so docgen falls back to the JSDoc @default tag, which
+ * it keeps as written: "\"grouped\"", "240". A quoted string is unquoted and a
+ * number becomes a number; anything else (an object, an expression) stays as
+ * written, as react's computed defaults do.
+ */
+function normaliseDefault(raw: unknown): string | number | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "number") return raw;
+  const text = String(raw).trim();
+  if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
+  const quoted = /^"([^"\\]*)"$/.exec(text);
+  return quoted ? quoted[1]! : text;
+}
+
 function attributesOf(name: string): string | null {
   const parents = [...(inherited[name]?.parents ?? [])];
   if (parents.length === 0) return null;
@@ -69,7 +87,7 @@ const manifest = COMPONENTS.map((name) => {
       name: p.name,
       type: typeToString(p),
       required: p.required,
-      default: p.defaultValue?.value ?? null,
+      default: normaliseDefault(p.defaultValue?.value),
       description: p.description || PASSTHROUGH_DESCRIPTIONS[p.name] || "",
     })),
   };

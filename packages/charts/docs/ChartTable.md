@@ -9,7 +9,7 @@ A typed table as a Psi Table (D166): numbers right-aligned in tabular figures, t
 |---|---|---|---|---|
 | `data` | `TypedTable` | — | yes | The rows. Every column is formatted from its kind. |
 | `label` | `string` | — | yes | The table's caption. |
-| `keys` | `string[]` | every column | no | The columns to show, the first naming its row. |
+| `keys` | `string[]` | data.columns.map((c) => c.key) | no | The columns to show, the first naming its row. Unset: every column, in order. |
 | `labels` | `Record<string, string>` | {} | no | A header per column key. Otherwise the key in sentence case. |
 | `locale` | `string` | — | no | For every number and date. Unset: the runtime's default locale. |
 | `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. |
@@ -33,7 +33,7 @@ Draws only with `--psi-chart-*` tokens: `--psi-chart-series-1` … `-6` in order
 - Use the series in order, 1 to 6. The order is what keeps neighbours apart for colour-blind readers.
 - Never use a series to mean good, bad or warning. Use --psi-chart-up, --psi-chart-down and --psi-chart-warning, each with a sign or an arrow beside the colour, because up and down are still red against green (WCAG 1.4.1).
 - Past six categories, group the rest as Other in --psi-chart-muted, or label marks directly. Colour alone does not tell more than six apart.
-- --psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison, Other and de-emphasised marks: it clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue, --psi-chart-surface for the ring around a dot.
+- --psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison, Other and de-emphasised marks: it clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue; --psi-chart-surface for the ring around a dot.
 - The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check the contrast yourself.
 - The charts package, @handamade/psi-charts, draws BarChart, LineChart, Sparkline, Stat and ChartTable with these tokens only. A page that draws charts imports @handamade/psi-charts/styles after the five stylesheets.
 - Psi's React parts for a chart's frame (D165): TabsBar puts the title beside the Chart/Table switch, PointTooltip shows a point's values and speaks them through announce, and Meter shows one value against a limit or a goal.

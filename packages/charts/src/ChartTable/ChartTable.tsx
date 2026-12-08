@@ -8,7 +8,7 @@ export interface ChartTableProps {
   data: TypedTable;
   /** The table's caption. */
   label: string;
-  /** The columns to show, the first naming its row. @default every column */
+  /** The columns to show, the first naming its row. Unset: every column, in order. @default data.columns.map((c) => c.key) */
   keys?: string[];
   /** A header per column key. Otherwise the key in sentence case. */
   labels?: Record<string, string>;

@@ -155,7 +155,7 @@ type TypedTable = {
 | `view`, `defaultView`, `onViewChange` | `"chart" \| "table"` | `"chart"` | Which view shows; controlled or not |
 | `titleAs` | `"span" \| "h2" \| "h3" \| "h4"` | `"span"` | The title's element, for a dashboard that wants headings |
 | `width` | `number` | | A fixed width in px. Otherwise the chart fills its container |
-| `height` | `number` | `240` | The plot's height in px. A horizontal bar chart sizes from its rows unless given one |
+| `height` | `number` | `240` | The drawing's height in px, the axis labels included (the title, legend and switch sit outside it). A horizontal bar chart sizes from its rows unless given one |
 | `locale` | `string` | runtime default | For every number and date |
 | `chartTabLabel`, `tableTabLabel`, `emptyLabel`, `keysLabel`, `partialLabels` | `string`, `{ current, other }` | English | The words, following `psi-react`'s `xxxLabel` props. `keysLabel` ends the plot's name ("Use the arrow keys to read values.") |
 | `className` | `string` | | On the `<figure>` |

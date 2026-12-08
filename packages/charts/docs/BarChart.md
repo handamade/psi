@@ -7,9 +7,9 @@ Bars by category, grouped or stacked (D166). Series 1 to 6 in order, told apart 
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `layout` | `"grouped" \| "stacked"` | "grouped" | no | Side by side, or stacked from zero (positives up, negatives down). |
-| `orientation` | `"vertical" \| "horizontal"` | "vertical" | no | Bars rise from the baseline, or run from it with the category labels at the start. |
-| `totalLabel` | `string` | "total" | no | Before a stacked category's total in the tooltip and the readout. |
+| `layout` | `"grouped" \| "stacked"` | grouped | no | Side by side, or stacked from zero (positives up, negatives down). |
+| `orientation` | `"vertical" \| "horizontal"` | vertical | no | Bars rise from the baseline, or run from it with the category labels at the start. |
+| `totalLabel` | `string` | total | no | Before a stacked category's total in the tooltip and the readout. |
 | `data` | `TypedTable` | — | yes | The rows to draw. Money cells are integer minor units. |
 | `label` | `string` | — | yes | The chart's title, the table's caption and the plot's accessible name. |
 | `x` | `string` | — | yes | The category column: a `label` or `time` column. |
@@ -18,16 +18,16 @@ Bars by category, grouped or stacked (D166). Series 1 to 6 in order, told apart 
 | `other` | `string` | — | no | A column drawn after the series in --psi-chart-muted, labelled "Other" unless `labels` names it. Psi never sums it for you. |
 | `compare` | `string` | — | no | A comparison column, such as the previous period, drawn muted: dashed as a line, outlined as a bar. Only with one series, and not in a stacked chart. |
 | `view` | `"chart" \| "table"` | — | no | The view shown, when controlled. |
-| `defaultView` | `"chart" \| "table"` | "chart" | no | The view shown first, when uncontrolled. |
+| `defaultView` | `"chart" \| "table"` | chart | no | The view shown first, when uncontrolled. |
 | `onViewChange` | `((view: ChartView) => void)` | — | no | Called when the Chart/Table switch changes. |
-| `titleAs` | `"span" \| "h2" \| "h3" \| "h4"` | "span" | no | The title's element, for a dashboard that wants headings. |
+| `titleAs` | `"span" \| "h2" \| "h3" \| "h4"` | span | no | The title's element, for a dashboard that wants headings. |
 | `width` | `number` | — | no | A fixed width in px. Otherwise the chart fills its container. |
-| `height` | `number` | 240 | no | The plot's height in px. |
+| `height` | `number` | 240 | no | The drawing's height in px, the axis labels included (the title, legend and switch sit outside it). A horizontal BarChart sizes from its rows unless given one. |
 | `locale` | `string` | — | no | For every number and date. Unset: the runtime's default locale. |
-| `chartTabLabel` | `string` | "Chart" | no | The switch's chart segment. |
-| `tableTabLabel` | `string` | "Table" | no | The switch's table segment. |
-| `emptyLabel` | `string` | "No data" | no | Shown instead of the chart when there are no rows. |
-| `keysLabel` | `string` | "Use the arrow keys to read values." | no | Ends the plot's accessible name. |
+| `chartTabLabel` | `string` | Chart | no | The switch's chart segment. |
+| `tableTabLabel` | `string` | Table | no | The switch's table segment. |
+| `emptyLabel` | `string` | No data | no | Shown instead of the chart when there are no rows. |
+| `keysLabel` | `string` | Use the arrow keys to read values. | no | Ends the plot's accessible name. |
 | `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. |
 | `className` | `string` | — | no | On the `<figure>`. |
 
@@ -38,7 +38,7 @@ Bars by category, grouped or stacked (D166). Series 1 to 6 in order, told apart 
 | Tab | Focuses the plot, one tab stop. |
 | ← / →, ↑ / ↓ | Move to the previous or next category, and speak it. |
 | Home / End | Move to the first or last category. |
-| Escape | Clears the active category. |
+| Escape | Clears the active category. With none active it passes on, so a Dialog around the chart closes. |
 
 The plot is one tab stop, a group named "{label}. {keysLabel}". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. The Chart/Table switch is a SegmentedControl in a TabsBar, named "{label}: view", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel, partialLabels.
 
@@ -52,7 +52,7 @@ Draws only with `--psi-chart-*` tokens: `--psi-chart-series-1` … `-6` in order
 - Use the series in order, 1 to 6. The order is what keeps neighbours apart for colour-blind readers.
 - Never use a series to mean good, bad or warning. Use --psi-chart-up, --psi-chart-down and --psi-chart-warning, each with a sign or an arrow beside the colour, because up and down are still red against green (WCAG 1.4.1).
 - Past six categories, group the rest as Other in --psi-chart-muted, or label marks directly. Colour alone does not tell more than six apart.
-- --psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison, Other and de-emphasised marks: it clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue, --psi-chart-surface for the ring around a dot.
+- --psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison, Other and de-emphasised marks: it clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue; --psi-chart-surface for the ring around a dot.
 - The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check the contrast yourself.
 - The charts package, @handamade/psi-charts, draws BarChart, LineChart, Sparkline, Stat and ChartTable with these tokens only. A page that draws charts imports @handamade/psi-charts/styles after the five stylesheets.
 - Psi's React parts for a chart's frame (D165): TabsBar puts the title beside the Chart/Table switch, PointTooltip shows a point's values and speaks them through announce, and Meter shows one value against a limit or a goal.

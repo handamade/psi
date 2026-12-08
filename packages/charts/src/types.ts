@@ -59,7 +59,7 @@ export interface ChartProps {
   titleAs?: "span" | "h2" | "h3" | "h4";
   /** A fixed width in px. Otherwise the chart fills its container. */
   width?: number;
-  /** The plot's height in px. @default 240 */
+  /** The drawing's height in px, the axis labels included (the title, legend and switch sit outside it). A horizontal BarChart sizes from its rows unless given one. @default 240 */
   height?: number;
   /** For every number and date. Unset: the runtime's default locale. */
   locale?: string;
