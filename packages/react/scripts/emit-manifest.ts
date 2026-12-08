@@ -31,6 +31,7 @@ const COMPONENTS = [
   "Combobox",
   "Toolbar",
   "Tooltip",
+  "PointTooltip",
   "NavBar",
   "SkipLink",
   "Link",
@@ -64,10 +65,12 @@ const COMPONENTS = [
   "FileInput",
   "FileTrigger",
   "Count",
+  "Meter",
   "Tabs",
   "TabList",
   "Tab",
   "TabPanel",
+  "TabsBar",
   "SegmentedControl",
   "Segment",
 ];
@@ -119,6 +122,7 @@ const PASSTHROUGH_DESCRIPTIONS: Record<string, string> = {
 // that share their parent's folder instead of getting one of their own
 // (Menu's item, separator and text live in Menu/, not in folders of their own).
 const COMPONENT_DIR: Record<string, string> = {
+  PointTooltip: "Tooltip",
   Radio: "RadioGroup",
   Segment: "SegmentedControl",
   DescriptionItem: "DescriptionList",
@@ -138,6 +142,7 @@ const COMPONENT_DIR: Record<string, string> = {
   TabList: "Tabs",
   Tab: "Tabs",
   TabPanel: "Tabs",
+  TabsBar: "Tabs",
   NavTree: "NavTree",
   NavGroup: "NavTree",
   NavItem: "NavTree",

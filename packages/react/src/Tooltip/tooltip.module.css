@@ -81,3 +81,25 @@
   right: 100%;
   left: calc(var(--psi-space-4) * -1);
 }
+
+/* ── PointTooltip (D165) ─────────────────────────────────────── */
+
+/* At a point inside the nearest positioned ancestor. The component sets left
+   (the clamped centre) and top (the point); translate centres the bubble and
+   puts it 8px above the point, or below it. Hidden from assistive tech and
+   from the pointer, so it never covers the mark it describes. */
+.point {
+  display: grid;
+  gap: var(--psi-space-2);
+  pointer-events: none;
+  translate: -50% calc(-100% - var(--psi-space-8));
+}
+
+/* No hover bridge: nothing hovers the bubble. */
+.point::before {
+  content: none;
+}
+
+.pointBottom {
+  translate: -50% var(--psi-space-8);
+}

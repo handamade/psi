@@ -68,6 +68,8 @@ export { Tag } from "./Tag/Tag.js";
 export type { TagProps, TagFocusReturnReason } from "./Tag/Tag.js";
 export { Tooltip } from "./Tooltip/Tooltip.js";
 export type { TooltipProps } from "./Tooltip/Tooltip.js";
+export { PointTooltip } from "./Tooltip/PointTooltip.js";
+export type { PointTooltipProps } from "./Tooltip/PointTooltip.js";
 export { Toolbar } from "./Toolbar/Toolbar.js";
 export type { ToolbarProps } from "./Toolbar/Toolbar.js";
 export { Menu, MenuContext } from "./Menu/Menu.js";
@@ -119,6 +121,8 @@ export { CopyButton } from "./CopyButton/CopyButton.js";
 export type { CopyButtonProps } from "./CopyButton/CopyButton.js";
 export { Count } from "./Count/Count.js";
 export type { CountProps } from "./Count/Count.js";
+export { Meter } from "./Meter/Meter.js";
+export type { MeterProps, MeterKind } from "./Meter/Meter.js";
 export { Tabs, TabsContext } from "./Tabs/Tabs.js";
 export type { TabsProps, TabsOrientation, TabsContextValue } from "./Tabs/Tabs.js";
 export { TabList } from "./Tabs/TabList.js";
@@ -127,6 +131,8 @@ export { Tab } from "./Tabs/Tab.js";
 export type { TabProps } from "./Tabs/Tab.js";
 export { TabPanel } from "./Tabs/TabPanel.js";
 export type { TabPanelProps } from "./Tabs/TabPanel.js";
+export { TabsBar } from "./Tabs/TabsBar.js";
+export type { TabsBarProps } from "./Tabs/TabsBar.js";
 export { SegmentedControl, SegmentedContext } from "./SegmentedControl/SegmentedControl.js";
 export type {
   SegmentedControlProps,

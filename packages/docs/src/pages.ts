@@ -29,6 +29,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "input", title: "Input", members: ["Input"] },
   { slug: "link", title: "Link", members: ["Link"] },
   { slug: "menu", title: "Menu", members: ["Menu", "MenuItem", "MenuSeparator", "MenuText"] },
+  { slug: "meter", title: "Meter", members: ["Meter"] },
   { slug: "nav-bar", title: "NavBar", members: ["NavBar"] },
   { slug: "nav-tree", title: "NavTree", members: ["NavTree", "NavGroup", "NavItem"] },
   { slug: "page-heading", title: "PageHeading", members: ["PageHeading"] },
@@ -42,13 +43,13 @@ export const componentPages: ComponentPage[] = [
   { slug: "stack", title: "Stack", members: ["Stack"] },
   { slug: "switch", title: "Switch", members: ["Switch"] },
   { slug: "table", title: "Table", members: ["Table", "TableHead", "TableBody", "TableRow", "TableHeaderCell", "TableCell", "TableCaption", "TableContainer"] },
-  { slug: "tabs", title: "Tabs", members: ["Tabs", "TabList", "Tab", "TabPanel"] },
+  { slug: "tabs", title: "Tabs", members: ["Tabs", "TabList", "Tab", "TabPanel", "TabsBar"] },
   { slug: "tag", title: "Tag", members: ["Tag"] },
   { slug: "text", title: "Text", members: ["Text"] },
   { slug: "textarea", title: "Textarea", members: ["Textarea"] },
   { slug: "toast", title: "Toast", members: ["Toast", "ToastRegion", "ToastProvider", "Announcement"], hooks: ["useToast"] },
   { slug: "toolbar", title: "Toolbar", members: ["Toolbar"] },
-  { slug: "tooltip", title: "Tooltip", members: ["Tooltip"] },
+  { slug: "tooltip", title: "Tooltip", members: ["Tooltip", "PointTooltip"] },
 ];
 
 export interface TokenPage {

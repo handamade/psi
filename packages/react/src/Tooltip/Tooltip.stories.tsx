@@ -2,6 +2,7 @@ import React from "react";
 import type { Meta, StoryObj } from "storybook";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { Tooltip } from "./Tooltip.js";
+import { PointTooltip } from "./PointTooltip.js";
 
 const meta: Meta<typeof Tooltip> = {
   title: "Components/Tooltip",
@@ -99,4 +100,34 @@ export const AllPlacements: Story = {
     }
     await waitFor(() => expect(canvas.getAllByRole("tooltip")).toHaveLength(4));
   },
+};
+
+/** PointTooltip at three points of a 320px plot: centred, and clamped at
+ * each edge. The dots mark the points. */
+export const AtAPoint: StoryObj = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24 }}>
+      {[160, 8, 312].map((x) => (
+        <div key={x} style={{ position: "relative", inlineSize: 320, blockSize: 96, outline: "1px dashed currentColor" }}>
+          <span style={{ position: "absolute", left: x - 3, top: 61, inlineSize: 6, blockSize: 6, borderRadius: 3, background: "currentColor" }} />
+          <PointTooltip open x={x} y={64}>
+            <strong>12 Mar</strong>
+            <span>Spending €84</span>
+          </PointTooltip>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** placement="bottom" for a point near the top of the plot. */
+export const AtAPointBelow: StoryObj = {
+  render: () => (
+    <div style={{ position: "relative", inlineSize: 320, blockSize: 96, outline: "1px dashed currentColor" }}>
+      <PointTooltip open x={160} y={16} placement="bottom">
+        <strong>12 Mar</strong>
+        <span>Spending €84</span>
+      </PointTooltip>
+    </div>
+  ),
 };

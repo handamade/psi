@@ -163,12 +163,28 @@ describe("check: the API rules", () => {
 
 describe("check: slots (D45 contracts)", () => {
   const PSI =
-    'import { Banner, Button, DescriptionItem, DescriptionList, Link, Menu, Tab, TabList, TabPanel, Tabs } from "@handamade/psi-react";\n';
+    'import { Banner, Button, DescriptionItem, DescriptionList, Link, Menu, Segment, SegmentedControl, Tab, TabList, TabPanel, Tabs, TabsBar } from "@handamade/psi-react";\n';
 
   it("accepts text in a slot with an accepts list, as the D45 validator does", () => {
     const md = run(PSI + '<Banner action="Undo">Saved.</Banner>');
     expect(lines(md, "slot")).toHaveLength(0);
     expect(lines(run(PSI + "<DescriptionList>text</DescriptionList>"), "slot")).toHaveLength(0);
+  });
+
+  it("passes a Tabs whose list sits in a TabsBar (D165)", () => {
+    const md = run(
+      PSI +
+        '<Tabs value="a" onValueChange={() => {}}><TabsBar><h3>Spending</h3><SegmentedControl aria-label="View"><Segment value="a">A</Segment></SegmentedControl></TabsBar><TabPanel value="a">x</TabPanel></Tabs>',
+    );
+    expect(lines(md, "slot")).toHaveLength(0);
+  });
+
+  it("still flags a div around the tab list (D165)", () => {
+    const md = run(
+      PSI +
+        '<Tabs value="a" onValueChange={() => {}}><div><TabList aria-label="S"><Tab value="a">A</Tab></TabList></div><TabPanel value="a">x</TabPanel></Tabs>',
+    );
+    expect(lines(md, "slot")[0]).toMatch(/`Tabs`'s children take .*TabsBar.*; got <div>\./);
   });
 
   it("flags a child the slot does not accept", () => {

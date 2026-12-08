@@ -3,11 +3,11 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import {
-  Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, Tooltip, Toolbar,
+  Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, Tooltip, PointTooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell,
-  Tabs, TabList, Tab, TabPanel, SegmentedControl, Segment,
+  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell,
+  Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
 
@@ -93,6 +93,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Tag struck dismissible", <Tag variant="neutral" subtle struck onDismiss={() => {}}>Berlin</Tag>],
   ["Text struck", <Text struck>The review is on Monday.</Text>],
   ["Tooltip", <Tooltip content="Info"><button>Trigger</button></Tooltip>],
+  ["PointTooltip open, with an announcement (D165)", <div style={{ position: "relative" }}><PointTooltip open x={40} y={40} announce="12 Mar, spending €84"><strong>12 Mar</strong><span>Spending €84</span></PointTooltip></div>],
   ["Toolbar labeled", <Toolbar aria-label="Filters"><label>Search<Input size={32} /></label><Tag variant="neutral">Active</Tag></Toolbar>],
   ["Toolbar unlabeled", <Toolbar><Button size={32} variant="ghost">Clear</Button></Toolbar>],
   ["Toolbar as a filter form (D87)", <Toolbar as="form" align="end" gap={12} aria-label="Filters"><Field label="Device ID"><Input size={32} /></Field><Field label="Status"><Select size={32}><option>Any</option></Select></Field><Button type="submit" variant="accent" size={32}>Find</Button></Toolbar>],
@@ -168,9 +169,13 @@ const cases: Array<[string, React.ReactElement]> = [
   ["FileInput on its own (D158)", <FileInput aria-label="Card file" file={{ name: "cards.csv" }} />],
   ["FileTrigger (D158)", <FileTrigger onFileSelect={() => {}}>Restore a backup</FileTrigger>],
   ["Count neutral and attention (D124)", <Text>Cards <Count value={238} /> stuck <Count value={4} tone="attention" label="4 stuck" /></Text>],
+  ["Meter limit at each level (D165)", <div><Meter label="Groceries" value={340} max={500} valueText="€340 of €500" /><Meter label="Transport" value={460} max={500} /><Meter label="Dining" value={540} max={500} valueText="€540 of €500, €40 over" /></div>],
+  ["Meter goal, filling and reached (D165)", <div><Meter kind="goal" label="Holiday fund" value={1200} max={2000} /><Meter kind="goal" label="Laptop" value={2000} max={2000} /></div>],
   ["SegmentedControl on its own (D132)", <SegmentedControl aria-label="Color scheme" value="light" onValueChange={() => {}}><Segment value="light">Light</Segment><Segment value="dark">Dark</Segment><Segment value="system">System</Segment></SegmentedControl>],
   ["SegmentedControl with a disabled segment, size 24, fill (D132)", <SegmentedControl aria-label="Theme" value="light" onValueChange={() => {}} size={24} fill><Segment value="light">light</Segment><Segment value="dark">dark</Segment><Segment value="acme" disabled>acme</Segment><Segment value="ember">ember</Segment></SegmentedControl>],
   ["SegmentedControl inside Tabs (D132)", <Tabs value="map" onValueChange={() => {}}><SegmentedControl aria-label="Diagram"><Segment value="map">Map</Segment><Segment value="trace">Trace</Segment></SegmentedControl><TabPanel value="map">The map</TabPanel><TabPanel value="trace">The trace</TabPanel></Tabs>],
+  ["Tabs with a TabsBar (D165)", <Tabs value="chart" onValueChange={() => {}}><TabsBar><h3>Spending</h3><SegmentedControl aria-label="Spending: view"><Segment value="chart">Chart</Segment><Segment value="table">Table</Segment></SegmentedControl></TabsBar><TabPanel value="chart">The chart</TabPanel><TabPanel value="table">The table</TabPanel></Tabs>],
+  ["Tabs with a TabList in a TabsBar (D165)", <Tabs value="all" onValueChange={() => {}}><TabsBar><h3>Spending</h3><TabList aria-label="Views"><Tab value="all">All</Tab><Tab value="flagged">Flagged</Tab></TabList></TabsBar><TabPanel value="all">All rows</TabPanel><TabPanel value="flagged">Flagged rows</TabPanel></Tabs>],
   ["Tabs horizontal", <Tabs value="all" onValueChange={() => {}}><TabList aria-label="Views"><Tab value="all">All</Tab><Tab value="flagged">Flagged</Tab></TabList><TabPanel value="all">All rows</TabPanel><TabPanel value="flagged">Flagged rows</TabPanel></Tabs>],
   ["Tabs vertical", <Tabs value="all" onValueChange={() => {}} orientation="vertical"><TabList aria-label="Views"><Tab value="all">All</Tab><Tab value="flagged">Flagged</Tab></TabList><TabPanel value="all">All rows</TabPanel><TabPanel value="flagged">Flagged rows</TabPanel></Tabs>],
   ["Tabs with a disabled tab", <Tabs value="all" onValueChange={() => {}}><TabList aria-label="Views"><Tab value="all">All</Tab><Tab value="archived" disabled>Archived</Tab></TabList><TabPanel value="all">All rows</TabPanel><TabPanel value="archived">Archived rows</TabPanel></Tabs>],

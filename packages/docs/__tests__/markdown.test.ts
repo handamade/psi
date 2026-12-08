@@ -18,7 +18,7 @@ describe("componentPageMd", () => {
 
   it("starts with the page title and the import line", () => {
     expect(md.startsWith("# Tabs\n")).toBe(true);
-    expect(md).toContain('import { Tabs, TabList, Tab, TabPanel } from "@handamade/psi-react";');
+    expect(md).toContain('import { Tabs, TabList, Tab, TabPanel, TabsBar } from "@handamade/psi-react";');
   });
 
   it("includes each member's generated doc, and the shared rules once", () => {

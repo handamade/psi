@@ -30,6 +30,7 @@ import { panelVars } from "./panel.js";
 import { pageHeadingVars } from "./page-heading.js";
 import { mediaVars } from "./media.js";
 import { menuVars } from "./menu.js";
+import { meterVars } from "./meter.js";
 import { popupVars } from "./popup.js";
 import { toastVars } from "./toast.js";
 import { tabsVars } from "./tabs.js";
@@ -58,6 +59,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   link: linkVars,
   media: mediaVars,
   menu: menuVars,
+  meter: meterVars,
   navbar: navbarVars,
   "page-heading": pageHeadingVars,
   panel: panelVars,

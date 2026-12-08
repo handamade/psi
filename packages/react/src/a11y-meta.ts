@@ -113,6 +113,13 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "Hover opens after a short delay; content is linked via aria-describedby while visible. Trigger must accept onMouseEnter/Leave and onFocus/Blur props (cloned in automatically) — no ref forwarding required.",
   },
+  PointTooltip: {
+    keyboard: [
+      { keys: "Escape", behavior: "Calls onDismiss while open (WCAG 1.4.13). Without onDismiss, nothing happens." },
+    ],
+    notes:
+      "Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer.",
+  },
   Panel: {
     keyboard: [
       { keys: "Tab", behavior: "Skipped — Panel itself is not focusable; focus moves through its children." },
@@ -273,6 +280,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "A <span> with no role and no aria-live (D124): a count that changes announces nothing on its own; an app's own announcer speaks a change. Its visible text joins the name of the link or button it sits in (\"Cards 238\", \"Cards 999+\"). label replaces the number for a screen reader (the number becomes aria-hidden, the label psi-sr-only): start it with the number shown. The attention tone is a pill in medium weight, never colour alone, but the tone itself is visual, so an attention count should carry a label.",
   },
+  Meter: {
+    keyboard: [],
+    notes:
+      "Not focusable: it reports a value, it is not a control. The root is role=\"meter\", named by the label (aria-labelledby), with aria-valuemin 0, aria-valuemax max, aria-valuenow clamped to the range and aria-valuetext valueText, so an over-limit value still reads true (\"€540 of €500\"). The meter's children are presentational, so the label and valueText are read once. The bar is aria-hidden. With a max that is not finite and above 0, or a value that is not finite, it is no meter: development builds warn, the bar is empty, and the label and valueText read as text. The level shows as colour and in the text; say the limit in valueText so it never rests on colour (WCAG 1.4.1).",
+  },
   SkipLink: {
     keyboard: [
       { keys: "Tab", behavior: "Takes focus and becomes visible at the inline-start top corner, drawing the shared focus ring. Put it first in the document so it is the first tab stop." },
@@ -346,6 +358,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
     ],
     notes:
       "Renders role=\"tabpanel\" with aria-labelledby pointing back at its tab. Unselected panels stay in the DOM with `hidden`. Its content does not see its Tabs (D132): a panel renders its children under an empty TabsContext, so a Tab, TabList or SegmentedControl in a panel never wires itself to the outer tab set.",
+  },
+  TabsBar: {
+    keyboard: [],
+    notes:
+      "A plain <div> with no role and no tab stop (D165): the tab list inside it keeps its own keys and its one tab stop (D93). It sits outside every TabPanel, so the list reads its Tabs. Hold one tab list in a bar; check cannot count it, since the bar's slot takes any content. Horizontal Tabs only: in a vertical set, development builds warn and it renders as a plain block.",
   },
   SegmentedControl: {
     keyboard: [

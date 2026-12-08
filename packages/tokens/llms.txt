@@ -21,6 +21,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 ## Charts (--psi-chart-*)
 - --psi-chart-series-1 … -6 (D162), solved per theme to clear 3:1 on the page and on a Panel or Card: use them in order. Roles: --psi-chart-axis, -grid, -baseline, -muted, -surface.
 - Meaning is never a series: use --psi-chart-up, -down and -warning, each with a sign or an arrow beside the colour. Past six categories, group the rest as Other in --psi-chart-muted.
+- A meter's fills are --psi-meter-ok-fg, -near-fg, -over-fg, -filling-fg and -reached-fg (D165), the fg* status tokens, each at 3:1 or better on its track; the track is --psi-meter-track-bg with a --psi-meter-track-border outline.
 
 ## Motion (--psi-motion-*, --psi-duration-*, --psi-ease-*)
 - Bind a preset, picked by intent (D141). Each is two tokens that alias the scale:
