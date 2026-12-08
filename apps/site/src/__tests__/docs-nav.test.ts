@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { componentPages } from "@handamade/psi-docs";
 import { docsNav } from "../content/docs-nav";
 
 describe("docsNav", () => {
-  it("has Get started, Components and Tokens, in that order", () => {
-    expect(docsNav.map((s) => s.label)).toEqual(["Get started", "Components", "Tokens"]);
+  it("has Get started, Components, Charts and Tokens, in that order", () => {
+    expect(docsNav.map((s) => s.label)).toEqual(["Get started", "Components", "Charts", "Tokens"]);
+  });
+
+  it("lists react pages under Components and psi-charts pages under Charts (D166)", () => {
+    const hrefsOf = (label: string) => docsNav.find((s) => s.label === label)!.links.map((l) => l.href);
+    const href = (slug: string) => `/docs/components/${slug}/`;
+    expect(hrefsOf("Components")).toEqual(componentPages.filter((p) => !p.package).map((p) => href(p.slug)));
+    expect(hrefsOf("Charts")).toEqual(componentPages.filter((p) => p.package === "@handamade/psi-charts").map((p) => href(p.slug)));
+    expect(hrefsOf("Charts")).toContain("/docs/components/bar-chart/");
   });
 
   it("uses absolute /docs/ hrefs ending in a slash, each once", () => {

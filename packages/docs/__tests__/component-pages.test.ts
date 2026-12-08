@@ -1,23 +1,44 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { docSection, summary } from "../src/data";
-import { allExportNames, getExport, readGeneratedDoc } from "../src/node";
+import { componentPageMd } from "../src/markdown";
+import { allExportNames, getExport, loadDocsInput, readGeneratedDoc } from "../src/node";
 import { componentPages } from "../src/pages";
 
 const require = createRequire(import.meta.url);
-const srcDir = join(dirname(require.resolve("@handamade/psi-react/manifest.json")), "..", "src");
-const folders = readdirSync(srcDir, { withFileTypes: true })
-  // A component folder is PascalCase; `icons` and `internal` (D130's shared
-  // popup layers) are not components.
-  .filter((d) => d.isDirectory() && /^[A-Z]/.test(d.name))
-  .map((d) => d.name);
+/** A package's component folders: PascalCase. `icons` and `internal` (D130's
+ * shared popup layers; D166's chart parts) are not components. */
+const foldersOf = (manifest: string) =>
+  readdirSync(join(dirname(require.resolve(manifest)), "..", "src"), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && /^[A-Z]/.test(d.name))
+    .map((d) => d.name);
+const folders = foldersOf("@handamade/psi-react/manifest.json");
+const chartFolders = foldersOf("@handamade/psi-charts/manifest.json");
 
 describe("componentPages", () => {
   it("has one page per component folder", () => {
-    expect(componentPages.map((p) => p.members[0]).sort()).toEqual([...folders].sort());
+    const react = componentPages.filter((p) => !p.package);
+    expect(react.map((p) => p.members[0]).sort()).toEqual([...folders].sort());
+  });
+
+  it("has one chart page per @handamade/psi-charts component folder (D166)", () => {
+    const charts = componentPages.filter((p) => p.package === "@handamade/psi-charts");
+    expect(charts.map((p) => p.members[0]).sort()).toEqual([...chartFolders].sort());
+  });
+
+  it("writes a chart page's import from @handamade/psi-charts", () => {
+    const page = componentPages.find((p) => p.slug === "bar-chart")!;
+    expect(componentPageMd(loadDocsInput(), page)).toContain('import { BarChart } from "@handamade/psi-charts";');
+  });
+
+  it("keeps the component count react's, and counts charts apart (D166)", () => {
+    const input = loadDocsInput();
+    const react = JSON.parse(readFileSync(require.resolve("@handamade/psi-react/manifest.json"), "utf8"));
+    expect(input.componentCount).toBe(react.components.length);
+    expect(input.chartComponentCount).toBe(chartFolders.length);
   });
 
   it("places every manifest export on exactly one page", () => {

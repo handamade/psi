@@ -131,6 +131,9 @@ importers:
       '@fontsource/rubik-glitch':
         specifier: 5.3.0
         version: 5.3.0
+      '@handamade/psi-charts':
+        specifier: workspace:*
+        version: link:../../packages/charts
       '@handamade/psi-docs':
         specifier: workspace:*
         version: link:../../packages/docs
@@ -281,6 +284,9 @@ importers:
 
   packages/docs:
     dependencies:
+      '@handamade/psi-charts':
+        specifier: workspace:*
+        version: link:../charts
       '@handamade/psi-react':
         specifier: workspace:*
         version: link:../react

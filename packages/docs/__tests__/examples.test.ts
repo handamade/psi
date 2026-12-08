@@ -6,6 +6,9 @@ import { componentPages } from "../src/pages";
 
 const dir = join(__dirname, "..", "examples");
 
+/** What an example may import: a Psi package root, as a consumer would, or React. */
+const PSI_ROOTS = new Set(["@handamade/psi-react", "@handamade/psi-charts", "react"]);
+
 /** Any CSS the showcase would bring itself: a `style={…}` of any kind, a computed
  * `className={…}`, or a literal className in either quote that isn't `psi-`. */
 const NO_OWN_CSS = /\bstyle=\{|className=\{|className=["'](?!psi-)/;
@@ -30,8 +33,21 @@ describe("examples", () => {
     for (const slug of readdirSync(dir)) {
       for (const file of readdirSync(join(dir, slug))) {
         const src = readFileSync(join(dir, slug, file), "utf8");
-        expect(src, `${slug}/${file}`).not.toMatch(/from ["']@handamade\/psi-react\/|from ["']\.\.\/\.\.\/\.\.\//);
+        expect(src, `${slug}/${file}`).not.toMatch(/from ["']@handamade\/psi-(react|charts)\/|from ["']\.\.\/\.\.\/\.\.\//);
         expect(src, `${slug}/${file}`).toMatch(/export default function /);
+        // D166: a Psi package root or React, nothing else: a chart example
+        // writes its data inline rather than reaching for the package's fixtures.
+        const sources = [...src.matchAll(/from ["']([^"']+)["']/g)].map((m) => m[1]);
+        expect(sources.filter((s) => !PSI_ROOTS.has(s)), `${slug}/${file}`).toEqual([]);
+      }
+    }
+  });
+
+  it("chart pages' examples import from @handamade/psi-charts (D166)", () => {
+    for (const page of componentPages.filter((p) => p.package)) {
+      for (const file of readdirSync(join(dir, page.slug))) {
+        const src = readFileSync(join(dir, page.slug, file), "utf8");
+        expect(src, `${page.slug}/${file}`).toContain(`from "${page.package}"`);
       }
     }
   });

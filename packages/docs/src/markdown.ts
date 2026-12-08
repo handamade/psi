@@ -53,7 +53,7 @@ export function componentPageMd(input: DocsInput, page: ComponentPage): string {
     [
       `# ${page.title}`,
       main.description,
-      fence("ts", `import { ${page.members.join(", ")} } from "@handamade/psi-react";`),
+      fence("ts", `import { ${page.members.join(", ")} } from "${page.package ?? "@handamade/psi-react"}";`),
       "## Examples",
       ...examples.map((e) => `### ${e.name}\n\n${fence("tsx", e.source)}`),
       ...page.members.map((m) => `## ${m}\n\n${memberBody(input, m)}`),
