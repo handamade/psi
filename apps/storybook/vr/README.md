@@ -31,6 +31,12 @@ diff and every push to `main` runs it in full (D167, `tools/lib/ci-scope.mjs`).
 `stories.spec.ts` runs its tests in parallel across the four workers; before
 D167 the whole file ran in one of them.
 
+CI splits the run across four runners (D168): each `vr <i>/4` job builds,
+installs Chromium and runs `pnpm vr --shard=<i>/4`, about 365 tests apiece.
+The shards render on the same image with the same config, so the baselines
+and the budget below are unchanged. To reproduce one shard's failure locally,
+pass the same flag: `pnpm vr --shard=2/4 --update-snapshots=none`.
+
 ### Why absolute maxDiffPixels and a strict threshold (HAN-20)
 
 Two masking layers let real regressions through the old config
@@ -48,8 +54,8 @@ Two masking layers let real regressions through the old config
 Same-environment re-renders are deterministic: measured 0 diff pixels across
 all stories at threshold 0. The cost of the strict config: when the CI runner
 image updates its font stack, expect a mass baseline refresh (the documented
-workflow below) rather than silent absorption — that trade is deliberate. The
-`ci` job is pinned to `ubuntu-24.04` for this reason (D112): when `ubuntu-latest`
+workflow below) rather than silent absorption — that trade is deliberate. Every
+CI job is pinned to `ubuntu-24.04` for this reason (D112): when `ubuntu-latest`
 moved to 26.04, 4 icon renders failed on a day nothing in the repo had changed.
 Moving the image is its own PR, with the label and the baselines together.
 
@@ -87,9 +93,13 @@ CI and that replacement is authoritative).
 
 To refresh baselines after an intentional visual change:
 
-1. Push the change; let the `vr` CI job run and fail on the diff.
+1. Push the change; let the `vr` CI jobs run and fail on the diff.
 2. Download the `vr-baselines` artifact from the failed CI run
-   (`gh run download <run-id> -n vr-baselines`).
+   (`gh run download <run-id> -n vr-baselines`). Each failing shard uploads
+   `vr-baselines-<n>`, and the `ci` job merges them into `vr-baselines`
+   (D168). If that merge did not run, take the shards' artifacts instead:
+   `gh run download <run-id> -p 'vr-baselines-*'` puts each in its own folder,
+   with the same layout inside.
 3. CI's renders are the `test-results/stories-<story>-<theme>/<story>--<theme>-actual.png`
    files in it — the artifact's `vr/stories.spec.ts-snapshots/` folder is only the
    committed baselines coming back. Copy each `-actual.png` over
