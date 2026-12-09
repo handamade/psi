@@ -133,7 +133,7 @@ jobs:
               if [ -z "$have" ] || dpkg --compare-versions "$ver" gt "$have"; then todo+=("$f"); fi
             done
             echo "apt failed; installing ${#todo[@]} cached .deb file(s) directly"
-            if (( ${#todo[@]} )); then sudo dpkg -i "${todo[@]}"; fi
+            if (( ${#todo[@]} )); then sudo dpkg -i --auto-deconfigure "${todo[@]}"; fi
             pnpm exec playwright install chromium
           fi
           # Keep only the files whose package and version are now installed,
