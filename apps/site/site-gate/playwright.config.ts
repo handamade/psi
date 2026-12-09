@@ -12,6 +12,12 @@ export default defineConfig({
   timeout: 30_000,
   retries: 0,
   workers: 2,
+  // D168: without this, Playwright runs each file's tests in one worker, so
+  // docs.spec.ts ran serially in one of the two (152 of 156 s, measured
+  // locally on 2026-12-08) while the other worker finished the other files
+  // early. Every test opens its own page, so the order they run in cannot
+  // change a result.
+  fullyParallel: true,
   use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   webServer: {
     // By default `serve` answers a folder without an index.html with a directory listing

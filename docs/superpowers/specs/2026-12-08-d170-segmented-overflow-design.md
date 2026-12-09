@@ -2,9 +2,9 @@
 
 Date: 2026-12-08. Status: **Approved design**, on the branch of its PR.
 
-D170 was free on 2026-12-08. D168 is claimed by the unmerged
-`d168-vr-shards` spec and D169 by an unmerged table-toolbar spec outside
-`origin`. **Check it again when the PR merges.**
+D170 was free on 2026-12-09. D168 (vr shards) is on `origin/main`, and D169
+is claimed by an unmerged table-toolbar spec outside `origin`. **Check it
+again when the PR merges.**
 
 ## Why
 
