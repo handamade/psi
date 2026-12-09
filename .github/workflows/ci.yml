@@ -114,6 +114,11 @@ jobs:
           key: playwright-apt-${{ runner.os }}-none
           restore-keys: playwright-apt-${{ runner.os }}-
 
+      # PROBE, not for main: reproduce a runner with no Ubuntu apt mirror.
+      - if: steps.scope.outputs[matrix.gate] == 'true'
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list
+          ls /etc/apt/sources.list.d/
       - id: browsers
         if: steps.scope.outputs[matrix.gate] == 'true'
         run: |
