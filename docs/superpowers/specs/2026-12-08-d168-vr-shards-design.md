@@ -68,10 +68,16 @@ reflow sweep).
      the job failed on the same image the other three shards passed on. Five
      installs a run make that five times as likely to hit, and a cache does not
      help apt resolve names. So when that install fails, the step installs the
-     cached files this image lacks or has older with `dpkg -i`, then runs
-     `playwright install chromium` without `--with-deps`. Those are the same
-     packages, at the same versions, that a full run left installed. With no
-     cache, the job still fails.
+     cached files this image lacks or has older with
+     `dpkg -i --auto-deconfigure`, then runs `playwright install chromium`
+     without `--with-deps`. Those are the same packages, at the same versions,
+     that a full run left installed. With no cache, the job still fails.
+     The flag is needed because the cache upgrades as well as adds:
+     `libasound2-data` 0.6 breaks the image's `libasound2t64` 0.5, and plain
+     `dpkg -i` refuses to deconfigure it, where apt passes the flag itself. A
+     probe PR that deletes the runner's Ubuntu apt sources failed all five
+     browser jobs on that error (run 48191890279) and passed them with the
+     flag (run 48264328972: all five took the fallback, `vr` passed at 0 px).
   6. **`test:site` runs `fullyParallel`** (`apps/site/site-gate/playwright.config.ts`).
      Every test opens its own page; none uses `serial`, `beforeAll` or
      module-level state that a test writes. Locally: 156 s → 102 s, 79 passed,
