@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { Button } from "../Button/Button.js";
 import { AppShell } from "../AppShell/AppShell.js";
 import { NavBar } from "../NavBar/NavBar.js";
 import { Text } from "../Text/Text.js";
@@ -81,3 +83,23 @@ export const InAppShell: Story = {
     </AppShell>
   ),
 };
+
+const CollapseDemo = () => {
+  const [size, setSize] = useState(40);
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <Button onClick={() => setSize(0)}>Collapse orders</Button>
+      <div style={{ blockSize: 240 }}>
+        <Split orientation="horizontal" label="Resize orders and detail" size={size} onSizeChange={setSize}>
+          <SplitPane label="Orders" collapsible>
+            <div style={{ padding: 16 }}><Button>Cancel order</Button></div>
+          </SplitPane>
+          <SplitPane label="Detail"><Body>Detail</Body></SplitPane>
+        </Split>
+      </div>
+    </div>
+  );
+};
+
+/** The app collapses the first pane through a controlled `size`; focus inside it moves to the handle. */
+export const CollapseFromApp: Story = { render: () => <CollapseDemo /> };

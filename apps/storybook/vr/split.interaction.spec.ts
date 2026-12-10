@@ -1,0 +1,120 @@
+import { test, expect } from "@playwright/test";
+
+/** D171 — a Split, proven in a browser: the drag, the line staying put under a
+ * wide child, the focus ring, and F6 through an AppShell. No screenshots. */
+
+const story = (id: string) => `/iframe.html?id=components-split--${id}&globals=theme:light`;
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+test("dragging the handle resizes the first pane @interaction", async ({ page }) => {
+  await page.goto(story("horizontal"), { waitUntil: "networkidle" });
+  const handle = page.getByRole("separator", { name: "Resize orders and detail" });
+  const root = page.locator("[data-psi-split]");
+  const box = (await root.boundingBox())!;
+  const h = (await handle.boundingBox())!;
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, h.y + h.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute("aria-valuenow", "60");
+  const pane = (await page.getByRole("region", { name: "Orders" }).boundingBox())!;
+  expect(Math.abs(pane.width - (box.width - 8) * 0.6)).toBeLessThan(2);
+});
+
+test("a wide child does not push the line @interaction", async ({ page }) => {
+  await page.goto(story("horizontal"), { waitUntil: "networkidle" });
+  const before = (await page.getByRole("separator").boundingBox())!.x;
+  await page.getByRole("region", { name: "Orders" }).evaluate((el) => {
+    const wide = document.createElement("div");
+    wide.style.inlineSize = "4000px";
+    wide.textContent = "wide";
+    el.append(wide);
+  });
+  expect((await page.getByRole("separator").boundingBox())!.x).toBe(before);
+});
+
+test("the handle draws the focus ring and the accent line when tabbed to @interaction", async ({ page }) => {
+  await page.goto(story("horizontal"), { waitUntil: "networkidle" });
+  await page.keyboard.press("Tab");
+  const handle = page.getByRole("separator");
+  await expect(handle).toBeFocused();
+  const style = await handle.evaluate((el) => ({
+    outline: getComputedStyle(el).outlineStyle,
+    line: getComputedStyle(el, "::before").backgroundColor,
+  }));
+  expect(style.outline).toBe("solid");
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--psi-fill-accent)";
+    document.body.append(probe);
+    return getComputedStyle(probe).backgroundColor;
+  });
+  expect(style.line).toBe(accent);
+});
+
+test("F6 walks the header and the three panes of an AppShell @interaction", async ({ page }) => {
+  await page.goto(story("in-app-shell"), { waitUntil: "networkidle" });
+  const names: string[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press("F6");
+    names.push(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.tagName ?? ""));
+  }
+  expect(names).toEqual(["DIV", "Positions", "Prices", "Charts"]);
+  const ring = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
+  expect(ring).toBe("solid");
+});
+
+test("while dragging, the page shows the resize cursor and text selection is off @interaction", async ({ page }) => {
+  await page.goto(story("horizontal"), { waitUntil: "networkidle" });
+  const handle = page.getByRole("separator");
+  const root = page.locator("[data-psi-split]");
+  const box = (await root.boundingBox())!;
+  const h = (await handle.boundingBox())!;
+  const y = h.y + h.height / 2;
+  await page.mouse.move(h.x + h.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.7, y, { steps: 5 });
+  await expect(root).toHaveAttribute("data-dragging", "true");
+  // The element under the pointer is a pane, not the handle: it inherits the cursor.
+  const probe = async (x: number, py: number) =>
+    page.evaluate(([px, pyy]) => {
+      const el = document.elementFromPoint(px, pyy)!;
+      return { tag: el.tagName, cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect };
+    }, [x, py]);
+  const overPane = await probe(box.x + box.width * 0.9, y);
+  expect(overPane.cursor).toBe("col-resize");
+  expect(overPane.select).toBe("none");
+  const rootStyle = await root.evaluate((el) => ({ cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect }));
+  expect(rootStyle).toEqual({ cursor: "col-resize", select: "none" });
+  // No selection was started by the drag.
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
+  await page.mouse.up();
+  await expect(root).not.toHaveAttribute("data-dragging");
+});
+
+test("collapsing a pane that holds focus moves focus to the handle @interaction", async ({ page }) => {
+  await page.goto(story("collapse-from-app"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Cancel order" }).focus();
+  await expect(page.getByRole("button", { name: "Cancel order" })).toBeFocused();
+  // A scripted click, so that focus stays in the pane until the size changes
+  // (a real click on the app's button would move focus there first).
+  await page.getByRole("button", { name: "Collapse orders" }).evaluate((el) => (el as HTMLElement).click());
+  await expect(page.getByRole("separator")).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.getByRole("separator")).toBeFocused();
+});
+
+test("collapsing from the app does not steal focus once it has left the pane @interaction", async ({ page }) => {
+  await page.goto(story("collapse-from-app"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Cancel order" }).focus();
+  // Click blank page area outside the pane: focus leaves to nothing (body).
+  await page.mouse.click(990, 790);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  // The app button is reached without a click, so focus stays nowhere.
+  await page.getByRole("button", { name: "Collapse orders" }).evaluate((el) => (el as HTMLElement).click());
+  await expect(page.getByRole("separator")).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.getByRole("separator")).not.toBeFocused();
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
