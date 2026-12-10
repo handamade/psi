@@ -326,7 +326,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
     keyboard: [
       { keys: "Tab", behavior: "The first stop is the skip link (when given), then the header, the sidebar's links and buttons, and the links of main, in document order. The shell adds no stop of its own: main has tabIndex={-1}." },
       { keys: "Enter (on the skip link)", behavior: "Follows the fragment href: focus moves to main, drawing the shared focus ring inside its box, and the next Tab continues from main's first link." },
-      { keys: "F6 / Shift+F6", behavior: "Moves focus to the next or previous region: the header, the sidebar when shown, then main, or each SplitPane in main in its place. Wraps around. Does nothing while focus is in an open Dialog (D171)." },
+      { keys: "F6 / Shift+F6", behavior: "Moves focus to the next or previous region: the header, the sidebar when shown, then main, or, when main holds SplitPanes, each leaf SplitPane (one that holds no Split) in its place. Wraps around. Does nothing while focus is in an open Dialog (D171). On a Mac keyboard F6 may need Fn." },
     ],
     notes:
       "A grid filling the viewport: the header sits in a row of its own and main is its own scroller, so nothing scrolls under the header and a focused element is never obscured by it (WCAG 2.2 Focus Not Obscured) without scroll-padding, which does nothing on a main that is not the document's scroller (D88). main carries id={mainId} and tabIndex={-1}, the skip link's target. A closed sidebar is `hidden`, so it leaves the layout and the accessibility tree while its id stays in the DOM for a toggle's aria-controls; the toggle's aria-expanded and sidebarOpen are wired by the consumer, since the shell is controlled and stores nothing. The sidebar is a div, not an aside: the NavTree inside is already the navigation landmark. sidebarTheme sets data-psi-theme on the sidebar alone, so its tokens re-resolve under that theme in a page that keeps its own; the sidebar paints --psi-bg-primary itself. Desktop frame only: no responsive drawer. Do not place a ToastRegion at top-start in an app with a skip link. main's rounded corner (--psi-app-shell-main-radius, D110) keeps the skip link's ring: the inset outline follows the curve, measured in Chromium in LTR and RTL. A `banner` renders inside main, before the page, so its action is a tab stop there; Banner is not a live region, so showing one announces nothing (D113). onFocusReturn reports the sidebar's hand-back, reason \"sidebar-close\" (D147).",
@@ -336,16 +336,16 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "The handle is one tab stop, between the two panes' content." },
       { keys: "Left / Right (side by side), Up / Down (stacked)", behavior: "Moves the handle by 2%, by 10% with Shift. In a right-to-left page the arrows follow the screen." },
       { keys: "Home / End", behavior: "Moves the handle to its lowest or highest value, a collapsed end included." },
-      { keys: "Enter", behavior: "Collapses the collapsible pane (the first when both are) and restores the size it had." },
+      { keys: "Enter", behavior: "Collapses the collapsible pane (the first when both are) and restores the last size it had open, however it was collapsed, held within the panes' minimums." },
     ],
     accessibleName: { oneOf: ["label", "aria-labelledby"] },
     notes:
-      "Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext \"55%\" or \"Collapsed\". A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would.",
+      "Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext \"55%\" or \"Collapsed\". A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would. Dragging has the keyboard as its alternative but no single-pointer one built in (WCAG 2.5.7): an app that needs one adds a control that sets size, such as a button that collapses a pane.",
   },
   SplitPane: {
-    keyboard: [{ keys: "F6 / Shift+F6 (in an AppShell)", behavior: "Each named pane is a stop; focus lands on the pane." }],
+    keyboard: [{ keys: "F6 / Shift+F6 (in an AppShell)", behavior: "Each leaf pane, one that holds no Split, is a stop, named or not; focus lands on the pane. On a Mac keyboard F6 may need Fn." }],
     notes:
-      "A <section> named by label or aria-labelledby, so a named pane is a region landmark, with tabIndex=-1: a focus target, not a tab stop (D171). A pane that holds a Split is a frame: leave it unnamed and it has no landmark role and is no F6 stop.",
+      "A <section> named by label, aria-label or aria-labelledby, so a named pane is a region landmark, with tabIndex=-1: a focus target, not a tab stop (D171). A pane that holds a Split is a frame: it is no F6 stop because it holds a Split, and left unnamed it has no landmark role. Collapsed, a pane is hidden, and stays out of the layout under a class of yours that sets display.",
   },
   Tabs: {
     keyboard: [

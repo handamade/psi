@@ -83,8 +83,10 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * `sidebarMotion="slide"` animates the open and close instead: the column runs
  * to 0 over the `move` motion preset (D142).
  * F6 moves focus to the next of the header, the sidebar when shown, and `main`,
- * or each `SplitPane` in `main` in its place; Shift+F6 moves back; both wrap
- * (D171). Focus lands on the region itself.
+ * or, when `main` holds `SplitPane`s, each leaf `SplitPane` (one that holds no
+ * `Split`) in its place; Shift+F6 moves back; both wrap (D171). Focus lands on
+ * the region itself. On a Mac keyboard F6 may need Fn. The listener is on the
+ * document, so use one `AppShell` per page.
  * A page whose document must scroll as a whole does not use `AppShell`. Mount it
  * at the root of the page with no margin or padding around it: it is `100dvh`
  * tall, so anything around it makes the document scroll and slides the frame.

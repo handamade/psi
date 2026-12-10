@@ -10,7 +10,7 @@ describe("accessibleName rules (D129)", () => {
     }
   });
 
-  it("name only attributes, each a non-empty list", () => {
+  it("name only aria-label, aria-labelledby or a label prop, each a non-empty list", () => {
     for (const [name, entry] of Object.entries(a11yMeta)) {
       if (!entry.accessibleName) continue;
       expect(entry.accessibleName.oneOf.length, name).toBeGreaterThan(0);
