@@ -41,6 +41,53 @@
   height: var(--psi-segmented-40-height);
 }
 
+/* ── Collapsing into a Select (D170) ───────────────────────────── */
+
+/* overflow="select": the outer box takes the container's width, which is the
+   room the fit is measured against; the pill inside stays as wide as its
+   labels. When they no longer fit, the pill is hidden and a Select of the same
+   options stands in, as wide as its longest option, or the whole box with
+   fill. */
+.overflowBox {
+  display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.overflowBox > .root {
+  flex: 0 1 auto;
+}
+
+.overflowBox > .root.fill {
+  flex: 1 1 auto;
+}
+
+/* .root sets display, which would beat the hidden attribute. */
+.root[hidden] {
+  display: none;
+}
+
+/* The one render that measures: nothing shrinks, so every width is natural.
+   It never paints; the fit replaces it before the frame. */
+.root[data-measuring] {
+  flex: none;
+  max-inline-size: none;
+}
+
+.root[data-measuring] .segment {
+  flex: none;
+}
+
+.overflowBox > .collapsed {
+  inline-size: auto;
+  max-inline-size: 100%;
+}
+
+.overflowBox.fill > .collapsed {
+  inline-size: 100%;
+}
+
 /* ── Segment ──────────────────────────────────────────────────── */
 
 /* Stretches to the track's content box: the control's height minus the

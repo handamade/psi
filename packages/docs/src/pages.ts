@@ -11,6 +11,7 @@ export interface ComponentPage {
 
 export const componentPages: ComponentPage[] = [
   { slug: "app-shell", title: "AppShell", members: ["AppShell"] },
+  { slug: "split", title: "Split", members: ["Split", "SplitPane"] },
   { slug: "aspect-ratio", title: "AspectRatio", members: ["AspectRatio"] },
   { slug: "banner", title: "Banner", members: ["Banner"] },
   { slug: "button", title: "Button", members: ["Button"] },
