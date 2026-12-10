@@ -1,7 +1,7 @@
 # Table toolbar: active filters, column settings and export (D169)
 
-Date: 2026-12-08, updated 2026-12-10. Status: **Draft — proposal, not
-approved.** On branch `claude/project-thread-4rxtux`.
+Date: 2026-12-08, updated 2026-12-10. Status: **Draft — every open question answered by the owner on 2026-12-10; awaiting
+approval.** On branch `claude/project-thread-4rxtux`.
 
 D169 checked again on 2026-12-10 when the PR opened: D168 is on `origin/main`,
 D170 is claimed on `claude/project-thread-kwgxy0` and D171 on
@@ -73,7 +73,7 @@ No new component. Three patterns, each usable alone, and one that composes them.
 - **Focus.** `Tag` already moves focus to the tag now in its place (the Focus
   guide). When the last tag goes, or Clear all is pressed, the row goes too,
   and `Tag`'s own fallback, "the element focused before the tag", is wherever
-  the person happened to come from. **Proposed (open question 1):** focus moves
+  the person happened to come from. **Decided 2026-12-10 (question 1):** focus moves
   to the table's container, which is a named tab stop (D126), sits where it
   did, and holds what changed. The preset wires `onFocusReturn` for it.
 - **Announce the result.** Moving focus does not say what happened. After any
@@ -273,9 +273,8 @@ themselves (they are `filter-form` and `date-range-filter`), per-column sort
 
 ## Open questions
 
-1. **Focus after the last tag goes:** the table's container plus a polite
-   announcement (proposed), the first filter field, or a kept empty "No filters"
-   group? (Decision 1.)
+1. ~~Focus after the last tag goes~~ **Decided 2026-12-10: the table's
+   container, plus one polite announcement of the result** (decision 1).
 2. ~~One row or two~~ **Decided 2026-12-10: one row** (decision 4).
 3. ~~Layout helpers in Psi~~ **Decided 2026-12-10: no; each consumer writes
    them** (decision 3).
