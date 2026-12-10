@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Split } from "./Split.js";
 import { SplitPane } from "./SplitPane.js";
@@ -90,7 +90,7 @@ describe("Split (D171)", () => {
     expect(handle()).toHaveAttribute("aria-valuenow", "40");
   });
 
-  it("hands focus to the handle when the pane holding it collapses", () => {
+  it("hands focus to the handle when the app collapses the pane holding it", async () => {
     function Shut() {
       const [size, setSize] = useState(40);
       return (
@@ -101,6 +101,17 @@ describe("Split (D171)", () => {
       );
     }
     render(<Shut />);
+    screen.getByRole("button", { name: "In orders" }).focus();
+    expect(screen.getByRole("button", { name: "In orders" })).toHaveFocus();
+    // A click moves focus to the button, so hold it in the pane with a
+    // programmatic click: the app collapses the pane while focus is inside.
+    act(() => screen.getByRole("button", { name: "Shut" }).click());
+    expect(handle()).toHaveAttribute("aria-valuenow", "0");
+    expect(handle()).toHaveFocus();
+  });
+
+  it("hands focus to the handle when a key collapses the pane holding it", () => {
+    render(<Desk collapse="first" defaultSize={40} />);
     screen.getByRole("button", { name: "In orders" }).focus();
     fireEvent.keyDown(handle(), { key: "Home" });
     expect(handle()).toHaveFocus();
@@ -154,11 +165,13 @@ describe("Split (D171)", () => {
 
   it("sanitises sizes and minimums before they reach the grid or aria", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { rerender } = render(<Desk size={NaN} />);
+    const { unmount } = render(<Desk size={NaN} />);
     expect(handle()).toHaveAttribute("aria-valuenow", "50");
-    rerender(<Desk size={NaN} defaultSize={Infinity} />);
+    unmount();
+    render(<Desk defaultSize={Infinity} />);
     expect(handle()).toHaveAttribute("aria-valuenow", "50");
-    rerender(
+    cleanup();
+    render(
       <Split orientation="horizontal" label="x">
         <SplitPane label="A" minSize={12.4}>a</SplitPane>
         <SplitPane label="B" minSize={80}>b</SplitPane>
@@ -167,6 +180,21 @@ describe("Split (D171)", () => {
     expect(handle()).toHaveAttribute("aria-valuemin", "12");
     expect(handle()).toHaveAttribute("aria-valuemax", "50");
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("minSize is a percent from 0 to 50; got 80"));
+  });
+
+  it("warns about a pane once, not on every size change", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Split orientation="horizontal" label="x">
+        <SplitPane minSize={60}>a</SplitPane>
+        <SplitPane label="B">b</SplitPane>
+      </Split>,
+    );
+    const before = warn.mock.calls.length;
+    expect(before).toBe(2);
+    handle().focus();
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
+    expect(warn.mock.calls.length).toBe(before);
   });
 
   it("forwards refs and rest props", () => {

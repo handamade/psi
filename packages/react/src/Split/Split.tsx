@@ -1,4 +1,4 @@
-import { Children, isValidElement, useEffect, useId, useRef, useState } from "react";
+import { Children, isValidElement, useEffect, useLayoutEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode, Ref } from "react";
 import styles from "./split.module.css";
 import { SplitPane, type SplitPaneProps } from "./SplitPane.js";
@@ -84,11 +84,39 @@ export function Split({
     if (label == null && labelledBy == null) console.warn("Psi Split: name the handle with label or aria-labelledby.");
   }, [twoPanes, label, labelledBy]);
 
+  // Focus inside a pane when it collapses, by key, drag or the app's own
+  // `size`, moves to the handle. The last pane to hold focus is tracked because
+  // some browsers have already dropped focus to <body> by the time this runs.
+  const focusedPane = useRef<Element | null>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const paneOf = (t: EventTarget | null) =>
+      t instanceof Element ? ([root.children[0], root.children[2]].find((p) => p?.contains(t)) ?? null) : null;
+    const onIn = (e: FocusEvent) => {
+      focusedPane.current = paneOf(e.target);
+    };
+    const onOut = (e: FocusEvent) => {
+      if (e.relatedTarget) focusedPane.current = null;
+    };
+    root.addEventListener("focusin", onIn);
+    root.addEventListener("focusout", onOut);
+    return () => {
+      root.removeEventListener("focusin", onIn);
+      root.removeEventListener("focusout", onOut);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (!collapsed) return;
+    const pane = rootRef.current?.children[collapsed === "first" ? 0 : 2];
+    if (!pane) return;
+    const active = pane.ownerDocument.activeElement;
+    const lost = active == null || active === pane.ownerDocument.body;
+    if (pane.contains(active) || (lost && focusedPane.current === pane)) handleRef.current?.focus();
+  }, [collapsed]);
+
   const commit = (next: number) => {
     if (next === value) return;
-    const shutting = collapsedPane(next, limits);
-    const paneEl = shutting && rootRef.current?.children[shutting === "first" ? 0 : 2];
-    if (paneEl && paneEl.contains(paneEl.ownerDocument.activeElement)) handleRef.current?.focus();
     if (size === undefined) setInner(next);
     onSizeChange?.(next);
   };

@@ -25,18 +25,19 @@ export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
 export function SplitPane({ label, minSize, collapsible = false, children, className, ref, id, ...rest }: SplitPaneProps) {
   const slot = useContext(SplitPaneContext);
   const own = useRef<HTMLElement | null>(null);
+  const inSplit = slot != null;
   const named = label != null || rest["aria-labelledby"] != null;
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production") return;
-    if (!slot) console.warn("Psi SplitPane: a SplitPane goes directly inside a Split.");
+    if (!inSplit) console.warn("Psi SplitPane: a SplitPane goes directly inside a Split.");
     if (minSize != null && (minSize < 0 || minSize > 50)) {
       console.warn(`Psi SplitPane: minSize is a percent from 0 to 50; got ${minSize}.`);
     }
     if (!named && !own.current?.querySelector("[data-psi-split]")) {
       console.warn("Psi SplitPane: name a pane with label or aria-labelledby, unless it holds a Split.");
     }
-  }, [slot, minSize, named]);
+  }, [inSplit, minSize, named]);
 
   const setRef = (node: HTMLElement | null) => {
     own.current = node;
