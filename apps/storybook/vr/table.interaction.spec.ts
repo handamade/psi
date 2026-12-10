@@ -129,3 +129,18 @@ test("the frame's edges belong to the first and last body that have rows @intera
   expect(m.earlierBorder).toBe("1px");
   expect(m.topRadius).toBe(m.radius);
 });
+
+/** D172 — a row is exactly as tall as its size says. The cells were
+ * content-box with no block padding set, so the browser's own 1px padding
+ * above and below and the 1px border came on top: 35, 43 and 51px. The
+ * header row and every body row, the last (which has no border) included. */
+for (const size of [32, 40, 48] as const) {
+  test(`a size-${size} table's rows are ${size}px @interaction`, async ({ page }) => {
+    await page.goto(story(`size-${size}`), { waitUntil: "networkidle" });
+    const heights = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("#storybook-root table tr")].map((tr) => tr.getBoundingClientRect().height),
+    );
+    expect(heights.length).toBeGreaterThan(2);
+    expect(new Set(heights)).toEqual(new Set([size]));
+  });
+}

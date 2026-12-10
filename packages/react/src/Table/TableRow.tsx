@@ -1,7 +1,7 @@
-import { useContext, useId, useMemo, useState } from "react";
+import { useCallback, useContext, useId, useMemo, useState, useSyncExternalStore } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
-import { TableContext, TableRowContext } from "./TableContext.js";
+import { TableRowContext, TableRowsContext, TableStoreContext } from "./TableContext.js";
 import { TableRowSelectionCell } from "./TableSelectionCell.js";
 
 export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>, "children"> {
@@ -18,10 +18,18 @@ export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>,
   ref?: Ref<HTMLTableRowElement>;
 }
 
-/** `<tr>`. `rowId` is the key the `selected` set holds. */
+/** `<tr>`. `rowId` is the key the `selected` set holds. A row renders only
+ * when something about it changes: its own props, its own selection, or the
+ * table's row settings. Selecting another row, sorting, or the table
+ * rendering again does not reach it, so a row component of your own wrapped
+ * in `memo` skips the work (D172). Give such a component the `rowId` prop as
+ * well, so a selectable `Table` can read it. */
 export function TableRow({ rowId, selectLabel, children, className, ref, ...rest }: TableRowProps) {
-  const { selectable, selected } = useContext(TableContext);
-  const isSelected = rowId !== undefined && selected.has(rowId);
+  const { selectable } = useContext(TableRowsContext);
+  const store = useContext(TableStoreContext);
+  // Subscribes to one boolean, this row's own (D172).
+  const readSelected = useCallback(() => rowId !== undefined && store.isSelected(rowId), [store, rowId]);
+  const isSelected = useSyncExternalStore(store.subscribe, readSelected, readSelected);
   // The row header registers its id here, so the row's checkbox can be
   // labelled by it (D128). Offered only in a selectable table, so no other
   // table's row headers gain ids.
@@ -37,7 +45,7 @@ export function TableRow({ rowId, selectLabel, children, className, ref, ...rest
       data-selected={isSelected || undefined}
     >
       {selectable && rowId !== undefined && (
-        <TableRowSelectionCell rowId={rowId} selectLabel={selectLabel} headerId={headerId} />
+        <TableRowSelectionCell rowId={rowId} selected={isSelected} selectLabel={selectLabel} headerId={headerId} />
       )}
       {children}
     </tr>
