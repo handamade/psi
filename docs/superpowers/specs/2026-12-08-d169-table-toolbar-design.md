@@ -1,11 +1,12 @@
 # Table toolbar: active filters, column settings and export (D169)
 
-Date: 2026-12-08. Status: **Draft — proposal, not approved.** On branch
-`claude/project-thread-4rxtux`, not pushed.
+Date: 2026-12-08, updated 2026-12-10. Status: **Draft — proposal, not
+approved.** On branch `claude/project-thread-4rxtux`.
 
-D169 looked free on 2026-12-08: D164 is claimed on the unmerged
-`d164-pen-dev-kit` worktree, D168 on `origin/d168-vr-shards`, and no spec,
-branch or `## Decisions` entry claims D169. **Check it again when the PR opens.**
+D169 checked again on 2026-12-10 when the PR opened: D168 is on `origin/main`,
+D170 is claimed on `claude/project-thread-kwgxy0` and D171 on
+`d171-split-panes`, both of which name D169 as this draft's. Nothing else claims
+it.
 
 Marked **Guess** wherever this draft decides something nobody has asked for or
 measured. Each guess is also an open question at the end.
