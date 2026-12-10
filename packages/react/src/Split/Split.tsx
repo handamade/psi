@@ -40,8 +40,9 @@ const finite = (v: number | undefined) => (typeof v === "number" && Number.isFin
  * The size is the first pane's whole percent. Arrows move the handle by 2, by
  * 10 with Shift, following the screen in a right-to-left page; Home and End go
  * to the limits; Enter collapses a `collapsible` pane and restores it. The
- * split fills its container's block size. Inside `AppShell`, each named pane is
- * an F6 stop. */
+ * split fills its container's block size. A `size` below half a collapsible
+ * pane's minimum collapses that pane, as a drag to that point would. Inside
+ * `AppShell`, each named pane is an F6 stop. */
 export function Split({
   orientation,
   label,

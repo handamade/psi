@@ -13,6 +13,7 @@ export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
   /** Enter on the handle, or a drag below half of `minSize`, collapses this
    * pane; the handle stays to bring it back. @default false */
   collapsible?: boolean;
+  /** The pane's content, or a nested `Split`. */
   children?: ReactNode;
   className?: string;
   /** Forwarded ref to the `<section>`. */

@@ -1,7 +1,7 @@
 {
   "slots": [
     {
-      "name": "panes",
+      "name": "body",
       "accepts": { "components": ["SplitPane"] },
       "cardinality": "1..*",
       "order": 1
