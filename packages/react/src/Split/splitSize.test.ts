@@ -47,9 +47,11 @@ describe("splitSize (D171)", () => {
     expect(stepSize(0, 10, zeroFirst)).toBe(10);
     expect(stepSize(100, -2, zeroSecond)).toBe(98);
     expect(stepSize(100, -10, zeroSecond)).toBe(90);
-    // A minimum above the step still wins.
+    // A minimum above 0 opens at the minimum, whatever the step.
     expect(stepSize(0, 10, first)).toBe(20);
     expect(stepSize(100, -2, second)).toBe(70);
+    expect(stepSize(0, 10, { ...first, firstMin: 5 })).toBe(5);
+    expect(stepSize(100, -10, { ...second, secondMin: 5 })).toBe(95);
   });
 
   it("names the collapsed pane and the pane Enter collapses", () => {

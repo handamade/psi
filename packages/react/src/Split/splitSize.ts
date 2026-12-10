@@ -31,15 +31,15 @@ export function resolveSize(raw: number, l: SplitLimits): number {
 
 /** An arrow press. At a collapsible minimum, one more press toward the pane
  * collapses it; out of a collapsed pane, the first press opens it at its
- * minimum, or by the step when the minimum is smaller (a minimum of 0 would
- * leave it shut). */
+ * minimum, or, when that minimum is 0, by the step pressed (at 0 it would stay
+ * shut). */
 export function stepSize(size: number, delta: number, l: SplitLimits): number {
   const lo = l.firstMin;
   const hi = 100 - l.secondMin;
   const step = Math.abs(delta);
   const shut = collapsedPane(size, l);
-  if (shut === "first") return delta > 0 ? Math.min(hi, Math.max(lo, step)) : 0;
-  if (shut === "second") return delta < 0 ? Math.max(lo, Math.min(hi, 100 - step)) : 100;
+  if (shut === "first") return delta > 0 ? clamp(lo > 0 ? lo : step, lo, hi) : 0;
+  if (shut === "second") return delta < 0 ? clamp(l.secondMin > 0 ? hi : 100 - step, lo, hi) : 100;
   if (delta < 0 && size <= lo) return l.firstCollapsible ? 0 : lo;
   if (delta > 0 && size >= hi) return l.secondCollapsible ? 100 : hi;
   return clamp(size + delta, lo, hi);

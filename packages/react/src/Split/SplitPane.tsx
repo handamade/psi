@@ -38,7 +38,7 @@ export function SplitPane({ label, minSize, collapsible = false, children, class
       console.warn(`Psi SplitPane: minSize is a percent from 0 to 50; got ${minSize}.`);
     }
     if (!named && !own.current?.querySelector("[data-psi-split]")) {
-      console.warn("Psi SplitPane: name a pane with label or aria-labelledby, unless it holds a Split.");
+      console.warn("Psi SplitPane: name a pane with label, aria-label or aria-labelledby, unless it holds a Split.");
     }
   }, [inSplit, minSize, named]);
 

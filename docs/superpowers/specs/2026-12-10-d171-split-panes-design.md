@@ -73,11 +73,13 @@ brings that design into Psi, with the changes below.
   collapsed second pane is size `100`.
 - **Enter** on the handle collapses the collapsible pane, and Enter again
   restores the size it had before. When both are collapsible, Enter collapses
-  the first.
+  the first. Enter restores the last open size, however the pane collapsed (by
+  key, drag or the app's `size`), clamped to the current limits.
 - A drag that takes a collapsible pane below half its minimum snaps it shut;
   between half and the minimum it holds at the minimum. An arrow press at the
   minimum, toward the pane, collapses it. Moving the handle back out of a
-  collapsed pane opens it at its minimum.
+  collapsed pane opens it at its minimum; a pane whose minimum is 0 opens by
+  the step pressed.
 - With a collapsible pane, the handle's range reaches the collapsed end:
   `aria-valuemin` is `0` for a collapsible first pane and `aria-valuemax` is
   `100` for a collapsible second one, and Home or End goes there.
@@ -85,6 +87,11 @@ brings that design into Psi, with the changes below.
   brought back, by key or by pointer.
 - A collapsed pane is `hidden`: it leaves the accessibility tree and the tab
   order. If focus is inside it when it collapses, focus moves to the handle.
+- `.pane[hidden]` is `display: none !important`. This sets a precedent:
+  `!important` is allowed in component CSS only for `[hidden]` state rules.
+  Component CSS is layered (D94), so unlayered consumer CSS beats any
+  specificity there, and a collapsed pane must leave the tab order and the
+  accessibility tree whatever a consumer's class sets.
 - `aria-valuetext` says "Collapsed" at a collapsed end, and the size in percent
   otherwise.
 
