@@ -69,6 +69,24 @@ test("F6 walks the header and the three panes of an AppShell @interaction", asyn
   expect(ring).toBe("solid");
 });
 
+test("the focused header draws its ring over a NavBar @interaction", async ({ page }) => {
+  await page.goto(story("in-app-shell"), { waitUntil: "networkidle" });
+  await page.keyboard.press("F6");
+  // The NavBar fills the header, is sticky at --psi-z-nav and blurs what is
+  // behind it, so the header's own outline shows only as a tint. The ring is
+  // drawn on ::after at the NavBar's z-index, later in tree order.
+  const layer = await page.evaluate(() => {
+    const header = document.activeElement as HTMLElement;
+    const after = getComputedStyle(header, "::after");
+    const nav = getComputedStyle(header.firstElementChild!);
+    return { content: after.content, outline: after.outlineStyle, z: after.zIndex, navZ: nav.zIndex, fv: header.matches(":focus-visible") };
+  });
+  expect(layer.fv).toBe(true);
+  expect(layer.content).toBe('""');
+  expect(layer.outline).toBe("solid");
+  expect(Number(layer.z)).toBeGreaterThanOrEqual(Number(layer.navZ));
+});
+
 test("while dragging, the page shows the resize cursor and text selection is off @interaction", async ({ page }) => {
   await page.goto(story("horizontal"), { waitUntil: "networkidle" });
   const handle = page.getByRole("separator");

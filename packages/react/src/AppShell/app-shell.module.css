@@ -100,6 +100,27 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
+/* D171: the header's own ring sits under its content. A NavBar fills the
+   header, is sticky at --psi-z-nav and blurs what is behind it, so the inset
+   ring above showed only as a tint (measured in Chrome and Safari). The ring is
+   drawn again on a layer over the content, at the same z-index: later in tree
+   order, so it paints above the NavBar. Relative positioning on the header
+   makes it the layer's box and creates no stacking context, so a NavBar menu
+   still stacks against the page as before. */
+.header {
+  position: relative;
+}
+
+.header:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--psi-z-nav);
+  pointer-events: none;
+  outline: var(--psi-focus-ring-width) solid var(--psi-app-shell-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
 /* D142 — sidebarMotion="slide". Every rule below sits under .slide, which
    AppShell sets only when the prop asks for it and there is sidebar content,
    so the instant frame above is untouched. The column runs to 0 and back: two
