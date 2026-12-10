@@ -57,6 +57,8 @@ test("the handle draws the focus ring and the accent line when tabbed to @intera
 
 test("F6 walks the header and the three panes of an AppShell @interaction", async ({ page }) => {
   await page.goto(story("in-app-shell"), { waitUntil: "networkidle" });
+  // The story brings its own frame: no 320px box from the meta around the shell.
+  expect(await page.locator("#storybook-root div[style*='block-size: 320px']").count()).toBe(0);
   const names: string[] = [];
   for (let i = 0; i < 4; i += 1) {
     await page.keyboard.press("F6");
@@ -117,4 +119,17 @@ test("collapsing from the app does not steal focus once it has left the pane @in
   await expect(page.getByRole("separator")).toHaveAttribute("aria-valuenow", "0");
   await expect(page.getByRole("separator")).not.toBeFocused();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test("a collapsed pane stays hidden under a consumer class that sets display @interaction", async ({ page }) => {
+  await page.goto(story("collapsed"), { waitUntil: "networkidle" });
+  const display = await page.evaluate(() => {
+    const css = document.createElement("style");
+    css.textContent = ".consumer-pane { display: flex; }";
+    document.head.append(css);
+    const pane = document.querySelector<HTMLElement>("[data-psi-split-pane][hidden]")!;
+    pane.classList.add("consumer-pane");
+    return getComputedStyle(pane).display;
+  });
+  expect(display).toBe("none");
 });

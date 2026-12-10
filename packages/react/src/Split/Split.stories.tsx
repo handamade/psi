@@ -10,7 +10,9 @@ import { SplitPane } from "./SplitPane.js";
 const meta: Meta<typeof Split> = {
   title: "Components/Split",
   component: Split,
-  decorators: [(Story) => <div style={{ blockSize: 320 }}><Story /></div>],
+  // A Split fills its container's block size, so the stories get one; a story
+  // that brings its own frame sets `parameters.ownFrame`.
+  decorators: [(Story, { parameters }) => (parameters.ownFrame ? <Story /> : <div style={{ blockSize: 320 }}><Story /></div>)],
 };
 
 export default meta;
@@ -65,7 +67,7 @@ export const Collapsed: Story = {
 
 /** In an AppShell whose main has no padding. F6 moves between the header and the three panes. */
 export const InAppShell: Story = {
-  decorators: [(Story) => <Story />],
+  parameters: { ownFrame: true },
   render: () => (
     <AppShell
       header={<NavBar fluid brand={<strong>Desk</strong>} />}
