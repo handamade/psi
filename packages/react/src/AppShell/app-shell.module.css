@@ -89,10 +89,13 @@
   display: none;
 }
 
-/* Focused by the skip link, main draws the shared ring (psi/focus-ring forbids
-   removing it). Inset: main fills its cell, so an outside ring would be clipped
-   by the frame's edge and by the scroller itself. */
-.main:focus-visible {
+/* Focused by the skip link or by F6 (D171), main, the header and the sidebar
+   draw the shared ring (psi/focus-ring forbids removing it). Inset: each fills
+   its cell, so an outside ring would be clipped by the frame's edge and by the
+   scroller itself. */
+.main:focus-visible,
+.header:focus-visible,
+.sidebar:focus-visible {
   outline: var(--psi-focus-ring-width) solid var(--psi-app-shell-focus-ring);
   outline-offset: var(--psi-focus-ring-offset-inset);
 }

@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./app-shell.module.css";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { f6Stops, nextStop } from "./paneCycle.js";
 
 /** Why AppShell hands focus back (D147). */
 export type AppShellFocusReturnReason = "sidebar-close";
@@ -81,6 +82,9 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * no responsive drawer and no stored open state, so this is a desktop frame.
  * `sidebarMotion="slide"` animates the open and close instead: the column runs
  * to 0 over the `move` motion preset (D142).
+ * F6 moves focus to the next of the header, the sidebar when shown, and `main`,
+ * or each `SplitPane` in `main` in its place; Shift+F6 moves back; both wrap
+ * (D171). Focus lands on the region itself.
  * A page whose document must scroll as a whole does not use `AppShell`. Mount it
  * at the root of the page with no margin or padding around it: it is `100dvh`
  * tall, so anything around it makes the document scroll and slides the frame.
@@ -137,6 +141,8 @@ export function AppShell({
     .join(" ");
   const sidebarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const showSidebarRef = useLatestRef(showSidebar);
   const onFocusReturnRef = useLatestRef(onFocusReturn);
 
   // D142: a sidebar that closes around focus hands it on, in both modes, before
@@ -165,16 +171,39 @@ export function AppShell({
       onFocusReturn: onFocusReturnRef.current,
     });
   }, [showSidebar, sidebarId, onFocusReturnRef]);
+  // D171: F6 and Shift+F6 move focus between the header, the sidebar and each
+  // pane in main (or main). On the document, so it works before anything has
+  // focus; a prevented event, a modifier other than Shift, or focus in an open
+  // dialog leaves it alone.
+  useEffect(() => {
+    const doc = mainRef.current?.ownerDocument;
+    if (!doc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "F6" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const main = mainRef.current;
+      if (!main) return;
+      const active = doc.activeElement;
+      if (active?.closest("dialog[open]")) return;
+      const stops = f6Stops(headerRef.current, showSidebarRef.current ? sidebarRef.current : null, main);
+      const target = nextStop(stops, active === doc.body ? null : active, e.shiftKey);
+      if (!target) return;
+      e.preventDefault();
+      target.focus();
+    };
+    doc.addEventListener("keydown", onKeyDown);
+    return () => doc.removeEventListener("keydown", onKeyDown);
+  }, [showSidebarRef]);
   // The rounded corner needs both a header and a sidebar beside it (D110).
   const mainCls = [styles.main, (!showSidebar || header == null) && styles.mainSquare].filter(Boolean).join(" ");
   return (
     <div ref={ref} className={cls} {...rest}>
       {skipLink}
-      {header != null && <div className={styles.header}>{header}</div>}
+      {header != null && <div ref={headerRef} className={styles.header} tabIndex={-1}>{header}</div>}
       <div
         ref={sidebarRef}
         id={sidebarId}
         className={styles.sidebar}
+        tabIndex={-1}
         hidden={slide ? undefined : !showSidebar}
         data-psi-theme={sidebarTheme}
       >
