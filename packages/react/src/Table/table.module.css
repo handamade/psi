@@ -49,8 +49,14 @@
   text-align: start;
 }
 
+/* D172: border-box and no block padding, so the size ramp's height is the
+   row's height. A content-box cell added the browser's own 1px padding above
+   and below and the 1px border to it: a size-32 row measured 35px, 40 made
+   43 and 48 made 51. The inline padding stays the ramp's. */
 .cell,
 .headerCell {
+  box-sizing: border-box;
+  padding-block: 0;
   border-bottom: var(--psi-border-width) solid var(--psi-table-cell-border);
 }
 
@@ -176,7 +182,8 @@
 
 /* ── Size ramp (D62) ──────────────────────────────────────────────
    Row height and cell inset alias the D54/D55 control ramp through
-   --psi-table-*, so a 32px row and a 32px Button are the same 32px. */
+   --psi-table-*, so a 32px row and a 32px Button are the same 32px: the
+   height includes the cell's border (D172). */
 
 .table[data-size="32"] .cell,
 .table[data-size="32"] .headerCell {

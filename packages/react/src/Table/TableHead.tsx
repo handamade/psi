@@ -35,8 +35,9 @@ export function TableHead({ children, className, ref, ...rest }: TableHeadProps)
     [ref],
   );
 
-  // Measured, not taken from the size ramp: a header measured 43px against a
-  // 40px row token, and a label may wrap (D128). Without ResizeObserver
+  // Measured, not taken from the size ramp: a label may wrap (D128). (A
+  // header also measured 43px against a 40px row token until D172 made the
+  // cells border-box.) Without ResizeObserver
   // (jsdom, an old engine) it is measured once.
   const report = stickyHeader ? container?.setHeadSize : undefined;
   useLayoutEffect(() => {
