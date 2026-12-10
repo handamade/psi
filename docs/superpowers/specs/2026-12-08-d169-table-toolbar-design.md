@@ -1,7 +1,6 @@
 # Table toolbar: active filters, column settings and export (D169)
 
-Date: 2026-12-08, updated 2026-12-10. Status: **Draft — every open question answered by the owner on 2026-12-10; awaiting
-approval.** On branch `claude/project-thread-4rxtux`.
+Date: 2026-12-08, updated 2026-12-10. Status: **Approved by the owner on 2026-12-10; every open question answered.** On branch `claude/project-thread-4rxtux`.
 
 D169 checked again on 2026-12-10 when the PR opened: D168 is on `origin/main`,
 D170 is claimed on `claude/project-thread-kwgxy0` and D171 on
