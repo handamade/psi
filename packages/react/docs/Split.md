@@ -26,7 +26,7 @@ Two panes and a handle between them that resizes them (D171), on the ARIA window
 | Home / End | Moves the handle to its lowest or highest value, a collapsed end included. |
 | Enter | Collapses the collapsible pane (the first when both are) and restores the size it had. |
 
-The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext "55%" or "Collapsed". A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would.
+Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext "55%" or "Collapsed". A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would.
 
 ## Theming
 

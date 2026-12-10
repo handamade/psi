@@ -8,7 +8,7 @@ export interface A11yEntry {
   keyboard: Array<{ keys: string; behavior: string }>;
   notes?: string;
   /** Machine-readable form of "Requires an accessible name": at least one of
-   * these attributes must be present. Read by the MCP's check tool (D129). */
+   * these props or attributes must be present. Read by the MCP's check tool (D129). */
   accessibleName?: { oneOf: string[] };
 }
 
@@ -338,8 +338,9 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Home / End", behavior: "Moves the handle to its lowest or highest value, a collapsed end included." },
       { keys: "Enter", behavior: "Collapses the collapsible pane (the first when both are) and restores the size it had." },
     ],
+    accessibleName: { oneOf: ["label", "aria-labelledby"] },
     notes:
-      "The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext \"55%\" or \"Collapsed\". A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would.",
+      "Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext \"55%\" or \"Collapsed\". A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would.",
   },
   SplitPane: {
     keyboard: [{ keys: "F6 / Shift+F6 (in an AppShell)", behavior: "Each named pane is a stop; focus lands on the pane." }],
