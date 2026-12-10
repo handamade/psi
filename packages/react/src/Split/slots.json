@@ -1,0 +1,10 @@
+{
+  "slots": [
+    {
+      "name": "panes",
+      "accepts": { "components": ["SplitPane"] },
+      "cardinality": "1..*",
+      "order": 1
+    }
+  ]
+}

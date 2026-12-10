@@ -1,0 +1,61 @@
+import { useContext, useEffect, useRef } from "react";
+import type { HTMLAttributes, ReactNode, Ref } from "react";
+import styles from "./split.module.css";
+import { SplitPaneContext } from "./SplitContext.js";
+
+export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
+  /** Names the pane, a region landmark and an F6 stop in `AppShell` (D171).
+   * A pane that holds a `Split` is a frame: leave it unnamed. */
+  label?: string;
+  /** The smallest share of the split, in percent, this pane can be dragged
+   * to. @default 10 */
+  minSize?: number;
+  /** Enter on the handle, or a drag below half of `minSize`, collapses this
+   * pane; the handle stays to bring it back. @default false */
+  collapsible?: boolean;
+  children?: ReactNode;
+  className?: string;
+  /** Forwarded ref to the `<section>`. */
+  ref?: Ref<HTMLElement>;
+}
+
+/** One of a `Split`'s two panes (D171): a `<section>` that scrolls on its own,
+ * named by `label` or `aria-labelledby`, with `tabIndex={-1}` so that F6 can
+ * focus it. Collapsed, it is `hidden`. */
+export function SplitPane({ label, minSize, collapsible = false, children, className, ref, id, ...rest }: SplitPaneProps) {
+  const slot = useContext(SplitPaneContext);
+  const own = useRef<HTMLElement | null>(null);
+  const named = label != null || rest["aria-labelledby"] != null;
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    if (!slot) console.warn("Psi SplitPane: a SplitPane goes directly inside a Split.");
+    if (minSize != null && (minSize < 0 || minSize > 50)) {
+      console.warn(`Psi SplitPane: minSize is a percent from 0 to 50; got ${minSize}.`);
+    }
+    if (!named && !own.current?.querySelector("[data-psi-split]")) {
+      console.warn("Psi SplitPane: name a pane with label or aria-labelledby, unless it holds a Split.");
+    }
+  }, [slot, minSize, named]);
+
+  const setRef = (node: HTMLElement | null) => {
+    own.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+
+  return (
+    <section
+      {...rest}
+      ref={setRef}
+      id={id ?? slot?.id}
+      tabIndex={-1}
+      aria-label={label}
+      hidden={(collapsible && slot?.collapsed) || undefined}
+      data-psi-split-pane=""
+      className={[styles.pane, className].filter(Boolean).join(" ")}
+    >
+      {children}
+    </section>
+  );
+}

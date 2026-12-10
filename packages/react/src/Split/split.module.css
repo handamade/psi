@@ -1,0 +1,98 @@
+/* D171 — two panes and a handle. The first track is the size share of the
+   space the handle leaves, so 100 never overflows; minmax(0, …) keeps a wide
+   child from pushing the line. --_split-size is set inline (0–1). */
+.split {
+  display: grid;
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.split[data-orientation="horizontal"] {
+  grid-template-columns:
+    minmax(0, calc((100% - var(--psi-split-handle-size)) * var(--_split-size)))
+    var(--psi-split-handle-size)
+    minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.split[data-orientation="vertical"] {
+  grid-template-rows:
+    minmax(0, calc((100% - var(--psi-split-handle-size)) * var(--_split-size)))
+    var(--psi-split-handle-size)
+    minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Placed by position, so a hidden (collapsed) first pane does not pull the
+   handle into its track. */
+.split[data-orientation="horizontal"] > :first-child { grid-column: 1; }
+.split[data-orientation="horizontal"] > .handle { grid-column: 2; }
+.split[data-orientation="horizontal"] > :last-child { grid-column: 3; }
+.split[data-orientation="vertical"] > :first-child { grid-row: 1; }
+.split[data-orientation="vertical"] > .handle { grid-row: 2; }
+.split[data-orientation="vertical"] > :last-child { grid-row: 3; }
+
+.pane {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.pane:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-split-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+.handle {
+  position: relative;
+  touch-action: none;
+}
+
+.split[data-orientation="horizontal"] > .handle { cursor: col-resize; }
+.split[data-orientation="vertical"] > .handle { cursor: row-resize; }
+
+/* The line: centred in both directions by auto margins, so right to left needs
+   no rule of its own. */
+.handle::before {
+  content: "";
+  position: absolute;
+  margin: auto;
+  background-color: var(--psi-split-line);
+  transition: background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+.split[data-orientation="horizontal"] > .handle::before {
+  inset: 0;
+  inline-size: var(--psi-split-line-width);
+}
+
+.split[data-orientation="vertical"] > .handle::before {
+  inset: 0;
+  block-size: var(--psi-split-line-width);
+}
+
+.handle:hover::before,
+.handle:focus-visible::before,
+.split[data-dragging] > .handle::before {
+  background-color: var(--psi-split-line-active);
+}
+
+.handle:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-split-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+.split[data-dragging] {
+  user-select: none;
+}
+
+.split[data-orientation="horizontal"][data-dragging] { cursor: col-resize; }
+.split[data-orientation="vertical"][data-dragging] { cursor: row-resize; }
+
+@media (forced-colors: active) {
+  .handle::before { background-color: CanvasText; }
+  .handle:hover::before,
+  .handle:focus-visible::before,
+  .split[data-dragging] > .handle::before { background-color: Highlight; }
+}
