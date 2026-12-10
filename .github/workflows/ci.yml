@@ -9,10 +9,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# D168: the gates run as parallel jobs, and the `ci` job at the bottom reports
+# them as one check. `protect-main` requires a check named `ci`, so that job's
+# id must not change, and it must fail unless every job above it succeeded.
 jobs:
-  ci:
-    # D112: vr's baselines are renders of this image and allow 0 differing pixels,
-    # so the image moves on purpose, with a baseline refresh, never by itself.
+  # Everything except the browser gates: one runner, in the order it always ran.
+  checks:
     runs-on: ubuntu-24.04
     steps:
       # D148: release-status dates each changeset from git history; a shallow
@@ -43,14 +45,60 @@ jobs:
 
       - run: pnpm test
 
+      - run: pnpm lint
+
+  # D168: `vr` in four shards and `test:site` beside them, each on its own runner.
+  # `vr` keeps every 4-vCPU runner busy with its four workers, so it only got
+  # faster by adding runners. Each job builds for itself: a shared build job
+  # would put its time and an artifact round trip in front of every shard.
+  browser:
+    name: ${{ matrix.gate }} ${{ matrix.shard }}
+    # D112: vr's baselines are renders of this image and allow 0 differing pixels,
+    # so the image moves on purpose, with a baseline refresh, never by itself.
+    runs-on: ubuntu-24.04
+    strategy:
+      # One failing shard must not cancel the others: a baseline refresh needs
+      # every shard's renders (vr/README.md).
+      fail-fast: false
+      matrix:
+        include:
+          - { gate: vr, shard: 1/4 }
+          - { gate: vr, shard: 2/4 }
+          - { gate: vr, shard: 3/4 }
+          - { gate: vr, shard: 4/4 }
+          - { gate: site, shard: "" }
+    steps:
+      # ci-scope reads the pull request's diff from base to head, which needs
+      # the history.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       # D167: a pull request whose diff reaches neither Storybook nor the site
-      # skips the browser gates below. The job still runs and reports `ci`, so
-      # the ruleset's required check is met. Pushes to main run everything.
+      # skips that gate's steps below. The job still runs and succeeds, so `ci`
+      # sees success, never a skipped job. Pushes to main run everything.
       - id: scope
         run: node tools/ci-scope.mjs
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+
+      - if: steps.scope.outputs[matrix.gate] == 'true'
+        uses: pnpm/action-setup@v4
+
+      - if: steps.scope.outputs[matrix.gate] == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - if: steps.scope.outputs[matrix.gate] == 'true'
+        run: pnpm install --frozen-lockfile
+
+      # vr screenshots apps/storybook/storybook-static; test:site serves
+      # apps/site/dist and reads the react manifest and Storybook's index.json.
+      - if: steps.scope.outputs[matrix.gate] == 'true'
+        run: pnpm build
 
       # D167: `--with-deps` apt-installs Chromium's libraries and fonts. The
       # archive mirror sometimes serves them at ~40 kB/s (21.5 MB took 8m23s on
@@ -59,7 +107,7 @@ jobs:
       # holds with a matching checksum, so what gets installed (and rendered) is
       # unchanged.
       - id: apt-restore
-        if: steps.scope.outputs.vr == 'true' || steps.scope.outputs.site == 'true'
+        if: steps.scope.outputs[matrix.gate] == 'true'
         uses: actions/cache/restore@v4
         with:
           path: ~/apt-debs
@@ -67,13 +115,27 @@ jobs:
           restore-keys: playwright-apt-${{ runner.os }}-
 
       - id: browsers
-        if: steps.scope.outputs.vr == 'true' || steps.scope.outputs.site == 'true'
+        if: steps.scope.outputs[matrix.gate] == 'true'
         run: |
           shopt -s nullglob
           cached=("$HOME"/apt-debs/*.deb)
           echo "${#cached[@]} cached .deb file(s)"
           if (( ${#cached[@]} )); then sudo cp "${cached[@]}" /var/cache/apt/archives/; fi
-          pnpm exec playwright install --with-deps chromium
+          if ! pnpm exec playwright install --with-deps chromium; then
+            # D168: a runner whose apt sees no Ubuntu mirror resolves no package
+            # at all, cache or not. The cache holds what a full run installed:
+            # put on the files this image lacks or has older, then the browser.
+            (( ${#cached[@]} )) || exit 1
+            todo=()
+            for f in "${cached[@]}"; do
+              pkg=$(dpkg-deb -f "$f" Package); ver=$(dpkg-deb -f "$f" Version)
+              have=$(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true)
+              if [ -z "$have" ] || dpkg --compare-versions "$ver" gt "$have"; then todo+=("$f"); fi
+            done
+            echo "apt failed; installing ${#todo[@]} cached .deb file(s) directly"
+            if (( ${#todo[@]} )); then sudo dpkg -i --auto-deconfigure "${todo[@]}"; fi
+            pnpm exec playwright install chromium
+          fi
           # Keep only the files whose package and version are now installed,
           # so a cache never carries versions apt has moved past.
           rm -rf "$HOME/apt-debs" && mkdir -p "$HOME/apt-debs"
@@ -87,29 +149,53 @@ jobs:
             echo "key=playwright-apt-${{ runner.os }}-$(ls "$HOME/apt-debs" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.browsers.outputs.key != '' && steps.browsers.outputs.key != steps.apt-restore.outputs.cache-matched-key
+      # D168: every job restores the cache, one saves it, so six jobs never
+      # race to write the same key.
+      - if: strategy.job-index == 0 && steps.browsers.outputs.key != '' && steps.browsers.outputs.key != steps.apt-restore.outputs.cache-matched-key
         uses: actions/cache/save@v4
         with:
           path: ~/apt-debs
           key: ${{ steps.browsers.outputs.key }}
 
-      - if: steps.scope.outputs.vr == 'true'
-        run: pnpm vr
+      - if: matrix.gate == 'vr' && steps.scope.outputs.vr == 'true'
+        run: pnpm vr --shard=${{ matrix.shard }}
         env: { CI: "true" }
 
-      - if: failure()
+      # Each shard uploads its own failures; the `ci` job merges them into the
+      # one `vr-baselines` artifact that vr/README.md's refresh steps download.
+      - if: failure() && matrix.gate == 'vr'
         uses: actions/upload-artifact@v4
         with:
-          name: vr-baselines
+          name: vr-baselines-${{ strategy.job-index }}
           path: |
             apps/storybook/vr/stories.spec.ts-snapshots/
             apps/storybook/test-results/
 
       # The public site is a prose artifact and a product: axe + reflow (D74).
-      # apps/site/dist already exists from the `pnpm build` step above —
-      # apps/site is a workspace package with its own `build` script, so
-      # `pnpm -r run build` builds it same as every other package.
-      - if: steps.scope.outputs.site == 'true'
+      - if: matrix.gate == 'site' && steps.scope.outputs.site == 'true'
         run: pnpm test:site
 
-      - run: pnpm lint
+  # The required check. It runs whatever happened above (except a cancelled
+  # run, which a newer push replaced) and fails unless every job succeeded.
+  # A gate the diff cannot reach still reports success from its own job, so
+  # a skipped or cancelled job here is a fault, never a pass.
+  ci:
+    if: ${{ !cancelled() }}
+    needs: [checks, browser]
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.browser.result == 'failure'
+        continue-on-error: true
+        uses: actions/upload-artifact/merge@v4
+        with:
+          name: vr-baselines
+          pattern: vr-baselines-*
+          delete-merged: true
+
+      - run: |
+          echo "checks: $CHECKS"
+          echo "browser: $BROWSER"
+          [ "$CHECKS" = success ] && [ "$BROWSER" = success ]
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BROWSER: ${{ needs.browser.result }}
