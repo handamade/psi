@@ -1,10 +1,10 @@
 # `StatusTag`: a status shown by word, shape and colour, and subtle status labels that pass AA in table rows (D173)
 
-Date: 2026-12-10. Status: **Proposed design**, on the branch of its PR.
+Date: 2026-12-10. Status: **Approved design** (2026-12-10), on the branch of its PR.
 
 D173 was free on 2026-12-10. D169 (table toolbar) is claimed by an unmerged
 spec in PR #261, D170 (SegmentedControl overflow) and D171 (split panes) are on
-`origin/main`, and D172 is claimed by PR #262 (Table rerender). **Check it
+`origin/main`, and D172 (Table rerender, #262) merged on 2026-12-10. **Check it
 again when the PR merges.**
 
 ## Why
