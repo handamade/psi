@@ -288,6 +288,15 @@ describe("check: accessible names", () => {
     expect(lines(md, "accessible-name")[0]).toContain("`TabList` needs an accessible name: pass `aria-label`.");
   });
 
+  it("flags a Split with no name and accepts one with a label (D171)", () => {
+    const imp = 'import { Split, SplitPane } from "@handamade/psi-react";\n';
+    const panes = '<SplitPane label="A">a</SplitPane><SplitPane label="B">b</SplitPane>';
+    const bare = run(imp + `<Split orientation="horizontal">${panes}</Split>`);
+    expect(lines(bare, "accessible-name")[0]).toContain("`Split` needs an accessible name: pass `label` or `aria-labelledby`.");
+    const named = run(imp + `<Split orientation="horizontal" label="Resize">${panes}</Split>`);
+    expect(lines(named, "accessible-name")).toHaveLength(0);
+  });
+
   it("does not repeat what missing-required already says", () => {
     // IconButton's aria-label is a required prop, so missing-required reports it.
     const md = run(IMPORT + "<IconButton><IconPlus /></IconButton>");

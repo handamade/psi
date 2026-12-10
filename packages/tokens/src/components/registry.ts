@@ -40,6 +40,7 @@ import { textareaVars } from "./textarea.js";
 import { radioGroupVars } from "./radio-group.js";
 import { segmentedVars } from "./segmented.js";
 import { shadowVars } from "./shadow.js";
+import { splitVars } from "./split.js";
 
 export const componentVars: Record<string, Record<string, string>> = {
   "app-shell": appShellVars,
@@ -68,6 +69,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   segmented: segmentedVars,
   shadow: shadowVars,
   select: selectVars,
+  split: splitVars,
   skeleton: skeletonVars,
   "nav-tree": navTreeVars,
   "skip-link": skipLinkVars,
