@@ -21,6 +21,7 @@ function SettingDemo({
   fill,
   disabled = [],
   label = "Color scheme",
+  overflow,
 }: {
   labels?: string[];
   initial?: string;
@@ -28,11 +29,19 @@ function SettingDemo({
   fill?: boolean;
   disabled?: string[];
   label?: string;
+  overflow?: "truncate" | "select";
 }) {
   const values = labels.map((l) => l.toLowerCase());
   const [value, setValue] = useState(initial ?? values[0]);
   return (
-    <SegmentedControl aria-label={label} value={value} onValueChange={setValue} size={size} fill={fill}>
+    <SegmentedControl
+      aria-label={label}
+      value={value}
+      onValueChange={setValue}
+      size={size}
+      fill={fill}
+      overflow={overflow}
+    >
       {labels.map((l, i) => (
         <Segment key={values[i]} value={values[i]} disabled={disabled.includes(values[i])}>
           {l}
@@ -100,6 +109,30 @@ export const Narrow: Story = {
       <SettingDemo label="Theme" labels={["light", "dark", "acme", "ember"]} size={40} />
       <SettingDemo label="Theme" labels={["light", "dark", "acme", "ember"]} fill />
       <SettingDemo label="Range" labels={["Last 7 days", "Last 30 days", "This quarter", "All time"]} />
+    </div>
+  ),
+};
+
+const RANGE = ["Last 7 days", "Last 30 days", "This quarter", "All time"];
+
+/** overflow="select" (D170): when the labels no longer fit their container,
+ * the whole control becomes a Select of the same options, value and name. At
+ * 480px the pill fits; at 320px and 200px the Select stands in, at sizes 32
+ * and 24; with fill it takes the whole width. */
+export const OverflowSelect: Story = {
+  render: () => (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--psi-space-16)" }}>
+      {[480, 320].map((w) => (
+        <div key={w} style={{ width: `${w}px` }}>
+          <SettingDemo label="Range" labels={RANGE} overflow="select" initial="this quarter" />
+        </div>
+      ))}
+      <div style={{ width: "200px" }}>
+        <SettingDemo label="Range" labels={RANGE} overflow="select" size={24} />
+      </div>
+      <div style={{ width: "240px" }}>
+        <SettingDemo label="Range" labels={RANGE} overflow="select" fill />
+      </div>
     </div>
   ),
 };
