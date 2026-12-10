@@ -110,7 +110,8 @@ No new component. Three patterns, each usable alone, and one that composes them.
 - Footer: **Default** (ghost) restores every column, shown, in the screen's
   order; **Cancel** (neutral) closes without change; **Apply** (accent) hands
   the layout over and closes. Apply is disabled while every column is hidden.
-- The layout is `{ id, visible }[]`. Apply hands over `null` when the draft
+- The layout is `{ id, visible, width?, pinned? }[]`; this decision uses only
+  `id` and `visible` (see "Shared with the table-at-scale work"). Apply hands over `null` when the draft
   equals the default, so a consumer that stores layouts stores nothing and a
   later change to the screen's default reaches the person.
 - **Psi does not fit a saved layout to today's columns.** A saved id the screen
@@ -164,6 +165,40 @@ same set as the others, with keywords ("export", "download"; "columns",
 - *Export as a `Select`.* A select keeps a value; export is an action.
 - *Saved layouts in Psi.* Where a layout is kept (server, local storage) is the
   consumer's.
+
+## Shared with the table-at-scale work
+
+Added 2026-12-10. A trading-desk probe on Psi 0.45.0 asked the same table for
+virtual rows, a grid keyboard model, pinned columns, resize and reorder, and a
+24 px density. Where that work meets this decision:
+
+- **One column layout, not two.** Column resize and reorder and pinned
+  columns are column state too. **Guess:** the layout entry is
+  `{ id, visible, width?, pinned? }` from the start, and this decision fills
+  only `id` and `visible`. The dialog keeps buttons for reorder; header drag
+  and resize come with that work and write the same entries, so a person's saved
+  layout survives either path.
+- **The patterns do not depend on Psi's Table.** A consumer may run a
+  third-party grid on a Psi theme until Psi's Table renders only visible rows. The
+  toolbar row, the tags, the export menu and the column dialog sit above any
+  grid and hand over data (filters, a format, a layout); applying the layout is
+  the grid's job. The pattern content says so.
+- **Focus after the last tag** (open question 1) goes to the table's
+  container today. Once the Table gets a grid keyboard model, the target
+  becomes the grid's active cell, and the preset's `onFocusReturn` changes with
+  it.
+- **Density.** At a 24 px density the toolbar's buttons and
+  tags take size 24 with the rows. **Guess:** the patterns take a `size`
+  parameter rather than reading a density context, until it is settled where
+  density lives.
+- **Export under live data.** A streaming table's export is the rows at the
+  moment Export is chosen, not a file that keeps growing. The content says so.
+- **Where a layout is kept.** Shared user preferences (theme, density), once
+  Psi has them, are a natural home for saved column layouts in an app with no
+  server for them. Still the consumer's; noted so the two are designed together.
+
+None of this changes decisions 1–6; it fixes the layout's shape early and
+names where the two pieces of work touch.
 
 ## Compatibility
 
@@ -221,8 +256,12 @@ themselves (they are `filter-form` and `date-range-filter`), per-column sort
    they would be the package's first non-component runtime export besides icons.
 4. **`justify` on Toolbar**, or a pattern-only spacer?
 5. **The export refusal**: dismissible, or does it stay until the next export?
+6. **Layout shape:** reserve `width` and `pinned` now, or add them when
+   resize, reorder and pinning land?
+7. **Density:** a `size` parameter on the patterns now, or wait for a
+   shared density setting?
 
 ## Follow-ups
 
-To the register when this merges: a `TableToolbar` component, if two consumers
+A `TableToolbar` component, if two consumers
 end up wiring the same subset.
