@@ -287,6 +287,10 @@ The owner chose one standalone component over a `Tabs` variant and a
   - So the guidance is: 2–4 segments of one or two words. Five or more options,
     or long labels, are a `Select` (a setting) or an underlined `TabList` (views),
     which wraps.
+  - D170 adds `overflow="select"` for the radio group: instead of truncating,
+    the whole control becomes a `Select` of the same options while its labels
+    do not fit. A tab list keeps truncating. The default stays `"truncate"`.
+    See `2026-12-08-d170-segmented-overflow-design.md`.
 
   ### Which one to pick (Tabs, RadioGroup, SegmentedControl)
 

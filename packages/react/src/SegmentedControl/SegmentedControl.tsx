@@ -1,5 +1,7 @@
-import { createContext, useContext, useMemo, useRef } from "react";
+import { Children, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
+import { Select } from "../Select/Select.js";
+import { segmentsFit } from "./fitSegments.js";
 import { TabsContext } from "../Tabs/Tabs.js";
 import { useRovingStop } from "../Tabs/useRovingStop.js";
 import type { RovingEntry } from "../Tabs/useRovingStop.js";
@@ -7,6 +9,10 @@ import { useTabsKeyboard } from "../Tabs/useTabsKeyboard.js";
 import styles from "./segmented.module.css";
 
 export type SegmentedControlSize = 24 | 32 | 40;
+
+/** What a SegmentedControl does when its container is narrower than its
+ * labels (D170). */
+export type SegmentedControlOverflow = "truncate" | "select";
 
 /** What a SegmentedControl gives its Segments (D132). */
 export interface SegmentedContextValue {
@@ -40,6 +46,17 @@ export interface SegmentedControlProps
    * it the control is as wide as its labels, and truncates them when its
    * container is narrower. @default false */
   fill?: boolean;
+  /** What happens when the container is narrower than the labels (D170).
+   * `"truncate"`: every label truncates with an ellipsis. `"select"`: the
+   * whole control becomes a `Select` of the same options, value and name, and
+   * comes back once the labels fit again; measured against the container,
+   * not the screen. For the radio group only: inside `Tabs` it truncates, and
+   * development builds warn. With `"select"` the control takes its
+   * container's width and draws the pill at its start; `className` and
+   * `style` go on that outer box, everything else (the ARIA props, `ref`) on
+   * the group. Segment labels must be text, since an `<option>` holds only text.
+   * @default "truncate" */
+  overflow?: SegmentedControlOverflow;
   /** Accessible name for the group: the radio group, or the tab list inside `Tabs`. */
   "aria-label"?: string;
   /** Id of the element that names the group, in place of `aria-label`. */
@@ -71,8 +88,10 @@ export function SegmentedControl({
   onValueChange,
   size = 32,
   fill = false,
+  overflow = "truncate",
   children,
   className,
+  style,
   onKeyDown,
   ref,
   ...rest
@@ -85,8 +104,27 @@ export function SegmentedControl({
   const ctxTabs = useContext(TabsContext);
   const tabs = standalone ? null : ctxTabs;
   const inTabs = tabs !== null;
-  const own = useRovingStop(value ?? "", "SegmentedControl", "segment");
   const innerRef = useRef<HTMLDivElement | null>(null);
+  // D170: a Select stands in for a radio group only; a tab list keeps its role.
+  const selectMode = overflow === "select" && !inTabs;
+  const warnTabs = overflow === "select" && inTabs;
+  useEffect(() => {
+    if (warnTabs && process.env.NODE_ENV !== "production") {
+      console.warn(
+        'Psi SegmentedControl: overflow="select" applies to the radio group only. Inside Tabs ' +
+          "the control is a tab list, which a Select cannot stand in for, so it truncates.",
+      );
+    }
+  }, [warnTabs]);
+  const segments = readSegments(children);
+  const fit = useCollapse({
+    enabled: selectMode,
+    groupRef: innerRef,
+    fill,
+    remeasureKey: `${size}|${fill}|${segments.map((s) => `${s.value}\u0000${s.text}`).join("\u0001")}`,
+  });
+
+  const own = useRovingStop(value ?? "", "SegmentedControl", "segment");
 
   const select = inTabs ? tabs.onValueChange : onValueChange;
   const handleKeyDown = useTabsKeyboard({
@@ -132,15 +170,18 @@ export function SegmentedControl({
     else if (ref) ref.current = node;
   };
 
-  return (
+  const group = (
     <div
       {...rest}
       ref={setRef}
       role={inTabs ? "tablist" : "radiogroup"}
       aria-orientation={inTabs ? "horizontal" : undefined}
+      hidden={fit.collapsed || undefined}
       data-size={size}
       data-fill={fill || undefined}
-      className={[styles.root, styles[`size${size}`], fill && styles.fill, className]
+      data-measuring={fit.measuring || undefined}
+      style={selectMode ? undefined : style}
+      className={[styles.root, styles[`size${size}`], fill && styles.fill, !selectMode && className]
         .filter(Boolean)
         .join(" ")}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
@@ -151,4 +192,169 @@ export function SegmentedControl({
       <SegmentedContext.Provider value={ctx}>{children}</SegmentedContext.Provider>
     </div>
   );
+
+  if (!selectMode) return group;
+
+  const matched = segments.some((s) => s.value === ctx.value);
+  return (
+    <div
+      ref={fit.boxRef}
+      data-psi-segmented-overflow
+      className={[styles.overflowBox, fill && styles.fill, className].filter(Boolean).join(" ")}
+      style={style}
+    >
+      {group}
+      {fit.collapsed && (
+        <Select
+          ref={fit.selectRef}
+          size={size}
+          aria-label={rest["aria-label"]}
+          aria-labelledby={rest["aria-labelledby"]}
+          value={ctx.value}
+          onChange={(e) => ctx.onValueChange(e.target.value)}
+          className={styles.collapsed}
+          data-psi-segmented-select
+        >
+          {/* A value that matches no segment selects nothing, as the radio group does. */}
+          {!matched && <option value={ctx.value} disabled hidden />}
+          {segments.map((s) => (
+            <option key={s.value} value={s.value} disabled={s.disabled}>
+              {s.text || s.value}
+            </option>
+          ))}
+        </Select>
+      )}
+    </div>
+  );
+}
+
+interface SegmentInfo {
+  value: string;
+  /** The label as text, for an `<option>` and the remeasure key. */
+  text: string;
+  disabled: boolean;
+}
+
+/** The Segments among the children, in order (D170). The Select lists them by
+ * these props, so Segments are direct children (an array or a map of them
+ * counts; a fragment or a wrapper hides them). */
+function readSegments(children: ReactNode): SegmentInfo[] {
+  const out: SegmentInfo[] = [];
+  for (const child of Children.toArray(children)) {
+    if (!isValidElement<{ value?: unknown; children?: ReactNode; disabled?: boolean }>(child)) continue;
+    const { value, children: label, disabled } = child.props;
+    if (typeof value !== "string") continue;
+    out.push({
+      value,
+      text: typeof label === "string" || typeof label === "number" ? String(label) : "",
+      disabled: disabled === true,
+    });
+  }
+  return out;
+}
+
+const width = (el: Element | null | undefined) => (el ? el.getBoundingClientRect().width : 0);
+const px = (v: string) => {
+  const n = Number.parseFloat(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Whether the control has collapsed into its Select (D170). The segments'
+ * natural widths are measured once per change of labels, size, fill or fonts,
+ * in one render that shows them unclipped; a ResizeObserver on the outer box
+ * then re-fits from that cache, so a resize never measures. Both run in layout
+ * effects, before paint. Focus inside the control follows it across a switch. */
+function useCollapse({
+  enabled,
+  groupRef,
+  fill,
+  remeasureKey,
+}: {
+  enabled: boolean;
+  groupRef: { current: HTMLDivElement | null };
+  fill: boolean;
+  remeasureKey: string;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [measuring, setMeasuring] = useState(enabled);
+  const [fontsTick, setFontsTick] = useState(0);
+  const box = useRef<HTMLDivElement | null>(null);
+  const select = useRef<HTMLSelectElement | null>(null);
+  const widths = useRef<number[] | null>(null);
+  const chrome = useRef(0);
+  const collapsedRef = useRef(false);
+  const fillRef = useRef(fill);
+  fillRef.current = fill;
+  const moveFocus = useRef(false);
+
+  const refit = () => {
+    if (!widths.current || !box.current) return;
+    const next = !segmentsFit(widths.current, width(box.current) - chrome.current, {
+      fill: fillRef.current,
+      collapsed: collapsedRef.current,
+    });
+    if (next === collapsedRef.current) return;
+    moveFocus.current = box.current.contains(document.activeElement);
+    collapsedRef.current = next;
+    setCollapsed(next);
+  };
+
+  // A change of labels, size, fill or fonts: show the segments for one render.
+  useLayoutEffect(() => {
+    if (enabled) setMeasuring(true);
+  }, [enabled, remeasureKey, fontsTick]);
+
+  useLayoutEffect(() => {
+    if (!enabled || !measuring) return;
+    const group = groupRef.current;
+    const segs = Array.from(group?.querySelectorAll<HTMLElement>("[data-psi-segment]") ?? []);
+    widths.current = segs.map((el) => width(el));
+    if (group) {
+      const cs = getComputedStyle(group);
+      chrome.current = px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
+    }
+    setMeasuring(false);
+    refit();
+    // refit reads refs only; groupRef is stable.
+  }, [enabled, measuring, groupRef]);
+
+  useLayoutEffect(() => {
+    if (!enabled || typeof ResizeObserver === "undefined" || !box.current) return;
+    const ro = new ResizeObserver(() => refit());
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [enabled]);
+
+  // A web font that arrives late changes every width.
+  useLayoutEffect(() => {
+    if (!enabled || typeof document === "undefined" || !document.fonts) return;
+    let alive = true;
+    void document.fonts.ready.then(() => {
+      if (alive) setFontsTick((t) => t + 1);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+
+  // Focus was inside the control when it switched: keep it there, on the
+  // Select, or on the segment that holds the group's tab stop.
+  useLayoutEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    if (collapsed) select.current?.focus();
+    else groupRef.current?.querySelector<HTMLElement>('[data-psi-segment][tabindex="0"]')?.focus();
+  }, [collapsed, groupRef]);
+
+  const shown = enabled && collapsed && !measuring;
+  return {
+    collapsed: shown,
+    measuring: enabled && measuring,
+    boxRef: (node: HTMLDivElement | null) => {
+      box.current = node;
+    },
+    selectRef: (node: HTMLSelectElement | null) => {
+      select.current = node;
+    },
+  };
 }

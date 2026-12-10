@@ -1,0 +1,152 @@
+// D170: overflow="select". jsdom lays nothing out, so each test stubs the
+// geometry: a segment is 100px and the outer box `boxWidth`. A fake
+// ResizeObserver lets a test resize the box.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, useState } from "react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { SegmentedControl } from "./SegmentedControl.js";
+import { Segment } from "./Segment.js";
+import { Tabs } from "../Tabs/Tabs.js";
+import { TabPanel } from "../Tabs/TabPanel.js";
+
+let boxWidth = 1000;
+const observers: Array<() => void> = [];
+
+function rect(width: number) {
+  return { width, height: 32, top: 0, left: 0, right: width, bottom: 32, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+}
+
+beforeEach(() => {
+  boxWidth = 1000;
+  observers.length = 0;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private cb: () => void) {}
+      observe() {
+        observers.push(() => this.cb());
+      }
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.hasAttribute("data-psi-segmented-overflow")) return rect(boxWidth);
+    if (this.hasAttribute("data-psi-segment")) return rect(100);
+    return rect(0);
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function resize(width: number) {
+  boxWidth = width;
+  act(() => observers.forEach((o) => o()));
+}
+
+function Range({ initial = "7d", onChange }: { initial?: string; onChange?: (v: string) => void }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <SegmentedControl
+      aria-label="Range"
+      overflow="select"
+      value={value}
+      onValueChange={(v) => {
+        setValue(v);
+        onChange?.(v);
+      }}
+    >
+      <Segment value="7d">Last 7 days</Segment>
+      <Segment value="30d">Last 30 days</Segment>
+      <Segment value="q" disabled>
+        This quarter
+      </Segment>
+      <Segment value="all">All time</Segment>
+    </SegmentedControl>
+  );
+}
+
+describe("SegmentedControl overflow='select' (D170)", () => {
+  it("is the radio group while the labels fit", () => {
+    render(<Range />);
+    expect(screen.getByRole("radiogroup", { name: "Range" })).toBeVisible();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("becomes a Select of the same options, value and name when they do not fit", () => {
+    render(<Range initial="30d" />);
+    resize(399);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    const select = screen.getByRole("combobox", { name: "Range" }) as HTMLSelectElement;
+    expect(select.value).toBe("30d");
+    const options = Array.from(select.options);
+    expect(options.map((o) => o.textContent)).toEqual(["Last 7 days", "Last 30 days", "This quarter", "All time"]);
+    expect(options.map((o) => o.disabled)).toEqual([false, false, true, false]);
+  });
+
+  it("selects through the Select", async () => {
+    const onChange = vi.fn();
+    render(<Range onChange={onChange} />);
+    resize(300);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "all");
+    expect(onChange).toHaveBeenCalledWith("all");
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("all");
+  });
+
+  it("comes back as the radio group, with the selection, once there is room past the margin", () => {
+    render(<Range initial="all" />);
+    resize(300);
+    resize(402); // fits, but not by the 4px margin
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
+    resize(404);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("radio", { name: "All time" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps focus inside the control across a switch", async () => {
+    render(<Range />);
+    await userEvent.tab();
+    expect(document.activeElement).toHaveTextContent("Last 7 days");
+    resize(300);
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+    resize(1000);
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Last 7 days" }));
+  });
+
+  it("truncates inside Tabs, and warns in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    function Views() {
+      const [value, setValue] = useState("map");
+      return (
+        <Tabs value={value} onValueChange={setValue}>
+          <SegmentedControl aria-label="Diagram" overflow="select">
+            <Segment value="map">Map</Segment>
+            <Segment value="trace">Trace</Segment>
+          </SegmentedControl>
+          <TabPanel value="map">map</TabPanel>
+          <TabPanel value="trace">trace</TabPanel>
+        </Tabs>
+      );
+    }
+    render(<Views />);
+    resize(50);
+    expect(screen.getByRole("tablist")).toBeVisible();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('overflow="select" applies to the radio group only'));
+  });
+
+  it("leaves overflow='truncate' (the default) as it was: no outer box", () => {
+    const { container } = render(
+      <SegmentedControl aria-label="Theme" value="a" onValueChange={() => {}}>
+        <Segment value="a">A</Segment>
+        <Segment value="b">B</Segment>
+      </SegmentedControl>,
+    );
+    expect(container.firstElementChild).toHaveAttribute("role", "radiogroup");
+    expect(container.querySelector("[data-psi-segmented-overflow]")).toBeNull();
+  });
+});
