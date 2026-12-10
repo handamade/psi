@@ -104,8 +104,10 @@ brings that design into Psi, with the changes below.
 - **Pointer.** A drag on the handle, with pointer capture. The cursor is
   `col-resize` or `row-resize`, on the handle and on the page while dragging.
   Text selection is off during a drag.
-- **Looks.** An 8px hit area holding a line of `--psi-border-width` in the
-  border colour. The line turns accent on hover, while dragging and on focus, and
+- **Looks.** An 8px hit area holding a line of `--psi-border-width` in
+  `--psi-border-control`: the line alone identifies a control, so it takes the
+  border Psi gates at 3:1 (WCAG 1.4.11), not the decorative
+  `--psi-border-neutral`. Forced colours draw it in `CanvasText`. The line turns accent on hover, while dragging and on focus, and
   focus also draws the shared focus ring. Component tokens
   `--psi-split-handle-*` in `packages/tokens/src/components/split.ts`.
 - **Layout.** A grid whose tracks are `minmax(0, <size>%)`, the handle, then
@@ -119,9 +121,10 @@ brings that design into Psi, with the changes below.
 - A `<section>` named by `label` or `aria-labelledby`, with `tabIndex={-1}`: a
   named region landmark and a target for focus, not a tab stop. Focused, it draws
   the shared focus ring inside its box, as `main` does.
-- A pane that holds a `Split` is a frame, not a region: it renders a `<div>` and
-  needs no name. Development builds warn when a pane that holds no `Split` has
-  no name.
+- A pane that holds a `Split` is a frame, not a region: left unnamed, its
+  `<section>` has no landmark role, and it is not an F6 stop. It stays a
+  `<section>`: switching the element would remount the split inside it.
+  Development builds warn when a pane that holds no `Split` has no name.
 
 ### 6. F6 in `AppShell`
 
