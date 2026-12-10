@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import type { ReactNode, Ref, ThHTMLAttributes } from "react";
 import styles from "./table.module.css";
-import { TableContext } from "./TableContext.js";
+import { TableContext, TableStoreContext } from "./TableContext.js";
 
 export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "children"> {
   /** Sort key this column emits. Enables the sort control when the table is `sortable`. */
@@ -49,7 +49,8 @@ function SortMark({ mark }: { mark: Mark }) {
 /** `<th scope="col">`. `aria-sort` belongs on the th, never on the inner
  * button — assistive tech reads the sort state from the column header. */
 export function TableHeaderCell({ sortKey, numeric, children, className, ref, ...rest }: TableHeaderCellProps) {
-  const { sortable, sort, onSortChange } = useContext(TableContext);
+  const { sortable, sort } = useContext(TableContext);
+  const store = useContext(TableStoreContext);
   const isSortable = sortable && sortKey !== undefined;
   const isActive = isSortable && sort?.key === sortKey;
   const mark: Mark = isActive ? (sort!.direction === "asc" ? "asc" : "desc") : "both";
@@ -65,7 +66,7 @@ export function TableHeaderCell({ sortKey, numeric, children, className, ref, ..
   const activate = () => {
     if (!sortKey) return;
     const direction = isActive && sort!.direction === "asc" ? "desc" : "asc";
-    onSortChange?.({ key: sortKey, direction });
+    store.sortChange({ key: sortKey, direction });
   };
 
   return (
