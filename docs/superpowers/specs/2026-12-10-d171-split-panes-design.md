@@ -148,10 +148,18 @@ brings that design into Psi, with the changes below.
   when focus is in an open modal `Dialog`.
 - `AppShell` gains no props. A `Split` outside an `AppShell` works the same, with
   no F6.
-- **To verify while building:** desktop browsers use F6 themselves to move focus
-  to the address bar, and the consumer's check ran headless, with no browser UI.
-  Measure whether the page receives F6 in Chrome, Safari and Firefox. Where a
-  browser keeps it, record that here and add Ctrl+F6 as a second key.
+- **Measured in desktop browsers (2026-12-10):** desktop browsers use F6
+  themselves to move focus to the address bar, and the consumer's check ran
+  headless, with no browser UI. So F6 and Shift+F6 were pressed by hand in the
+  `InAppShell` story. In desktop Chrome, Safari and Firefox 162 on macOS the
+  page received F6 while focus was in it: focus moved header → Positions →
+  Prices → Charts → header, each with its ring, and Shift+F6 moved it back. No
+  browser kept the key, so there is no Ctrl+F6.
+- **The header draws its ring on a layer over its content.** The same check
+  found the header showed a tint, not a ring: a `NavBar` fills the header, is
+  sticky at `--psi-z-nav` and blurs what is behind it, so the header's inset
+  outline sat under it. The ring is drawn again on a `::after` over the content
+  at `--psi-z-nav`, which paints later in tree order.
 
 ## Not in this decision
 
