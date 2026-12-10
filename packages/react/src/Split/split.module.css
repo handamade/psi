@@ -40,9 +40,12 @@
 }
 
 /* A collapsed pane stays out of the layout and the tab order even when a
-   consumer's class sets display: the attribute outranks one class. */
+   consumer's class or style sets display. Component rules ship in
+   @layer psi.components (D94), so unlayered consumer CSS beats any specificity
+   here; only an important declaration holds, and an important one in a layer
+   outranks every normal one. Collapsing is behaviour, not looks. */
 .pane[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .pane:focus-visible {
