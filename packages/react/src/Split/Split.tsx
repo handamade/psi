@@ -3,7 +3,7 @@ import type { CSSProperties, HTMLAttributes, KeyboardEvent, PointerEvent as Reac
 import styles from "./split.module.css";
 import { SplitPane, type SplitPaneProps } from "./SplitPane.js";
 import { SplitPaneContext } from "./SplitContext.js";
-import { collapseTarget, collapsedPane, resolveSize, sizeRange, stepSize, type SplitLimits } from "./splitSize.js";
+import { collapseTarget, collapsedPane, resolveSize, restoreSize, sizeRange, stepSize, type SplitLimits } from "./splitSize.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 
 export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -40,9 +40,19 @@ const finite = (v: number | undefined) => (typeof v === "number" && Number.isFin
  * The size is the first pane's whole percent. Arrows move the handle by 2, by
  * 10 with Shift, following the screen in a right-to-left page; Home and End go
  * to the limits; Enter collapses a `collapsible` pane and restores it. The
- * split fills its container's block size. A `size` below half a collapsible
+ * split fills its container's block size, so a vertical split needs a
+ * container with a definite block size. A `size` below half a collapsible
  * pane's minimum collapses that pane, as a drag to that point would. Inside
- * `AppShell`, each named pane is an F6 stop. */
+ * `AppShell`, each leaf pane (a `SplitPane` that holds no `Split`) is an F6
+ * stop, named or not.
+ *
+ * There is no `maxSize`: a pane's upper bound is 100 minus the other pane's
+ * `minSize`. So give a frame pane (one that holds a `Split`) a `minSize` too:
+ * at the default 10, the outer handle can squeeze the nested split to a tenth.
+ *
+ * Dragging has a keyboard alternative but no single-pointer one built in
+ * (WCAG 2.5.7 Dragging Movements). An app that needs one adds a control that
+ * sets `size`, such as a button that collapses a pane. */
 export function Split({
   orientation,
   label,
@@ -75,7 +85,12 @@ export function Split({
   const firstId = first?.props.id ?? `${autoId}-first`;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<HTMLDivElement>(null);
-  const restoreTo = useRef<number | null>(null);
+  // The last size at which neither pane was collapsed, by any path (key, drag
+  // or the app's own `size`): what Enter restores.
+  const lastOpen = useRef<number | null>(null);
+  useEffect(() => {
+    if (!collapsed) lastOpen.current = value;
+  }, [value, collapsed]);
   const [dragging, setDragging] = useState(false);
 
   const twoPanes = panes.length === 2 && panes.every((p) => p.type === SplitPane);
@@ -106,6 +121,8 @@ export function Split({
   const isRtl = () => horizontal && rootRef.current != null && getComputedStyle(rootRef.current).direction === "rtl";
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // Chords belong to the browser, the OS or the app; Shift is the big step.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const step = e.shiftKey ? 10 : 2;
     let delta = 0;
     if (horizontal && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -120,11 +137,7 @@ export function Split({
       const target = collapseTarget(limits);
       if (!target) return;
       const shut = target === "first" ? 0 : 100;
-      if (value === shut) commit(restoreTo.current ?? (target === "first" ? limits.firstMin : 100 - limits.secondMin));
-      else {
-        restoreTo.current = value;
-        commit(shut);
-      }
+      commit(value === shut ? restoreSize(lastOpen.current, target, limits) : shut);
     } else return;
     e.preventDefault();
   };

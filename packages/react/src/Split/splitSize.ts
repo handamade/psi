@@ -30,13 +30,16 @@ export function resolveSize(raw: number, l: SplitLimits): number {
 }
 
 /** An arrow press. At a collapsible minimum, one more press toward the pane
- * collapses it; out of a collapsed pane, the first press opens it at its minimum. */
+ * collapses it; out of a collapsed pane, the first press opens it at its
+ * minimum, or by the step when the minimum is smaller (a minimum of 0 would
+ * leave it shut). */
 export function stepSize(size: number, delta: number, l: SplitLimits): number {
   const lo = l.firstMin;
   const hi = 100 - l.secondMin;
+  const step = Math.abs(delta);
   const shut = collapsedPane(size, l);
-  if (shut === "first") return delta > 0 ? lo : 0;
-  if (shut === "second") return delta < 0 ? hi : 100;
+  if (shut === "first") return delta > 0 ? Math.min(hi, Math.max(lo, step)) : 0;
+  if (shut === "second") return delta < 0 ? Math.max(lo, Math.min(hi, 100 - step)) : 100;
   if (delta < 0 && size <= lo) return l.firstCollapsible ? 0 : lo;
   if (delta > 0 && size >= hi) return l.secondCollapsible ? 100 : hi;
   return clamp(size + delta, lo, hi);
@@ -47,4 +50,14 @@ export function collapseTarget(l: SplitLimits): "first" | "second" | null {
   if (l.firstCollapsible) return "first";
   if (l.secondCollapsible) return "second";
   return null;
+}
+
+/** The size Enter restores a collapsed pane to: the last open size, held within
+ * both minimums as they are now; with none, or one that would still be shut,
+ * where an arrow press out of the collapsed end would go. */
+export function restoreSize(last: number | null, target: "first" | "second", l: SplitLimits): number {
+  const fallback = target === "first" ? stepSize(0, 2, l) : stepSize(100, -2, l);
+  if (last == null) return fallback;
+  const open = clamp(Math.round(last), l.firstMin, 100 - l.secondMin);
+  return collapsedPane(open, l) ? fallback : open;
 }

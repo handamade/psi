@@ -197,6 +197,129 @@ describe("Split (D171)", () => {
     expect(warn.mock.calls.length).toBe(before);
   });
 
+  it("keeps a pane's own aria-label and hidden, and counts aria-label as a name", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Split orientation="horizontal" label="x">
+        <SplitPane aria-label="Orders">a</SplitPane>
+        <SplitPane label="Detail" hidden>b</SplitPane>
+      </Split>,
+    );
+    expect(screen.getByRole("region", { name: "Orders" })).toBeInTheDocument();
+    expect(screen.getByText("b")).toHaveAttribute("hidden");
+    expect(warn.mock.calls.map(([m]) => String(m)).filter((m) => m.startsWith("Psi SplitPane: name a pane"))).toHaveLength(0);
+  });
+
+  it("leaves Alt, Ctrl and Meta chords alone", () => {
+    const onSizeChange = vi.fn();
+    render(<Desk collapse="first" onSizeChange={onSizeChange} />);
+    for (const init of [
+      { key: "ArrowLeft", altKey: true },
+      { key: "ArrowRight", ctrlKey: true },
+      { key: "Home", metaKey: true },
+      { key: "End", altKey: true },
+      { key: "Enter", metaKey: true },
+    ]) {
+      // fireEvent returns false when the handler prevented the default.
+      expect(fireEvent.keyDown(handle(), init), JSON.stringify(init)).toBe(true);
+    }
+    expect(handle()).toHaveAttribute("aria-valuenow", "50");
+    expect(onSizeChange).not.toHaveBeenCalled();
+  });
+
+  it("reopens a collapsed pane whose minimum is 0, by arrow and by Enter", () => {
+    const Zero = () => (
+      <Split orientation="horizontal" label="x" defaultSize={0}>
+        <SplitPane label="A" minSize={0} collapsible>a</SplitPane>
+        <SplitPane label="B">b</SplitPane>
+      </Split>
+    );
+    const { unmount } = render(<Zero />);
+    expect(handle()).toHaveAttribute("aria-valuetext", "Collapsed");
+    fireEvent.keyDown(handle(), { key: "ArrowRight" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "2");
+    unmount();
+    render(<Zero />);
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("region", { name: "A" })).toBeInTheDocument();
+  });
+
+  it("restores with Enter the last open size after a collapse by Home", () => {
+    render(<Desk collapse="first" defaultSize={40} />);
+    fireEvent.keyDown(handle(), { key: "Home" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "40");
+  });
+
+  it("restores with Enter the last open size after a collapse by drag", () => {
+    render(<Desk collapse="first" />);
+    const root = handle().parentElement!;
+    vi.spyOn(root, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 1000, bottom: 500, width: 1000, height: 500, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent(handle(), new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 500 }));
+    const send = (type: string, clientX = 0) => act(() => void handle().dispatchEvent(new MouseEvent(type, { clientX })));
+    send("pointermove", 330);
+    send("pointermove", 50);
+    send("pointerup");
+    expect(handle()).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "33");
+  });
+
+  it("restores with Enter the last open size after the app collapsed the pane", () => {
+    function App() {
+      const [size, setSize] = useState(40);
+      return (
+        <>
+          <button onClick={() => setSize(0)}>Shut</button>
+          <Desk collapse="first" size={size} onSizeChange={setSize} />
+        </>
+      );
+    }
+    render(<App />);
+    act(() => screen.getByRole("button", { name: "Shut" }).click());
+    expect(handle()).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "40");
+  });
+
+  it("restores within the panes' current limits", () => {
+    const onSizeChange = vi.fn();
+    const Pair = ({ min }: { min: number }) => (
+      <Split orientation="horizontal" label="x" defaultSize={15} onSizeChange={onSizeChange}>
+        <SplitPane label="A" minSize={min} collapsible>a</SplitPane>
+        <SplitPane label="B">b</SplitPane>
+      </Split>
+    );
+    const { rerender } = render(<Pair min={10} />);
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "0");
+    rerender(<Pair min={40} />);
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "40");
+    expect(onSizeChange).toHaveBeenLastCalledWith(40);
+  });
+
+  it("leaves focus outside the split alone when the app collapses a pane", () => {
+    function App() {
+      const [size, setSize] = useState(40);
+      return (
+        <>
+          <button onClick={() => setSize(0)}>Shut</button>
+          <Desk collapse="first" size={size} onSizeChange={setSize} />
+        </>
+      );
+    }
+    render(<App />);
+    const outside = screen.getByRole("button", { name: "Shut" });
+    outside.focus();
+    act(() => outside.click());
+    expect(handle()).toHaveAttribute("aria-valuenow", "0");
+    expect(handle()).not.toHaveFocus();
+    expect(outside).toHaveFocus();
+  });
+
   it("forwards refs and rest props", () => {
     const ref = { current: null as HTMLDivElement | null };
     render(<Desk ref={ref} data-testid="split" className="mine" />);

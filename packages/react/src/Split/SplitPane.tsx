@@ -4,8 +4,9 @@ import styles from "./split.module.css";
 import { SplitPaneContext } from "./SplitContext.js";
 
 export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
-  /** Names the pane, a region landmark and an F6 stop in `AppShell` (D171).
-   * A pane that holds a `Split` is a frame: leave it unnamed. */
+  /** Names the pane, which makes it a region landmark (D171). In `AppShell`
+   * every pane that holds no `Split` is an F6 stop, named or not. A pane that
+   * holds a `Split` is a frame and no F6 stop: leave it unnamed. */
   label?: string;
   /** The smallest share of the split, in percent, this pane can be dragged
    * to. @default 10 */
@@ -21,13 +22,14 @@ export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
 }
 
 /** One of a `Split`'s two panes (D171): a `<section>` that scrolls on its own,
- * named by `label` or `aria-labelledby`, with `tabIndex={-1}` so that F6 can
- * focus it. Collapsed, it is `hidden`. */
+ * named by `label`, `aria-label` or `aria-labelledby`, with `tabIndex={-1}` so
+ * that F6 can focus it. Collapsed, it is `hidden`. */
 export function SplitPane({ label, minSize, collapsible = false, children, className, ref, id, ...rest }: SplitPaneProps) {
   const slot = useContext(SplitPaneContext);
   const own = useRef<HTMLElement | null>(null);
   const inSplit = slot != null;
-  const named = label != null || rest["aria-labelledby"] != null;
+  const ariaLabel = label ?? rest["aria-label"];
+  const named = ariaLabel != null || rest["aria-labelledby"] != null;
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production") return;
@@ -52,8 +54,8 @@ export function SplitPane({ label, minSize, collapsible = false, children, class
       ref={setRef}
       id={id ?? slot?.id}
       tabIndex={-1}
-      aria-label={label}
-      hidden={(collapsible && slot?.collapsed) || undefined}
+      aria-label={ariaLabel}
+      hidden={(collapsible && slot?.collapsed) || rest.hidden || undefined}
       data-psi-split-pane=""
       className={[styles.pane, className].filter(Boolean).join(" ")}
     >
