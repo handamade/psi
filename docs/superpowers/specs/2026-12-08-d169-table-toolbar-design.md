@@ -55,7 +55,7 @@ Read on `main` at `bc3684e`:
 
 ## Decisions
 
-### D169: a table's toolbar is a pattern of existing components, plus three icons and a `justify` prop on Toolbar
+### D169: a table's toolbar is a pattern of existing components, plus three icons
 
 No new component. Three patterns, each usable alone, and one that composes them.
 
@@ -140,14 +140,19 @@ No new component. Three patterns, each usable alone, and one that composes them.
   second was mostly empty.
 - **Guess:** Export before Columns, as the consumer had it.
 
-**5. `Toolbar` gets `justify`.**
+**5. The end group is the pattern's, not a Toolbar prop.** (Decided by the
+owner, 2026-12-10.)
 
-- `justify?: "start" | "space-between"`, default `"start"`. `space-between`
-  puts the first child at the start and the last child at the end; the
-  `table-toolbar` pattern gives it two children, each a `Toolbar` of its own.
-- **Guess:** a prop rather than a spacer element, because a pattern cannot add
-  CSS and an empty `<span>` with `flex: 1` is the kind of thing an agent copies
-  wrong.
+- `table-toolbar` is an outer `Toolbar` holding two `Toolbar`s: the tags, then
+  the actions. The actions' `Toolbar` takes
+  `style={{ marginInlineStart: "auto" }}`, the same rule `NavBar` and `Dialog`
+  use for their end groups, so it sits at the end of the line and stays there
+  when it wraps onto a line of its own.
+- `Toolbar` does not change. `style` is a pass-through attribute (D143), so the
+  pattern validator accepts it; **check that at the first build**, and if it
+  refuses, the pattern records it as a gap rather than adding a prop.
+- The preset is generated from the pattern, so an agent copies the rule from
+  the preset instead of inventing a spacer.
 
 **6. Three icons.** `IconDownload`, `IconColumns` and `IconArrowUp`, from the
 same set as the others, with keywords ("export", "download"; "columns",
@@ -203,8 +208,7 @@ names where the two pieces of work touch.
 
 ## Compatibility
 
-Not breaking. `Toolbar` gains an optional prop whose default is today's
-behaviour. Three icons and three patterns are added; no existing pattern changes
+Not breaking. No component changes. Three icons and three patterns are added; no existing pattern changes
 its composition. `filter-toolbar`'s and `filter-form`'s intents gain one sentence
 pointing to `active-filters`.
 
@@ -217,7 +221,6 @@ pointing to `active-filters`.
 | `packages/react/patterns/column-settings.json` | New (decision 3), with `state` |
 | `packages/react/patterns/table-toolbar.json` | New (decision 4) |
 | `packages/react/patterns/filter-toolbar.json`, `filter-form.json` | One sentence in `intent` pointing to `active-filters` |
-| `packages/react/src/Toolbar/Toolbar.tsx`, `toolbar.module.css`, test, story | `justify` (decision 5) |
 | `packages/react/src/icons/` | `IconDownload`, `IconColumns`, `IconArrowUp`, keywords |
 | `packages/react/llms.txt`, `README`s, site copy | Pattern count 24 → 28, and anything else `check-docs-drift` names |
 | `apps/storybook` | Pattern preset stories for the four patterns; new `vr` baselines from CI's render |
@@ -234,8 +237,8 @@ pointing to `active-filters`.
   the default layout, and disables the edge move buttons.
 - **Interaction (real browser):** removing the last tag moves focus to the
   table's container; a move keeps focus on the moved row; at an edge focus goes
-  to the row's other button; `justify="space-between"` keeps the end group at
-  the end after it wraps.
+  to the row's other button; the actions group stays at the end of its line
+  after it wraps, in both writing directions.
 - **axe** on the four preset stories through the existing gate.
 - **Generation eval:** one task that asks for "a table with filters, export and
   column settings" and scores whether the agent reaches for `table-toolbar`.
@@ -255,7 +258,8 @@ themselves (they are `filter-form` and `date-range-filter`), per-column sort
    `fitLayout`, `moveColumn`, `isDefaultLayout`, ~40 lines) so every consumer
    does not rewrite them? D62 keeps state out of `Table`; these hold none, but
    they would be the package's first non-component runtime export besides icons.
-4. **`justify` on Toolbar**, or a pattern-only spacer?
+4. ~~**`justify` on Toolbar**, or a pattern-only spacer?~~ **Decided
+   2026-12-10: the pattern** (decision 5).
 5. **The export refusal**: dismissible, or does it stay until the next export?
 6. **Layout shape:** reserve `width` and `pinned` now, or add them when
    resize, reorder and pinning land?
