@@ -70,10 +70,30 @@ No new component. Three patterns, each usable alone, and one that composes them.
 - **The tags show the filters applied, not the ones being edited.** Under
   `filter-form`, a field changed and not yet submitted does not add a tag.
   Under `filter-toolbar`, where every change applies, the two are the same.
-- **Focus.** `Tag` already moves focus to the next tag. When the last tag goes,
-  the row goes too. **Guess:** focus moves to the table's container, which is a
-  tab stop (D126) and is what changed. Clear all does the same. The pattern's
-  preset wires `onFocusReturn` for it.
+- **Focus.** `Tag` already moves focus to the tag now in its place (the Focus
+  guide). When the last tag goes, or Clear all is pressed, the row goes too,
+  and `Tag`'s own fallback, "the element focused before the tag", is wherever
+  the person happened to come from. **Proposed (open question 1):** focus moves
+  to the table's container, which is a named tab stop (D126), sits where it
+  did, and holds what changed. The preset wires `onFocusReturn` for it.
+- **Announce the result.** Moving focus does not say what happened. After any
+  tag is removed, the preset calls `announce()` once, politely, with the
+  screen's own words, such as "Filter removed. 42 results". It does not
+  announce while results load.
+
+  The practice behind both:
+
+  | Source | What it says | Fits |
+  | --- | --- | --- |
+  | Psi Focus guide (D147) | Focus moves only when it is lost; `ToastRegion` and an emptied `Menu` fall back to their container | A container in place is Psi's own fallback |
+  | Roselli, "Where to put focus when deleting a thing" | Prior equivalent control, else its grouping container (for a table, its scrolling wrapper), else a heading; never nowhere; tell what happened through a live region | Table container, plus the announcement |
+  | VA.gov focus management | Restore focus to a logical place when content is removed; don't move focus while results load, announce it | Move after removal, announce the count after load |
+
+  **Not proposed:** the next focusable control (Export), which saves a key
+  press but leaves the person unsure what was removed; the first filter field,
+  which sends them backwards; and keeping an empty "No filters" group in the
+  page as a focus target, which is Psi's container rule taken literally but
+  costs a line of layout or a jump.
 
 **2. `export-menu` pattern.**
 
@@ -83,8 +103,9 @@ No new component. Three patterns, each usable alone, and one that composes them.
 - **While a file is made** the trigger is `disabled` and carries
   `aria-busy="true"`; its label does not change.
 - **A refusal** shows in an `InlineAlert` (`variant="danger"`) under the
-  toolbar row, in the words the server gave, and stays until the next export
-  or until the person dismisses it. Nothing is downloaded.
+  toolbar row, in the words the server gave. **Decided 2026-12-10
+  (question 5):** it has a dismiss button, and the next export clears it too.
+  Nothing is downloaded.
 - The preset holds `open`, `busy` and `error` and takes
   `onExport(format): Promise<void>`. **Guess:** a promise rather than a pair of
   callbacks, because the consumer's code already looked like that and the
@@ -118,7 +139,8 @@ No new component. Three patterns, each usable alone, and one that composes them.
 - **Psi does not fit a saved layout to today's columns.** A saved id the screen
   dropped, or a column the screen gained, is the consumer's to resolve; the
   pattern's content says how (drop the unknown ids, append the new ones shown).
-  **Guess:** the arithmetic stays out of the package; see open question 3.
+  **Decided 2026-12-10 (question 3):** the arithmetic stays out of the package;
+  each consumer writes it, and the pattern content describes it.
 - `Table` holds no state (D62), so the consumer renders the visible columns in
   the layout's order. The pattern's content says so.
 
@@ -135,7 +157,7 @@ No new component. Three patterns, each usable alone, and one that composes them.
 - The row wraps as every `Toolbar` does. When the tags fill the line, the end
   group drops to its own line and stays at the end.
 - An export refusal shows under the row, above the table.
-- **Guess:** one row rather than two (tags, then actions). A list screen already
+- **Decided 2026-12-10 (question 2): one row** rather than two (tags, then actions). A list screen already
   spends its top on filters; the consumer's version used two rows and the
   second was mostly empty.
 - **Guess:** Export before Columns, as the consumer had it.
@@ -179,7 +201,7 @@ virtual rows, a grid keyboard model, pinned columns, resize and reorder, and a
 24 px density. Where that work meets this decision:
 
 - **One column layout, not two.** Column resize and reorder and pinned
-  columns are column state too. **Guess:** the layout entry is
+  columns are column state too. **Decided 2026-12-10 (question 6):** the layout entry is
   `{ id, visible, width?, pinned? }` from the start, and this decision fills
   only `id` and `visible`. The dialog keeps buttons for reorder; header drag
   and resize come with that work and write the same entries, so a person's saved
@@ -194,9 +216,9 @@ virtual rows, a grid keyboard model, pinned columns, resize and reorder, and a
   becomes the grid's active cell, and the preset's `onFocusReturn` changes with
   it.
 - **Density.** At a 24 px density the toolbar's buttons and
-  tags take size 24 with the rows. **Guess:** the patterns take a `size`
-  parameter rather than reading a density context, until it is settled where
-  density lives.
+  tags take size 24 with the rows. **Decided 2026-12-10 (question 7):** the
+  patterns take a `size` parameter now (24 | 32 | 40, default 32) rather than
+  reading a density context, until it is settled where density lives.
 - **Export under live data.** A streaming table's export is the rows at the
   moment Export is chosen, not a file that keeps growing. The content says so.
 - **Where a layout is kept.** Shared user preferences (theme, density), once
@@ -251,20 +273,17 @@ themselves (they are `filter-form` and `date-range-filter`), per-column sort
 
 ## Open questions
 
-1. **Focus after the last tag goes:** the table's container, or the first filter
-   field? (Decision 1.)
-2. **One row or two** for tags and actions? (Decision 4.)
-3. **Layout arithmetic:** should Psi export pure helpers (`defaultLayout`,
-   `fitLayout`, `moveColumn`, `isDefaultLayout`, ~40 lines) so every consumer
-   does not rewrite them? D62 keeps state out of `Table`; these hold none, but
-   they would be the package's first non-component runtime export besides icons.
+1. **Focus after the last tag goes:** the table's container plus a polite
+   announcement (proposed), the first filter field, or a kept empty "No filters"
+   group? (Decision 1.)
+2. ~~One row or two~~ **Decided 2026-12-10: one row** (decision 4).
+3. ~~Layout helpers in Psi~~ **Decided 2026-12-10: no; each consumer writes
+   them** (decision 3).
 4. ~~**`justify` on Toolbar**, or a pattern-only spacer?~~ **Decided
    2026-12-10: the pattern** (decision 5).
-5. **The export refusal**: dismissible, or does it stay until the next export?
-6. **Layout shape:** reserve `width` and `pinned` now, or add them when
-   resize, reorder and pinning land?
-7. **Density:** a `size` parameter on the patterns now, or wait for a
-   shared density setting?
+5. ~~Export refusal~~ **Decided 2026-12-10: dismissible** (decision 2).
+6. ~~Layout shape~~ **Decided 2026-12-10: reserve `width` and `pinned` now.**
+7. ~~Density~~ **Decided 2026-12-10: a `size` parameter now.**
 
 ## Follow-ups
 
