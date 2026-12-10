@@ -82,12 +82,12 @@ test("while dragging, the page shows the resize cursor and text selection is off
   const probe = async (x: number, py: number) =>
     page.evaluate(([px, pyy]) => {
       const el = document.elementFromPoint(px, pyy)!;
-      return { tag: el.tagName, cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect };
+      return { tag: el.tagName, cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect };
     }, [x, py]);
   const overPane = await probe(box.x + box.width * 0.9, y);
   expect(overPane.cursor).toBe("col-resize");
   expect(overPane.select).toBe("none");
-  const rootStyle = await root.evaluate((el) => ({ cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect }));
+  const rootStyle = await root.evaluate((el) => ({ cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect }));
   expect(rootStyle).toEqual({ cursor: "col-resize", select: "none" });
   // No selection was started by the drag.
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
