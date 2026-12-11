@@ -34,6 +34,7 @@ export const navTreeVars: Record<string, string> = {
   // D124: an icon before an entry's or a group's label. Half the entry's
   // height, as D97 sizes a button's icon, which is 16 like the group chevron.
   "icon-size": "calc(var(--psi-size-32) / 2)",
+  "item-height": "var(--psi-size-32)",
   "icon-gap": "var(--psi-space-8)",
   // D138: an icon's colour apart from its text. Two keys, because a look can
   // move them in opposite directions (a group's icon louder than its label, an

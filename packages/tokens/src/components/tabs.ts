@@ -22,6 +22,8 @@ export const tabsVars: Record<string, string> = {
   "list-border": "var(--psi-border-faint)",
   "bar-gap": "var(--psi-space-12)",
   "focus-ring": "var(--psi-border-focus)",
+  "24-height": "var(--psi-control-24-height)",
+  "24-padding-x": "var(--psi-control-24-padding-inline)",
   "32-height": "var(--psi-control-32-height)",
   "40-height": "var(--psi-control-40-height)",
   "32-padding-x": "var(--psi-control-32-padding-inline)",

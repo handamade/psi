@@ -12,6 +12,7 @@ describe("field tokens", () => {
       "required-text-fg": "var(--psi-fg-secondary)",
       gap: "var(--psi-space-6)",
       "label-height": "20px",
+      "label-font": "var(--psi-control-32-font)",
       "label-align": "start",
       "label-max-width": "240px",
       "column-gap": "var(--psi-space-12)",
