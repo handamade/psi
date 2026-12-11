@@ -66,8 +66,8 @@ A sized control that gets no `size` prop renders a `sizeDefault` class, not its
 - In default density the computed styles are exactly today's, so every
   existing visual-regression snapshot holds.
 - Components: `Button`, `IconButton`, `CopyButton`, `FileInput`,
-  `FileTrigger`, `Input`, `Select`, `Combobox`, `SegmentedControl`,
-  `Skeleton` and `Table`. `Tabs` has no `size` prop; its base rule reads the
+  `FileTrigger`, `Input`, `Select`, `SegmentedControl`, `Skeleton` and
+  `Table`. `Combobox` is not among them (section 7). `Tabs` has no `size` prop; its base rule reads the
   `default` aliases directly (section 5).
 - The aliases follow D54's tiering: components alias `--psi-control-*`
   through their own tokens, and `psi/component-tokens-only` stays satisfied.
@@ -141,6 +141,10 @@ New tokens: the `default` aliases of section 2, `--psi-field-label-font`,
 - `Dialog`. Its inner gaps (4, 8, 12, 16) are CSS literals, not tokens, and a
   modal is not where density pays off.
 - `Toolbar`. Its gap is a prop the author sets.
+- `Combobox`. At 24 its toggle and clear buttons shrink to 20px wide, under
+  the 24 × 24 target minimum that compact has to meet (see Testing), and its
+  multiple mode has no 24 at all. It keeps 32 by default in both densities
+  until its 24 meets the target.
 - `Checkbox`, `Radio` and `Switch`. They are already at or near the 24px
   target minimum.
 - The `psi-gap-*` and spacing utilities. Their names stay pixel-true: the
@@ -152,7 +156,7 @@ New tokens: the `default` aliases of section 2, `--psi-field-label-font`,
 - Keeping and sharing a theme and density preference (local storage, other
   windows, `prefers-color-scheme` as a start). A later guide.
 - A third, comfortable density.
-- `Dialog` under compact.
+- `Dialog` and `Combobox` under compact.
 - A density for charts.
 
 ## Testing
@@ -171,12 +175,16 @@ New tokens: the `default` aliases of section 2, `--psi-field-label-font`,
 - **Visual regression.**
   - Every existing snapshot is unchanged, which proves default density did
     not move.
-  - New compact stories, one per component in section 5.
-  - One dense composition story: a grid of tiles with buttons and inputs, a
+  - A `Foundations/Density` story file with two stories: a gallery of every
+    component in section 5, default and compact side by side, and a dense
+    composition story: a grid of tiles with buttons and inputs, a
     form in a `FieldStack`, a 24px `Table` and `Tabs`, inside a compact
     `AppShell`.
-- **Accessibility.** axe on the compact stories, and a check that every
-  interactive target under compact is at least 24 × 24.
+- **Interaction (Playwright, in CI's `vr` job).** Under compact, every
+  component of section 5 measures its compact value; `size` wins;
+  `default` nested in `compact` measures default; every interactive target
+  is at least 24 × 24.
+- **Accessibility.** axe on the two density stories.
 
 ## Guidance and agent access
 
