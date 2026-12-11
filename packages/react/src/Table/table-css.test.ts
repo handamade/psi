@@ -114,7 +114,7 @@ describe("table.module.css size ramp (D174)", () => {
     // An explicit size keeps its own text inside a compact region.
     for (const n of ["24", "32", "40", "48"]) {
       expect(rule(`.table[data-size="${n}"]`)).toContain(`font: var(--psi-table-${n}-font)`);
-      expect(rule(`.table[data-size="${n}"] .headerCell, .table[data-size="${n}"] .rowHeader`)).toContain(
+      expect(rule(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toContain(
         `font: var(--psi-table-${n}-header-font)`,
       );
     }
@@ -126,6 +126,25 @@ describe("table.module.css size ramp (D174)", () => {
     expect(rule(".rowHeader")).toContain("font: var(--psi-table-default-header-font)");
     expect(rule(".caption")).toContain("font: var(--psi-text-14-20-medium)");
     expect(rule(".captionDetail")).toContain("font: var(--psi-text-12-16-regular)");
+  });
+
+  it("keeps a numeric header's tabular figures at every size: the size's font rule ties the numeric rule, which comes after it", () => {
+    const numeric = rule(".cell[data-numeric], .headerCell[data-numeric]");
+    expect(numeric).toContain("font-variant-numeric: var(--psi-font-variant-numeric)");
+    expect(numeric).toContain("text-align: end");
+    const at = css.indexOf(".cell[data-numeric],\n.headerCell[data-numeric]");
+    for (const n of ["24", "32", "40", "48"]) {
+      // class + attribute, the numeric rule's own specificity: not .headerCell after it (0,3,0).
+      expect(css).not.toContain(`.table[data-size="${n}"] .headerCell,\n.table[data-size="${n}"] .rowHeader`);
+      expect(css.indexOf(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toBeLessThan(at);
+    }
+    // Every other rule that sets `font` on a cell is a single class, below the numeric rule.
+    for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+      const sel = m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      if (/(^|\s)font:/.test(m[2]) && /\.(headerCell|rowHeader|cell)\b/.test(sel) && !sel.includes(":where(")) {
+        expect(sel).toMatch(/^\.(headerCell|rowHeader)$/);
+      }
+    }
   });
 
   it("keeps the checkbox column's override after every size row's cell rule", () => {

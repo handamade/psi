@@ -139,12 +139,6 @@
   text-align: start;
 }
 
-.cell[data-numeric],
-.headerCell[data-numeric] {
-  text-align: end;
-  font-variant-numeric: var(--psi-font-variant-numeric);
-}
-
 /* An amount stays on one line (D126). Body cells only: a numeric column's
    header label may wrap rather than widen the column. */
 .cell[data-numeric] {
@@ -186,7 +180,11 @@
    height includes the cell's border (D172). Each explicit size sets its own
    text too, so a size inside a data-psi-density="compact" region keeps it:
    the base rules read the default tokens, which compact points at the 24
-   row's 12/16 (D174). The caption's text is the same at every size. */
+   row's 12/16 (D174). The caption's text is the same at every size. The
+   header rules are lowered with :where() to class + attribute, so they beat
+   the base `.headerCell`/`.rowHeader` and tie the numeric rule below, which
+   comes after them and keeps a numeric header's tabular figures: `font`
+   resets font-variant-numeric. */
 
 .table[data-size="24"] {
   font: var(--psi-table-24-font);
@@ -198,8 +196,7 @@
   padding-inline: var(--psi-table-24-cell-padding-x);
 }
 
-.table[data-size="24"] .headerCell,
-.table[data-size="24"] .rowHeader {
+.table[data-size="24"] :where(.headerCell, .rowHeader) {
   font: var(--psi-table-24-header-font);
 }
 
@@ -217,8 +214,7 @@
   padding-inline: var(--psi-table-32-cell-padding-x);
 }
 
-.table[data-size="32"] .headerCell,
-.table[data-size="32"] .rowHeader {
+.table[data-size="32"] :where(.headerCell, .rowHeader) {
   font: var(--psi-table-32-header-font);
 }
 
@@ -236,8 +232,7 @@
   padding-inline: var(--psi-table-40-cell-padding-x);
 }
 
-.table[data-size="40"] .headerCell,
-.table[data-size="40"] .rowHeader {
+.table[data-size="40"] :where(.headerCell, .rowHeader) {
   font: var(--psi-table-40-header-font);
 }
 
@@ -255,8 +250,7 @@
   padding-inline: var(--psi-table-48-cell-padding-x);
 }
 
-.table[data-size="48"] .headerCell,
-.table[data-size="48"] .rowHeader {
+.table[data-size="48"] :where(.headerCell, .rowHeader) {
   font: var(--psi-table-48-header-font);
 }
 
@@ -275,6 +269,15 @@
 
 .table[data-size="default"] .caption {
   padding-inline: var(--psi-table-default-cell-padding-x);
+}
+
+/* A numeric column (D62): its amounts align at the end and take tabular
+   figures. After the size ramp, whose header font rules tie it at class +
+   attribute: the `font` shorthand there would reset font-variant-numeric. */
+.cell[data-numeric],
+.headerCell[data-numeric] {
+  text-align: end;
+  font-variant-numeric: var(--psi-font-variant-numeric);
 }
 
 /* Only the two properties the checkbox column needs beyond the shared
