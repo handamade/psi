@@ -24,11 +24,17 @@ describe("Button", () => {
     expect(btn.className).toContain("size40");
   });
 
-  it("defaults to neutral variant and size 32", () => {
+  it("defaults to neutral variant and the density's default size", () => {
     const { container } = render(<Button>Default</Button>);
     const btn = container.querySelector("button")!;
     expect(btn.className).toContain("neutral");
-    expect(btn.className).toContain("size32");
+    expect(btn.className).toContain("sizeDefault");
+    expect(btn.className).not.toContain("size32");
+  });
+
+  it("an explicit size wins", () => {
+    const { container } = render(<Button size={32}>Thirty-two</Button>);
+    expect(container.querySelector("button")!.className).toContain("size32");
   });
 
   it("handles click", async () => {

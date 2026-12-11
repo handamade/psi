@@ -9,7 +9,7 @@ Not a live region: it renders no role and no `aria-live`, never changes its labe
 |---|---|---|---|---|
 | `value` | `string` | — | yes | The text written to the clipboard. |
 | `label` | `string` | Copy | no | Visible text of the button. |
-| `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Button height in px. |
+| `size` | `24 \| 32 \| 40 \| 48` | — | no | Button height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `variant` | `"accent" \| "accent-subtle" \| "neutral" \| "neutral-subtle" \| "ghost" \| "danger" \| "danger-subtle" \| "outline"` | ghost | no | Button variant. |
 | `onCopy` | `((result: "copied" \| "failed") => void)` | — | no | Called with the outcome once the clipboard write settles. `"failed"` covers a rejected write and an environment with no clipboard API. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |

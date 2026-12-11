@@ -9,7 +9,7 @@ export interface CopyButtonProps {
   value: string;
   /** Visible text of the button. @default "Copy" */
   label?: string;
-  /** Button height in px. @default 32 */
+  /** Button height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). */
   size?: 24 | 32 | 40 | 48;
   /** Button variant. @default "ghost" */
   variant?: ButtonProps["variant"];
@@ -28,7 +28,7 @@ export interface CopyButtonProps {
 export function CopyButton({
   value,
   label = "Copy",
-  size = 32,
+  size,
   variant = "ghost",
   onCopy,
   className,

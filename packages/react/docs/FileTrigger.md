@@ -13,7 +13,7 @@ A Button that opens the browser's file picker and hands over the file (D158), fo
 | `ref` | `Ref<HTMLButtonElement>` | — | no | Forwarded ref to the button. |
 | `children` | `ReactNode` | — | no | Label content. A direct icon child is sized by the button, half its height (12/16/20/24), whatever the icon's own `size` (D97). A label in a direct `<span>` is capped by `--psi-button-label-max-width` (default `none`) and ends in an ellipsis past it (D98). |
 | `variant` | `"accent" \| "accent-subtle" \| "neutral" \| "neutral-subtle" \| "ghost" \| "danger" \| "danger-subtle" \| "outline"` | "neutral" | no | Visual variant. |
-| `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Height in px (24 \| 32 \| 40 \| 48). |
+| `size` | `24 \| 32 \| 40 \| 48` | — | no | Height in px (24 \| 32 \| 40 \| 48). Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
 ## Keyboard & assistive tech

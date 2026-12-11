@@ -20,7 +20,7 @@ export interface IconButtonProps
   "aria-label": string;
   /** Visual variant. @default "neutral" */
   variant?: Variant;
-  /** Square size in px (24 | 32 | 40 | 48). @default 32 */
+  /** Square size in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). */
   size?: Size;
   /** Render as an anchor with this href (D33). disabled → aria-disabled,
    * no href attribute, pointer-events: none. */
@@ -51,7 +51,7 @@ const sizeClass: Record<Size, string> = {
  * Give it an accessible name (`aria-label`). */
 export function IconButton({
   variant = "neutral",
-  size = 32,
+  size,
   href,
   target,
   rel,
@@ -64,7 +64,7 @@ export function IconButton({
   const cls = [
     styles.iconButton,
     variantClass[variant],
-    sizeClass[size],
+    size === undefined ? styles.sizeDefault : sizeClass[size],
     href !== undefined && disabled ? styles.disabled : undefined,
     className,
   ]

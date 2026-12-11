@@ -103,6 +103,26 @@
   flex: none;
 }
 
+/* D174: no size prop. The default-* tokens alias the 32 row, or the 24 row
+   under data-psi-density="compact". */
+.sizeDefault {
+  height: var(--psi-button-default-height);
+  padding-inline: var(--psi-button-default-padding-inline);
+  gap: var(--psi-button-default-gap);
+  font: var(--psi-button-font, var(--psi-button-default-font));
+}
+.sizeDefault:has(> svg:first-child) {
+  padding-inline-start: var(--psi-button-default-padding-inline-icon);
+}
+.sizeDefault:has(> svg:last-child:not(:first-child)) {
+  padding-inline-end: var(--psi-button-default-padding-inline-icon);
+}
+.sizeDefault > svg {
+  inline-size: var(--psi-button-default-icon-size);
+  block-size: var(--psi-button-default-icon-size);
+  flex: none;
+}
+
 .size40 {
   height: var(--psi-button-40-height);
   padding-inline: var(--psi-button-40-padding-inline);
