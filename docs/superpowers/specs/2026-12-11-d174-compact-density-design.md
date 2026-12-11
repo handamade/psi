@@ -127,6 +127,11 @@ New tokens: the `default` aliases of section 2, `--psi-field-label-font`,
 `--psi-nav-tree-item-height`, and `Table`'s 24 row (`--psi-table-24-*`, aliasing
 `--psi-control-24-*`, with a 12/16 cell font).
 
+`SegmentedControl`'s 24 row, which compact's default aliases to, draws its
+outline as an inset ring with no inset padding (`--psi-segmented-24-inset` and
+`--psi-segmented-24-line-width` are 0), so its segments are a full 24 × 24
+target; 32 and 40 keep the inset and the border.
+
 ### 6. `Table` at 24
 
 - `TableSize` becomes `24 | 32 | 40 | 48`. `size={24}` and compact density
