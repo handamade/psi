@@ -6,8 +6,12 @@ import { Card } from "../../../../packages/react/src/Card/Card.js";
 import { Field } from "../../../../packages/react/src/Field/Field.js";
 import { FieldStack } from "../../../../packages/react/src/FieldStack/FieldStack.js";
 import { IconButton } from "../../../../packages/react/src/IconButton/IconButton.js";
+import { IconChartColumnBig } from "../../../../packages/react/src/icons/IconChartColumnBig.js";
+import { IconScrollText } from "../../../../packages/react/src/icons/IconScrollText.js";
 import { IconSearch } from "../../../../packages/react/src/icons/IconSearch.js";
+import { IconShieldCheck } from "../../../../packages/react/src/icons/IconShieldCheck.js";
 import { Input } from "../../../../packages/react/src/Input/Input.js";
+import { NavGroup } from "../../../../packages/react/src/NavTree/NavGroup.js";
 import { NavItem } from "../../../../packages/react/src/NavTree/NavItem.js";
 import { NavTree } from "../../../../packages/react/src/NavTree/NavTree.js";
 import { Panel } from "../../../../packages/react/src/Panel/Panel.js";
@@ -28,7 +32,7 @@ import { TableRow } from "../../../../packages/react/src/Table/TableRow.js";
 
 /** D174 — compact density. The same components twice: left as they are, and
  * under `data-psi-density="compact"`. Nothing here sets a size except the one
- * Button that pins 32, which stays 32 in both. */
+ * Button that pins 32 and the Table that pins 40, which keep it in both. */
 const meta: Meta = { title: "Foundations/Density", parameters: { layout: "fullscreen" } };
 export default meta;
 type Story = StoryObj;
@@ -82,14 +86,42 @@ function Sample() {
   );
 }
 
+/** A Table that sets its size: 40 in both sections, so 40px rows and 14px
+ * text under compact too, and a numeric column's tabular figures at an
+ * explicit size. */
+function SizedTable() {
+  return (
+    <Table data-testid="table-40" aria-label="Rates, size 40" size={40}>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Pair</TableHeaderCell>
+          <TableHeaderCell numeric>Rate</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        <TableRow>
+          <TableCell>EUR/USD</TableCell>
+          <TableCell numeric>1.08442</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>USD/JPY</TableCell>
+          <TableCell numeric>151.377</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+
 export const Gallery: Story = {
   render: () => (
     <div className="psi-cluster psi-gap-24" style={{ alignItems: "start", padding: 24 }}>
       <section aria-label="Default density" data-testid="default">
         <Sample />
+        <SizedTable />
       </section>
       <section aria-label="Compact density" data-psi-density="compact" data-testid="compact">
         <Sample />
+        <SizedTable />
         <div data-psi-density="default" data-testid="nested-default">
           <Button data-testid="nested-button">Default inside compact</Button>
         </div>
@@ -100,13 +132,19 @@ export const Gallery: Story = {
 
 function DenseScreenDemo() {
   const [tab, setTab] = useState("deals");
+  const [riskOpen, setRiskOpen] = useState(true);
   return (
     <div data-psi-density="compact">
       <AppShell
         sidebar={
           <NavTree aria-label="Desk">
-            <NavItem data-testid="dense-nav-item" href="#prices" current>Prices</NavItem>
-            <NavItem href="#orders">Orders</NavItem>
+            <NavItem data-testid="dense-nav-item" href="#prices" icon={<IconChartColumnBig />} current>
+              Prices
+            </NavItem>
+            <NavItem href="#orders" icon={<IconScrollText />}>Orders</NavItem>
+            <NavGroup label="Risk" icon={<IconShieldCheck />} open={riskOpen} onOpenChange={setRiskOpen}>
+              <NavItem href="#limits">Limits</NavItem>
+            </NavGroup>
           </NavTree>
         }
       >
@@ -134,6 +172,6 @@ function DenseScreenDemo() {
   );
 }
 
-/** A trading-desk screen under compact: sidebar, tabs, a panel with a form and
- * a table. */
+/** A trading-desk screen under compact: sidebar (entries and a group, with
+ * icons), tabs, a panel with a form and a table. */
 export const DenseScreen: Story = { render: () => <DenseScreenDemo /> };

@@ -46,6 +46,34 @@ test("compact Table rows are 24 with 12px text; Field labels are 12px @interacti
   expect(defaultRow).toBe(40);
 });
 
+test("a Table's size prop wins under compact: 40px rows and 14px text @interaction", async ({ page }) => {
+  await page.goto(GALLERY, { waitUntil: "networkidle" });
+  const t = await page.locator('[data-testid="compact"] [data-testid="table-40"]').evaluate((table) => ({
+    rows: [...table.querySelectorAll("tbody tr")].map((tr) => Math.round(tr.getBoundingClientRect().height)),
+    head: Math.round(table.querySelector("thead tr")!.getBoundingClientRect().height),
+    tdFont: getComputedStyle(table.querySelector("td")!).fontSize,
+    thFont: getComputedStyle(table.querySelector("th")!).fontSize,
+  }));
+  expect(t.head, "header row").toBe(40);
+  for (const h of t.rows.slice(0, -1)) expect(h, "body row").toBe(40); // the last row has no bottom border
+  expect(t.tdFont, "--psi-table-40-font").toBe("14px");
+  expect(t.thFont, "--psi-table-40-header-font").toBe("14px");
+});
+
+test("a numeric column keeps tabular figures in its header and body, at the default and an explicit size @interaction", async ({ page }) => {
+  await page.goto(GALLERY, { waitUntil: "networkidle" });
+  for (const scope of ["default", "compact"]) {
+    for (const table of ["table", "table-40"]) {
+      const fvn = await page.locator(`[data-testid="${scope}"] [data-testid="${table}"]`).evaluate((el) => ({
+        th: getComputedStyle(el.querySelector("thead th[data-numeric]")!).fontVariantNumeric,
+        td: getComputedStyle(el.querySelector("tbody td[data-numeric]")!).fontVariantNumeric,
+      }));
+      expect(fvn.th, `${scope} ${table} numeric header`).toContain("tabular-nums");
+      expect(fvn.td, `${scope} ${table} numeric cell`).toContain("tabular-nums");
+    }
+  }
+});
+
 test("every interactive target under compact is at least 24 × 24 @interaction", async ({ page }) => {
   await page.goto(GALLERY, { waitUntil: "networkidle" });
   const small = await page.locator('[data-testid="compact"]').evaluate((root) =>
@@ -160,6 +188,36 @@ test("a compact screen: Tabs, NavTree, Panel and AppShell take their compact val
   expect(m.mainPaddingBlock, "--psi-app-shell-main-padding-block").toBe("16px");
   expect(m.mainPaddingInline, "--psi-app-shell-main-padding-inline").toBe("16px");
   expect(m.sidebarPadding, "--psi-app-shell-sidebar-padding").toBe("6px");
+});
+
+/** Where each sidebar label's text starts: a top-level entry's, a group's and
+ * an entry's inside that group. */
+const navLabelStarts = (page: Page, dropDensity: boolean) =>
+  page.evaluate((drop) => {
+    if (drop) document.querySelector("#storybook-root [data-psi-density]")!.removeAttribute("data-psi-density");
+    const nav = document.querySelector<HTMLElement>("#storybook-root nav")!;
+    const start = (text: string) => {
+      const walker = document.createTreeWalker(nav, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.textContent?.trim() === text) {
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          return range.getBoundingClientRect().left;
+        }
+      }
+      throw new Error(`no "${text}" in the sidebar`);
+    };
+    return { item: start("Prices"), group: start("Risk"), nested: start("Limits") };
+  }, dropDensity);
+
+test("a group's label starts where a top-level entry's does, compact and default @interaction", async ({ page }) => {
+  await page.goto(DENSE, { waitUntil: "networkidle" });
+  const c = await navLabelStarts(page, false);
+  expect(c.group, "--psi-nav-tree-icon-gap: group label vs entry label, compact").toBe(c.item);
+  expect(c.nested, "--psi-nav-tree-icon-gap: nested entry label vs group label, compact").toBe(c.group);
+  const d = await navLabelStarts(page, true);
+  expect(d.group, "--psi-nav-tree-icon-gap: group label vs entry label, default").toBe(d.item);
+  expect(d.nested, "--psi-nav-tree-icon-gap: nested entry label vs group label, default").toBe(d.group);
 });
 
 test("the same screen without compact keeps the default values @interaction", async ({ page }) => {
