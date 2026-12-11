@@ -93,8 +93,8 @@ test("compact takes SegmentedControl, Card, Field and the Table header to their 
   const d = await galleryStyles(page, "default");
   const c = await galleryStyles(page, "compact");
 
-  expect(d.segmentedHeight, "--psi-segmented-control-default-height, default").toBe(32);
-  expect(c.segmentedHeight, "--psi-segmented-control-default-height, compact").toBe(24);
+  expect(d.segmentedHeight, "--psi-segmented-default-height, default").toBe(32);
+  expect(c.segmentedHeight, "--psi-segmented-default-height, compact").toBe(24);
 
   expect(d.cardPaddingTop, "--psi-card-gap (padding), default").toBe("16px");
   expect(c.cardPaddingTop, "--psi-card-gap (padding), compact").toBe("12px");
