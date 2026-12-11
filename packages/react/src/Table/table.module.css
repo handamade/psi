@@ -288,6 +288,16 @@
   padding-inline-end: 0;
 }
 
+/* D174: the checkbox's 18px box is under the 24 × 24 target minimum, which a
+   24 row (size 24, or compact density) has to meet. The label grows by 4px on
+   every side and gives them back as a negative margin, so its target is 26 × 26
+   while the box takes the same place in the row as before: nothing moves at
+   any size. */
+.selectCell > label {
+  padding: var(--psi-space-4);
+  margin: calc(var(--psi-space-4) * -1);
+}
+
 /* ── Row states ───────────────────────────────────────────────────
    data-selected wins over hover: a hovered selected row stays selected.
    Scoped to .body: TableRow is also used (unstyled-for-hover) inside
