@@ -26,7 +26,10 @@
   align-items: center;
   box-sizing: border-box;
   min-height: var(--psi-nav-tree-item-height);
-  padding-block: var(--psi-space-4);
+  /* D174: 4px, or less when that would make a one-line item taller than
+     --psi-nav-tree-item-height: (24 - 20) / 2 = 2 under compact. At 32 the
+     min() is 4 (6 > 4), so default density does not move. */
+  padding-block: min(var(--psi-space-4), (var(--psi-nav-tree-item-height) - 1lh) / 2);
   padding-inline: var(--psi-space-12);
   border-radius: var(--psi-nav-tree-radius);
   color: var(--psi-nav-tree-item-fg);
@@ -88,7 +91,8 @@
   box-sizing: border-box;
   width: 100%;
   min-height: var(--psi-nav-tree-item-height);
-  padding-block: var(--psi-space-4);
+  /* D174: as the item's, so a group row is as tall as an item row. */
+  padding-block: min(var(--psi-space-4), (var(--psi-nav-tree-item-height) - 1lh) / 2);
   padding-inline: var(--psi-space-12);
   border: 0;
   border-radius: var(--psi-nav-tree-radius);
