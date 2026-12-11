@@ -65,6 +65,9 @@ const familyDir = join(root, "../tokens/dist/components");
 const familyVars: Record<string, string> = Object.fromEntries(
   readdirSync(familyDir)
     .filter((f) => f.endsWith(".vars.css"))
+    // D174: density.vars.css re-declares other families' tokens under
+    // data-psi-density; it is not a family, so no member binds "--psi-density-*".
+    .filter((f) => f !== "density.vars.css")
     .map((f) => [f.slice(0, -".vars.css".length), readFileSync(join(familyDir, f), "utf8")]),
 );
 const sourceFiles = new Map<string, string>();
