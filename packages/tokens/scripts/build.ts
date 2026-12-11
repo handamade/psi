@@ -16,7 +16,7 @@ import { gateTheme, ThemeGateError } from "../src/theme/gate.js";
 import { emitResolvedJSON } from "./emit-json.js";
 import { emitTokenTypes } from "./emit-types.js";
 import { emitScaleVarsCSS, emitUtilitiesCSS, emitUtilitiesRoster } from "./emit-utilities.js";
-import { emitComponentVarsCSS } from "./emit-components.js";
+import { emitComponentVarsCSS, emitDensityCSS } from "./emit-components.js";
 import { classifyComponentTokens } from "../src/emit/component-scope.js";
 import { emitDTCG } from "./emit-dtcg.js";
 import { BUTTON_VARIANTS } from "../src/components/button.js";
@@ -165,6 +165,11 @@ function build(): void {
     aggregate.push(css);
     console.log(`  wrote dist/components/${name}.vars.css`);
   }
+  // D174: density last, so its blocks follow every :root declaration.
+  const densityCSS = emitDensityCSS();
+  writeFileSync(join(componentsDir, "density.vars.css"), densityCSS);
+  aggregate.push(densityCSS);
+  console.log("  wrote dist/components/density.vars.css");
   writeFileSync(join(distDir, "components.css"), aggregate.join("\n"));
   console.log("  wrote dist/components.css");
 
