@@ -62,9 +62,11 @@ describe("overrideDependents (D139)", () => {
     expect(deps["control-24-height"]).toBeUndefined();
   });
 
-  it("re-declares the navbar's and split's lines in a theme that sets border-width (D157, D171)", () => {
+  it("re-declares the navbar's, split's and segmented's lines in a theme that sets border-width (D157, D171, D174)", () => {
     expect(overrideDependents({ "border-width": "2px" }, componentVars, scopes)).toEqual({
       "navbar-border-width": "var(--psi-border-width)",
+      "segmented-32-line-width": "var(--psi-border-width)",
+      "segmented-default-line-width": "var(--psi-segmented-32-line-width)",
       "split-line-width": "var(--psi-border-width)",
     });
   });

@@ -11,7 +11,7 @@ describe("D174 default-size aliases", () => {
     ["input", 32, ["height", "padding-inline", "font"]],
     ["select", 32, ["height", "padding-inline", "padding-inline-end", "chevron-offset", "font"]],
     ["file-input", 32, ["height", "padding-inline", "font"]],
-    ["segmented", 32, ["height", "padding-x", "font"]],
+    ["segmented", 32, ["height", "padding-x", "font", "inset", "line-width"]],
     ["table", 40, ["row-height", "cell-padding-x", "font", "header-font"]],
     ["tabs", 40, ["height", "padding-x"]],
   ] as const;

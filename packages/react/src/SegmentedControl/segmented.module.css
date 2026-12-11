@@ -33,6 +33,26 @@
   height: var(--psi-segmented-24-height);
 }
 
+/* D174: the 24 row has no inset, and draws its outline as an inset ring
+   instead of a border, so a segment is the full 24 × 24 target that compact
+   density has to meet. The ring takes no room and stays: the track paints
+   the page's background, and an unselected control needs an edge. A segment
+   paints over the ring, so the selected segment's fill and ring run to the
+   track's edge, with the track's radius. The default row reads the same
+   tokens through its aliases: the 32 row's inset and border (ring 0) by
+   default, the 24 row's under compact. */
+.size24 {
+  padding: var(--psi-segmented-24-inset);
+  border-width: var(--psi-segmented-24-line-width);
+  box-shadow: inset 0 0 0 calc(var(--psi-border-width) - var(--psi-segmented-24-line-width)) var(--psi-segmented-border);
+}
+
+.sizeDefault {
+  padding: var(--psi-segmented-default-inset);
+  border-width: var(--psi-segmented-default-line-width);
+  box-shadow: inset 0 0 0 calc(var(--psi-border-width) - var(--psi-segmented-default-line-width)) var(--psi-segmented-border);
+}
+
 .size32 {
   height: var(--psi-segmented-32-height);
 }
@@ -95,7 +115,8 @@
 /* ── Segment ──────────────────────────────────────────────────── */
 
 /* Stretches to the track's content box: the control's height minus the
-   outline and the inset on each side (18 / 26 / 34). */
+   outline and the inset on each side (24 / 26 / 34; at 24 the outline is a
+   ring and there is no inset, D174). */
 .segment {
   appearance: none;
   display: inline-flex;
@@ -178,6 +199,13 @@
    selected segment looking like the rest. Paint it in the system's selection
    colours instead. */
 @media (forced-colors: active) {
+  /* Forced colours drop the 24 row's ring too: a real border puts the edge
+     back, and the segments give up its width. */
+  .size24,
+  .sizeDefault {
+    border-width: var(--psi-border-width);
+  }
+
   .segment[aria-checked="true"],
   .segment[aria-selected="true"] {
     forced-color-adjust: none;

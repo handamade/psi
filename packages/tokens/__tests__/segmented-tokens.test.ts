@@ -34,6 +34,15 @@ describe("segmented tokens (D132)", () => {
     expect(v["48-height"]).toBeUndefined();
   });
 
+  it("has no inset and no border at 24, so a segment is 24 × 24; 32 keeps both (D174)", () => {
+    const v = componentVars.segmented;
+    expect(v["24-inset"]).toBe("0px");
+    expect(v["24-line-width"]).toBe("0px");
+    expect(v["32-inset"]).toBe("var(--psi-segmented-inset)");
+    expect(v["32-line-width"]).toBe("var(--psi-border-width)");
+    expect(v.inset).toBe("var(--psi-space-2)");
+  });
+
   it("the shipped defaults pass the scope gate", () => {
     const overrides = Object.fromEntries(
       Object.entries(componentVars.segmented).map(([k, v]) => [`segmented-${k}`, v]),
