@@ -28,14 +28,12 @@ describe("Select", () => {
     expect(options[1]).toHaveTextContent("Blue");
   });
 
-  it("applies default size class (size32)", () => {
-    const { container } = render(
-      <Select>
-        <option>A</option>
-      </Select>,
-    );
-    const select = container.querySelector("select")!;
-    expect(select.className).toContain("size32");
+  it("renders the density's default size without a size prop, and an explicit size wins (D174)", () => {
+    const { container, rerender } = render(<Select aria-label="Pair"><option>EUR/USD</option></Select>);
+    expect(container.querySelector("[class*='sizeDefault']")).not.toBeNull();
+    rerender(<Select size={32} aria-label="Pair"><option>EUR/USD</option></Select>);
+    expect(container.querySelector("[class*='sizeDefault']")).toBeNull();
+    expect(container.querySelector("[class*='size32']")).not.toBeNull();
   });
 
   it("applies size class", () => {

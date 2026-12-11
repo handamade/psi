@@ -8,7 +8,7 @@ type Size = 24 | 32 | 40 | 48;
 
 export interface FileInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size" | "value" | "defaultValue" | "multiple"> {
-  /** Height in px (24 | 32 | 40 | 48). @default 32 */
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). */
   size?: Size;
   /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
   error?: boolean;
@@ -51,7 +51,7 @@ const sizeClass: Record<Size, string> = {
  * Clear it with `file={null}` or a form reset. Setting the native input's value
  * from code fires no event, so the box would keep the old name. */
 export function FileInput({
-  size = 32,
+  size,
   error = false,
   file,
   onFileChange,
@@ -140,7 +140,7 @@ export function FileInput({
     onFileChange?.(chosen);
   };
 
-  const cls = [styles.box, sizeClass[size], invalid && styles.error, className].filter(Boolean).join(" ");
+  const cls = [styles.box, size === undefined ? styles.sizeDefault : sizeClass[size], invalid && styles.error, className].filter(Boolean).join(" ");
 
   return (
     <div className={cls} style={style}>
