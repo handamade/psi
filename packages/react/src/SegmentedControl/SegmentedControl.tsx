@@ -40,7 +40,10 @@ export interface SegmentedControlProps
   /** Fires with the newly selected value; the consumer flips `value`. Pass it
    * with `value`, or leave both out to be a `Tabs`' tab list. */
   onValueChange?: (value: string) => void;
-  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174).
+   * Changed in 0.46.0: without `size` its `data-size` reads `"default"` (it was
+   * `"32"`), and at 24 the outline is an inset ring with no inner padding, so
+   * segments are 24 tall; 32 and 40 look as before. @default 32 */
   size?: SegmentedControlSize;
   /** Stretch to the container and give every segment an equal share. Without
    * it the control is as wide as its labels, and truncates them when its

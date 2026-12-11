@@ -9,7 +9,7 @@ A loading placeholder. It is not a live region: it renders no `role` and no `ari
 |---|---|---|---|---|
 | `variant` | `"text" \| "block"` | text | no | `text` renders `lines` stacked bars; `block` one box. |
 | `lines` | `number` | 1 | no | Number of text lines; the last of several is shorter. Text only. |
-| `size` | `24 \| 32 \| 40 \| 48` | 40 | no | Height of a block, from the size scale. Block only. Without it, 40, or 24 under data-psi-density="compact" (D174). |
+| `size` | `24 \| 32 \| 40 \| 48` | 40 | no | Height of a block, from the size scale. Block only. Without it, 40, or 24 under data-psi-density="compact" (D174). Changed in 0.46.0: without `size` a block's `data-size` reads `"default"` (it was `"40"`); select on the attribute only when you pass a size. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the underlying `<div>`. |
 

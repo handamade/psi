@@ -138,8 +138,10 @@ target; 32 and 40 keep the inset and the border.
   both give 24px rows with 12/16 text, header cells 12/16 medium.
 - The cell font moves from CSS into `--psi-table-{size}-font` tokens, so the
   font follows the row.
-- The selection checkbox keeps a 24 × 24 target: at 24 its cell gives it the
-  full row height and no block padding.
+- The selection checkbox keeps a 24 × 24 target: in a 24 row its label grows
+  to 24 × 24 through `--psi-table-24-select-hit-inset`, given back as a
+  negative margin so the box stays where it was, and is centred vertically
+  (`--psi-table-24-select-align`). Taller rows' inset is 0.
 
 ### 7. Unchanged
 

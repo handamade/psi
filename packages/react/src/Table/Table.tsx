@@ -65,7 +65,10 @@ const NO_ROWS = { ids: [] as string[], sawBody: true, hasRowWithoutId: false };
  * `aria-busy` while a page loads, `id`, `data-*`. The table's own attributes
  * (`data-size`) win. */
 export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, "children"> {
-  /** Row height in px. Without it, 40, or 24 under data-psi-density="compact" (D174). @default 40 */
+  /** Row height in px. Without it, 40, or 24 under data-psi-density="compact" (D174).
+   * Changed in 0.46.0: without `size` the table's `data-size` reads `"default"`
+   * (it was `"40"`), so a selector on `[data-size="40"]` no longer matches it,
+   * and `TableSize` gains 24. @default 40 */
   size?: TableSize;
   /** Pins the header while the body scrolls. */
   stickyHeader?: boolean;

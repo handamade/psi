@@ -7,7 +7,7 @@ Data table on native table semantics. Holds no state: sorting, selection and pag
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `size` | `24 \| 32 \| 40 \| 48` | 40 | no | Row height in px. Without it, 40, or 24 under data-psi-density="compact" (D174). |
+| `size` | `24 \| 32 \| 40 \| 48` | 40 | no | Row height in px. Without it, 40, or 24 under data-psi-density="compact" (D174). Changed in 0.46.0: without `size` the table's `data-size` reads `"default"` (it was `"40"`), so a selector on `[data-size="40"]` no longer matches it, and `TableSize` gains 24. |
 | `stickyHeader` | `boolean` | — | no | Pins the header while the body scrolls. |
 | `sortable` | `boolean` | false | no | Enables the sort affordance on header cells that declare a `sortKey`. |
 | `sort` | `TableSortState \| null` | — | no | Controlled sort state; `null` when nothing is sorted. |

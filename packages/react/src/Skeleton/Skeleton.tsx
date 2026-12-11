@@ -6,7 +6,9 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   variant?: "text" | "block";
   /** Number of text lines; the last of several is shorter. Text only. @default 1 */
   lines?: number;
-  /** Height of a block, from the size scale. Block only. Without it, 40, or 24 under data-psi-density="compact" (D174). @default 40 */
+  /** Height of a block, from the size scale. Block only. Without it, 40, or 24 under data-psi-density="compact" (D174).
+   * Changed in 0.46.0: without `size` a block's `data-size` reads `"default"`
+   * (it was `"40"`); select on the attribute only when you pass a size. @default 40 */
   size?: 24 | 32 | 40 | 48;
   className?: string;
   /** Forwarded ref to the underlying `<div>`. */
