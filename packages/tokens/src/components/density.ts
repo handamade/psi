@@ -72,7 +72,11 @@ export const COMPACT_FIXED: Record<string, string> = {
 };
 
 /** Every token compact changes, by full name, with its compact and default
- * value. Every `default-*` alias is included by rule 1. */
+ * value. Every `default-*` alias is included by rule 1. Every token that
+ * references one of those, directly or through another such token, is
+ * included too, with its own value both ways: a custom property resolves
+ * where it is declared, so it must be declared again on the element that
+ * carries the attribute to follow the changed token. */
 export function compactVars(
   registry: Record<string, Record<string, string>>,
 ): Record<string, { compact: string; default: string }> {
@@ -89,5 +93,14 @@ export function compactVars(
   for (const short of flat.keys()) if (/^[a-z-]+?-default-/.test(short)) add(short, deriveCompact);
   for (const short of COMPACT_TOKENS) add(short, deriveCompact);
   for (const [short, value] of Object.entries(COMPACT_FIXED)) add(short, () => value);
+  const refs = (value: string) => [...value.matchAll(/var\((--psi-[a-z0-9-]+)\)/g)].map((m) => m[1]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [short, value] of flat) {
+      if (`--psi-${short}` in out || !refs(value).some((ref) => ref in out)) continue;
+      out[`--psi-${short}`] = { compact: value, default: value };
+      grew = true;
+    }
+  }
   return out;
 }

@@ -125,6 +125,23 @@ describe("D174 derivation", () => {
       if (ref) expect(names.has(ref), ref).toBe(true);
     }
   });
+  it("re-declares tokens that depend on a compact token, with their own value both ways", () => {
+    for (const name of ["--psi-panel-padding", "--psi-toolbar-action-offset", "--psi-navbar-brand-inset"]) {
+      const own = Object.entries(componentVars).flatMap(([comp, vars]) =>
+        Object.entries(vars).map(([k, v]) => [`--psi-${comp}-${k}`, v] as const)).find(([n]) => n === name)?.[1];
+      expect(own, name).toBeDefined();
+      expect(c[name], name).toEqual({ compact: own, default: own });
+    }
+    expect(c["--psi-panel-padding"].compact).toBe("var(--psi-surface-padding)");
+  });
+  it("leaves no token that references a compact token out of the result", () => {
+    for (const [comp, vars] of Object.entries(componentVars)) {
+      for (const [k, v] of Object.entries(vars)) {
+        const refs = [...v.matchAll(/var\((--psi-[a-z0-9-]+)\)/g)].map((m) => m[1]);
+        if (refs.some((r) => r in c)) expect(c[`--psi-${comp}-${k}`], `--psi-${comp}-${k}`).toBeDefined();
+      }
+    }
+  });
   it("label height is the line height of the compact label font", () => {
     expect(c["--psi-field-label-height"].compact).toBe("16px"); // text-12-16: 16px line
     expect(c["--psi-field-label-height"].default).toBe("20px");
@@ -141,6 +158,8 @@ describe("D174 density CSS", () => {
     expect(css.slice(compactAt, defaultAt)).toContain("--psi-card-gap: var(--psi-space-12);");
     expect(css.slice(defaultAt)).toContain("--psi-card-gap: var(--psi-space-16);");
     expect(css.slice(defaultAt)).toContain("--psi-button-default-height: var(--psi-button-32-height);");
+    expect(css.slice(compactAt, defaultAt)).toContain("--psi-panel-padding: var(--psi-surface-padding);");
+    expect(css.slice(defaultAt)).toContain("--psi-panel-padding: var(--psi-surface-padding);");
     expect(css.startsWith("@layer psi.components {")).toBe(true);
   });
 });
