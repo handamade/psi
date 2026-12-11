@@ -6,7 +6,7 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   variant?: "text" | "block";
   /** Number of text lines; the last of several is shorter. Text only. @default 1 */
   lines?: number;
-  /** Height of a block, from the size scale. Block only. @default 40 */
+  /** Height of a block, from the size scale. Block only. Without it, 40, or 24 under data-psi-density="compact" (D174). */
   size?: 24 | 32 | 40 | 48;
   className?: string;
   /** Forwarded ref to the underlying `<div>`. */
@@ -24,7 +24,7 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
 export function Skeleton({
   variant = "text",
   lines = 1,
-  size = 40,
+  size,
   className,
   ref,
   ...rest
@@ -39,7 +39,7 @@ export function Skeleton({
       aria-hidden="true"
       data-psi-skeleton
       data-variant={variant}
-      data-size={variant === "block" ? size : undefined}
+      data-size={variant === "block" ? (size ?? "default") : undefined}
     >
       {variant === "text" &&
         Array.from({ length: count }, (_, i) => <span key={i} className={styles.line} />)}

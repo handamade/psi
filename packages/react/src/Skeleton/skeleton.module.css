@@ -26,6 +26,7 @@
 
 .skeleton[data-size="24"] { height: var(--psi-size-24); }
 .skeleton[data-size="32"] { height: var(--psi-size-32); }
+.skeleton[data-size="default"] { height: var(--psi-skeleton-default-height); }
 .skeleton[data-size="40"] { height: var(--psi-size-40); }
 .skeleton[data-size="48"] { height: var(--psi-size-48); }
 

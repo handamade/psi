@@ -142,10 +142,10 @@ describe("SegmentedControl on its own (D132)", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('SegmentedControl: value "sepia" matches no segment'));
   });
 
-  it("defaults to size 32 and takes 24, 40 and fill", () => {
+  it("defaults to the density's size and takes 24, 40 and fill", () => {
     const { container, rerender } = render(<Setting />);
     const root = () => container.firstElementChild as HTMLElement;
-    expect(root()).toHaveAttribute("data-size", "32");
+    expect(root()).toHaveAttribute("data-size", "default");
     expect(root()).not.toHaveAttribute("data-fill");
     rerender(<Setting size={24} />);
     expect(root()).toHaveAttribute("data-size", "24");
@@ -312,5 +312,12 @@ describe("SegmentedControl inside Tabs (D132)", () => {
         </SegmentedControl>,
       ),
     ).toThrow(/pass both value and onValueChange/);
+  });
+
+  it("renders the density's default size without a size prop (D174)", () => {
+    render(<Setting />);
+    const group = screen.getByRole("radiogroup", { name: "Color scheme" });
+    expect(group.className).toContain("sizeDefault");
+    expect(group).toHaveAttribute("data-size", "default");
   });
 });

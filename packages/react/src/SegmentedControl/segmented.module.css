@@ -37,6 +37,10 @@
   height: var(--psi-segmented-32-height);
 }
 
+.sizeDefault {
+  height: var(--psi-segmented-default-height);
+}
+
 .size40 {
   height: var(--psi-segmented-40-height);
 }
@@ -123,6 +127,11 @@
 .size32 .segment {
   padding-inline: var(--psi-segmented-32-padding-x);
   font: var(--psi-segmented-32-font);
+}
+
+.sizeDefault .segment {
+  padding-inline: var(--psi-segmented-default-padding-x);
+  font: var(--psi-segmented-default-font);
 }
 
 .size40 .segment {
