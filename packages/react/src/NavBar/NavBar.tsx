@@ -26,7 +26,8 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
    * `NavTree` icons start. The links or actions
    * then start where the page in `main` starts. The brand keeps its width when
    * the sidebar is closed, so the toggle does not move under the pointer.
-   * Logical properties: it mirrors in right-to-left. */
+   * Logical properties: it mirrors in right-to-left. The alignment assumes a
+   * size-32 toggle, so under `data-psi-density="compact"` pass it `size={32}`. */
   brandAlign?: "sidebar";
   /** Forwarded ref to the header element. */
   ref?: Ref<HTMLElement>;
