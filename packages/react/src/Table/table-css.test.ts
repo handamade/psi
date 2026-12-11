@@ -128,10 +128,20 @@ describe("table.module.css size ramp (D174)", () => {
     expect(rule(".captionDetail")).toContain("font: var(--psi-text-12-16-regular)");
   });
 
-  it("keeps the checkbox column's override after every size row", () => {
+  it("keeps the checkbox column's override after every size row's cell rule", () => {
     const select = css.indexOf(".table[data-size] .selectCell");
     for (const n of ["24", "32", "40", "48", "default"]) {
-      expect(css.lastIndexOf(`.table[data-size="${n}"]`)).toBeLessThan(select);
+      expect(css.lastIndexOf(`.table[data-size="${n}"] .cell`)).toBeLessThan(select);
     }
+  });
+
+  it("grows the checkbox's label by its row's inset, gives it back as a margin, and aligns it by its row's token", () => {
+    for (const n of ["24", "32", "40", "48", "default"]) {
+      const label = rule(`.table[data-size="${n}"] .selectCell > label`);
+      expect(label).toContain(`padding: var(--psi-table-${n}-select-hit-inset)`);
+      expect(label).toContain(`margin: calc(var(--psi-table-${n}-select-hit-inset) * -1)`);
+      expect(label).toContain(`vertical-align: var(--psi-table-${n}-select-align)`);
+    }
+    expect(css).not.toMatch(/(?:^|\})\s*\.selectCell > label\s*\{/m);
   });
 });

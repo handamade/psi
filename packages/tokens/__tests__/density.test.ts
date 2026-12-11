@@ -12,7 +12,7 @@ describe("D174 default-size aliases", () => {
     ["select", 32, ["height", "padding-inline", "padding-inline-end", "chevron-offset", "font"]],
     ["file-input", 32, ["height", "padding-inline", "font"]],
     ["segmented", 32, ["height", "padding-x", "font", "inset", "line-width"]],
-    ["table", 40, ["row-height", "cell-padding-x", "font", "header-font"]],
+    ["table", 40, ["row-height", "cell-padding-x", "font", "header-font", "select-hit-inset", "select-align"]],
     ["tabs", 40, ["height", "padding-x"]],
   ] as const;
 
@@ -32,7 +32,14 @@ describe("D174 default-size aliases", () => {
     expect(t["24-cell-padding-x"]).toBe("var(--psi-control-24-padding-inline)");
     expect(t["24-font"]).toBe("var(--psi-text-12-16-regular)");
     expect(t["24-header-font"]).toBe("var(--psi-text-12-16-medium)");
+    // The 24 row's checkbox label is the row's height: (24 - 16) / 2 - 1 = 3.
+    expect(t["24-select-hit-inset"]).toBe(
+      "calc((var(--psi-table-24-row-height) - var(--psi-space-16)) / 2 - var(--psi-border-width))",
+    );
+    expect(t["24-select-align"]).toBe("middle");
     for (const size of [32, 40, 48]) {
+      expect(t[`${size}-select-hit-inset`]).toBe("0px");
+      expect(t[`${size}-select-align`]).toBe("baseline");
       expect(t[`${size}-font`]).toBe("var(--psi-text-14-20-regular)");
       expect(t[`${size}-header-font`]).toBe("var(--psi-text-14-20-medium)");
     }

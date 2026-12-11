@@ -289,13 +289,40 @@
 }
 
 /* D174: the checkbox's 18px box is under the 24 × 24 target minimum, which a
-   24 row (size 24, or compact density) has to meet. The label grows by 4px on
-   every side and gives them back as a negative margin, so its target is 26 × 26
-   while the box takes the same place in the row as before: nothing moves at
-   any size. */
-.selectCell > label {
-  padding: var(--psi-space-4);
-  margin: calc(var(--psi-space-4) * -1);
+   24 row (size 24, or compact density) has to meet. In a 24 row the label
+   grows to the row's height on every side and gives the growth back as a
+   negative margin, so the target is 24 × 24 and the box stays where it was,
+   and it aligns to the middle, so a checked box sits where an empty one does
+   and the label stays on its row. The taller rows' inset is 0 and their
+   alignment the baseline: their label is the box, as before. */
+.table[data-size="24"] .selectCell > label {
+  padding: var(--psi-table-24-select-hit-inset);
+  margin: calc(var(--psi-table-24-select-hit-inset) * -1);
+  vertical-align: var(--psi-table-24-select-align);
+}
+
+.table[data-size="32"] .selectCell > label {
+  padding: var(--psi-table-32-select-hit-inset);
+  margin: calc(var(--psi-table-32-select-hit-inset) * -1);
+  vertical-align: var(--psi-table-32-select-align);
+}
+
+.table[data-size="40"] .selectCell > label {
+  padding: var(--psi-table-40-select-hit-inset);
+  margin: calc(var(--psi-table-40-select-hit-inset) * -1);
+  vertical-align: var(--psi-table-40-select-align);
+}
+
+.table[data-size="48"] .selectCell > label {
+  padding: var(--psi-table-48-select-hit-inset);
+  margin: calc(var(--psi-table-48-select-hit-inset) * -1);
+  vertical-align: var(--psi-table-48-select-align);
+}
+
+.table[data-size="default"] .selectCell > label {
+  padding: var(--psi-table-default-select-hit-inset);
+  margin: calc(var(--psi-table-default-select-hit-inset) * -1);
+  vertical-align: var(--psi-table-default-select-align);
 }
 
 /* ── Row states ───────────────────────────────────────────────────
