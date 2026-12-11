@@ -38,7 +38,9 @@ export function emitComponentVarsCSS(
 /** D174: compact values under the attribute, then the default values again so
  * `data-psi-density="default"` inside a compact subtree restores them. Both
  * blocks are zero-specificity and come after every :root block, so they win
- * on the element that carries the attribute. */
+ * on the element that carries the attribute. A theme's component overrides
+ * outrank them; emitThemeCSS declares the ones density manages again under
+ * `[data-psi-theme="x"]:where([data-psi-density="compact"])`. */
 export function emitDensityCSS(): string {
   const entries = Object.entries(compactVars(componentVars));
   const block = (selector: string, pick: "compact" | "default") =>
