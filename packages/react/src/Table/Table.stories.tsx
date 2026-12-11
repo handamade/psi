@@ -8,7 +8,7 @@ import { TableCell } from "./TableCell.js";
 import { TableHeaderCell } from "./TableHeaderCell.js";
 import { TableCaption } from "./TableCaption.js";
 import { TableContainer } from "./TableContainer.js";
-import type { TableSortState } from "./Table.js";
+import type { TableSize, TableSortState } from "./Table.js";
 
 const meta: Meta<typeof Table> = { title: "Data/Table", component: Table };
 export default meta;
@@ -71,7 +71,7 @@ function ManyRows({ wide }: { wide?: boolean }) {
   );
 }
 
-function Demo({ size }: { size?: 32 | 40 | 48 }) {
+function Demo({ size }: { size?: TableSize }) {
   const [sort, setSort] = React.useState<TableSortState | null>({ key: "date", direction: "asc" });
   const [selected, setSelected] = React.useState<ReadonlySet<string>>(new Set(["t2"]));
   return (
@@ -104,6 +104,8 @@ function Demo({ size }: { size?: 32 | 40 | 48 }) {
   );
 }
 
+/** D174 — the compact row: 24px with 12/16 text. */
+export const Size24: Story = { render: () => <Demo size={24} /> };
 export const Size32: Story = { render: () => <Demo size={32} /> };
 export const Size40: Story = { render: () => <Demo size={40} /> };
 export const Size48: Story = { render: () => <Demo size={48} /> };

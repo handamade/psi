@@ -4,7 +4,7 @@ import styles from "./table.module.css";
 import { EMPTY_SELECTION, TableContext, TableRowsContext, TableStoreContext, createTableStore } from "./TableContext.js";
 import { TableBody } from "./TableBody.js";
 
-export type TableSize = 32 | 40 | 48;
+export type TableSize = 24 | 32 | 40 | 48;
 
 /** Controlled sort state. `null` means no column is sorted. */
 export interface TableSortState {
@@ -65,7 +65,7 @@ const NO_ROWS = { ids: [] as string[], sawBody: true, hasRowWithoutId: false };
  * `aria-busy` while a page loads, `id`, `data-*`. The table's own attributes
  * (`data-size`) win. */
 export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, "children"> {
-  /** Row height in px. @default 40 */
+  /** Row height in px. Without it, 40, or 24 under data-psi-density="compact" (D174). */
   size?: TableSize;
   /** Pins the header while the body scrolls. */
   stickyHeader?: boolean;
@@ -118,7 +118,7 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
  * props, its own selection or the row settings change, so rows of your own
  * component wrapped in `memo` cost nothing when another row changes (D172). */
 export function Table({
-  size = 40,
+  size,
   stickyHeader,
   sortable = false,
   sort = null,
@@ -134,6 +134,8 @@ export function Table({
   ...rest
 }: TableProps) {
   const cls = [styles.table, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
+  // No size: the default row, which follows data-psi-density (D174).
+  const rowSize: TableSize | "default" = size ?? "default";
   // Read only when the ids are used. `children` is a new array on every render,
   // so this walk runs on every render of a selectable table; the store keeps the
   // previous ids when the new ones are equal, so rows hear of a change only
@@ -156,8 +158,8 @@ export function Table({
   // Memoised on values, never on the callbacks, so a consumer's inline arrows
   // do not wake every row on every render (D172).
   const head = useMemo(
-    () => ({ size, stickyHeader: Boolean(stickyHeader), sortable, sort, selectable, selectAllLabel }),
-    [size, stickyHeader, sortable, sort, selectable, selectAllLabel],
+    () => ({ size: rowSize, stickyHeader: Boolean(stickyHeader), sortable, sort, selectable, selectAllLabel }),
+    [rowSize, stickyHeader, sortable, sort, selectable, selectAllLabel],
   );
   const rows = useMemo(() => ({ selectable, selectRowLabel }), [selectable, selectRowLabel]);
 
@@ -165,7 +167,7 @@ export function Table({
     <TableStoreContext.Provider value={store}>
       <TableContext.Provider value={head}>
         <TableRowsContext.Provider value={rows}>
-          <table {...rest} ref={ref} className={cls} data-size={size}>
+          <table {...rest} ref={ref} className={cls} data-size={rowSize}>
             {children}
           </table>
         </TableRowsContext.Provider>

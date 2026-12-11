@@ -42,9 +42,22 @@ describe("Table", () => {
     expect(numeric).toHaveLength(2); // one header, one body cell
   });
 
-  it("defaults to size 40 and reflects it on the table element", () => {
-    const { container } = basic();
-    expect(container.querySelector("table")?.getAttribute("data-size")).toBe("40");
+  it("accepts size 24 (D174)", () => {
+    render(
+      <Table aria-label="Deals" size={24}>
+        <TableBody><TableRow><TableCell>EUR/USD</TableCell></TableRow></TableBody>
+      </Table>,
+    );
+    expect(screen.getByRole("table", { name: "Deals" })).toHaveAttribute("data-size", "24");
+  });
+
+  it("follows the density without a size prop (D174)", () => {
+    render(
+      <Table aria-label="Deals">
+        <TableBody><TableRow><TableCell>EUR/USD</TableCell></TableRow></TableBody>
+      </Table>,
+    );
+    expect(screen.getByRole("table", { name: "Deals" })).toHaveAttribute("data-size", "default");
   });
 
   it("accepts an explicit size", () => {

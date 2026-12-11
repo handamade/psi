@@ -15,7 +15,7 @@
 
 ## Theming
 
-This component has no `--psi-table-header-cell-*` tokens of its own. Its styling binds the `--psi-table-*` tokens; override those at any scope.
+This component has no `--psi-table-header-cell-*` tokens of its own. Its styling binds the `--psi-density-*` and `--psi-table-*` tokens; override those at any scope.
 
 
 

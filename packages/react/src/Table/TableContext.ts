@@ -12,7 +12,8 @@ export const EMPTY_SELECTION: ReadonlySet<string> = new Set<string>();
  * arrows, new on every render, and they are read from the store when an event
  * fires instead. */
 export interface TableContextValue {
-  size: TableSize;
+  /** "default" without a `size`: the row follows the density (D174). */
+  size: TableSize | "default";
   /** Read by TableHead, which reports its size to a TableContainer (D128). */
   stickyHeader: boolean;
   sortable: boolean;
@@ -23,7 +24,7 @@ export interface TableContextValue {
 }
 
 export const TableContext = createContext<TableContextValue>({
-  size: 40,
+  size: "default",
   stickyHeader: false,
   sortable: false,
   sort: null,

@@ -12,7 +12,7 @@
   border-spacing: 0;
   background: var(--psi-table-bg);
   color: var(--psi-table-fg);
-  font: var(--psi-text-14-20-regular);
+  font: var(--psi-table-default-font);
   border: var(--psi-border-width) solid var(--psi-table-border);
   border-radius: var(--psi-table-radius);
   --_psi-table-corner: calc(var(--psi-table-radius) - var(--psi-border-width));
@@ -45,7 +45,7 @@
 
 .headerCell {
   color: var(--psi-table-header-fg);
-  font: var(--psi-text-14-20-medium);
+  font: var(--psi-table-default-header-font);
   text-align: start;
 }
 
@@ -135,7 +135,7 @@
 /* A row header (D85): the cell that names its row. Weight marks it; the
    colour stays the body's, unlike a column header's. */
 .rowHeader {
-  font: var(--psi-text-14-20-medium);
+  font: var(--psi-table-default-header-font);
   text-align: start;
 }
 
@@ -183,7 +183,33 @@
 /* ── Size ramp (D62) ──────────────────────────────────────────────
    Row height and cell inset alias the D54/D55 control ramp through
    --psi-table-*, so a 32px row and a 32px Button are the same 32px: the
-   height includes the cell's border (D172). */
+   height includes the cell's border (D172). Each explicit size sets its own
+   text too, so a size inside a data-psi-density="compact" region keeps it:
+   the base rules read the default tokens, which compact points at the 24
+   row's 12/16 (D174). The caption's text is the same at every size. */
+
+.table[data-size="24"] {
+  font: var(--psi-table-24-font);
+}
+
+.table[data-size="24"] .cell,
+.table[data-size="24"] .headerCell {
+  height: var(--psi-table-24-row-height);
+  padding-inline: var(--psi-table-24-cell-padding-x);
+}
+
+.table[data-size="24"] .headerCell,
+.table[data-size="24"] .rowHeader {
+  font: var(--psi-table-24-header-font);
+}
+
+.table[data-size="24"] .caption {
+  padding-inline: var(--psi-table-24-cell-padding-x);
+}
+
+.table[data-size="32"] {
+  font: var(--psi-table-32-font);
+}
 
 .table[data-size="32"] .cell,
 .table[data-size="32"] .headerCell {
@@ -191,8 +217,17 @@
   padding-inline: var(--psi-table-32-cell-padding-x);
 }
 
+.table[data-size="32"] .headerCell,
+.table[data-size="32"] .rowHeader {
+  font: var(--psi-table-32-header-font);
+}
+
 .table[data-size="32"] .caption {
   padding-inline: var(--psi-table-32-cell-padding-x);
+}
+
+.table[data-size="40"] {
+  font: var(--psi-table-40-font);
 }
 
 .table[data-size="40"] .cell,
@@ -201,8 +236,17 @@
   padding-inline: var(--psi-table-40-cell-padding-x);
 }
 
+.table[data-size="40"] .headerCell,
+.table[data-size="40"] .rowHeader {
+  font: var(--psi-table-40-header-font);
+}
+
 .table[data-size="40"] .caption {
   padding-inline: var(--psi-table-40-cell-padding-x);
+}
+
+.table[data-size="48"] {
+  font: var(--psi-table-48-font);
 }
 
 .table[data-size="48"] .cell,
@@ -211,8 +255,26 @@
   padding-inline: var(--psi-table-48-cell-padding-x);
 }
 
+.table[data-size="48"] .headerCell,
+.table[data-size="48"] .rowHeader {
+  font: var(--psi-table-48-header-font);
+}
+
 .table[data-size="48"] .caption {
   padding-inline: var(--psi-table-48-cell-padding-x);
+}
+
+/* No size (D174): the default row, which is the 40 row, or the 24 row under
+   data-psi-density="compact". Its fonts are the base rules' own, which read
+   the same default tokens. */
+.table[data-size="default"] .cell,
+.table[data-size="default"] .headerCell {
+  height: var(--psi-table-default-row-height);
+  padding-inline: var(--psi-table-default-cell-padding-x);
+}
+
+.table[data-size="default"] .caption {
+  padding-inline: var(--psi-table-default-cell-padding-x);
 }
 
 /* Only the two properties the checkbox column needs beyond the shared

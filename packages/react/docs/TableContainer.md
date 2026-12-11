@@ -23,7 +23,7 @@ A <div role="region"> that scrolls its Table both ways and keeps a stickyHeader 
 
 ## Theming
 
-This component has no `--psi-table-container-*` tokens of its own. Its styling binds the `--psi-table-*` tokens; override those at any scope.
+This component has no `--psi-table-container-*` tokens of its own. Its styling binds the `--psi-density-*` and `--psi-table-*` tokens; override those at any scope.
 
 
 
