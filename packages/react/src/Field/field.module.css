@@ -8,7 +8,7 @@
 }
 
 .label {
-  font: var(--psi-text-14-20-medium);
+  font: var(--psi-field-label-font);
   color: var(--psi-field-label-fg);
   padding: 0; /* legend reset (group mode) */
   /* D92: the label's line box as a token, so Toolbar's action offset reads the

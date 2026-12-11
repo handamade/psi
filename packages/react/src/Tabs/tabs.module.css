@@ -43,8 +43,8 @@
   background: none;
   cursor: pointer;
 
-  height: var(--psi-tabs-40-height);
-  padding-inline: var(--psi-tabs-40-padding-x);
+  height: var(--psi-tabs-default-height);
+  padding-inline: var(--psi-tabs-default-padding-x);
   font: var(--psi-text-14-20-medium);
   color: var(--psi-tabs-fg);
 

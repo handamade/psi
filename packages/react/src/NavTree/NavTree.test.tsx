@@ -655,3 +655,11 @@ describe("Icon colours, guide line and the bar on it (D138)", () => {
     expect(outside).not.toMatch(/round\(/);
   });
 });
+
+describe("compact density tokens (D174)", () => {
+  it("both row rules bind the item height token", () => {
+    const css = readFileSync(join(import.meta.dirname, "nav-tree.module.css"), "utf8");
+    expect(css.match(/min-height:\s*var\(--psi-nav-tree-item-height\);/g)).toHaveLength(2);
+    expect(css).not.toMatch(/min-height:\s*var\(--psi-size-32\)/);
+  });
+});

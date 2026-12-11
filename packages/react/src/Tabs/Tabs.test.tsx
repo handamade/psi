@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -412,5 +414,14 @@ describe("TabsBar (D165)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<TabsBar>x</TabsBar>)).toThrow(/Psi TabsBar: must be rendered inside <Tabs>/);
     vi.restoreAllMocks();
+  });
+});
+
+describe("compact density tokens (D174)", () => {
+  it("the tab binds the default-row height and padding tokens", () => {
+    const css = readFileSync(join(import.meta.dirname, "tabs.module.css"), "utf8");
+    expect(css).toMatch(/height:\s*var\(--psi-tabs-default-height\);/);
+    expect(css).toMatch(/padding-inline:\s*var\(--psi-tabs-default-padding-x\);/);
+    expect(css).not.toMatch(/--psi-tabs-40-(height|padding-x)\)/);
   });
 });

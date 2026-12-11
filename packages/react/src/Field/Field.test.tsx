@@ -211,6 +211,12 @@ describe("label line box (D92)", () => {
     const label = /\.label\s*\{([^}]*)\}/.exec(css)![1];
     expect(label).toMatch(/min-block-size:\s*var\(--psi-field-label-height\);/);
   });
+
+  it("binds the label font token (D174)", () => {
+    const css = readFileSync(join(import.meta.dirname, "field.module.css"), "utf8");
+    const label = /\.label\s*\{([^}]*)\}/.exec(css)![1];
+    expect(label).toMatch(/font:\s*var\(--psi-field-label-font\);/);
+  });
 });
 
 describe("labelPosition (D115)", () => {

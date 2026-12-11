@@ -25,7 +25,7 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  min-height: var(--psi-size-32);
+  min-height: var(--psi-nav-tree-item-height);
   padding-block: var(--psi-space-4);
   padding-inline: var(--psi-space-12);
   border-radius: var(--psi-nav-tree-radius);
@@ -87,7 +87,7 @@
   gap: var(--psi-space-8);
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--psi-size-32);
+  min-height: var(--psi-nav-tree-item-height);
   padding-block: var(--psi-space-4);
   padding-inline: var(--psi-space-12);
   border: 0;
