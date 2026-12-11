@@ -28,8 +28,14 @@ describe("segmented.module.css (D174)", () => {
     }
   });
 
-  it("puts a real border back in forced colours, which drop the ring", () => {
+  it("in forced colours, which drop the ring, draws it as an inset outline that takes no room", () => {
     const forced = /@media \(forced-colors: active\) \{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? "";
-    expect(rules(".size24,\n  .sizeDefault", forced)).toContain("border-width: var(--psi-border-width);");
+    for (const [cls, row] of [[".size24", "24"], [".sizeDefault", "default"]]) {
+      const ring = `var(--psi-border-width) - var(--psi-segmented-${row}-line-width)`;
+      const r = rules(cls, forced);
+      expect(r).toContain(`outline: calc(${ring}) solid;`);
+      expect(r).toContain(`outline-offset: calc((${ring}) * -1);`);
+      expect(r).not.toMatch(/border-width:/);
+    }
   });
 });

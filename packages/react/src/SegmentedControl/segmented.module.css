@@ -29,10 +29,6 @@
   inline-size: 100%;
 }
 
-.size24 {
-  height: var(--psi-segmented-24-height);
-}
-
 /* D174: the 24 row has no inset, and draws its outline as an inset ring
    instead of a border, so a segment is the full 24 × 24 target that compact
    density has to meet. The ring takes no room and stays: the track paints
@@ -42,15 +38,10 @@
    tokens through its aliases: the 32 row's inset and border (ring 0) by
    default, the 24 row's under compact. */
 .size24 {
+  height: var(--psi-segmented-24-height);
   padding: var(--psi-segmented-24-inset);
   border-width: var(--psi-segmented-24-line-width);
   box-shadow: inset 0 0 0 calc(var(--psi-border-width) - var(--psi-segmented-24-line-width)) var(--psi-segmented-border);
-}
-
-.sizeDefault {
-  padding: var(--psi-segmented-default-inset);
-  border-width: var(--psi-segmented-default-line-width);
-  box-shadow: inset 0 0 0 calc(var(--psi-border-width) - var(--psi-segmented-default-line-width)) var(--psi-segmented-border);
 }
 
 .size32 {
@@ -59,6 +50,9 @@
 
 .sizeDefault {
   height: var(--psi-segmented-default-height);
+  padding: var(--psi-segmented-default-inset);
+  border-width: var(--psi-segmented-default-line-width);
+  box-shadow: inset 0 0 0 calc(var(--psi-border-width) - var(--psi-segmented-default-line-width)) var(--psi-segmented-border);
 }
 
 .size40 {
@@ -199,12 +193,22 @@
    selected segment looking like the rest. Paint it in the system's selection
    colours instead. */
 @media (forced-colors: active) {
-  /* Forced colours drop the 24 row's ring too: a real border puts the edge
-     back, and the segments give up its width. */
-  .size24,
-  .sizeDefault {
-    border-width: var(--psi-border-width);
+  /* Forced colours drop the 24 row's ring too. An outline as wide, drawn
+     inside the edge, puts it back in a system colour and takes no room, so
+     the segments stay 24. Where the row has a border, the ring and so the
+     outline are 0. The track never takes focus, so this is no focus ring: a
+     segment's ring is the segment's own outline, drawn after the track's. */
+  /* stylelint-disable psi/focus-ring -- the track's edge in forced colours, not a focus ring */
+  .size24 {
+    outline: calc(var(--psi-border-width) - var(--psi-segmented-24-line-width)) solid;
+    outline-offset: calc((var(--psi-border-width) - var(--psi-segmented-24-line-width)) * -1);
   }
+
+  .sizeDefault {
+    outline: calc(var(--psi-border-width) - var(--psi-segmented-default-line-width)) solid;
+    outline-offset: calc((var(--psi-border-width) - var(--psi-segmented-default-line-width)) * -1);
+  }
+  /* stylelint-enable psi/focus-ring */
 
   .segment[aria-checked="true"],
   .segment[aria-selected="true"] {
