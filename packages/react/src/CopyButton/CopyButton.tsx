@@ -9,7 +9,7 @@ export interface CopyButtonProps {
   value: string;
   /** Visible text of the button. @default "Copy" */
   label?: string;
-  /** Button height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). */
+  /** Button height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: 24 | 32 | 40 | 48;
   /** Button variant. @default "ghost" */
   variant?: ButtonProps["variant"];

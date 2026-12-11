@@ -22,7 +22,7 @@ export type InputType =
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   /** Input type. @default "text" */
   type?: InputType;
-  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). */
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
   /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
   error?: boolean;

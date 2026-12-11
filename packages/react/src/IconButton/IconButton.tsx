@@ -20,7 +20,7 @@ export interface IconButtonProps
   "aria-label": string;
   /** Visual variant. @default "neutral" */
   variant?: Variant;
-  /** Square size in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). */
+  /** Square size in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
   /** Render as an anchor with this href (D33). disabled → aria-disabled,
    * no href attribute, pointer-events: none. */

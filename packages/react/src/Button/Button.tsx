@@ -27,7 +27,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
   /** Visual variant. @default "neutral" */
   variant?: Variant;
-  /** Height in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). */
+  /** Height in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
   /** Button type. Declared so the manifest lists it and a pattern can say
    * `submit` (D87). No default is set: the platform's applies — `submit`

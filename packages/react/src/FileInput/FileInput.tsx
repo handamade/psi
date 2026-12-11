@@ -8,7 +8,7 @@ type Size = 24 | 32 | 40 | 48;
 
 export interface FileInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size" | "value" | "defaultValue" | "multiple"> {
-  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). */
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
   /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
   error?: boolean;

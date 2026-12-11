@@ -21,6 +21,7 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
    * (which sets the visible option-row count on a listbox-style `<select>`)
    * with the design system's control height in pixels. Without it, 32, or 24
    * under data-psi-density="compact" (D174).
+   * @default 32
    */
   size?: Size;
   /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
