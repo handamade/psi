@@ -11,10 +11,18 @@ import type {
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { hasOpenLightDismissPopover } from "./escape.js";
-import { closeTracked, forgetModal, showModalTracked, topmostOpenModal } from "./modalStack.js";
+import {
+  closeTracked,
+  forgetModal,
+  hideModalsInside,
+  showModalTracked,
+  takeOwnClose,
+  topmostOpenModal,
+} from "./modalStack.js";
+import type { ModalOwner } from "./modalStack.js";
 import { IconClose } from "../icons/index.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
-import { useFocusRescue } from "./useFocusRescue.js";
+import { initialFocusElement, useFocusRescue } from "./useFocusRescue.js";
 import { lockScroll } from "../internal/scrollLock.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import styles from "./dialog.module.css";
@@ -27,8 +35,12 @@ type Width = 400 | 560 | 720;
  * second code path. */
 export type DialogPlacement = "center" | "inline-start" | "inline-end";
 
-/** Why Dialog hands focus back (D147): a controlled close, or removal while open (D136). */
-export type DialogFocusReturnReason = "close" | "unmount";
+/** Why Dialog moves focus (D147): a controlled close; removal while open
+ * (D136), or a hide by Suspense or Activity; or a rescue, when the focused
+ * control inside went away and the dialog is still open (D177).
+ *
+ * Changed in 0.46.0: also "rescue". An exhaustive switch needs the new case. */
+export type DialogFocusReturnReason = "close" | "unmount" | "rescue";
 
 /** Why Dialog asks to close (D149 adds "form" and "external"): Escape, a
  * backdrop click, the close button, a `<form method="dialog">` submit inside
@@ -56,7 +68,11 @@ export interface DialogProps
   /** Supporting text under the title, wired to aria-describedby (D149). An
    * `aria-describedby` you pass is kept after it, never replaced. */
   description?: ReactNode;
-  /** Action row (Buttons — one accent per group, danger for destructive). */
+  /** Action row (Buttons — one accent per group, danger for destructive). It
+   * sits outside `children`, so a button here submits a form in the body
+   * through the platform's `form` attribute (D177):
+   * `<Button type="submit" form="rename-form">` with
+   * `<form id="rename-form">` in the body. Enter in a field uses it too. */
   footer?: ReactNode;
   /** Panel width in px (400 | 560 | 720). For an `inline-*` placement this is
    * the drawer's width; the height is always the full viewport. @default 560 */
@@ -70,7 +86,8 @@ export interface DialogProps
   /** Whether Escape reports onClose("esc"), separately from the close button
    * and the backdrop (D101). Escape is handled on keydown and always
    * prevented, so the browser never closes the dialog on its own (D149), even
-   * when focus has fallen back to the page body; an Escape a control inside
+   * when focus has fallen back to the page body or sits in an element another
+   * part of the page moved into the dialog (D177); an Escape a control inside
    * already prevented, such as an open Menu's, or one that ends an IME
    * composition, is left alone. An Escape while a native popover="auto" or
    * "hint" inside is open is left to the browser, which closes that popover
@@ -79,24 +96,45 @@ export interface DialogProps
    * dismissal, and Escape cancels. @default dismissible */
   closeOnEscape?: boolean;
   /** The element to focus each time the dialog opens, after the platform's own
-   * focusing (D101), e.g. a ref to the footer's Cancel button. Without it, the
-   * platform focuses the first focusable control, as before. It is also where
-   * focus goes when the focused control inside is removed or disabled; without
-   * it, or when it cannot take focus, the dialog itself takes it (D152). */
-  initialFocus?: RefObject<HTMLElement | null>;
-  /** Called after the dialog closes while focus is inside it (D147), once the
-   * platform has returned focus to the opener: `event.target` is the element
-   * now focused. Focus your own element in the handler to take over.
-   * `preventDefault()` has no effect here, because the platform's restore in
-   * `close()` cannot be stopped. `reason` is `"close"` for `open={false}` and
-   * `"unmount"` for a dialog removed while open (D136). A close Dialog did
-   * not make (onClose "form" or "external") is not reported here, because it
-   * gives no warning to check focus beforehand (D149). See the Focus guide. */
+   * focusing (D101), e.g. a ref to the footer's Cancel button, or a function
+   * that returns the element or null (D177). Without it, the platform focuses
+   * the first focusable control, as before. It is also where focus goes when
+   * the focused control inside is removed or disabled; without it, or when it
+   * cannot take focus, the dialog itself takes it (D152). A function is called
+   * each time, so it can name a new element after the body changes:
+   * `initialFocus={() => secretRef.current ?? nameRef.current}`.
+   *
+   * Changed in 0.46.0: may be a function. Code that reads `.current` from this prop must handle that. */
+  initialFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null);
+  /** Called when Dialog moves focus, with a `reason` (D147). To send focus
+   * somewhere else, focus your own element in the handler.
+   *
+   * `"close"` (`open={false}`) and `"unmount"` run after the dialog closed with
+   * focus inside it, once the platform has returned focus to the opener:
+   * `event.target` is the element now focused. `preventDefault()` has no effect
+   * there, because the platform's restore in `close()` cannot be stopped.
+   * `"unmount"` is a dialog removed while open (D136), or one that Suspense or
+   * Activity hides and may show again: React does not say which.
+   *
+   * `"rescue"` (D177) runs while the dialog is open, when the focused control
+   * inside was removed or disabled and nothing else took focus. It runs before
+   * the move: `event.target` is where focus is about to go (`initialFocus`,
+   * else the dialog), and `preventDefault()` leaves focus alone. Only elements
+   * inside the dialog can take focus then.
+   *
+   * A close Dialog did not make (onClose "form" or "external") is not reported
+   * here, because it gives no warning to check focus beforehand (D149). See
+   * the Focus guide.
+   *
+   * Changed in 0.46.0: also called with reason "rescue". A handler that should act only on a close must check `event.reason`. */
   onFocusReturn?: (event: FocusReturnEvent<DialogFocusReturnReason>) => void;
   /** Visible text for the close button (D101). When set, the close button is a
-   * ghost Button with this text instead of the icon-only "Close dialog"
-   * button. */
+   * ghost Button with this text instead of the icon-only button. */
   closeLabel?: string;
+  /** The icon-only close button's accessible name (D177) — pass the translated
+   * string. Not used with `closeLabel`, whose text names the button.
+   * @default "Close dialog" */
+  dismissLabel?: string;
   /** Forwarded ref to the underlying <dialog> element. */
   ref?: Ref<HTMLDialogElement>;
 }
@@ -120,8 +158,11 @@ function closeAndReport(
   el: HTMLDialogElement,
   reason: DialogFocusReturnReason,
   onFocusReturn: ((event: FocusReturnEvent<DialogFocusReturnReason>) => void) | undefined,
+  rescueWaiting: RefObject<boolean>,
 ) {
-  const held = isFocusLost(el, { includeNowhere: false });
+  // D177: with a rescue still waiting, focus was in the dialog when it was lost.
+  const held = isFocusLost(el, { includeNowhere: false }) || (rescueWaiting.current && isFocusLost(el));
+  rescueWaiting.current = false;
   closeTracked(el);
   if (!held || !onFocusReturn) return;
   const doc = el.ownerDocument;
@@ -149,9 +190,15 @@ function closeAndReport(
  *
  * A focused control removed or disabled while the dialog is open hands focus
  * to initialFocus, else to the dialog, which is tabIndex={-1} for this (D152).
- * See the Focus guide.
+ * `onFocusReturn` hears of it first, with reason `"rescue"` (D177). See the
+ * Focus guide.
  *
- * Changed in 0.41.0: a consumer's onClick and onCancel run before Dialog's own handlers instead of replacing them, so backdrop dismissal and the cancel event keep working. To stop either, call event.preventDefault() in your handler. */
+ * A backdrop click closes only when the press began on the backdrop too, so
+ * selecting text out of the panel does not (D177).
+ *
+ * Changed in 0.41.0: a consumer's onClick and onCancel run before Dialog's own handlers instead of replacing them, so backdrop dismissal and the cancel event keep working. To stop either, call event.preventDefault() in your handler.
+ *
+ * Changed in 0.46.0: a centred dialog is exactly `width` px wide. It was 2px wider, because its border came on top. */
 export function Dialog({
   open,
   onClose,
@@ -165,6 +212,7 @@ export function Dialog({
   initialFocus,
   onFocusReturn,
   closeLabel,
+  dismissLabel = "Close dialog",
   onKeyDown,
   onClick,
   onCancel,
@@ -191,10 +239,8 @@ export function Dialog({
   // D149: bumped after a close Dialog did not make, so the open effect runs
   // again and reopens the element when `open` is still true.
   const [resync, setResync] = useState(0);
-  // D149: Psi's own close() calls that have not yet delivered their `close`
-  // event. Counted, not inferred from `open`: the event is a queued task, and
-  // a passive cleanup or a quick reopen can run before it.
-  const ownCloses = useRef(0);
+  // D177: where the last press began, read by the backdrop check in onClick.
+  const pressedOn = useRef<EventTarget | null>(null);
   // D152: the element the close/submit listeners are attached to.
   const listenedOn = useRef<HTMLDialogElement | null>(null);
 
@@ -204,16 +250,23 @@ export function Dialog({
     else if (ref) ref.current = node;
   };
 
+  // D177: what the modal stack calls back when dialogs nest. Reads only refs,
+  // so the copy a stack entry keeps is never stale.
+  const ownerOf = (el: HTMLDialogElement): ModalOwner => ({
+    focusInitial: () => initialFocusElement(initialFocusRef.current)?.focus(),
+    hide: () => {
+      hiddenClose.current = true;
+      closeAndReport(el, "unmount", onFocusReturnRef.current, rescueWaiting);
+    },
+  });
+
   useEffect(() => {
     const el = innerRef.current;
     if (!el) return;
     if (open && !el.open) {
-      showModalTracked(el);
-      // D101: after the platform has focused its first control, so this wins.
-      initialFocus?.current?.focus();
+      showModalTracked(el, ownerOf(el));
     } else if (!open && el.open) {
-      ownCloses.current += 1;
-      closeAndReport(el, "close", onFocusReturnRef.current);
+      closeAndReport(el, "close", onFocusReturnRef.current, rescueWaiting);
     }
     // Keyed on `open` and on `resync` (D149), never on initialFocus: it is a
     // ref, read once per open, so a new ref object on a re-render never
@@ -234,30 +287,25 @@ export function Dialog({
     const el = innerRef.current;
     if (el && hiddenClose.current) {
       hiddenClose.current = false;
-      if (openRef.current && !el.open) {
-        showModalTracked(el);
-        initialFocusRef.current?.current?.focus();
-      }
+      if (openRef.current && !el.open) showModalTracked(el, ownerOf(el));
     }
     return () => {
-      if (el?.open) {
-        hiddenClose.current = true;
-        ownCloses.current += 1;
-        closeAndReport(el, "unmount", onFocusReturnRef.current);
-      }
+      if (!el?.open) return;
+      // D177: React runs this before the cleanups of dialogs nested inside.
+      hideModalsInside(el);
+      ownerOf(el).hide();
     };
   }, []);
 
   // D149: a close Dialog did not make — a <form method="dialog"> submit, code
   // calling close(), or a close request it could not intercept — is reported
   // through onClose("form" | "external"), and then `open` wins: if it is still
-  // true, the open effect reopens the element. Psi's own closes are counted
-  // (`ownCloses`, bumped before each close() Psi makes on an open element) and
-  // their `close` events swallowed: the event is a queued task that can arrive
-  // after a passive cleanup (unmount) or after a reopen.
+  // true, the open effect reopens the element. Psi's own closes are recorded
+  // by closeTracked and their `close` events swallowed: the event comes later,
+  // possibly after a passive cleanup (unmount) or after a reopen.
   // D152: the listeners are attached once per element and never removed. The
   // `close` event after each of Psi's own close() calls must find them, or
-  // `ownCloses` leaks: an <Activity mode="hidden"> runs this effect's cleanup
+  // its record outlives it: an <Activity mode="hidden"> runs this effect's cleanup
   // before that event arrives, and then keeps the component. The element
   // belongs to this component alone and is collected with it.
   useEffect(() => {
@@ -289,31 +337,43 @@ export function Dialog({
       if (!el.open) forgetModal(el);
       const reason: DialogCloseReason = formClose ? "form" : "external";
       formClose = false;
-      if (ownCloses.current > 0) {
-        ownCloses.current -= 1; // Psi's own close
-        return;
-      }
+      if (takeOwnClose(el)) return;
       if (!el.isConnected || !openRef.current) return;
       onCloseRef.current(reason);
       setResync((n) => n + 1);
     };
 
+    // D177: in the capture phase, so a control inside that stops the event
+    // cannot hide where the press began.
+    const onPointerDown = (event: Event) => {
+      pressedOn.current = event.target;
+    };
+
+    el.addEventListener("pointerdown", onPointerDown, true);
     el.addEventListener("submit", onSubmit);
     el.addEventListener("close", onNativeClose);
   }, []);
 
   // D149: an Escape pressed while focus is nowhere (on <body>) never reaches
   // the dialog's onKeyDown, and the browser would make its own close request.
-  // A document listener catches that one case, for the topmost Psi modal that
-  // is still open (D152: closed ones are skipped, see modalStack.ts).
+  // A document listener catches it, for the topmost Psi modal that is still
+  // open (D152: closed ones are skipped, see modalStack.ts). D177: and an
+  // Escape from an element inside the dialog whose React parent is elsewhere,
+  // which React's handlers never bring here. On the document, not on the
+  // <dialog>: there it would run before React's handlers, so an Escape meant
+  // for an open Menu or Combobox would close the dialog as well.
   useEffect(() => {
     const el = innerRef.current;
     if (!el || !open || !el.open) return;
     const doc = el.ownerDocument;
 
     const onDocKeyDown = (e: KeyboardEvent) => {
-      if (e.target !== doc.body && e.target !== doc.documentElement) return;
+      const target = e.target as Node;
+      if (target !== doc.body && target !== doc.documentElement && !el.contains(target)) return;
       if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      // D177: React rendered into `document` listens on this same node, where
+      // its stopPropagation() does not stop this listener.
+      if (e.cancelBubble) return;
       if (topmostOpenModal() !== el) return;
       if (hasOpenLightDismissPopover(el)) return; // D152
       e.preventDefault();
@@ -324,7 +384,8 @@ export function Dialog({
     return () => doc.removeEventListener("keydown", onDocKeyDown);
   }, [open, resync]);
 
-  useFocusRescue(innerRef, open, initialFocusRef);
+  // After the open effect, whose focus it reads.
+  const rescueWaiting = useFocusRescue({ dialogRef: innerRef, open, initialFocusRef, onFocusReturnRef });
 
   // D152: one counted lock for every Dialog, so nested dialogs removed in one
   // commit restore the page in any order. A layout effect, so a Suspense
@@ -362,9 +423,16 @@ export function Dialog({
   };
 
   const handleClick = (e: MouseEvent<HTMLDialogElement>) => {
+    const pressed = pressedOn.current;
+    pressedOn.current = null;
     onClick?.(e);
     if (e.defaultPrevented) return;
-    if (dismissible && e.target === innerRef.current) onClose("backdrop");
+    // D177: a press inside released on the backdrop also lands here, because
+    // the browser sends that click to the common ancestor. No press at all is a
+    // click made by code.
+    if (dismissible && e.target === innerRef.current && (pressed === null || pressed === innerRef.current)) {
+      onClose("backdrop");
+    }
   };
 
   // D149: cancelling the Escape keydown stops the browser from making a close
@@ -426,7 +494,7 @@ export function Dialog({
                 <IconButton
                   variant="ghost"
                   size={32}
-                  aria-label="Close dialog"
+                  aria-label={dismissLabel}
                   onClick={() => onClose("close-button")}
                 >
                   <IconClose aria-hidden="true" />

@@ -1,7 +1,10 @@
 // packages/react/src/Dialog/useFocusRescue.ts
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
+import { afterNextFrame } from "../internal/afterNextFrame.js";
 import { handBackFocus } from "../internal/focus/focusReturn.js";
+import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { topmostOpenModal } from "./modalStack.js";
 
 /** The element can no longer hold focus in this dialog: removed, moved out,
  * disabled, hidden, or inside an inert subtree. */
@@ -14,22 +17,41 @@ function departed(el: HTMLElement, dialog: HTMLDialogElement): boolean {
   );
 }
 
+/** Dialog's `initialFocus`: a ref, or (D177) a function called when needed. */
+export type InitialFocus = RefObject<HTMLElement | null> | (() => HTMLElement | null);
+
+export function initialFocusElement(initialFocus: InitialFocus | undefined): HTMLElement | null {
+  return (typeof initialFocus === "function" ? initialFocus() : initialFocus?.current) ?? null;
+}
+
+interface Options {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  open: boolean;
+  initialFocusRef: RefObject<InitialFocus | undefined>;
+  /** D177: the consumer's handler, kept current by Dialog. */
+  onFocusReturnRef: RefObject<((event: FocusReturnEvent<"rescue">) => void) | undefined>;
+}
+
 /** D152: a rescue in D147's sense. When the control that holds focus in an
  * open dialog is removed or disabled and focus has gone nowhere else, focus
  * goes to `initialFocus` when it can take it, else to the dialog itself. The
  * same pattern as ToastRegion's (D136): focusin records the holder, and a
- * MutationObserver notices it leave. */
-export function useFocusRescue(
-  dialogRef: RefObject<HTMLDialogElement | null>,
-  open: boolean,
-  initialFocusRef: RefObject<RefObject<HTMLElement | null> | undefined>,
-): void {
+ * MutationObserver notices it leave. D177: the consumer hears of it first.
+ *
+ * Returns a ref that is true while a rescue waits. A dialog that closes in that
+ * time held focus when it was lost, so its close is still reported. */
+export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturnRef }: Options): RefObject<boolean> {
+  const waiting = useRef(false);
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !open) return;
+    waiting.current = false;
+    let cancel = () => {};
     // Dialog must call this hook after its open effect: the seed relies on the
     // open effect having already focused a control by the time this runs.
-    const current = dialog.ownerDocument.activeElement;
+    const doc = dialog.ownerDocument;
+    const current = doc.activeElement;
     let held: HTMLElement | null =
       current instanceof HTMLElement && current !== dialog && dialog.contains(current) ? current : null;
 
@@ -45,10 +67,11 @@ export function useFocusRescue(
       }
       // Focus to nothing: a blur, or (in Chromium) the focused node being
       // removed or disabled, which fires focusout first. By the next microtask
-      // a removed node is disconnected; a blurred one is still in place.
+      // a removed node is disconnected; a blurred one is still in place. D177:
+      // so is one that was moved, which React focuses again before then.
       const el = event.target as HTMLElement;
       queueMicrotask(() => {
-        if (held === el && !departed(el, dialog)) held = null;
+        if (held === el && doc.activeElement !== el && !departed(el, dialog)) held = null;
       });
     };
 
@@ -56,15 +79,24 @@ export function useFocusRescue(
       if (!held || !dialog.open || !departed(held, dialog)) return;
       const lost = held;
       held = null;
-      // A widget's own rescue inside the dialog (Menu D131, a nested Dialog)
-      // runs first, because this observer was created before theirs: defer one
-      // microtask so theirs lands, then handBackFocus finds focus not lost and
-      // does nothing.
-      queueMicrotask(() => {
-        if (!dialog.open) return;
-        const initial = initialFocusRef.current?.current ?? null;
+      waiting.current = true;
+      cancel();
+      // D177: a widget's own rescue inside the dialog (Menu D131, Pagination)
+      // and the app's effects go first. Then handBackFocus finds focus placed
+      // and does nothing, or finds it still lost.
+      cancel = afterNextFrame(doc, () => {
+        waiting.current = false;
+        // A focused control in an inner dialog was in this one too. Only the
+        // dialog on top can take focus.
+        if (topmostOpenModal() !== dialog) return;
+        const initial = initialFocusElement(initialFocusRef.current);
         const usable = initial && initial !== lost && !departed(initial, dialog) ? initial : null;
-        handBackFocus({ departing: lost, candidates: [usable, dialog], reason: "rescue" });
+        handBackFocus({
+          departing: lost,
+          candidates: [usable, dialog],
+          reason: "rescue",
+          onFocusReturn: onFocusReturnRef.current,
+        });
       });
     });
 
@@ -77,9 +109,14 @@ export function useFocusRescue(
       attributeFilter: ["disabled", "hidden", "inert"],
     });
     return () => {
+      // `waiting` stays set: Dialog's open effect, which closes the element,
+      // runs after this cleanup and reads it.
+      cancel();
       dialog.removeEventListener("focusin", onFocusIn);
       dialog.removeEventListener("focusout", onFocusOut);
       observer.disconnect();
     };
-  }, [dialogRef, open, initialFocusRef]);
+  }, [dialogRef, open, initialFocusRef, onFocusReturnRef]);
+
+  return waiting;
 }
