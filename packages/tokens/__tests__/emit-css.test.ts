@@ -8,6 +8,8 @@ import { darkTheme } from "../src/themes/dark.js";
 import { acmePalette, acmeSlots } from "../src/themes/customers/acme.js";
 import { emitScaleVarsCSS, emitUtilitiesCSS, emitUtilitiesRoster } from "../scripts/emit-utilities.js";
 import { token, slot } from "../src/dsl/builders.js";
+import { compactVars } from "../src/components/density.js";
+import { componentVars } from "../src/components/registry.js";
 
 describe("emitBaseCSS", () => {
   it("emits palette vars inside @layer psi.base", () => {
@@ -101,6 +103,49 @@ describe("emitThemeCSS", () => {
     expect(block).toContain("--psi-tooltip-radius: min(var(--psi-control-radius), var(--psi-radius-6));");
     expect(block).not.toContain("--psi-button-24-height");
     expect(block.indexOf("--psi-control-radius: 3px;")).toBeLessThan(block.indexOf("--psi-button-radius"));
+  });
+
+  describe("density over a theme's overrides on the same element (D174)", () => {
+    const emit = (componentOverrides: Record<string, string>) =>
+      emitThemeCSS("dusk", { bgPrimary: token({ from: slot.canvas }) },
+        { duskCanvas: { l: 0.2, c: 0.01, h: 250 } },
+        { ink: "duskCanvas", canvas: "duskCanvas", accent: "duskCanvas", success: "duskCanvas", warning: "duskCanvas", danger: "duskCanvas" },
+        "dark",
+        { componentOverrides });
+    const COMPACT = `  [data-psi-theme="dusk"]:where([data-psi-density="compact"]) {`;
+    const body = (css: string, open: string) => {
+      const at = css.indexOf(open);
+      expect(at, open).toBeGreaterThan(-1);
+      return css.slice(at, css.indexOf("\n  }", at));
+    };
+
+    it("declares every density-managed token the theme reaches again under compact, with compact's value, after the overrides", () => {
+      const css = emit({ "control-32-height": "36px", "border-width": "2px", "card-gap": "20px" });
+      const managed = compactVars(componentVars);
+      const overrides = body(css, `@layer psi.components {\n  [data-psi-theme="dusk"] {`);
+      const compact = body(css, COMPACT);
+      expect(css.indexOf(COMPACT)).toBeGreaterThan(css.indexOf(`@layer psi.components {\n  [data-psi-theme="dusk"] {`));
+      expect(css.indexOf(COMPACT)).toBeLessThan(css.lastIndexOf("}"));
+      // The override block itself is as before: the default row, at the theme's specificity.
+      expect(overrides).toContain("--psi-card-gap: 20px;");
+      expect(overrides).toContain("--psi-button-default-height: var(--psi-button-32-height);");
+      expect(overrides).toContain("--psi-segmented-default-line-width: var(--psi-segmented-32-line-width);");
+      // Under compact: every managed token the override block declares, and nothing else.
+      const declared = [...overrides.matchAll(/(--psi-[a-z0-9-]+):/g)].map((m) => m[1]);
+      const again = [...compact.matchAll(/(--psi-[a-z0-9-]+): ([^;]+);/g)].map((m) => [m[1], m[2]] as const);
+      expect(again.map(([name]) => name)).toEqual(declared.filter((name) => name in managed));
+      for (const [name, value] of again) expect(value, name).toBe(managed[name].compact);
+      expect(compact).toContain("--psi-card-gap: var(--psi-space-12);");
+      expect(compact).toContain("--psi-button-default-height: var(--psi-button-24-height);");
+      expect(compact).toContain("--psi-segmented-default-line-width: var(--psi-segmented-24-line-width);");
+      expect(compact).not.toContain("--psi-control-32-height");
+      expect(compact).not.toContain("--psi-border-width:");
+    });
+
+    it("emits no compact block for a theme whose overrides reach no density-managed token", () => {
+      const css = emit({ "card-radius": "0", "button-font": "var(--psi-text-mono-15-24-regular)" });
+      expect(css).not.toContain("data-psi-density");
+    });
   });
 
   describe("color-scheme (D116)", () => {

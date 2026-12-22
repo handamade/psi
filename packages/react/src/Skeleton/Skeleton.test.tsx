@@ -21,10 +21,10 @@ describe("Skeleton", () => {
     expect(container.querySelectorAll("span")).toHaveLength(3);
   });
 
-  it("block carries data-size, default 40", () => {
+  it("block carries data-size default without a size (D174)", () => {
     const { container } = render(<Skeleton variant="block" />);
     expect(container.firstChild).toHaveAttribute("data-variant", "block");
-    expect(container.firstChild).toHaveAttribute("data-size", "40");
+    expect(container.firstChild).toHaveAttribute("data-size", "default");
     expect(container.querySelectorAll("span")).toHaveLength(0);
   });
 

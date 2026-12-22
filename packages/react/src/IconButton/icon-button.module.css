@@ -44,6 +44,12 @@
   height: var(--psi-button-32-height);
 }
 
+/* D174: no size prop; follows data-psi-density. */
+.sizeDefault {
+  width: var(--psi-button-default-height);
+  height: var(--psi-button-default-height);
+}
+
 .size40 {
   width: var(--psi-button-40-height);
   height: var(--psi-button-40-height);

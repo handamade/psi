@@ -94,11 +94,11 @@ describe("CopyButton (D86)", () => {
     expect(screen.getByRole("button").className.split(" ")).toContain("mine");
   });
 
-  it("defaults to a 32px ghost button, and passes size and variant through", () => {
+  it("defaults to a ghost button at the density's default size, and passes size and variant through", () => {
     const { unmount } = render(<CopyButton value="abc" />);
     let cls = screen.getByRole("button").className;
     expect(cls).toContain("ghost");
-    expect(cls).toContain("size32");
+    expect(cls).toContain("sizeDefault");
     unmount();
     render(<CopyButton value="abc" variant="neutral" size={40} />);
     cls = screen.getByRole("button").className;

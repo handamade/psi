@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { classifyComponentTokens, overrideDependents } from "../src/emit/component-scope.js";
 import { componentVars } from "../src/components/registry.js";
 import { lightTheme } from "../src/themes/light.js";
+import { compactVars } from "../src/components/density.js";
 
 const semantic = Object.keys(lightTheme);
 const scopes = classifyComponentTokens(componentVars, semantic);
@@ -62,11 +63,33 @@ describe("overrideDependents (D139)", () => {
     expect(deps["control-24-height"]).toBeUndefined();
   });
 
-  it("re-declares the navbar's and split's lines in a theme that sets border-width (D157, D171)", () => {
+  it("re-declares the navbar's, split's and segmented's lines, and Table's 24 checkbox inset, in a theme that sets border-width (D157, D171, D174)", () => {
     expect(overrideDependents({ "border-width": "2px" }, componentVars, scopes)).toEqual({
       "navbar-border-width": "var(--psi-border-width)",
+      "segmented-32-line-width": "var(--psi-border-width)",
+      "segmented-default-line-width": "var(--psi-segmented-32-line-width)",
       "split-line-width": "var(--psi-border-width)",
+      "table-24-select-hit-inset":
+        "calc((var(--psi-table-24-row-height) - var(--psi-space-16)) / 2 - var(--psi-border-width))",
     });
+  });
+
+  it("names the density-managed tokens a ramp-row or border-width override reaches, which a theme declares again under compact (D174)", () => {
+    const managed = compactVars(componentVars);
+    const reached = (override: string) =>
+      Object.keys(overrideDependents({ [override]: "1px" }, componentVars, scopes)).filter((name) => `--psi-${name}` in managed);
+    expect(reached("control-32-height")).toEqual([
+      "button-default-height",
+      "button-default-icon-size",
+      "file-input-default-height",
+      "input-default-height",
+      "navbar-brand-inset",
+      "segmented-default-height",
+      "select-default-height",
+    ]);
+    expect(reached("button-32-height")).toEqual(["button-default-height", "button-default-icon-size", "navbar-brand-inset"]);
+    expect(reached("control-32-font")).toEqual(["button-default-font", "field-label-font", "segmented-default-font"]);
+    expect(reached("border-width")).toEqual(["segmented-default-line-width"]);
   });
 
   it("leaves out a token the theme overrides itself", () => {

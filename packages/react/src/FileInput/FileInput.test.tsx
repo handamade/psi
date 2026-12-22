@@ -218,4 +218,12 @@ describe("FileInput", () => {
     expect(screen.getByText("2026-12 cards (final)").tagName).toBe("BDI");
     expect(native()).toHaveAttribute("title", "Cards");
   });
+
+  it("renders the density's default size without a size prop, and an explicit size wins (D174)", () => {
+    const { container, rerender } = render(<FileInput aria-label="Card file" />);
+    expect(container.querySelector("[class*='sizeDefault']")).not.toBeNull();
+    rerender(<FileInput aria-label="Card file" size={32} />);
+    expect(container.querySelector("[class*='sizeDefault']")).toBeNull();
+    expect(container.querySelector("[class*='size32']")).not.toBeNull();
+  });
 });

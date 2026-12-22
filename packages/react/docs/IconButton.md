@@ -10,7 +10,7 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 | `children` | `ReactNode` | — | no | The icon element — an Icon* component. |
 | `aria-label` | `string` | — | yes | Accessible name for the icon-only control. Required: an IconButton has no text to name it, so omitting this ships an unnameable button (D60). If you also pass `aria-labelledby`, that wins per the accname algorithm. |
 | `variant` | `"accent" \| "neutral" \| "ghost" \| "danger"` | neutral | no | Visual variant. |
-| `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Square size in px (24 \| 32 \| 40 \| 48). |
+| `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Square size in px (24 \| 32 \| 40 \| 48). Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `href` | `string` | — | no | Render as an anchor with this href (D33). disabled → aria-disabled, no href attribute, pointer-events: none. |
 | `target` | `string` | — | no | Anchor target; only used with href. |
 | `rel` | `string` | — | no | Anchor rel; only used with href. |

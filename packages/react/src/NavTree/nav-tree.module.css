@@ -25,8 +25,11 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  min-height: var(--psi-size-32);
-  padding-block: var(--psi-space-4);
+  min-height: var(--psi-nav-tree-item-height);
+  /* D174: 4px, or less when that would make a one-line item taller than
+     --psi-nav-tree-item-height: (24 - 20) / 2 = 2 under compact. At 32 the
+     min() is 4 (6 > 4), so default density does not move. */
+  padding-block: min(var(--psi-space-4), (var(--psi-nav-tree-item-height) - 1lh) / 2);
   padding-inline: var(--psi-space-12);
   border-radius: var(--psi-nav-tree-radius);
   color: var(--psi-nav-tree-item-fg);
@@ -84,11 +87,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--psi-space-8);
+  /* D174: the entry's icon gap, so a group's label starts where a top-level
+     entry's does in either density (8, 6 under compact). */
+  gap: var(--psi-nav-tree-icon-gap);
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--psi-size-32);
-  padding-block: var(--psi-space-4);
+  min-height: var(--psi-nav-tree-item-height);
+  /* D174: as the item's, so a group row is as tall as an item row. */
+  padding-block: min(var(--psi-space-4), (var(--psi-nav-tree-item-height) - 1lh) / 2);
   padding-inline: var(--psi-space-12);
   border: 0;
   border-radius: var(--psi-nav-tree-radius);
@@ -134,11 +140,11 @@
 }
 
 /* D124: under a group with an icon, the items start where the label's text
-   starts: after the icon and the button's own gap (space-8, .groupButton).
+   starts: after the icon and the button's own gap (icon-gap, .groupButton).
    D138: the list is the guide line's containing block. */
 .withIcon > .groupList {
   position: relative;
-  padding-inline-start: calc(var(--psi-nav-tree-icon-size) + var(--psi-space-8));
+  padding-inline-start: calc(var(--psi-nav-tree-icon-size) + var(--psi-nav-tree-icon-gap));
 }
 
 /* ── Guide line (D138) ────────────────────────────────────────── */
@@ -162,7 +168,7 @@
 
 /* The current page's bar moves onto the line when the line draws. The middle
    term is the bar centred on the line's column, less where the link starts
-   (icon-size + space-8): -4.5px at 1px, -5px once rounded. clamp() is the
+   (icon-size + icon-gap): -4.5px at 1px, -5px once rounded. clamp() is the
    switch: with guide-width 0px both bounds are 0px and the bar stays at the
    link's edge, as without a line. */
 .withIcon > .groupList > .item a[aria-current="page"]::before {
@@ -170,7 +176,7 @@
     calc(var(--psi-nav-tree-guide-width) * -1000),
     calc(
       var(--psi-space-12) + (var(--psi-nav-tree-icon-size) - var(--psi-nav-tree-indicator-width)) / 2 -
-        var(--psi-nav-tree-icon-size) - var(--psi-space-8)
+        var(--psi-nav-tree-icon-size) - var(--psi-nav-tree-icon-gap)
     ),
     calc(var(--psi-nav-tree-guide-width) * 1000)
   );
@@ -194,7 +200,7 @@
       calc(var(--psi-nav-tree-guide-width) * -1000),
       calc(
         round(down, calc(var(--psi-space-12) + (var(--psi-nav-tree-icon-size) - var(--psi-nav-tree-indicator-width)) / 2), 1px) -
-          var(--psi-nav-tree-icon-size) - var(--psi-space-8)
+          var(--psi-nav-tree-icon-size) - var(--psi-nav-tree-icon-gap)
       ),
       calc(var(--psi-nav-tree-guide-width) * 1000)
     );

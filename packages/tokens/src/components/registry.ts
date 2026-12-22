@@ -41,11 +41,12 @@ import { radioGroupVars } from "./radio-group.js";
 import { segmentedVars } from "./segmented.js";
 import { shadowVars } from "./shadow.js";
 import { splitVars } from "./split.js";
+import { withDefaultSize } from "./density.js";
 
 export const componentVars: Record<string, Record<string, string>> = {
   "app-shell": appShellVars,
   banner: bannerVars,
-  button: buttonVars,
+  button: withDefaultSize("button", buttonVars, 32),
   card: cardVars,
   chart: chartVars,
   checkbox: checkboxVars,
@@ -54,8 +55,8 @@ export const componentVars: Record<string, Record<string, string>> = {
   count: countVars,
   dialog: dialogVars,
   field: fieldVars,
-  "file-input": fileInputVars,
-  input: inputVars,
+  "file-input": withDefaultSize("file-input", fileInputVars, 32),
+  input: withDefaultSize("input", inputVars, 32),
   "inline-alert": inlineAlertVars,
   link: linkVars,
   media: mediaVars,
@@ -66,17 +67,17 @@ export const componentVars: Record<string, Record<string, string>> = {
   panel: panelVars,
   popup: popupVars,
   "radio-group": radioGroupVars,
-  segmented: segmentedVars,
+  segmented: withDefaultSize("segmented", segmentedVars, 32),
   shadow: shadowVars,
-  select: selectVars,
+  select: withDefaultSize("select", selectVars, 32),
   split: splitVars,
   skeleton: skeletonVars,
   "nav-tree": navTreeVars,
   "skip-link": skipLinkVars,
   surface: surfaceVars,
   switch: switchVars,
-  table: tableVars,
-  tabs: tabsVars,
+  table: withDefaultSize("table", tableVars, 40),
+  tabs: withDefaultSize("tabs", tabsVars, 40),
   "description-list": descriptionListVars,
   tag: tagVars,
   textarea: textareaVars,

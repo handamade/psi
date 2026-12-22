@@ -52,6 +52,12 @@
   font: var(--psi-input-32-font);
 }
 
+.sizeDefault {
+  height: var(--psi-input-default-height);
+  padding-inline: var(--psi-input-default-padding-inline);
+  font: var(--psi-input-default-font);
+}
+
 .size40 {
   height: var(--psi-input-40-height);
   padding-inline: var(--psi-input-40-padding-inline);

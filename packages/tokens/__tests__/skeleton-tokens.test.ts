@@ -7,6 +7,7 @@ describe("skeleton tokens", () => {
   it("declares the D86 tokens", () => {
     expect(skeletonVars).toEqual({
       bg: "var(--psi-fill-neutral4)",
+      "default-height": "var(--psi-control-40-height)",
       radius: "var(--psi-radius-4)",
     });
   });

@@ -19,7 +19,8 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   /**
    * Height in px (24 | 32 | 40 | 48). Replaces the native `size` attribute
    * (which sets the visible option-row count on a listbox-style `<select>`)
-   * with the design system's control height in pixels.
+   * with the design system's control height in pixels. Without it, 32, or 24
+   * under data-psi-density="compact" (D174).
    * @default 32
    */
   size?: Size;
@@ -67,7 +68,7 @@ const sizeClass: Record<Size, string> = {
  * known id with the Field's `htmlFor`.
  * While its options load, pass `loading` (D156). */
 export function Select({
-  size = 32,
+  size,
   error = false,
   loading,
   loadingMessage = "Loading…",
@@ -112,7 +113,7 @@ export function Select({
 
   const cls = [
     styles.select,
-    sizeClass[size],
+    size === undefined ? styles.sizeDefault : sizeClass[size],
     invalid && styles.error,
     className,
   ]

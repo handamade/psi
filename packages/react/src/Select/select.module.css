@@ -79,6 +79,16 @@
   font: var(--psi-select-32-font);
 }
 
+.sizeDefault {
+  height: var(--psi-select-default-height);
+  padding-inline-start: var(--psi-select-default-padding-inline);
+  padding-inline-end: var(--psi-select-default-padding-inline-end);
+  background-position:
+    right calc(var(--psi-select-default-chevron-offset) + 6px) center,
+    right calc(var(--psi-select-default-chevron-offset) + 2px) center;
+  font: var(--psi-select-default-font);
+}
+
 .size40 {
   height: var(--psi-select-40-height);
   padding-inline-start: var(--psi-select-40-padding-inline);

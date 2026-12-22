@@ -1,5 +1,6 @@
 import { classifyComponentTokens, type ComponentTokenScope } from "../src/emit/component-scope.js";
 import { componentVars } from "../src/components/registry.js";
+import { compactVars } from "../src/components/density.js";
 import { lightTheme } from "../src/themes/light.js";
 
 let registryScopes: Map<string, ComponentTokenScope> | undefined;
@@ -32,4 +33,17 @@ export function emitComponentVarsCSS(
   if (page.length > 0) blocks.push(`  :where(:root) {\n${page.join("\n")}\n  }`);
   if (theme.length > 0) blocks.push(`  :where(:root, [data-psi-theme]) {\n${theme.join("\n")}\n  }`);
   return `@layer psi.components {\n${blocks.join("\n")}\n}\n`;
+}
+
+/** D174: compact values under the attribute, then the default values again so
+ * `data-psi-density="default"` inside a compact subtree restores them. Both
+ * blocks are zero-specificity and come after every :root block, so they win
+ * on the element that carries the attribute. A theme's component overrides
+ * outrank them; emitThemeCSS declares the ones density manages again under
+ * `[data-psi-theme="x"]:where([data-psi-density="compact"])`. */
+export function emitDensityCSS(): string {
+  const entries = Object.entries(compactVars(componentVars));
+  const block = (selector: string, pick: "compact" | "default") =>
+    `  :where(${selector}) {\n${entries.map(([name, v]) => `    ${name}: ${v[pick]};`).join("\n")}\n  }`;
+  return `@layer psi.components {\n${block('[data-psi-density="compact"]', "compact")}\n${block('[data-psi-density="default"]', "default")}\n}\n`;
 }

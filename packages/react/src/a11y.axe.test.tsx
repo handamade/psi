@@ -30,6 +30,7 @@ function OwnFileTrigger() {
 
 const cases: Array<[string, React.ReactElement]> = [
   ["Button", <Button>Save</Button>],
+  ["Compact density (D174)", <div data-psi-density="compact"><Button>Go</Button><Field label="Amount"><Input /></Field><Table aria-label="Deals" size={24}><TableBody><TableRow><TableCell>EUR/USD</TableCell></TableRow></TableBody></Table></div>],
   ["Button as disabled anchor", <Button href="/x" disabled>Link</Button>],
   ["IconButton", <IconButton aria-label="Close"><svg aria-hidden="true" /></IconButton>],
   ["Card", <Card variant="stacked" media={<img alt="" src="x.png" />}>Body</Card>],

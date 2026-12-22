@@ -7,6 +7,7 @@ import type {
   TokenDef,
 } from "../dsl/types.js";
 import type { BrandFonts } from "../themes/customers/index.js";
+import { compactVars } from "../components/density.js";
 import { componentVars } from "../components/registry.js";
 import { lightTheme } from "../themes/light.js";
 import { classifyComponentTokens, overrideDependents } from "./component-scope.js";
@@ -179,6 +180,22 @@ export function emitThemeCSS(
       lines.push(`    --psi-${name}: ${value};`);
     }
     lines.push("  }");
+    // D174: the block above outranks the density blocks (zero specificity),
+    // so on an element that carries both the theme and
+    // data-psi-density="compact" it would keep the default row. Every token
+    // it declares that density manages is declared again under compact, with
+    // compact's value, at the same specificity and after it, whatever order
+    // the stylesheets load in. A theme that declares none emits nothing here.
+    const managed = compactVars(componentVars);
+    const compact = Object.keys({ ...opts.componentOverrides, ...dependents })
+      .filter((name) => `--psi-${name}` in managed);
+    if (compact.length > 0) {
+      lines.push(`  [data-psi-theme="${themeName}"]:where([data-psi-density="compact"]) {`);
+      for (const name of compact) {
+        lines.push(`    --psi-${name}: ${managed[`--psi-${name}`].compact};`);
+      }
+      lines.push("  }");
+    }
     lines.push("}");
   }
 

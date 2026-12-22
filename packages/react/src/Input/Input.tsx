@@ -22,7 +22,7 @@ export type InputType =
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   /** Input type. @default "text" */
   type?: InputType;
-  /** Height in px (24 | 32 | 40 | 48). @default 32 */
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
   /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
   error?: boolean;
@@ -41,12 +41,12 @@ const sizeClass: Record<Size, string> = {
  * Inside a Field, id/aria-describedby/aria-invalid/required are wired
  * automatically (D49), and the Field's win over the caller's (D135): set a
  * known id with the Field's `htmlFor`. */
-export function Input({ size = 32, error = false, type = "text", className, ref, ...rest }: InputProps) {
+export function Input({ size, error = false, type = "text", className, ref, ...rest }: InputProps) {
   const field = useContext(FieldContext);
   const wiring = useFieldWiring("Input", rest);
   const invalid = error || (field?.invalid ?? false);
 
-  const cls = [styles.input, sizeClass[size], invalid && styles.error, className]
+  const cls = [styles.input, size === undefined ? styles.sizeDefault : sizeClass[size], invalid && styles.error, className]
     .filter(Boolean)
     .join(" ");
 

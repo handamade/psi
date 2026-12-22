@@ -21,6 +21,33 @@ export const tableVars: Record<string, string> = {
   "row-bg-selected": "var(--psi-fill-tint-accent)",
   "sort-indicator-fg": "var(--psi-fg-accent)",
   "focus-ring": "var(--psi-border-focus)",
+  "24-row-height": "var(--psi-control-24-height)",
+  "24-cell-padding-x": "var(--psi-control-24-padding-inline)",
+  // D174: cell text per size. 24 drops to 12/16; 32-48 keep today's 14/20.
+  "24-font": "var(--psi-text-12-16-regular)",
+  "32-font": "var(--psi-text-14-20-regular)",
+  "40-font": "var(--psi-text-14-20-regular)",
+  "48-font": "var(--psi-text-14-20-regular)",
+  "24-header-font": "var(--psi-text-12-16-medium)",
+  "32-header-font": "var(--psi-text-14-20-medium)",
+  "40-header-font": "var(--psi-text-14-20-medium)",
+  "48-header-font": "var(--psi-text-14-20-medium)",
+  // D174: how far the selection checkbox's label reaches past its 18px box
+  // (16px plus its line on each side) on every side, given back as a negative
+  // margin so the box does not move. At 24 the label is then exactly the row's
+  // height, a 24 × 24 target; the taller rows leave it at the box.
+  "24-select-hit-inset": "calc((var(--psi-table-24-row-height) - var(--psi-space-16)) / 2 - var(--psi-border-width))",
+  "32-select-hit-inset": "0px",
+  "40-select-hit-inset": "0px",
+  "48-select-hit-inset": "0px",
+  // D174: the label's vertical-align. On the baseline, a checked or mixed box
+  // sits up to 3px off an empty one (its mark gives it a baseline), which at
+  // 24 would push the row-high label into the next row. Middle puts every box
+  // in the same place; the taller rows keep the baseline they have today.
+  "24-select-align": "middle",
+  "32-select-align": "baseline",
+  "40-select-align": "baseline",
+  "48-select-align": "baseline",
   "32-row-height": "var(--psi-control-32-height)",
   "40-row-height": "var(--psi-control-40-height)",
   "48-row-height": "var(--psi-control-48-height)",

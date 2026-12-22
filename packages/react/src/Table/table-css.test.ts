@@ -102,3 +102,65 @@ describe("table.module.css follow-ups (D128)", () => {
   });
 });
 
+
+describe("table.module.css size ramp (D174)", () => {
+  it("gives every size its row, inset and fonts, and the default row the default tokens", () => {
+    for (const n of ["24", "32", "40", "48", "default"]) {
+      const row = rule(`.table[data-size="${n}"] .cell, .table[data-size="${n}"] .headerCell`);
+      expect(row).toContain(`height: var(--psi-table-${n}-row-height)`);
+      expect(row).toContain(`padding-inline: var(--psi-table-${n}-cell-padding-x)`);
+      expect(rule(`.table[data-size="${n}"] .caption`)).toContain(`padding-inline: var(--psi-table-${n}-cell-padding-x)`);
+    }
+    // An explicit size keeps its own text inside a compact region.
+    for (const n of ["24", "32", "40", "48"]) {
+      expect(rule(`.table[data-size="${n}"]`)).toContain(`font: var(--psi-table-${n}-font)`);
+      expect(rule(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toContain(
+        `font: var(--psi-table-${n}-header-font)`,
+      );
+    }
+  });
+
+  it("reads the default fonts on the base rules, and leaves the caption's alone", () => {
+    expect(rule(".table")).toContain("font: var(--psi-table-default-font)");
+    expect(rule(".headerCell")).toContain("font: var(--psi-table-default-header-font)");
+    expect(rule(".rowHeader")).toContain("font: var(--psi-table-default-header-font)");
+    expect(rule(".caption")).toContain("font: var(--psi-text-14-20-medium)");
+    expect(rule(".captionDetail")).toContain("font: var(--psi-text-12-16-regular)");
+  });
+
+  it("keeps a numeric header's tabular figures at every size: the size's font rule ties the numeric rule, which comes after it", () => {
+    const numeric = rule(".cell[data-numeric], .headerCell[data-numeric]");
+    expect(numeric).toContain("font-variant-numeric: var(--psi-font-variant-numeric)");
+    expect(numeric).toContain("text-align: end");
+    const at = css.indexOf(".cell[data-numeric],\n.headerCell[data-numeric]");
+    for (const n of ["24", "32", "40", "48"]) {
+      // class + attribute, the numeric rule's own specificity: not .headerCell after it (0,3,0).
+      expect(css).not.toContain(`.table[data-size="${n}"] .headerCell,\n.table[data-size="${n}"] .rowHeader`);
+      expect(css.indexOf(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toBeLessThan(at);
+    }
+    // Every other rule that sets `font` on a cell is a single class, below the numeric rule.
+    for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+      const sel = m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      if (/(^|\s)font:/.test(m[2]) && /\.(headerCell|rowHeader|cell)\b/.test(sel) && !sel.includes(":where(")) {
+        expect(sel).toMatch(/^\.(headerCell|rowHeader)$/);
+      }
+    }
+  });
+
+  it("keeps the checkbox column's override after every size row's cell rule", () => {
+    const select = css.indexOf(".table[data-size] .selectCell");
+    for (const n of ["24", "32", "40", "48", "default"]) {
+      expect(css.lastIndexOf(`.table[data-size="${n}"] .cell`)).toBeLessThan(select);
+    }
+  });
+
+  it("grows the checkbox's label by its row's inset, gives it back as a margin, and aligns it by its row's token", () => {
+    for (const n of ["24", "32", "40", "48", "default"]) {
+      const label = rule(`.table[data-size="${n}"] .selectCell > label`);
+      expect(label).toContain(`padding: var(--psi-table-${n}-select-hit-inset)`);
+      expect(label).toContain(`margin: calc(var(--psi-table-${n}-select-hit-inset) * -1)`);
+      expect(label).toContain(`vertical-align: var(--psi-table-${n}-select-align)`);
+    }
+    expect(css).not.toMatch(/(?:^|\})\s*\.selectCell > label\s*\{/m);
+  });
+});

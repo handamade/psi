@@ -82,6 +82,7 @@ function Demo({
               <>
                 <IconButton
                   variant="ghost"
+                  size={32}
                   aria-label="Menu"
                   aria-expanded={open}
                   aria-controls="sidebar"

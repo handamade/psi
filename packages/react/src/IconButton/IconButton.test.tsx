@@ -52,7 +52,7 @@ describe("IconButton", () => {
     expect(btn.className).toContain("iconButton");
   });
 
-  it("defaults to neutral variant and size 32", () => {
+  it("defaults to neutral variant and the density's default size", () => {
     const { container } = render(
       <IconButton aria-label="Default">
         <StarIcon />
@@ -60,7 +60,17 @@ describe("IconButton", () => {
     );
     const btn = container.querySelector("button")!;
     expect(btn.className).toContain("neutral");
-    expect(btn.className).toContain("size32");
+    expect(btn.className).toContain("sizeDefault");
+    expect(btn.className).not.toContain("size32");
+  });
+
+  it("an explicit size wins", () => {
+    const { container } = render(
+      <IconButton aria-label="Close" size={32}>
+        <StarIcon />
+      </IconButton>,
+    );
+    expect(container.querySelector("button")!.className).toContain("size32");
   });
 
   it("handles click", async () => {

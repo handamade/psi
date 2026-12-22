@@ -581,11 +581,20 @@ describe("NavGroup icon (D124)", () => {
   });
 
   it("CSS: under an icon group, items start where the label's text starts", () => {
-    // The label's text sits after the icon and the button's own gap (space-8),
+    // The label's text sits after the icon and the button's own gap (icon-gap),
     // so the list is inset by exactly that much from the button's padding.
     expect(navCss).toMatch(
-      /\.withIcon > \.groupList\s*\{[^}]*padding-inline-start:\s*calc\(var\(--psi-nav-tree-icon-size\) \+ var\(--psi-space-8\)\)/,
+      /\.withIcon > \.groupList\s*\{[^}]*padding-inline-start:\s*calc\(var\(--psi-nav-tree-icon-size\) \+ var\(--psi-nav-tree-icon-gap\)\)/,
     );
+  });
+
+  it("CSS: a group's label starts where a top-level entry's does, in either density (D174)", () => {
+    // An entry's icon is followed by icon-gap, which compact takes from 8 to 6;
+    // the group's button gap, the list's inset and the bar's offset on the
+    // guide line read the same token, never a literal space step.
+    expect(navCss).toMatch(/\.groupButton\s*\{[^}]*gap:\s*var\(--psi-nav-tree-icon-gap\)/);
+    expect(navCss).toMatch(/\.item \.icon\s*\{[^}]*margin-inline-end:\s*var\(--psi-nav-tree-icon-gap\)/);
+    expect(navCss).not.toMatch(/var\(--psi-nav-tree-icon-size\)\s*[-+]\s*var\(--psi-space-8\)/);
   });
 });
 
@@ -653,5 +662,13 @@ describe("Icon colours, guide line and the bar on it (D138)", () => {
     const outside = code.replace(supports, "");
     expect(supports).toMatch(/round\(down,/);
     expect(outside).not.toMatch(/round\(/);
+  });
+});
+
+describe("compact density tokens (D174)", () => {
+  it("both row rules bind the item height token", () => {
+    const css = readFileSync(join(import.meta.dirname, "nav-tree.module.css"), "utf8");
+    expect(css.match(/min-height:\s*var\(--psi-nav-tree-item-height\);/g)).toHaveLength(2);
+    expect(css).not.toMatch(/min-height:\s*var\(--psi-size-32\)/);
   });
 });

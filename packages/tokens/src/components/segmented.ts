@@ -15,7 +15,14 @@
  *
  * radius is radius-full, not --psi-control-radius: pill-ness is component
  * identity, as for Tag and Switch (D56). fg-disabled is not gated (WCAG 1.4.3
- * exempts disabled text), as for --psi-tabs-fg-disabled. */
+ * exempts disabled text), as for --psi-tabs-fg-disabled.
+ *
+ * D174: the 24 row has no inset and draws its outline as an inset ring, not a
+ * border, so its segments are a full 24 × 24 target (the minimum compact
+ * density has to meet). `{size}-inset` is the track's padding and
+ * `{size}-line-width` its border; the ring is the rest of --psi-border-width.
+ * The 32 row keeps the inset and the border; its rows exist so the `default-*`
+ * aliases, and compact density, can reach the 24 row. */
 export const segmentedVars: Record<string, string> = {
   bg: "var(--psi-bg-primary)",
   border: "var(--psi-border-neutral)",
@@ -35,6 +42,10 @@ export const segmentedVars: Record<string, string> = {
   "24-padding-x": "var(--psi-control-24-padding-inline)",
   "32-padding-x": "var(--psi-control-32-padding-inline)",
   "40-padding-x": "var(--psi-control-40-padding-inline)",
+  "24-inset": "0px",
+  "32-inset": "var(--psi-segmented-inset)",
+  "24-line-width": "0px",
+  "32-line-width": "var(--psi-border-width)",
   "24-font": "var(--psi-control-24-font)",
   "32-font": "var(--psi-control-32-font)",
   "40-font": "var(--psi-control-40-font)",

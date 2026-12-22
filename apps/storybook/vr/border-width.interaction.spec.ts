@@ -11,13 +11,19 @@ async function open(page: Page, id: string) {
 const widen = (page: Page) =>
   page.evaluate(() => document.documentElement.style.setProperty("--psi-border-width", "2px"));
 
-/** Heights and block-start border widths of every match, in order. */
+/** Heights and line widths of every match, in order. The line is the
+ * block-start border, or, where there is none, an inset ring's spread: D174's
+ * 24 SegmentedControl draws its outline as a ring. */
 const boxes = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((els) =>
-    els.map((el) => ({
-      height: el.getBoundingClientRect().height,
-      border: getComputedStyle(el).borderTopWidth,
-    })),
+    els.map((el) => {
+      const cs = getComputedStyle(el);
+      const ring = /(\S+px) inset/.exec(cs.boxShadow)?.[1] ?? "0px";
+      return {
+        height: el.getBoundingClientRect().height,
+        border: cs.borderTopWidth !== "0px" ? cs.borderTopWidth : ring,
+      };
+    }),
   );
 
 const root = "#storybook-root";

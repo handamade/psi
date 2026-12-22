@@ -94,6 +94,16 @@
   padding-inline: var(--psi-file-input-32-padding-inline);
 }
 
+.sizeDefault {
+  height: var(--psi-file-input-default-height);
+  font: var(--psi-file-input-default-font);
+}
+
+.sizeDefault > .segment,
+.sizeDefault > .name {
+  padding-inline: var(--psi-file-input-default-padding-inline);
+}
+
 .size40 {
   height: var(--psi-file-input-40-height);
   font: var(--psi-file-input-40-font);

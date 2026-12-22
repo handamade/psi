@@ -40,7 +40,10 @@ export interface SegmentedControlProps
   /** Fires with the newly selected value; the consumer flips `value`. Pass it
    * with `value`, or leave both out to be a `Tabs`' tab list. */
   onValueChange?: (value: string) => void;
-  /** Outer height in px, matching a Button of the same size. @default 32 */
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174).
+   * Changed in 0.46.0: without `size` its `data-size` reads `"default"` (it was
+   * `"32"`), and at 24 the outline is an inset ring with no inner padding, so
+   * segments are 24 tall; 32 and 40 look as before. @default 32 */
   size?: SegmentedControlSize;
   /** Stretch to the container and give every segment an equal share. Without
    * it the control is as wide as its labels, and truncates them when its
@@ -86,7 +89,7 @@ export interface SegmentedControlProps
 export function SegmentedControl({
   value,
   onValueChange,
-  size = 32,
+  size,
   fill = false,
   overflow = "truncate",
   children,
@@ -121,7 +124,7 @@ export function SegmentedControl({
     enabled: selectMode,
     groupRef: innerRef,
     fill,
-    remeasureKey: `${size}|${fill}|${segments.map((s) => `${s.value}\u0000${s.text}`).join("\u0001")}`,
+    remeasureKey: `${size ?? "default"}|${fill}|${segments.map((s) => `${s.value}\u0000${s.text}`).join("\u0001")}`,
   });
 
   const own = useRovingStop(value ?? "", "SegmentedControl", "segment");
@@ -177,11 +180,11 @@ export function SegmentedControl({
       role={inTabs ? "tablist" : "radiogroup"}
       aria-orientation={inTabs ? "horizontal" : undefined}
       hidden={fit.collapsed || undefined}
-      data-size={size}
+      data-size={size ?? "default"}
       data-fill={fill || undefined}
       data-measuring={fit.measuring || undefined}
       style={selectMode ? undefined : style}
-      className={[styles.root, styles[`size${size}`], fill && styles.fill, !selectMode && className]
+      className={[styles.root, styles[size === undefined ? "sizeDefault" : `size${size}`], fill && styles.fill, !selectMode && className]
         .filter(Boolean)
         .join(" ")}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
