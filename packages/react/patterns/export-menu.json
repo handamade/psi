@@ -36,7 +36,6 @@
                         "variant": "neutral",
                         "disabled": "{state:busy}",
                         "aria-busy": "{state:busy}",
-                        "aria-expanded": "{state:open}",
                         "onClick": "{toggle:open}"
                       },
                       "slots": {

@@ -18,6 +18,11 @@ describe("bundlePresetModule", () => {
     );
   });
 
+  it.each(["lodash", "../../src/index.js", "@handamade/psi-react/manifest.json"])("refuses an import from %s", (source) => {
+    const a = `import { x } from "${source}";\n\nexport const a = x;\n`;
+    expect(() => bundlePresetModule("a.tsx", from({ "a.tsx": a }))).toThrow(/may use only react and @handamade\/psi-react/);
+  });
+
   it("writes a sibling in once, before what uses it, and merges the imports", () => {
     const files = {
       "a.tsx": `import { useRef, type RefObject } from "react";\nimport { Tag } from "@handamade/psi-react";\n\nexport const a = 1;\n`,

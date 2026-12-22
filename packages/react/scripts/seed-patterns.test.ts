@@ -4,7 +4,8 @@ import { join } from "node:path";
 import ts from "typescript";
 import { attributesByComponent, wrapperName } from "./pattern-bindings.js";
 import { loadPatterns } from "./patterns-loader.js";
-import { hasOptionalParts, renderPreset, someNode, validatePatterns, type Pattern } from "./patterns.js";
+import { hasOptionalParts, renderPreset, validatePatterns, type Pattern } from "./patterns.js";
+import { recipeMismatches } from "./recipe-mismatches.js";
 
 const root = join(import.meta.dirname, "..");
 const manifest = JSON.parse(readFileSync(join(root, "dist/manifest.json"), "utf8"));
@@ -183,33 +184,40 @@ export const keys = (k: keyof Props): keyof Declared => k;
     });
     expect(files.size).toBeGreaterThanOrEqual(20);
     expect(messages).toEqual([]);
-  });
+    // About a second alone; a full compile, so it needs room on a busy machine.
+  }, 30_000);
 });
 
 // D169: a hand-written preset and its recipe are two files. The type check
 // above holds the props to `inputs`; this holds the rest.
 describe("an authored preset matches its recipe (D169)", () => {
   const authored = patterns.filter((p) => p.module !== undefined);
-  const inTree = (p: Pattern) => {
-    const names = new Set<string>((p.requires ?? []).map((r) => r.name));
-    someNode(p.compose, (n) => (names.add(n.component), false));
-    return [...names].sort();
-  };
+  const toolbar = authored.find((p) => p.id === "table-toolbar")!;
 
   it("covers the table toolbar's four", () => {
     expect(authored.map((p) => p.id)).toEqual(["active-filters", "column-settings", "export-menu", "table-toolbar"]);
   });
 
-  it.each(authored.map((p) => [p.id, p] as const))("%s: same components and icons, same words", (_id, pattern) => {
-    const [, names] = /^import \{ (.+) \} from "@handamade\/psi-react";$/m.exec(pattern.module!)!;
-    const imported = names.split(", ").filter((n) => /^[A-Z]/.test(n));
-    expect(imported).toEqual(inTree(pattern));
+  it.each(authored.map((p) => [p.id, p] as const))("%s: same components, props, icons and words", (_id, pattern) => {
+    expect(recipeMismatches(pattern)).toEqual([]);
+  });
 
-    const icons = new Set((pattern.requires ?? []).map((r) => r.content));
-    for (const [key, value] of Object.entries(pattern.content)) {
-      if (icons.has(key)) continue;
-      for (const words of value.split(/\[[^\]]*\]/)) expect(pattern.module, key).toContain(words.trim());
-    }
+  // The guard, exercised: without these, the test above only proves that the
+  // two agree today.
+  it.each([
+    ["a component", /<Tag\b/g, "<Mark", "no <Tag> with onDismiss"],
+    ["a named prop", / onDismiss=/g, " onGone=", "no <Tag> with onDismiss"],
+    ["a literal prop's value", /variant="accent"/g, 'variant="neutral"', 'no <Button> with variant="accent"'],
+    ["a word", /Clear all/g, "Reset", 'content "clear-label"'],
+  ])("fails when the module lacks %s", (_what, from, to, message) => {
+    const broken = { ...toolbar, module: toolbar.module!.replace(from, to) };
+    expect(broken.module).not.toBe(toolbar.module);
+    expect(recipeMismatches(broken).join("\n")).toContain(message);
+  });
+
+  it("fails when the module uses a component the recipe does not list", () => {
+    const broken = { ...toolbar, module: toolbar.module!.replace("import { Button,", "import { Button, Card,") };
+    expect(recipeMismatches(broken)).toEqual(["the module uses Card, which the recipe does not list"]);
   });
 });
 

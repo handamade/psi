@@ -33,8 +33,12 @@ and the build, and what the build settled:
    mounts and the tests drive. D77 and D143 both refused a second,
    hand-synced copy; there is still one copy. `compose` stays, as the
    structure an agent reads and the validator checks, and a test holds it to
-   the module: the same components, the same content, the same inputs. Every
-   other pattern stays generated.
+   the module: the same components and props, the same content, the same
+   inputs. The rule is narrow. A module is for a rendered list, an async action
+   or a focus move; validation refuses one on a pattern that uses anything only
+   the generator reads; it may import only `react` and
+   `@handamade/psi-react`; and it passes every gate a generated preset does.
+   Every other pattern stays generated.
 3. **`table-toolbar`'s preset is self-contained.** Its module imports the other
    three; the build writes them out in one file, so what is pasted compiles.
 4. **`style` on `Toolbar` is accepted** by the validator, as a pass-through
@@ -230,8 +234,9 @@ owner, 2026-12-10.)
 - `Toolbar` does not change. `style` is a pass-through attribute (D143), so the
   pattern validator accepts it; **check that at the first build**, and if it
   refuses, the pattern records it as a gap rather than adding a prop.
-- The preset is generated from the pattern, so an agent copies the rule from
-  the preset instead of inventing a spacer.
+- The rule is in the preset, so an agent copies it from there instead of
+  inventing a spacer. (This line said the preset is generated from the pattern;
+  it is a hand-written module, see "Changes at build time".)
 
 **6. Three icons.** `IconDownload`, `IconColumns` and `IconArrowUp`, from the
 same set as the others, with keywords ("export", "download"; "columns",

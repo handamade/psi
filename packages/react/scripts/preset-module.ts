@@ -28,6 +28,9 @@ export function bundlePresetModule(file: string, read: (file: string) => string)
         add(from.slice(2).replace(/\.js$/, ".tsx"));
         return "";
       }
+      if (!ORDER.includes(from)) {
+        throw new Error(`preset module ${name}: imports "${from}", but a preset may use only ${ORDER.join(" and ")}`);
+      }
       const set = packages.get(from) ?? new Set();
       for (const n of names.split(",")) if (n.trim()) set.add(n.trim());
       packages.set(from, set);
