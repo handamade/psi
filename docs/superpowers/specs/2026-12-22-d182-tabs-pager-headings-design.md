@@ -140,22 +140,22 @@ and the stylesheet selects on the element itself.
   apart. When the two do not fit in one row, the actions go under the heading,
   at the start.
 - `className`, `ref`, `id` and every other prop stay on the `h1`.
-- Without `actions` the output is the same bare `h1`. With `null` or `false`
-  the row is there and empty, so that actions which appear later, once a
+- Without the prop the output is the same bare `h1`. Passed as `null`, `false`
+  or `undefined`, the row is there and empty, so that actions which appear later, once a
   permission loads, do not rebuild the `h1` and drop focus from it.
 
 #### 9. `SegmentedControl` honours `hidden`
 
-- D170 made the control set `hidden` itself, to put the pill away while its
-  `Select` stands in, and so dropped the one an app passes. That was never
-  released. `hidden` now takes the whole control away with its space, in the
+- An app's `hidden` never worked. In 0.45.0 it reached the element, where the
+  pill's own `display` beat it. D170, not yet released, dropped it, because the
+  control sets `hidden` itself while its `Select` stands in. It now takes the whole control away with its space, in the
   pill and in the `Select` form; with `overflow="select"` it goes on the outer
   box, as `className` and `style` do.
 - A control that is not laid out, by its own `hidden` or in a hidden panel,
   measured every label as 0 wide and then never collapsed. It now keeps the form
   it has and measures its labels when it is first shown.
 - The upgrade note in D170's changeset described the fault as a change to
-  expect. It is gone.
+  expect. It is gone; this changeset says that `hidden` now hides.
 
 #### 10. The MCP overview
 

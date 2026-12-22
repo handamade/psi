@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import styles from "./cursor-pagination.module.css";
 import { Button } from "../Button/Button.js";
@@ -75,6 +75,10 @@ export function CursorPagination({
   const nextRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const speaks = announce && page !== undefined;
+  // Once there, the region stays: a new one may not be heard, and an app may
+  // have no page for a moment while the next one loads.
+  const [counts, setCounts] = useState(speaks);
+  if (speaks && !counts) setCounts(true);
   const { status, press: pressForStatus, onBlur } = usePageAnnouncement(page, speaks ? pageMessage(page) : "", navRef);
   const pressed = useRef<"previous" | "next" | null>(null);
   const press = (event: MouseEvent<HTMLElement>, which: "previous" | "next", handler: () => void) => {
@@ -119,7 +123,7 @@ export function CursorPagination({
         <span>{nextLabel}</span>
         <IconChevronRight size={16} aria-hidden="true" />
       </Button>
-      {speaks && (
+      {announce && counts && (
         <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-pagination-status>
           {status}
         </span>

@@ -61,12 +61,12 @@ describe("PageHeading (D118)", () => {
   });
 
   it("stays a bare h1 without actions (D182)", () => {
-    const { container } = render(<PageHeading actions={undefined}>Sales</PageHeading>);
+    const { container } = render(<PageHeading>Sales</PageHeading>);
     expect(container.children).toHaveLength(1);
     expect(container.firstElementChild?.tagName).toBe("H1");
   });
 
-  it.each([null, false, ""])("keeps the h1, and its focus, when actions go from %s to a button and back (D182)", (none) => {
+  it.each([undefined, null, false, ""])("keeps the h1, and its focus, when actions go from %s to a button and back (D182)", (none) => {
     const page = (actions: ReactNode) => <PageHeading tabIndex={-1} actions={actions}>Sales</PageHeading>;
     const { container, rerender } = render(page(none));
     const h1 = screen.getByRole("heading", { level: 1 });

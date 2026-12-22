@@ -103,6 +103,29 @@ test("tabs that arrive, or grow, keep the selected tab in view @interaction", as
   await expect.poll(async () => { const b = await selectedBox(last); return b.left >= -1 && b.right <= b.width + 1; }).toBe(true);
 });
 
+test("labels that grow right after the list scrolled itself keep the selected tab in view @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  const l = list(page);
+  // Same frame: the scroll event of the list's own move has not fired yet.
+  await l.evaluate(async (el) => {
+    const tabs = [...el.querySelectorAll<HTMLElement>("[role=tab]")];
+    tabs.at(-1)!.click();
+    while (tabs.at(-1)!.getAttribute("aria-selected") !== "true") await Promise.resolve();
+    tabs.forEach((t) => t.append(" (1,234)"));
+  });
+  await page.waitForTimeout(200);
+  await expectInView(l);
+});
+
+test("a selected tab nearly as wide as the list shows in full @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  const l = list(page, 1);
+  const tab = await l.evaluate((el) => el.querySelector('[aria-selected="true"]')!.getBoundingClientRect().width);
+  await around(l).evaluate((el, w) => (el.style.inlineSize = `${w}px`), Math.ceil(tab) + 12);
+  await page.waitForTimeout(200);
+  await expectInView(l);
+});
+
 test("a label that grows does not undo a scroll by the user @interaction", async ({ page }) => {
   await open(page, "overflowing");
   const l = list(page, 2);

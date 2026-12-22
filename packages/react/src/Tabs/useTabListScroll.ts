@@ -15,10 +15,12 @@ function reveal(list: HTMLElement) {
   const tab = selectedTab(list);
   if (!tab || list.scrollWidth <= list.clientWidth) return;
   const box = list.getBoundingClientRect();
-  const { left, right } = tab.getBoundingClientRect();
-  let by = Math.max(0, right - (box.right - CLEAR_PX));
+  const { left, right, width } = tab.getBoundingClientRect();
+  // Less room than that on each side of a tab nearly as wide as the list.
+  const clear = Math.min(CLEAR_PX, Math.max(0, (box.width - width) / 2));
+  let by = Math.max(0, right - (box.right - clear));
   // Measured after the move above: a tab wider than the list shows its start.
-  if (left - by < box.left + CLEAR_PX) by = left - (box.left + CLEAR_PX);
+  if (left - by < box.left + clear) by = left - (box.left + clear);
   // The same sign in both directions of writing: scrollLeft falls to the left.
   if (by !== 0) list.scrollLeft += by;
 }
@@ -65,16 +67,20 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
     let selected: string | undefined;
     let width = list.clientWidth;
     let held = true; // the selected tab was in view when the user last scrolled
+    let own = list.scrollLeft; // where the list last scrolled itself to
 
     const settle = (moved: boolean) => {
       if (moved || held) {
         reveal(list);
         held = true;
+        own = list.scrollLeft;
       }
       mark(list);
     };
     const onScroll = () => {
-      held = inView(list);
+      // The event of the list's own scroll comes a frame late, when the labels
+      // may have grown already: it says nothing about the user.
+      if (Math.abs(list.scrollLeft - own) > 1) held = inView(list);
       mark(list);
     };
     list.addEventListener("scroll", onScroll, { passive: true });

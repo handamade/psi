@@ -189,4 +189,21 @@ describe("CursorPagination says the page the app counts (D182)", () => {
     screen.getByRole("button", { name: "Arrive" }).focus();
     await vi.waitFor(() => expect(region()).toBeEmptyDOMElement());
   });
+
+  it("keeps its region, empty, while the app has no page for a moment", () => {
+    const pager = (page?: number) => (
+      <CursorPagination hasPrevious hasNext onPrevious={() => {}} onNext={() => {}} page={page} />
+    );
+    const { rerender } = render(pager(1));
+    const live = region();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    rerender(pager(2));
+    expect(live).toHaveTextContent("Page 2");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    rerender(pager(undefined));
+    expect(region()).toBe(live);
+    expect(live).toBeEmptyDOMElement();
+    rerender(pager(3));
+    expect(live).toHaveTextContent("Page 3");
+  });
 });

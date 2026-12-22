@@ -22,7 +22,7 @@ export function usePageAnnouncement(page: number | undefined, message: string, w
   const [status, setStatus] = useState("");
 
   useEffect(() => {
-    if (page === undefined) return;
+    if (page === undefined) return setStatus("");
     const arrow = pressed.current;
     pressed.current = null;
     setStatus("");

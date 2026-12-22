@@ -7,8 +7,8 @@ export interface PageHeadingProps extends HTMLAttributes<HTMLHeadingElement> {
   /** Buttons or a menu for the page, such as "New invoice" (D182). They share
    * a row with the `h1`, at its end, and go under it when the two do not fit.
    * Several sit 8px apart in a fragment. Without it, only the `h1` is
-   * rendered. For actions that appear later, pass `null` or `false` until
-   * then: the row is there already, so the `h1` keeps its focus. */
+   * rendered. Actions may appear later, as in `actions={canEdit && …}`: the row
+   * is there from the start, so the `h1` keeps its focus. */
   actions?: ReactNode;
   /** Forwarded ref to the `h1`. */
   ref?: Ref<HTMLHeadingElement>;
@@ -21,14 +21,16 @@ export interface PageHeadingProps extends HTMLAttributes<HTMLHeadingElement> {
  * alike (D113). Actions for the page go in `actions`, never inside the
  * heading; `className`, `ref` and every other prop stay on the `h1` (D182).
  * Sub-headings are `Text as="h2"` or `"h3"`. */
-export function PageHeading({ className, children, actions, ref, ...rest }: PageHeadingProps) {
+export function PageHeading(props: PageHeadingProps) {
+  const { className, children, actions, ref, ...rest } = props;
   const cls = [styles.pageHeading, className].filter(Boolean).join(" ");
   const heading = (
     <h1 ref={ref} className={cls} {...rest}>
       {children}
     </h1>
   );
-  if (actions === undefined) return heading;
+  // Passed, not truthy: a row that came and went would rebuild the h1.
+  if (!("actions" in props)) return heading;
   return (
     <div className={styles.row}>
       {heading}

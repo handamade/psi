@@ -8,7 +8,7 @@ The page's one heading (D118): an `h1` at 24/32 medium in the brand's display fa
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | no | The page's title. |
-| `actions` | `ReactNode` | — | no | Buttons or a menu for the page, such as "New invoice" (D182). They share a row with the `h1`, at its end, and go under it when the two do not fit. Several sit 8px apart in a fragment. Without it, only the `h1` is rendered. For actions that appear later, pass `null` or `false` until then: the row is there already, so the `h1` keeps its focus. |
+| `actions` | `ReactNode` | — | no | Buttons or a menu for the page, such as "New invoice" (D182). They share a row with the `h1`, at its end, and go under it when the two do not fit. Several sit 8px apart in a fragment. Without it, only the `h1` is rendered. Actions may appear later, as in `actions={canEdit && …}`: the row is there from the start, so the `h1` keeps its focus. |
 | `ref` | `Ref<HTMLHeadingElement>` | — | no | Forwarded ref to the `h1`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
