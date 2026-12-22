@@ -45,7 +45,7 @@ given to.
   `"true"` count; `false` and `"false"` do not.
 - **Look:** `disabled`'s: 0.4 opacity, `not-allowed`, no hover or
   pressed colour. Pointer events stay on, so a tooltip still works. In forced
-  colours the text is `GrayText`, as the browser gives a native disabled button.
+  colours the text and border are `GrayText`, as the browser gives a native disabled button.
 - **While it shows the focus ring it is 0.7, not 0.4.** Opacity fades the ring
   with the button: at 0.4 it measured 1.9:1 to 2.3:1 on the page, and 3:1 needs
   0.65 in light, the worst of the four themes. A native disabled button never
