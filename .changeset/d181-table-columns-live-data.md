@@ -22,4 +22,6 @@
 - `Table`: under `stickyHeader` the `<thead>` sticks, and no longer each header cell.
 - `Table`: with `selectable` and several header rows, the select-all cell has a `rowspan` over all of them. If you added an empty cell to make up for it, remove it.
 - `Table`: select-all also counts rows inside a component of yours that takes no `rowId` prop. It used to miss them.
+- `Table`: a row inside such a component, with no row header or `selectLabel`, has its position in its checkbox's name: `Select row 3`. It was `Select row`.
 - `TableHeaderCell`: keeps your `aria-sort` on a column `Table` does not sort. It used to drop it.
+- MCP `PatternEntry`: a state's `initial` may be `null` or `[]`.

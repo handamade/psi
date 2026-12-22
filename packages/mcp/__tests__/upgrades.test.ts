@@ -65,6 +65,16 @@ describe("upgradePage", () => {
     expect(upgradePage("0.45.0", upgrades)?.id).toBe("upgrade:0.45.0");
   });
 
+  it("takes a version as package.json writes it", () => {
+    for (const range of ["^0.45.0", "~0.45.0"]) expect(upgradePage(range, upgrades)).toEqual(upgradePage("0.45.0", upgrades));
+  });
+
+  it("does not say a release is missing when both ends are the same one", () => {
+    const md = page("0.46.0..0.46.0")!;
+    expect(md).toContain("Both ends of this range are Psi 0.46.0");
+    expect(md).not.toContain("no release");
+  });
+
   it("compares versions as numbers", () => {
     const ten: UpgradeEntry[] = [{ version: "0.10.0", notes: ["`Tag`: ten."] }, { version: "0.9.0", notes: ["`Tag`: nine."] }];
     const md = upgradePage("0.9.0", ten)!.markdown;

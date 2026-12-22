@@ -36,6 +36,13 @@ describe("upgradeNotes", () => {
     expect(upgradeNotes("T.\r\n\r\n**Upgrade notes:**\r\n\r\n- `Tag`: one.\r\n")).toEqual(["`Tag`: one."]);
   });
 
+  it("joins a wrapped line that is not indented, as Markdown does", () => {
+    expect(upgradeNotes("T.\n\n**Upgrade notes:**\n\n- `Tag`: one\nand more.\n- `Menu`: two.\n")).toEqual([
+      "`Tag`: one and more.",
+      "`Menu`: two.",
+    ]);
+  });
+
   it("is null when text follows the list, so no note is lost", () => {
     expect(upgradeNotes("T.\n\n**Upgrade notes:**\n\n- `Tag`: one.\n\nMore prose.\n")).toBeNull();
     expect(upgradeNotes("T.\n\n**Upgrade notes:** none\n\n- `Tag`: one.\n")).toBeNull();
@@ -134,6 +141,13 @@ describe("changelogUpgrades", () => {
       { version: "0.46.0", notes: ["`Tag`: one.", "`Menu`: two.", "`Table`: three.", "`Text`: four."] },
       { version: "0.45.0", notes: null },
     ]);
+  });
+
+  it("reads a changeset that is nothing but its notes, which start on the entry's first line", () => {
+    const only = "## 0.46.0\n\n### Patch Changes\n\n- 1a2b3c4: **Upgrade notes:**\n  - `Tag`: one.\n";
+    expect(changelogUpgrades([only])).toEqual([{ version: "0.46.0", notes: ["`Tag`: one."] }]);
+    const none = "## 0.46.0\n\n### Patch Changes\n\n- 1a2b3c4: **Upgrade notes:** none\n";
+    expect(changelogUpgrades([none])).toEqual([{ version: "0.46.0", notes: [] }]);
   });
 
   it("orders by version, not by text, whichever changelog has the release", () => {

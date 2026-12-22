@@ -8,9 +8,9 @@ const LEAD =
 
 type Version = [number, number, number];
 
-/** "0.45.0", "0.45" (as 0.45.0) and "v0.45.0"; null for anything else. */
+/** "0.45.0", "0.45" (as 0.45.0), "v0.45.0" and package.json's "^0.45.0" or "~0.45.0"; null for anything else. */
 function parse(text: string): Version | null {
-  const m = text.match(/^v?(\d+)\.(\d+)(?:\.(\d+))?$/);
+  const m = text.match(/^[v^~]?(\d+)\.(\d+)(?:\.(\d+))?$/);
   return m ? [Number(m[1]), Number(m[2]), Number(m[3] ?? 0)] : null;
 }
 
@@ -77,6 +77,8 @@ export function upgradePage(range: string, upgrades: UpgradeEntry[]): UpgradePag
         `changed: read ${older.length === 1 ? "its entry" : "their entries"} in ${CHANGELOG}.`,
     );
   }
-  if (!within.length && !ahead) parts.push("Psi had no release in this range.");
+  if (!within.length && !ahead) {
+    parts.push(compare(from, end) === 0 ? `Both ends of this range are Psi ${from.join(".")}.` : "Psi had no release in this range.");
+  }
   return { id, title, markdown: parts.join("\n\n") + "\n" };
 }

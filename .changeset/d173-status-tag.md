@@ -16,7 +16,8 @@ Subtle `success`, `warning` and `danger` Tags are slightly darker in light theme
 
 - `Tag`: the label has an `id` only when the tag has a dismiss button.
 - `Tag`: the dismiss button's 24px target ends at the tag's edge. It reached past it.
-- `Tag`: subtle `success`, `warning` and `danger` text is slightly darker in light themes. CSS that sets `--psi-fg-success`, `--psi-fg-warning` or `--psi-fg-danger` directly no longer recolours it; set the `-on-tint` token as well.
+- `Tag`: a theme CSS file you built and saved before 0.46.0 (with `buildThemeCss`, `psi-theme` or the MCP's `theme`) has no `--psi-fg-success-on-tint`, `--psi-fg-warning-on-tint` or `--psi-fg-danger-on-tint`, so subtle status tags take the wrong text colour, unreadable in a dark theme. Build the file again.
+- `Tag`: subtle `success`, `warning` and `danger` text is slightly darker in light themes, and lighter in a dark theme derived from a brand colour. CSS that sets `--psi-fg-success`, `--psi-fg-warning` or `--psi-fg-danger` directly no longer recolours it; set the `-on-tint` token as well.
 - `Tag` and `Count`: struck through inside an element with `.psi-struck`, except in a button, and a `Tag` in a `Combobox`.
 - `Text`: has `data-struck` when it is struck.
-- `guidance.json`: the `success | warning` entry moved from `variants` to `statusVariants`.
+- `guidance.json`: `variants` no longer has the `success | warning` entry. `statusVariants` has one entry per status.

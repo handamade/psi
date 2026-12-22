@@ -32,11 +32,18 @@ export function upgradeNotes(text) {
   if (marker[1].trim() !== "") return /^none\.?$/i.test(marker[1].trim()) && rest === "" ? [] : null;
 
   const notes = [];
+  let afterBlank = false;
   for (const line of rest.split("\n")) {
-    if (line.trim() === "") continue;
+    if (line.trim() === "") {
+      afterBlank = true;
+      continue;
+    }
+    // As in Markdown: a line straight under a note continues it, indented or
+    // not; after a blank line only an indented one does.
     if (BULLET.test(line)) notes.push(line.replace(BULLET, "").trim());
-    else if (notes.length > 0 && /^\s/.test(line)) notes[notes.length - 1] += ` ${line.trim()}`;
+    else if (notes.length > 0 && (/^\s/.test(line) || !afterBlank)) notes[notes.length - 1] += ` ${line.trim()}`;
     else return null;
+    afterBlank = false;
   }
   return notes.length > 0 ? notes : null;
 }
@@ -91,9 +98,10 @@ export function changelogUpgrades(changelogs) {
       if (!version) continue;
       if (!releases.has(version)) releases.set(version, null);
       // An entry is a top-level list item; everything after its first line is
-      // the changeset's text, indented by two.
+      // the changeset's text, indented by two. The commit's hash comes off, or a
+      // changeset that is nothing but its notes would hide them behind it.
       for (const entry of release.split(/^- /m).slice(1)) {
-        const own = entry.split(/^### /m)[0].replace(/^ {2}/gm, "");
+        const own = entry.split(/^### /m)[0].replace(/^[0-9a-f]{7,40}: /, "").replace(/^ {2}/gm, "");
         const notes = upgradeNotes(own);
         if (!notes) continue;
         const all = releases.get(version) ?? new Set();

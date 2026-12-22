@@ -15,4 +15,5 @@ Without the attribute, rendering is unchanged except for what the upgrade notes 
 - `SegmentedControl`: at size 24 the outline is an inset ring with no inner padding, so segments are 24px tall (they were 18px) and the control is 6px narrower. The view switch above a chart follows. 32 and 40 are unchanged.
 - `Button`, `Input`, `Select`, `Table`, `Tabs` and the other sized controls: without a `size` they read `--psi-<component>-default-*`. CSS that sets a sized token, such as `--psi-button-32-height`, on an element below `:root` no longer reaches them there; set the `default` token too, or pass `size`.
 - `Field` and `Skeleton`: a theme that overrides `--psi-control-32-font` or `--psi-control-40-height` also restyles the field's label or the block skeleton.
+- `NavTree`: `--psi-nav-tree-icon-gap` also sets the gap in a group's button and the indent of its list, which were fixed at 8px.
 - `TableSize`: gains `24`, so an exhaustive switch needs the new case.

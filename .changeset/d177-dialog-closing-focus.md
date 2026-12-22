@@ -30,6 +30,7 @@
 - `Dialog`: `onCancel` no longer runs for an Escape in an element another part of the page moved into the dialog. Use `onClose`.
 - `Dialog`: a click on the backdrop closes it only when the press began there.
 - `Dialog`: dialogs nested in the DOM that close together return focus one dialog at a time.
+- `Dialog`: when dialogs nested in the DOM open in one render, the inner one is on top. The outer one used to cover it.
 - `Dialog`: a centred one is exactly `width` px wide. It was 2px wider.
 - `Checkbox`: the box is 18px in an app that sets `box-sizing: border-box` on every element. It was 16px there.
 - `DescriptionItem`: one you make focusable draws Psi's focus ring.
