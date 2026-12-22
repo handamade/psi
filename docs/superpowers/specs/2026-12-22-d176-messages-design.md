@@ -79,7 +79,7 @@ D181 are being built at the same time by other sessions.
   width. 480px is `FieldStack`'s number (D115).
 - **The action and the dismiss button are centred on the first line of text,**
   whatever the action's height. They reach into the padding and no longer make the
-  message taller: a one-line message with an action is 12px lower than before.
+  message taller: a one-line message with an action is 12px shorter than before.
 - **No container query.** It needs `container-type: inline-size`, which takes the
   content out of the box's own width. Measured in Chromium and WebKit: an alert in
   a flex row collapsed to 34px. A flex row that wraps does the same job:
@@ -87,6 +87,9 @@ D181 are being built at the same time by other sessions.
   and 0 above it. The action's margin uses the same sum.
 - The order in the page is unchanged: message, action, dismiss. In the narrow
   layout Tab therefore reaches the action before the dismiss button above it.
+- **Under the message, the button's box starts where the text starts,** not its
+  label. A `ghost` action's label therefore sits 12px in, and its hover surface is
+  in line. Pulling the label out would put every other variant outside the text.
 - `Toast` keeps its layout. It is never wider than 420px.
 - The markup gains one `<div>` around the message and the action.
 
@@ -137,7 +140,7 @@ Banner draws a 1px border there and only there. It is 2px taller in that mode.
   opt-out, no origin and `StrictMode`; `<body>` as an origin.
 - In a browser (`messages.interaction.spec.ts`): the spacing, both layouts and the
   480px edge, centring at three action sizes, right-to-left, the flex row, forced
-  colours, wrapping, label columns that must not move, scrolling by keyboard, and
-  focus after each removal.
+  colours, wrapping, label columns that must not move, and scrolling by keyboard.
+  Focus after each removal is in `message-focus.interaction.spec.ts`.
 - `vr`: the stories with an action or a list may differ, and new ones appear. Any
   other changed baseline is a defect.

@@ -2,7 +2,7 @@ import { useContext, useId, useLayoutEffect, useRef } from "react";
 import type { FocusEvent, HTMLAttributes, Ref } from "react";
 import styles from "./tag.module.css";
 import { controlInPlace } from "../internal/focus/inPlace.js";
-import { handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
+import { handBackFocus, isNowhere, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { TagDismissTabIndexContext } from "./dismissTabIndex.js";
 
@@ -137,15 +137,12 @@ export function Tag({
     onFocus?.(event);
     const tag = event.currentTarget;
     const from = event.relatedTarget;
-    const doc = tag.ownerDocument;
-    // <body> and <html> are "nowhere", not a place to go back to (as in Dialog).
-    const nowhere = from == null || from === doc.body || from === doc.documentElement;
     const handed = handedOrigins.get(tag);
-    if (nowhere && handed) {
+    if (isNowhere(from) && handed) {
       // Focus handed on by a removed tag: inherit where focus came from.
       handedOrigins.delete(tag);
       cameFrom.current = handed;
-    } else if (from === doc.body || from === doc.documentElement) cameFrom.current = null;
+    } else if (from != null && isNowhere(from)) cameFrom.current = null;
     else if (from instanceof HTMLElement && !tag.contains(from)) cameFrom.current = from;
   };
 

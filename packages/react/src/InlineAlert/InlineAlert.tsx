@@ -1,25 +1,45 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { resolveStatusPrefix, statusIcons } from "../Toast/status.js";
 import type { StatusVariant } from "../Toast/status.js";
+import { useMessageFocus } from "../internal/focus/useMessageFocus.js";
+import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { MessageContent } from "../internal/message/MessageContent.js";
+import message from "../internal/message/message.module.css";
 import styles from "./inline-alert.module.css";
 
 /** InlineAlert's variants are the shared status axis (see Toast/status.ts). */
 export type InlineAlertVariant = StatusVariant;
+
+/** Why InlineAlert hands focus back (D176). */
+export type InlineAlertFocusReturnReason = "alert-removed" | "control-removed";
 
 export interface InlineAlertProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Status variant. @default "neutral" */
   variant?: InlineAlertVariant;
   /** A short heading, rendered before the body in the medium weight. */
   title?: ReactNode;
-  /** The message: bare text, or one or more `<p>`. A direct `<p>` has no
-   * block margin, and consecutive paragraphs are 8px apart (D95). */
+  /** The message: bare text, or blocks such as `<p>`, a list or a
+   * `ScrollRegion`. Blocks that are direct children are 8px apart and their own
+   * block margins are replaced; a `<p>` right after the title is tight to it
+   * (D95, D176). Changed in 0.46.0: lists, `<div>`s and other blocks are spaced
+   * too, not only consecutive paragraphs. To space them yourself, wrap them in
+   * one `<div>`. */
   children: ReactNode;
-  /** Trailing affordance — a ghost Button (Review, Retry, Learn more). */
+  /** Trailing affordance — a ghost Button (Review, Retry, Learn more). It sits at
+   * the end of the first line, and under the message when the alert is narrower
+   * than 480px (D176). */
   action?: ReactNode;
   /** The visually hidden status word (D83). A string replaces the default
    * ("Success:", "Warning:", "Error:") — pass the translated word; `null`
    * drops it. Unset keeps the default, and `neutral` has none. */
   statusLabel?: string | null;
+  /** Called when focus inside the alert is about to be lost and Psi hands it back
+   * (D147, D176): the alert was removed (`"alert-removed"`), or only the control
+   * that held focus was (`"control-removed"`). `event.target` is the element
+   * focused before the alert, or null when that is gone or disabled. Focus your
+   * own element to take over, or call `preventDefault()` to leave focus where
+   * it is. See the Focus guide. */
+  onFocusReturn?: (event: FocusReturnEvent<InlineAlertFocusReturnReason>) => void;
   className?: string;
   /** Forwarded ref to the underlying `<div>`. */
   ref?: Ref<HTMLDivElement>;
@@ -47,25 +67,24 @@ export function InlineAlert({
   children,
   action,
   statusLabel,
+  onFocusReturn,
   className,
   ref,
   ...rest
 }: InlineAlertProps) {
   const Icon = statusIcons[variant];
   const prefix = resolveStatusPrefix(variant, statusLabel);
-  const cls = [styles.inlineAlert, className].filter(Boolean).join(" ");
+  const setRef = useMessageFocus({ ref: ref as Ref<HTMLElement> | undefined, removed: "alert-removed", onFocusReturn });
+  const cls = [message.message, styles.inlineAlert, className].filter(Boolean).join(" ");
 
   return (
-    <div {...rest} ref={ref} className={cls} data-variant={variant} data-psi-inline-alert>
-      <span className={[styles.icon, variantIconClass[variant]].join(" ")}>
+    <div {...rest} ref={setRef} className={cls} data-variant={variant} data-psi-inline-alert>
+      <span className={[message.icon, variantIconClass[variant]].join(" ")}>
         <Icon size={20} aria-hidden="true" />
       </span>
-      <div className={styles.body}>
-        {prefix && <span className="psi-sr-only">{prefix}</span>}
-        {title != null && <strong className={styles.title}>{title}</strong>}
+      <MessageContent prefix={prefix} title={title} action={action}>
         {children}
-      </div>
-      {action != null && <div className={styles.action}>{action}</div>}
+      </MessageContent>
     </div>
   );
 }

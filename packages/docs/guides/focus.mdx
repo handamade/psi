@@ -21,8 +21,30 @@ A container that is still in the page, such as a closing `Menu`, `Dialog` or sid
 | `AppShell` | The sidebar closes while focus is inside | The toggle whose `aria-controls` names the sidebar, else `main` | `"sidebar-close"` |
 | `ToastRegion` | The toast that held focus is removed | The toast now at its position; after a pointer dismissal, or once the stack is empty, the element focused before the region; else the region | `"toast-removed"` |
 | `Tag` | The tag that held focus is removed | The dismiss button of the tag now in its place, in the same parent or list; else the element focused before the tag; else nowhere, so `onFocusReturn` gets `target: null` | `"tag-removed"` |
+| `Banner` | The banner that held focus is removed, or only the focused control inside it | The element focused before the banner; else nowhere, with `target: null` | `"banner-removed"`, `"control-removed"` |
+| `InlineAlert` | The alert that held focus is removed, or only the focused control inside it | The element focused before the alert; else nowhere, with `target: null` | `"alert-removed"`, `"control-removed"` |
 
 Each takes `onFocusReturn`. `ToastProvider` passes it to its region.
+
+The page itself (`<body>` and `<html>`) is never a place to go back to. If focus was there before it entered a message, a tag or the toasts, there is no element to return to.
+
+Changed in 0.46.0: `Banner` and `InlineAlert` hand focus back. Before, it fell to the page. If your code already moves focus when it removes the message, in the same handler, nothing changes. If it moves focus later, it moves it from the element Psi chose.
+
+A message has nothing to go back to when the page opened with it, or when the control that brought it is gone. Name a place yourself:
+
+```tsx
+<InlineAlert
+  variant="danger"
+  action={<Button variant="ghost" size={32} onClick={retry}>Retry</Button>}
+  onFocusReturn={(event) => {
+    if (event.target === null) headingRef.current?.focus();
+  }}
+>
+  The import failed.
+</InlineAlert>
+```
+
+`headingRef` is a heading with `tabIndex={-1}`.
 
 ## Taking part: `onFocusReturn`
 

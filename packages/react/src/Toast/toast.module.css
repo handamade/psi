@@ -51,6 +51,7 @@
 
 .body {
   min-width: 0; /* let a long message wrap instead of stretching the grid */
+  overflow-wrap: anywhere; /* and an identifier with no space in it (D176) */
 }
 
 .action {

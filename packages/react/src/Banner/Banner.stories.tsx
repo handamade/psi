@@ -39,6 +39,18 @@ export const WithActionAndDismiss: Story = {
   },
 };
 
+/** D176: below 480px the action goes under the message; dismiss stays put. */
+export const Narrow: Story = {
+  ...WithActionAndDismiss,
+  decorators: [
+    (Story) => (
+      <div style={{ inlineSize: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 export const TitleOnly: Story = {
   args: { variant: "warning", title: "Read-only mode", children: null },
 };

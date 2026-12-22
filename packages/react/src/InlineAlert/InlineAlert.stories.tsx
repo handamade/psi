@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
+import { ScrollRegion } from "../ScrollRegion/ScrollRegion.js";
 import { InlineAlert } from "./InlineAlert.js";
 
 /** An InlineAlert sits inside content, so the stories give it a column to
@@ -40,6 +41,57 @@ export const WithAction: Story = {
       <Button variant="ghost" size={32}>
         Update card
       </Button>
+    ),
+  },
+};
+
+/** D176: below 480px the action goes under the message. */
+export const WithActionNarrow: Story = {
+  ...WithAction,
+  decorators: [
+    (Story) => (
+      <div style={{ inlineSize: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/** D176: a count that stays in view, and a list that scrolls under it. */
+export const WithScrollRegion: Story = {
+  args: {
+    variant: "danger",
+    title: "18 of 240 numbers were not added",
+    children: (
+      <>
+        <p>Correct them in the file and upload it again.</p>
+        <ScrollRegion aria-label="Numbers that were not added">
+          <ul className="psi-m-0" style={{ paddingInlineStart: 20 }}>
+            {Array.from({ length: 18 }, (_, i) => (
+              <li key={i} className="psi-tabular">
+                Row {i * 7 + 3}: 89310410106543{String(789012 + i * 137)}, already on the list
+              </li>
+            ))}
+          </ul>
+        </ScrollRegion>
+      </>
+    ),
+  },
+};
+
+/** D176: blocks of any kind are 8px apart, also after text with no element. */
+export const WithMixedBlocks: Story = {
+  args: {
+    variant: "warning",
+    children: (
+      <>
+        Two sites need attention:
+        <ul>
+          <li>Berlin has no contact.</li>
+          <li>Paris has two.</li>
+        </ul>
+        <p>The rest are complete.</p>
+      </>
     ),
   },
 };

@@ -17,6 +17,14 @@ export interface FocusReturnEvent<R extends string = string> {
   readonly defaultPrevented: boolean;
 }
 
+/** <body>, <html> and no element at all are nowhere: focus there is lost, and
+ * they are never a place to go back to. */
+export function isNowhere(el: EventTarget | null | undefined): boolean {
+  if (el == null) return true;
+  const doc = (el as Node).ownerDocument;
+  return doc != null && (el === doc.body || el === doc.documentElement);
+}
+
 /** D147, the one rule: Psi moves focus only when focus is lost. True when the
  * active element is `departing` or inside it; with `includeNowhere` (the
  * default) also when it is null, <body>, <html> or disconnected. A container
@@ -28,8 +36,7 @@ export function isFocusLost(
 ): boolean {
   const doc = departing?.ownerDocument ?? document;
   const active = doc.activeElement;
-  const nowhere = !active || active === doc.body || active === doc.documentElement || !active.isConnected;
-  if (nowhere) return includeNowhere;
+  if (isNowhere(active) || !active?.isConnected) return includeNowhere;
   return departing != null && departing.contains(active);
 }
 

@@ -2,16 +2,10 @@
 /* The stylelint plugin derives the allowed namespace from the filename, so
    every custom property here must be --psi-inline-alert-* or one of the global
    scale prefixes. Every colour goes through packages/tokens/src/components/
-   inline-alert.ts, never a literal here. */
+   inline-alert.ts, never a literal here. The layout is internal/message (D176). */
 
 .inlineAlert {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: start;
-  gap: var(--psi-space-12);
-
-  box-sizing: border-box;
-  padding: var(--psi-space-12) var(--psi-space-16);
+  --_psi-message-border: calc(2 * var(--psi-border-width)); /* both sides */
   border-radius: var(--psi-inline-alert-radius);
 
   color: var(--psi-inline-alert-fg);
@@ -35,35 +29,7 @@
   border: var(--psi-border-width) solid var(--psi-inline-alert-border-danger);
 }
 
-.icon {
-  display: inline-flex;
-  align-items: center;
-}
-
 .iconNeutral { color: var(--psi-inline-alert-icon-fg-neutral); }
 .iconSuccess { color: var(--psi-inline-alert-icon-fg-success); }
 .iconWarning { color: var(--psi-inline-alert-icon-fg-warning); }
 .iconDanger  { color: var(--psi-inline-alert-icon-fg-danger); }
-
-.body {
-  min-width: 0; /* let a long message wrap instead of stretching the grid */
-}
-
-/* D95: a message passed as paragraphs starts on the icon's line, as bare text
-   does, and consecutive paragraphs read as separate. Direct children only. */
-.body > p {
-  margin-block: 0;
-}
-
-.body > p + p {
-  margin-block-start: var(--psi-space-8);
-}
-
-.title {
-  display: block;
-  font: var(--psi-text-14-20-medium);
-}
-
-.action {
-  display: inline-flex;
-}
