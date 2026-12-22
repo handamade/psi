@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-67 React 19 components consuming @handamade/psi-tokens. Zero runtime dependencies, CSS Modules, full TypeScript support.
+69 React 19 components consuming @handamade/psi-tokens. Zero runtime dependencies, CSS Modules, full TypeScript support.
 
 Charts (bar, line, sparkline, Stat, ChartTable) live in [`@handamade/psi-charts`](../charts/README.md), not here: this package keeps no runtime dependencies.
 
@@ -78,7 +78,7 @@ or declare your own layer first:
 
 - **size** is a pixel number: `24 | 32 | 40 | 48` (never `"sm"`, `"md"`, `"lg"`)
 - **variant** vocabulary: `accent`, `accent-subtle`, `neutral`, `neutral-subtle`, `ghost`, `danger`, `danger-subtle`
-- One accent color per visual group; danger only for destructive actions
+- One accent color per visual group; `danger` on an action is only for a destructive one; on a status it means failed, contradictory or blocking
 
 ## Component docs
 

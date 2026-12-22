@@ -249,17 +249,17 @@ function uiSdkTable(input: DocsInput): string {
   );
 }
 
-function variantsTable(input: DocsInput): string {
+function variantsTable(entries: DocsInput["guidance"]["variants"]): string {
   return table(
     ["Variant", "Intent", "Typical use"],
-    input.guidance.variants.map((v) => [`\`${v.variant}\``, v.intent, v.typicalUse]),
+    entries.map((v) => [`\`${v.variant}\``, v.intent, v.typicalUse]),
   );
 }
 
 /** Turns a guide's MDX body into plain markdown. Outside fenced code:
  * `import` lines are dropped, `{componentCount}`-style fact expressions become
- * their value, and the sizes guide's JSX variants table (mapped over
- * guidance.json) becomes a markdown table of the same rows. */
+ * their value, and the sizes guide's two JSX tables (mapped over
+ * guidance.json) become markdown tables of the same rows. */
 export function guideMd(input: DocsInput, guide: GuideSource): string {
   const facts: Record<string, string> = {
     componentCount: String(input.componentCount),
@@ -277,7 +277,8 @@ export function guideMd(input: DocsInput, guide: GuideSource): string {
         )
         .replace(/<pre tabIndex=\{0\}><code>\{bridge\.tailwindLayerLine\}<\/code><\/pre>/, fence("css", input.uiSdk.tailwindLayerLine))
         .replace(/<table>(?:(?!<\/table>)[\s\S])*bridge\.map(?:(?!<\/table>)[\s\S])*<\/table>/, uiSdkTable(input))
-        .replace(/<table>[\s\S]*?<\/table>/, variantsTable(input))
+        .replace(/<table>[\s\S]*?<\/table>/g, (html) =>
+          variantsTable(html.includes("guidance.statusVariants") ? input.guidance.statusVariants : input.guidance.variants))
         .replace(/\{bridge\.leftAlone\.map\(.*?<\/code><\/>\)\}/, () => input.uiSdk.leftAlone.map((n) => `\`${n}\``).join(", "))
         .replace(/\{bridge\.uiSdkVersion\}/g, input.uiSdk.uiSdkVersion)
         .replace(/\{(componentCount|iconCount|version)\}/g, (_, k: string) => facts[k]);

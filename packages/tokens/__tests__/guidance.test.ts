@@ -13,8 +13,26 @@ describe("guidance", () => {
     expect(guidance.motion.reducedMotion).toContain("--psi-motion-");
   });
 
-  it("has 9 variant entries", () => {
-    expect(guidance.variants).toHaveLength(9);
+  it("lists the eight action variants, and no status among them (D173)", () => {
+    expect(guidance.variants.map((v) => v.variant)).toEqual([
+      "accent", "accent-subtle", "neutral", "neutral-subtle", "ghost", "outline", "danger", "danger-subtle",
+    ]);
+    const danger = guidance.variants.find((v) => v.variant === "danger-subtle")!;
+    expect(danger.typicalUse).not.toMatch(/badge|warning/i);
+  });
+
+  it("gives a status its own meanings (D173)", () => {
+    expect(guidance.statusVariants.map((v) => v.variant)).toEqual(["neutral", "accent", "success", "warning", "danger"]);
+    const danger = guidance.statusVariants.find((v) => v.variant === "danger")!;
+    expect(danger.intent).toMatch(/failed, contradictory or blocking/i);
+    expect(danger.intent).not.toMatch(/destructive/i);
+  });
+
+  it("limits the destructive rule to components that act (D173)", () => {
+    const rule = guidance.rules.find((r) => r.startsWith("danger on an action"))!;
+    for (const name of ["Button", "IconButton", "FileTrigger", "CopyButton", "MenuItem"]) expect(rule).toContain(name);
+    expect(rule).toMatch(/StatusTag.*failed, contradictory or blocking/);
+    expect(guidance.rules.some((r) => r.startsWith("A status"))).toBe(true);
   });
 
   it("includes accent variant with non-empty intent", () => {

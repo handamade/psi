@@ -84,7 +84,7 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   motion: "Durations, easings, reduced-motion behavior, recipes",
   layout: "Breakpoints, container, z-index",
   recipes: "Composition recipes (mediaTint, sectionHeader)",
-  tags: "Tag/badge rules incl. the accent exemption (D40)",
+  tags: "Tag, StatusTag and badge rules incl. the accent exemption (D40, D173)",
   "getting-started": "Install, the five required CSS imports, theme attribute, core rules",
   themes: "Theme list (light|dark|acme|ember), data-psi-theme mechanics, customer themes",
   scales:
