@@ -9,8 +9,9 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { changesetBump, isChangesetFile, statusReport } from "./lib/release-status.mjs";
 
-const WARN_DAYS = 10;
-const FAIL_DAYS = 21;
+// 10 and 21 until 2026-12-22; raised because a release now carries more (D148).
+const WARN_DAYS = 30;
+const FAIL_DAYS = 45;
 
 const ci = process.argv.includes("--ci");
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();

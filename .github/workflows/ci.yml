@@ -40,7 +40,7 @@ jobs:
       # Hand-written prose must agree with the generated manifest
       - run: node tools/check-docs-drift.mjs
 
-      # D148: a changeset waiting 10 days warns, and 21 days fails: cut the release
+      # D148: a changeset waiting 30 days warns, and 45 days fails: cut the release
       - run: node tools/release-status.mjs --ci
 
       - run: pnpm test

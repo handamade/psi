@@ -2,6 +2,10 @@
 
 Date: 2026-11-29. Status: **Implemented** on branch `d148-release-milestones`.
 
+**Amended 2026-12-22:** the owner chose fewer, larger releases, so a changeset now
+warns at **30 days** and fails CI at **45**. The 10 and 21 below are the original
+numbers. The cost is that finished work can wait longer before anyone can use it.
+
 Provenance: the rule *"Cut a release whenever `.changeset/` is non-empty and
 `main` is green — don't let them pool"* was written after D53 sat merged but
 unpublished across three decisions, with nothing to notice it. The rule fixed
