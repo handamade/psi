@@ -131,6 +131,26 @@ log, terms, or anything that is not a list.
 - `Toast` keeps its layout. It is never wider than 420px.
 - The markup gains one `<div>` around the message and the action.
 
+#### 3a. The X lines up with the padding
+
+Added after the owner saw the first pictures. The status icon started 16px from the
+edge of a `Banner`, and the X ended 26px from the other: the button draws 10px around
+its X, 6 to the icon and 4 in the icon.
+
+- **One internal `CloseButton`** for `Banner`, `Toast` and `Dialog`, drawers included.
+  It is 10px further out, so the X itself ends where the padding starts. The 32px
+  target, the hover square and the ring are as before, with at least 6px around them.
+- **`Dialog`: as far from the top as from the side,** 24px. The X is therefore higher
+  than the title. Centred on the title it was 32px from the top and 24 from the
+  side, and the corner looked uneven. Nothing under it moves.
+- **Three faults of the same button went with it.** A `Toast` without an action kept
+  the X another 12px in, beside an empty column. A `Dialog` without a title had its X
+  at the start. A long title or description squeezed the X's button from 32px to 24.
+- An action before the X moves with it, 10px, and keeps its distance.
+- **Not changed:** `Dialog`'s text close button (`closeLabel`), and a `ghost` action at
+  the end of a message or a `Toast`. Their labels sit 12px in for the same reason. A
+  filled one is right where it is, so that needs its own answer.
+
 #### 4. Forced colours
 
 Banner draws a 1px border there and only there. It is 2px taller in that mode.

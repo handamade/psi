@@ -1,6 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { IconButton } from "../IconButton/IconButton.js";
-import { IconClose } from "../icons/index.js";
+import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { resolveStatusPrefix, statusIcons } from "./status.js";
 import type { StatusVariant } from "./status.js";
 import styles from "./toast.module.css";
@@ -85,17 +84,14 @@ export function Toast({
       </div>
       {action != null && <div className={styles.action}>{action}</div>}
       {onDismiss && (
-        <IconButton
-          variant="ghost"
-          size={32}
-          aria-label={dismissLabel}
+        <CloseButton
+          label={dismissLabel}
+          className={styles.dismiss}
           onClick={onDismiss}
           // D136: where ToastRegion sends focus when a neighbouring toast that
           // held it goes away.
           data-psi-toast-dismiss=""
-        >
-          <IconClose aria-hidden="true" />
-        </IconButton>
+        />
       )}
     </div>
   );

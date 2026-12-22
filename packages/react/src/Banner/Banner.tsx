@@ -1,8 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
-import { IconButton } from "../IconButton/IconButton.js";
-import { IconClose } from "../icons/index.js";
 import { resolveStatusPrefix, statusIcons } from "../Toast/status.js";
 import type { StatusVariant } from "../Toast/status.js";
+import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { useMessageFocus } from "../internal/focus/useMessageFocus.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { MessageContent } from "../internal/message/MessageContent.js";
@@ -98,11 +97,7 @@ export function Banner({
       <MessageContent prefix={prefix} title={title} action={action}>
         {children}
       </MessageContent>
-      {onDismiss && (
-        <IconButton variant="ghost" size={32} aria-label={dismissLabel} onClick={onDismiss} className={message.dismiss}>
-          <IconClose aria-hidden="true" />
-        </IconButton>
-      )}
+      {onDismiss && <CloseButton label={dismissLabel} onClick={onDismiss} className={message.dismiss} />}
     </div>
   );
 }

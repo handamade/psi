@@ -27,7 +27,7 @@
 }
 
 .message:has(> .dismiss) {
-  --_psi-message-beside: calc(var(--_psi-message-border, 0px) + 2 * var(--psi-space-16) + 20px + 32px + 2 * var(--psi-space-12));
+  --_psi-message-beside: calc(var(--_psi-message-border, 0px) + 2 * var(--psi-space-16) + 20px + 22px + 2 * var(--psi-space-12));
 }
 
 .icon {
@@ -83,7 +83,8 @@
   margin-inline-end: calc(-1 * var(--psi-space-8)); /* takes no gap */
 }
 
-/* A 32px button on a 20px line. */
+/* A 32px button on a 20px line. It takes 22px of the row: CloseButton pulls it
+   10px into the padding. */
 .dismiss {
   margin-block: -6px;
 }

@@ -20,6 +20,7 @@ Messages can hold a long list, fit a narrow column, and give focus back. (D176)
 
 **Fixed:**
 
+- The X of a `Banner`, a `Toast` and a `Dialog` lines up with the padding. It was 10px further in than the icon or text at the start, and 22px in a `Toast` without an action. In a `Dialog` it is now as far from the top as from the side. A `Dialog` without a title has it at the end, not the start, and a long title no longer squeezes it.
 - A string of 30 or more characters with no space in it, such as an identifier, wraps in the label and the message of a `Field`, and in `Banner`, `InlineAlert` and `Toast`. It used to run out of the box, and in a `Field` it took the control with it.
 - `Banner` has an edge in Windows high contrast mode.
 - `ToastRegion` remembers where focus came from when you switch to another window and back, and no longer takes the page itself for that place.

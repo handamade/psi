@@ -58,6 +58,12 @@
   display: inline-flex;
 }
 
+/* Without an action the X takes its column too, and the gap beside it: an empty
+   column would keep the X 12px from the padding. */
+.body + .dismiss {
+  grid-column: 3 / -1;
+}
+
 /* ── Region ───────────────────────────────────────────────────── */
 
 .region {

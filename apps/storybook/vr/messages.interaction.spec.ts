@@ -70,7 +70,7 @@ for (const [name, id, root] of [
       expect(p.action!.left, `${px}`).toBeCloseTo(p.body.left, 0);
       if (p.dismiss) {
         expect(p.dismiss.mid).toBeCloseTo(p.body.top + 10, 0);
-        expect(p.dismiss.right).toBeCloseTo(p.root.right - 16, 0);
+        expect(p.dismiss.right).toBeCloseTo(p.root.right - 6, 0);
       }
     }
   });
