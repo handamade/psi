@@ -290,7 +290,9 @@ export function NumberInput({
   // lines would read as one number. A tab keeps them apart, and is refused.
   const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     onPaste?.(event);
-    const text = event.clipboardData.getData("text/plain").trim();
+    // Null on an event a script made without one.
+    const clipboard = event.clipboardData as DataTransfer | null;
+    const text = clipboard?.getData("text/plain").trim() ?? "";
     if (event.defaultPrevented || readOnly || !/[\r\n]/.test(text)) return;
     event.preventDefault();
     type(event.currentTarget, text.replace(/\s*[\r\n]\s*/g, "\t"));

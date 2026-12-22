@@ -63,7 +63,10 @@ Refused, with the text kept as typed:
 - a mark that is not the locale's: `1.5` in `fr`;
 - a grouping mark that does not group: `1.5` in `de`, `1,5` in `en`;
 - a group that starts with a zero: `0,123` in `en`, which no one groups;
-- two decimal marks, two kinds of grouping mark, letters, `1e5`, `1m`.
+- two decimal marks, two kinds of grouping mark, letters, `1e5`, `1m`;
+- a tab or a line break between digits: two cells or two lines are two numbers. A
+  browser drops the line break from a paste or makes it a space, so the field puts
+  a tab in its place.
 
 **`1,234` in `en` is 1234.** Another locale would read it as 1.234, but this field
 writes 1234 that way itself, and people type it. The grouping shown when the
@@ -83,6 +86,9 @@ layout sends (a French layout sends a point). That key has one meaning.
 - Leaving the field groups the number and pads it to `fractionDigits`. Nothing
   else: it never rounds, never clamps to `min` or `max`, and leaves text it could
   not read as it was.
+- Text that arrives without focus, as a password manager fills it, is grouped and
+  checked at once, because no leaving follows. Text typed before React hydrates the
+  server's HTML is kept, and reported.
 
 #### 4. Problems are reported, and the app words them
 
@@ -115,8 +121,8 @@ layout sends (a French layout sends a point). That key has one meaning.
   `aria-valuemax` (each only when there is one) as plain decimals, and
   `aria-valuetext` as the locale writes the number. The text is set for every
   value: browsers keep `aria-valuenow` as a float (Chromium holds
-  1.0850000381469727 for `1.08500`, measured, beside the exact text). Empty or unreadable: neither, which ARIA defines
-  as no current value.
+  1.0850000381469727 for `1.08500`, measured, beside the exact text). Empty or
+  unreadable: neither, which ARIA defines as no current value.
 - Arrow Up and Down step. Page Up and Page Down, optional in the APG, take ten
   steps. A step stops at `min` and `max`. It adds to the value and does not snap
   to a grid. An empty field steps from 0. Unreadable text does not step.
@@ -177,6 +183,10 @@ layout sends (a French layout sends a point). That key has one meaning.
   is 20: that is what controlling means. The documentation of `value` says so.
 - Undo ends where the field was left: grouping rewrites the text, and the browser
   drops its history then.
+- Chromium fires no `blur` when a `<fieldset>` disables the focused field, and the
+  field cannot see it. It shows its number without grouping until it is next left.
+- A digit added to the grouped text before hydration (`1,234,5678`) is unreadable,
+  and says so.
 - Two lines dragged into the field (not pasted) reach it as one line with a space.
 - `onProblemChange` is not called when the field unmounts.
 - Server rendering without `locale` formats in the server's locale. Pass `locale`.

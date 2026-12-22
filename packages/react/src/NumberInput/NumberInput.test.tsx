@@ -537,6 +537,16 @@ describe("NumberInput: focus and typing at awkward moments (D178)", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("1234", null);
   });
 
+  it("takes a paste event a script made without clipboard data", () => {
+    const failed = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener("error", failed);
+    setup({ defaultValue: "12" });
+    fireEvent(field(), new Event("paste", { bubbles: true, cancelable: true }));
+    window.removeEventListener("error", failed);
+    expect(failed).not.toHaveBeenCalled();
+    expect(field()).toHaveValue("12");
+  });
+
   it("an empty problemMessage still stops the submit", () => {
     setup({ defaultValue: "120", max: 100, problemMessage: () => "" });
     expect(field().validationMessage).toBe("Enter a lower number.");
