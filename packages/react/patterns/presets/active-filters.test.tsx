@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@handamade/psi-react";
 import { ActiveFiltersPattern } from "./active-filters.js";
 
@@ -12,7 +12,7 @@ const ALL = [
 ];
 
 /** A screen that loads: results are null from the removal until `load()`. */
-function setup(count: number, { refuse = false } = {}) {
+function setup(count: number, { locked = [] as string[] } = {}) {
   let load: (words: string) => void = () => {};
   function Screen() {
     const [filters, setFilters] = useState(ALL.slice(0, count));
@@ -20,8 +20,9 @@ function setup(count: number, { refuse = false } = {}) {
     const tableRef = useRef<HTMLDivElement>(null);
     load = setResults;
     const apply = (next: typeof ALL) => {
-      if (refuse) return;
-      setFilters(next);
+      const kept = filters.filter((f) => next.includes(f) || locked.includes(f.id));
+      if (kept.length === filters.length) return;
+      setFilters(kept);
       setResults(null);
     };
     return (
@@ -99,9 +100,39 @@ describe("ActiveFiltersPattern (D169)", () => {
   });
 
   it("claims nothing while the filter is still there", async () => {
-    const { load } = setup(2, { refuse: true });
+    const { load } = setup(2, { locked: ["status"] });
     await userEvent.click(remove("Status = Pending"));
     load("50 results, updated");
     expect(said()).toEqual([]);
+  });
+
+  it("still speaks a later removal after one that was refused", async () => {
+    const { load } = setup(3, { locked: ["status"] });
+    await userEvent.click(remove("Status = Pending"));
+    await userEvent.click(remove("Owner: me"));
+    load("60 results");
+    expect(said()).toEqual(["Filter removed. 60 results"]);
+  });
+
+  it("does not say that all filters went when one stayed", async () => {
+    const { load } = setup(3, { locked: ["status"] });
+    await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    load("70 results");
+    expect(said()).toEqual(["Filters removed. 70 results"]);
+  });
+
+  it("counts a filter once when its button is pressed twice", async () => {
+    const onRemove = vi.fn();
+    const props = { onRemove, onClear: () => {}, results: "50 results", tableRef: { current: null } };
+    const view = (filters: typeof ALL) => (
+      <ToastProvider>
+        <ActiveFiltersPattern filters={filters} {...props} />
+      </ToastProvider>
+    );
+    const { rerender } = render(view(ALL));
+    await userEvent.dblClick(remove("Status = Pending"));
+    expect(onRemove).toHaveBeenCalledTimes(2);
+    rerender(view(ALL.slice(1)));
+    expect(said()).toEqual(["Filter removed. 50 results"]);
   });
 });

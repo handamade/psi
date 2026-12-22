@@ -5,7 +5,7 @@ const PKG = "@handamade/psi-react";
 
 describe("presetNames", () => {
   it("reads the tags of a bare JSX preset", () => {
-    expect(presetNames("<Stack>\n  <Tag>a</Tag>\n  <Tag>b</Tag>\n</Stack>", PKG)).toEqual(["Stack", "Tag"]);
+    expect(presetNames("<Stack>\n  <Tag>a</Tag>\n  <Tag>b</Tag>\n</Stack>", PKG)).toEqual({ values: ["Stack", "Tag"], types: [] });
   });
 
   it("reads the imports of a module preset, and not its own components or type arguments (D169)", () => {
@@ -15,6 +15,6 @@ describe("presetNames", () => {
       "const ref = useRef<HTMLDivElement>(null);",
       "export const A = () => <Mine><Button /></Mine>;",
     ].join("\n");
-    expect(presetNames(preset, PKG)).toEqual(["Button", "useToast", "ButtonProps"]);
+    expect(presetNames(preset, PKG)).toEqual({ values: ["Button", "useToast"], types: ["ButtonProps"] });
   });
 });

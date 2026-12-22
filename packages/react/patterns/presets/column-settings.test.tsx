@@ -61,6 +61,20 @@ describe("ColumnSettingsPattern (D169)", () => {
     expect(onLayoutChange.mock.calls).toEqual([[null]]);
   });
 
+  it("clears a width and a pin on Default", async () => {
+    const { onLayoutChange } = await setup([
+      { id: "payee", visible: true, width: 240, pinned: "start" },
+      { id: "status", visible: true },
+      { id: "amount", visible: true },
+    ]);
+    await userEvent.click(button("Default"));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Show Amount" }));
+    await userEvent.click(button("Apply"));
+    expect(onLayoutChange.mock.calls).toEqual([
+      [[{ id: "payee", visible: true }, { id: "status", visible: true }, { id: "amount", visible: false }]],
+    ]);
+  });
+
   it("does not call a layout with a width the default", async () => {
     const layout: ColumnLayout[] = COLUMNS.map((c) => ({ id: c.id, visible: true }));
     layout[1].width = 120;

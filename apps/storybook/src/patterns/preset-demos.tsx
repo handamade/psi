@@ -41,14 +41,12 @@ const ROWS: Record<string, string>[] = [
   { id: "t3", date: "2026-11-07", payee: "Initech", status: "Pending", currency: "EUR", amount: "12,004.25" },
 ];
 
-/** A stand-in for a server: a PDF is refused, the rest take a moment. */
-const exportFile = (format: string) =>
-  new Promise<void>((resolve, reject) =>
-    setTimeout(
-      () => (format === "PDF" ? reject(new Error("Too many rows to export. Narrow the filter.")) : resolve()),
-      600,
-    ),
-  );
+/** A stand-in for a server: a CSV takes a moment, an XLSX is there at once,
+ * and a PDF is refused. */
+const exportFile = async (format: string) => {
+  if (format !== "XLSX") await new Promise((resolve) => setTimeout(resolve, 600));
+  if (format === "PDF") throw new Error("Too many rows to export. Narrow the filter.");
+};
 
 /** Filters whose rows take a moment to arrive, as they do from a server. */
 function useFilters(initial: ActiveFilter[]) {

@@ -62,6 +62,22 @@ test("focus returns to Export when the file is made @interaction", async ({ page
   await expect(button(page, "Export")).toBeFocused();
 });
 
+test("focus returns to Export when the file is there at once, by key and by pointer @interaction", async ({ page }) => {
+  await open(page, TOOLBAR);
+  const item = page.getByRole("menuitem", { name: "XLSX" });
+  await button(page, "Export").focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await expect(item).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(item).toBeHidden();
+  await expect(button(page, "Export")).toBeFocused();
+  await button(page, "Export").click();
+  await item.click();
+  await expect(item).toBeHidden();
+  await expect(button(page, "Export")).toBeFocused();
+});
+
 test("a person who moved on while the file was made keeps their place @interaction", async ({ page }) => {
   await open(page, TOOLBAR);
   await button(page, "Export").click();

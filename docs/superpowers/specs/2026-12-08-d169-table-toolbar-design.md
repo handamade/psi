@@ -62,6 +62,11 @@ and the build, and what the build settled:
      then announces once. Two quick removals make one announcement.
    - *Why Apply is disabled* is said in the dialog's description: "Show at
      least one".
+   - *Default clears a width and a pin* along with the order and visibility:
+     it restores the screen's default, and `null` is that default.
+   - *A refusal under an open Columns dialog* is shown but probably not
+     spoken, since the dialog silences what is outside it. It is still there
+     when the dialog closes, so this is accepted.
    - **Guess:** `pinned` in the layout entry is typed `"start" | "end"`. The
      table-at-scale work owns it and may change it.
 7. **The MCP overview loses its topic titles.** The empty-query overview is

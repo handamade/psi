@@ -273,8 +273,10 @@ console.log("psi-mcp-ok");
     const unimportable = new Map();
     for (const pattern of patterns) {
       if (!pattern.preset) continue;
-      for (const name of [pattern.preset, pattern.presetWithOptional ?? ""].flatMap((p) => presetNames(p, REACT_PKG))) {
-        if (!values.includes(name) && !types.includes(name)) {
+      for (const preset of [pattern.preset, pattern.presetWithOptional ?? ""]) {
+        const needs = presetNames(preset, REACT_PKG);
+        const missing = [...needs.values.filter((n) => !values.includes(n)), ...needs.types.filter((n) => !types.includes(n))];
+        for (const name of missing) {
           if (!unimportable.has(name)) unimportable.set(name, new Set());
           unimportable.get(name).add(pattern.id);
         }

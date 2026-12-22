@@ -7,8 +7,8 @@ export interface Column {
   label: string;
 }
 
-/** One column of a person's layout, in display order. This dialog changes the
- * order and `visible`; it keeps a `width` or `pinned` your table set. */
+/** One column of a person's layout, in display order. Show, hide and move keep
+ * a `width` or `pinned` your table set; Default clears them. */
 export interface ColumnLayout {
   id: string;
   visible: boolean;
@@ -44,16 +44,16 @@ export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
     setDraft(to);
     setMoved(null);
   };
-  const move = (index: number, by: -1 | 1) => {
-    const next = [...draft];
-    [next[index], next[index + by]] = [next[index + by], next[index]];
+  const move = (column: ColumnLayout, by: -1 | 1) => {
+    const next = draft.filter((c) => c.id !== column.id);
+    next.splice(draft.indexOf(column) + by, 0, column);
     setDraft(next);
-    setMoved({ id: draft[index].id, by });
+    setMoved({ id: column.id, by });
   };
   const apply = () => {
     const isDefault =
       draft.length === defaults.length &&
-      draft.every((c, i) => c.id === defaults[i].id && c.visible && c.width === undefined && c.pinned === undefined);
+      draft.every((c, i) => c.id === defaults[i]?.id && c.visible && c.width === undefined && c.pinned === undefined);
     onLayoutChange(isDefault ? null : draft);
     setOpen(false);
   };
@@ -112,7 +112,7 @@ export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
                   variant="ghost"
                   aria-label={`Move ${labelOf(column.id)} up`}
                   disabled={index === 0}
-                  onClick={() => move(index, -1)}
+                  onClick={() => move(column, -1)}
                 >
                   <IconArrowUp />
                 </IconButton>
@@ -120,7 +120,7 @@ export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
                   variant="ghost"
                   aria-label={`Move ${labelOf(column.id)} down`}
                   disabled={index === draft.length - 1}
-                  onClick={() => move(index, 1)}
+                  onClick={() => move(column, 1)}
                 >
                   <IconArrowDown />
                 </IconButton>

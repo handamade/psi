@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ToastProvider } from "@handamade/psi-react";
@@ -41,7 +41,7 @@ describe("TableToolbarPattern (D169)", () => {
   it("shows a refusal after the row, not inside it", async () => {
     setup([{ id: "a", label: "Status = Pending" }]);
     await userEvent.click(screen.getByRole("button", { name: "Export" }));
-    await act(async () => userEvent.click(screen.getByRole("menuitem", { name: "CSV", hidden: true })));
+    await userEvent.click(screen.getByRole("menuitem", { name: "CSV", hidden: true }));
     const alert = await screen.findByRole("alert");
     const row = screen.getByRole("group", { name: "Active filters" }).parentElement!;
     expect(row.contains(alert)).toBe(false);

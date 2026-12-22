@@ -1,6 +1,6 @@
 {
   "id": "column-settings",
-  "intent": "A Columns button and its dialog: show or hide a table's columns and change their order, with buttons rather than drag so every move has a name and a key. onLayoutChange gets the layout, or null when it equals the screen's default, so a person who changed nothing stores nothing. Where a layout is kept is yours. So is fitting a stored one to today's columns before passing it in: drop the ids the screen no longer has, append the columns it gained as visible. Table holds no columns: render the visible ones in the layout's order. Works above any grid. width and pinned are kept for a table that sets them; this dialog changes neither",
+  "intent": "A Columns button and its dialog: show or hide a table's columns and change their order, with buttons rather than drag so every move has a name and a key. onLayoutChange gets the layout, or null when it equals the screen's default, so a person who changed nothing stores nothing. Where a layout is kept is yours. So is fitting a stored one to today's columns before passing it in: drop the ids the screen no longer has, append the columns it gained as visible. Table holds no columns: render the visible ones in the layout's order. Works above any grid. Show, hide and move keep a width or pinned your table set; Default clears them",
   "match": [
     "column settings",
     "show hide columns",

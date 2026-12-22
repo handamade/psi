@@ -155,6 +155,8 @@ export const keys = (k: keyof Props): keyof Declared => k;
     }
     const options: ts.CompilerOptions = {
       strict: true,
+      // Stricter than most apps, so a pasted preset compiles in all of them.
+      noUncheckedIndexedAccess: true,
       noUnusedLocals: true,
       jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.ESNext,

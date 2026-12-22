@@ -14,30 +14,35 @@ export function ActiveFiltersPattern({ filters, onRemove, onClear, results, tabl
   filters: ActiveFilter[];
   onRemove: (id: string) => void;
   onClear: () => void;
-  /** What the table shows now, in your words: "42 results". Null from the
-   * moment a filter changes until the new rows are in. */
+  /** What the table shows now, in your words: "42 results". Null while new
+   * rows load: set it in the same update as the filters, not in an effect,
+   * or the old count is spoken. */
   results: string | null;
-  /** The table's container, which takes focus when the last tag goes. */
+  /** The table's container, which takes focus when the last tag goes. Keep it
+   * mounted while rows load; a skeleton or an empty state goes inside it. */
   tableRef: RefObject<HTMLElement | null>;
 }) {
   const { announce } = useToast();
   const rowRef = useRef<HTMLDivElement>(null);
-  const removed = useRef<{ ids: string[]; cleared: boolean }>({ ids: [], cleared: false });
+  const asked = useRef({ ids: new Set<string>(), all: false });
 
-  // Say what happened once, when the filters are gone and the rows are in.
+  // Say what happened once, when the filters are gone and the rows are in. A
+  // filter that is still here was not removed, so nothing is said of it.
   useEffect(() => {
-    const { ids, cleared } = removed.current;
-    if (ids.length === 0 || results === null || filters.some((f) => ids.includes(f.id))) return;
-    removed.current = { ids: [], cleared: false };
-    announce(`${cleared ? "Filters cleared" : ids.length > 1 ? "Filters removed" : "Filter removed"}. ${results}`);
+    const { ids, all } = asked.current;
+    const gone = [...ids].filter((id) => !filters.some((f) => f.id === id));
+    if (gone.length === 0 || results === null) return;
+    asked.current = { ids: new Set([...ids].filter((id) => !gone.includes(id))), all: false };
+    const what = all && filters.length === 0 ? "Filters cleared" : gone.length > 1 ? "Filters removed" : "Filter removed";
+    announce(`${what}. ${results}`);
   }, [announce, filters, results]);
 
   const remove = (id: string) => {
-    removed.current.ids.push(id);
+    asked.current.ids.add(id);
     onRemove(id);
   };
   const clear = () => {
-    removed.current = { ids: filters.map((f) => f.id), cleared: true };
+    asked.current = { ids: new Set(filters.map((f) => f.id)), all: true };
     onClear();
     // This button goes with the row.
     tableRef.current?.focus();

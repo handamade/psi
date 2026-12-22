@@ -53,6 +53,12 @@ describe("ExportMenuPattern (D169)", () => {
     await finish();
     expect(trigger()).toHaveFocus();
 
+    // Done before the closed menu let go of its item, as a quick export is.
+    await choose("CSV");
+    act(() => screen.getByRole("menuitem", { name: "CSV", hidden: true }).focus());
+    await finish();
+    expect(trigger()).toHaveFocus();
+
     const other = document.body.appendChild(document.createElement("button"));
     await choose("CSV");
     act(() => other.focus());
