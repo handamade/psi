@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { StrictMode, memo, useState } from "react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Table } from "./Table.js";
@@ -199,31 +201,138 @@ describe("Table selection", () => {
     warn.mockRestore();
   });
 
-  it("does not warn for a legitimately empty body — only when no TableBody is visible", () => {
+  it("warns once, and not about a row with a spanning cell or an empty body (D181)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    render(
+    const table = (rows: ReactNode) => (
       <Table selectable selected={new Set()} onSelectionChange={() => {}}>
-        <TableHead><TableRow><TableHeaderCell>Date</TableHeaderCell></TableRow></TableHead>
-        <TableBody></TableBody>
-      </Table>,
+        <TableHead><TableRow><TableHeaderCell>Date</TableHeaderCell><TableHeaderCell>Amount</TableHeaderCell></TableRow></TableHead>
+        <TableBody>{rows}</TableBody>
+      </Table>
     );
+    const { rerender } = render(table(null));
+    rerender(table(<TableRow><TableCell colSpan={3}>No payments match.</TableCell></TableRow>));
     expect(warn).not.toHaveBeenCalled();
+    const nameless = <TableRow><TableCell>a</TableCell><TableCell>1</TableCell></TableRow>;
+    rerender(table(nameless));
+    rerender(table(nameless));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
 
-    // A wrapper other than a Fragment hides the body, which IS worth warning
-    // about: select-all would clear the selection rather than fill it.
-    const Wrapper = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+/** D181: a row counts because it mounted, not because Table could read a prop
+ * called rowId off an element. */
+describe("Rows register themselves (D181)", () => {
+  const Deal = memo(function Deal({ id }: { id: string }) {
+    return <TableRow rowId={id}><TableCell>{id}</TableCell></TableRow>;
+  });
+  const head = <TableHead><TableRow><TableHeaderCell>Deal</TableHeaderCell></TableRow></TableHead>;
+  const all = () => screen.getByRole("checkbox", { name: "Select all rows" }) as HTMLInputElement;
+
+  it("selects rows of a component that takes its id under another name", async () => {
+    const onSelectionChange = vi.fn();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(
-      <Table selectable selected={new Set()} onSelectionChange={() => {}}>
-        <TableHead><TableRow><TableHeaderCell>Date</TableHeaderCell></TableRow></TableHead>
-        <Wrapper>
-          <TableBody><TableRow rowId="t1"><TableCell>a</TableCell></TableRow></TableBody>
-        </Wrapper>
+      <Table selectable selected={new Set(["a"])} onSelectionChange={onSelectionChange}>
+        {head}
+        <TableBody><Deal id="a" /><Deal id="b" /></TableBody>
       </Table>,
     );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("no `TableBody` is visible"));
-
+    expect(all().indeterminate).toBe(true);
+    await userEvent.click(all());
+    expect(onSelectionChange).toHaveBeenCalledWith(new Set(["a", "b"]));
+    expect(screen.getByRole("checkbox", { name: "Select row 2" })).toBeTruthy();
+    expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("finds rows in a TableBody wrapped in a component", async () => {
+    const onSelectionChange = vi.fn();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const Body = () => <TableBody><Deal id="a" /><Deal id="b" /></TableBody>;
+    render(<Table selectable selected={new Set()} onSelectionChange={onSelectionChange}>{head}<Body /></Table>);
+    await userEvent.click(all());
+    expect(onSelectionChange).toHaveBeenCalledWith(new Set(["a", "b"]));
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("follows rows that come and go without Table rendering", () => {
+    let setIds: (ids: string[]) => void = () => {};
+    const Rows = () => {
+      const [ids, set] = useState(["a", "b"]);
+      setIds = set;
+      return ids.map((id) => <Deal key={id} id={id} />);
+    };
+    render(<Table selectable selected={new Set(["a"])} onSelectionChange={vi.fn()}>{head}<TableBody><Rows /></TableBody></Table>);
+    expect(all().indeterminate).toBe(true);
+    act(() => setIds(["a"]));
+    expect(all().checked).toBe(true);
+    act(() => setIds(["c", "a"]));
+    expect(all().indeterminate).toBe(true);
+    // The position is the page's order, not the order rows mounted in.
+    expect(screen.getByRole("checkbox", { name: "Select row 1" }).closest("tr")!.dataset.rowId).toBe("c");
+    expect(screen.getByRole("checkbox", { name: "Select row 2" }).closest("tr")!.dataset.rowId).toBe("a");
+  });
+
+  it("follows a reorder when Table renders", () => {
+    const table = (ids: string[]) => (
+      <Table selectable selected={new Set()} onSelectionChange={vi.fn()}>{head}<TableBody>{ids.map((id) => <Deal key={id} id={id} />)}</TableBody></Table>
+    );
+    const { rerender } = render(table(["a", "b", "c"]));
+    rerender(table(["c", "a", "b"]));
+    const order = [1, 2, 3].map((n) => screen.getByRole("checkbox", { name: `Select row ${n}` }).closest("tr")!.dataset.rowId);
+    expect(order).toEqual(["c", "a", "b"]);
+  });
+
+  it("counts rows once a table becomes selectable", () => {
+    const table = (selectable: boolean) => (
+      <Table selectable={selectable} selected={new Set(["a", "b"])} onSelectionChange={vi.fn()}>{head}<TableBody><Deal id="a" /><Deal id="b" /></TableBody></Table>
+    );
+    const { rerender } = render(table(false));
+    rerender(table(true));
+    expect(all().checked).toBe(true);
+  });
+
+  it("keeps select-all's state in Strict Mode", () => {
+    render(
+      <StrictMode>
+        <Table selectable selected={new Set(["a", "b"])} onSelectionChange={vi.fn()}>{head}<TableBody><Deal id="a" /><Deal id="b" /></TableBody></Table>
+      </StrictMode>,
+    );
+    expect(all().checked).toBe(true);
+    expect(screen.getByRole("checkbox", { name: "Select row 2" })).toBeTruthy();
+  });
+
+  it("renders the names and select-all on a server, for rows Table can read", () => {
+    const html = renderToString(
+      <Table selectable selected={new Set(["a", "b"])} onSelectionChange={vi.fn()}>
+        {head}
+        <TableBody><TableRow rowId="a"><TableCell>1</TableCell></TableRow><TableRow rowId="b"><TableCell>2</TableCell></TableRow></TableBody>
+      </Table>,
+    );
+    document.body.innerHTML = html;
+    expect(all().hasAttribute("checked")).toBe(true);
+    expect(screen.getByRole("checkbox", { name: "Select row 2" })).toBeTruthy();
+    document.body.innerHTML = "";
+  });
+
+  it("does not count a nested table's rows", async () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <Table selectable selected={new Set()} onSelectionChange={onSelectionChange}>
+        {head}
+        <TableBody>
+          <TableRow rowId="a" selectLabel="Outer a">
+            <TableCell>
+              <Table><TableBody><TableRow rowId="inner"><TableCell>x</TableCell></TableRow></TableBody></Table>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    await userEvent.click(all());
+    expect(onSelectionChange).toHaveBeenCalledWith(new Set(["a"]));
   });
 });
 

@@ -5,7 +5,7 @@ const states = { hover: "L - 0.04", active: "L - 0.08" };
 
 describe("themingSection (HAN-41)", () => {
   it("claims override + derived states only when the family has hover tokens", () => {
-    const css = "--psi-button-accent-bg: x;\n--psi-button-accent-bg-hover: y;";
+    const css = "--psi-button-accent-bg: x;\n--psi-button-accent-bg-hover: oklch(from var(--psi-button-accent-bg) calc(l - 0.04) c h);";
     const s = themingSection("--psi-button-*", css, states);
     expect(s).toContain("Override `--psi-button-*`");
     expect(s).toContain("interactive states derive automatically");
@@ -17,6 +17,11 @@ describe("themingSection (HAN-41)", () => {
     expect(s).toContain("Override `--psi-panel-*`");
     expect(s).not.toContain("interactive states");
     expect(s).not.toContain("hover");
+  });
+
+  it("claims no derived state for a hover token that is a colour of its own (D181)", () => {
+    const css = "--psi-table-row-bg: transparent;\n--psi-table-row-bg-hover: var(--psi-fill-neutral3);";
+    expect(themingSection("--psi-table-*", css, states)).toBe("Override `--psi-table-*` custom properties at any scope.");
   });
 
   it("does not read a hover-shadow token as a derived hover state (D161)", () => {

@@ -31,8 +31,6 @@ const onRender: ProfilerOnRenderCallback = (id, phase) => {
   if (phase !== "mount") rendered.add(id);
 };
 
-/** Takes `rowId` itself, so `Table` can read the id off the element it is
- * given: a row component without it is invisible to select-all. */
 const Row = memo(function Row({ rowId, item, rowHeader }: { rowId: string; item: Item; rowHeader: boolean }) {
   return (
     <Profiler id={rowId} onRender={onRender}>
@@ -155,8 +153,8 @@ describe(`Table renders (${N} memo rows)`, () => {
     expect(label("r0")).toBe("Select row 1");
     const count = step(() => c.setItems((items) => [{ id: "new", name: "New", value: 0 }, ...items]));
     // Every existing row moved down one, so every name changed. The new row
-    // mounts, which is not counted.
-    expect(count).toBe(N);
+    // renders once more too: it learns its position after it mounts (D181).
+    expect(count).toBe(N + 1);
     expect(label("new")).toBe("Select row 1");
     expect(label("r0")).toBe("Select row 2");
   });

@@ -42,7 +42,8 @@ const sizeClass: Record<Size, string> = {
 /** Single-line text input with pixel-true heights (24–48) and an error state.
  * Inside a Field, id/aria-describedby/aria-invalid/required are wired
  * automatically (D49), and the Field's win over the caller's (D135): set a
- * known id with the Field's `htmlFor`. */
+ * known id with the Field's `htmlFor`. The element carries `data-psi-input`, a
+ * stable hook for a test or a style of your own (D181). */
 export function Input({ size, error = false, type = "text", className, ref, ...rest }: InputProps) {
   const field = useContext(FieldContext);
   const wiring = useFieldWiring("Input", rest, { error });
@@ -59,6 +60,7 @@ export function Input({ size, error = false, type = "text", className, ref, ...r
       type={type}
       {...rest}
       {...wiring}
+      data-psi-input=""
     />
   );
 }

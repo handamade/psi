@@ -2,10 +2,23 @@ import { useContext } from "react";
 import type { ReactNode, Ref, ThHTMLAttributes } from "react";
 import styles from "./table.module.css";
 import { TableContext, TableStoreContext } from "./TableContext.js";
+import { TableSortMark } from "./TableSortMark.js";
 
 export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "children"> {
   /** Sort key this column emits. Enables the sort control when the table is `sortable`. */
   sortKey?: string;
+  /** The column's width: a number is px, a string any CSS length or
+   * percentage (`"30%"`), padding and border included (D181). Exact with
+   * `<Table layout="fixed">`, which reads it from the first header row only. In
+   * the auto layout it is a request, and content that does not fit widens the
+   * column. With a grouped header, put the widths in a
+   * `<colgroup>` instead; in a selectable table start it with an empty `<col />`,
+   * which is the checkbox column's. */
+  width?: number | string;
+  /** The column's sort, when `Table` does not sort it: no `sortable`, or no
+   * `sortKey`. Draw the arrow with `TableSortMark`. On a column `Table` sorts,
+   * its own value wins. Changed in 0.46.0: yours was always dropped (D181). */
+  "aria-sort"?: "none" | "ascending" | "descending" | "other";
   /** Right-aligns and renders tabular figures (D62). */
   numeric?: boolean;
   /** Header label. */
@@ -15,48 +28,26 @@ export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCel
   ref?: Ref<HTMLTableCellElement>;
 }
 
-type Mark = "both" | "asc" | "desc";
-
-/** The sort mark (D126): private inline SVGs in currentColor, one size in
- * every state, so the slot is always filled and a right-aligned label never
- * shifts when its column becomes sorted. Not exported: the icon set does not
- * change. Same stroke conventions as src/icons. */
-function SortMark({ mark }: { mark: Mark }) {
-  return (
-    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      {mark === "both" && (
-        <>
-          <polyline points="7 9 12 4 17 9" />
-          <polyline points="7 15 12 20 17 15" />
-        </>
-      )}
-      {mark === "asc" && (
-        <>
-          <line x1="12" y1="19" x2="12" y2="5" />
-          <polyline points="5 12 12 5 19 12" />
-        </>
-      )}
-      {mark === "desc" && (
-        <>
-          <line x1="12" y1="5" x2="12" y2="19" />
-          <polyline points="19 12 12 19 5 12" />
-        </>
-      )}
-    </svg>
-  );
-}
-
 /** `<th scope="col">`. `aria-sort` belongs on the th, never on the inner
- * button — assistive tech reads the sort state from the column header. */
-export function TableHeaderCell({ sortKey, numeric, children, className, ref, ...rest }: TableHeaderCellProps) {
+ * button — assistive tech reads the sort state from the column header. The
+ * element carries `data-psi-table-header-cell`, a stable hook (D181). */
+export function TableHeaderCell({
+  sortKey,
+  width,
+  "aria-sort": ownAriaSort,
+  numeric,
+  children,
+  className,
+  style,
+  ref,
+  ...rest
+}: TableHeaderCellProps) {
   const { sortable, sort } = useContext(TableContext);
   const store = useContext(TableStoreContext);
   const isSortable = sortable && sortKey !== undefined;
   const isActive = isSortable && sort?.key === sortKey;
-  const mark: Mark = isActive ? (sort!.direction === "asc" ? "asc" : "desc") : "both";
-
   const ariaSort = !isSortable
-    ? undefined
+    ? ownAriaSort
     : isActive
       ? sort!.direction === "asc"
         ? "ascending"
@@ -74,21 +65,16 @@ export function TableHeaderCell({ sortKey, numeric, children, className, ref, ..
       {...rest}
       ref={ref}
       scope="col"
+      style={width === undefined ? style : { width, ...style }}
       className={[styles.headerCell, className].filter(Boolean).join(" ")}
       data-numeric={numeric || undefined}
+      data-psi-table-header-cell=""
       aria-sort={ariaSort}
     >
       {isSortable ? (
         <button type="button" className={styles.sortButton} onClick={activate}>
           {children}
-          <span
-            className={styles.sortIndicator}
-            aria-hidden="true"
-            data-mark={mark}
-            data-active={isActive || undefined}
-          >
-            <SortMark mark={mark} />
-          </span>
+          <TableSortMark direction={isActive ? sort!.direction : undefined} />
         </button>
       ) : (
         children

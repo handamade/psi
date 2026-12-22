@@ -133,3 +133,21 @@ To change one component, override its own tokens, which are named `--psi-{compon
 ```
 
 `--psi-button-font` sets the typography of every Button size under that class in one declaration. Each component page has a Theming section.
+
+## Reach a part with your own CSS
+
+When no token does what you need, select a component by its hook attribute. Class names are private and change between releases; the hooks do not.
+
+| What | Attribute | Example |
+| --- | --- | --- |
+| A component's root | `data-psi-{component}` | `data-psi-input`, `data-psi-status-tag` |
+| A part inside it | `data-psi-{component}-{part}` | `data-psi-table-cell`, `data-psi-tag-dismiss` |
+| Its state | A plain attribute on the same element | `data-variant`, `data-size`, `data-numeric` |
+
+```css
+.ledger [data-psi-table-cell][data-numeric] {
+  font-weight: 600;
+}
+```
+
+Test that the hook is there, not what it holds: write `[data-psi-input]`, never `[data-psi-input=""]`. Not every part has a hook yet. Each new one follows this rule.

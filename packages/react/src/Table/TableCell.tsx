@@ -22,7 +22,8 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
 /** `<td>`, or `<th scope="row">` with `rowHeader`. `numeric` means
  * right-aligned *and* tabular — a column that aligns but whose digits jitter
  * between rows defeats the purpose. Remaining attributes land on the cell
- * (D85). */
+ * (D85). The element carries `data-psi-table-cell`, a stable hook for a test or
+ * a style of your own (D181). */
 export function TableCell({ numeric, colSpan, rowHeader, children, className, id, ref, ...rest }: TableCellProps) {
   // A row header in a selectable table registers its id with its row, so the
   // row's checkbox is labelled by it (D128). An empty id names nothing.
@@ -38,13 +39,13 @@ export function TableCell({ numeric, colSpan, rowHeader, children, className, id
   const cls = [styles.cell, rowHeader && styles.rowHeader, className].filter(Boolean).join(" ");
   if (rowHeader) {
     return (
-      <th {...rest} id={headerId} ref={ref} scope="row" colSpan={colSpan} className={cls} data-numeric={numeric || undefined}>
+      <th {...rest} id={headerId} ref={ref} scope="row" colSpan={colSpan} className={cls} data-numeric={numeric || undefined} data-psi-table-cell="">
         {children}
       </th>
     );
   }
   return (
-    <td {...rest} id={id} ref={ref} colSpan={colSpan} className={cls} data-numeric={numeric || undefined}>
+    <td {...rest} id={id} ref={ref} colSpan={colSpan} className={cls} data-numeric={numeric || undefined} data-psi-table-cell="">
       {children}
     </td>
   );
