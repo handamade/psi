@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
+import { gatePorts } from "../../../tools/lib/gate-ports.mjs";
 
-export const BASE = "http://localhost:6210";
+/** The same port playwright.config.ts serves dist/ on. */
+export const BASE = `http://localhost:${gatePorts().site}`;
 
 /** axe-core ships in the repo root's node_modules; addScriptTag resolves from cwd. */
 export async function runAxe(page: Page) {
