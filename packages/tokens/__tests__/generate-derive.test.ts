@@ -83,17 +83,18 @@ describe("deriveTheme", () => {
    * A sample of prompts proves nothing about "any prompt". This walks the
    * whole reachable vector space — every hue × every chroma word × both
    * modes — and asserts zero failures across all 81 pairs and zero throws.
-   * `radius` and `fonts` cannot move a colour, so they are not swept. One test
-   * per chroma word: in one test the sweep held its worker long enough for
-   * vitest's 60 s call to it to time out on a busy machine (D173).
+   * `radius` and `fonts` cannot move a colour, so they are not swept. It lets
+   * the event loop run after each hue: vitest fails the run when a worker does
+   * not answer for 60 s, and synchronous tests in a row never let it (D173).
    */
   it.each(CHROMA_WORDS)(
     "clears all 81 pairs across 360 hues x both modes, chroma word %s",
-    (chroma) => {
+    async (chroma) => {
       const failures: string[] = [];
       const thrown: string[] = [];
 
       for (let hue = 0; hue < 360; hue++) {
+        await new Promise((done) => setImmediate(done));
         const vector: BrandVector = {
           hue,
           chroma,
