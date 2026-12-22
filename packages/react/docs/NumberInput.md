@@ -40,7 +40,7 @@ A text input, never type=number: the mouse wheel changes nothing (D178). With st
 
 ## Theming
 
-Override `--psi-number-input-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-number-input-*` custom properties at any scope.
 
 
 

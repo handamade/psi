@@ -31,7 +31,7 @@ Two roles, told apart by value (D132). With value and onValueChange it is role="
 
 ## Theming
 
-Override `--psi-segmented-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-segmented-*` custom properties at any scope.
 
 
 

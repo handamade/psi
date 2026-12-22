@@ -62,9 +62,9 @@ describe("emitPatterns (real-dist posture)", () => {
     expect(tablePagination.gaps).toEqual([]);
     expect(tablePagination.preset).toContain("<Pagination");
     // D115: the page-size label sits beside its select, so the row is one line high.
-    expect(tablePagination.preset).toMatch(/<Field\s+label="Rows per page"\s+labelPosition="start"\s*>/);
+    expect(tablePagination.preset).toMatch(/<Field\s+controlWidth=\{80\}\s+label="Rows per page"\s+labelPosition="start"\s*>/);
     const cursorPagination = output.patterns.find((p: { id: string }) => p.id === "cursor-pagination");
-    expect(cursorPagination.preset).toMatch(/<Field\s+label="Rows per page"\s+labelPosition="start"\s*>/);
+    expect(cursorPagination.preset).toMatch(/<Field\s+controlWidth=\{80\}\s+label="Rows per page"\s+labelPosition="start"\s*>/);
     expect(cursorPagination.preset).not.toMatch(/align="end"/);
 
     // Unblocked by the Toast family (D64-D65); Drawer and Tabs are the arc's

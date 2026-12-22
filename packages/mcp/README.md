@@ -1,6 +1,6 @@
 # @handamade/psi-mcp
 
-MCP server and agent-context generator for the Psi (Ψ) design system. Documents the system — the 70 React 19 components, 30 composition patterns (D47) that recipe them together with gap-annotated compose trees, every semantic token with its OKLCH derivation formula resolved across all four themes, the 5 chart components of `@handamade/psi-charts` (`get component:LineChart` returns the chart page; `check` validates imports from both packages), and the usage guidance — through four tools that return text and change nothing: none writes your files or calls a model.
+MCP server and agent-context generator for the Psi (Ψ) design system. Documents the system — the 71 React 19 components, 30 composition patterns (D47) that recipe them together with gap-annotated compose trees, every semantic token with its OKLCH derivation formula resolved across all four themes, the 5 chart components of `@handamade/psi-charts` (`get component:LineChart` returns the chart page; `check` validates imports from both packages), and the usage guidance — through four tools that return text and change nothing: none writes your files or calls a model.
 
 ## Connect
 
@@ -8,7 +8,7 @@ MCP server and agent-context generator for the Psi (Ψ) design system. Documents
 - **Local (stdio):** `npx @handamade/psi-mcp`
 - **Protocol:** both speak MCP 2026-07-28 and still answer clients on the 2025 versions. On 2026-07-28 a client may cache the tool list for 24 hours.
 
-Tools: `search(query)` → compact briefs with ids · `get(id)` → the docs page as markdown (`component:Button`, `tokens:color`, `guide:theming`, `token:bgPrimary`, `topic:variants`, `icon:IconTrash`, `icons:all`, `hook:useToast`, or a bare name) · `theme({ color })` → an AA-solved light and dark theme as CSS · `check({ code })` → where JSX uses Psi wrongly.
+Tools: `search(query)` → compact briefs with ids · `get(id)` → the docs page as markdown (`component:Button`, `tokens:color`, `guide:theming`, `token:bgPrimary`, `topic:variants`, `icon:IconTrash`, `icons:all`, `hook:useToast`, `upgrade:0.46.0` for what an app can notice after upgrading from that version, or a bare name) · `theme({ color })` → an AA-solved light and dark theme as CSS · `check({ code })` → where JSX uses Psi wrongly.
 
 ## Generate agent context (D44)
 

@@ -20,7 +20,7 @@ The `role="tablist"` container (D67). Owns the roving tabindex: the whole list i
 | Arrow Up / Arrow Down | Vertical orientation: the same, on the block axis. The cross-axis arrows are ignored rather than swallowed. |
 | Home / End | Jumps to the first or last tab, disabled or not. |
 
-Renders role="tablist" with aria-orientation. Requires an accessible name — pass aria-label, which is promoted onto its own props interface (D60) so the manifest shows it. Owns the roving tabindex: exactly one tab is in the page tab order at a time.
+Renders role="tablist" with aria-orientation. Requires an accessible name — pass aria-label, which is promoted onto its own props interface (D60) so the manifest shows it. Owns the roving tabindex: exactly one tab is in the page tab order at a time. A horizontal list that does not fit scrolls sideways in one row and never wraps (D182): the selected tab and the focused tab are scrolled into view, and an edge with more tabs behind it fades. The list then takes tabindex="-1", so the scroll area is not a second tab stop; the arrow keys already reach every tab.
 
 ## Theming
 

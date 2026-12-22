@@ -1,0 +1,27 @@
+---
+"@handamade/psi-react": minor
+"@handamade/psi-tokens": minor
+"@handamade/psi-mcp": patch
+---
+
+Tabs that fit any width, pagers that say the new page, copy buttons with a name of their own, and actions beside the page heading. (D182)
+
+- **`Tabs`: a list that does not fit scrolls sideways** in one row instead of wrapping. The selected tab is always scrolled into view, and an end that hides tabs fades. A list that fits looks as before.
+- **`Tabs`: move focus to a tab by its value.** `handleRef` gives your application `focusTab("billing")`, for example to go to the tab that holds an error.
+- **`Tabs`: one set inside another keeps its own direction.** A horizontal set in a vertical set's panel used to be drawn as a vertical one.
+- **`Pagination` says the new page** after Previous or Next: "Page 3 of 12". `pageMessage` translates it and `announce={false}` turns it off. `CursorPagination` does the same when you pass `page`.
+- **`CopyButton` takes a `ref` and an `aria-label`**, which begins with the visible label: "Copy invoice number INV-204" for a button that shows "Copy".
+- **`PageHeading` takes `actions`**: the heading and its buttons share one row, and the buttons go under it on a narrow screen.
+- **Patterns.** `copyable-id` now asks for the term, the layout and the button's size. The new `copyable-cell` is a table column with a copy button in every row.
+- Every component that takes a `ref` and keeps one of its own now runs the cleanup that a React 19 callback ref returns.
+
+**Upgrade notes:**
+
+- `TabList`: a horizontal list that does not fit is one row that scrolls. It wrapped onto more rows, so it was taller.
+- `TabList`: an element around `Tabs` that sizes to its content, such as a flex or grid item, needs `min-width: 0`, or the list widens it instead of scrolling.
+- `TabList`: the line under the tabs is an inset shadow over 1px of padding. It was a `border-bottom`, so your own CSS that changes that border has no effect; set `--psi-tabs-list-border`.
+- `TabList`: the list clips what sticks out of it, such as a badge placed over a tab's top edge.
+- `TabList`: while it overflows, the list has `tabindex="-1"` and a `data-overflow` attribute. `TabList`, `Tab` and `TabsBar` always have `data-orientation`.
+- `Tabs`: a horizontal set inside a vertical set's panel is drawn horizontal. It was drawn vertical.
+- `Pagination`: it has one more child, a visually hidden live region that says the page reached with Previous or Next. Pass `announce={false}` if your application announces the page already.
+- Components with a `ref`: a cleanup function returned by your callback ref is now called on removal, and the ref is then not called with `null`. Before, some components ignored the cleanup.

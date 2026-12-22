@@ -56,6 +56,10 @@ export const ColumnSettings: Story = {
   render: () => <demos.ColumnSettings />,
 };
 
+export const CopyableCell: Story = {
+  render: preset("copyable-cell"),
+};
+
 export const CopyableId: Story = {
   render: preset("copyable-id"),
 };

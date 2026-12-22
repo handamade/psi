@@ -25,7 +25,7 @@ An <li> that styles the one anchor inside it. Router apps pass their own link as
 
 ## Theming
 
-Override `--psi-nav-tree-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-nav-tree-*` custom properties at any scope.
 
 
 

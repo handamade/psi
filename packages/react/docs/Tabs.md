@@ -21,11 +21,11 @@ Tab set root (D67) — holds no selection state of its own, following D50, D53 a
 |---|---|
 | Tab | Enters the tab list at its selected tab (one stop for the whole list), then moves on to the active panel. When value matches no tab, the first enabled tab holds the stop (the first tab if all are disabled) and none is selected; a selected disabled tab keeps the stop (D93). |
 
-Controlled-only (D67): value and onValueChange are required and Tabs never selects itself. Tab and TabPanel pair by string value, not index, so their source order need not match. Every panel renders and unselected ones carry `hidden`, so aria-controls always resolves and panel DOM state survives a switch.
+Controlled-only (D67): value and onValueChange are required and Tabs never selects itself. Tab and TabPanel pair by string value, not index, so their source order need not match. Every panel renders and unselected ones carry `hidden`, so aria-controls always resolves and panel DOM state survives a switch. handleRef gives focusTab(value), for an error summary that sends focus to the tab holding the field: it moves focus and the tab stop, scrolls the tab into view and selects nothing (D182). A set inside another set's panel follows its own orientation, for its keys and its looks.
 
 ## Theming
 
-Override `--psi-tabs-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-tabs-*` custom properties at any scope.
 
 
 

@@ -6,3 +6,35 @@ find the full documentation for it [in the repository](https://github.com/change
 
 We have a quick list of common questions to get you started engaging with this project in
 [our documentation](https://github.com/changesets/changesets/blob/main/docs/common-questions.md)
+
+## Upgrade notes
+
+End every changeset with what an app can notice after it upgrades with **none of its own code changed** (D183).
+`node tools/check-docs-drift.mjs` fails without it.
+
+```markdown
+**Upgrade notes:**
+
+- `Tag`: the label has an `id` only when the tag has a dismiss button.
+- `Table`: a size-40 row is 40px tall. It was 43px.
+```
+
+or, when there is nothing to notice:
+
+```markdown
+**Upgrade notes:** none
+```
+
+List a change in any of these:
+
+- **DOM**: an element added, removed or wrapped; an attribute, a role, an `id`.
+- **Focus**: where it goes, what is a tab stop, and when it moves.
+- **Names and announcements**: an accessible name, a description, a live region.
+- **Sizes and looks**: a height, a width, a gap, a colour.
+- **Behaviour and types**: a callback that runs at another time, a type that no longer compiles.
+
+One line per change, starting with the component's name. Breaking changes go in too, so the list is whole on its own.
+Leave out what an app gets only by using something new. When in doubt, list it.
+
+It is the last thing in the file. The text goes into each package's changelog, and the MCP serves it as
+`get upgrade:<version>`.

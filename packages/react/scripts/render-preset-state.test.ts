@@ -81,6 +81,19 @@ export function TabbedWorkspacePattern() {
 `);
   });
 
+  it("types a state that starts as null or as an empty Set (D181)", () => {
+    const p = base({
+      state: [
+        { key: "sort", initial: null, type: "string | null" },
+        { key: "selected", initial: [], type: "ReadonlySet<string>" },
+      ],
+      compose: { component: "Table", props: { sort: "{state:sort}", onSortChange: "{setter:sort}", selected: "{state:selected}", onSelectionChange: "{setter:selected}" } },
+    });
+    const out = renderPreset(p, [])!;
+    expect(out).toContain("const [sort, setSort] = useState<string | null>(null);");
+    expect(out).toContain("const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());");
+  });
+
   it("imports every component and icon the tree uses, sorted, and never an intrinsic", () => {
     const p = base({
       content: { icon: "[icon]" },

@@ -27,7 +27,7 @@ A native <input type=file> covers the box (D158). Its name is the Field's label 
 
 ## Theming
 
-Override `--psi-file-input-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-file-input-*` custom properties at any scope.
 
 
 

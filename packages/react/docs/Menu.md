@@ -36,7 +36,7 @@ Opens on the native top layer via popover="auto", which supplies light dismiss. 
 
 ## Theming
 
-Override `--psi-menu-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-menu-*` custom properties at any scope.
 
 
 

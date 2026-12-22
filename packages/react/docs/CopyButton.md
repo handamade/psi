@@ -22,7 +22,7 @@ Not a live region: it renders no role and no `aria-live`, never changes its labe
 |---|---|
 | Enter / Space | Copies the value to the clipboard. |
 
-Not a live region: it renders no role and no aria-live, announces nothing, and does not change its label or icon after a copy, so a screen reader hears the same button before and after. The application speaks the result: onCopy reports "copied" or "failed" (a rejected write, or no clipboard API), and the application routes that through its announcer or a Toast (D86). The label is visible text; the icon is aria-hidden and only reinforces it. Focus stays on the button.
+Not a live region: it renders no role and no aria-live, announces nothing, and does not change its label or icon after a copy, so a screen reader hears the same button before and after. The application speaks the result: onCopy reports "copied" or "failed" (a rejected write, or no clipboard API), and the application routes that through its announcer or a Toast (D86). The label is visible text; the icon is aria-hidden and only reinforces it. In a table, where every row has one, name each with aria-label beginning with the visible label, "Copy invoice number INV-204" (D182): a name that does not begin so cannot be spoken by a person who says what they see, and development builds warn. Focus stays on the button.
 
 ## Theming
 

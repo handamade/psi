@@ -18,7 +18,7 @@ Top navigation bar with brand, nav-link, and trailing-action slots. Plain text i
 
 ## Theming
 
-Override `--psi-navbar-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-navbar-*` custom properties at any scope.
 
 
 

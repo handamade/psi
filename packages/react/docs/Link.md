@@ -24,7 +24,7 @@ A native anchor (D119), either the one Link renders from href or your router's l
 
 ## Theming
 
-Override `--psi-link-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-link-*` custom properties at any scope.
 
 
 

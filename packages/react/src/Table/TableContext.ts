@@ -45,71 +45,112 @@ export const TableRowsContext = createContext<TableRowsContextValue>({
   selectRowLabel: "Select row",
 });
 
-/** Selection, row ids and the two callbacks, held outside React's context so
+/** Selection, rows and the two callbacks, held outside React's context so
  * a row can listen for its own state alone (D172). A context value is all or
  * nothing: a new `selected` set would wake every row that reads it, though one
  * row changed. Through the store a row subscribes with useSyncExternalStore to
  * one boolean, its own, and renders only when that flips.
  *
- * Table writes the latest values while it renders, so rows rendering in the
- * same pass read them, and notifies listeners after it commits, which reaches
- * rows that did not render (a consumer's memo row). Writing during render is
- * what lets the first render, and a server render, show the selection. */
+ * Table writes the latest props while it renders, so rows rendering in the
+ * same pass read them, and TableStoreSync notifies listeners after the commit,
+ * which reaches rows that did not render (a consumer's memo row). Writing
+ * during render is what lets the first render, and a server render, show the
+ * selection.
+ *
+ * Rows register themselves when they mount (D181), so a row counts whatever
+ * component rendered it. Until the first commit no row has, and `seed`, the ids
+ * Table could read off its children, stands in for them. */
 export interface TableStore {
   subscribe: (listener: () => void) => () => void;
   isSelected: (rowId: string) => boolean;
-  /** 1-based position among the rows Table reads; 0 when absent. */
+  /** 1-based position among the table's selectable rows; 0 when not known. */
   positionOf: (rowId: string) => number;
   selectAll: () => "all" | "some" | "none";
   toggle: (rowId: string) => void;
   toggleAll: () => void;
   sortChange: (sort: TableSortState) => void;
-  /** Table's own: the latest props. Row ids are kept when unchanged. */
+  /** A selectable row's own: adds it, and returns the function that removes it. */
+  register: (rowId: string, cell: HTMLTableCellElement) => () => void;
+  /** A selectable row's own, while its position names it. Positions are kept
+   * current only while some row does this: they cost a pass over the rows after
+   * each commit. Apart from `subscribe`, which React calls after the first
+   * flush. */
+  watchPositions: () => () => void;
+  /** Table's own: the latest props. */
   update: (next: {
     selected: ReadonlySet<string>;
-    rowIds: readonly string[];
     onSelectionChange?: (selected: ReadonlySet<string>) => void;
     onSortChange?: (sort: TableSortState) => void;
   }) => void;
-  /** Table's own: tells listeners, if anything they read changed since the
-   * last call. */
+  /** TableStoreSync's own: called when rows come or go, once until the next
+   * flush. */
+  setWake: (wake: (() => void) | null) => void;
+  /** TableStoreSync's own: tells listeners, if anything they read changed
+   * since the last call. */
   flush: () => void;
 }
 
-function sameIds(a: readonly string[], b: readonly string[]): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+function samePositions(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [id, n] of a) if (b.get(id) !== n) return false;
   return true;
 }
 
-export function createTableStore(): TableStore {
+const numbered = (ids: Iterable<string>): Map<string, number> => {
+  const positions = new Map<string, number>();
+  let n = 0;
+  for (const id of ids) positions.set(id, ++n);
+  return positions;
+};
+
+export function createTableStore(seed: readonly string[] = []): TableStore {
   let selected: ReadonlySet<string> = EMPTY_SELECTION;
-  let rowIds: readonly string[] = [];
-  let positions: Map<string, number> | null = null;
+  // The checkbox cell of each mounted row, and its row's id.
+  const rows = new Map<HTMLTableCellElement, string>();
+  // False until the first flush, when the mounted rows replace the seed.
+  let live = false;
+  let positions: ReadonlyMap<string, number> = numbered(seed);
+  let positionWatchers = 0;
   let onSelectionChange: ((selected: ReadonlySet<string>) => void) | undefined;
   let onSortChange: ((sort: TableSortState) => void) | undefined;
-  // What listeners last heard. flush compares against these.
+  let wake: (() => void) | null = null;
+  let rowsChanged = false;
+  // What listeners last heard. flush compares against it.
   let flushedSelected = selected;
-  let flushedIds = rowIds;
   const listeners = new Set<() => void>();
 
-  const positionOf = (rowId: string) => {
-    if (!positions) {
-      positions = new Map();
-      rowIds.forEach((id, i) => positions!.set(id, i + 1));
+  const rowIds = (): Iterable<string> => (live ? rows.values() : seed);
+
+  const rowsMoved = () => {
+    if (rowsChanged) return;
+    rowsChanged = true;
+    wake?.();
+  };
+
+  /** The mounted rows in the page's order. `table.rows` leaves out the rows of
+   * a table nested in a cell, and the cell is always its row's first. */
+  const inOrder = (): string[] => {
+    const table = rows.keys().next().value?.closest("table");
+    const ids: string[] = [];
+    if (table) {
+      for (const row of table.rows) {
+        const id = rows.get(row.cells[0]);
+        if (id !== undefined) ids.push(id);
+      }
     }
-    return positions.get(rowId) ?? 0;
+    return ids;
   };
 
   const selectAll = (): "all" | "some" | "none" => {
     let any = false;
-    let every = rowIds.length > 0;
-    for (const id of rowIds) {
+    let every = true;
+    let count = 0;
+    for (const id of rowIds()) {
+      count++;
       if (selected.has(id)) any = true;
       else every = false;
     }
-    return every ? "all" : any ? "some" : "none";
+    return count > 0 && every ? "all" : any ? "some" : "none";
   };
 
   return {
@@ -118,7 +159,7 @@ export function createTableStore(): TableStore {
       return () => listeners.delete(listener);
     },
     isSelected: (rowId) => selected.has(rowId),
-    positionOf,
+    positionOf: (rowId) => positions.get(rowId) ?? 0,
     selectAll,
     toggle(rowId) {
       const next = new Set(selected);
@@ -126,30 +167,58 @@ export function createTableStore(): TableStore {
       else next.add(rowId);
       onSelectionChange?.(next);
     },
-    // `selected` is the consumer's global set, but the row ids are only the
-    // rows rendered now (a page, say): act on those with set algebra rather
-    // than replacing the set, or a paginated table's select-all discards the
+    // `selected` is the consumer's global set, but the rows are only the ones
+    // rendered now (a page, say): act on those with set algebra rather than
+    // replacing the set, or a paginated table's select-all discards the
     // selection made on other pages (final review finding, D62).
     toggleAll() {
       const next = new Set(selected);
-      if (selectAll() === "all") rowIds.forEach((id) => next.delete(id));
-      else rowIds.forEach((id) => next.add(id));
+      const clear = selectAll() === "all";
+      for (const id of rowIds()) {
+        if (clear) next.delete(id);
+        else next.add(id);
+      }
       onSelectionChange?.(next);
     },
     sortChange: (sort) => onSortChange?.(sort),
+    register(rowId, cell) {
+      rows.set(cell, rowId);
+      rowsMoved();
+      return () => {
+        rows.delete(cell);
+        rowsMoved();
+      };
+    },
+    watchPositions() {
+      positionWatchers++;
+      rowsMoved();
+      return () => {
+        positionWatchers--;
+      };
+    },
     update(next) {
       selected = next.selected;
-      if (!sameIds(rowIds, next.rowIds)) {
-        rowIds = next.rowIds;
-        positions = null;
-      }
       onSelectionChange = next.onSelectionChange;
       onSortChange = next.onSortChange;
     },
+    setWake(next) {
+      wake = next;
+    },
     flush() {
-      if (selected === flushedSelected && rowIds === flushedIds) return;
+      live = true;
+      let changed = rowsChanged || selected !== flushedSelected;
+      // Rows can change places without coming or going, so the order is read
+      // after every commit, for as long as somebody shows a position.
+      if (positionWatchers > 0) {
+        const next = numbered(inOrder());
+        if (!samePositions(positions, next)) {
+          positions = next;
+          changed = true;
+        }
+      }
+      rowsChanged = false;
+      if (!changed) return;
       flushedSelected = selected;
-      flushedIds = rowIds;
       listeners.forEach((l) => l());
     },
   };

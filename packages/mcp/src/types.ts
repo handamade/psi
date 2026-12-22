@@ -75,7 +75,7 @@ export interface PatternEntry {
   parameters: PatternParameter[];
   content: Record<string, string>;
   /** D143: state the pattern owns, when it has any. */
-  state?: Array<{ key: string; initial: string | number | boolean }>;
+  state?: Array<{ key: string; initial: string | number | boolean | null | []; type?: string }>;
   /** D143: values and callbacks its caller supplies, when it has any. */
   inputs?: Array<{ key: string; type: string; story?: string | number | boolean }>;
   /** D177: refs the preset declares, when it has any. */
@@ -138,6 +138,14 @@ export interface HookEntry {
   }>;
 }
 
+/** D183: one release's upgrade notes, from the changelogs. `notes` is empty
+ * when its changesets said there is nothing an app can notice, and null for a
+ * release from before the notes. */
+export interface UpgradeEntry {
+  version: string;
+  notes: string[] | null;
+}
+
 export interface PsiIndex {
   version: string;
   themes: string[];
@@ -159,6 +167,8 @@ export interface PsiIndex {
   icons: IconsEntry;
   /** D145. */
   hooks: HookEntry[];
+  /** D183: every release, newest first, with what an app can notice after it. */
+  upgrades: UpgradeEntry[];
   /** Every docs page and every single-token, pattern and topic page, as
    * markdown, baked from @handamade/psi-docs at publish time (D129). */
   docs: DocsPages;

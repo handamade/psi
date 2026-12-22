@@ -57,7 +57,7 @@ Follows the ARIA 1.2 combobox pattern with list autocomplete (D130). Focus stays
 
 ## Theming
 
-Override `--psi-combobox-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-combobox-*` custom properties at any scope.
 
 
 

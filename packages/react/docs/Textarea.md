@@ -29,7 +29,7 @@ Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input
 
 ## Theming
 
-Override `--psi-textarea-*` custom properties at any scope; interactive states derive automatically (L - 0.04 hover, L - 0.08 active).
+Override `--psi-textarea-*` custom properties at any scope.
 
 
 

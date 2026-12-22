@@ -49,7 +49,7 @@ describe("D156 · without loading", () => {
   it("renders the same markup as a plain select", () => {
     const html = renderToStaticMarkup(<Select aria-label="Plan">{ab}</Select>);
     expect(html.replace(/ class="[^"]*"/, "")).toBe(
-      '<select aria-label="Plan"><option value="a">A</option><option value="b">B</option></select>',
+      '<select aria-label="Plan" data-psi-select=""><option value="a">A</option><option value="b">B</option></select>',
     );
   });
 });

@@ -38,8 +38,15 @@ export interface PatternRequirement {
 /** D143: state a pattern owns; each entry is one `useState` in its preset. */
 export interface PatternState {
   key: string;
-  initial: string | number | boolean;
+  /** `null` is nothing yet, `[]` an empty Set (D181). JSON has no Set, and a
+   * Table's selection is one. Both need a `type`: neither says what it will hold. */
+  initial: string | number | boolean | null | [];
+  /** The TypeScript type in `useState<…>`, where `initial` does not imply it. */
+  type?: string;
 }
+
+/** A state entry's first value, new for each mount. */
+const initialValue = (s: PatternState): unknown => (Array.isArray(s.initial) ? new Set() : s.initial);
 
 /** D143: a value or callback the pattern's caller supplies; each entry is a
  * typed prop of the preset's wrapper. `story` is what Storybook passes; a
@@ -893,7 +900,11 @@ export function renderPreset(
       ? `{ ${inputs.map((i) => i.key).join(", ")} }: {\n${inputs.map((i) => `  ${i.key}: ${i.type};`).join("\n")}\n}`
       : "";
   lines.push(`export function ${wrapper}(${params}) {`);
-  for (const s of state) lines.push(`  const [${s.key}, ${setterName(s.key)}] = useState(${JSON.stringify(s.initial)});`);
+  for (const s of state) {
+    const type = s.type === undefined ? "" : `<${s.type}>`;
+    const initial = Array.isArray(s.initial) ? "new Set()" : JSON.stringify(s.initial);
+    lines.push(`  const [${s.key}, ${setterName(s.key)}] = useState${type}(${initial});`);
+  }
   for (const r of refs) lines.push(`  const ${r.key} = useRef<${r.element}>(null);`);
   for (const i of ids) lines.push(`  const ${i.key} = useId();`);
   lines.push("  return (", element.split("\n").map((l) => `    ${l}`).join("\n"), "  );", "}");
@@ -1027,7 +1038,7 @@ export function renderPresetElement(
       for (const r of refs) scope.refs[r.key] = useRef(null);
       for (const i of ids) scope.values[i.key] = useId();
       for (const s of state) {
-        const [value, setValue] = useState<unknown>(s.initial);
+        const [value, setValue] = useState<unknown>(() => initialValue(s));
         scope.values[s.key] = value;
         scope.setters[s.key] = setValue;
       }

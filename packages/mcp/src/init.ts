@@ -38,6 +38,7 @@ export function renderAgentsBlock(index: Pick<PsiIndex, "version" | "themes" | "
     "",
     "## Live documentation (MCP)",
     "- Tools: search, get (a docs page as markdown), theme (an AA-solved theme from a colour), check (JSX that uses Psi wrongly)",
+    `- After upgrading from Psi v${index.version}, get \`upgrade:${index.version}\` lists what the app can notice (DOM, focus, names, sizes), then re-run init.`,
     "- Hosted: https://psi.kurkin.de/mcp (Streamable HTTP)",
     "- Local: `npx @handamade/psi-mcp` (stdio)",
     END_MARKER,

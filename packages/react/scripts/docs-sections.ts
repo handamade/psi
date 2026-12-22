@@ -4,8 +4,9 @@
  * `families` are the component token families its stylesheets bind when it
  * has none of its own — a member of the Table family binds `--psi-table-*`
  * (D128), and saying it binds "scale tokens only" was false. A family has
- * derived hover states only when a token's name ends in `-hover`: a
- * `-hover-shadow` (D161) is a lift, not a state. */
+ * derived hover states only when a `-hover` token's value is a shade of another
+ * token, `oklch(from …)`: Table's hover is a neutral fill of its own, whatever
+ * the row's colour is (D181). A `-hover-shadow` (D161) is a lift, not a state. */
 export function themingSection(
   tokenName: string,
   varsCss: string | null,
@@ -20,8 +21,7 @@ export function themingSection(
     }
     return `This component has no \`${tokenName}\` tokens — its styling binds scale tokens only, so there is nothing component-scoped to override. Theme changes reach it through the semantic tokens of its children and surroundings.`;
   }
-  const hasInteractiveStates = /-hover\s*:/.test(varsCss);
-  if (!hasInteractiveStates) {
+  if (!/-hover\s*:\s*oklch\(\s*from\b/.test(varsCss)) {
     return `Override \`${tokenName}\` custom properties at any scope.`;
   }
   return `Override \`${tokenName}\` custom properties at any scope; interactive states derive automatically (${states.hover} hover, ${states.active} active).`;

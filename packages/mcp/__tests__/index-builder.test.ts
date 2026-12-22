@@ -13,6 +13,7 @@ const inputs = {
   chartsDist: `${pkgs}charts/dist`,
   chartsDocs: `${pkgs}charts/docs`,
   version: "0.0.0-test",
+  upgrades: [],
 };
 
 describe("buildIndex", () => {
