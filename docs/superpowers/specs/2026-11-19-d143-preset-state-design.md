@@ -11,6 +11,13 @@ and keeps it that way with a build rule and a test.
 D143 was free on every `origin/*` branch, in every local worktree and in the
 one open PR on 2026-11-19. **Check the number again when the PR opens.**
 
+> **2026-12-22 (D169):** presets are no longer all generated. Where the
+> generator cannot express one, because it renders a list, waits for an action
+> or moves focus, a pattern names a hand-written module instead, and that one
+> file is what ships, what the MCP serves and what Storybook mounts. Four
+> patterns do so. Everything below holds for the rest, and the four pass the
+> same gates.
+
 ## What's there today
 
 `renderPreset` (`packages/react/scripts/patterns.ts`) turns a pattern's

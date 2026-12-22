@@ -52,6 +52,11 @@ describe("patternMd", () => {
     expect(md).toContain('    - `Button` {"variant":"danger"}: Delete');
   });
 
+  it("says to paste a hand-written preset whole (D169)", () => {
+    expect(md).not.toContain("paste it whole");
+    expect(patternMd({ ...pattern, authored: true })).toContain("A tested module: paste it whole");
+  });
+
   it("says when a pattern is blocked, and why", () => {
     const blocked = patternMd({ ...pattern, blocked: true, gaps: ["no Combobox"], preset: null });
     expect(blocked).toContain("Blocked. Gaps: no Combobox");

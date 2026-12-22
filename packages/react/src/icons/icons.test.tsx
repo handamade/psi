@@ -29,6 +29,9 @@ import {
   IconChartColumnBig,
   IconScrollText,
   IconActivity,
+  IconDownload,
+  IconColumns,
+  IconArrowUp,
 } from "./index.js";
 
 describe("Icons", () => {
@@ -183,9 +186,23 @@ describe("Icons", () => {
     expect(new Set(shapes).size).toBe(8);
   });
 
+  // D169 — the table toolbar's glyphs. The two arrows are one drawing turned
+  // over, so Move up and Move down read as a pair.
+  it("ships the table toolbar's glyphs, each with its own shape (D169)", () => {
+    const shapes = [IconDownload, IconColumns, IconArrowUp].map(
+      (Icon) => render(<Icon />).container.querySelector("svg")!.innerHTML,
+    );
+    expect(new Set(shapes).size).toBe(3);
+    const line = (Icon: typeof IconArrowUp) => {
+      const l = render(<Icon />).container.querySelector("line")!;
+      return [Number(l.getAttribute("y1")), Number(l.getAttribute("y2"))];
+    };
+    expect(line(IconArrowUp)).toEqual(line(IconArrowDown).map((y) => 24 - y));
+  });
+
   it("gives every exported icon a 24-unit grid, aria-hidden and a default size of 20", () => {
     const entries = Object.entries(allIcons);
-    expect(entries.length).toBe(38);
+    expect(entries.length).toBe(41);
     for (const [name, Icon] of entries) {
       const svg = render(<Icon />).container.querySelector("svg");
       expect(svg, name).not.toBeNull();
@@ -206,7 +223,9 @@ describe("Icons", () => {
       return new Set(section!.match(/\bIcon[A-Z]\w*/g) ?? []);
     };
     const lucide = covered("Lucide");
-    for (const name of Object.keys(navSection)) expect(lucide.has(name), name).toBe(true);
+    for (const name of [...Object.keys(navSection), "IconColumns"]) expect(lucide.has(name), name).toBe(true);
+    const feather = covered("Feather");
+    for (const name of ["IconDownload", "IconArrowUp"]) expect(feather.has(name), name).toBe(true);
     const exported = new Set(Object.keys(allIcons));
     for (const name of notice.match(/\bIcon[A-Z]\w*/g) ?? []) {
       expect(exported.has(name), `${name} in the notice`).toBe(true);

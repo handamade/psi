@@ -1,0 +1,351 @@
+{
+  "id": "table-toolbar",
+  "intent": "The row between a table's filters and the table: active-filters at the start, export-menu and column-settings at the end, where they stay when the tags push them to a line of their own; an export refusal goes under the row. Put it under filter-form or filter-toolbar and above the TableContainer. Leave out the part a screen has no use for; each works alone. It hands over data (a filter's id, a format, a layout), so it works above any grid. Focus moves to the table's container (tableRef) when the last tag goes or Clear all is pressed, and useToast() says what happened once the new rows are in: set results to null in the same update as the filters, not in an effect, or the old count is spoken. Keep that container mounted while rows load, with a skeleton or an empty state inside it, or focus has nowhere to go. Needs a ToastProvider above it",
+  "match": [
+    "table toolbar",
+    "list screen toolbar",
+    "table actions",
+    "filters export and columns",
+    "table header bar"
+  ],
+  "module": "table-toolbar.tsx",
+  "compose": {
+    "component": "Stack",
+    "props": {
+      "gap": 8
+    },
+    "slots": {
+      "body": [
+        {
+          "component": "Toolbar",
+          "slots": {
+            "body": [
+              {
+                "component": "Toolbar",
+                "props": {
+                  "aria-label": "{content:group-label}"
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Tag",
+                      "props": {
+                        "onDismiss": "{input:onRemoveFilter}"
+                      },
+                      "content": "filter-label"
+                    },
+                    {
+                      "component": "Button",
+                      "props": {
+                        "variant": "ghost",
+                        "onClick": "{input:onClearFilters}"
+                      },
+                      "content": "clear-label"
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "Toolbar",
+                "props": {
+                  "style": {
+                    "marginInlineStart": "auto"
+                  }
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Menu",
+                      "props": {
+                        "open": "{state:open}",
+                        "onClose": "{set:open:false}"
+                      },
+                      "slots": {
+                        "trigger": [
+                          {
+                            "component": "Button",
+                            "props": {
+                              "variant": "neutral",
+                              "aria-disabled": "{state:busy}",
+                              "aria-busy": "{state:busy}",
+                              "onClick": "{toggle:open}"
+                            },
+                            "slots": {
+                              "body": [
+                                "{content:export-icon}",
+                                "{content:export-label}",
+                                "{content:export-chevron}"
+                              ]
+                            }
+                          }
+                        ],
+                        "body": [
+                          {
+                            "component": "MenuItem",
+                            "props": {
+                              "onSelect": "{input:onExport}"
+                            },
+                            "content": "format-label"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "component": "Button",
+                      "props": {
+                        "variant": "neutral",
+                        "onClick": "{set:columnsOpen:true}"
+                      },
+                      "slots": {
+                        "body": [
+                          "{content:columns-icon}",
+                          "{content:columns-label}"
+                        ]
+                      }
+                    },
+                    {
+                      "component": "Dialog",
+                      "props": {
+                        "open": "{state:columnsOpen}",
+                        "onClose": "{set:columnsOpen:false}",
+                        "width": 400,
+                        "description": "{content:columns-help}"
+                      },
+                      "slots": {
+                        "title": [
+                          "{content:columns-label}"
+                        ],
+                        "body": [
+                          {
+                            "component": "Stack",
+                            "props": {
+                              "gap": 8,
+                              "role": "list"
+                            },
+                            "slots": {
+                              "body": [
+                                {
+                                  "component": "Toolbar",
+                                  "props": {
+                                    "role": "listitem"
+                                  },
+                                  "slots": {
+                                    "body": [
+                                      {
+                                        "component": "Checkbox",
+                                        "props": {
+                                          "aria-label": "{content:show-label}"
+                                        },
+                                        "content": "column-label"
+                                      },
+                                      {
+                                        "component": "Toolbar",
+                                        "props": {
+                                          "style": {
+                                            "marginInlineStart": "auto"
+                                          }
+                                        },
+                                        "slots": {
+                                          "body": [
+                                            {
+                                              "component": "IconButton",
+                                              "props": {
+                                                "variant": "ghost",
+                                                "aria-label": "{content:up-label}"
+                                              },
+                                              "content": "up-icon"
+                                            },
+                                            {
+                                              "component": "IconButton",
+                                              "props": {
+                                                "variant": "ghost",
+                                                "aria-label": "{content:down-label}"
+                                              },
+                                              "content": "down-icon"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "component": "Text",
+                            "props": {
+                              "as": "span",
+                              "role": "status",
+                              "className": "psi-sr-only"
+                            },
+                            "content": "position"
+                          }
+                        ],
+                        "footer": [
+                          {
+                            "component": "Button",
+                            "props": {
+                              "variant": "ghost"
+                            },
+                            "content": "default-label"
+                          },
+                          {
+                            "component": "Button",
+                            "props": {
+                              "variant": "neutral",
+                              "onClick": "{set:columnsOpen:false}"
+                            },
+                            "content": "cancel-label"
+                          },
+                          {
+                            "component": "Button",
+                            "props": {
+                              "variant": "accent",
+                              "onClick": "{input:onLayoutChange}"
+                            },
+                            "content": "apply-label"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "component": "InlineAlert",
+          "props": {
+            "variant": "danger",
+            "role": "alert"
+          },
+          "slots": {
+            "body": [
+              "{content:refusal}"
+            ],
+            "action": [
+              {
+                "component": "Button",
+                "props": {
+                  "variant": "ghost"
+                },
+                "content": "dismiss-label"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "parameters": [],
+  "content": {
+    "group-label": "Active filters",
+    "filter-label": "[the filter as a person reads it: Status = Pending]",
+    "clear-label": "Clear all",
+    "export-label": "Export",
+    "export-icon": "the download glyph",
+    "export-chevron": "the menu chevron",
+    "format-label": "[a file format: CSV, XLSX, PDF]",
+    "refusal": "[why nothing was exported, in the server's words: Too many rows to export. Narrow the filter.]",
+    "dismiss-label": "Dismiss",
+    "columns-label": "Columns",
+    "columns-icon": "the columns glyph",
+    "columns-help": "Choose the columns to show and their order. Show at least one.",
+    "column-label": "[the column's header]",
+    "show-label": "Show [the column's header]",
+    "up-label": "Move [the column's header] up",
+    "up-icon": "the up arrow",
+    "down-label": "Move [the column's header] down",
+    "down-icon": "the down arrow",
+    "position": "[after a move, spoken and not shown: Status, 2 of 5]",
+    "default-label": "Default",
+    "cancel-label": "Cancel",
+    "apply-label": "Apply"
+  },
+  "state": [
+    {
+      "key": "open",
+      "initial": false
+    },
+    {
+      "key": "busy",
+      "initial": false
+    },
+    {
+      "key": "columnsOpen",
+      "initial": false
+    }
+  ],
+  "inputs": [
+    {
+      "key": "filters",
+      "type": "{ id: string; label: string }[]"
+    },
+    {
+      "key": "onRemoveFilter",
+      "type": "(id: string) => void"
+    },
+    {
+      "key": "onClearFilters",
+      "type": "() => void"
+    },
+    {
+      "key": "results",
+      "type": "string | null"
+    },
+    {
+      "key": "tableRef",
+      "type": "{ current: HTMLElement | null }"
+    },
+    {
+      "key": "formats",
+      "type": "string[]"
+    },
+    {
+      "key": "onExport",
+      "type": "(format: string) => Promise<void>"
+    },
+    {
+      "key": "columns",
+      "type": "{ id: string; label: string }[]"
+    },
+    {
+      "key": "layout",
+      "type": "{ id: string; visible: boolean; width?: number; pinned?: \"start\" | \"end\" }[] | null"
+    },
+    {
+      "key": "onLayoutChange",
+      "type": "(layout: { id: string; visible: boolean; width?: number; pinned?: \"start\" | \"end\" }[] | null) => void"
+    }
+  ],
+  "gaps": [],
+  "requires": [
+    {
+      "content": "export-icon",
+      "kind": "icon",
+      "name": "IconDownload"
+    },
+    {
+      "content": "export-chevron",
+      "kind": "icon",
+      "name": "IconChevronDown"
+    },
+    {
+      "content": "columns-icon",
+      "kind": "icon",
+      "name": "IconColumns"
+    },
+    {
+      "content": "up-icon",
+      "kind": "icon",
+      "name": "IconArrowUp"
+    },
+    {
+      "content": "down-icon",
+      "kind": "icon",
+      "name": "IconArrowDown"
+    }
+  ]
+}

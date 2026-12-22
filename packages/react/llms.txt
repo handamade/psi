@@ -4,7 +4,7 @@
 
 ## Machine-readable artifacts
 - dist/manifest.json: full component/prop inventory with types and defaults
-- dist/patterns.json: 25 composition patterns (D47) — gap-annotated recipes with clarifying parameters; presets are generated, never hand-written: JSX, or a small typed component when the pattern holds state or takes inputs (D143)
+- dist/patterns.json: 29 composition patterns (D47) — gap-annotated recipes with clarifying parameters; presets are generated from the compose tree: JSX, or a small typed component when the pattern holds state or takes inputs (D143). Four are written by hand and tested, because a compose tree cannot loop over data or move focus: `active-filters`, `export-menu`, `column-settings`, `table-toolbar`, marked `"authored": true` (D169)
 - docs/{Component}.md: per-component docs (props, theming, variant guidance)
 
 ## Rules for generated code
@@ -16,7 +16,7 @@
 - One accent per visual group. danger on an action only for a destructive one; on a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking (D173).
 - Every focusable part Psi renders draws one focus ring on `:focus-visible` (D82). For your own focusable element, bind the same tokens rather than writing a literal: `outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset)` (or `--psi-focus-ring-offset-inset` to draw it inside), or put `.psi-focus-ring` / `.psi-focus-ring-inset` on it, which do exactly that (D179). Never `outline: none`. `--psi-{component}-focus-ring` belongs to that Psi component: override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus` (D155).
 - For a border on your own element, bind Psi's width and a Psi border colour: `border: var(--psi-border-width) solid var(--psi-border-faint)`, never `1px` or `thin` (D157).
-- Before composing multi-component UI, consult dist/patterns.json (or psi-mcp search) for a matching pattern and honor its clarifying parameters; presets are copy-paste JSX generated from the compose tree; a pattern with state or inputs renders as a small component that holds its useState and takes its caller's callbacks as props (D143). A pattern with optional parts has a second preset, `presetWithOptional`, that includes them all, and each optional node says when to add it (D177).
+- Before composing multi-component UI, consult dist/patterns.json (or psi-mcp search) for a matching pattern and honor its clarifying parameters; presets are copy-paste JSX generated from the compose tree; a pattern with state or inputs renders as a small component that holds its useState and takes its caller's callbacks as props (D143). A pattern with optional parts has a second preset, `presetWithOptional`, that includes them all, and each optional node says when to add it (D177). Paste an `authored` preset whole, as its own file, and pass it data: its compose tree shows the structure once, not the behaviour (D169).
 - Pattern `content` text in `[square brackets]` is a placeholder to replace with real copy. Never `<angle brackets>` or `{braces}` — those do not parse as JSX text, so the build rejects them (D48 class 9).
 
 ## Button: href + outline (D33/D34)

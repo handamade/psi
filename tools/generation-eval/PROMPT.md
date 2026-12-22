@@ -72,6 +72,15 @@ Save / Cancel button row. Apply the system's **dark theme** using whatever
 mechanism the docs prescribe. This is the task earlier runs used; it is kept so
 the docs-gap trend stays comparable across runs.
 
+### Third task (only if asked to run the table toolbar)
+
+A **payments list**: a table of payments (Date, Payee, Status, Currency,
+Amount) a person can narrow, export and rearrange. Above the table, show the
+filters in force, each removable, with one action that removes them all; let
+the person export the rows as CSV, XLSX or PDF, where the server may refuse
+with a reason; and let them choose which columns show and in what order, kept
+in state. Removing the last filter must not lose keyboard focus.
+
 ### Report back
 
 When the component is built, report:

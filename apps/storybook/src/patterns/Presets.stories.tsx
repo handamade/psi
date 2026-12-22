@@ -3,13 +3,16 @@
 // patterns.json entry (D77) — every pattern is mounted from a real,
 // registered component tree via renderPresetElement, not a hand-copied
 // approximation of one, so a pattern's JSON and its story cannot drift
-// apart and a new 14th pattern gets a story with no hand-authoring.
+// apart and a new 14th pattern gets a story with no hand-authoring. A pattern
+// whose preset is a hand-written module (D169) mounts that module in the demo
+// screen preset-demos.tsx gives it.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as Psi from "../../../../packages/react/src/index.js";
 import { renderPresetElement } from "../../../../packages/react/scripts/patterns.js";
 import patternsFile from "@handamade/psi-react/patterns.json";
 import manifestFile from "@handamade/psi-react/manifest.json";
+import * as demos from "./preset-demos.js";
 
 const meta: Meta = {
   title: "Patterns/Presets",
@@ -33,6 +36,10 @@ export const ActionFeedback: Story = {
   render: preset("action-feedback"),
 };
 
+export const ActiveFilters: Story = {
+  render: () => <demos.ActiveFilters />,
+};
+
 export const Announcer: Story = {
   render: preset("announcer"),
 };
@@ -43,6 +50,10 @@ export const AppShell: Story = {
 
 export const BulkActionBar: Story = {
   render: preset("bulk-action-bar"),
+};
+
+export const ColumnSettings: Story = {
+  render: () => <demos.ColumnSettings />,
 };
 
 export const CopyableId: Story = {
@@ -75,6 +86,10 @@ export const DetailDrawer: Story = {
 
 export const EmptyState: Story = {
   render: preset("empty-state"),
+};
+
+export const ExportMenu: Story = {
+  render: () => <demos.ExportMenu />,
 };
 
 export const FeedbackForm: Story = {
@@ -127,4 +142,8 @@ export const TabbedWorkspace: Story = {
 
 export const TablePagination: Story = {
   render: preset("table-pagination"),
+};
+
+export const TableToolbar: Story = {
+  render: () => <demos.TableToolbar />,
 };

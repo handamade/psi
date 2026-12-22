@@ -126,10 +126,10 @@ describe("search", () => {
     expect(briefs[0].id).toBe("pattern:destructive-confirm");
   });
 
-  it("drops the repeated title from the overview's pattern rows only (D100)", () => {
-    // A pattern's title is its id after `pattern:`, so in the budget-capped
-    // overview it is pure cost. Every other row, and every keyword result,
-    // keeps it.
+  it("drops the repeated title from the overview's pattern and topic rows only (D100, D169)", () => {
+    // A pattern's or a topic's title is its id after the prefix, so in the
+    // budget-capped overview it is pure cost. Every other row, and every
+    // keyword result, keeps it.
     const overview = store.search("");
     const patternRows = overview.filter((b) => b.kind === "pattern");
     expect(patternRows.length).toBe(index.patterns.length);
@@ -137,21 +137,27 @@ describe("search", () => {
       expect(Object.keys(row)).toEqual(["id", "kind", "summary"]);
       expect(row.id).toMatch(/^pattern:/);
     }
-    for (const row of overview.filter((b) => b.kind !== "pattern")) {
+    for (const row of overview.filter((b) => b.kind === "topic")) {
+      expect(Object.keys(row)).toEqual(["id", "kind", "summary"]);
+      expect(row.id).toMatch(/^topic:/);
+    }
+    for (const row of overview.filter((b) => b.kind !== "pattern" && b.kind !== "topic")) {
       expect(row).toHaveProperty("title");
     }
 
     // The stored brief is untouched: keyword search returns it whole.
+    expect(store.search("radius").find((b) => b.id === "topic:scales")).toHaveProperty("title", "scales");
     const hit = store.search("delete confirmation")[0];
     expect(hit).toMatchObject({ id: "pattern:destructive-confirm", title: "destructive-confirm" });
   });
 
   it("keeps every pattern, the index rows and readable intros inside the operating envelope (D61, D100, D145)", () => {
-    // 25 real + 2 synthetic = 27. D145 replaced the D61 floor of 8 component
+    // 29 real + 2 synthetic = 31. D145 replaced the D61 floor of 8 component
     // briefs with one `component:*` row naming them all, and added
     // `icons:all`; what growth spends now is the pattern intro. With long
-    // synthetic ids every intro keeps at least 16 characters through 34
-    // patterns and falls to a word at 35 (scripts/measure-overview-envelope.ts).
+    // synthetic ids every intro keeps at least 16 characters through 32
+    // patterns and falls to a word at 33 (scripts/measure-overview-envelope.ts;
+    // D169 paid for its four patterns by dropping the topic rows' titles).
     // The synthetic count is what you lower when the real catalog grows.
     //
     // The envelope is a function of per-pattern *cost*, not pattern count:
@@ -186,9 +192,8 @@ describe("search", () => {
   });
 
   it("degrades by shortening pattern intros, never by dropping patterns, past the envelope (D61)", () => {
-    // 15 synthetic on top of 25 real = 40 total, past the envelope (the
-    // floor holds through 27 patterns since D129's two fixed index rows). At
-    // this size the component floor provably cannot hold: 40 patterns'
+    // 15 synthetic on top of 29 real = 44 total, past the envelope. At
+    // this size the component floor provably cannot hold: 44 patterns'
     // irreducible per-item JSON overhead (id/kind, never capped, plus the
     // always-uncapped `blocked (gaps: …)` tail) alone
     // exceeds what's left of the 6000-byte budget after topics and any

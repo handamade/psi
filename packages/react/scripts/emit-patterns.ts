@@ -79,6 +79,8 @@ export function emitPatterns(rootDir: string): void {
         ...(pattern.inputs?.length ? { inputs: pattern.inputs } : {}),
         ...(pattern.refs?.length ? { refs: pattern.refs } : {}),
         ...(pattern.ids?.length ? { ids: pattern.ids } : {}),
+        // D169: the preset is hand-written, not generated from compose.
+        ...(pattern.module !== undefined ? { authored: true } : {}),
         gaps: patternGaps,
         blocked,
         preset: blocked ? null : renderPreset(pattern, manifest.components),

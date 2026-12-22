@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
-import { attributesByComponent } from "./pattern-bindings.js";
+import { attributesByComponent, wrapperName } from "./pattern-bindings.js";
 import { loadPatterns } from "./patterns-loader.js";
 import { hasOptionalParts, renderPreset, validatePatterns, type Pattern } from "./patterns.js";
+import { recipeMismatches } from "./recipe-mismatches.js";
 
 const root = join(import.meta.dirname, "..");
 const manifest = JSON.parse(readFileSync(join(root, "dist/manifest.json"), "utf8"));
@@ -30,14 +31,16 @@ const variants = patterns
   ]);
 
 describe("seed patterns against the real manifest", () => {
-  it("all twenty-five load and validate; the backlog is empty (D67, D99, D104)", () => {
+  it("all twenty-nine load and validate; the backlog is empty (D67, D99, D104, D169)", () => {
     const { gaps } = validatePatterns(patterns, manifest.components, contracts, icons, attributes);
     expect(patterns.map((p) => p.id).sort()).toEqual([
       "account-menu",
       "action-feedback",
+      "active-filters",
       "announcer",
       "app-shell",
       "bulk-action-bar",
+      "column-settings",
       "copyable-id",
       "cursor-pagination",
       "data-table",
@@ -45,6 +48,7 @@ describe("seed patterns against the real manifest", () => {
       "destructive-confirm",
       "detail-drawer",
       "empty-state",
+      "export-menu",
       "feedback-form",
       "filter-form",
       "filter-toolbar",
@@ -58,6 +62,7 @@ describe("seed patterns against the real manifest", () => {
       "summary-tiles",
       "tabbed-workspace",
       "table-pagination",
+      "table-toolbar",
     ]);
     // Empty on both counts (D71): every pattern composes only components that
     // exist, *and* every affordance its content declares resolves. Before D71
@@ -133,8 +138,25 @@ describe("seed patterns against the real manifest", () => {
         : `import { ${[...new Set([...preset.matchAll(/<([A-Z][A-Za-z0-9]*)/g)].map((m) => m[1]))].sort().join(", ")} } from "@handamade/psi-react";\nexport const preset = (\n${preset});\n`;
       files.set(join(dir, `${id}.tsx`), source);
     }
+    // D169: an authored preset's props are exactly the inputs its pattern lists.
+    for (const { id, pattern } of variants) {
+      if (pattern.module === undefined) continue;
+      const file = join(dir, `${id}.tsx`);
+      files.set(
+        file,
+        `${files.get(file)}
+interface Declared { ${pattern.inputs!.map((i) => `${i.key}: ${i.type};`).join(" ")} }
+type Props = Parameters<typeof ${wrapperName(id)}>[0];
+export const listed = (p: Declared): Props => p;
+export const missing = (p: Props): Declared => p;
+export const keys = (k: keyof Props): keyof Declared => k;
+`,
+      );
+    }
     const options: ts.CompilerOptions = {
       strict: true,
+      // Stricter than most apps, so a pasted preset compiles in all of them.
+      noUncheckedIndexedAccess: true,
       noUnusedLocals: true,
       jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.ESNext,
@@ -164,6 +186,40 @@ describe("seed patterns against the real manifest", () => {
     });
     expect(files.size).toBeGreaterThanOrEqual(20);
     expect(messages).toEqual([]);
+    // About a second alone; a full compile, so it needs room on a busy machine.
+  }, 30_000);
+});
+
+// D169: a hand-written preset and its recipe are two files. The type check
+// above holds the props to `inputs`; this holds the rest.
+describe("an authored preset matches its recipe (D169)", () => {
+  const authored = patterns.filter((p) => p.module !== undefined);
+  const toolbar = authored.find((p) => p.id === "table-toolbar")!;
+
+  it("covers the table toolbar's four", () => {
+    expect(authored.map((p) => p.id)).toEqual(["active-filters", "column-settings", "export-menu", "table-toolbar"]);
+  });
+
+  it.each(authored.map((p) => [p.id, p] as const))("%s: same components, props, icons and words", (_id, pattern) => {
+    expect(recipeMismatches(pattern)).toEqual([]);
+  });
+
+  // The guard, exercised: without these, the test above only proves that the
+  // two agree today.
+  it.each([
+    ["a component", /<Tag\b/g, "<Mark", "no <Tag> with onDismiss"],
+    ["a named prop", / onDismiss=/g, " onGone=", "no <Tag> with onDismiss"],
+    ["a literal prop's value", /variant="accent"/g, 'variant="neutral"', 'no <Button> with variant="accent"'],
+    ["a word", /Clear all/g, "Reset", 'content "clear-label"'],
+  ])("fails when the module lacks %s", (_what, from, to, message) => {
+    const broken = { ...toolbar, module: toolbar.module!.replace(from, to) };
+    expect(broken.module).not.toBe(toolbar.module);
+    expect(recipeMismatches(broken).join("\n")).toContain(message);
+  });
+
+  it("fails when the module uses a component the recipe does not list", () => {
+    const broken = { ...toolbar, module: toolbar.module!.replace("import { Button,", "import { Button, Card,") };
+    expect(recipeMismatches(broken)).toEqual(["the module uses Card, which the recipe does not list"]);
   });
 });
 

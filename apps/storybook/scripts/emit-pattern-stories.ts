@@ -17,13 +17,16 @@ export const HEADER = `// GENERATED FILE — do not hand-edit. Run \`tsx scripts
 // patterns.json entry (D77) — every pattern is mounted from a real,
 // registered component tree via renderPresetElement, not a hand-copied
 // approximation of one, so a pattern's JSON and its story cannot drift
-// apart and a new 14th pattern gets a story with no hand-authoring.
+// apart and a new 14th pattern gets a story with no hand-authoring. A pattern
+// whose preset is a hand-written module (D169) mounts that module in the demo
+// screen preset-demos.tsx gives it.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as Psi from "../../../../packages/react/src/index.js";
 import { renderPresetElement } from "../../../../packages/react/scripts/patterns.js";
 import patternsFile from "@handamade/psi-react/patterns.json";
 import manifestFile from "@handamade/psi-react/manifest.json";
+import * as demos from "./preset-demos.js";
 
 const meta: Meta = {
   title: "Patterns/Presets",
@@ -44,9 +47,10 @@ function preset(id: string, options?: { withOptional: boolean }) {
  * second story that shows them. `emitPatternStories([{id:...}, ...])` given
  * only the minimal shape it needs, so the "double-emit is
  * byte-identical" test doesn't need a full Pattern fixture. */
-export function emitPatternStories(patterns: Array<{ id: string; presetWithOptional?: string }>): string {
+export function emitPatternStories(patterns: Array<{ id: string; authored?: boolean; presetWithOptional?: string }>): string {
   const blocks = patterns.flatMap((p) => {
     const name = patternIdToExportName(p.id);
+    if (p.authored) return [`export const ${name}: Story = {\n  render: () => <demos.${name} />,\n};\n`];
     const story = `export const ${name}: Story = {\n  render: preset("${p.id}"),\n};\n`;
     if (p.presetWithOptional === undefined) return [story];
     return [story, `export const ${name}WithOptional: Story = {\n  render: preset("${p.id}", { withOptional: true }),\n};\n`];
@@ -56,7 +60,7 @@ export function emitPatternStories(patterns: Array<{ id: string; presetWithOptio
 
 function main() {
   const patternsPath = join(__dirname, "../../../packages/react/dist/patterns.json");
-  const patterns = JSON.parse(readFileSync(patternsPath, "utf8")).patterns as Array<{ id: string; presetWithOptional?: string }>;
+  const patterns = JSON.parse(readFileSync(patternsPath, "utf8")).patterns as Array<{ id: string; authored?: boolean; presetWithOptional?: string }>;
   const source = emitPatternStories(patterns);
   const outPath = join(__dirname, "../src/patterns/Presets.stories.tsx");
   writeFileSync(outPath, source);
