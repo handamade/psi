@@ -53,7 +53,10 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "('guide:theming'), one token ('token:bgPrimary': formula and value in every theme), " +
         "a pattern ('pattern:destructive-confirm': recipe and preset), a topic " +
         "('topic:variants'), an icon ('icon:IconTrash'; 'icons:all' lists all of them), or " +
-        "a hook ('hook:useToast': the page that tables its API). A bare name also works.",
+        "a hook ('hook:useToast': the page that tables its API). A bare name also works. " +
+        "Before or after upgrading Psi, get 'upgrade:<the version the app has>' " +
+        "('upgrade:0.46.0', or 'upgrade:0.46.0..0.47.0' for a range): what an app can notice " +
+        "in each later release with none of its own code changed.",
       inputSchema: z.object({ id: z.string().max(200).describe("An id from search results, or a bare name") }),
     },
     async ({ id }) => {

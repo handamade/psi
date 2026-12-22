@@ -8,3 +8,8 @@ Four patterns for the row between a table's filters and the table (D169). `activ
 Their presets are modules written by hand and tested, marked `"authored": true` in `patterns.json`, because a generated preset cannot loop over data or move focus: paste one whole, as its own file. New icons: `IconDownload`, `IconColumns` and `IconArrowUp`. A search for "download" no longer finds `IconArrowDown`.
 
 In the MCP server's empty-query overview, topic rows are now `{id, kind, summary}`, as pattern rows already were: the title only repeated the id. Searches with words still return titles.
+
+**Upgrade notes:**
+
+- MCP `search` with an empty query: a topic row has no `title`.
+- MCP `search` for "download" finds `IconDownload`, and no longer `IconArrowDown`.

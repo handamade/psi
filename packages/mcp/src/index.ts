@@ -11,6 +11,7 @@ export type {
   PatternEntry,
   PatternNode,
   PatternParameter,
+  UpgradeEntry,
 } from "./types.js";
 export { buildIndex, GETTING_STARTED } from "./index-builder.js";
 export { createStore } from "./store.js";

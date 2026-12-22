@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { changesetBump, isChangesetFile, statusReport } from "./lib/release-status.mjs";
+import { sectionProblem } from "./lib/upgrade-notes.mjs";
 
 // 10 and 21 until 2026-12-22; raised because a release now carries more (D148).
 const WARN_DAYS = 30;
@@ -23,7 +24,8 @@ const changesets = readdirSync(".changeset")
     const path = `.changeset/${file}`;
     // The newest addition: a consumed changeset's name can come back later.
     const added = git("log", "-1", "--diff-filter=A", "--format=%cs", "--", path) || null;
-    return { file, bump: changesetBump(readFileSync(path, "utf8")), added };
+    const text = readFileSync(path, "utf8");
+    return { file, bump: changesetBump(text), added, unnoted: sectionProblem({ file, text }) !== null };
   });
 
 const current = JSON.parse(readFileSync("packages/react/package.json", "utf8")).version;

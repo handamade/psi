@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { withDocs } from "../scripts/bake-docs.js";
+import { readUpgrades } from "../scripts/read-upgrades.js";
 import { buildIndex } from "../src/index-builder.js";
 import type { PsiIndex } from "../src/types.js";
 
@@ -15,6 +16,7 @@ export async function loadTestIndex(): Promise<PsiIndex> {
       chartsDist: `${pkgs}charts/dist`,
       chartsDocs: `${pkgs}charts/docs`,
       version: "0.0.0-test",
+      upgrades: await readUpgrades(pkgs),
     }),
   );
 }

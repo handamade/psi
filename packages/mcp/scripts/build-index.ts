@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { buildIndex } from "../src/index-builder.js";
 import { withDocs } from "./bake-docs.js";
+import { readUpgrades } from "./read-upgrades.js";
 
 const pkgRoot = fileURLToPath(new URL("..", import.meta.url));
 const pkgsRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -14,6 +15,7 @@ const index = withDocs(await buildIndex({
   chartsDist: `${pkgsRoot}charts/dist`,
   chartsDocs: `${pkgsRoot}charts/docs`,
   version: pkg.version,
+  upgrades: await readUpgrades(pkgsRoot),
 }));
 
 await mkdir(`${pkgRoot}dist`, { recursive: true });

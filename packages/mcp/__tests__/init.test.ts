@@ -36,6 +36,10 @@ describe("renderAgentsBlock", () => {
   it("carries the pattern-first house rule (D43/D44)", () => {
     expect(block).toContain("search for a matching pattern");
   });
+
+  it("names the id that lists what the next upgrade changes (D183)", () => {
+    expect(block).toContain("get `upgrade:0.0.0-test`");
+  });
 });
 
 describe("applyBlock", () => {
