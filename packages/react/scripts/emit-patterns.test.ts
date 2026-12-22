@@ -7,16 +7,18 @@ const root = join(import.meta.dirname, "..");
 const distPath = join(root, "dist", "patterns.json");
 
 describe("emitPatterns (real-dist posture)", () => {
-  it("writes dist/patterns.json: 25 patterns sorted by id, none blocked (D67, D99, D104)", () => {
+  it("writes dist/patterns.json: 29 patterns sorted by id, none blocked (D67, D99, D104)", () => {
     emitPatterns(root);
     const output = JSON.parse(readFileSync(distPath, "utf8"));
 
     expect(output.patterns.map((p: { id: string }) => p.id)).toEqual([
       "account-menu",
       "action-feedback",
+      "active-filters",
       "announcer",
       "app-shell",
       "bulk-action-bar",
+      "column-settings",
       "copyable-id",
       "cursor-pagination",
       "data-table",
@@ -24,6 +26,7 @@ describe("emitPatterns (real-dist posture)", () => {
       "destructive-confirm",
       "detail-drawer",
       "empty-state",
+      "export-menu",
       "feedback-form",
       "filter-form",
       "filter-toolbar",
@@ -37,6 +40,14 @@ describe("emitPatterns (real-dist posture)", () => {
       "summary-tiles",
       "tabbed-workspace",
       "table-pagination",
+      "table-toolbar",
+    ]);
+    // D169: hand-written presets say so, and nothing else does.
+    expect(output.patterns.filter((p: { authored?: boolean }) => p.authored).map((p: { id: string }) => p.id)).toEqual([
+      "active-filters",
+      "column-settings",
+      "export-menu",
+      "table-toolbar",
     ]);
 
     const dataTable = output.patterns.find((p: { id: string }) => p.id === "data-table");
