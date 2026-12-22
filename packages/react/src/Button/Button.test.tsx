@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
+import type { ComponentProps, FormEvent } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Button } from "./Button.js";
@@ -163,5 +164,99 @@ describe("Button label max width (D98)", () => {
       </Button>,
     );
     expect(screen.getByRole("button", { name })).toBeInTheDocument();
+  });
+});
+
+describe("Button aria-disabled (D179)", () => {
+  const renderButton = (props: Partial<ComponentProps<typeof Button>> = {}) => {
+    const onClick = vi.fn();
+    render(<Button aria-disabled="true" onClick={onClick} {...props}>Buy</Button>);
+    return onClick;
+  };
+
+  it.each(["true", true] as const)("takes the disabled look for %o and stays focusable", (value) => {
+    renderButton({ "aria-disabled": value });
+    const button = screen.getByRole("button", { name: "Buy" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    expect(button.className).toMatch(/disabled/);
+    button.focus();
+    expect(button).toHaveFocus();
+  });
+
+  it.each(["false", false, undefined] as const)("is an ordinary button for %o", async (value) => {
+    const onClick = renderButton({ "aria-disabled": value });
+    const button = screen.getByRole("button", { name: "Buy" });
+    expect(button.className).not.toMatch(/disabled/);
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("blocks the pointer, Enter and Space, and keeps focus", async () => {
+    const onClick = renderButton();
+    const button = screen.getByRole("button", { name: "Buy" });
+    await userEvent.click(button);
+    await userEvent.keyboard("{Enter} ");
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button).toHaveFocus();
+  });
+
+  it("does not submit, by its own press or by Enter in a field", async () => {
+    const onSubmit = vi.fn((e: FormEvent) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <input aria-label="Amount" />
+        <Button type="submit" aria-disabled>Buy</Button>
+      </form>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Buy" }));
+    await userEvent.type(screen.getByLabelText("Amount"), "5{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("hides the press from what is around it, as `disabled` does, but not from onClickCapture", async () => {
+    const onRow = vi.fn();
+    const onClickCapture = vi.fn();
+    render(
+      <div onClick={onRow}>
+        <Button aria-disabled onClickCapture={onClickCapture}>Buy</Button>
+      </div>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Buy" }));
+    expect(onRow).not.toHaveBeenCalled();
+    expect(onClickCapture).toHaveBeenCalledOnce();
+  });
+
+  it("with href, is a link in the tab order that goes nowhere", async () => {
+    const onClick = renderButton({ href: "/buy" });
+    const link = screen.getByRole("link", { name: "Buy" });
+    expect(link).not.toHaveAttribute("href");
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link.className).toMatch(/disabled/);
+    expect(link.className).not.toMatch(/inert/);
+    await userEvent.tab();
+    expect(link).toHaveFocus();
+    await userEvent.click(link);
+    await userEvent.keyboard("{Enter}");
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("with href, Enter reaches onClickCapture as a click does, after the caller's own onKeyDown", async () => {
+    const onClickCapture = vi.fn();
+    const onKeyDown = vi.fn();
+    renderButton({ href: "/buy", onClickCapture, onKeyDown });
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    expect(onKeyDown).toHaveBeenCalledOnce();
+    expect(onClickCapture).toHaveBeenCalledOnce();
+  });
+
+  it("`disabled` with href wins: out of the tab order, as before (D33)", async () => {
+    renderButton({ href: "/buy", disabled: true, "aria-disabled": false });
+    const link = screen.getByText("Buy").closest("a")!;
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).not.toHaveAttribute("tabindex");
+    expect(link).not.toHaveAttribute("role");
+    expect(link.className).toMatch(/inert/);
   });
 });

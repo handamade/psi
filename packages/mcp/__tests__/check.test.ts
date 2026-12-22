@@ -297,6 +297,11 @@ describe("check: accessible names", () => {
     expect(lines(named, "accessible-name")).toHaveLength(0);
   });
 
+  it("accepts a Menu with no aria-label: its trigger names it (D179)", () => {
+    const md = run('import { Button, Menu, MenuItem } from "@handamade/psi-react";\n<Menu open={open} onClose={close} trigger={<Button>Actions</Button>}><MenuItem onSelect={go}>Go</MenuItem></Menu>');
+    expect(lines(md, "accessible-name")).toHaveLength(0);
+  });
+
   it("does not repeat what missing-required already says", () => {
     // IconButton's aria-label is a required prop, so missing-required reports it.
     const md = run(IMPORT + "<IconButton><IconPlus /></IconButton>");

@@ -31,6 +31,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
   - emphasis — --psi-motion-emphasis-duration / -ease = 350ms, ease. A deliberate change that draws the eye, such as Card's hoverLift.
 - Example: transition: color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease). A component's own motion token aliases a preset's half: --psi-app-shell-sidebar-duration: var(--psi-motion-move-duration).
 - The scale underneath: durations 150/200/350/450/600ms; easings --psi-ease-standard, --psi-ease-in-out, --psi-ease-soft. Only Skeleton's infinite pulse (D86) and .psi-media-tint (D35) bind it directly.
+- A control whose colour follows live data starts a transition on every update (D179). Set `--psi-motion-feedback-duration: 0s` on it, or on the element around the live content. The hover fade inside goes with it.
 - Never hardcode times or curves. Under prefers-reduced-motion, all --psi-duration-* zero out (D30), and every preset with them — no per-component opt-out needed.
 - A theme's componentOverrides value for a *-duration key must be exactly var(--psi-duration-<step>) or var(--psi-motion-<preset>-duration); the theme gate refuses anything else, so no theme can break reduced motion.
 
@@ -43,6 +44,8 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - One ring for every focusable part (D82): `outline: var(--psi-focus-ring-width) solid <colour>` on `:focus-visible`, never on `:focus`, never a literal width or offset.
 - --psi-focus-ring-width (2px). --psi-focus-ring-offset (2px) draws the ring outside the control. --psi-focus-ring-offset-inset (-2px) draws it inside, for a control whose outside ring would be clipped or would land on a neighbour: a text field, a tab, a menu item, a row in a list, a panel against the viewport edge.
 - `--psi-{component}-focus-ring` belongs to that Psi component: override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus` (D155). The three geometry tokens are independent px values, so an override on any sub-tree takes effect there; the inset offset is not derived from the width, so override both together.
+
+- On an element Psi did not write that is not a field, use a class (D179): .psi-focus-ring draws the ring outside, .psi-focus-ring-inset inside (a scrolling region, a row). Each works alone, shows on :focus-visible only, and sets nothing else.
 
 ## Typography: display, serif, mono, page heading
 - Fluid display tier: --psi-display-{min}-{max}-{weight} (e.g. --psi-display-56-128-black), clamp-based and pixel-true at both endpoints; pair with the matching .psi-display-* utility class for tracking/uppercase.
@@ -79,6 +82,10 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 
 ## Own controls (.psi-control)
 - .psi-control, .psi-control-borderless and .psi-control-input (D155) draw Psi's field looks on a control Psi did not write: border, hover border, error border, focus ring and disabled look, read from aria-invalid="true", :disabled, aria-disabled="true" and :focus-visible. .psi-control goes on the visible box; when the box wraps the focusable element, that element takes .psi-control-input and the box shows its state and one ring. .psi-control-borderless keeps a transparent 1px edge that takes the error colour. They set no height, padding, font or fill (use --psi-control-{size}-*), and the class must own the border: an unlayered border beats the layered error colour, and an unlayered `outline: none` on the element with .psi-control removes the ring (the border is transparent while focused, so no focus shows): remove it, or put .psi-control on a box around the control and .psi-control-input on the element inside. See guide:own-controls.
+
+## Popup surface (.psi-popup, --psi-popup-*)
+- .psi-popup draws the surface Menu and the Combobox popup share (D179) on a popup Psi did not write: border, radius, background, text colour, padding and shadow. It sets no font, size, position or overflow; cap a long one with max-block-size: var(--psi-popup-max-height).
+- --psi-popup-bg, -fg, -border, -radius, -padding, -shadow and -max-height: override one to retune every popup (Menu's items and Combobox's options take -fg; secondary and disabled text keep their own tokens, so change those with -bg), or a component's alias (--psi-menu-bg, --psi-combobox-popup-bg) to retune that one. -padding is one length, because the popups' size limits double it.
 
 ## Dark-first brands
 - A brand theme can declare `base: "dark"` (see ember) so its formulas derive from the dark palette instead of light — use this for brands whose primary surface is a dark canvas rather than treating dark as an inverted afterthought. `base` also sets the theme's `color-scheme` (D116).

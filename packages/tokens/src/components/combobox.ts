@@ -30,10 +30,12 @@ export const comboboxVars: Record<string, string> = {
   "40-font": "var(--psi-control-value-40-font)",
   "48-font": "var(--psi-control-value-48-font)",
 
-  // ── The popup: Menu's surface ──
-  "popup-bg": "var(--psi-surface-bg)",
-  "popup-border": "var(--psi-surface-border)",
-  "popup-radius": "var(--psi-surface-radius)",
+  // ── The popup: the shared popup surface, as Menu's is (D179) ──
+  "popup-bg": "var(--psi-popup-bg)",
+  "popup-border": "var(--psi-popup-border)",
+  "popup-radius": "var(--psi-popup-radius)",
+  "popup-padding": "var(--psi-popup-padding)",
+  "popup-shadow": "var(--psi-popup-shadow)",
   // Past this the popup scrolls, keeping the highlighted option in view.
   "popup-max-height": "var(--psi-popup-max-height)",
 
@@ -41,13 +43,11 @@ export const comboboxVars: Record<string, string> = {
   // share one background. ──
   "option-bg": "transparent",
   "option-bg-highlight": "var(--psi-fill-neutral3)",
-  "option-fg": "var(--psi-fg-primary)",
+  "option-fg": "var(--psi-popup-fg)",
   "option-fg-disabled": "var(--psi-fg-quaternary)",
-  "option-check-fg": "var(--psi-fg-primary)",
+  "option-check-fg": "var(--psi-popup-fg)",
   "option-description-fg": "var(--psi-fg-secondary)",
 
   // ── The status and "more" lines: MenuText's value ──
   "status-fg": "var(--psi-fg-secondary)",
-  // D161 — the popup floats over content.
-  "popup-shadow": "var(--psi-shadow-overlay)",
 };

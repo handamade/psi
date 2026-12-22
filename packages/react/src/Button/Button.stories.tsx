@@ -176,3 +176,24 @@ export const LabelMaxWidth: Story = {
     </div>
   ),
 };
+
+const everyVariant = ["accent", "accent-subtle", "neutral", "neutral-subtle", "ghost", "danger", "danger-subtle", "outline"] as const;
+
+/** D179: `aria-disabled` (first row) looks exactly like `disabled` (second
+ * row) and keeps its place in the tab order. */
+export const AriaDisabled: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 16 }}>
+      {(["aria-disabled", "disabled"] as const).map((attribute) => (
+        <div key={attribute} data-testid={attribute} style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          {everyVariant.map((variant) => (
+            <Button key={variant} variant={variant} {...{ [attribute]: true }}>{variant}</Button>
+          ))}
+        </div>
+      ))}
+      <div>
+        <Button aria-disabled href="https://example.com">A link that is off</Button>
+      </div>
+    </div>
+  ),
+};
