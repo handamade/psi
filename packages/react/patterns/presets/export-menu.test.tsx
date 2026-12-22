@@ -7,8 +7,8 @@ const REFUSED = "Too many rows to export. Narrow the filter.";
 
 function setup() {
   const settle: Array<{ resolve: () => void; reject: (reason: unknown) => void }> = [];
-  const onExport = vi.fn(
-    (_format: string) => new Promise<void>((resolve, reject) => settle.push({ resolve, reject })),
+  const onExport = vi.fn<(format: string) => Promise<void>>(
+    () => new Promise((resolve, reject) => settle.push({ resolve, reject })),
   );
   render(<ExportMenuPattern formats={["CSV", "XLSX"]} onExport={onExport} />);
   const trigger = () => screen.getByRole("button", { name: "Export" });
