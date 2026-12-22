@@ -7,12 +7,27 @@ import { useLiveRegions } from "../internal/announcer/useLiveRegions.js";
 import type { LineOptions } from "../internal/announcer/useLiveRegions.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 
+const ITEMS = "[data-psi-toast], [data-psi-announcement]";
+
+/** What is said by itself: each toast, however deep, and anything else whole. */
+const itemsIn = (wrapper: Element): Node[] =>
+  Array.from(wrapper.childNodes).flatMap((child): Node[] => {
+    if (!(child instanceof Element) || child.matches(ITEMS)) return [child];
+    const inside = child.querySelectorAll(ITEMS);
+    return inside.length > 0 ? [...inside] : [child];
+  });
+
+/** The nodes this change put something into; a removal alone is not said. */
+const addedTo = (records: MutationRecord[]) =>
+  records.filter((r) => r.type === "characterData" || r.addedNodes.length > 0).map((r) => r.target);
+
 /** D180: what ToastRegion holds, said by someone else. Under a PsiProvider,
  * always, and its wrappers are then not live. Without one, only while an open
  * modal makes the region inert, into live regions inside that dialog.
  *
  * It reads the page, not the children, so a component that renders a Toast
- * counts, and a changed text is said again, as by a live region. */
+ * counts, and a changed text is said again, as by a live region, which does not
+ * speak for a removal either. */
 export function useSpokenToasts(regionRef: RefObject<HTMLElement | null>): { live: boolean; regions: ReactNode } {
   const announcer = useContext(AnnouncerContext);
   const inDialog = useLiveRegions({ page: false });
@@ -23,34 +38,35 @@ export function useSpokenToasts(regionRef: RefObject<HTMLElement | null>): { liv
       const modal = topmostOpenModal();
       if (modal && !modal.contains(regionRef.current)) inDialog.write(text, options);
     },
-    hush: (item: Element) => (announcer ?? inDialog).hush(item),
+    hush: (item: Node) => (announcer ?? inDialog).hush(item),
   });
 
   useLayoutEffect(() => {
     const root = regionRef.current;
     if (!root) return;
-    const known = new Map<Element, string>();
-    const read = (onNew: (item: Element, text: string, politeness: "polite" | "assertive") => void) => {
+    const known = new Map<Node, string>();
+    const read = (added: Node[], onNew: (item: Node, text: string, politeness: "polite" | "assertive") => void) => {
       for (const wrapper of root.children) {
         // ToastRegion's two wrappers: polite, then assertive.
         const politeness = wrapper === root.lastElementChild ? "assertive" : "polite";
-        for (const item of wrapper.children) {
+        for (const item of itemsIn(wrapper)) {
           const text = spokenText(item, "[data-psi-toast-dismiss]");
-          if (known.get(item) === text) continue;
+          const before = known.get(item);
+          if (before === text) continue;
           known.set(item, text);
-          if (text !== "") onNew(item, text, politeness);
+          if (text !== "" && (before === undefined || added.some((node) => item.contains(node)))) onNew(item, text, politeness);
         }
       }
     };
     // Here from the start: a live region does not say that either.
-    read(() => {});
-    const observer = new MutationObserver(() => {
+    read([], () => {});
+    const observer = new MutationObserver((records) => {
       for (const item of known.keys()) {
         if (root.contains(item)) continue;
         known.delete(item);
         voice.current.hush(item);
       }
-      read((source, text, politeness) => voice.current.say(text, { politeness, source }));
+      read(addedTo(records), (source, text, politeness) => voice.current.say(text, { politeness, source }));
     });
     observer.observe(root, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();

@@ -3,7 +3,7 @@ const BLOCK = /^(P|DIV|LI|UL|OL|DL|DT|DD|H[1-6]|BR|TR|TD|TH|SECTION|PRE|BLOCKQUO
 /** The text a screen reader reads for an element (D180), as one string: hidden
  * parts left out, an `aria-label` in place of what it names, and a space where
  * the page shows a new line or box. `skip` leaves out one more part. */
-export function spokenText(root: Element, skip?: string): string {
+export function spokenText(root: Node, skip?: string): string {
   const read = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
     if (!(node instanceof Element)) return "";

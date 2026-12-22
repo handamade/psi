@@ -19,5 +19,5 @@ New `PsiProvider` and `useAnnouncer()`: one announcer and one set of words for t
 **Upgrade notes:**
 
 - `ToastRegion` and `ToastProvider`: a toast or an announcement raised while a Psi `Dialog` is open is now spoken. If you put a `role="status"` in the dialog for the same text, remove it, or it is said twice.
-- `Dialog`: while it is the topmost open one and the page has a `ToastRegion`, it has two visually hidden `<div data-psi-live-region>` at its end.
+- `Dialog`: while it is the topmost open one and the page has a `ToastRegion`, it has two visually hidden `<div data-psi-live-region>` at its end. The page has two more after the `ToastRegion`, until about a second after the last dialog closes.
 - `Combobox` and `Select`: a development build warns when one is inside a `<label>` and its text would join the name.

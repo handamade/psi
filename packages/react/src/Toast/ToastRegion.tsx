@@ -103,7 +103,8 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * element (D83). That is how an application marks the region
  * `data-react-aria-top-layer`, so that a React Aria overlay — which hides
  * everything outside itself with `aria-hidden` — leaves the two live regions
- * exposed. The region's own attributes always win — `role` included.
+ * exposed. Under a `PsiProvider` the live regions are the provider's, and are
+ * marked already. The region's own attributes always win — `role` included.
  *
  * **The region is a landmark, and the wrappers speak only what is new (D90).**
  * `role="region"` makes the `aria-label` legal (a name on a role-less `div` is

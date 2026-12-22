@@ -33,6 +33,7 @@ function Speaker({ where }: { where: string }) {
 function Dialogs() {
   const [open, setOpen] = useState(0);
   const { announce } = useAnnouncer();
+  const toast = useToast();
   return (
     <>
       <Speaker where="on the page" />
@@ -47,6 +48,17 @@ function Dialogs() {
           }}
         >
           Save and close
+        </Button>
+        <Button
+          onClick={() => {
+            // As after a request: the toast is on the page before the dialog closes.
+            setTimeout(() => {
+              toast.show({ message: "Saved later" });
+              setTimeout(() => setOpen(0), 20);
+            }, 0);
+          }}
+        >
+          Save later and close
         </Button>
         <Dialog open={open > 1} onClose={() => setOpen(1)} title="Inner">
           <Speaker where="in inner" />
@@ -86,6 +98,8 @@ export const Off: Story = {
 
 function LoadingSelect() {
   const [loading, setLoading] = useState(true);
+  // On a timer, because the Select speaks only while it has focus.
+  const load = () => void setTimeout(() => setLoading(false), 1000);
   return (
     <>
       <label>
@@ -94,7 +108,7 @@ function LoadingSelect() {
           <option value="fr">France</option>
         </Select>
       </label>
-      <Button onClick={() => setLoading(!loading)}>Toggle loading</Button>
+      <Button onClick={load}>Finish loading in a second</Button>
     </>
   );
 }
@@ -105,4 +119,8 @@ export const SelectInALabel: Story = {
       <LoadingSelect />
     </PsiProvider>
   ),
+};
+
+export const SelectInALabelAlone: Story = {
+  render: () => <LoadingSelect />,
 };

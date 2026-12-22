@@ -43,7 +43,8 @@ D180 was checked free on `main` and every remote branch at spec time.
   gives it a live region of its own, as today, and false silences it. Its lines do not reach the provider.
 - **Without a provider every component speaks as before,** with one exception, a defect: section 4.
 - **A provider inside another** adds to it. It uses the outer regions, its words are laid over the outer ones, and
-  `announce` or `onAnnounce` set on it hold for its part of the page.
+  `announce` or `onAnnounce` set on it hold for its part of the page. With `announce` set to true it has regions of
+  its own, where it stands: the way to be heard in a native modal that is not Psi's.
 - **Put it outside `ToastProvider`.** Inside, it could not reach the toasts; a development build warns.
 
 #### 2. `useAnnouncer()`
@@ -70,8 +71,14 @@ D180 was checked free on `main` and every remote branch at spec time.
 - **Toasts too, with or without a provider.** This is the one change for an app that adds nothing: a toast or an
   `announce()` raised while a dialog is open is now heard. The toast still cannot be clicked until the dialog
   closes.
+- **Without a provider, a toast raised just before the dialog closes** is said on the page. For that the toast region has
+  a pair of its own there while a dialog is open and for about a second after.
+- A line is not carried back: said in the outer dialog, it is gone when an inner one has opened and closed.
+- **Not covered without a provider:** a toast added in the same update that opens a dialog. The toast region is live at
+  that moment and inert the next.
 - A toast region that is itself inside the dialog needs no help and gets none.
-- Only Psi's `Dialog` counts. A modal of another library is not seen.
+- Only Psi's `Dialog` counts. A native modal of another library is not seen (section 1). React Aria hides the page in
+  its own way, so the regions carry `data-react-aria-top-layer`, which it leaves exposed.
 
 #### 5. What each component does under a provider
 

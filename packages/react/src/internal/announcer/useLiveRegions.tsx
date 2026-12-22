@@ -42,6 +42,8 @@ function Regions({ lines, ref }: { lines: Line[]; ref?: Ref<HTMLDivElement> }) {
       // D90: only the line that was added is read, not the ones beside it.
       aria-atomic="false"
       data-psi-live-region=""
+      // React Aria hides all but this from assistive tech under its overlays.
+      data-react-aria-top-layer="true"
     >
       {lines.filter((line) => line.politeness === politeness).map((line) => <div key={line.id}>{line.message}</div>)}
     </div>
@@ -52,11 +54,12 @@ function Regions({ lines, ref }: { lines: Line[]; ref?: Ref<HTMLDivElement> }) {
  * the rest of the page inert, live regions included, so while a Psi Dialog is
  * open there is a second pair in the topmost one, and lines go there.
  *
- * `page: false` leaves out the pair on the page; a line that finds no dialog
- * open is then dropped. */
+ * `page: false` has the pair on the page only while a dialog is open and just
+ * after, for a line whose dialog closed before it was written. */
 export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regions: ReactNode } {
   const modal = useSyncExternalStore(subscribeModals, topmostOpenModal, () => null);
   const [lines, setLines] = useState<Line[]>([]);
+  const [held, setHeld] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const waiting = useRef<Omit<Line, "dialog">[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -96,6 +99,15 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
     setLines((prev) => (prev.some((line) => line.source === source) ? prev.filter((line) => line.source !== source) : prev));
   }, []);
 
+  useEffect(() => {
+    // Said there already: the dialog's next pair must not start with it.
+    setLines((prev) => (prev.some((line) => line.dialog && line.dialog !== modal) ? prev.filter((line) => !line.dialog || line.dialog === modal) : prev));
+    if (modal) return setHeld(true);
+    if (!held) return;
+    const over = setTimeout(() => setHeld(false), WRITE_AFTER + DWELL + WRITE_AFTER);
+    return () => clearTimeout(over);
+  }, [modal, held]);
+
   // After the regions have moved: a line that waits, waits from now. It also
   // starts the timer again that StrictMode's second mount cleared.
   useEffect(() => {
@@ -116,9 +128,9 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
 
   const regions = (
     <>
-      {page && <Regions ref={pageRef} lines={lines.filter((line) => !line.dialog)} />}
+      {(page || held) && <Regions ref={pageRef} lines={lines.filter((line) => !line.dialog)} />}
       {modal && createPortal(<Regions lines={lines.filter((line) => line.dialog === modal)} />, modal)}
     </>
   );
-  return useMemo(() => ({ write, hush, regions }), [write, hush, page, modal, lines]);
+  return useMemo(() => ({ write, hush, regions }), [write, hush, page, held, modal, lines]);
 }

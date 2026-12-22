@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { LineOptions, LineWriter, Politeness } from "./useLiveRegions.js";
 
@@ -21,6 +21,9 @@ export function useVoice(announce: boolean | undefined) {
   const announcer = useContext(AnnouncerContext);
   const provider = announce === undefined ? announcer : null;
   const source = useRef<object>({}).current;
+  const hush = provider?.hush;
+  // As a live region of its own would: what is gone says nothing more.
+  useEffect(() => () => hush?.(source), [hush, source]);
   return {
     ownRegion: provider ? false : (announce ?? true),
     /** Whether anyone hears it: its own region or the provider. */

@@ -277,9 +277,11 @@ describe("toasts and the announcer (D180)", () => {
     await wait();
     expect(said()).toEqual([]);
     expect(said("assertive")).toEqual([]);
-    rerender(at("20%"));
-    await wait();
-    expect(said("assertive")).toEqual(["20%"]);
+    for (const text of ["Upload not finished", "Upload finished"]) {
+      rerender(at(text));
+      await wait();
+      expect(said("assertive")).toEqual([text]);
+    }
   });
 
   it("without a provider the regions are as they were, and nothing is added to the page", () => {
@@ -297,6 +299,51 @@ describe("toasts and the announcer (D180)", () => {
     await wait();
     expect(inDialog("assertive")).toEqual(["Error: Not saved"]);
     expect(inDialog()).toEqual(["Row 12 updated"]);
+  });
+
+  it("without a provider a toast raised just before the dialog closes is said on the page, once it has", async () => {
+    const at = (open: boolean) => (
+      <ToastProvider><Grab /><Dialog open={open} onClose={() => {}} title="T">Body</Dialog></ToastProvider>
+    );
+    const { rerender } = render(at(true));
+    act(() => void toast.show({ message: "Saved" }));
+    await wait(20);
+    rerender(at(false));
+    await wait();
+    expect(said()).toEqual(["Saved"]);
+    expect(inDialog()).toEqual([]);
+    await wait(2000);
+    expect(document.querySelectorAll("[data-psi-live-region]")).toHaveLength(0);
+  });
+
+  it("a toast that only loses text is not said again", async () => {
+    const onAnnounce = vi.fn();
+    const at = (action: boolean) => (
+      <PsiProvider onAnnounce={onAnnounce}>
+        <ToastRegion>{[<Toast key="a" action={action && <button>Retry</button>}>Upload failed</Toast>]}</ToastRegion>
+      </PsiProvider>
+    );
+    const { rerender } = render(<PsiProvider onAnnounce={onAnnounce}><ToastRegion>{[]}</ToastRegion></PsiProvider>);
+    rerender(at(true));
+    await wait();
+    rerender(at(false));
+    await wait();
+    expect(onAnnounce.mock.calls.map(([line]) => line)).toEqual(["Upload failed Retry"]);
+  });
+
+  it("each of several toasts under one wrapper is said by itself, and plain text too", async () => {
+    const onAnnounce = vi.fn();
+    const at = (toasts: string[], text = "") => (
+      <PsiProvider onAnnounce={onAnnounce}>
+        <ToastRegion><div>{toasts.map((t) => <Toast key={t}>{t}</Toast>)}</div>{text}</ToastRegion>
+      </PsiProvider>
+    );
+    const { rerender } = render(at([]));
+    for (const next of [at(["one"]), at(["one", "two"]), at(["one"]), at(["one"], "Plain")]) {
+      rerender(next);
+      await wait();
+    }
+    expect(onAnnounce.mock.calls.map(([line]) => line)).toEqual(["one", "two", "Plain"]);
   });
 
   it("without a provider a toast region inside the dialog speaks for itself", async () => {
@@ -329,6 +376,49 @@ describe("a provider that speaks inside one that does not (D180)", () => {
     act(() => announce("Heard"));
     await wait();
     expect(said()).toEqual(["Heard"]);
+  });
+});
+
+describe("a provider in a modal that is not Psi's (D180)", () => {
+  it("has regions there when `announce` is set on it", async () => {
+    let announce!: (line: string) => void;
+    const Grab = () => {
+      announce = useAnnouncer().announce;
+      return null;
+    };
+    render(<PsiProvider><div data-testid="modal"><PsiProvider announce><Grab /></PsiProvider></div></PsiProvider>);
+    act(() => announce("Heard"));
+    await wait();
+    expect(said("polite", screen.getByTestId("modal"))).toEqual(["Heard"]);
+    expect(said()).toEqual(["Heard"]);
+  });
+});
+
+describe("a Combobox under a provider (D180)", () => {
+  const open = () => fireEvent.click(screen.getByRole("button", { name: "Show options" }));
+
+  it("says a message that changes with the text each time", async () => {
+    const onAnnounce = vi.fn();
+    function Search() {
+      const [text, setText] = useState("");
+      return <Combobox aria-label="City" options={[]} filter={false} onInputChange={setText} emptyMessage={`No match for ${text}`} />;
+    }
+    render(<PsiProvider onAnnounce={onAnnounce}><Search /></PsiProvider>);
+    for (const value of ["x", "xy"]) {
+      fireEvent.change(screen.getByRole("combobox"), { target: { value } });
+      await wait();
+    }
+    expect(onAnnounce.mock.calls.map(([line]) => line)).toEqual(["No match for x", "No match for xy"]);
+    expect(said()).toEqual(["No match for xy"]);
+  });
+
+  it("takes its line along when it is removed", async () => {
+    const { rerender } = render(<PsiProvider><Combobox aria-label="City" options={[]} /></PsiProvider>);
+    open();
+    await wait(50);
+    rerender(<PsiProvider />);
+    await wait();
+    expect(said()).toEqual([]);
   });
 });
 

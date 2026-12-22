@@ -137,6 +137,20 @@ describe("in an open Dialog (D180)", () => {
     expect(textIn(dialogs()[0])).toEqual(["Back"]);
   });
 
+  it("a line said in the outer dialog is not there again when an inner one has opened and closed", () => {
+    const { rerender } = render(<App outer />);
+    act(() => say("Once"));
+    wait(100);
+    rerender(<App outer inner />);
+    rerender(<App outer />);
+    expect(textIn(dialogs()[0])).toEqual([]);
+  });
+
+  it("its regions stay exposed under a React Aria overlay", () => {
+    render(<App />);
+    expect(regions().every((el) => el.getAttribute("data-react-aria-top-layer") === "true")).toBe(true);
+  });
+
   it("a line announced as the dialog closes is said on the page", () => {
     const { rerender } = render(<App outer />);
     act(() => say("Saved"));

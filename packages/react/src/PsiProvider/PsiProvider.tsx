@@ -12,7 +12,9 @@ export interface PsiProviderProps {
   /** False: no Psi component below has a live region, toasts included, for an
    * app whose own announcer must be the only one speaking. Its lines then
    * reach you through `onAnnounce`. A component's own `announce` prop wins over
-   * this one. @default true */
+   * this one. Inside another PsiProvider, true gives this part of the page live
+   * regions of its own: set it in a modal that is not Psi's `Dialog`, where the
+   * outer ones cannot be heard. @default true, or what the outer one says */
   announce?: boolean;
   /** Called with each line Psi says, spoken or not, and how urgent it is. Pair
    * it with `announce={false}`, or each line is said twice. The message is a
@@ -40,7 +42,7 @@ export function PsiProvider({ announce, onAnnounce, words, children }: PsiProvid
   const outer = useContext(AnnouncerContext);
   const inToasts = useContext(ToastContext) !== null && !outer;
   const speaks = announce ?? outer?.speaks ?? true;
-  const ownRegions = speaks && !outer?.speaks;
+  const ownRegions = speaks && (announce === true || !outer?.speaks);
   const own = useLiveRegions({ page: ownRegions });
   const onAnnounceRef = useLatestRef(onAnnounce);
 

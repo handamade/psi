@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { fireEvent, act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Banner } from "../Banner/Banner.js";
@@ -173,6 +173,18 @@ describe("words on PsiProvider (D180)", () => {
     render(<PsiProvider words={words}>{list()}</PsiProvider>);
     await userEvent.click(screen.getByRole("button"));
     expect(screen.getByRole("button")).toHaveTextContent("Weniger zeigen");
+  });
+
+  it("null leaves out a Combobox message, as on the prop", () => {
+    const silent = { Combobox: { noOptionsMessage: null, emptyMessage: null, loadingMessage: null } };
+    const at = (loading: boolean) => <PsiProvider words={silent}><Combobox aria-label="City" options={[]} loading={loading} /></PsiProvider>;
+    const { rerender } = render(at(false));
+    fireEvent.click(screen.getByRole("button", { name: "Show options" }));
+    expect(html()).not.toContain("No options");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "x" } });
+    expect(html()).not.toContain("No matches");
+    rerender(at(true));
+    expect(html()).not.toContain("Loading");
   });
 
   it("a collapsed Split", () => {

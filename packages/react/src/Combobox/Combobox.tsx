@@ -158,6 +158,9 @@ const sizeClass: Record<24 | 32 | 40 | 48, string> = {
 };
 
 const defaultRemoveLabel = (label: string) => `Remove ${label}`;
+/** The provider's word; null is one, and shows nothing. */
+const wordOr = (word: ReactNode, english: ReactNode) => (word === undefined ? english : word);
+
 const defaultResultsLabel = (count: number) => (count === 1 ? "1 result" : `${count} results`);
 
 /** The browser's own localised "fill out this field" message, read from a
@@ -209,8 +212,8 @@ export function Combobox(props: ComboboxProps) {
     removeLabel = words.removeLabel ?? defaultRemoveLabel,
     emptyMessage: emptyMessageProp,
     // An explicit null is the caller's silence, not unset.
-    noOptionsMessage = emptyMessageProp === undefined ? (words.noOptionsMessage ?? words.emptyMessage ?? "No options") : emptyMessageProp,
-    loadingMessage = words.loadingMessage ?? "Loading…",
+    noOptionsMessage = emptyMessageProp === undefined ? wordOr(words.noOptionsMessage, wordOr(words.emptyMessage, "No options")) : emptyMessageProp,
+    loadingMessage = wordOr(words.loadingMessage, "Loading…"),
     resultsLabel = words.resultsLabel ?? defaultResultsLabel,
     announce,
     onAnnounce,
@@ -229,7 +232,7 @@ export function Combobox(props: ComboboxProps) {
     onBlur: onBlurProp,
     ...rest
   } = props;
-  const emptyMessage = emptyMessageProp === undefined ? (words.emptyMessage ?? "No matches") : emptyMessageProp;
+  const emptyMessage = emptyMessageProp === undefined ? wordOr(words.emptyMessage, "No matches") : emptyMessageProp;
   const multiple = multipleProp === true;
   const size = sizeProp ?? 32;
 
@@ -547,11 +550,13 @@ export function Combobox(props: ComboboxProps) {
   useEffect(() => {
     if (spoken === lastSpoken.current) return;
     lastSpoken.current = spoken;
-    voice.say(announcement);
     if (spoken !== "" && announcement != null && announcement !== "") onAnnounce?.(announcement);
     // Keyed on the kind and the count: a message or a callback may be new on
     // every render.
   }, [spoken]);
+  // A live region says a changed text again, so the provider does too (D180).
+  const announcedText = typeof announcement === "string" ? announcement : null;
+  useEffect(() => voice.say(announcement), [spoken, announcedText]);
   useLabelWarning("Combobox", rootRef, rest["aria-label"] == null && rest["aria-labelledby"] == null);
   // D134: expanded only while a listbox shows; a status line alone isn't one.
   const expanded = open && !empty;

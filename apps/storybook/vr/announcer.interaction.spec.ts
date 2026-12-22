@@ -133,12 +133,29 @@ test("announce={false} exposes no live region, on the page or in a dialog @inter
   expect(await liveRegions(page)).toEqual([]);
 });
 
-test("a loading Select in a <label> is named by the label alone @interaction", async ({ page }) => {
-  await page.goto(story("select-in-a-label"), { waitUntil: "networkidle" });
-  const select = page.getByRole("combobox");
-  await select.focus();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await select.focus();
-  await expect(select).toHaveAccessibleName("Country");
+test("without a PsiProvider a toast raised just before the dialog closes is said on the page @interaction", async ({ page }) => {
+  await page.goto(story("toasts-alone"), { waitUntil: "networkidle" });
+  await press(page, "Open outer");
+  await press(page, "Save later and close");
+  // Four regions for a moment: the toasts' own two, which held the toast while
+  // they were inert, and the pair that says it.
+  await expect(page.locator("[data-psi-live-region]", { hasText: "Saved later" })).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await liveRegions(page)).toEqual(["assertive:", "assertive:", "polite: Saved later", "polite: Saved later"]);
+  await expect(page.locator("[data-psi-live-region]")).toHaveCount(0);
 });
+
+for (const [id, name] of [
+  ["select-in-a-label", "Country"],
+  // What the provider spares it: the live text joins the name.
+  ["select-in-a-label-alone", "Country Options loaded"],
+] as const) {
+  test(`a Select in a <label> that has just loaded is named "${name}" (${id}) @interaction`, async ({ page }) => {
+    await page.goto(story(id), { waitUntil: "networkidle" });
+    await press(page, "Finish loading in a second");
+    const select = page.getByRole("combobox");
+    await select.focus();
+    await heard(page, id === "select-in-a-label" ? ["assertive:", "polite: Options loaded"] : ["polite: Options loaded"]);
+    await expect(select).toHaveAccessibleName(name);
+  });
+}
