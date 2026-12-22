@@ -554,9 +554,9 @@ export function Combobox(props: ComboboxProps) {
     // Keyed on the kind and the count: a message or a callback may be new on
     // every render.
   }, [spoken]);
-  // A live region says a changed text again, so the provider does too (D180).
-  const announcedText = typeof announcement === "string" ? announcement : null;
-  useEffect(() => voice.say(announcement), [spoken, announcedText]);
+  // The provider says what a live region here would: each new text (D180). A
+  // node cannot be compared, so there it is each new kind or count.
+  useEffect(() => voice.say(announcement), [typeof announcement === "string" ? announcement : spoken]);
   useLabelWarning("Combobox", rootRef, rest["aria-label"] == null && rest["aria-labelledby"] == null);
   // D134: expanded only while a listbox shows; a status line alone isn't one.
   const expanded = open && !empty;

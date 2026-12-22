@@ -9,7 +9,8 @@ import { useLatestRef } from "../internal/focus/focusReturn.js";
 
 const ITEMS = "[data-psi-toast], [data-psi-announcement]";
 
-/** What is said by itself: each toast, however deep, and anything else whole. */
+/** What is said by itself: each toast, however deep, and anything else whole.
+ * Text beside toasts in one wrapper is not an item. */
 const itemsIn = (wrapper: Element): Node[] =>
   Array.from(wrapper.childNodes).flatMap((child): Node[] => {
     if (!(child instanceof Element) || child.matches(ITEMS)) return [child];
@@ -17,9 +18,11 @@ const itemsIn = (wrapper: Element): Node[] =>
     return inside.length > 0 ? [...inside] : [child];
   });
 
-/** The nodes this change put something into; a removal alone is not said. */
-const addedTo = (records: MutationRecord[]) =>
-  records.filter((r) => r.type === "characterData" || r.addedNodes.length > 0).map((r) => r.target);
+const SKIP = "[data-psi-toast-dismiss]";
+
+/** What this change put in that can be read; a removal alone is not said. */
+const addedBy = (records: MutationRecord[]): Node[] =>
+  records.flatMap((r) => (r.type === "characterData" ? [r.target] : [...r.addedNodes].filter((node) => spokenText(node, SKIP) !== "")));
 
 /** D180: what ToastRegion holds, said by someone else. Under a PsiProvider,
  * always, and its wrappers are then not live. Without one, only while an open
@@ -50,11 +53,10 @@ export function useSpokenToasts(regionRef: RefObject<HTMLElement | null>): { liv
         // ToastRegion's two wrappers: polite, then assertive.
         const politeness = wrapper === root.lastElementChild ? "assertive" : "polite";
         for (const item of itemsIn(wrapper)) {
-          const text = spokenText(item, "[data-psi-toast-dismiss]");
-          const before = known.get(item);
-          if (before === text) continue;
+          const text = spokenText(item, SKIP);
+          if (known.get(item) === text) continue;
           known.set(item, text);
-          if (text !== "" && (before === undefined || added.some((node) => item.contains(node)))) onNew(item, text, politeness);
+          if (text !== "" && added.some((node) => item.contains(node) || node.contains(item))) onNew(item, text, politeness);
         }
       }
     };
@@ -66,7 +68,7 @@ export function useSpokenToasts(regionRef: RefObject<HTMLElement | null>): { liv
         known.delete(item);
         voice.current.hush(item);
       }
-      read(addedTo(records), (source, text, politeness) => voice.current.say(text, { politeness, source }));
+      read(addedBy(records), (source, text, politeness) => voice.current.say(text, { politeness, source }));
     });
     observer.observe(root, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();

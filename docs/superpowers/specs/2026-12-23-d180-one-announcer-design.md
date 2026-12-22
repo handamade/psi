@@ -79,6 +79,8 @@ D180 was checked free on `main` and every remote branch at spec time.
 - A toast region that is itself inside the dialog needs no help and gets none.
 - Only Psi's `Dialog` counts. A native modal of another library is not seen (section 1). React Aria hides the page in
   its own way, so the regions carry `data-react-aria-top-layer`, which it leaves exposed.
+- **Not covered:** a native modal of another library opened on top of a Psi `Dialog`, and outside it in the DOM. Lines go to
+  the Psi dialog underneath.
 
 #### 5. What each component does under a provider
 

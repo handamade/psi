@@ -331,6 +331,30 @@ describe("toasts and the announcer (D180)", () => {
     expect(onAnnounce.mock.calls.map(([line]) => line)).toEqual(["Upload failed Retry"]);
   });
 
+  it("an action that turns into a silent icon does not say the toast again", async () => {
+    const onAnnounce = vi.fn();
+    const at = (action?: ReactNode) => (
+      <PsiProvider onAnnounce={onAnnounce}><ToastRegion>{action ? <Toast action={action}>Failed</Toast> : null}</ToastRegion></PsiProvider>
+    );
+    const { rerender } = render(at());
+    for (const action of [<button key="b">Retry</button>, <svg key="s" aria-hidden="true" />]) {
+      rerender(at(action));
+      await wait();
+    }
+    expect(onAnnounce.mock.calls.map(([line]) => line)).toEqual(["Failed Retry"]);
+  });
+
+  it("removing the last toast does not say the text that stood beside it", async () => {
+    const onAnnounce = vi.fn();
+    const at = (shown: boolean) => (
+      <PsiProvider onAnnounce={onAnnounce}><ToastRegion><section><p>Uploads</p>{shown && <Toast>One</Toast>}</section></ToastRegion></PsiProvider>
+    );
+    const { rerender } = render(at(true));
+    rerender(at(false));
+    await wait();
+    expect(onAnnounce).not.toHaveBeenCalled();
+  });
+
   it("each of several toasts under one wrapper is said by itself, and plain text too", async () => {
     const onAnnounce = vi.fn();
     const at = (toasts: string[], text = "") => (
@@ -410,6 +434,16 @@ describe("a Combobox under a provider (D180)", () => {
     }
     expect(onAnnounce.mock.calls.map(([line]) => line)).toEqual(["No match for x", "No match for xy"]);
     expect(said()).toEqual(["No match for xy"]);
+  });
+
+  it("says the same message once when only its reason changes", async () => {
+    const onAnnounce = vi.fn();
+    render(<PsiProvider onAnnounce={onAnnounce}><Combobox aria-label="City" options={[]} emptyMessage="No results" /></PsiProvider>);
+    open();
+    await wait();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "x" } });
+    await wait();
+    expect(onAnnounce).toHaveBeenCalledTimes(1);
   });
 
   it("takes its line along when it is removed", async () => {
