@@ -130,11 +130,13 @@ A theme restyles every popup at once through the `--psi-popup-*` tokens, or one 
 For an element that takes focus and is not a field, use a class that draws Psi's ring and nothing else:
 
 - `psi-focus-ring` draws it outside the element: a heading that takes focus, a card that is a link.
-- `psi-focus-ring-inset` draws it inside, where an outside ring would be cut off: a scrolling region, a row in a list.
+- `psi-focus-ring-inset` draws it inside, where an outside ring would be cut off: a row in a list, a pane that fills its box.
 
 ```tsx
-<div role="region" aria-label="Refused rows" tabIndex={0} className="psi-focus-ring-inset refused-rows">
+<li tabIndex={-1} className="psi-focus-ring-inset result-row">
 ```
+
+A box that scrolls is a component: [`ScrollRegion`](/docs/components/scroll-region/) brings the name, the tab stop and the ring.
 
 The ring shows on keyboard focus only. Use one of the two, not both.
 

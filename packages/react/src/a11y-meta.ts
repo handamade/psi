@@ -251,7 +251,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Activates the focused action or the dismiss button." },
     ],
     notes:
-      "Not a live region: it renders no role and no aria-live, so mounting a Banner announces nothing; announcing stays the application's (route the same event through a ToastRegion or an Announcement if it must be spoken). Presentational and controlled (D86): onDismiss reports and the owner disposes; Banner never removes itself. The variant's meaning is carried by a visually hidden status word (\"Success:\", \"Warning:\", \"Error:\"), never by colour and icon shape alone; the icon is aria-hidden. neutral has no status and gets no word. statusLabel replaces that word with a translated one, or drops it with null (D83). The dismiss button is named by dismissLabel (default \"Dismiss\"). Put it first in the page content so it is met before the content it qualifies.",
+      "Not a live region: it renders no role and no aria-live, so mounting a Banner announces nothing; announcing stays the application's (route the same event through a ToastRegion or an Announcement if it must be spoken). Presentational and controlled (D86): onDismiss reports and the owner disposes; Banner never removes itself. The variant's meaning is carried by a visually hidden status word (\"Success:\", \"Warning:\", \"Error:\"), never by colour and icon shape alone; the icon is aria-hidden. neutral has no status and gets no word. statusLabel replaces that word with a translated one, or drops it with null (D83). The dismiss button is named by dismissLabel (default \"Dismiss\"). When the banner is removed while it holds focus, or the focused control inside it is, focus goes back to the element focused before it; onFocusReturn sees, declines or redirects the move (D176). Below 480px of its own width the action is drawn under the message and the dismiss button stays at the top, so Tab reaches the action first. Put it first in the page content so it is met before the content it qualifies.",
   },
   InlineAlert: {
     keyboard: [
@@ -259,7 +259,24 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Activates the focused action." },
     ],
     notes:
-      "Not a live region, and not role=\"alert\" despite its name: it renders no role and no aria-live, so mounting an InlineAlert announces nothing; announcing stays the application's (route the same event through a ToastRegion or an Announcement if it must be spoken). Presentational (D86): it holds no state and has no dismiss button. The variant's meaning is carried by a visually hidden status word (\"Success:\", \"Warning:\", \"Error:\"), never by colour, border and icon shape alone; the icon is aria-hidden. neutral has no status and gets no word. statusLabel replaces that word with a translated one, or drops it with null (D83). Place it in reading order before the content it qualifies, such as above the form it is about.",
+      "Not a live region, and not role=\"alert\" despite its name: it renders no role and no aria-live, so mounting an InlineAlert announces nothing; announcing stays the application's (route the same event through a ToastRegion or an Announcement if it must be spoken). Presentational (D86): it holds no state and has no dismiss button. The variant's meaning is carried by a visually hidden status word (\"Success:\", \"Warning:\", \"Error:\"), never by colour, border and icon shape alone; the icon is aria-hidden. neutral has no status and gets no word. statusLabel replaces that word with a translated one, or drops it with null (D83). When the alert is removed while it holds focus, or the focused control inside it is, focus goes back to the element focused before it; onFocusReturn sees, declines or redirects the move (D176). Put a long list in a LongList, and the count of its items in the title. Place it in reading order before the content it qualifies, such as above the form it is about.",
+  },
+  ScrollRegion: {
+    keyboard: [
+      { keys: "Tab", behavior: "Always a tab stop, whether or not the content is taller than the region; draws the shared focus ring inside its edge." },
+      { keys: "Arrow keys / Page Up / Page Down / Home / End", behavior: "Scroll the region while it has focus (native)." },
+    ],
+    notes:
+      "A <div role=\"region\"> with a required name, aria-label or aria-labelledby (D176). role=\"group\" keeps the name and leaves out the landmark, for a page with many of them. Not a live region: nothing in it is announced when it appears or changes. A screen reader reads a list inside it as a list, with its item count. Say how many items there are outside the region, where it stays in view.",
+  },
+  LongList: {
+    keyboard: [
+      { keys: "Tab", behavior: "Reaches the button. While the items overflow their box, the box is a tab stop before it, with the shared focus ring inside its edge." },
+      { keys: "Enter / Space", behavior: "On the button: shows every item, or only the first. Focus stays on the button." },
+      { keys: "Arrow keys / Page Up / Page Down / Home / End", behavior: "Scroll the box while it has focus (native)." },
+    ],
+    notes:
+      "A <ul> with a required name, aria-label or aria-labelledby, and a <button aria-expanded aria-controls> after it (D176). Hidden items are not rendered, so a screen reader finds only the first, and the button says how many more there are. While the open list overflows 320px, its box is a role=\"region\" and carries the name instead. Not a live region: opening it announces nothing but the button's new state. Say how many items there are in the text above, such as the alert's title. moreLabel and lessLabel take translated words.",
   },
   Skeleton: {
     keyboard: [],

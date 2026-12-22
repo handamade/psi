@@ -67,8 +67,8 @@ describe("sectionProblem", () => {
     expect(sectionProblem({ file: "a.md", text: changeset("**Upgrade notes:**") })).toContain("a.md");
   });
 
-  it("excuses by name only the pull requests that were open", () => {
-    expect(EXCUSED).toEqual(["d176-messages.md"]);
+  it("excuses no changeset", () => {
+    expect(EXCUSED).toEqual([]);
   });
 });
 

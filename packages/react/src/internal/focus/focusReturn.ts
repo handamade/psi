@@ -17,6 +17,14 @@ export interface FocusReturnEvent<R extends string = string> {
   readonly defaultPrevented: boolean;
 }
 
+/** <body>, <html> and no element at all are nowhere: focus there is lost, and
+ * they are never a place to go back to. */
+export function isNowhere(el: EventTarget | null | undefined): boolean {
+  if (el == null) return true;
+  const doc = (el as Node).ownerDocument;
+  return doc != null && (el === doc.body || el === doc.documentElement);
+}
+
 /** D147, the one rule: Psi moves focus only when focus is lost. True when the
  * active element is `departing` or inside it; with `includeNowhere` (the
  * default) also when it is null, <body>, <html> or disconnected. A container
@@ -28,8 +36,7 @@ export function isFocusLost(
 ): boolean {
   const doc = departing?.ownerDocument ?? document;
   const active = doc.activeElement;
-  const nowhere = !active || active === doc.body || active === doc.documentElement || !active.isConnected;
-  if (nowhere) return includeNowhere;
+  if (isNowhere(active) || !active?.isConnected) return includeNowhere;
   return departing != null && departing.contains(active);
 }
 
@@ -48,6 +55,20 @@ export function createFocusReturnEvent<R extends string>(
       return prevented;
     },
   };
+}
+
+/** Nodes that left the page with their hand-back declined. */
+const declined = new WeakSet<Node>();
+
+/** D176: whether the hand-back of `departing`, or of something it left with,
+ * was declined. A Tag in a message, or a message in another, asks before its
+ * own hand-back: one `preventDefault()` answers for all that went. A Dialog
+ * does not ask, because its rescue keeps the keyboard inside a modal. */
+export function wasDeclined(departing: Node): boolean {
+  for (let node: Node | null = departing; node; node = node.parentNode) {
+    if (declined.has(node)) return true;
+  }
+  return false;
 }
 
 export interface HandBackOptions<R extends string> {
@@ -74,7 +95,11 @@ export function handBackFocus<R extends string>({
   const list = candidates.filter((el): el is HTMLElement => el != null);
   const event = createFocusReturnEvent(list[0] ?? null, reason);
   onFocusReturn?.(event);
-  if (event.defaultPrevented || !isFocusLost(departing, { includeNowhere })) return null;
+  if (event.defaultPrevented) {
+    if (departing && !departing.isConnected) declined.add(departing);
+    return null;
+  }
+  if (!isFocusLost(departing, { includeNowhere })) return null;
   const doc = departing?.ownerDocument ?? document;
   for (const el of list) {
     el.focus();

@@ -114,6 +114,7 @@ export function Button({
       <a
         ref={ref as Ref<HTMLAnchorElement>}
         className={cls}
+        data-variant={variant}
         // Blocked, it has no href either: a middle click or the context menu
         // would open one whatever `click` does. The role and the tab stop
         // give back what an anchor without an href loses (D179).
@@ -143,6 +144,7 @@ export function Button({
     <button
       ref={ref as Ref<HTMLButtonElement>}
       className={cls}
+      data-variant={variant}
       disabled={disabled}
       aria-disabled={ariaDisabled}
       onClick={blocked ? blockPress : onClick}

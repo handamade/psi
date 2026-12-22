@@ -1,0 +1,128 @@
+/* packages/react/src/internal/message/message.module.css */
+/* D176: the layout InlineAlert and Banner share. Their surfaces, colours and
+   borders stay in their own modules. */
+
+/* ── The row: icon, content, dismiss ───────────────────────────── */
+
+.message {
+  display: grid;
+  /* 120px: what a parent that fits its content may squeeze the message to. */
+  grid-template-columns: auto minmax(120px, 1fr);
+  grid-auto-flow: column;
+  align-items: start;
+  column-gap: var(--psi-space-12);
+
+  box-sizing: border-box;
+  padding: var(--psi-space-12) var(--psi-space-16);
+
+  /* Positive while the message is narrower than 480px, else negative, and large
+     either way: 479.9, so that at 480 itself it is not 0. 100% is the content's
+     width, so what the row holds beside the content comes off the number, and so
+     does a border, which the component gives in --_psi-message-border. Not a
+     container query: that needs inline-size containment, under which a message
+     in a flex row, or any parent that fits its content, collapses to its
+     padding. */
+  --_psi-message-beside: calc(var(--_psi-message-border, 0px) + 2 * var(--psi-space-16) + 20px + var(--psi-space-12));
+  --_psi-message-narrow: calc((479.9px - var(--_psi-message-beside) - 100%) * 9999);
+}
+
+.message:has(> .dismiss) {
+  --_psi-message-beside: calc(var(--_psi-message-border, 0px) + 2 * var(--psi-space-16) + 20px + 22px + 2 * var(--psi-space-12));
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ── The message and its action ────────────────────────────────── */
+
+.content {
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  /* 8px above an action under the message, whose top margin is -10px. */
+  gap: calc(var(--psi-space-8) + 10px) var(--psi-space-12);
+}
+
+/* Narrow, the body asks for far more than the row and pushes the action to the
+   next line. Otherwise it takes what the action leaves, and pushes it down
+   when that is less than 160px. */
+.body {
+  flex: 1 1 max(160px, var(--_psi-message-narrow));
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  display: block;
+  font: var(--psi-text-14-20-medium);
+}
+
+/* Beside the message, the action is centred on the first line of text, whatever
+   its height: the zero-width character gives the box a text baseline at its
+   centre. The negative margins let the control reach into the padding, so it
+   does not make the message taller: 32px in a message of one line, 40px in a
+   longer one. Under the message the bottom one is 0. */
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--psi-space-8);
+  margin-block: -10px clamp(-6px, var(--_psi-message-narrow), 0px);
+}
+
+/* An action component that renders nothing takes no line. */
+.action:empty {
+  display: none;
+}
+
+.action::before {
+  content: "\200b";
+  margin-inline-end: calc(-1 * var(--psi-space-8)); /* takes no gap */
+}
+
+/* A ghost button shows no box, so its label lines up instead: with the message
+   when it is under it, and with the padding at the end. 12px at most, which
+   leaves the ring its 4px inside the message. Beside the message, the gap gives
+   back what the start takes. Before a dismiss button the end stays: the two hover
+   squares are 12px apart. */
+.action > [data-variant="ghost"]:first-child {
+  margin-inline-start: max(-12px, -1 * var(--_psi-button-start, 0px));
+}
+
+.content:has(> .action > [data-variant="ghost"]:first-child) {
+  column-gap: var(--psi-space-24);
+}
+
+.content:last-child > .action > [data-variant="ghost"]:last-child {
+  margin-inline-end: max(-12px, -1 * var(--_psi-button-end, 0px));
+}
+
+/* A 32px button on a 20px line. It takes 22px of the row: CloseButton pulls it
+   10px into the padding. */
+.dismiss {
+  margin-block: -6px;
+}
+
+/* ── Blocks in the message ─────────────────────────────────────── */
+
+/* 8px above and below each block; two that meet share it. Only elements that
+   start a line of their own: a link, a tag or a button in a sentence keeps its
+   place in it. */
+.body > :where(address, article, aside, blockquote, details, div, dl, fieldset, figure, form, h1, h2, h3, h4, h5, h6, hr, ol, p, pre, section, table, ul) {
+  margin-block: var(--psi-space-8);
+}
+
+/* Nothing is above the first block, and a paragraph is tight to the title (D95).
+   When the message starts with bare text, every block comes after something. */
+.body:not([data-leading-text]) > :first-child,
+.body:not([data-leading-text]) > :global(.psi-sr-only):first-child + *,
+.body:not([data-leading-text]) > .title + p {
+  margin-block-start: 0;
+}
+
+.body:not([data-trailing-text]) > :last-child {
+  margin-block-end: 0;
+}

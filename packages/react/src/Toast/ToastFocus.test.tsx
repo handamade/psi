@@ -111,6 +111,25 @@ describe("ToastRegion: a removed toast that held focus (D136)", () => {
     expect(document.body).toHaveFocus();
   });
 
+  it("keeps the element when only the window lost focus", async () => {
+    const { rerender } = render(<Stack items={items("A")} />);
+    enterFromOpener(dismissOf("A"));
+    // What a browser fires on a window switch: the active element stays.
+    fireEvent.focusOut(dismissOf("A"));
+    await act(async () => {});
+    fireEvent.focusIn(dismissOf("A"));
+    rerender(<Stack items={[]} />);
+    await waitFor(() => expect(opener()).toHaveFocus());
+  });
+
+  it("does not take the page for the element before the region", async () => {
+    const { rerender } = render(<Stack items={items("A")} />);
+    enterFromOpener(dismissOf("A"));
+    fireEvent.focusIn(dismissOf("A"), { relatedTarget: document.body });
+    rerender(<Stack items={[]} />);
+    await waitFor(() => expect(opener()).toHaveFocus());
+  });
+
   it("sends a pointer dismissal back to the element before the region", async () => {
     const { rerender } = render(<Stack items={items("A", "B")} />);
     enterFromOpener(dismissOf("A"));

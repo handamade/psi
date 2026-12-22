@@ -9,11 +9,13 @@ const MARKER = /^\*\*Upgrade notes:\*\*[ \t]*(.*)$/m;
 const BULLET = /^[-*] +/;
 
 /**
- * Changesets whose pull requests were open when the check merged. The check
- * lets them pass without the section and `pnpm release:status` warns about
- * them. Empty the list with the 0.46.0 release.
+ * Changesets the check lets pass without the section, for a pull request that
+ * was open when the check merged. `pnpm release:status` warns about them. Empty
+ * since D176 wrote its notes.
+ *
+ * @type {string[]}
  */
-export const EXCUSED = ["d176-messages.md"];
+export const EXCUSED = [];
 
 /**
  * The notes in one changeset's text: `[]` for an explicit "none", `null` when

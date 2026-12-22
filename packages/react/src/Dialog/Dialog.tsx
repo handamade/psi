@@ -9,7 +9,6 @@ import type {
   SyntheticEvent,
 } from "react";
 import { Button } from "../Button/Button.js";
-import { IconButton } from "../IconButton/IconButton.js";
 import { hasOpenLightDismissPopover } from "./escape.js";
 import {
   closeTracked,
@@ -21,7 +20,7 @@ import {
   topmostOpenModal,
 } from "./modalStack.js";
 import type { ModalOwner } from "./modalStack.js";
-import { IconClose } from "../icons/index.js";
+import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import { initialFocusElement, useFocusRescue } from "./useFocusRescue.js";
 import { lockScroll } from "../internal/scrollLock.js";
@@ -504,14 +503,11 @@ export function Dialog({
                   {closeLabel}
                 </Button>
               ) : (
-                <IconButton
-                  variant="ghost"
-                  size={32}
-                  aria-label={dismissLabel}
+                <CloseButton
+                  label={dismissLabel}
+                  className={styles.close}
                   onClick={() => onClose("close-button")}
-                >
-                  <IconClose aria-hidden="true" />
-                </IconButton>
+                />
               ))}
           </div>
         )}

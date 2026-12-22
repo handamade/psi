@@ -2,6 +2,7 @@ import { createContext, useContext, useId } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { FieldStackContext } from "../FieldStack/FieldStackContext.js";
 import type { FieldLabelPosition } from "../FieldStack/FieldStackContext.js";
+import { hasLongWord } from "../internal/text/longWord.js";
 import styles from "./field.module.css";
 
 /** Wiring a Field provides to its control (D49): Input, NumberInput, Select, Textarea,
@@ -163,19 +164,23 @@ export function Field({
       </>
     ) : null;
 
+  // D176: only then may any letter end a line. See .label in the CSS.
+  const longWord = (node: ReactNode) => (hasLongWord(node) ? "" : undefined);
+  const labelLongWord = longWord(label);
+
   const body = (
     <>
       {labelContent != null &&
         (group ? (
           groupAsDiv ? (
-            <div id={groupLabelId} className={styles.label}>
+            <div id={groupLabelId} className={styles.label} data-long-word={labelLongWord}>
               {labelContent}
             </div>
           ) : (
-            <legend className={styles.label}>{labelContent}</legend>
+            <legend className={styles.label} data-long-word={labelLongWord}>{labelContent}</legend>
           )
         ) : (
-          <label id={labelId} className={styles.label} htmlFor={id}>
+          <label id={labelId} className={styles.label} data-long-word={labelLongWord} htmlFor={id}>
             {labelContent}
           </label>
         ))}
@@ -183,7 +188,7 @@ export function Field({
         {children}
       </FieldContext.Provider>
       {described && (
-        <p id={messageId} className={styles.message}>
+        <p id={messageId} className={styles.message} data-long-word={longWord(description)}>
           {description}
         </p>
       )}
@@ -191,6 +196,7 @@ export function Field({
       <div
         id={invalid ? messageId : undefined}
         className={styles.message}
+        data-long-word={invalid ? longWord(error) : undefined}
         aria-live={announce ? "polite" : undefined}
         aria-atomic={announce ? true : undefined}
         data-psi-field-error
