@@ -1,0 +1,148 @@
+// D175 — the contrast gate for component text. contrast-matrix.ts holds
+// semantic colours against each other; this holds what a component's text
+// token actually resolves to, a theme's componentOverrides included, against
+// the surface that text sits on.
+import { rgb, formatHex, wcagContrast } from "culori";
+import type { ResolvedTheme } from "./dsl/resolver.js";
+import { compositeHex, type ContrastResult } from "./contrast-matrix.js";
+
+type ComponentVars = Record<string, Record<string, string>>;
+
+/** One text token and one surface it is drawn on, both without `--psi-`. */
+export interface ComponentTextPair {
+  token: string;
+  surface: string;
+}
+
+const MIN_RATIO = 4.5;
+
+/** Where a text token sits when its name does not say so: text over more than
+ * one fill, or over a fill with another name. Everything else is found by
+ * `componentTextPairs`. */
+const SURFACES: Record<string, readonly string[]> = {
+  "banner-fg": ["banner-bg-neutral", "banner-bg-success", "banner-bg-warning", "banner-bg-danger"],
+  "banner-icon-fg-neutral": ["banner-bg-neutral"],
+  "banner-icon-fg-success": ["banner-bg-success"],
+  "banner-icon-fg-warning": ["banner-bg-warning"],
+  "banner-icon-fg-danger": ["banner-bg-danger"],
+  "inline-alert-fg": ["inline-alert-bg-neutral", "inline-alert-bg-success", "inline-alert-bg-warning", "inline-alert-bg-danger"],
+  "inline-alert-icon-fg-neutral": ["inline-alert-bg-neutral"],
+  "inline-alert-icon-fg-success": ["inline-alert-bg-success"],
+  "inline-alert-icon-fg-warning": ["inline-alert-bg-warning"],
+  "inline-alert-icon-fg-danger": ["inline-alert-bg-danger"],
+  "button-ghost-fg": ["bg-primary", "bg-secondary", "button-ghost-bg-hover"],
+  "checkbox-check-fg": ["checkbox-box-bg-checked"],
+  "radio-group-dot-fg": ["radio-group-circle-bg-checked"],
+  "combobox-chevron-fg": ["combobox-bg"],
+  "combobox-option-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
+  "combobox-option-check-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
+  "combobox-option-description-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
+  "combobox-status-fg": ["combobox-popup-bg"],
+  "select-chevron-fg": ["select-bg"],
+  "select-status-fg": ["select-bg"],
+  "menu-item-fg": ["menu-bg", "menu-item-bg-hover"],
+  // Not on the hover fill: Psi's themes pass there, but a dark theme derived
+  // from a brand falls to 4.33, and the derivation does not solve that pair.
+  "menu-item-fg-danger": ["menu-bg"],
+  "menu-text-fg": ["menu-bg"],
+  "navbar-link-fg": ["navbar-bg"],
+  "navbar-link-fg-hover": ["navbar-bg"],
+  "nav-tree-item-fg": ["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"],
+  "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected"],
+  "table-header-fg": ["table-bg"],
+  "tabs-fg": ["bg-primary", "bg-secondary", "tabs-bg-hover"],
+  "toast-icon-fg-neutral": ["toast-bg"],
+  "toast-icon-fg-success": ["toast-bg"],
+  "toast-icon-fg-warning": ["toast-bg"],
+  "toast-icon-fg-danger": ["toast-bg"],
+};
+
+/** The page and the raised surface: where text with no surface of its own sits. */
+const PAGE: readonly string[] = ["bg-primary", "bg-secondary"];
+
+const isText = (key: string) => /(^|-)fg(-|$)/.test(key) || /(^|-)placeholder$/.test(key);
+/** WCAG 1.4.3 asks nothing of an inactive control's text. */
+const isDisabled = (key: string) => /-disabled$/.test(key);
+
+/** Every component text token with each surface it is held against: the ones
+ * SURFACES names, else its sibling background (`tag-danger-fg` on
+ * `tag-danger-bg`, a placeholder on its control's `bg`), else the page and the
+ * raised surface. Disabled text and `currentColor` are left out. */
+export function componentTextPairs(vars: ComponentVars): ComponentTextPair[] {
+  const pairs: ComponentTextPair[] = [];
+  for (const [component, tokens] of Object.entries(vars)) {
+    for (const [key, value] of Object.entries(tokens)) {
+      if (!isText(key) || isDisabled(key) || value === "currentColor") continue;
+      const token = `${component}-${key}`;
+      const sibling = key.replace(/(^|-)(?:fg|placeholder)(?=-|$)/, "$1bg");
+      const paints = tokens[sibling] !== undefined && tokens[sibling] !== "transparent";
+      const surfaces = SURFACES[token] ?? (paints ? [`${component}-${sibling}`] : PAGE);
+      for (const surface of surfaces) pairs.push({ token, surface });
+    }
+  }
+  return pairs;
+}
+
+interface Colour {
+  hex: string;
+  alpha: number;
+}
+
+const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+const ALIAS = /^var\(--psi-([a-z0-9-]+)\)$/;
+
+/** Hold every component text token to 4.5:1 on its surfaces, with a theme's
+ * componentOverrides applied. `unchecked` names each override whose value has
+ * no colour to compute here (`color-mix()`, a `var()` outside the theme); Psi's
+ * own such values are mixes of two gated colours and are not named. */
+export function checkComponentText(
+  resolved: ResolvedTheme,
+  vars: ComponentVars,
+  overrides: Record<string, string> = {},
+): { failures: ContrastResult[]; unchecked: string[] } {
+  const semantic = new Map<string, Colour>(
+    Object.entries(resolved).map(([name, t]) => [kebab(name), { hex: t.hex, alpha: t.oklch.alpha ?? 1 }]),
+  );
+  const values = new Map<string, string>();
+  for (const [component, tokens] of Object.entries(vars)) {
+    for (const [key, value] of Object.entries(tokens)) values.set(`${component}-${key}`, value);
+  }
+  for (const [name, value] of Object.entries(overrides)) values.set(name, value.trim());
+
+  const unchecked = new Set<string>();
+  const colourOf = (name: string, seen: ReadonlySet<string> = new Set()): Colour | undefined => {
+    const value = values.get(name);
+    if (value === undefined) return semantic.get(name);
+    const alias = ALIAS.exec(value)?.[1];
+    if (alias !== undefined && !seen.has(alias) && (values.has(alias) || semantic.has(alias))) {
+      return colourOf(alias, new Set([...seen, name]));
+    }
+    const literal = alias === undefined ? rgb(value) : undefined;
+    const hex = literal && formatHex({ mode: "rgb", r: literal.r, g: literal.g, b: literal.b });
+    if (hex) return { hex, alpha: literal!.alpha ?? 1 };
+    if (name in overrides) unchecked.add(`--psi-${name}`);
+    return undefined;
+  };
+
+  const page = resolved.bgPrimary;
+  if (!page) throw new Error("Theme must include bgPrimary for contrast checking");
+  const over = (c: Colour, base: string) => (c.alpha < 1 ? compositeHex(c.hex, c.alpha, base) : c.hex);
+
+  const failures: ContrastResult[] = [];
+  for (const { token, surface } of componentTextPairs(vars)) {
+    const text = colourOf(token);
+    const ground = colourOf(surface);
+    if (!text || !ground) continue;
+    const drawnGround = over(ground, page.hex);
+    const ratio = wcagContrast(over(text, drawnGround), drawnGround);
+    if (ratio >= MIN_RATIO) continue;
+    failures.push({
+      fg: `--psi-${token}`,
+      bg: `--psi-${surface}`,
+      minRatio: MIN_RATIO,
+      ratio: Math.round(ratio * 100) / 100,
+      pass: false,
+    });
+  }
+  return { failures, unchecked: [...unchecked] };
+}

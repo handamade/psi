@@ -58,3 +58,8 @@
   font-variant-numeric: tabular-nums;
   color: var(--psi-textarea-counter-fg);
 }
+
+/* Past the limit, with softLimit (D175). The number says it too. */
+.over {
+  color: var(--psi-textarea-counter-over-fg);
+}

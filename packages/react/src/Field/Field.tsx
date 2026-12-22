@@ -5,7 +5,7 @@ import type { FieldLabelPosition } from "../FieldStack/FieldStackContext.js";
 import styles from "./field.module.css";
 
 /** Wiring a Field provides to its control (D49): Input, Select, Textarea,
- * FileInput, Checkbox and Switch consume it through useFieldWiring, where the
+ * FileInput, Combobox, Checkbox and Switch consume it through useFieldWiring, where the
  * Field's values win over the caller's (D135). */
 export interface FieldContextValue {
   /** Generated (or htmlFor-overridden) id the label points at. */
@@ -27,8 +27,9 @@ export interface FieldContextValue {
 
 export const FieldContext = createContext<FieldContextValue | null>(null);
 
-/** A control's width in px (D125), pixel-true like Dialog's `width`. */
-export type FieldControlWidth = 80 | 120 | 160 | 240 | 320 | 480;
+/** A control's width in px (D125), pixel-true like Dialog's `width`, or
+ * `"toolbar"`, the width a control has in a Toolbar (D175). */
+export type FieldControlWidth = 80 | 120 | 160 | 240 | 320 | 480 | "toolbar";
 
 export interface FieldProps extends HTMLAttributes<HTMLElement> {
   /** The control this field labels. */
@@ -38,7 +39,11 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
   /** Helper line under the control; replaced by error when error is set. */
   description?: ReactNode;
   /** Error content; when truthy it replaces the description and switches the
-   * field (and the control it wraps) into error state. */
+   * field (and the control it wraps) into error state. A screen reader is told
+   * of it when it appears or changes. Changed in 0.46.0: it renders in a
+   * `<div data-psi-field-error>` that is always mounted, no longer in the
+   * description's `<p>`; a test that finds the error by its `<p>` finds that
+   * element, or the text, instead. */
   error?: ReactNode;
   /** Renders the required marker and flows `required` to the control. @default false */
   required?: boolean;
@@ -60,10 +65,12 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
    * and ignores an id of its own (D135), so set a known id here rather than
    * on the control. */
   htmlFor?: string;
-  /** When false, the message line is not a live region: an application that
+  /** When false, the error line is not a live region: an application that
    * routes every announcement through one announcer of its own sets this and
    * announces field errors itself. The message still describes the control
-   * (aria-describedby). @default true (D81) */
+   * (aria-describedby). Changed in 0.46.0: only the error was ever meant to be
+   * spoken, and now only it is; the description is a plain line.
+   * @default true (D81) */
   announce?: boolean;
   /** Where the label sits (D115): `"top"`, above the control, or `"start"`,
    * beside it on the inline-start side with the message line under the
@@ -71,7 +78,10 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
    * In a toolbar row, use the default `align="center"`: `align="start"`
    * offsets buttons for labels above. */
   labelPosition?: FieldLabelPosition;
-  /** The width of the control, in px (D125): 80 | 120 | 160 | 240 | 320 | 480.
+  /** The width of the control, in px (D125): 80 | 120 | 160 | 240 | 320 | 480,
+   * or `"toolbar"` (D175): the width a control takes in a Toolbar (200px, from
+   * `--psi-toolbar-control-width`), for one outside it that should match a
+   * filter row.
    * Without it the control fills the Field. It sizes whatever the Field wraps
    * (an Input, a Select, a Textarea with its counter, a `useFieldControl`
    * control) and shrinks it in a narrower column; the label and the message
@@ -89,9 +99,10 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
 }
 
 /** Labeled form-row wrapper: label above, or beside with `labelPosition` (D115), control, one message line below —
- * description normally, error when set (aria-live unless `announce={false}`).
+ * description normally, error when set (a polite live region unless
+ * `announce={false}`; the description is not one, D175).
  * Auto-wires id/aria-describedby/aria-invalid/required into Input, Select,
- * Textarea, FileInput, Checkbox and Switch (D49, D135); the Field's values win over the
+ * Textarea, FileInput, Combobox, Checkbox and Switch (D49, D135); the Field's values win over the
  * control's own props (D135).
  * Overriding `--psi-field-gap` or `--psi-field-label-height` on a narrower
  * scope than the theme root, inside a `Toolbar align="start"` row, also needs
@@ -127,8 +138,9 @@ export function Field({
   const groupAsDiv = group && position === "start";
   const groupLabelId = groupAsDiv && label != null ? `${id}-label` : undefined;
   const invalid = Boolean(error);
-  const message = invalid ? error : description;
-  const messageId = message != null && message !== false ? `${id}-message` : undefined;
+  const described = !invalid && description != null && description !== false;
+  // One id, on whichever line shows.
+  const messageId = invalid || described ? `${id}-message` : undefined;
   const labelId = label != null && !group ? `${id}-label` : undefined;
 
   const cls = [styles.field, invalid && styles.invalid, className].filter(Boolean).join(" ");
@@ -170,11 +182,21 @@ export function Field({
       <FieldContext.Provider value={{ id, labelId, describedBy: messageId, invalid, required, group }}>
         {children}
       </FieldContext.Provider>
-      {messageId && (
-        <p id={messageId} className={styles.message} aria-live={announce ? "polite" : undefined}>
-          {message}
+      {described && (
+        <p id={messageId} className={styles.message}>
+          {description}
         </p>
       )}
+      {/* D175: mounted before there is an error, so its first one is heard. */}
+      <div
+        id={invalid ? messageId : undefined}
+        className={styles.message}
+        aria-live={announce ? "polite" : undefined}
+        aria-atomic={announce ? true : undefined}
+        data-psi-field-error
+      >
+        {invalid ? error : null}
+      </div>
     </>
   );
 

@@ -19,10 +19,12 @@
 .alignStart { align-items: flex-start; }
 .alignStart > :is(button, a) { margin-block-start: var(--psi-toolbar-action-offset); }
 
-/* D130: a bare Combobox sizes like a bare input or select. */
+/* D130: a bare Combobox sizes like a bare input or select. D175: so does the
+   box of a control Psi did not write, drawn with .psi-control. */
 .toolbar > input,
 .toolbar > select,
-.toolbar > [data-psi-combobox] {
+.toolbar > [data-psi-combobox],
+.toolbar > :global(.psi-control) {
   width: var(--psi-toolbar-control-width);
 }
 
@@ -30,9 +32,9 @@
    labelled filters (filter-form, date-range-filter) is as even as an
    unlabelled one. A Field's controlWidth (D125) replaces it. A side-labelled
    Field keeps its content width: in a toolbar it is a label-and-value pair,
-   such as "Rows per page" beside a pager (D115). The same three controls as
+   such as "Rows per page" beside a pager (D115). The same controls as
    the bare rule, so a Checkbox, a Switch, a group or a Textarea in a Field is
    untouched, as it is bare. */
-.toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > :is(input, select, [data-psi-combobox]) {
+.toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > :is(input, select, [data-psi-combobox], :global(.psi-control)) {
   width: var(--psi-toolbar-control-width);
 }

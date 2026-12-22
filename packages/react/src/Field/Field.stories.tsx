@@ -221,3 +221,28 @@ export const ControlWidth: Story = {
     </div>
   ),
 };
+
+/** D175: `controlWidth="toolbar"` gives a control outside a Toolbar the width of the ones in it, and a control of
+ * your own drawn with `.psi-control` takes that width in a Toolbar without asking. */
+export const ToolbarWidth: Story = {
+  name: "Toolbar width",
+  render: () => (
+    <div style={{ display: "grid", gap: 24, width: 560 }}>
+      <Toolbar aria-label="Filters" align="start" gap={12}>
+        <Field label="Owner">
+          <Select size={40}>
+            <option>Anyone</option>
+          </Select>
+        </Field>
+        <Field label="Reference">
+          <ReferenceBox />
+        </Field>
+      </Toolbar>
+      <Field label="Default owner" controlWidth="toolbar" error="Pick an owner, or leave it to the filter.">
+        <Select size={40}>
+          <option>Anyone</option>
+        </Select>
+      </Field>
+    </div>
+  ),
+};

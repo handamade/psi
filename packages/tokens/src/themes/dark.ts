@@ -9,6 +9,8 @@ const darkBase: ThemeDef = {
 
   fgPrimary: token({ from: slot.canvas, l: set(0.93), c: set(0.01), scopes: ["text"] }),
   fgSecondary: token({ from: ref.fgPrimary, alpha: 0.7, scopes: ["text"] }),
+  /** For decorative marks only, never text: no gate holds it (D175). In light
+   * it does not reach the 3:1 a meaningful icon needs either. */
   fgTertiary: token({ from: ref.fgPrimary, alpha: 0.5, scopes: ["text"] }),
   fgQuaternary: token({ from: ref.fgPrimary, alpha: 0.3, scopes: ["text"] }),
   fgPrimaryInverted: token({ from: slot.ink, l: set(0.15), scopes: ["text"] }),
