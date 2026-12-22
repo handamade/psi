@@ -33,6 +33,7 @@ Check your client's documentation for how it takes a server URL or command.
 | `icon:IconTrash` | One icon: its import line, keywords and props |
 | `icons:all` | Every icon with its keywords, and the props they share |
 | `hook:useToast` | The component page that tables the hook's API |
+| `upgrade:0.46.0` | What an app can notice after upgrading from that version, with none of its own code changed: DOM, focus, names, sizes |
 
 A bare name such as `Button` also resolves, without regard to case.
 
@@ -46,7 +47,7 @@ A bare name such as `Button` also resolves, without regard to case.
 npx @handamade/psi-mcp init --claude
 ```
 
-This writes a block into `AGENTS.md`, and into `CLAUDE.md` with `--claude`. The block sits between `<!-- psi:agents:start/end -->` markers, so run the command again after you upgrade Psi and your own edits outside the markers stay.
+This writes a block into `AGENTS.md`, and into `CLAUDE.md` with `--claude`. The block sits between `<!-- psi:agents:start/end -->` markers, so run the command again after you upgrade Psi and your own edits outside the markers stay. The block also names the `upgrade:` id to ask for after the next upgrade.
 
 ## llms.txt files
 

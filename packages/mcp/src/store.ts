@@ -1,5 +1,6 @@
 import { closest } from "./nearest.js";
 import type { ComponentEntry, HookEntry, PatternEntry, PsiIndex } from "./types.js";
+import { upgradePage } from "./upgrades.js";
 
 export interface Brief {
   id: string;
@@ -19,7 +20,7 @@ export type OverviewPatternBrief = Omit<Brief, "title">;
  * query, the overview, where pattern and topic rows are `OverviewPatternBrief`. */
 export type SearchBrief = Brief | OverviewPatternBrief;
 
-export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook";
+export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook" | "upgrade";
 
 export interface Page {
   id: string;
@@ -154,6 +155,7 @@ function overviewPatternSummary(p: PatternEntry, limit: number): string {
 }
 
 const PATTERN_PREFIX = "pattern:";
+const UPGRADE_ALL = "upgrade:all";
 
 export function createStore(index: PsiIndex): Store {
   const pageOf = new Map<string, string>();
@@ -249,6 +251,14 @@ export function createStore(index: PsiIndex): Store {
       title: h.name,
       summary: hookSummary(h),
     })),
+    {
+      id: UPGRADE_ALL,
+      kind: "upgrade" as const,
+      title: "Upgrade notes",
+      summary:
+        "What an app can notice after an upgrade, by release (DOM, focus, names, sizes). " +
+        "get upgrade:<the version you have>, or upgrade:<from>..<to>.",
+    },
   ];
 
   function score(brief: Brief, terms: string[]): number {
@@ -389,6 +399,12 @@ export function createStore(index: PsiIndex): Store {
         return { id: `hook:${hook.name}`, kind: "hook", title: hook.name, markdown: index.docs.components[slug].markdown };
       }
     }
+    // D183: not in the overview, which has no room for a row; the get tool's
+    // description names it, and a search for "upgrade" finds it.
+    if (prefix === "upgrade" || (prefix === null && name === "upgrade")) {
+      const page = upgradePage(prefix === null ? "all" : name, index.upgrades);
+      if (page) return { ...page, kind: "upgrade" };
+    }
     return null;
   }
 
@@ -413,6 +429,7 @@ export function createStore(index: PsiIndex): Store {
   const bareNames = [...byBare.keys()];
 
   function suggest(id: string): string[] {
+    if (id.startsWith("upgrade:")) return [UPGRADE_ALL];
     const bare = id.includes(":") ? id.split(/:(.*)/s)[1] ?? id : id;
     return [...new Set(closest(bare, bareNames, 3).flatMap((b) => byBare.get(b)!))].slice(0, 3);
   }

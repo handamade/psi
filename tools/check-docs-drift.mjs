@@ -3,6 +3,8 @@
 // (Station 6 of the 2026-07-15 inspection — the "8 components" drift
 // survived two full cycles).
 import { readdir, readFile } from "node:fs/promises";
+import { isChangesetFile } from "./lib/release-status.mjs";
+import { EXCUSED, sectionProblem } from "./lib/upgrade-notes.mjs";
 
 const manifest = JSON.parse(
   await readFile("packages/react/dist/manifest.json", "utf8"),
@@ -128,6 +130,17 @@ for (const file of (await readdir(guidesDir)).filter((f) => f.endsWith(".mdx")))
       console.error(`DRIFT: ${guidesDir}/${file} claims ${m[1]}, expected ${expected} (${re})`);
       failed = true;
     }
+  }
+}
+
+// D183: a pending changeset is prose too, and its last part is what an app
+// reads before it upgrades.
+for (const file of (await readdir(".changeset")).filter(isChangesetFile).sort()) {
+  if (EXCUSED.includes(file)) continue;
+  const problem = sectionProblem({ file, text: await readFile(`.changeset/${file}`, "utf8") });
+  if (problem) {
+    console.error(`UPGRADE NOTES: ${problem}\n`);
+    failed = true;
   }
 }
 

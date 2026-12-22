@@ -25,3 +25,20 @@ Messages can hold a long list, fit a narrow column, and give focus back. (D176)
 - A string of 30 or more characters with no space in it, such as an identifier, wraps in the label and the message of a `Field`, and in `Banner`, `InlineAlert` and `Toast`. It used to run out of the box, and in a `Field` it took the control with it.
 - `Banner` has an edge in Windows high contrast mode.
 - `ToastRegion` remembers where focus came from when you switch to another window and back, and no longer takes the page itself for that place.
+
+**Upgrade notes:**
+
+- `Banner` and `InlineAlert`: the message and the action share a new `<div>`, so neither is a direct child of the root.
+- `Banner` and `InlineAlert`: below 480px of its own width the action is under the message, and an action that would leave the message less than 160px is under it at any width.
+- `Banner` and `InlineAlert`: the action and the X are centred on the first line of text. A short message with an action is up to 12px shorter.
+- `Banner` and `InlineAlert`: a message with no action has 12px more room for its text, so it may wrap later.
+- `Banner` and `InlineAlert`: every block in the message is 8px from the next, also a list or a `<div>`. Remove margins you added for that.
+- `Banner` and `InlineAlert`: when the message, or the control in it that has focus, is removed, focus goes back to the element that had it before. It used to fall to the page. `onFocusReturn` redirects or declines it.
+- `Banner`: has a border in forced colours.
+- `Banner`, `InlineAlert` and `Toast`: a `ghost` action at the end, with no X after it, sits further out, so its label ends at the padding.
+- `Banner`, `Toast` and `Dialog`: the X is 10px nearer the end edge, and 22px in a `Toast` with no action. An action before the X moves with it. In a `Dialog` the X is also 10px higher.
+- `Dialog`: without a `title` or a `description`, the X is at the end. It was at the start.
+- `Dialog`: a long title or description no longer squeezes the X, so its text may wrap sooner.
+- `Banner`, `InlineAlert`, `Toast` and `Field`: a string too long for its line wraps instead of running out of the box. In a `Field` only a string of 30 or more characters with no space does, and that label or message has `data-long-word`.
+- `Button`: has `data-variant`. One you pass yourself wins.
+- `ToastRegion`: after a switch to another window and back, a removed toast still returns focus to where it came from, and never to the page itself.

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeAll } from "vitest";
 import { createStore, type Store } from "../src/store.js";
 import type { PsiIndex } from "../src/types.js";
@@ -351,5 +352,33 @@ describe("get", () => {
     expect(brief).toBeDefined();
     expect(brief!.summary).not.toContain("blocked");
     expect(store.get("pattern:filter-toolbar")!.markdown).toContain("<Toolbar");
+  });
+});
+
+describe("upgrade notes (D183)", () => {
+  const noted = () =>
+    createStore({ ...index, upgrades: [{ version: "0.46.0", notes: ["`Tag`: one."] }, { version: "0.45.0", notes: null }] });
+
+  it("serves them by the version the app has, and all of them for a bare name", () => {
+    expect(noted().get("upgrade:0.45.0")).toMatchObject({ id: "upgrade:0.45.0", kind: "upgrade" });
+    expect(noted().get("upgrade:0.45.0")!.markdown).toContain("- `Tag`: one.");
+    expect(noted().get("upgrade:all")!.markdown).toContain("## 0.46.0");
+    expect(noted().get("upgrade")).toEqual(noted().get("upgrade:all"));
+  });
+
+  it("knows every release in the changelogs, newest first", () => {
+    const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    expect(index.upgrades[0].version).toBe(version);
+    expect(index.upgrades.at(-1)!.version).toBe("0.1.0");
+  });
+
+  it("is found by a search, and points a malformed version at all of them", () => {
+    expect(store.search("upgrade").some((b) => b.id === "upgrade:all")).toBe(true);
+    expect(store.get("upgrade:latest")).toBeNull();
+    expect(store.suggest("upgrade:latest")).toEqual(["upgrade:all"]);
+  });
+
+  it("costs the overview nothing", () => {
+    expect(store.search("").some((b) => b.kind === "upgrade")).toBe(false);
   });
 });

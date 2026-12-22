@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { BaseIndex, ComponentEntry, HookEntry, Oklch, PatternEntry, PropDoc, TokenEntry } from "./types.js";
+import type { BaseIndex, ComponentEntry, HookEntry, Oklch, PatternEntry, PropDoc, TokenEntry, UpgradeEntry } from "./types.js";
 
 const THEMES = ["light", "dark", "acme", "ember"];
 
@@ -12,6 +12,8 @@ export interface BuildInputs {
   chartsDist: string;
   chartsDocs: string;
   version: string;
+  /** D183: every release's upgrade notes, newest first (scripts/read-upgrades.ts). */
+  upgrades: UpgradeEntry[];
 }
 
 const REACT = "@handamade/psi-react";
@@ -184,6 +186,7 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
       keywords: manifest.iconDetails.keywords,
     },
     hooks: manifest.hooks,
+    upgrades: inputs.upgrades,
     topics: {
       ...guidance,
       "getting-started": GETTING_STARTED,

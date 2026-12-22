@@ -43,7 +43,8 @@ export function nextVersion(current, bumps) {
 /**
  * The report `pnpm release:status` prints. A changeset not yet in git history
  * (`added: null`) counts as added today. Warnings start at `warnDays`,
- * failures at `failDays`; a failure is not also a warning.
+ * failures at `failDays`; a failure is not also a warning. A changeset with
+ * `unnoted` set warns that it still needs its upgrade notes (D183).
  */
 export function statusReport({ changesets, current, today, warnDays, failDays }) {
   const warnings = [];
@@ -67,6 +68,12 @@ export function statusReport({ changesets, current, today, warnDays, failDays })
   for (const c of dated) {
     const age = ageInDays(c.added, today);
     lines.push(`  ${c.file}  ${c.bump ?? "no bump"}  added ${c.added}  ${age} days`);
+    if (c.unnoted) {
+      warnings.push({
+        file: c.file,
+        message: `${c.file} has no upgrade notes; write them before the release (.changeset/README.md).`,
+      });
+    }
     const waited = `${c.file} has waited ${age} days since ${c.added}`;
     if (age >= failDays) {
       failures.push({
