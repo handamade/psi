@@ -27,13 +27,15 @@
  * included, to lift the cap for one form. */
 export const fieldVars: Record<string, string> = {
   "label-fg": "var(--psi-fg-secondary)",
-  "message-fg": "var(--psi-fg-tertiary)",
+  // D175: was fg-tertiary, 2.84:1 on the page in light. The component text gate
+  // holds it to 4.5 on the page and the raised surface.
+  "message-fg": "var(--psi-fg-secondary)",
   "error-fg": "var(--psi-fg-danger)",
   "marker-fg": "var(--psi-fg-danger)",
   // D84: the word a required label shows instead of the asterisk. The label's
   // own colour — gated at 4.5 on every surface — not marker-fg, which would
-  // make every required label read as an error, and not fg-tertiary, the one
-  // foreground the contrast matrix does not gate.
+  // make every required label read as an error, and not fg-tertiary, which is
+  // for decorative marks and gated nowhere.
   "required-text-fg": "var(--psi-fg-secondary)",
   gap: "var(--psi-space-6)",
   "label-height": "20px",
@@ -42,4 +44,7 @@ export const fieldVars: Record<string, string> = {
   "label-max-width": "240px",
   "column-gap": "var(--psi-space-12)",
   "stack-max-width": "640px",
+  // D175: controlWidth="toolbar". An alias, because Field's CSS reads its own
+  // tokens only; a theme that retunes the Toolbar's width retunes it too.
+  "control-width-toolbar": "var(--psi-toolbar-control-width)",
 };

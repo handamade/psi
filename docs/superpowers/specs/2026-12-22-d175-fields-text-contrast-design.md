@@ -181,6 +181,10 @@ The scope was approved with its main defaults; these were picked while writing.
 - **`fgSecondary` on a status tint is under 4.5 in light and acme** (lowest 4.34
   and 4.43, on `fillTintDanger`). No Psi component draws it there. A Field placed
   inside an `InlineAlert` or `Banner` would.
+- **A hovered destructive `Menu` item in a dark theme derived from a brand** falls
+  to 4.33 (`fgDanger` on `fillNeutral3`; 167 of 600 derived themes sampled, all
+  dark). Psi's four themes pass. The derivation does not solve that pair, so the
+  gate leaves it out rather than refuse themes Psi itself generated.
 - **Storybook's token pages** caption their specimens in `fg-tertiary`.
 - **One announcer for every live region.** Field's, Select's, Combobox's and
   Textarea's regions stay separate here, and Field's is kept to one element so a

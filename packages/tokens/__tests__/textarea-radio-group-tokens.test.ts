@@ -8,7 +8,7 @@ describe("textarea and radio-group tokens (D104)", () => {
     expect(textareaVars).toEqual({
       bg: "var(--psi-bg-primary)",
       fg: "var(--psi-fg-primary)",
-      placeholder: "var(--psi-fg-tertiary)",
+      placeholder: "var(--psi-fg-secondary)",
       border: "var(--psi-border-control)",
       "border-hover": "var(--psi-border-control-hover)",
       "border-error": "var(--psi-fg-danger)",
@@ -17,6 +17,7 @@ describe("textarea and radio-group tokens (D104)", () => {
       "padding-inline": "var(--psi-control-value-32-padding-inline)",
       font: "var(--psi-control-value-32-font)",
       "counter-fg": "var(--psi-fg-secondary)",
+      "counter-over-fg": "var(--psi-fg-danger)",
     });
   });
 

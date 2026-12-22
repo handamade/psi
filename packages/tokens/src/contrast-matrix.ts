@@ -37,21 +37,11 @@ export function compositeHex(fgHex: string, alpha: number, bgHex: string): strin
   return hex;
 }
 
-/**
- * Composite a foreground color with alpha onto an opaque background.
- * Delegates to compositeHex for sRGB blending.
- */
-function compositeOnBackground(
-  fg: ResolvedToken,
-  bg: ResolvedToken,
-): string {
-  const alpha = fg.oklch.alpha ?? 1;
-
-  if (alpha >= 1) {
-    return fg.hex;
-  }
-
-  return compositeHex(fg.hex, alpha, bg.hex);
+/** The opaque colour a token draws over an opaque background: itself, or its
+ * blend with the background when it carries alpha. */
+function drawnOver(token: ResolvedToken, bgHex: string): string {
+  const alpha = token.oklch.alpha ?? 1;
+  return alpha >= 1 ? token.hex : compositeHex(token.hex, alpha, bgHex);
 }
 
 // ── Contrast checker ──────────────────────────────────────────────
@@ -61,7 +51,9 @@ function compositeOnBackground(
  *
  * Alpha handling:
  * - bg with alpha (e.g. fillTint*) is composited onto bgPrimary
- * - fg with alpha (e.g. fgSecondary) is composited onto the bg token
+ * - fg with alpha (e.g. fgSecondary) is composited onto that result, the
+ *   background as drawn (D175: it was the bg token's raw colour, which scored
+ *   text on a tint far too high)
  *
  * bgPrimary is used as the base surface for alpha-bg compositing.
  */
@@ -85,19 +77,8 @@ export function checkContrast(
       throw new Error(`Unknown background token: "${pair.bg}"`);
     }
 
-    // Resolve effective bg: if bg has alpha, composite onto bgPrimary
-    const bgAlpha = bgToken.oklch.alpha ?? 1;
-    const effectiveBgHex =
-      bgAlpha < 1
-        ? compositeOnBackground(bgToken, bgPrimary)
-        : bgToken.hex;
-
-    // Resolve effective fg: if fg has alpha, composite onto the bg
-    const fgAlpha = fgToken.oklch.alpha ?? 1;
-    const effectiveFgHex =
-      fgAlpha < 1
-        ? compositeOnBackground(fgToken, bgToken)
-        : fgToken.hex;
+    const effectiveBgHex = drawnOver(bgToken, bgPrimary.hex);
+    const effectiveFgHex = drawnOver(fgToken, effectiveBgHex);
 
     const ratio = wcagContrast(effectiveFgHex, effectiveBgHex);
 
@@ -196,7 +177,9 @@ export const componentLabelPairs: ContrastPair[] = [
  * fillControlHover on hover) against the surface, and its state by the white
  * thumb against the track; the thumb pairs composite the track onto bgPrimary.
  * The focus ring (D82) is gated against both surfaces too (D146): UI SDK's bridge
- * routes its whole focus story through `borderFocus`. */
+ * routes its whole focus story through `borderFocus`. The ring of an action
+ * inside an InlineAlert or a Banner is drawn on that component's fill, so it is
+ * gated on all four of them (D175). */
 export const nonTextPairs: ContrastPair[] = [
   { fg: "borderControl", bg: "bgPrimary", minRatio: 3 },
   { fg: "borderControl", bg: "bgSecondary", minRatio: 3 },
@@ -210,6 +193,11 @@ export const nonTextPairs: ContrastPair[] = [
   { fg: "fillStaticWhite", bg: "fillControlHover", minRatio: 3 },
   { fg: "borderFocus", bg: "bgPrimary", minRatio: 3 },   // focus ring, D82 (D146)
   { fg: "borderFocus", bg: "bgSecondary", minRatio: 3 }, // focus ring on Panel, Dialog, Menu (D146)
+  // focus ring on InlineAlert's and Banner's fills, D175
+  { fg: "borderFocus", bg: "fillNeutral3", minRatio: 3 },
+  { fg: "borderFocus", bg: "fillTintSuccess", minRatio: 3 },
+  { fg: "borderFocus", bg: "fillTintWarning", minRatio: 3 },
+  { fg: "borderFocus", bg: "fillTintDanger", minRatio: 3 },
   // D162 — each chart series is a graphical object (WCAG 1.4.11) on the page
   // and on a Panel or Card.
   ...[1, 2, 3, 4, 5, 6].flatMap((n) => [
