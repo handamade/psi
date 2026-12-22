@@ -8,6 +8,7 @@ import { Select } from "../Select/Select.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Textarea } from "../Textarea/Textarea.js";
 import { FileInput } from "../FileInput/FileInput.js";
+import { NumberInput } from "../NumberInput/NumberInput.js";
 import { Combobox } from "../Combobox/Combobox.js";
 import { useFieldControl } from "./useFieldControl.js";
 
@@ -195,6 +196,7 @@ describe("FieldContext wiring", () => {
       Select: (p: object) => <Select error aria-label="Solo" {...p}><option>Free</option></Select>,
       Textarea: (p: object) => <Textarea error aria-label="Solo" {...p} />,
       FileInput: (p: object) => <FileInput error aria-label="Solo" {...p} />,
+      NumberInput: (p: object) => <NumberInput error aria-label="Solo" {...p} />,
       Combobox: (p: object) => <Combobox options={[]} error aria-label="Solo" {...p} />,
     };
     // Not by label: a Combobox's listbox carries the same name.

@@ -121,6 +121,8 @@ export { Skeleton } from "./Skeleton/Skeleton.js";
 export type { SkeletonProps } from "./Skeleton/Skeleton.js";
 export { FileInput } from "./FileInput/FileInput.js";
 export type { FileInputProps } from "./FileInput/FileInput.js";
+export { NumberInput } from "./NumberInput/NumberInput.js";
+export type { NumberInputProps, NumberInputProblem } from "./NumberInput/NumberInput.js";
 export { FileTrigger } from "./FileTrigger/FileTrigger.js";
 export type { FileTriggerProps } from "./FileTrigger/FileTrigger.js";
 export { Split } from "./Split/Split.js";

@@ -135,7 +135,7 @@ describe("check: the API rules", () => {
     expect(md).toContain("did you mean `onChange`?");
     expect(md).not.toContain("onVolumeChange");
     expect(md).not.toContain("onInputChange");
-    expect(md).toContain("`SegmentedControl`");
+    expect(md).toContain("it is a prop of `RadioGroup`");
   });
 
   it("still hints a plain typo of a DOM attribute, and no far one", () => {

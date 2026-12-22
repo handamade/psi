@@ -6,6 +6,7 @@ import { lightTheme } from "../src/themes/light.js";
 import { darkTheme } from "../src/themes/dark.js";
 import { acmePalette, acmeSlots } from "../src/themes/customers/acme.js";
 import { inputVars } from "../src/components/input.js";
+import { numberInputVars } from "../src/components/number-input.js";
 import { selectVars } from "../src/components/select.js";
 import { textareaVars } from "../src/components/textarea.js";
 import * as matrix from "../src/contrast-matrix.js";
@@ -70,6 +71,7 @@ describe("borderControlHover (D120)", () => {
 describe("fields bind the control border (D120)", () => {
   for (const [name, vars] of [
     ["input", inputVars],
+    ["number-input", numberInputVars],
     ["select", selectVars],
     ["textarea", textareaVars],
   ] as const) {
