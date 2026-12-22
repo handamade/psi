@@ -22,10 +22,12 @@
 }
 
 /* The size's font, with figures of one width, so a stepped number does not
-   shift. The input takes the box's height: all of it is the target. */
+   shift. The input takes the box's height: all of it is the target. Said with
+   height, because Chromium sets the text of a stretched input 1px higher than
+   Input's. */
 .native {
   flex: 1;
-  align-self: stretch;
+  height: 100%;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

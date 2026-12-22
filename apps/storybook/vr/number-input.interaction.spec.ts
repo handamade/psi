@@ -241,3 +241,30 @@ test("the size, width and looks of an Input, in a Toolbar and under compact @int
     expect(await box.evaluate(look)).toEqual(focused);
   }
 });
+
+test("the digits stand on Input's line, to the pixel @interaction", async ({ page }) => {
+  await open(page, "beside-input");
+  /** The first and last page rows with ink, over the last digits: no comma, no border. */
+  const ink = async (label: string) => {
+    const end = await xOf(page, label, 99);
+    const { y, height } = (await page.getByLabel(label, { exact: true }).boundingBox())!;
+    const top = Math.round(y) + 3;
+    const shot = await page.screenshot({ clip: { x: Math.round(end) - 12, y: top, width: 10, height: Math.round(height) - 6 } });
+    const rows = await page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      return [...Array(image.height).keys()].filter((row) =>
+        [...Array(image.width).keys()].some((x) => data[(row * image.width + x) * 4]! < 128));
+    }, shot.toString("base64"));
+    expect(rows.length).toBeGreaterThan(5);
+    return [top + rows[0]!, top + rows.at(-1)!];
+  };
+  for (const [plain, number] of [["Name", "At least"], ["Compact name", "Compact at least"]] as const) {
+    expect(await ink(number)).toEqual(await ink(plain));
+  }
+});

@@ -43,9 +43,6 @@ export const States: Story = {
         <Field label="In error" error="Enter 100 or less.">
           <NumberInput locale="en" unit="%" fractionDigits={2} max={100} defaultValue="120" />
         </Field>
-        <Field label="Unreadable" error="Enter a number, such as 12.5.">
-          <NumberInput locale="en" unit="%" error />
-        </Field>
         <Field label="Disabled"><NumberInput locale="en" unit="%" fractionDigits={2} defaultValue="80" disabled /></Field>
         <Field label="Read only"><NumberInput locale="en" unit="%" fractionDigits={2} defaultValue="80" readOnly /></Field>
       </FieldStack>
