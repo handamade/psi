@@ -22,8 +22,15 @@ pnpm build   # required first: generates apps/storybook/storybook-static/
 pnpm vr      # runs Playwright against the built Storybook, diffs against baselines
 ```
 
-`pnpm vr` serves `storybook-static/` via `npx serve` on port 6208 and exits non-zero
+`pnpm vr` serves `storybook-static/` via `npx serve` and exits non-zero
 on any visual diff (`maxDiffPixels: 0`, per-pixel `threshold: 0.02`).
+
+The port is 6208 in CI. Anywhere else it comes from the checkout's path
+(`tools/lib/gate-ports.mjs`, shared with `pnpm test:site`), so several git
+worktrees can run the browser gates at once, each against its own build. A gate
+never reuses a server that is already running: `http://localhost:<port> is
+already used` means another run in this checkout is going, or one left its server
+behind. Do not set `CI=1` locally: it puts every worktree back on the same port.
 
 In CI, a pull request whose diff touches only paths no build reads (`docs/`,
 `.changeset/`, `tools/generation-eval/`, root markdown) skips `vr`; every other
