@@ -267,3 +267,11 @@ function RemovingDemo() {
 export const RemovingItems: Story = {
   render: () => <RemovingDemo />,
 };
+
+/** D179: no `aria-label`. The trigger's visible label names the menu. */
+export const NamedByTrigger: Story = {
+  args: { open: true, onClose: () => {} },
+  render: (args) => (
+    <Menu {...args} trigger={<Button size={32}>Project actions</Button>}>{items}</Menu>
+  ),
+};

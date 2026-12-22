@@ -5,6 +5,7 @@ import type {
   Ref,
   ReactNode,
 } from "react";
+import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
 import styles from "./button.module.css";
 
 type Variant =
@@ -25,17 +26,35 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * direct `<span>` is capped by `--psi-button-label-max-width` (default
    * `none`) and ends in an ellipsis past it (D98). */
   children?: ReactNode;
-  /** Visual variant. @default "neutral" */
+  /** Visual variant. The background and text colour fade over the feedback
+   *  motion preset on every change, not only on hover and press. When they
+   *  follow live data, such as a price, set `--psi-motion-feedback-duration: 0s`
+   *  on the button or on the element around the live content: each update
+   *  otherwise starts a transition. The hover fade goes with it (D179).
+   *  @default "neutral" */
   variant?: Variant;
   /** Height in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
   /** Button type. Declared so the manifest lists it and a pattern can say
    * `submit` (D87). No default is set: the platform's applies — `submit`
-   * inside a form, a plain button elsewhere. */
+   * inside a form, a plain button elsewhere. Enter in a field presses the
+   * form's first submit button, so inside a form give every button that does
+   * not submit, such as "Try again", `type="button"`. */
   type?: "button" | "submit" | "reset";
   /** Render as an anchor with this href (D33). disabled → aria-disabled,
    * no href attribute, pointer-events: none. */
   href?: string;
+  /** The disabled state that keeps focus (D179), for a button that turns
+   * itself off while the user is on it, or that must stay reachable to say why
+   * it is off. It looks like `disabled`, a little less faded while it shows
+   * the focus ring, and a press does nothing: no `onClick`, no submit, by
+   * pointer, Enter or Space. With `href` it stays in the tab order and leads
+   * nowhere. Say the reason in text that `aria-describedby` names; to answer
+   * the press itself, use `onClickCapture`. Changed in 0.46.0:
+   * `aria-disabled="true"` had no look of its own, and `onClick`, a submit and
+   * an `href` still worked; move a handler that must run to
+   * `onClickCapture`. */
+  "aria-disabled"?: boolean | "true" | "false";
   /** Anchor target; only used with href. */
   target?: string;
   /** Anchor rel; only used with href. */
@@ -71,39 +90,51 @@ export function Button({
   target,
   rel,
   disabled,
+  "aria-disabled": ariaDisabled,
   className,
   onClick,
   ref,
   ...rest
 }: ButtonProps) {
+  const blocked = isAriaDisabled(ariaDisabled);
   const cls = [
     styles.button,
     variantClass[variant],
     size === undefined ? styles.sizeDefault : sizeClass[size],
-    href !== undefined && disabled ? styles.disabled : undefined,
+    blocked || (href !== undefined && disabled) ? styles.disabled : undefined,
+    href !== undefined && disabled ? styles.inert : undefined,
     className,
   ]
     .filter(Boolean)
     .join(" ");
 
   if (href !== undefined) {
+    const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
       <a
         ref={ref as Ref<HTMLAnchorElement>}
         className={cls}
-        href={disabled ? undefined : href}
+        // Blocked, it has no href either: a middle click or the context menu
+        // would open one whatever `click` does. The role and the tab stop
+        // give back what an anchor without an href loses (D179).
+        href={disabled || blocked ? undefined : href}
+        role={blocked && !disabled ? "link" : undefined}
+        tabIndex={blocked && !disabled ? 0 : undefined}
         target={target}
         rel={rel}
-        aria-disabled={disabled || undefined}
-        // CSS `pointer-events: none` (see .button.disabled) suppresses
+        aria-disabled={disabled || ariaDisabled}
+        // CSS `pointer-events: none` (see .button.inert) suppresses
         // pointer-triggered activation in real browsers; this guard also
         // blocks keyboard/synthetic dispatch of the click handler itself.
         onClick={
           disabled
             ? undefined
-            : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
+            : blocked
+              ? blockPress
+              : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
-        {...(rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>)}
+        {...anchorRest}
+        onKeyDown={blocked && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       />
     );
   }
@@ -113,7 +144,8 @@ export function Button({
       ref={ref as Ref<HTMLButtonElement>}
       className={cls}
       disabled={disabled}
-      onClick={onClick}
+      aria-disabled={ariaDisabled}
+      onClick={blocked ? blockPress : onClick}
       {...rest}
     />
   );

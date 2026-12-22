@@ -5,7 +5,9 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import type { KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import styles from "./menu.module.css";
@@ -64,7 +66,8 @@ export interface MenuProps {
    * The trigger element. Must be a single React element that spreads unknown
    * props onto a focusable node (a Psi `Button`, say): Menu clones it to add
    * `aria-haspopup="menu"` and `aria-expanded`, so assistive tech associates
-   * the menu with the control users actually focus.
+   * the menu with the control users actually focus. That node names the menu
+   * (D179), and gets an `id` when it has none.
    */
   trigger: ReactElement<Record<string, unknown>>;
   /** Placement relative to the trigger. @default "bottom-start" */
@@ -72,8 +75,13 @@ export interface MenuProps {
   /** The menu element's id, which the trigger's `aria-controls` names (D102).
    * Generated when absent. */
   id?: string;
-  /** Accessible name for the menu when there is no visible label. */
+  /** Accessible name for the menu. Without it, and without
+   * `aria-labelledby`, the menu is named by its trigger: the visible label, or
+   * an icon-only trigger's `aria-label` (D179). Pass one only to say something
+   * else. */
   "aria-label"?: string;
+  /** The id of the element that names the menu, in place of the trigger. */
+  "aria-labelledby"?: string;
   /** The id of a `MenuText` (or any element) that describes the menu (D99).
    * Unset by default: a description may be spoken every time the menu opens. */
   "aria-describedby"?: string;
@@ -83,6 +91,9 @@ export interface MenuProps {
   /** Forwarded ref to the popover element. */
   ref?: Ref<HTMLDivElement>;
 }
+
+/** The control inside Menu's wrapper around `trigger`. */
+const triggerElement = (box: HTMLElement | null) => box?.querySelector<HTMLElement>("button, a, [tabindex]");
 
 /** Action menu on the native Popover API top layer: the top layer and light
  * dismiss come from the platform; Esc, roving keyboard, placement and
@@ -162,12 +173,13 @@ export function Menu({
   // first / last item. Menu is controlled-only (D50) and cannot open itself, so
   // it clicks the trigger — the activation Enter and Space already perform —
   // and the consumer's onClick flips `open`. Handled on the wrapper so a
-  // consumer's own onKeyDown on the trigger still runs; a disabled trigger
-  // fires no click, so the arrows do nothing there either.
+  // consumer's own onKeyDown on the trigger still runs. A `disabled` trigger
+  // hears no key; an aria-disabled one does, and blocks the click (D179), so
+  // the arrows leave it alone.
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (open || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
-    const el = triggerRef.current?.querySelector<HTMLElement>("button, a, [tabindex]");
-    if (!el) return;
+    const el = triggerElement(triggerRef.current);
+    if (!el || el.getAttribute("aria-disabled") === "true") return;
     event.preventDefault();
     openAtRef.current = event.key === "ArrowUp" ? "last" : "first";
     el.click();
@@ -199,8 +211,28 @@ export function Menu({
     );
   }, [triggerIsElement]);
 
+  // D179: the trigger names the menu unless the caller does. Its element is
+  // read from the DOM, not from `trigger`'s props, so a trigger that sets its
+  // own id, or a Tooltip that forwards none, still names the menu. A trigger
+  // that is itself named by other elements lends their ids, because the name
+  // computation does not follow a reference from a referenced element. No
+  // dependencies: the trigger can swap its element in any render.
+  const namedByTrigger = !rest["aria-label"] && !rest["aria-labelledby"];
+  const [triggerName, setTriggerName] = useState<string>();
+  useLayoutEffect(() => {
+    if (!namedByTrigger) return;
+    const el = triggerElement(triggerRef.current) ?? triggerRef.current?.firstElementChild;
+    if (!el) return;
+    if (!el.id) el.id = `psi-menu-trigger-${uid}`;
+    setTriggerName(el.getAttribute("aria-labelledby") || el.id);
+  });
+
   const triggerEl = triggerIsElement
-    ? cloneElement(trigger, { "aria-haspopup": "menu", "aria-expanded": open, "aria-controls": menuId })
+    ? cloneElement(trigger, {
+        "aria-haspopup": "menu",
+        "aria-expanded": open,
+        "aria-controls": menuId,
+      })
     : trigger;
 
   return (
@@ -212,6 +244,7 @@ export function Menu({
       </div>
       <div
         {...rest}
+        aria-labelledby={namedByTrigger ? triggerName : rest["aria-labelledby"]}
         id={menuId}
         ref={setRef}
         {...popupProps}

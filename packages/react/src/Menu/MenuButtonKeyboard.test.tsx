@@ -10,7 +10,7 @@ import { Button } from "../Button/Button.js";
 
 /** A controlled consumer: its trigger toggles `open`, and every reported
  * dismissal closes the menu. A field after it gives Tab somewhere to go. */
-function Controlled({ onClose = vi.fn(), onTriggerClick = vi.fn(), id }: { onClose?: MenuProps["onClose"]; onTriggerClick?: () => void; id?: string }) {
+function Controlled({ onClose = vi.fn(), onTriggerClick = vi.fn(), id, off }: { onClose?: MenuProps["onClose"]; onTriggerClick?: () => void; id?: string; off?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -25,6 +25,7 @@ function Controlled({ onClose = vi.fn(), onTriggerClick = vi.fn(), id }: { onClo
         trigger={
           <Button
             size={32}
+            aria-disabled={off}
             onClick={() => {
               onTriggerClick();
               setOpen((o) => !o);
@@ -78,6 +79,16 @@ describe("Menu button keyboard (D102)", () => {
     fireEvent.keyDown(trigger(), { key: "ArrowUp" });
     expect(menu()).toHaveAttribute("data-open");
     expect(item("Delete")).toHaveFocus();
+  });
+
+  it("an arrow on an aria-disabled trigger does nothing, then or when it is back on (D179)", () => {
+    const { rerender } = render(<Controlled off />);
+    trigger().focus();
+    expect(fireEvent.keyDown(trigger(), { key: "ArrowUp" })).toBe(true); // not prevented: the page scrolls
+    expect(menu()).not.toHaveAttribute("data-open");
+    rerender(<Controlled />);
+    fireEvent.click(trigger());
+    expect(item("Rename")).toHaveFocus();
   });
 
   it("Arrow Down on the trigger of an open menu does not click it again", () => {

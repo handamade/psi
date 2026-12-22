@@ -63,6 +63,7 @@ export const guidance = {
     }])),
     presetRule: "Bind a preset in every transition and animation: transition: color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease). Pick by intent, not by speed. A component's own motion tokens alias a preset's halves (--psi-app-shell-sidebar-duration: var(--psi-motion-move-duration)). The raw scale is for the two exceptions: Skeleton's infinite pulse (D86) and .psi-media-tint (D35).",
     reducedMotion: "All --psi-duration-* zero under prefers-reduced-motion (D30), and every --psi-motion-* preset with them: a preset aliases the scale, so it resolves to 0.01ms too. Always drive transitions/animations with a preset or a duration token; never hardcode times. A theme's componentOverrides value for a *-duration key must be var(--psi-duration-*) or var(--psi-motion-*-duration), or the build refuses it (D141).",
+    liveContent: "A control whose colour follows live data, such as a price button, starts a transition on every update. Set --psi-motion-feedback-duration: 0s on it, or on the element around the live content; the hover fade inside goes with it (D179).",
     recipes: {
       pulseDown: "App-level keyframe (the DS ships none): @keyframes pulse-down { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(6px); opacity: 1; } } — drive with var(--psi-ease-in-out).",
     },
@@ -81,7 +82,7 @@ export const guidance = {
       overlay: "var(--psi-shadow-overlay): Menu, the Combobox popup, Toast, Tooltip, and anything that floats over content, transient or not, such as a pinned view or an always-visible floating control.",
       modal: "var(--psi-shadow-modal): Dialog, drawers included, over --psi-scrim-heavy.",
     },
-    rule: "Bind a level through a component token (--psi-menu-shadow: var(--psi-shadow-overlay)), so one component can be changed alone. Keep the border: forced-colours mode drops box-shadow, and a bordered surface keeps its layer visible through the border (Tooltip has no border and relies on forced colours' own contrast).",
+    rule: "Bind a level through a component token (--psi-toast-shadow: var(--psi-shadow-overlay)), so one component can be changed alone. Keep the border: forced-colours mode drops box-shadow, and a bordered surface keeps its layer visible through the border (Tooltip has no border and relies on forced colours' own contrast).",
     zIndex: "Elevation is how high a surface looks; --psi-z-* is what paints over what. Usual pairs: raised and sticky with --psi-z-sticky, overlay and modal with --psi-z-overlay, a tooltip with --psi-z-tooltip. Neither is derived from the other.",
     light: "One light for the page. --psi-light-x and --psi-light-y (unitless, from the light toward the page) default to 0.5 and 1: shadows fall down and a little to the right, and the top and left edges are lit. Set both on :root to move the light, from your own script if it should follow the pointer; leave it at rest under prefers-reduced-motion. A value set on an element below it does not reach the levels unless that element carries data-psi-theme. --psi-shadow-highlight: transparent on :root drops the lit edge.",
   },

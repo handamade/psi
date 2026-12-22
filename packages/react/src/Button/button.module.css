@@ -41,10 +41,22 @@
   flex: none;
 }
 
-/* Disabled-as-anchor (D33): no href (non-focusable) + no pointer events. */
+/* The look of :disabled where the attribute cannot be: aria-disabled="true",
+   which keeps focus and pointer events (D179), and a disabled anchor. */
 .button.disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* opacity fades the focus ring with the button, and at 0.4 it falls to about
+   2:1. At 0.7 the ring clears 3:1 in every theme and the button still looks off
+   (D179). */
+.button.disabled:focus-visible {
+  opacity: 0.7;
+}
+
+/* Disabled-as-anchor (D33): no href (non-focusable) + no pointer events. */
+.button.inert {
   pointer-events: none;
 }
 
@@ -258,4 +270,13 @@
 }
 .outline:active:not(:disabled):not(.disabled) {
   background: var(--psi-button-outline-bg-active);
+}
+
+/* The browser greys a native disabled button in forced colours; do the same
+   for one it does not know is disabled (D179). */
+@media (forced-colors: active) {
+  .button.disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
 }

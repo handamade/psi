@@ -12,6 +12,7 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 | `variant` | `"accent" \| "neutral" \| "ghost" \| "danger"` | neutral | no | Visual variant. |
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Square size in px (24 \| 32 \| 40 \| 48). Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `href` | `string` | — | no | Render as an anchor with this href (D33). disabled → aria-disabled, no href attribute, pointer-events: none. |
+| `aria-disabled` | `boolean \| "true" \| "false"` | — | no | The disabled state that keeps focus (D179), for a button that turns itself off while the user is on it, or that must stay reachable to say why it is off. It looks like `disabled`, a little less faded while it shows the focus ring, and a press does nothing: no `onClick`, no submit, by pointer, Enter or Space. With `href` it stays in the tab order and leads nowhere. Say the reason in text that `aria-describedby` names; to answer the press itself, use `onClickCapture`. Changed in 0.46.0: `aria-disabled="true"` had no look of its own, and `onClick`, a submit and an `href` still worked; move a handler that must run to `onClickCapture`. |
 | `target` | `string` | — | no | Anchor target; only used with href. |
 | `rel` | `string` | — | no | Anchor rel; only used with href. |
 | `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | — | no | Forwarded ref to the underlying element. |
@@ -23,7 +24,7 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 |---|---|
 | Enter / Space | Activates. |
 
-Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself.
+Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled="true" keeps focus and blocks the press, as on Button (D179).
 
 ## Theming
 

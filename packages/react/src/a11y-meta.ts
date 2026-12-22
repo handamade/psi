@@ -19,13 +19,13 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Focusable; visible focus ring via :focus-visible." },
     ],
     notes:
-      "With href it renders an <a>; disabled anchors get aria-disabled, lose the href attribute, and suppress activation (D33).",
+      "With href it renders an <a>; disabled anchors get aria-disabled, lose the href attribute, and suppress activation (D33). aria-disabled=\"true\" is the disabled state that keeps focus (D179): the same look, and a press by pointer, Enter or Space does nothing, a form's submit included; with href the link stays in the tab order. Say why it is off in text that aria-describedby names.",
   },
   IconButton: {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates." }],
     accessibleName: { oneOf: ["aria-label"] },
     notes:
-      "Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself.",
+      "Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled=\"true\" keeps focus and blocks the press, as on Button (D179).",
   },
   Input: {
     keyboard: [{ keys: "Tab", behavior: "Focuses the native <input>; focus ring on the field." }],
@@ -170,9 +170,8 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Arrow Down / Arrow Up on the closed trigger", behavior: "Opens the menu on its first / last item by clicking the trigger, since Menu cannot open itself; the consumer's onClick flips `open` (D102)." },
       { keys: "Tab / Shift Tab", behavior: "Reports onClose(\"tab\") and lets focus move on to the next control; the consumer flips `open`, and focus is not pulled back to the trigger (D102)." },
     ],
-    accessibleName: { oneOf: ["aria-label"] },
     notes:
-      "Opens on the native top layer via popover=\"auto\", which supplies light dismiss. Controlled-only: every dismissal path (esc, item-select, outside) only reports onClose(reason) — the consumer must flip `open` to actually close it; outside is the one path the platform has already acted on by the time it is reported. Opening moves focus to the first item — Menu takes focus off the trigger as soon as `open` becomes true. A re-render that removes the focused item moves focus to the item now at its position, or the last item; an emptied menu holds focus itself (tabindex=-1, never a Tab stop), so Esc and Tab still report their own reasons (D131). Focus returns to the trigger when the menu actually closes, and only if focus is still inside the menu, so a light dismiss onto another control does not steal focus back. Requires an accessible name — pass aria-label. Placement uses CSS anchor positioning where supported and a JS fallback below that floor; below it there is no collision flip. Past --psi-menu-max-height (the shared --psi-popup-max-height, 320px) the menu scrolls and the focused item stays in view; a menu taller than the room on both sides of its trigger opens on the larger side and fills it (D131). onFocusReturn reports the return of focus to the trigger, reason \"close\", and can take it over or decline it (D147).",
+      "Opens on the native top layer via popover=\"auto\", which supplies light dismiss. Controlled-only: every dismissal path (esc, item-select, outside) only reports onClose(reason) — the consumer must flip `open` to actually close it; outside is the one path the platform has already acted on by the time it is reported. Opening moves focus to the first item — Menu takes focus off the trigger as soon as `open` becomes true. A re-render that removes the focused item moves focus to the item now at its position, or the last item; an emptied menu holds focus itself (tabindex=-1, never a Tab stop), so Esc and Tab still report their own reasons (D131). Focus returns to the trigger when the menu actually closes, and only if focus is still inside the menu, so a light dismiss onto another control does not steal focus back. The menu is named by its trigger through aria-labelledby (D179): its visible label, or an icon-only trigger's aria-label. Pass aria-label or aria-labelledby only to say something else. Placement uses CSS anchor positioning where supported and a JS fallback below that floor; below it there is no collision flip. Past --psi-menu-max-height (the shared --psi-popup-max-height, 320px) the menu scrolls and the focused item stays in view; a menu taller than the room on both sides of its trigger opens on the larger side and fills it (D131). onFocusReturn reports the return of focus to the trigger, reason \"close\", and can take it over or decline it (D147).",
   },
   MenuItem: {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates; Menu reports onClose(\"item-select\") but does not close itself." }],

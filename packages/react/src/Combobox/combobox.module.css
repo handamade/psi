@@ -74,6 +74,15 @@
   outline: var(--psi-focus-ring-width) solid transparent;
 }
 
+/* Forced colours paint a transparent outline, which drew that second ring
+   (D179). The control's own ring stays. */
+@media (forced-colors: active) {
+  .input:focus-visible {
+    /* stylelint-disable-next-line psi/focus-ring -- the control draws the ring */
+    outline: none;
+  }
+}
+
 .input::placeholder {
   color: var(--psi-combobox-placeholder);
   opacity: 1;
@@ -172,7 +181,7 @@
 .popup {
   box-sizing: border-box;
   margin: var(--psi-space-4) 0;
-  padding: var(--psi-space-4);
+  padding: var(--psi-combobox-popup-padding);
   border: var(--psi-border-width) solid var(--psi-combobox-popup-border);
   box-shadow: var(--psi-combobox-popup-shadow);
   border-radius: var(--psi-combobox-popup-radius);
@@ -185,7 +194,7 @@
   overflow: auto;
   /* Two block margins, two paddings, two borders. Read by
      --psi-combobox-fit. */
-  --_psi-combobox-chrome: calc(4 * var(--psi-space-4) + 2 * var(--psi-border-width));
+  --_psi-combobox-chrome: calc(2 * var(--psi-space-4) + 2 * var(--psi-combobox-popup-padding) + 2 * var(--psi-border-width));
 }
 
 .popup:not([data-open]):not(:popover-open) {

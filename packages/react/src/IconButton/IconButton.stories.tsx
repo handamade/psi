@@ -144,3 +144,21 @@ export const VariantSizeMatrix: Story = {
     );
   },
 };
+
+/** D179: `aria-disabled` (first row) looks exactly like `disabled` (second
+ * row) and keeps its place in the tab order. */
+export const AriaDisabled: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 16 }}>
+      {(["aria-disabled", "disabled"] as const).map((attribute) => (
+        <div key={attribute} data-testid={attribute} style={{ display: "flex", gap: 12 }}>
+          {(["accent", "neutral", "ghost", "danger"] as const).map((variant) => (
+            <IconButton key={variant} variant={variant} aria-label={`${variant} ${attribute}`} {...{ [attribute]: true }}>
+              <StarIcon />
+            </IconButton>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
