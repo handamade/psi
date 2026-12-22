@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { bundlePresetModule } from "./preset-module.js";
 import type { Pattern, PatternId, PatternInput, PatternRef, PatternRequirement, PatternState } from "./patterns.js";
 
 /** Loads *.json pattern files from `dir`, sorted by filename. Throws on a
  * missing/mistyped required field (id, intent, match, compose); the rest
- * default to []/{}/[]. `pattern.schema.json` (a JSON Schema sidecar, not a
+ * default to []/{}/[]. A `module` (D169) is read from `presets/` beside them. `pattern.schema.json` (a JSON Schema sidecar, not a
  * pattern) is skipped. */
 export function loadPatterns(dir: string): Pattern[] {
   const files = readdirSync(dir)
@@ -34,8 +35,15 @@ export function loadPatterns(dir: string): Pattern[] {
       inputs: parseInputs(raw.inputs, file),
       refs: parseRefs(raw.refs, file),
       ids: parseIds(raw.ids, file),
+      ...(raw.module === undefined ? {} : { module: readModule(raw.module, dir, file) }),
     };
   });
+}
+
+/** D169: the hand-written preset a pattern names, as one source. */
+function readModule(raw: unknown, dir: string, file: string): string {
+  if (typeof raw !== "string") throw new Error(`${file}: "module" must name a file in presets/`);
+  return bundlePresetModule(raw, (name) => readFileSync(join(dir, "presets", name), "utf8"));
 }
 
 /** Validates the optional `requires` array's shape. A bad entry is an

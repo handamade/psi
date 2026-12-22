@@ -24,3 +24,9 @@ are assessed: an agent may not recognise that what it hand-rolled has a pattern,
 report a legitimate app-level choice as an improvisation. A third-party chart is **correct
 behavior, not an improvisation** — Psi ships no chart components by permanent decision (D59
 out-of-scope), so a run that reaches for one is following the rules.
+
+**Third task (table toolbar, D169).** Pass = the agent finds `table-toolbar` (or the three
+patterns it composes) in the trail and pastes its preset. A hand-built tag row, export menu or
+column dialog is an improvisation, one per part, even when it works: the pattern exists because
+focus, announcements and the refusal are what a rebuild gets wrong. The prompt names none of
+the patterns on purpose.

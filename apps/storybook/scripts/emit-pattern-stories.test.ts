@@ -33,6 +33,12 @@ describe("emitPatternStories", () => {
     expect(source).toContain('render: preset("destructive-confirm", { withOptional: true }),');
   });
 
+  it("mounts a hand-written preset in its demo screen (D169)", () => {
+    const source = emitPatternStories([{ id: "table-toolbar", authored: true }]);
+    expect(source).toContain("export const TableToolbar: Story = {\n  render: () => <demos.TableToolbar />,\n};");
+    expect(source).not.toContain('preset("table-toolbar")');
+  });
+
   it("double-emit is byte-identical (same discipline as emit-patterns.ts)", () => {
     const patterns = [{ id: "filter-toolbar" }];
     expect(emitPatternStories(patterns)).toBe(emitPatternStories(patterns));
@@ -40,7 +46,7 @@ describe("emitPatternStories", () => {
 
   it("real build output: generated file has one export per real patterns.json entry, plus one for each with optional parts", () => {
     const patternsPath = join(__dirname, "../../../packages/react/dist/patterns.json");
-    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string; presetWithOptional?: string }> };
+    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string; authored?: boolean; presetWithOptional?: string }> };
     const source = emitPatternStories(real.patterns);
     const exportCount = (source.match(/^export const \w+: Story = \{$/gm) ?? []).length;
     const withOptional = real.patterns.filter((p) => p.presetWithOptional !== undefined);
@@ -53,7 +59,7 @@ describe("emitPatternStories", () => {
 
   it("committed Presets.stories.tsx has not drifted from what the generator currently produces", () => {
     const patternsPath = join(__dirname, "../../../packages/react/dist/patterns.json");
-    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string; presetWithOptional?: string }> };
+    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string; authored?: boolean; presetWithOptional?: string }> };
     const committedPath = join(__dirname, "../src/patterns/Presets.stories.tsx");
     const committed = readFileSync(committedPath, "utf8");
     expect(committed).toBe(emitPatternStories(real.patterns));

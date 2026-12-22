@@ -365,7 +365,15 @@ export function patternMd(p: PatternLike): string {
         ? `Gaps: ${p.gaps.join("; ")}`
         : "Ready.",
   );
-  if (p.preset) out.push("## Preset", fence("tsx", p.preset));
+  if (p.preset) {
+    out.push("## Preset");
+    if (p.authored) {
+      out.push(
+        "A tested module: paste it whole, as its own file, and pass it data. The composition above shows each part once; the module repeats parts for your data, moves focus and speaks the results.",
+      );
+    }
+    out.push(fence("tsx", p.preset));
+  }
   if (p.presetWithOptional) {
     out.push(
       "## Preset with every optional part",

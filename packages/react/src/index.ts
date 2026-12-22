@@ -190,4 +190,7 @@ export {
   IconChartColumnBig,
   IconScrollText,
   IconActivity,
+  IconDownload,
+  IconColumns,
+  IconArrowUp,
 } from "./icons/index.js";

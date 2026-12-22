@@ -8,14 +8,15 @@ export interface Brief {
   summary: string;
 }
 
-/** A pattern row in the empty-query overview: a `Brief` without `title`,
- * which for a pattern only repeats the id after `pattern:` (D100). At the
- * derived intro cap of 0 the title was a quarter of the row, and the row is
- * all the overview can no longer shorten. */
+/** A pattern or topic row in the empty-query overview: a `Brief` without
+ * `title`, which for both only repeats the id after its prefix (D100 for
+ * patterns, D169 for topics). At the derived intro cap of 0 the title was a
+ * quarter of a pattern's row, and the row is all the overview can no longer
+ * shorten. */
 export type OverviewPatternBrief = Omit<Brief, "title">;
 
 /** What `search()` returns: stored briefs for a keyword query; for the empty
- * query, the overview, where pattern rows are `OverviewPatternBrief`. */
+ * query, the overview, where pattern and topic rows are `OverviewPatternBrief`. */
 export type SearchBrief = Brief | OverviewPatternBrief;
 
 export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook";
@@ -176,7 +177,7 @@ export function createStore(index: PsiIndex): Store {
   const patternsById = new Map(index.patterns.map((p) => [p.id, p]));
 
   /** Overview-only projection: returns `b` unchanged for every kind except
-   * pattern, where it re-derives the summary from the underlying
+   * topic, which loses its title (D169), and pattern, where it re-derives the summary from the underlying
    * `PatternEntry` (via `overviewPatternSummary`) rather than slicing the
    * already-assembled, full-length `Brief.summary` — so the `blocked (gaps:
    * …)` tail always survives the overview's trim. A pattern row is a new
@@ -186,6 +187,7 @@ export function createStore(index: PsiIndex): Store {
    * (D61), not a module constant, so a growing catalog shortens summaries
    * instead of evicting items. */
   function overviewBrief(b: Brief, limit: number): SearchBrief {
+    if (b.kind === "topic") return { id: b.id, kind: b.kind, summary: b.summary };
     if (b.kind !== "pattern") return b;
     const pattern = patternsById.get(b.id.slice(PATTERN_PREFIX.length));
     if (!pattern) return b;
@@ -270,8 +272,8 @@ export function createStore(index: PsiIndex): Store {
       // growth shortens summaries instead of evicting the tail. Whichever kind was filled last used to absorb all growth;
       // that was the bug. (Tokens are omitted; they are discoverable via
       // query.)
-      const fixed: Brief[] = [
-        ...briefs.filter((b) => b.kind === "topic"),
+      const fixed: SearchBrief[] = [
+        ...briefs.filter((b) => b.kind === "topic").map((b) => overviewBrief(b, 0)),
         {
           id: "guide:*",
           kind: "guide",

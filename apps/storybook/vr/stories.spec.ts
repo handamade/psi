@@ -46,6 +46,13 @@ for (const s of stories) {
           document.querySelector('[data-slot="select-content"]')?.matches(":popover-open"),
         );
       }
+      // D169: each opens something, or waits for an export, from a vr-only play fn.
+      const opened = {
+        "patterns-table-toolbar--menu-open": "[popover]:popover-open",
+        "patterns-table-toolbar--export-refused": '[role="alert"]',
+        "patterns-table-toolbar--columns-open": "dialog[open]",
+      }[s.id];
+      if (opened) await page.waitForSelector(opened, { state: "visible", timeout: 5000 });
       await page.waitForTimeout(250); // fonts/HMR-free settle
       await expect(page).toHaveScreenshot(`${s.id}--${theme}.png`, { fullPage: true });
     });

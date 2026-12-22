@@ -23,6 +23,11 @@
       "minItems": 1
     },
     "compose": { "$ref": "#/$defs/patternNode" },
+    "module": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*\\.tsx$",
+      "description": "D169: a hand-written preset in presets/, for a pattern the generator cannot express (lists, a promise, focus). It exports the id in PascalCase plus Pattern, takes the inputs as props, and is published with its sibling imports written in. Such a pattern has no parameters, optional or when."
+    },
     "state": {
       "type": "array",
       "description": "D143: state the pattern owns; each entry is one useState in its preset, bound with {state:key}, {set:key:value}, {toggle:key} or {setter:key}.",

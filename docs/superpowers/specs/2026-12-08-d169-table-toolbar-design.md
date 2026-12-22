@@ -2,6 +2,9 @@
 
 Date: 2026-12-08, updated 2026-12-10. Status: **Approved by the owner on 2026-12-10; every open question answered.** On branch `claude/project-thread-4rxtux`.
 
+**Read "Changes at build time, 2026-12-22" first: it replaces the parts of this
+document it names.**
+
 D169 checked again on 2026-12-10 when the PR opened: D168 is on `origin/main`,
 D170 is claimed on `claude/project-thread-kwgxy0` and D171 on
 `d171-split-panes`, both of which name D169 as this draft's. Nothing else claims
@@ -9,6 +12,72 @@ it.
 
 Marked **Guess** wherever this draft decides something nobody has asked for or
 measured. Each guess is also an open question at the end.
+
+## Changes at build time, 2026-12-22
+
+Built on branch `claude/d169-table-toolbar-a40bf7`. What moved between approval
+and the build, and what the build settled:
+
+1. **No `size` parameter (replaces question 7).** It was chosen "until it is
+   settled where density lives", and D174 settled that:
+   `data-psi-density="compact"` makes every sized control default to 24. Every
+   control in these patterns takes no `size`, so the toolbar follows the screen
+   it is on with nothing to pass. An explicit `size` would do the opposite,
+   since it always wins over density. `Tag` has one size in both.
+2. **A preset here is a hand-written module, not one generated from
+   `compose`.** D143's generator emits `useState` lines and one element. It has
+   no lists, no promise, no effect and no focus call, and these presets are
+   made of those. A pattern may now name a module
+   (`"module": "column-settings.tsx"`, in `packages/react/patterns/presets/`).
+   Its text is the pattern's `preset`, and the same file is what Storybook
+   mounts and the tests drive. D77 and D143 both refused a second,
+   hand-synced copy; there is still one copy. `compose` stays, as the
+   structure an agent reads and the validator checks, and a test holds it to
+   the module: the same components and props, the same content, the same
+   inputs. The rule is narrow. A module is for a rendered list, an async action
+   or a focus move; validation refuses one on a pattern that uses anything only
+   the generator reads; it may import only `react` and
+   `@handamade/psi-react`; and it passes every gate a generated preset does.
+   Every other pattern stays generated.
+3. **`table-toolbar`'s preset is self-contained.** Its module imports the other
+   three; the build writes them out in one file, so what is pasted compiles.
+4. **`style` on `Toolbar` is accepted** by the validator, as a pass-through
+   attribute. No gap to record.
+5. **Pattern counts** come from the manifest: 25 before this decision (D177
+   added `reveal-once`), 29 after.
+6. **Things the spec left open, settled in the build:**
+   - *Focus during an export.* The closed menu gives focus back to the
+     trigger, and a `disabled` button cannot hold it. So the trigger is
+     `aria-disabled`, D179's disabled state that keeps focus: it looks and
+     answers as disabled, and focus never moves. Dismissing a refusal returns
+     to the trigger too.
+   - *The menu has no `aria-label`.* Its trigger names it (D179).
+   - *A refusal is spoken.* `InlineAlert` is not a live region, so the preset
+     gives it `role="alert"`, as `destructive-confirm` does.
+   - *A move is spoken.* After Move up, focus stays on a button whose name did
+     not change, so a screen reader says nothing. A visually hidden
+     `role="status"` line inside the dialog says "Status, 2 of 5". Inside,
+     because an open dialog silences a region outside it.
+   - *When to announce a removed filter.* The screen passes `results`, its own
+     words for what is shown now ("42 results"), or `null` while it loads. The
+     preset waits for the removed filter to be gone and `results` to be there,
+     then announces once. Two quick removals make one announcement.
+   - *Why Apply is disabled* is said in the dialog's description: "Show at
+     least one".
+   - *Default clears a width and a pin* along with the order and visibility:
+     it restores the screen's default, and `null` is that default.
+   - *A refusal under an open Columns dialog* is shown but probably not
+     spoken, since the dialog silences what is outside it. It is still there
+     when the dialog closes, so this is accepted.
+   - **Guess:** `pinned` in the layout entry is typed `"start" | "end"`. The
+     table-at-scale work owns it and may change it.
+7. **The MCP overview loses its topic titles.** The empty-query overview is
+   capped at 6000 characters, and at 29 patterns each one's intro had shrunk to
+   three words. D100 dropped the title from pattern rows, where it only repeats
+   the id; topic rows repeat it too, so they now lose it as well. Intros come
+   back to 31 characters, and every intro stays readable through 32 patterns.
+   Keyword searches are unchanged. The next lever is still D100's: stop
+   listing patterns at about 40.
 
 ## Why
 
@@ -172,8 +241,9 @@ owner, 2026-12-10.)
 - `Toolbar` does not change. `style` is a pass-through attribute (D143), so the
   pattern validator accepts it; **check that at the first build**, and if it
   refuses, the pattern records it as a gap rather than adding a prop.
-- The preset is generated from the pattern, so an agent copies the rule from
-  the preset instead of inventing a spacer.
+- The rule is in the preset, so an agent copies it from there instead of
+  inventing a spacer. (This line said the preset is generated from the pattern;
+  it is a hand-written module, see "Changes at build time".)
 
 **6. Three icons.** `IconDownload`, `IconColumns` and `IconArrowUp`, from the
 same set as the others, with keywords ("export", "download"; "columns",

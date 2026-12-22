@@ -178,6 +178,8 @@ export interface PatternLike {
   gaps: string[];
   blocked: boolean;
   preset: string | null;
+  /** D169: the preset is a hand-written module, not rendered from `compose`. */
+  authored?: boolean;
   /** D177: the preset with the recipe's optional nodes, when it has any. */
   presetWithOptional?: string;
 }
