@@ -7,6 +7,7 @@ import {
   RADIUS_RUNGS,
   closestPair,
   contrastReport,
+  describeBackground,
   describeClosestPair,
   deriveTheme,
   parseColor,
@@ -145,7 +146,7 @@ export function themeMarkdown(input: ThemeInput): string {
       [
         "| Pair | Light | Dark | Minimum |",
         "|---|---|---|---|",
-        ...light.map((r, i) => `| \`${r.fg}\` on \`${r.bg}\` | ${r.ratio.toFixed(2)} | ${dark[i].ratio.toFixed(2)} | ${r.minRatio} |`),
+        ...light.map((r, i) => `| \`${r.fg}\` on \`${describeBackground(r)}\` | ${r.ratio.toFixed(2)} | ${dark[i].ratio.toFixed(2)} | ${r.minRatio} |`),
       ].join("\n"),
       chartSeriesSection(pair),
     ].join("\n\n") + "\n"

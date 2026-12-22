@@ -32,4 +32,8 @@ export const acmeOverrides: ThemeDef = {
   fgSuccess: token({ from: slot.success, l: set(0.48), c: cap(0.1086) }),
   fgWarning: token({ from: slot.warning, l: set(0.48), c: cap(0.0984) }),
   fgDanger: token({ from: slot.danger, l: set(0.48), c: cap(0.1919) }),
+  // D173: the same clamp targets at the on-tint inks' l 0.45.
+  fgSuccessOnTint: token({ from: slot.success, l: set(0.45), c: cap(0.1018) }),
+  fgWarningOnTint: token({ from: slot.warning, l: set(0.45), c: cap(0.0922) }),
+  fgDangerOnTint: token({ from: slot.danger, l: set(0.45), c: cap(0.1799) }),
 };

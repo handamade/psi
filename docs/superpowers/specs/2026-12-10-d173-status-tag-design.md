@@ -139,7 +139,7 @@ themes included, runs through the same gate, so a brand whose hue cannot reach
 
 Re-measured with a script on `03b3de83`: the tables above hold to 0.01 (the
 script reads success at 4.85 and 4.67 over a hovered and a selected row).
-Building it changed three details and took in seven small fixes to `Tag` and to
+Building it changed four details and took in seven small fixes to `Tag` and to
 struck text.
 
 ### Changes to the design above
@@ -156,7 +156,16 @@ struck text.
    row. The chroma caps are each hue's in-gamut maximum at 0.45 (0.1112, 0.0949,
    0.1824), as D39 did at 0.48, so the build warns of no clamping. `acme`
    carries its own three caps, as it does for `fg{Status}`.
-3. **A shape's mark is a real hole**, not a second colour: one path with an
+3. **A custom theme's inks are solved, not refused.** The design had a theme
+   that misses 4.5 at 0.45 fail its build. Measured over white to grey pages and
+   Panels, 1028 of 1780 themes that build today would have stopped building: a
+   white page with a `#e5e7eb` Panel reads 4.22. A fixed 0.40 would pass them
+   all and darken every shipped label by 0.08 to do it. So `mergeCustomerTheme`
+   moves a failing ink by hundredths, darker on a light base and lighter on a
+   dark one, until it clears 4.5 on that theme's own surfaces, as chart series
+   are solved (D162). A theme that passes keeps 0.45, an ink the theme sets
+   itself is left alone, and the gate still judges the result.
+4. **A shape's mark is a real hole**, not a second colour: one path with an
    even-odd fill. On a tint it shows the tint, on a solid tag the fill, and
    under a lone `StatusGlyph` whatever is behind it, so there is no mark token
    to keep in step, and Windows High Contrast keeps the mark.

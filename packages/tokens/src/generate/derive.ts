@@ -1,6 +1,7 @@
 import {
   checkContrast,
   componentLabelPairs,
+  describeBackground,
   nonTextPairs,
   wcagAAPairs,
   type ContrastResult,
@@ -58,14 +59,17 @@ function withAlpha(hex: string, alpha: number): string {
 /**
  * The gate, and it must be the SAME set `scripts/build.ts` runs over every
  * committed theme: `[...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs]`,
- * 61 pairs (49 until D162's six chart series on both surfaces; 33 until D106, 38 until D120, 40 until D122, 46 until D119's
+ * 81 pairs (61 until D173's status labels and shapes on their tags; 49 until
+ * D162's six chart series on both surfaces; 33 until D106, 38 until D120, 40 until D122, 46 until D119's
  * fgAccent on bgSecondary, 47 until D146's `borderFocus` on both surfaces; D62
- * and D86 had grown it). The twenty-four non-text pairs (D106, D120, D122,
- * D146, D162) are not solved here: `borderControl`, `borderControlHover`,
+ * and D86 had grown it). The thirty-two non-text pairs (D106, D120, D122,
+ * D146, D162, D173) are not solved here: `borderControl`, `borderControlHover`,
  * `fillControl` and `fillControlHover` are fixed alphas of `fgPrimary`, and the
  * sweep test proves they hold; `borderFocus` needs no solving because it
  * aliases `fgAccent`, already gated at 4.5 on both surfaces; the twelve chart
- * series pairs are solved by `assembleCustomerTheme`, in `chart-series.ts`.
+ * series pairs are solved by `assembleCustomerTheme`, in `chart-series.ts`. Nor
+ * are the `fg{Status}OnTint` pairs (D173): their lightness is fixed in the base
+ * themes, and the sweep test proves it holds.
  *
  * Checking only `wcagAAPairs` (28) is what let "a theme derived from any
  * prompt clears the AA matrix by construction" ship false a third time. The
@@ -205,7 +209,7 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
       break;
     }
 
-    lastFailures = failures.map((f) => `${f.fg}/${f.bg} ${f.ratio}<${f.minRatio}`);
+    lastFailures = failures.map((f) => `${f.fg}/${describeBackground(f)} ${f.ratio}<${f.minRatio}`);
 
     let escalatedAny = false;
     for (const f of failures) {
@@ -307,7 +311,7 @@ export function deriveTheme(v: BrandVector): DerivedPair {
     if (failures.length > 0) {
       throw new Error(
         `deriveTheme: ${member.mode} left ${failures.length} AA failure(s): ` +
-          failures.map((f) => `${f.fg}/${f.bg} ${f.ratio}<${f.minRatio}`).join(", "),
+          failures.map((f) => `${f.fg}/${describeBackground(f)} ${f.ratio}<${f.minRatio}`).join(", "),
       );
     }
   }
