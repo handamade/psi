@@ -10,8 +10,8 @@ D180 was checked free on `main` and every remote branch at spec time.
 
 ## What was there
 
-1. **Seven places spoke, each by itself.** `Field`, `Combobox`, `Select`, `Textarea`, `PointTooltip`, the two pagers
-   (D182) and the toasts each had a live region. Most had an `announce` prop, on by default, so an app with its own
+1. **Six places spoke, each by itself.** `Field`, `Combobox`, `Select`, `Textarea`, `PointTooltip`
+   and the toasts each had a live region. Most had an `announce` prop, on by default, so an app with its own
    announcer had to find each one, and a new one could arrive with any release.
 2. **`PointTooltip` could not be silenced** (D165), so neither could the charts.
 3. **The only `announce()` needed toasts.** `useToast()` throws without a `ToastProvider`.
@@ -86,9 +86,13 @@ D180 was checked free on `main` and every remote branch at spec time.
 
 | Component | Under a provider |
 | --- | --- |
-| `Combobox`, `Select`, `Textarea`, `PointTooltip`, `Pagination`, `CursorPagination` | No region of their own; the line goes to the provider |
+| `Combobox`, `Select`, `Textarea`, `PointTooltip` | No region of their own; the line goes to the provider |
 | `Field` | **Keeps its own.** The error line on screen is the live region (D175). Speaking it elsewhere would leave it in place as plain text and say it from another element, later. The provider switches it off, and `onAnnounce` gets it |
 | Toasts, `Announcement` | The toast region is a plain landmark. The provider says each one: the status word, the message and the action's text, without the dismiss button |
+
+A component joins through `useVoice(announce)`, its own `announce` prop left without a default: it renders its live
+region only when `ownRegion` is true, and passes each new line to `say`. `Pagination` and `CursorPagination` do so in
+D182, which makes them speak.
 
 When a line is said does not change: the count after filtering, a loading `Select` that has focus, a `Textarea` near
 its limit once typing pauses, and so on.
