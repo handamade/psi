@@ -165,18 +165,23 @@ the dialog opens, so the trigger is the opener and focus returns there.
   optional parts in the body: an `InlineAlert` for a refusal that belongs to no
   field, a reason `Field` with a `Textarea`, and an acknowledgement `Checkbox`
   with its error.
-- The recipe format needs three additions for this:
+- `DescriptionItem` gains Psi's focus ring (`--psi-description-list-focus-ring`):
+  `reveal-once` focuses one, and the browser drew its own ring there.
+- The recipe format needs four additions for this:
   - `refs`: a ref the preset declares, bound as `{ref:key}`.
   - `optional` on a node: a sentence saying when to add it. `preset` leaves such
     nodes out, so the plain confirmation stays short. A second preset,
     `presetWithOptional`, includes them.
   - `when` on a node: the name of a boolean input. The preset renders the node
     only when it is true.
+  - `{input:key}` as text in a body slot, for a string input. The secret is a
+    prop of the preset, not copy to paste in twice.
 
 ### Release
 
-One changeset, `"@handamade/psi-react": minor`, with `psi-mcp` minor for the
-second preset on pattern pages. No token changes.
+One changeset, `"@handamade/psi-react": minor`, with `psi-tokens` minor for the
+one new component variable and `psi-mcp` minor for the second preset on pattern
+pages.
 
 ## Testing
 

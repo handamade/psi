@@ -16,7 +16,7 @@ A container that is still in the page, such as a closing `Menu`, `Dialog` or sid
 
 | Component | When | Where focus goes | `reason` |
 | --- | --- | --- | --- |
-| `Dialog` | It closes, or is removed while open | The opener, restored by the platform | `"close"`, `"unmount"` |
+| `Dialog` | It closes, or is removed or hidden (Suspense, `<Activity>`) while open | The opener, restored by the platform | `"close"`, `"unmount"` |
 | `Menu` | It closes while focus is inside | The trigger | `"close"` |
 | `AppShell` | The sidebar closes while focus is inside | The toggle whose `aria-controls` names the sidebar, else `main` | `"sidebar-close"` |
 | `ToastRegion` | The toast that held focus is removed | The toast now at its position; after a pointer dismissal, or once the stack is empty, the element focused before the region; else the region | `"toast-removed"` |
@@ -46,21 +46,40 @@ It runs at the moment of the hand-back, and only when focus is lost.
   open={open}
   onClose={() => setOpen(false)}
   title="Delete row"
-  onFocusReturn={() => nextRowRef.current?.focus()}
+  onFocusReturn={(event) => {
+    if (event.reason !== "rescue") nextRowRef.current?.focus();
+  }}
 >
   …
 </Dialog>
 ```
 
-After the row is deleted, focus goes to the next row, not to the menu button that opened the dialog and went away with the row.
+After the row is deleted, focus goes to the next row, not to the menu button that opened the dialog and went away with the row. The check on `reason` is there because `Dialog` also reports a rescue, while it is still open; see [Rescues inside a widget](#rescues-inside-a-widget).
 
-**`Dialog` reports after the fact.** The browser returns focus to the opener inside the dialog's `close()`, and nothing can stop that. Until it closes, a modal dialog makes the rest of the page inert, so a handler run earlier could not focus anything outside it. `Dialog` therefore calls `onFocusReturn` after the restore. `target` is the element the platform focused, usually the opener, or null when the opener is gone. Focusing another element in the handler still takes over. `preventDefault()` does nothing.
+**`Dialog` reports after the fact.** The browser returns focus to the opener inside the dialog's `close()`, and nothing can stop that. Until it closes, a modal dialog makes the rest of the page inert, so a handler run earlier could not focus anything outside it. `Dialog` therefore calls `onFocusReturn` after the restore. `target` is the element the platform focused, usually the opener, or null when the opener is gone. Focusing another element in the handler still takes over. `preventDefault()` does nothing for `"close"` and `"unmount"`.
 
 A close `Dialog` did not make, such as a `<form method="dialog">` submit or code calling the element's `close()`, comes through `onClose` as `"form"` or `"external"`, not through `onFocusReturn`. It gives no warning, so `Dialog` cannot check beforehand whether focus was inside. The browser still returns focus to the opener.
 
+## A menu item that opens a dialog
+
+Close the menu and open the dialog in the same handler:
+
+```tsx
+<MenuItem
+  onSelect={() => {
+    setMenuOpen(false);
+    setDialogOpen(true);
+  }}
+>
+  Rename
+</MenuItem>
+```
+
+`Menu` hands focus back to its trigger before the dialog opens, so the trigger is the dialog's opener. When the dialog closes, focus returns to the trigger. You write no focus code.
+
 ## Rescues inside a widget
 
-These keep focus inside a Psi widget, so its keyboard keeps working. They follow the same rule and take no handler.
+These keep focus inside a Psi widget, so its keyboard keeps working. They follow the same rule. Only `Dialog` reports its rescue, because what is inside a dialog is yours: the others take no handler.
 
 | Component | When | Where focus goes |
 | --- | --- | --- |
@@ -69,7 +88,20 @@ These keep focus inside a Psi widget, so its keyboard keeps working. They follow
 | `Pagination` | The arrow you pressed becomes disabled | The current page |
 | `CursorPagination` | The arrow you pressed becomes disabled | The other arrow |
 
-A widget's own rescue inside a `Dialog` runs before the `Dialog`'s, so the `Dialog`'s applies only when focus is still lost.
+A widget's own rescue inside a `Dialog` runs before the `Dialog`'s, and so does an effect of yours that moves focus. The `Dialog`'s applies only when focus is still lost a frame later, and only in the topmost open dialog.
+
+`Dialog` calls `onFocusReturn` with reason `"rescue"` before it moves focus. `target` is where focus is about to go. Focus another element inside the dialog to take over, or call `preventDefault()` to leave focus alone:
+
+```tsx
+<Dialog
+  onFocusReturn={(event) => {
+    if (event.reason === "rescue") firstInvalidRef.current?.focus();
+  }}
+  …
+>
+```
+
+Changed in 0.46.0: `Dialog` reports its rescue. A handler that should act only when the dialog closes must check `event.reason`.
 
 ## Not covered
 

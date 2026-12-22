@@ -188,3 +188,21 @@ test("the Checkbox box is 18px at any border width @interaction", async ({ page 
   await page.evaluate(() => document.documentElement.style.setProperty("--psi-border-width", "2px"));
   expect(await box()).toEqual([18, 18]);
 });
+
+test("the reveal-once pattern starts on the value, with Psi's ring, and Escape does nothing @interaction", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/iframe.html?id=patterns-presets--reveal-once&viewMode=story&globals=theme:light");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const focused = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const { outlineStyle, outlineWidth } = getComputedStyle(el);
+    return { text: el.textContent, outlineStyle, outlineWidth };
+  });
+  expect(focused.text).toContain("psi_live_");
+  expect([focused.outlineStyle, focused.outlineWidth]).toEqual(["solid", "2px"]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+});
