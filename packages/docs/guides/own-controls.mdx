@@ -64,7 +64,9 @@ The class resets nothing on the inner element, so the browser's own border would
 
 **A control with no border.** Add `psi-control-borderless`. The border is transparent until the control is in error, then takes the error colour. It always takes its width, so nothing moves.
 
-**Three limits.** Do not nest one `psi-control` in another. A disabled `<fieldset>` disables native controls only, so set `aria-disabled` on an element with a role. In a `Toolbar`, use the Field's `controlWidth` to size a control whose box is not an `input` or `select`.
+**Two limits.** Do not nest one `psi-control` in another. A disabled `<fieldset>` disables native controls only, so set `aria-disabled` on an element with a role.
+
+**In a `Toolbar`.** The box takes the width of the other controls in the row, 200px from `--psi-toolbar-control-width`. The Field's `controlWidth` sets another. Changed in 0.46.0: it kept its content width before; set `controlWidth`, or a `width` of your own, if you relied on that.
 
 ## The wiring: `useFieldControl()`
 

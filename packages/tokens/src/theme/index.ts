@@ -24,7 +24,9 @@ export interface ThemeBuild {
 /** Build one theme through the same gates as Psi's shipped themes: the
  * definition is validated, then refused with a ThemeGateError if any WCAG AA
  * contrast pair or D46 token scope fails, or if a chart series cannot reach
- * 3:1 on the page and on a Panel or Card. Chart series whose closest pair is
+ * 3:1 on the page and on a Panel or Card. Changed in 0.46.0: component text is
+ * checked too (D175), so a `componentOverrides` that takes a component's text
+ * under 4.5:1 on its surface now throws; give it a stronger colour. Chart series whose closest pair is
  * under ΔE 7 still build, with a warning, where Psi's own themes would fail. */
 export function buildThemeCss(name: string, theme: CustomerTheme): ThemeBuild {
   if (name === "light" || name === "dark") {

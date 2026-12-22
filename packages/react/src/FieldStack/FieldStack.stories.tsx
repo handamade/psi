@@ -130,3 +130,22 @@ export const TextToRead: Story = {
     </div>
   ),
 };
+
+/** D175: a Field inside a wrapper is not a grid item of the stack, so it keeps two columns of its own and its
+ * control still shrinks with it. */
+export const WrappedField: Story = {
+  render: () => (
+    <div style={{ width: 520 }}>
+      <FieldStack labelPosition="start">
+        <Field label="Name">
+          <Input size={32} defaultValue="Ada Lovelace" />
+        </Field>
+        <div data-testid="wrapper" style={{ gridColumn: "1 / -1" }}>
+          <Field label="Address" controlWidth={480} description="Inside a wrapper.">
+            <Input size={32} defaultValue="Unter den Linden 1, 10117 Berlin" />
+          </Field>
+        </div>
+      </FieldStack>
+    </div>
+  ),
+};

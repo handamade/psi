@@ -49,6 +49,10 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - Serif and mono are first-class combo roles alongside sans: --psi-text-serif-{size}-{lh}-{weight} and --psi-text-mono-{size}-{lh}-{weight}, same naming shape as the sans scale.
 - The display face also has a fixed text style: --psi-text-display-24-32-medium (D118), 24/32 medium in --psi-font-display. It is PageHeading's style. Unlike the fluid --psi-display-* tier, it has fixed px, no tracking and no uppercase. Its utility is .psi-text-display-24-32-medium; on a hand-written h1, also set margin 0.
 
+## Text and contrast (D175)
+- Text a user reads takes --psi-fg-primary or --psi-fg-secondary, which clear 4.5:1 on every page and panel surface. --psi-fg-tertiary is for marks beside text (an icon, a chevron), never for a placeholder, a hint or a caption: it is 2.8-4.8:1.
+- The build checks what components draw, not only the semantic pairs: a component token named -fg is held at 4.5:1 on the surfaces it sits on. A `componentOverrides` entry that takes one below fails the build with a ThemeGateError.
+
 ## Scrims and borders
 - --psi-scrim-soft/medium/heavy: bgPrimary-derived translucent overlays (0.25/0.35/0.82 alpha) for text-over-media legibility.
 - --psi-border-faint: low-contrast hairline border (fgPrimary at 0.08 alpha), used by Card/NavBar and other bordered surfaces.
