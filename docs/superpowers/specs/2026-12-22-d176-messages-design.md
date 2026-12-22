@@ -95,6 +95,7 @@ D181 are being built at the same time by other sessions.
 - **Room for the message.** An action that would leave it less than 160px goes under
   it at any width, and several actions wrap, 8px apart. In a parent that fits its
   content, the message keeps at least 120px.
+- A message with no action gains the 12px that the old grid kept for one.
 - `Toast` keeps its layout. It is never wider than 420px.
 - The markup gains one `<div>` around the message and the action.
 
@@ -156,5 +157,6 @@ Banner draws a 1px border there and only there. It is 2px taller in that mode.
   480px edge, centring at three action sizes, right-to-left, the flex row, forced
   colours, wrapping, label columns that must not move, and scrolling by keyboard.
   Focus after each removal is in `message-focus.interaction.spec.ts`.
-- `vr`: the stories with an action or a list may differ, and new ones appear. Any
+- `vr`: the stories with an action or a list may differ, one without an action may
+  wrap later (12px more room), and new ones appear. Any
   other changed baseline is a defect.

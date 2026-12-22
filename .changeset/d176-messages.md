@@ -11,7 +11,7 @@ Messages can hold a long list, fit a narrow column, and give focus back. (D176)
 **Changed in `Banner` and `InlineAlert`:**
 
 - Below 480px of its own width, the action moves under the message, and so does an action too wide to leave the message room. The dismiss button stays at the top.
-- The action and the dismiss button are centred on the first line of text. A short message with an action is up to 12px shorter.
+- The action and the dismiss button are centred on the first line of text. A short message with an action is up to 12px shorter, and one without an action has 12px more room for its text.
 - Every block in the message is 8px from the next: lists, `<div>`s and a `ScrollRegion`, not only paragraphs. If you spaced them yourself, remove your margins.
 - When the message goes away with focus inside, or the pressed action does, focus returns to the element that had it before. It used to fall to the page. `onFocusReturn` can redirect it.
 - The message and the action share a new `<div>`, so a selector for a direct child of the root no longer finds them.
