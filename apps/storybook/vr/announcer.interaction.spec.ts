@@ -43,14 +43,30 @@ async function liveRegions(page: Page): Promise<string[]> {
 
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
-/** Lines stay a second, so poll quickly for the one that is due. */
-const heard = (page: Page, lines: string[]) =>
-  expect.poll(() => liveRegions(page), { intervals: [50], timeout: 3000 }).toEqual(lines);
+/** The page's timers run only when a test says so: a line stays a second, and a
+ * loaded machine can take longer than that to read the tree. */
+async function open(page: Page, id: string) {
+  await page.clock.install();
+  await page.goto(story(id), { waitUntil: "networkidle" });
+  await page.clock.pauseAt(Date.now() + 60_000);
+}
+
+/** Reads the tree every `step` ms of the page's time until it holds `lines`. */
+const heard = (page: Page, lines: string[], step = 10) =>
+  expect
+    .poll(
+      async () => {
+        await page.clock.runFor(step);
+        return liveRegions(page);
+      },
+      { intervals: [20], timeout: 15_000 },
+    )
+    .toEqual(lines);
 /** The last line has left, so the next one cannot be mistaken for it. */
-const silence = (page: Page) => heard(page, ["assertive:", "polite:"]);
+const silence = (page: Page) => heard(page, ["assertive:", "polite:"], 200);
 
 test("one polite and one assertive region are exposed, wherever the open dialog is @interaction", async ({ page }) => {
-  await page.goto(story("with-dialogs"), { waitUntil: "networkidle" });
+  await open(page, "with-dialogs");
   await silence(page);
   await press(page, "Say on the page");
   await heard(page, ["assertive:", "polite: Said on the page"]);
@@ -80,7 +96,7 @@ test("one polite and one assertive region are exposed, wherever the open dialog 
 });
 
 test("a line announced as the dialog closes is said on the page @interaction", async ({ page }) => {
-  await page.goto(story("with-dialogs"), { waitUntil: "networkidle" });
+  await open(page, "with-dialogs");
   await press(page, "Open outer");
   await press(page, "Save and close");
   await heard(page, ["assertive:", "polite: Saved"]);
@@ -89,7 +105,7 @@ test("a line announced as the dialog closes is said on the page @interaction", a
 
 for (const [id, name] of [["with-dialogs", "with a PsiProvider"], ["toasts-alone", "without a PsiProvider"]] as const) {
   test(`a toast raised in a dialog, and in a nested one, is said there, ${name} @interaction`, async ({ page }) => {
-    await page.goto(story(id), { waitUntil: "networkidle" });
+    await open(page, id);
     await press(page, "Open outer");
     await press(page, "Toast in outer");
     await heard(page, ["assertive: Error: Failed in outer", "polite:"]);
@@ -124,24 +140,25 @@ test("the regions take no room in the dialog and add no scrolling @interaction",
 });
 
 test("announce={false} exposes no live region, on the page or in a dialog @interaction", async ({ page }) => {
-  await page.goto(story("off"), { waitUntil: "networkidle" });
+  await open(page, "off");
   await press(page, "Toast on the page");
   expect(await liveRegions(page)).toEqual([]);
   await press(page, "Open outer");
   await press(page, "Say in outer");
-  await page.waitForTimeout(200);
+  await page.clock.runFor(200);
   expect(await liveRegions(page)).toEqual([]);
 });
 
 test("without a PsiProvider a toast raised just before the dialog closes is said on the page @interaction", async ({ page }) => {
-  await page.goto(story("toasts-alone"), { waitUntil: "networkidle" });
+  await open(page, "toasts-alone");
   await press(page, "Open outer");
   await press(page, "Save later and close");
   // Four regions for a moment: the toasts' own two, which held the toast while
   // they were inert, and the pair that says it.
-  await expect(page.locator("[data-psi-live-region]", { hasText: "Saved later" })).toHaveCount(1);
+  await heard(page, ["assertive:", "assertive:", "polite: Saved later", "polite: Saved later"]);
   await expect(page.getByRole("dialog")).toBeHidden();
-  expect(await liveRegions(page)).toEqual(["assertive:", "assertive:", "polite: Saved later", "polite: Saved later"]);
+  await expect(page.locator("[data-psi-live-region]", { hasText: "Saved later" })).toHaveCount(1);
+  await page.clock.runFor(1500);
   await expect(page.locator("[data-psi-live-region]")).toHaveCount(0);
 });
 
@@ -151,10 +168,11 @@ for (const [id, name] of [
   ["select-in-a-label-alone", "Country Options loaded"],
 ] as const) {
   test(`a Select in a <label> that has just loaded is named "${name}" (${id}) @interaction`, async ({ page }) => {
-    await page.goto(story(id), { waitUntil: "networkidle" });
+    await open(page, id);
     await press(page, "Finish loading in a second");
     const select = page.getByRole("combobox");
     await select.focus();
+    await page.clock.runFor(1000);
     await heard(page, id === "select-in-a-label" ? ["assertive:", "polite: Options loaded"] : ["polite: Options loaded"]);
     await expect(select).toHaveAccessibleName(name);
   });
