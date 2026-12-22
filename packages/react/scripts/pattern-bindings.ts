@@ -1,10 +1,10 @@
-/** D143: the five placeholders that bind a compose-tree prop to a pattern's
- * own state or to an input its caller supplies. Pure; shared by
+/** D143: the placeholders that bind a compose-tree prop to a pattern's own
+ * state, to an input its caller supplies, or to a ref or an id it declares (D177). Pure; shared by
  * `validatePatterns`, `renderPreset` (text) and `renderPresetElement`
  * (runtime values). */
 
 export type Binding =
-  | { kind: "state" | "toggle" | "setter" | "input"; key: string }
+  | { kind: "state" | "toggle" | "setter" | "input" | "ref" | "id"; key: string }
   | { kind: "set"; key: string; value: string | number | boolean };
 
 const KEY = "[a-z][A-Za-z0-9]*";
@@ -15,8 +15,10 @@ const FORMS: Array<[Binding["kind"], RegExp]> = [
   ["toggle", new RegExp(`^\\{toggle:(${KEY})\\}$`)],
   ["setter", new RegExp(`^\\{setter:(${KEY})\\}$`)],
   ["input", new RegExp(`^\\{input:(${KEY})\\}$`)],
+  ["ref", new RegExp(`^\\{ref:(${KEY})\\}$`)],
+  ["id", new RegExp(`^\\{id:(${KEY})\\}$`)],
 ];
-const NEAR_MISS = /^\{(state|set|toggle|setter|input):/;
+const NEAR_MISS = /^\{(state|set|toggle|setter|input|ref|id):/;
 
 const parseSetValue = (raw: string): string | number | boolean => {
   if (raw === "true") return true;
@@ -51,13 +53,13 @@ export const wrapperName = (id: string): string => `${pascalCase(id)}Pattern`;
 
 /** Names a state or input key cannot take, because the preset module declares
  * it as a binding: JavaScript's reserved words (strict mode, since a module is
- * strict), plus the `useState` the module imports. `KEY_RE` admits them all. */
+ * strict), plus the React hooks the module imports. `KEY_RE` admits them all. */
 export const RESERVED_KEYS: ReadonlySet<string> = new Set([
   "arguments", "await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do",
   "else", "enum", "eval", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import",
   "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public", "return",
   "static", "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with", "yield",
-  "useState",
+  "useId", "useRef", "useState",
 ]);
 
 /** An input's declared TypeScript type is a function type when it starts
@@ -69,6 +71,8 @@ export function bindingExpr(b: Binding): string {
   switch (b.kind) {
     case "state":
     case "input":
+    case "ref":
+    case "id":
       return b.key;
     case "setter":
       return setterName(b.key);
@@ -82,6 +86,7 @@ export function bindingExpr(b: Binding): string {
 export interface BindingScope {
   values: Record<string, unknown>;
   setters: Record<string, (value: unknown) => void>;
+  refs: Record<string, unknown>;
 }
 
 /** The runtime value a binding resolves to inside a mounted preset. */
@@ -89,7 +94,10 @@ export function bindingValue(b: Binding, scope: BindingScope): unknown {
   switch (b.kind) {
     case "state":
     case "input":
+    case "id":
       return scope.values[b.key];
+    case "ref":
+      return scope.refs[b.key];
     case "setter":
       return scope.setters[b.key];
     case "toggle":

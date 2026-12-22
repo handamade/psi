@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { attributesByComponent } from "./pattern-bindings.js";
 import { loadPatterns } from "./patterns-loader.js";
-import { validatePatterns, renderPreset } from "./patterns.js";
+import { hasOptionalParts, validatePatterns, renderPreset } from "./patterns.js";
 import type { ManifestComponent } from "./patterns.js";
 
 /** Reads `dist/manifest.json` + `src/contracts.json`, loads+validates the
@@ -62,6 +62,9 @@ export function emitPatterns(rootDir: string): void {
 
   const output = {
     patterns: sorted.map((pattern) => {
+      const withOptional = hasOptionalParts(pattern)
+        ? renderPreset(pattern, manifest.components, { withOptional: true })
+        : null;
       // Authored compose-tree gaps plus unmet `requires` (D71).
       const patternGaps = gaps[pattern.id] ?? [];
       const blocked = patternGaps.length > 0;
@@ -74,9 +77,12 @@ export function emitPatterns(rootDir: string): void {
         content: pattern.content,
         ...(pattern.state?.length ? { state: pattern.state } : {}),
         ...(pattern.inputs?.length ? { inputs: pattern.inputs } : {}),
+        ...(pattern.refs?.length ? { refs: pattern.refs } : {}),
+        ...(pattern.ids?.length ? { ids: pattern.ids } : {}),
         gaps: patternGaps,
         blocked,
         preset: blocked ? null : renderPreset(pattern, manifest.components),
+        ...(!blocked && withOptional !== null ? { presetWithOptional: withOptional } : {}),
       };
     }),
   };

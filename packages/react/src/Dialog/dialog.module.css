@@ -1,6 +1,9 @@
 /* packages/react/src/Dialog/dialog.module.css */
 .dialog {
   padding: 0; /* panel owns spacing; a bare click on .dialog = backdrop click */
+  /* D177: the border sits inside `width`, for every placement. Content-box
+     drew a width={400} dialog 402px wide, and 404px at a 2px border. */
+  box-sizing: border-box;
   border: var(--psi-border-width) solid var(--psi-dialog-border);
   box-shadow: var(--psi-dialog-shadow);
   border-radius: var(--psi-dialog-radius);
@@ -50,12 +53,6 @@
 
 .inlineStart,
 .inlineEnd {
-  /* Without this the 1px borders fall outside height: 100dvh — .dialog is
-     content-box, so a 900px viewport measured 902px tall and a width={400}
-     drawer measured 402px. Scoped to the placements rather than fixed on
-     .dialog: centered dialogs have always been content-box, and changing that
-     would shift every existing Dialog VR baseline for no gain here. */
-  box-sizing: border-box;
   margin-block: 0;
   height: 100dvh;
   max-height: 100dvh;

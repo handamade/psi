@@ -242,8 +242,9 @@ export function ToastRegion({
   // because what blocks a toast under an open modal is not paint order but
   // `inert` — showModal() makes everything outside the dialog subtree
   // non-hit-testable, and no top-layer shuffling escapes that. The toast is
-  // still *painted* above the backdrop and still announced; it just cannot be
-  // clicked until the dialog closes. Re-showing only added churn.
+  // still *painted* above the backdrop, but until the dialog closes it cannot
+  // be clicked, and it is not announced either: Chromium drops inert live
+  // regions from the accessibility tree (measured in D177). Re-showing only added churn.
 
   return (
     <div

@@ -6,13 +6,13 @@ import type { RefObject } from "react";
  * Focusing your own element inside the handler takes over; `preventDefault()`
  * alone leaves focus where it is. See the Focus guide. */
 export interface FocusReturnEvent<R extends string = string> {
-  /** Where Psi is about to put focus; null when Psi has no target. On Dialog,
-   * the element the platform has already focused. */
+  /** Where Psi is about to put focus; null when Psi has no target. For a
+   * Dialog that closes, the element the platform has already focused. */
   readonly target: HTMLElement | null;
   /** Why focus is being handed back. */
   readonly reason: R;
-  /** Psi will not move focus. A no-op on Dialog, whose move the platform has
-   * already made. */
+  /** Psi will not move focus. A no-op for a Dialog that closes, whose move the
+   * platform has already made; it works for Dialog's `"rescue"` (D177). */
   preventDefault(): void;
   readonly defaultPrevented: boolean;
 }

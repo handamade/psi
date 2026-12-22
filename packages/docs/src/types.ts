@@ -164,6 +164,8 @@ export interface PatternNodeLike {
   props?: Record<string, unknown>;
   slots?: Record<string, Array<PatternNodeLike | string>>;
   content?: string;
+  optional?: string;
+  when?: string;
 }
 
 export interface PatternLike {
@@ -176,6 +178,8 @@ export interface PatternLike {
   gaps: string[];
   blocked: boolean;
   preset: string | null;
+  /** D177: the preset with the recipe's optional nodes, when it has any. */
+  presetWithOptional?: string;
 }
 
 /** Everything the MCP index serves as markdown, built from one DocsInput. */

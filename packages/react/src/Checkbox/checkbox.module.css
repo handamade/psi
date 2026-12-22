@@ -27,8 +27,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  /* D177: 18px with the border inside, so a wider --psi-border-width does not
+     grow the box. It was 16px plus the border, the same 18px. */
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   border: var(--psi-border-width) solid var(--psi-checkbox-box-border);
   border-radius: var(--psi-checkbox-box-radius);

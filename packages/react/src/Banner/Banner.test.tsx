@@ -135,6 +135,16 @@ describe("Banner", () => {
   });
 });
 
+describe("Banner dismissLabel (D177)", () => {
+  it("names the dismiss button, and defaults to Dismiss", () => {
+    const { rerender } = render(<Banner onDismiss={() => {}}>msg</Banner>);
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+    rerender(<Banner onDismiss={() => {}} dismissLabel="Schließen">msg</Banner>);
+    expect(screen.getByRole("button", { name: "Schließen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+  });
+});
+
 describe("Banner body paragraphs (D95)", () => {
   // jsdom does no layout, so these read the rules; the geometry itself is
   // measured in a browser by apps/storybook/vr/alert-paragraph.interaction.spec.ts.
