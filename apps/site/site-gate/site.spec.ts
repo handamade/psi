@@ -182,7 +182,7 @@ for (const width of [320, 760, 1440]) {
       // is past the edge and clipped; the list itself is still held to the edge.
       const inScroller = (el: Element) => {
         for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-          if (p.getAttribute("role") === "tablist" && p.hasAttribute("data-overflow")) return true;
+          if (p.getAttribute("role") === "tablist" && getComputedStyle(p).overflowX === "auto") return true;
         }
         return false;
       };
