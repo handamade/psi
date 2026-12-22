@@ -13,6 +13,7 @@ A full-width, page-level status message (D86). It is not a live region: it rende
 | `action` | `ReactNode` | — | no | Trailing affordance — a ghost Button (Review, Retry, Learn more). |
 | `onDismiss` | `(() => void)` | — | no | When provided, renders the dismiss button and calls this. Banner does not remove itself; the owner disposes. |
 | `statusLabel` | `string \| null` | — | no | The visually hidden status word (D83). A string replaces the default ("Success:", "Warning:", "Error:") — pass the translated word; `null` drops it. Unset keeps the default, and `neutral` has none. |
+| `dismissLabel` | `string` | Dismiss | no | The dismiss button's accessible name (D177) — pass the translated string. Only meaningful with `onDismiss`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the underlying `<div>`. |
 

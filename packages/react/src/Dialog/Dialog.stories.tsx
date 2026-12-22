@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { Activity, startTransition, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "./Dialog.js";
 import type { DialogCloseReason } from "./Dialog.js";
@@ -6,6 +6,9 @@ import { Button } from "../Button/Button.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
+import { Menu } from "../Menu/Menu.js";
+import { MenuItem } from "../Menu/MenuItem.js";
+import { Pagination } from "../Pagination/Pagination.js";
 
 const meta: Meta<typeof Dialog> = {
   title: "Components/Dialog",
@@ -281,4 +284,128 @@ function OutsideCloseHarnessDemo() {
 
 export const OutsideCloseHarness: Story = {
   render: () => <OutsideCloseHarnessDemo />,
+};
+
+/** D177 harness for apps/storybook/vr/dialog-closing.interaction.spec.ts:
+ * a form dialog opened from a menu, and two nested dialogs opened in one
+ * commit. Every report is listed in the output. The camera sees the controls
+ * alone. */
+function ClosingHarnessDemo() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [order, setOrder] = useState(["First", "Second"]);
+  const [page, setPage] = useState(1);
+  const [nested, setNested] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(true);
+  const [mode, setMode] = useState<"visible" | "hidden">("visible");
+  const [log, setLog] = useState<string[]>([]);
+  const report = (line: string) => setLog((prev) => [...prev, line]);
+  return (
+    <>
+      <Menu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        aria-label="Project actions"
+        trigger={<Button onClick={() => setMenuOpen((o) => !o)}>Actions</Button>}
+      >
+        <MenuItem onSelect={() => setFormOpen(true)}>Rename</MenuItem>
+      </Menu>
+      <Button
+        onClick={() => {
+          setInnerOpen(true);
+          setNested(true);
+        }}
+      >
+        Open both
+      </Button>
+      <output aria-label="Log">{log.join(",")}</output>
+      <div hidden>
+        <button type="button" id="closing-harness-editor">
+          Editor
+        </button>
+      </div>
+      <Dialog
+        open={formOpen}
+        onClose={(reason) => {
+          report(`form:${reason}`);
+          setFormOpen(false);
+        }}
+        onFocusReturn={(event) => report(`form-focus:${event.reason}`)}
+        title="Rename project"
+        footer={
+          <Button type="submit" form="closing-harness-form" variant="accent" size={40}>
+            Save
+          </Button>
+        }
+      >
+        <form
+          id="closing-harness-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            report(`submit:${new FormData(event.currentTarget).get("name")}`);
+            setFormOpen(false);
+          }}
+        >
+          <Field label="Name">
+            <Input size={40} name="name" defaultValue="Psi" />
+          </Field>
+        </form>
+        <div>
+          {order.map((name) => (
+            <Button key={name} size={40} onClick={() => setOrder((prev) => [...prev].reverse())}>
+              {name}
+            </Button>
+          ))}
+        </div>
+        <Pagination page={page} pageCount={2} onPageChange={(next) => startTransition(() => setPage(next))} />
+      </Dialog>
+      <Activity mode={mode}>
+        {nested && (
+          <Dialog
+            open
+            onClose={(reason) => {
+              report(`outer:${reason}`);
+              setNested(false);
+            }}
+            onFocusReturn={(event) => report(`outer-focus:${event.reason}`)}
+            title="Outer dialog"
+          >
+            <p>The inner dialog opens in the same commit.</p>
+            <Dialog
+              open={innerOpen}
+              onClose={(reason) => {
+                report(`inner:${reason}`);
+                setInnerOpen(false);
+              }}
+              onFocusReturn={(event) => report(`inner-focus:${event.reason}`)}
+              title="Inner dialog"
+              width={400}
+              footer={
+                <>
+                  <Button
+                    size={40}
+                    onClick={() => {
+                      setMode("hidden");
+                      setTimeout(() => setMode("visible"), 50);
+                    }}
+                  >
+                    Hide and show
+                  </Button>
+                  <Button size={40} onClick={() => setNested(false)}>
+                    Remove both
+                  </Button>
+                </>
+              }
+            >
+              <p>On top.</p>
+            </Dialog>
+          </Dialog>
+        )}
+      </Activity>
+    </>
+  );
+}
+
+export const ClosingHarness: Story = {
+  render: () => <ClosingHarnessDemo />,
 };
