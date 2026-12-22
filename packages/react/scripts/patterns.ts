@@ -86,6 +86,9 @@ export interface Pattern {
   refs?: PatternRef[];
   /** D177; see PatternId. */
   ids?: PatternId[];
+  /** D169: the source of a hand-written preset, for a pattern the generator
+   * cannot express. It is the preset as published; `compose` describes it. */
+  module?: string;
 }
 
 /** Slice of `dist/manifest.json` a pattern is validated against. */
@@ -183,8 +186,13 @@ export function validatePatterns(
         throw new Error(`${prefix}key "${setterName(s.key)}" is the setter of state "${s.key}"`);
       }
     }
+    // D169: a hand-written preset takes everything through its inputs.
+    const authored = pattern.module !== undefined;
+    if (authored && (pattern.parameters.length > 0 || someNode(pattern.compose, (n) => n.optional !== undefined || n.when !== undefined))) {
+      throw new Error(`${prefix}a pattern with a module takes no parameters, "optional" or "when": only the generator reads them`);
+    }
     for (const input of pattern.inputs ?? []) {
-      if (!isFunctionType(input.type) && input.story === undefined) {
+      if (!authored && !isFunctionType(input.type) && input.story === undefined) {
         throw new Error(`${prefix}input "${input.key}" needs a story value: it is not a function type`);
       }
     }
@@ -547,7 +555,9 @@ export function validatePatterns(
       if (!usedBindingKeys.has(key)) throw new Error(`${prefix}state "${key}" declared but never referenced`);
     }
     for (const key of inputByKey.keys()) {
-      if (!usedBindingKeys.has(key)) throw new Error(`${prefix}input "${key}" declared but never referenced`);
+      // D169: a list or a ref has no single place in the tree; the module's
+      // props type is what holds an authored pattern to its inputs.
+      if (!authored && !usedBindingKeys.has(key)) throw new Error(`${prefix}input "${key}" declared but never referenced`);
     }
 
     for (const key of refByKey.keys()) {
@@ -618,12 +628,17 @@ export function validatePatterns(
   };
 }
 
+/** True when `test` holds for any node of the tree. */
+export function someNode(node: PatternNode, test: (node: PatternNode) => boolean): boolean {
+  return (
+    test(node) ||
+    Object.values(node.slots ?? {}).some((fills) => fills.some((f) => typeof f !== "string" && someNode(f, test)))
+  );
+}
+
 /** D177: true when any node of the tree is optional. */
 export function hasOptionalParts(pattern: Pattern): boolean {
-  const any = (node: PatternNode): boolean =>
-    node.optional !== undefined ||
-    Object.values(node.slots ?? {}).some((fills) => fills.some((f) => typeof f !== "string" && any(f)));
-  return any(pattern.compose);
+  return someNode(pattern.compose, (node) => node.optional !== undefined);
 }
 
 /** D177: the pattern without its optional nodes, and without the inputs,
@@ -682,7 +697,8 @@ function withoutOptional(pattern: Pattern): Pattern {
  * deterministic JSX string using each parameter/content default — a
  * byte-identical re-render every time. Returns null when the pattern has
  * gaps or any parameter lacks a `default` (not renderable as a static
- * preset). Optional nodes (D177) are left out unless `withOptional`. Pure
+ * preset). Optional nodes (D177) are left out unless `withOptional`. A pattern
+ * with a hand-written module (D169) returns that module. Pure
  * string building; `components` is accepted for interface
  * symmetry with `validatePatterns` but rendering only needs the pattern's
  * own compose tree, parameters, and content. */
@@ -691,6 +707,7 @@ export function renderPreset(
   components: ManifestComponent[],
   { withOptional = false }: { withOptional?: boolean } = {},
 ): string | null {
+  if (authored.module !== undefined) return authored.gaps.length > 0 ? null : authored.module;
   const pattern = withOptional ? authored : withoutOptional(authored);
   if (pattern.gaps.length > 0) return null;
   if (pattern.parameters.some((p) => p.default === undefined)) return null;

@@ -1,0 +1,193 @@
+{
+  "id": "column-settings",
+  "intent": "A Columns button and its dialog: show or hide a table's columns and change their order, with buttons rather than drag so every move has a name and a key. onLayoutChange gets the layout, or null when it equals the screen's default, so a person who changed nothing stores nothing. Where a layout is kept is yours. So is fitting a stored one to today's columns before passing it in: drop the ids the screen no longer has, append the columns it gained as visible. Table holds no columns: render the visible ones in the layout's order. Works above any grid. width and pinned are kept for a table that sets them; this dialog changes neither",
+  "match": [
+    "column settings",
+    "show hide columns",
+    "reorder columns",
+    "choose columns",
+    "column picker",
+    "customize columns"
+  ],
+  "module": "column-settings.tsx",
+  "compose": {
+    "component": "Toolbar",
+    "slots": {
+      "body": [
+        {
+          "component": "Button",
+          "props": {
+            "variant": "neutral",
+            "onClick": "{set:columnsOpen:true}"
+          },
+          "slots": {
+            "body": [
+              "{content:columns-icon}",
+              "{content:columns-label}"
+            ]
+          }
+        },
+        {
+          "component": "Dialog",
+          "props": {
+            "open": "{state:columnsOpen}",
+            "onClose": "{set:columnsOpen:false}",
+            "width": 400,
+            "description": "{content:columns-help}"
+          },
+          "slots": {
+            "title": [
+              "{content:columns-label}"
+            ],
+            "body": [
+              {
+                "component": "Stack",
+                "props": {
+                  "gap": 8,
+                  "role": "list"
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Toolbar",
+                      "props": {
+                        "role": "listitem"
+                      },
+                      "slots": {
+                        "body": [
+                          {
+                            "component": "Checkbox",
+                            "props": {
+                              "aria-label": "{content:show-label}"
+                            },
+                            "content": "column-label"
+                          },
+                          {
+                            "component": "Toolbar",
+                            "props": {
+                              "style": {
+                                "marginInlineStart": "auto"
+                              }
+                            },
+                            "slots": {
+                              "body": [
+                                {
+                                  "component": "IconButton",
+                                  "props": {
+                                    "variant": "ghost",
+                                    "aria-label": "{content:up-label}"
+                                  },
+                                  "content": "up-icon"
+                                },
+                                {
+                                  "component": "IconButton",
+                                  "props": {
+                                    "variant": "ghost",
+                                    "aria-label": "{content:down-label}"
+                                  },
+                                  "content": "down-icon"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "Text",
+                "props": {
+                  "as": "span",
+                  "role": "status",
+                  "className": "psi-sr-only"
+                },
+                "content": "position"
+              }
+            ],
+            "footer": [
+              {
+                "component": "Button",
+                "props": {
+                  "variant": "ghost"
+                },
+                "content": "default-label"
+              },
+              {
+                "component": "Button",
+                "props": {
+                  "variant": "neutral",
+                  "onClick": "{set:columnsOpen:false}"
+                },
+                "content": "cancel-label"
+              },
+              {
+                "component": "Button",
+                "props": {
+                  "variant": "accent",
+                  "onClick": "{input:onLayoutChange}"
+                },
+                "content": "apply-label"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "parameters": [],
+  "content": {
+    "columns-label": "Columns",
+    "columns-icon": "the columns glyph",
+    "columns-help": "Choose the columns to show and their order. Show at least one.",
+    "column-label": "[the column's header]",
+    "show-label": "Show [the column's header]",
+    "up-label": "Move [the column's header] up",
+    "up-icon": "the up arrow",
+    "down-label": "Move [the column's header] down",
+    "down-icon": "the down arrow",
+    "position": "[after a move, spoken and not shown: Status, 2 of 5]",
+    "default-label": "Default",
+    "cancel-label": "Cancel",
+    "apply-label": "Apply"
+  },
+  "state": [
+    {
+      "key": "columnsOpen",
+      "initial": false
+    }
+  ],
+  "inputs": [
+    {
+      "key": "columns",
+      "type": "{ id: string; label: string }[]"
+    },
+    {
+      "key": "layout",
+      "type": "{ id: string; visible: boolean; width?: number; pinned?: \"start\" | \"end\" }[] | null"
+    },
+    {
+      "key": "onLayoutChange",
+      "type": "(layout: { id: string; visible: boolean; width?: number; pinned?: \"start\" | \"end\" }[] | null) => void"
+    }
+  ],
+  "gaps": [],
+  "requires": [
+    {
+      "content": "columns-icon",
+      "kind": "icon",
+      "name": "IconColumns"
+    },
+    {
+      "content": "up-icon",
+      "kind": "icon",
+      "name": "IconArrowUp"
+    },
+    {
+      "content": "down-icon",
+      "kind": "icon",
+      "name": "IconArrowDown"
+    }
+  ]
+}

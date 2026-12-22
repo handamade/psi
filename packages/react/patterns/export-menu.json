@@ -1,0 +1,131 @@
+{
+  "id": "export-menu",
+  "intent": "One Export button that offers a table in several file formats, is disabled and busy while the file is made, and shows a refusal under its row until it is dismissed or the next export starts. onExport(format) makes and saves the file, and rejects with the words to show when it cannot. The screen decides which formats, and whether to show the control at all. The file holds the rows the filters select and the columns the person's settings show, in their order; under live data, the rows at the moment Export was chosen. To export selected rows only, use bulk-action-bar",
+  "match": [
+    "export",
+    "export table",
+    "export to csv",
+    "download as",
+    "export menu",
+    "file formats"
+  ],
+  "module": "export-menu.tsx",
+  "compose": {
+    "component": "Stack",
+    "props": {
+      "gap": 8
+    },
+    "slots": {
+      "body": [
+        {
+          "component": "Toolbar",
+          "slots": {
+            "body": [
+              {
+                "component": "Menu",
+                "props": {
+                  "open": "{state:open}",
+                  "onClose": "{set:open:false}",
+                  "aria-label": "{content:export-label}"
+                },
+                "slots": {
+                  "trigger": [
+                    {
+                      "component": "Button",
+                      "props": {
+                        "variant": "neutral",
+                        "disabled": "{state:busy}",
+                        "aria-busy": "{state:busy}",
+                        "aria-expanded": "{state:open}",
+                        "onClick": "{toggle:open}"
+                      },
+                      "slots": {
+                        "body": [
+                          "{content:export-icon}",
+                          "{content:export-label}",
+                          "{content:export-chevron}"
+                        ]
+                      }
+                    }
+                  ],
+                  "body": [
+                    {
+                      "component": "MenuItem",
+                      "props": {
+                        "onSelect": "{input:onExport}"
+                      },
+                      "content": "format-label"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "component": "InlineAlert",
+          "props": {
+            "variant": "danger",
+            "role": "alert"
+          },
+          "slots": {
+            "body": [
+              "{content:refusal}"
+            ],
+            "action": [
+              {
+                "component": "Button",
+                "props": {
+                  "variant": "ghost"
+                },
+                "content": "dismiss-label"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "parameters": [],
+  "content": {
+    "export-label": "Export",
+    "export-icon": "the download glyph",
+    "export-chevron": "the menu chevron",
+    "format-label": "[a file format: CSV, XLSX, PDF]",
+    "refusal": "[why nothing was exported, in the server's words: Too many rows to export. Narrow the filter.]",
+    "dismiss-label": "Dismiss"
+  },
+  "state": [
+    {
+      "key": "open",
+      "initial": false
+    },
+    {
+      "key": "busy",
+      "initial": false
+    }
+  ],
+  "inputs": [
+    {
+      "key": "formats",
+      "type": "string[]"
+    },
+    {
+      "key": "onExport",
+      "type": "(format: string) => Promise<void>"
+    }
+  ],
+  "gaps": [],
+  "requires": [
+    {
+      "content": "export-icon",
+      "kind": "icon",
+      "name": "IconDownload"
+    },
+    {
+      "content": "export-chevron",
+      "kind": "icon",
+      "name": "IconChevronDown"
+    }
+  ]
+}

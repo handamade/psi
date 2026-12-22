@@ -1,0 +1,67 @@
+{
+  "id": "active-filters",
+  "intent": "The filters in force above a table, one removable tag each, with Clear all from two on; nothing at all when none is. Show the filters applied, not the ones being edited: under filter-form a changed field adds no tag until Find; under filter-toolbar the two are the same. Focus moves to the table's container (tableRef) when the last tag goes or Clear all is pressed, and useToast() says what happened once the new rows are in: pass results as null while they load. Needs a ToastProvider above it. tableRef takes a TableContainer, or any focusable container of another grid",
+  "match": [
+    "active filters",
+    "applied filters",
+    "filter chips",
+    "filter tags",
+    "clear all filters",
+    "remove a filter"
+  ],
+  "module": "active-filters.tsx",
+  "compose": {
+    "component": "Toolbar",
+    "props": {
+      "aria-label": "{content:group-label}"
+    },
+    "slots": {
+      "body": [
+        {
+          "component": "Tag",
+          "props": {
+            "onDismiss": "{input:onRemove}"
+          },
+          "content": "filter-label"
+        },
+        {
+          "component": "Button",
+          "props": {
+            "variant": "ghost",
+            "onClick": "{input:onClear}"
+          },
+          "content": "clear-label"
+        }
+      ]
+    }
+  },
+  "parameters": [],
+  "content": {
+    "group-label": "Active filters",
+    "filter-label": "[the filter as a person reads it: Status = Pending]",
+    "clear-label": "Clear all"
+  },
+  "inputs": [
+    {
+      "key": "filters",
+      "type": "{ id: string; label: string }[]"
+    },
+    {
+      "key": "onRemove",
+      "type": "(id: string) => void"
+    },
+    {
+      "key": "onClear",
+      "type": "() => void"
+    },
+    {
+      "key": "results",
+      "type": "string | null"
+    },
+    {
+      "key": "tableRef",
+      "type": "{ current: HTMLElement | null }"
+    }
+  ],
+  "gaps": []
+}
