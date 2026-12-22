@@ -131,7 +131,12 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
  * and pagination are the consumer's (D62, extending D50/D53). Rendering the
  * table again does not render its rows again: a row renders when its own
  * props, its own selection or the row settings change, so rows of your own
- * component wrapped in `memo` cost nothing when another row changes (D172). */
+ * component wrapped in `memo` cost nothing when another row changes (D172).
+ *
+ * It renders every row you give it. With numbers changing 500 times a second it
+ * was measured above 60 frames a second at 1,000 rows on an Apple M1 Pro, and at
+ * 200 rows with the processor slowed four times. Past that, page or filter the
+ * rows. The Live data guide has the conditions and how to keep up (D181). */
 export function Table({
   size,
   layout = "auto",

@@ -74,8 +74,12 @@ function parseState(raw: unknown, file: string): PatternState[] {
   return raw.map((e, i) => {
     const at = `${file}: state[${i}]`;
     if (typeof e?.key !== "string") throw new Error(`${at}: missing/invalid "key"`);
-    if (!isScalar(e.initial)) throw new Error(`${at}: "initial" must be a string, number or boolean`);
-    return { key: e.key, initial: e.initial };
+    // D181: null, and [] for an empty Set.
+    const open = e.initial === null || (Array.isArray(e.initial) && e.initial.length === 0);
+    if (!open && !isScalar(e.initial)) throw new Error(`${at}: "initial" must be a string, number, boolean, null or []`);
+    if (e.type !== undefined && typeof e.type !== "string") throw new Error(`${at}: "type" must be a string`);
+    if (open && e.type === undefined) throw new Error(`${at}: an "initial" of null or [] needs a "type"`);
+    return { key: e.key, initial: e.initial, ...(e.type !== undefined ? { type: e.type } : {}) };
   });
 }
 

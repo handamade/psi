@@ -87,7 +87,9 @@ describe("loadPatterns", () => {
     };
     expect(write({ state: {} })).toThrow(/x\.json: "state" must be an array/);
     expect(write({ state: [{ initial: 1 }] })).toThrow(/x\.json: state\[0\]: missing\/invalid "key"/);
-    expect(write({ state: [{ key: "a", initial: {} }] })).toThrow(/state\[0\]: "initial" must be a string, number or boolean/);
+    expect(write({ state: [{ key: "a", initial: {} }] })).toThrow(/state\[0\]: "initial" must be a string, number, boolean, null or \[\]/);
+    expect(write({ state: [{ key: "a", initial: [1] }] })).toThrow(/state\[0\]: "initial" must be/);
+    expect(write({ state: [{ key: "a", initial: null }] })).toThrow(/state\[0\]: an "initial" of null or \[\] needs a "type"/);
     expect(write({ inputs: [{ key: "a" }] })).toThrow(/x\.json: inputs\[0\]: missing\/invalid "type"/);
     expect(write({ inputs: [{ key: "a", type: "boolean", story: [] }] })).toThrow(/inputs\[0\]: "story" must be a string, number or boolean/);
   });
@@ -362,6 +364,18 @@ describe("intrinsic option nodes (D127)", () => {
   });
 });
 
+describe("the data-table preset sorts and selects (D181)", () => {
+  const root = join(import.meta.dirname, "..");
+  const components = (JSON.parse(readFileSync(join(root, "dist", "manifest.json"), "utf8")) as { components: ManifestComponent[] }).components;
+  const out = renderPreset(loadPatterns(join(root, "patterns")).find((p) => p.id === "data-table")!, components) ?? "";
+
+  it("binds the sort and the selection it turns on to its own state", () => {
+    for (const bound of ["sort={sort}", "onSortChange={setSort}", "selected={selected}", "onSelectionChange={setSelected}"]) expect(out).toContain(bound);
+    expect(out).toContain('useState<{ key: string; direction: "asc" | "desc" } | null>(null)');
+    expect(out).toContain("useState<ReadonlySet<string>>(new Set())");
+  });
+});
+
 describe("the pagination presets render a pager and page sizes (D127)", () => {
   const root = join(import.meta.dirname, "..");
   const manifest = JSON.parse(readFileSync(join(root, "dist", "manifest.json"), "utf8")) as {
@@ -382,6 +396,7 @@ describe("the pagination presets render a pager and page sizes (D127)", () => {
     it(`${id} gives its Select the page sizes`, () => {
       const out = preset(id);
       for (const n of [10, 50, 100]) expect(out).toContain(`<option value="${n}">${n}</option>`);
+      expect(out).toContain("controlWidth={80}"); // D181: guidance's own step for a page-size Select
     });
   }
 

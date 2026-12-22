@@ -37,7 +37,11 @@
         "additionalProperties": false,
         "properties": {
           "key": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
-          "initial": { "type": ["string", "number", "boolean"] }
+          "initial": {
+            "description": "The first value. null is nothing yet; [] is an empty Set (D181). Both need a type.",
+            "anyOf": [{ "type": ["string", "number", "boolean", "null"] }, { "type": "array", "maxItems": 0 }]
+          },
+          "type": { "type": "string", "description": "The TypeScript type of the state, where initial does not imply it." }
         }
       }
     },

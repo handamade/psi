@@ -144,3 +144,105 @@ for (const size of [32, 40, 48] as const) {
     expect(new Set(heights)).toEqual(new Set([size]));
   });
 }
+
+/** D181 — the fixed layout takes widths from the header alone, border and
+ * padding included, so two tables with different rows share one grid. */
+test("fixed-layout tables with the same widths share one column grid @interaction", async ({ page }) => {
+  await page.goto(story("column-widths"), { waitUntil: "networkidle" });
+  const tables = await page.evaluate(() =>
+    [...document.querySelectorAll("#storybook-root table")].map((t) => ({
+      widths: [...t.querySelectorAll("th[scope=col]")].map((th) => th.getBoundingClientRect().width),
+      // A percentage is of the space inside the frame.
+      inner: t.getBoundingClientRect().width - 2 * parseFloat(getComputedStyle(t).borderInlineStartWidth),
+      inset: parseFloat(getComputedStyle(t.querySelector("th")!).paddingInlineStart),
+      overflowing: [...t.querySelectorAll<HTMLElement>("th, td")].filter((c) => c.scrollWidth > Math.ceil(c.getBoundingClientRect().width)).length,
+    })),
+  );
+  expect(tables).toHaveLength(2);
+  expect(tables[0].widths).toEqual(tables[1].widths);
+  const [select, name, , pages] = tables[0].widths;
+  expect(select).toBe(tables[0].inset + 18);
+  expect(name).toBeCloseTo(tables[0].inner * 0.35, 1);
+  expect(pages).toBe(96);
+  for (const t of tables) expect(t.overflowing).toBe(0);
+});
+
+test("two sticky header rows stay one under the other, over the body @interaction", async ({ page }) => {
+  await page.goto(story("two-row-header"), { waitUntil: "networkidle" });
+  const m = await page.evaluate(() => {
+    const region = document.querySelector<HTMLElement>('[data-testid="sticky-region"]')!;
+    const top = region.getBoundingClientRect().top;
+    const rows = [...region.querySelectorAll("thead tr")];
+    const all = region.querySelector("thead th")!.getBoundingClientRect();
+    const box = (el: Element) => el.getBoundingClientRect();
+    const second = box(rows[1].lastElementChild!);
+    return {
+      scrollTop: region.scrollTop,
+      tops: rows.map((r) => box(r.lastElementChild!).top - top),
+      heights: rows.map((r) => box(r).height),
+      all: { top: all.top - top, height: all.height },
+      // The point in the middle of the second row belongs to it, not to a body row under it.
+      onTop: document.elementFromPoint(second.left + 20, second.top + second.height / 2)?.closest("thead") !== null,
+      // Each leaf header starts where its column does.
+      aligned: [...rows[1].children].every((th, i) => box(th).left === box(region.querySelector("tbody tr")!.children[i + 2]).left),
+    };
+  });
+  expect(m.scrollTop).toBe(200);
+  expect(m.tops).toEqual([0, m.heights[0]]);
+  expect(m.all).toEqual({ top: 0, height: m.heights[0] + m.heights[1] });
+  expect(m.onTop).toBe(true);
+  expect(m.aligned).toBe(true);
+});
+
+test("a two-row header keeps the frame's corners, with rows and without @interaction", async ({ page }) => {
+  await page.goto(story("two-row-header"), { waitUntil: "networkidle" });
+  const m = await page.evaluate(() => {
+    const table = document.querySelector("#storybook-root table")!;
+    const css = (el: Element) => getComputedStyle(el);
+    const inner = parseFloat(css(table).borderTopLeftRadius) - 1;
+    const [first, second] = [...table.querySelectorAll("thead tr")];
+    const withRows = {
+      start: parseFloat(css(first.firstElementChild!).borderTopLeftRadius),
+      end: parseFloat(css(first.lastElementChild!).borderTopRightRadius),
+      secondRow: parseFloat(css(second.lastElementChild!).borderTopRightRadius),
+      line: css(first.firstElementChild!).borderBottomWidth,
+    };
+    table.querySelector("tbody")!.replaceChildren();
+    return {
+      inner,
+      withRows,
+      empty: {
+        start: parseFloat(css(first.firstElementChild!).borderBottomLeftRadius),
+        end: parseFloat(css(second.lastElementChild!).borderBottomRightRadius),
+        spanningLine: css(first.firstElementChild!).borderBottomWidth,
+        groupLine: css(first.lastElementChild!).borderBottomWidth,
+        lastLine: css(second.lastElementChild!).borderBottomWidth,
+      },
+    };
+  });
+  expect(m.inner).toBeGreaterThan(0);
+  expect(m.withRows).toEqual({ start: m.inner, end: m.inner, secondRow: 0, line: "1px" });
+  expect(m.empty).toEqual({ start: m.inner, end: m.inner, spanningLine: "0px", groupLine: "1px", lastLine: "0px" });
+});
+
+/** D181 — the line `stickyHeader`'s docs give for a header outside a
+ * TableContainer. The first half is why it is there. */
+for (const padded of [false, true]) {
+  test(`a bare sticky header ${padded ? "clears" : "covers"} the focused row ${padded ? "with" : "without"} scroll padding @interaction`, async ({ page }) => {
+    await page.goto(story("sticky"), { waitUntil: "networkidle" });
+    await page.evaluate((padded) => {
+      const region = document.querySelector<HTMLElement>('[data-testid="sticky-region"]')!;
+      if (padded) region.style.setProperty("scroll-padding-block-start", "var(--psi-table-default-row-height)");
+      const cells = [...region.querySelectorAll<HTMLElement>("tbody tr > :first-child")];
+      cells.forEach((td) => (td.tabIndex = 0));
+      region.scrollTop += cells[5].getBoundingClientRect().top - region.querySelector("th")!.getBoundingClientRect().top;
+      cells[6].focus({ preventScroll: true });
+    }, padded);
+    await page.keyboard.press("Shift+Tab");
+    const gap = await page.evaluate(
+      () => document.activeElement!.getBoundingClientRect().top - document.querySelector('[data-testid="sticky-region"] thead')!.getBoundingClientRect().bottom,
+    );
+    if (padded) expect(gap).toBeGreaterThanOrEqual(0);
+    else expect(gap).toBeLessThan(0);
+  });
+}

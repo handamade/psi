@@ -30,13 +30,13 @@ for (const id of ["filter-form", "date-range-filter"]) {
   });
 }
 
-// A side-labelled Field is a label-and-value pair ("Rows per page", D115) and keeps its content width: before
-// D135 the pager presets' page-size Select measured 58px, and it must not grow to the token.
+// The pager presets give their page-size Select 80px (D181). A side-labelled Field is a label-and-value pair
+// ("Rows per page", D115), so the Select must not grow to the toolbar's token.
 for (const id of ["table-pagination", "cursor-pagination"]) {
-  test(`${id}'s side-labelled page-size Select keeps its content width @interaction`, async ({ page }) => {
+  test(`${id}'s side-labelled page-size Select is 80px wide @interaction`, async ({ page }) => {
     await page.goto(story(`patterns-presets--${id}`), { waitUntil: "networkidle" });
     const ws = await widths(page, "#storybook-root [data-psi-field][data-label-position=start] > select");
     expect(ws.length).toBe(1);
-    expect(ws[0]).toBeLessThan(100);
+    expect(ws[0]).toBe(80);
   });
 }

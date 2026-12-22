@@ -8,6 +8,7 @@ import { TableCell } from "./TableCell.js";
 import { TableHeaderCell } from "./TableHeaderCell.js";
 import { TableCaption } from "./TableCaption.js";
 import { TableContainer } from "./TableContainer.js";
+import { TableSortMark } from "./TableSortMark.js";
 import type { TableSize, TableSortState } from "./Table.js";
 
 const meta: Meta<typeof Table> = { title: "Data/Table", component: Table };
@@ -183,6 +184,105 @@ export const WithCaption: Story = {
         <TableRow>
           <TableCell colSpan={3}>No more applications match these filters.</TableCell>
         </TableRow>
+      </TableBody>
+    </Table>
+  ),
+};
+
+const PARTS = [
+  { title: "Identity", rows: [["Legal name", "Matches the register", "3"], ["Registered address", "The register shows a second address, in another country, that the form leaves out", "12"]] },
+  { title: "Ownership", rows: [["Shareholders above 25%", "Named", "1"], ["UltimateBeneficialOwnerDeclarationReference", "Missing", "104"]] },
+];
+
+/** D181 — a fixed layout: two tables with the same header widths share one
+ * column grid, whatever their rows hold. A long word breaks inside its cell. */
+export const ColumnWidths: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24, inlineSize: 640 }}>
+      {PARTS.map((part) => (
+        <Table key={part.title} layout="fixed" selectable selected={new Set([part.rows[0][0]])} onSelectionChange={() => {}}>
+          <TableCaption>{part.title}</TableCaption>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell width="35%">Requirement</TableHeaderCell>
+              <TableHeaderCell>Finding</TableHeaderCell>
+              <TableHeaderCell width={96} numeric>Pages</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {part.rows.map(([name, finding, pages]) => (
+              <TableRow key={name} rowId={name}>
+                <TableCell rowHeader>{name}</TableCell>
+                <TableCell>{finding}</TableCell>
+                <TableCell numeric>{pages}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ))}
+    </div>
+  ),
+};
+
+/** D181 — two header rows, sticky, scrolled by 200px: the second row stays
+ * under the first, and the select-all cell spans both. */
+export const TwoRowHeader: Story = {
+  render: function TwoRowHeaderStory() {
+    const ref = useScrolledTo(200);
+    const [selected, setSelected] = React.useState<ReadonlySet<string>>(new Set(["m6"]));
+    return (
+      <div ref={ref} data-testid="sticky-region" style={{ blockSize: 280, overflow: "auto" }}>
+        <Table stickyHeader selectable selected={selected} onSelectionChange={setSelected}>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell rowSpan={2}>Date</TableHeaderCell>
+              <TableHeaderCell colSpan={2}>Supplier</TableHeaderCell>
+              <TableHeaderCell colSpan={2}>Invoice</TableHeaderCell>
+            </TableRow>
+            <TableRow>
+              <TableHeaderCell>Payee</TableHeaderCell>
+              <TableHeaderCell>Category</TableHeaderCell>
+              <TableHeaderCell>Reference</TableHeaderCell>
+              <TableHeaderCell numeric>Amount</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {MANY.map((r) => (
+              <TableRow key={r.id} rowId={r.id}>
+                <TableCell>{r.date}</TableCell>
+                <TableCell rowHeader>{r.payee}</TableCell>
+                <TableCell>{r.category}</TableCell>
+                <TableCell>{r.reference}</TableCell>
+                <TableCell numeric>{r.amount}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    );
+  },
+};
+
+/** D181 — a sort Table does not own, by two columns at once: the caller's
+ * `aria-sort` stays, and `TableSortMark` draws the arrow. */
+export const OwnSort: Story = {
+  render: () => (
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell aria-sort="ascending">Payee <TableSortMark direction="asc" /> 1</TableHeaderCell>
+          <TableHeaderCell aria-sort="descending" numeric>Amount <TableSortMark direction="desc" /> 2</TableHeaderCell>
+          <TableHeaderCell aria-sort="none">Date <TableSortMark /></TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {ROWS.map((r) => (
+          <TableRow key={r.id}>
+            <TableCell>{r.payee}</TableCell>
+            <TableCell numeric>{r.amount}</TableCell>
+            <TableCell>{r.date}</TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   ),

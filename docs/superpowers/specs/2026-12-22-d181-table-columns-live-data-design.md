@@ -125,8 +125,11 @@ set it: neither scroller belongs to `Table`.
 - `data-table` binds `sort`, `onSortChange`, `selected` and
   `onSelectionChange` to pattern state. A state entry may now be `null` or an
   empty `Set`, with a declared `type`. It starts unsorted with nothing
-  selected, so it looks as it did.
-- Its line about focus is for token-paged lists only.
+  selected, so the rows look as they did.
+- Its line about focus is for token-paged lists only. That line was the
+  caption's placeholder, so it was printed in the preset's picture; the
+  placeholder now says what the line holds. **The preset's story changes by
+  that text.**
 - Both pager patterns set `controlWidth` 80, and guidance keeps that sentence
   and drops the other. `cursor-pagination` has the same control, so leaving it
   out would keep the contradiction.
@@ -141,7 +144,32 @@ rows. The number is measured, below.
 
 ## Measured
 
-LIVE_ROWS_TABLE
+Frames per second while numbers change, in a `TableContainer` 700px tall:
+24px rows of 8 cells, 4 of them changing numbers, row components in `memo`,
+updates collected and published once a frame. Production build of this branch,
+Chromium 149 headless at 1200 × 800, Apple M1 Pro with other work running (load
+average about 15), display capped at 120. "Slowed" is the browser's own 4× CPU
+slowdown. Two runs of 2 to 2.5 seconds each; one run where a cell has one
+number.
+
+| Case | Updates a second | 200 rows | 500 rows | 1,000 rows | 2,000 rows | 5,000 rows |
+|---|---|---|---|---|---|---|
+| Fixed layout | 500 | 120 | 120 | 119 | – | – |
+| Auto layout | 500 | – | – | 120 | 87 | 37 |
+| Auto layout | 2,000 | – | – | 119 | 78 | 32 |
+| Fixed layout, slowed | 500 | 102–105 | 59–62 | 32–39 | – | – |
+| Auto layout, slowed | 500 | 96–108 | 42–56 | 34 | – | – |
+| Auto layout, slowed | 2,000 | 75–88 | 46–49 | 26–27 | – | – |
+| Auto layout, a 600ms colour flash on each changed cell | 500 | 54 | 24–25 | 13–14 | – | – |
+
+So rows cost more than updates (four times the updates takes a fifth at most,
+twice the rows a quarter or more once the machine is at its limit), the layout makes no difference that these runs can show, and a colour animation
+costs more than everything else: 1,000 rows fall from 120 to under 14. The docs
+say 1,000 live rows on a fast laptop and 200 on one four times slower, both
+above 60 frames a second, and to page or filter past that.
+
+Not measured: Firefox, Safari, a real slow machine, and rows with controls in
+them.
 
 ## Out of scope
 
@@ -154,5 +182,6 @@ resizing by drag, group rows. A `position` number on `TableSortMark`.
 - In a browser (`table.interaction.spec.ts`): column widths in both layouts,
   two sticky header rows, the frame's corners, focus with the documented
   scroll padding.
-- `vr`: new stories, and the two pager presets, whose select is now 80px. Any
-  other changed baseline is a defect.
+- `vr`: new stories, the two pager presets, whose select is now 80px, and the
+  `data-table` preset, whose caption text changed. Any other changed baseline
+  is a defect.

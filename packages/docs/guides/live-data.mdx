@@ -1,0 +1,97 @@
+---
+title: Live data
+description: How to show numbers that keep changing, in a table or on their own, so everyone can read them and the page keeps up.
+order: 9
+---
+
+Prices, queue lengths and sensor readings change while someone reads them. This guide covers a `Table` full of them. The same rules hold for a single number.
+
+## Do not announce every change
+
+Put no `aria-live` and no `role="status"` on a cell, a row or the table. A live region speaks each time its text changes, so a screen reader would never stop talking. Without one, a person reads a cell by moving to it and hears the value it has at that moment.
+
+Mark the cell that names each row with `<TableCell rowHeader>`. Moving down a column then reads the name with the number.
+
+Announce events, not values: the connection was lost, an order was filled, a limit was passed. Use a [Toast](/docs/components/toast/) for those. When events can come in bursts, join them into one message.
+
+## Give people a way to pause
+
+Content that updates by itself needs a control to pause, stop or hide it (WCAG 2.2.2). Put a Button beside the table, and keep the last values on screen while it is paused:
+
+```tsx
+const [paused, setPaused] = useState(false);
+
+<Button size={32} variant="neutral-subtle" onClick={() => setPaused((p) => !p)}>
+  {paused ? "Resume updates" : "Pause updates"}
+</Button>
+```
+
+The label says what the press does, so it changes with the state and needs no `aria-pressed`. While paused, say in text what the reader is looking at, such as "Paused at 14:32:05".
+
+If the table is sorted by a changing number, rows move while someone reads or is about to press one. Sort when the person asks for it, and keep that order until they sort again.
+
+## Offer a summary on demand
+
+Someone who cannot watch the table needs its state in one sentence. Give them a Button that writes it, and make only that sentence a live region:
+
+```tsx
+const [summary, setSummary] = useState("");
+
+<Button size={32} variant="ghost" onClick={() => setSummary(describe(rows))}>
+  Summarise now
+</Button>
+<p role="status">{summary}</p>
+```
+
+Keep the `<p>` in the page while it is empty: a live region added together with its text is often not read. Include the time in the sentence, so that a second press changes the text and is read again.
+
+## Show a change without colour transitions
+
+Do not fade or flash a cell's colour when its value changes. It is the most expensive thing you can do to a live table, as the numbers below show, and a grid of flashing cells is hard to read. Show direction with a sign, an arrow or a word, which also works for people who cannot tell the colours apart. A text colour that changes at once, with no transition, is fine beside it.
+
+`TableCell` has no transition. [Button](/docs/components/button/) fades between its colours, so a price inside a Button whose colours follow the data starts a fade on every update. Stop it on the element around the live content:
+
+```css
+.live {
+  --psi-motion-feedback-duration: 0s;
+}
+```
+
+## Keep up with the data
+
+- **Publish at most once a frame.** Collect the updates that arrive and set state once, in `requestAnimationFrame`. Nobody reads a number that changes 60 times a second, so four times a second is often better for the reader as well.
+- **Wrap your row component in `memo`** and keep an unchanged row's object the same. `Table` does not render its rows again when it renders, so only the rows that changed do work.
+- **Use `<Table layout="fixed">` with a `width` on each header cell.** Columns then stay still when a number grows a digit. Mark number cells `numeric`: their digits all have one width.
+- **Page or filter long lists.** `Table` renders every row it is given.
+
+```tsx
+const pending = useRef(new Map<string, Quote>());
+const frame = useRef(0);
+
+function receive(quote: Quote) {
+  pending.current.set(quote.id, quote);
+  if (frame.current) return;
+  frame.current = requestAnimationFrame(() => {
+    frame.current = 0;
+    const changed = pending.current;
+    pending.current = new Map();
+    setQuotes((all) => all.map((q) => changed.get(q.id) ?? q));
+  });
+}
+```
+
+Cancel the frame when the component goes away. To pause, stop calling `setQuotes` and go on collecting, so that resuming shows the latest values.
+
+### How many rows
+
+These are frames per second while 500 numbers a second change, measured with 24px rows of 8 cells, 4 of them changing, in a `TableContainer` 700px tall. The rows are in `memo` and updates are published once a frame. It ran in Chromium 149 on an Apple M1 Pro with a 120 frame limit. "Slowed" is the same machine with the browser's 4× processor slowdown.
+
+| Rows on the page | M1 Pro | Slowed | M1 Pro, each change flashes for 600ms |
+| --- | --- | --- | --- |
+| 200 | 120 | 96 to 108 | 54 |
+| 500 | 120 | 42 to 62 | 24 |
+| 1,000 | 119 | 32 to 39 | 14 |
+| 2,000 | 87 | not measured | not measured |
+| 5,000 | 37 | not measured | not measured |
+
+Fixed and automatic column widths ran at the same speed. Rows count for more than updates: four times as many updates lowered these numbers by a fifth at most, and twice as many rows by a quarter or more once the machine was at its limit. Your own cells may cost more: a Button, a chart or a menu in each row was not part of this. Measure your page on the slowest machine your readers have.
