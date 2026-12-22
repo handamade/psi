@@ -1,0 +1,143 @@
+# Messages: a scrolling region, one layout for InlineAlert and Banner, and focus that goes back (D176)
+
+Date: 2026-12-22. Status: **Implemented** on branch `claude/d176-messages-d22643`.
+
+Nine small requests from apps built with Psi, all about a message on a page. The
+first real use is a message that lists up to a thousand rejected entries after an
+upload. The owner approved the scope and the defaults below.
+
+D176 was checked free on `main` and every remote branch at spec time. D178 and
+D181 are being built at the same time by other sessions.
+
+## What was there
+
+1. **No bounded body.** A long list made the message as tall as the list. A
+   consumer app built its own scrolling box inside `InlineAlert`, with its own
+   name, tab stop and focus ring, and borrowed `--psi-popup-max-height` for the
+   height, so a theme that retunes popups would move the list too.
+2. **Only paragraphs were spaced.** `.body > p + p` got 8px (D95). A list kept the
+   browser's 14px margins, and a box beside it got nothing.
+3. **The action never moved.** At 360px, Banner's message was 103px wide and six
+   lines long.
+4. **The action hung low.** A 32px button started at the top of a 20px line, so
+   its text sat 6px below the title's.
+5. **Banner had no edge in forced colours,** where its tint is replaced.
+6. **A long unbroken string ran out of its box** in `Field`'s label and message
+   and in the bodies of `Banner`, `InlineAlert` and `Toast`. In a 512px `Field`,
+   180 digits made the message and the control 1,380px wide.
+7. **Focus fell to the page** when a `Banner` or an `InlineAlert` that held it
+   went away, or when only the pressed action did.
+8. **`ToastRegion` could remember `<body>` as the place focus came from.** A
+   second half of that request, an origin that is never forgotten, had already
+   been fixed in D136. One case remained: switching to another window and back
+   made the region forget its origin.
+
+## Decisions
+
+### D176: `ScrollRegion`, 8px between the blocks of a message, an action that moves under it, and focus handed back
+
+#### 1. `ScrollRegion`
+
+- A `<div>` that scrolls its content once it is taller than `maxBlockSize`. It can
+  sit anywhere: in an alert, a `Panel`, a `Dialog`.
+- **The name is required,** as `aria-label` or `aria-labelledby`. The type asks
+  for one of the two; a development build warns when both are empty.
+- **Always a tab stop** (`tabIndex={0}`), as `TableContainer` is, whether or not
+  the content overflows now. A stop that comes and goes with the data would be
+  worse, and measuring would need script on every resize.
+- **`role="region"` by default; `role="group"` is the one alternative,** for a
+  page with many of them, where each would add a landmark.
+- **Height:** `--psi-scroll-region-max-height`, 320px. A token of its own, so popups
+  and regions are retuned apart. `maxBlockSize` overrides it for one region: a
+  number is px, a string any CSS length.
+- **Ring:** inside the box, at `--psi-focus-ring-offset-inset`, in
+  `--psi-scroll-region-focus-ring`. This is what `.psi-focus-ring-inset` draws
+  (D179); a component reads its own token.
+- **4px of padding,** so the ring does not cross the text. In a message, the region
+  is pulled out by the same 4px, so its text lines up with the message's.
+- It is `position: relative`, so visually hidden text inside scrolls with it.
+- A long string wraps. Content that cannot wrap scrolls sideways.
+- For a `Table`, `TableContainer` stays the answer.
+
+#### 2. Blocks in a message are 8px apart
+
+- `InlineAlert` and `Banner`, in the direct children of the body. A block's own
+  margins are replaced: 8px above, 0 below.
+- **"Block" is a list of elements** (`p`, `ul`, `ol`, `dl`, `div`, `section`, `pre`,
+  `table` and the like). A `Link`, a `Tag` or a `CopyButton` in a sentence is not
+  one. A margin there would push its line apart.
+- **The first block has no space above it, and a `p` right after the title stays
+  tight to it,** as D95 has it. Anything else after the title gets the 8px.
+- **Text with no element of its own counts as a block.** CSS cannot see it, so the
+  component checks whether the message starts with text.
+
+#### 3. One layout, two widths
+
+- **From 480px of the component's own width,** the action is at the end of the
+  first line. **Below it,** the action is under the message, 8px down, and starts
+  where the message starts. The dismiss button stays at the top end at every
+  width. 480px is `FieldStack`'s number (D115).
+- **The action and the dismiss button are centred on the first line of text,**
+  whatever the action's height. They reach into the padding and no longer make the
+  message taller: a one-line message with an action is 12px lower than before.
+- **No container query.** It needs `container-type: inline-size`, which takes the
+  content out of the box's own width. Measured in Chromium and WebKit: an alert in
+  a flex row collapsed to 34px. A flex row that wraps does the same job:
+  `flex-basis: calc((threshold - 100%) * 9999)` is enormous below the threshold
+  and 0 above it. The action's margin uses the same sum.
+- The order in the page is unchanged: message, action, dismiss. In the narrow
+  layout Tab therefore reaches the action before the dismiss button above it.
+- `Toast` keeps its layout. It is never wider than 420px.
+- The markup gains one `<div>` around the message and the action.
+
+#### 4. Forced colours
+
+Banner draws a 1px border there and only there. It is 2px taller in that mode.
+
+#### 5. Long strings wrap
+
+- `overflow-wrap: anywhere` on `Field`'s label and message and on the three bodies.
+- **A label beside its control is the exception.** `anywhere` lets an auto-sized
+  column shrink to one letter, so a label that fits today could break in the
+  middle of a word. It takes `break-word`, which leaves the column alone, and a
+  cap past which even one word breaks: the stack's label width, at least 240px, in
+  a `FieldStack`; 480px in a `Field` on its own.
+
+#### 6. Focus goes back
+
+- **When a `Banner` or an `InlineAlert` that holds focus is removed,** focus goes to
+  the element that had it before focus entered the message. Reasons:
+  `"banner-removed"`, `"alert-removed"`.
+- **When only the focused control inside is removed** and the message stays, the
+  same. Reason: `"control-removed"`.
+- When there is no such element, or it is gone or disabled, Psi moves nothing and
+  `onFocusReturn` gets `target: null`, as with `Tag` (D153).
+- An origin in another dialog than the message's does not count: it cannot take
+  focus, or it belongs to a dialog that has closed.
+- `onFocusReturn` sees, declines or redirects the move (D147). An app that already
+  moves focus in its own `onDismiss` sees no change.
+- One internal hook, `useMessageFocus`, serves both. Dialog's rescue (D152, D177)
+  is not reused. It holds focus in a container that stays open and waits a frame
+  for others to act; a message acts first, and the dialog then finds focus placed.
+- `<body>` and `<html>` are nowhere, through one shared `isNowhere()`, in `Tag`,
+  `ToastRegion` and the new hook. `ToastRegion` keeps its origin when only the
+  window lost focus.
+
+## Out of scope
+
+- How messages are announced, and how toasts time out. One announcer (D180) owns
+  that. No live region changes here, and a list in a `ScrollRegion` is read when
+  the reader gets to it.
+- A gap between several banners in `AppShell`.
+- Focus when the action is disabled rather than removed: use `aria-disabled` (D179).
+
+## Verification
+
+- Unit: `ScrollRegion`'s attributes and warning; the hand-backs, with take-over,
+  opt-out, no origin and `StrictMode`; `<body>` as an origin.
+- In a browser (`messages.interaction.spec.ts`): the spacing, both layouts and the
+  480px edge, centring at three action sizes, right-to-left, the flex row, forced
+  colours, wrapping, label columns that must not move, scrolling by keyboard, and
+  focus after each removal.
+- `vr`: the stories with an action or a list may differ, and new ones appear. Any
+  other changed baseline is a defect.
