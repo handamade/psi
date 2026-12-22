@@ -14,7 +14,8 @@ export interface StatusTagProps extends HTMLAttributes<HTMLSpanElement> {
   /** Tinted, for tables and lists. `false` is the solid fill, for one
    * prominent status. @default true */
   subtle?: boolean;
-  /** Height in px: 20 for dense tables. @default 24 */
+  /** Height in px: 20 for dense tables, and in a `data-psi-density="compact"`
+   * region, which a tag does not follow by itself. @default 24 */
   size?: 20 | 24;
   /** Draw the status's shape before the word. @default true */
   glyph?: boolean;

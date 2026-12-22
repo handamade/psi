@@ -63,6 +63,40 @@ describe("on-tint inks of a custom theme (D173)", () => {
     expect((merged.fgDangerOnTint!.l as { value: number }).value).toBeGreaterThan(0.75);
   });
 
+  it("ships the ink it measured: rounding the chroma after the check broke this theme", () => {
+    const theme: CustomerTheme = {
+      base: "dark",
+      palette: {
+        ...defaultPalette,
+        page: { l: 0.0062, c: 0.0232, h: 323.03 },
+        ink: { l: 0.9689, c: 0.0216, h: 282.89 },
+        brand: { l: 0.5069, c: 0.2103, h: 43.05 },
+        ok: { l: 0.52, c: 0.184661, h: 144.4209 },
+      },
+      slots: { ...defaultSlots, canvas: "page", ink: "ink", accent: "brand", success: "ok" },
+      overrides: { bgSecondary: token({ from: slot.canvas, l: set(0.314854) }) },
+    };
+    expect(failures(theme)).toEqual([]);
+  });
+
+  it("follows a theme's own status colour: as it is when it passes, else its hue where it does", () => {
+    const own = (l: number): CustomerTheme => ({
+      palette: { ...defaultPalette, plum: { l: 0.5, c: 0.15, h: 340 } },
+      slots: { ...defaultSlots, plum: "plum" },
+      overrides: { fgDanger: token({ from: { type: "slot", name: "plum" }, l: set(l) }) },
+    });
+    const ink = (c: CustomerTheme) => resolve(mergeCustomerTheme(c), c.palette, c.slots);
+    const passing = ink(own(0.35));
+    expect(passing.fgDangerOnTint!.hex).toBe(passing.fgDanger!.hex);
+    const failing = ink(own(0.5));
+    expect(failures(own(0.5))).toEqual([]);
+    expect(failing.fgDangerOnTint!.hex).not.toBe(failing.fgDanger!.hex);
+    expect(failing.fgDangerOnTint!.oklch.h).toBeCloseTo(340, 0);
+    expect(mergeCustomerTheme(own(0.35)).fgDangerOnTint!.scopes).toEqual(lightTheme.fgDangerOnTint!.scopes);
+    // The other two inks are not touched.
+    expect(mergeCustomerTheme(own(0.35)).fgSuccessOnTint).toEqual(lightTheme.fgSuccessOnTint);
+  });
+
   it("never moves an ink the theme sets itself: the gate judges that one", () => {
     const own = token({ from: slot.success, l: set(0.48), c: cap(0.1) });
     const theme = light(0.96);

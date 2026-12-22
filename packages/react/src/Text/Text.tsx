@@ -58,7 +58,7 @@ export function Text({
     .filter(Boolean)
     .join(" ");
   return (
-    <Tag ref={ref as Ref<never>} className={cls} {...rest} data-struck={struck ? "" : undefined}>
+    <Tag ref={ref as Ref<never>} className={cls} {...rest} {...(struck && { "data-struck": "" })}>
       {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}
       {children}
     </Tag>

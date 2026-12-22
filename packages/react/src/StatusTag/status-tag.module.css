@@ -41,8 +41,9 @@
 }
 
 /* A line does not enter an inline-flex box, so a struck row or <dd> would
-   strike everything but the status in it. */
-:global(.psi-struck) .label {
+   strike everything but the status in it. One in a button stays: the action
+   still works. */
+:global(.psi-struck) .label:not(:where(button, [data-psi-combobox]) *) {
   text-decoration-line: line-through;
   text-decoration-thickness: from-font;
   text-decoration-color: currentColor;
@@ -52,6 +53,14 @@
 
 .glyph {
   flex: none;
+}
+
+/* Browsers leave an svg's own colour alone in forced colours, so a white shape
+   stayed white on a white tag. This gives it the forced text colour. */
+@media (forced-colors: active) {
+  .glyph {
+    forced-color-adjust: auto;
+  }
 }
 
 .neutralGlyph {

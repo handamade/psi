@@ -139,7 +139,7 @@ themes included, runs through the same gate, so a brand whose hue cannot reach
 
 Re-measured with a script on `03b3de83`: the tables above hold to 0.01 (the
 script reads success at 4.85 and 4.67 over a hovered and a selected row).
-Building it changed four details and took in seven small fixes to `Tag` and to
+Building it changed five details and took in seven small fixes to `Tag` and to
 struck text.
 
 ### Changes to the design above
@@ -164,11 +164,19 @@ struck text.
    moves a failing ink by hundredths, darker on a light base and lighter on a
    dark one, until it clears 4.5 on that theme's own surfaces, as chart series
    are solved (D162). A theme that passes keeps 0.45, an ink the theme sets
-   itself is left alone, and the gate still judges the result.
+   itself is left alone, and the gate still judges the result. A theme that sets
+   its own `fg{Status}` keeps that colour on its tags: exactly, when it passes,
+   else its hue at the lightness that does. CSS that sets `--psi-fg-{status}`
+   directly no longer reaches a subtle tag, so `Tag`'s page says to set the
+   `-on-tint` token too.
 4. **A shape's mark is a real hole**, not a second colour: one path with an
    even-odd fill. On a tint it shows the tint, on a solid tag the fill, and
    under a lone `StatusGlyph` whatever is behind it, so there is no mark token
-   to keep in step, and Windows High Contrast keeps the mark.
+   to keep in step. Forced colours need one rule: a browser does not force the
+   colour of an svg that sets its own, so the shape opts back in.
+
+5. **The word gives the tag its baseline.** By default the shape would, as the
+   first flex item, and the tag sat 2px high beside text.
 
 A pair in the gate can now name the surfaces under a translucent background
 (`over`, topmost first; `bgPrimary` when absent), and a failure names them.
@@ -181,6 +189,9 @@ A pair in the gate can now name the surfaces under a translucent background
 - Both sizes use the 12/16 medium text. A 20px tag has 6px of side padding, a
   24px one 8px.
 - `struck` puts its hidden word before `statusLabel`.
+- `StatusTag` does not follow `data-psi-density` (D174), as `Tag` does not: set
+  `size={20}` in a compact region, whose table rows are 24px.
+- Its text can be selected, unlike `Tag`'s: a status is copied with its row.
 
 ### Small fixes to `Tag` and struck text
 
@@ -189,8 +200,8 @@ A pair in the gate can now name the surfaces under a translucent background
 - **`.psi-struck` on a container reaches the labels inside it.** A line does not
   enter an inline-flex box, so a struck row or `<dd>` struck everything but its
   tags. `Tag`, `StatusTag` and `Count` now draw the line themselves inside a
-  `.psi-struck`. Buttons do not, on purpose: an action in a struck group still
-  works. This changes what a `Tag` inside a struck container looks like, so its
+  `.psi-struck`. Buttons do not, nor a `Tag` or `Count` inside one, on purpose:
+  an action in a struck group still works. This changes what a `Tag` inside a struck container looks like, so its
   page carries a `Changed in 0.46.0` note.
 - **A struck value has a test hook everywhere.** `Text struck` and
   `DescriptionItem struck` carry `data-struck`, as `Tag` does. The docs say to
@@ -207,6 +218,8 @@ A pair in the gate can now name the surfaces under a translucent background
   public prop: a lone `Tag`'s button must stay a tab stop.
 - **The 24px dismiss target ends at the tag's edge.** It was centred on the icon
   and reached 2px past, enough to give an `overflow: auto` container a scrollbar.
+  Its other end now overlaps the label's last 2px; a narrower box would fall
+  under WCAG 2.5.8's 24px, and a wider gap would resize every dismissible tag.
 - **Guidance has a status family.** `guidance.json` gains `statusVariants`, and
   a component whose variants include `success` (`Tag`, `Banner`, `InlineAlert`,
   `Toast`), or that takes `status`, prints those meanings. There `danger` means

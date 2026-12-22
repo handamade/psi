@@ -27,7 +27,9 @@ test("a button in a struck container keeps its label unstruck @interaction", asy
     root.classList.add("psi-struck");
     const line = (el: Element) => getComputedStyle(el).textDecorationLine;
     const button = root.querySelector("button")!;
-    return { tag: line(root.querySelector("[data-psi-tag] > span")!), button: [button, ...button.querySelectorAll("*")].map(line) };
+    // A Tag in a button is part of the action, so its label stays too.
+    button.append(root.querySelector("[data-psi-tag]")!.cloneNode(true));
+    return { tag: line(root.querySelector(":not(button) > [data-psi-tag] > span")!), button: [button, ...button.querySelectorAll("*")].map(line) };
   });
   expect(lines.tag).toBe("line-through");
   expect(new Set(lines.button)).toEqual(new Set(["none"]));

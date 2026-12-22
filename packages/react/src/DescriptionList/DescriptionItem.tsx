@@ -37,7 +37,7 @@ export function DescriptionItem({
   ...rest
 }: DescriptionItemProps) {
   return (
-    <div ref={ref} className={[styles.item, className].filter(Boolean).join(" ")} {...rest} data-struck={struck ? "" : undefined}>
+    <div ref={ref} className={[styles.item, className].filter(Boolean).join(" ")} {...rest} {...(struck && { "data-struck": "" })}>
       <dt className={styles.term}>{term}</dt>
       <dd className={[styles.value, struck && "psi-struck"].filter(Boolean).join(" ")}>
         {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}

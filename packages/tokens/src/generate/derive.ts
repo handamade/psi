@@ -68,8 +68,8 @@ function withAlpha(hex: string, alpha: number): string {
  * sweep test proves they hold; `borderFocus` needs no solving because it
  * aliases `fgAccent`, already gated at 4.5 on both surfaces; the twelve chart
  * series pairs are solved by `assembleCustomerTheme`, in `chart-series.ts`. Nor
- * are the `fg{Status}OnTint` pairs (D173): their lightness is fixed in the base
- * themes, and the sweep test proves it holds.
+ * are the `fg{Status}OnTint` pairs (D173): `mergeCustomerTheme` moves an ink that
+ * fails, in `on-tint.ts`, and the sweep test proves every derived theme passes.
  *
  * Checking only `wcagAAPairs` (28) is what let "a theme derived from any
  * prompt clears the AA matrix by construction" ship false a third time. The

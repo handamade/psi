@@ -92,7 +92,13 @@ const subtleVariantClass: Record<Variant, string> = {
  *
  * Changed in 0.46.0: a Tag inside an element with `.psi-struck` is struck
  * too. Before, the line stopped at the tag. To leave one out, move it outside
- * the struck element. */
+ * the struck element. A tag in a button is never struck this way.
+ *
+ * Changed in 0.46.0: the label of a subtle `success`, `warning` or `danger`
+ * tag uses `--psi-fg-{status}-on-tint`, not `--psi-fg-{status}`, so it passes
+ * AA in a table row. A theme built from your own `fgSuccess`, `fgWarning` or
+ * `fgDanger` still colours it. If your CSS sets `--psi-fg-danger` directly,
+ * set `--psi-fg-danger-on-tint` too. */
 export function Tag({
   variant = "neutral",
   subtle = false,

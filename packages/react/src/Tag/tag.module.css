@@ -22,8 +22,9 @@
 }
 
 /* D173: a line does not enter an inline-flex box, so a struck row or <dd>
-   would strike everything but the tags in it. The values are .psi-struck's. */
-:global(.psi-struck) .label {
+   would strike everything but the tags in it. The values are .psi-struck's. A
+   tag in a button or a Combobox stays: the control still works. */
+:global(.psi-struck) .label:not(:where(button, [data-psi-combobox]) *) {
   text-decoration-line: line-through;
   text-decoration-thickness: from-font;
   text-decoration-color: currentColor;
@@ -50,7 +51,8 @@
 /* D153: a 24px target (WCAG 2.5.8) without changing the 12px icon. D173: it
    ends at the tag's edge, 4px past the button, not centred on the icon: 2px
    more gave an overflow: auto container a scrollbar. Only the vertical axis
-   is translated, so the inset can be logical. */
+   is translated, so the inset can be logical. Its other end overlaps the
+   label's last 2px. */
 .dismiss::before {
   content: "";
   position: absolute;

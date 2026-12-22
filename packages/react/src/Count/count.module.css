@@ -8,8 +8,9 @@
 }
 
 /* D173: a line does not enter an inline-flex box, so a struck label would
-   strike everything but its count. The values are .psi-struck's. */
-:global(.psi-struck) .count {
+   strike everything but its count. The values are .psi-struck's. A count in a
+   button stays: the action still works. */
+:global(.psi-struck) .count:not(:where(button) *) {
   text-decoration-line: line-through;
   text-decoration-thickness: from-font;
   text-decoration-color: currentColor;

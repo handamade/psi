@@ -10,7 +10,7 @@ The status of a thing, by word, shape and colour (D173): a check result, a revie
 | `children` | `ReactNode` | — | no | The status word, such as "Passed". Name the status in words: the colour and the shape only repeat it. |
 | `status` | `"neutral" \| "success" \| "warning" \| "danger"` | — | yes | What the status means: `success` passed, `warning` needs attention, `danger` failed, contradictory or blocking, `neutral` no result yet. There is no `accent`, because it is not a status: use `Tag`. |
 | `subtle` | `boolean` | true | no | Tinted, for tables and lists. `false` is the solid fill, for one prominent status. |
-| `size` | `20 \| 24` | 24 | no | Height in px: 20 for dense tables. |
+| `size` | `20 \| 24` | 24 | no | Height in px: 20 for dense tables, and in a `data-psi-density="compact"` region, which a tag does not follow by itself. |
 | `glyph` | `boolean` | true | no | Draw the status's shape before the word. |
 | `statusLabel` | `string \| null` | — | no | A visually hidden word before the label. Off by default, because the visible word already names the status; set one when it does not, such as "Failed:" before "3 of 12". |
 | `struck` | `boolean` | false | no | The status is no longer current: strikes the label with `.psi-struck` and puts a visually hidden word before it, because a line is not announced. Keeps the status's colours. |

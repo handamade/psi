@@ -83,34 +83,34 @@ describe("deriveTheme", () => {
    * A sample of prompts proves nothing about "any prompt". This walks the
    * whole reachable vector space — every hue × every chroma word × both
    * modes — and asserts zero failures across all 81 pairs and zero throws.
-   * `radius` and `fonts` cannot move a colour, so they are not swept.
+   * `radius` and `fonts` cannot move a colour, so they are not swept. One test
+   * per chroma word: in one test the sweep held its worker long enough for
+   * vitest's 60 s call to it to time out on a busy machine (D173).
    */
-  it(
-    "clears all 81 pairs across 360 hues x 5 chroma words x both modes",
-    () => {
+  it.each(CHROMA_WORDS)(
+    "clears all 81 pairs across 360 hues x both modes, chroma word %s",
+    (chroma) => {
       const failures: string[] = [];
       const thrown: string[] = [];
 
       for (let hue = 0; hue < 360; hue++) {
-        for (const chroma of CHROMA_WORDS) {
-          const vector: BrandVector = {
-            hue,
-            chroma,
-            mode: "light",
-            radius: RADIUS_RUNGS[0]!,
-            name: `sweep-${hue}-${chroma}`,
-          };
-          let pair;
-          try {
-            pair = deriveTheme(vector);
-          } catch (e) {
-            thrown.push(`${hue}/${chroma}: ${(e as Error).message}`);
-            continue;
-          }
-          for (const member of [pair.light, pair.dark]) {
-            for (const f of failuresOf(member.resolved)) {
-              failures.push(`${hue}/${chroma} ${member.mode} ${f}`);
-            }
+        const vector: BrandVector = {
+          hue,
+          chroma,
+          mode: "light",
+          radius: RADIUS_RUNGS[0]!,
+          name: `sweep-${hue}-${chroma}`,
+        };
+        let pair;
+        try {
+          pair = deriveTheme(vector);
+        } catch (e) {
+          thrown.push(`${hue}/${chroma}: ${(e as Error).message}`);
+          continue;
+        }
+        for (const member of [pair.light, pair.dark]) {
+          for (const f of failuresOf(member.resolved)) {
+            failures.push(`${hue}/${chroma} ${member.mode} ${f}`);
           }
         }
       }

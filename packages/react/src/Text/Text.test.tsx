@@ -84,10 +84,13 @@ describe("Text struck (D153)", () => {
     expect(container.querySelector(".psi-sr-only")).toBeNull();
   });
 
-  it("carries data-struck only when struck, and the caller cannot forge it (D173)", () => {
+  it("carries data-struck when struck, and passes on one the caller set (D173)", () => {
     const { container, rerender } = render(<Text struck>Monday</Text>);
     expect(container.querySelector("p")).toHaveAttribute("data-struck", "");
-    rerender(<Text {...{ "data-struck": "yes" }}>Monday</Text>);
+    rerender(<Text>Monday</Text>);
     expect(container.querySelector("p")).not.toHaveAttribute("data-struck");
+    // An app that struck a Text by class may already mark it this way.
+    rerender(<Text className="psi-struck" {...{ "data-struck": "" }}>Monday</Text>);
+    expect(container.querySelector("p")).toHaveAttribute("data-struck", "");
   });
 });

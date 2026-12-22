@@ -180,7 +180,7 @@ describe("a struck container reaches the labels in it (D173)", () => {
     ["Count", "Count/count.module.css", "count"],
   ])("%s draws the line on its own box", (_name, file, box) => {
     const css = readFileSync(join(import.meta.dirname, "..", file), "utf8");
-    const body = new RegExp(`:global\\(\\.psi-struck\\) \\.${box}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    const body = new RegExp(`:global\\(\\.psi-struck\\) \\.${box}:not\\(:where\\(button[^)]*\\) \\*\\)\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
     expect(body).toMatch(/text-decoration-line:\s*line-through/);
     expect(body).toMatch(/text-decoration-thickness:\s*from-font/);
     expect(body).toMatch(/text-decoration-color:\s*currentColor/);

@@ -44,3 +44,18 @@ test("the word shares the baseline of the text beside it, with and without a sha
     expect([20, 24]).toContain(height);
   }
 });
+
+/** The browser does not force the colour of an svg that sets its own. */
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`every shape takes the forced text colour in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    for (const story of ["statuses", "glyphs"]) {
+      await page.goto(`/iframe.html?id=components-statustag--${story}&globals=theme:light`, { waitUntil: "networkidle" });
+      const shapes = await page.locator("svg[data-status]").evaluateAll((svgs) =>
+        svgs.map((svg) => [getComputedStyle(svg).color, getComputedStyle(svg.parentElement!).color]),
+      );
+      expect(shapes.length).toBeGreaterThan(7);
+      for (const [shape, text] of shapes) expect(shape).toBe(text);
+    }
+  });
+}
