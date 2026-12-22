@@ -2,7 +2,9 @@
 export const inputVars: Record<string, string> = {
   bg: "var(--psi-bg-primary)",
   fg: "var(--psi-fg-primary)",
-  placeholder: "var(--psi-fg-tertiary)",
+  // D175: a placeholder is text the user reads, so 4.5:1, which fg-tertiary
+  // missed (2.84:1 in light). The component text gate holds it.
+  placeholder: "var(--psi-fg-secondary)",
   // D120: the field's border is its only edge (its fill is the canvas), so
   // WCAG 1.4.11 asks 3:1 at rest and on hover. Both are gated (nonTextPairs).
   border: "var(--psi-border-control)",

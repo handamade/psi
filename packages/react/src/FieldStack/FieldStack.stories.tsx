@@ -5,6 +5,7 @@ import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
 import { Select } from "../Select/Select.js";
 import { Textarea } from "../Textarea/Textarea.js";
+import { Combobox } from "../Combobox/Combobox.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { RadioGroup } from "../RadioGroup/RadioGroup.js";
 import { Radio } from "../RadioGroup/Radio.js";
@@ -91,6 +92,59 @@ export const Capped: Story = {
         <Field label="Notes">
           <Textarea rows={3} />
         </Field>
+      </FieldStack>
+    </div>
+  ),
+};
+
+const countries = [
+  { value: "de", label: "Germany" },
+  { value: "nl", label: "Netherlands" },
+];
+
+/** D175: placeholders, helper lines and an error in one form. The helper lines and the placeholders are text
+ * a user reads, so they take fg-secondary, 4.5:1 or more in every theme. */
+export const TextToRead: Story = {
+  render: () => (
+    <div style={{ width: 480 }}>
+      <FieldStack>
+        <Field label="Full name" description="As printed on the passport.">
+          <Input size={32} placeholder="Ada Lovelace" />
+        </Field>
+        <Field label="Email" description="Used for sign-in." error="Enter an address with an @ in it." required>
+          <Input size={32} type="email" defaultValue="ada.example.com" />
+        </Field>
+        <Field label="Country" description="Where the invoice is sent.">
+          <Combobox options={countries} placeholder="Search a country" />
+        </Field>
+        <Field label="Plan" description="Billed monthly. You can change it later.">
+          <Select size={32} defaultValue="pro">
+            <option value="free">Free</option>
+            <option value="pro">Pro</option>
+          </Select>
+        </Field>
+        <Field label="Notes" description="Only your team sees them.">
+          <Textarea maxLength={280} placeholder="Anything we should know" />
+        </Field>
+      </FieldStack>
+    </div>
+  ),
+};
+
+/** D175: a Field inside a wrapper is not a grid item of the stack, so it keeps two columns of its own and its
+ * control still shrinks with it. */
+export const WrappedField: Story = {
+  render: () => (
+    <div style={{ width: 520 }}>
+      <FieldStack labelPosition="start">
+        <Field label="Name">
+          <Input size={32} defaultValue="Ada Lovelace" />
+        </Field>
+        <div data-testid="wrapper" style={{ gridColumn: "1 / -1" }}>
+          <Field label="Address" controlWidth={480} description="Inside a wrapper.">
+            <Input size={32} defaultValue="Unter den Linden 1, 10117 Berlin" />
+          </Field>
+        </div>
       </FieldStack>
     </div>
   ),

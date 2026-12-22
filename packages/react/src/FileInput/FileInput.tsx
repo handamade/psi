@@ -2,6 +2,7 @@ import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, use
 import type { ChangeEvent, InputHTMLAttributes, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useFormReset } from "../internal/useFormReset.js";
 import styles from "./file-input.module.css";
 
 type Size = 24 | 32 | 40 | 48;
@@ -10,7 +11,9 @@ export interface FileInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size" | "value" | "defaultValue" | "multiple"> {
   /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
-  /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
+  /** Show error styling and set `aria-invalid`. Inside a Field, the Field's
+   * error does both. Changed in 0.46.0: it was styling only; to keep the border
+   * without the state, pass `aria-invalid={false}`. @default false */
   error?: boolean;
   /** The chosen file, for controlled use: anything with a `name`, or `null` for
    * none. It is what the box shows, and it never puts a file into the native
@@ -83,7 +86,7 @@ export function FileInput({
   // The native input exposes its own file's name. Any other name shown, such as
   // a saved file's, reaches a screen reader as the input's description.
   const describedBy = shown && shown.name !== own?.name ? nameId : undefined;
-  const wiring = useFieldWiring("FileInput", { ...rest, id }, { describedBy });
+  const wiring = useFieldWiring("FileInput", { ...rest, id }, { describedBy, error });
   const inputId = wiring.id ?? autoId;
 
   // A browser may restore a file before React is there to hear of it.
@@ -102,35 +105,10 @@ export function FileInput({
     setOwn(null);
   }, [file, choices]);
 
-  const latest = useRef({ shown, onFileChange });
-  useLayoutEffect(() => {
-    latest.current = { shown, onFileChange };
+  useFormReset(inputRef, () => {
+    setOwn(null);
+    if (shown != null) onFileChange?.(null);
   });
-
-  // `reset` fires before the form resets, so wait one task. Heard on the
-  // document, so the input's form may change, or on the shadow root, which the
-  // event does not leave.
-  useEffect(() => {
-    const input = inputRef.current!;
-    const root = input.isConnected ? input.getRootNode() : input.ownerDocument;
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    const onReset = (event: Event) => {
-      if (!inputRef.current?.form || event.target !== inputRef.current.form) return;
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        if (event.defaultPrevented) return;
-        const had = latest.current.shown != null;
-        setOwn(null);
-        if (had) latest.current.onFileChange?.(null);
-      });
-      timers.add(timer);
-    };
-    root.addEventListener("reset", onReset, true);
-    return () => {
-      root.removeEventListener("reset", onReset, true);
-      timers.forEach(clearTimeout);
-    };
-  }, []);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     onChange?.(event);

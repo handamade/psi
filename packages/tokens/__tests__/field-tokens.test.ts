@@ -6,7 +6,7 @@ describe("field tokens", () => {
   it("declares the D49 tokens, the D84 required-text colour, the D92 label height and the D115 layout tokens", () => {
     expect(fieldVars).toEqual({
       "label-fg": "var(--psi-fg-secondary)",
-      "message-fg": "var(--psi-fg-tertiary)",
+      "message-fg": "var(--psi-fg-secondary)",
       "error-fg": "var(--psi-fg-danger)",
       "marker-fg": "var(--psi-fg-danger)",
       "required-text-fg": "var(--psi-fg-secondary)",
@@ -17,6 +17,7 @@ describe("field tokens", () => {
       "label-max-width": "240px",
       "column-gap": "var(--psi-space-12)",
       "stack-max-width": "640px",
+      "control-width-toolbar": "var(--psi-toolbar-control-width)",
     });
   });
 

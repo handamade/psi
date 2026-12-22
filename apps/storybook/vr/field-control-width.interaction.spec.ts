@@ -9,8 +9,8 @@ const story = (id: string) => `/iframe.html?id=${id}&globals=theme:light`;
 const widthOf = (page: Page, selector: string): Promise<number[]> =>
   page.locator(selector).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
 
-// The control of a Field: its direct child that is neither its label nor its message <p>.
-const CONTROL = ":scope > :not(label):not(legend):not(p)";
+// The control of a Field: its direct child that is neither its label, its description <p> nor its error line (D175).
+const CONTROL = ":scope > :not(label, legend, p, [data-psi-field-error])";
 
 test("each step sets the control's width, and the message keeps the Field's @interaction", async ({ page }) => {
   await page.goto(story("components-field--control-width"), { waitUntil: "networkidle" });
@@ -31,7 +31,7 @@ test("each step sets the control's width, and the message keeps the Field's @int
   }
   // The postcode's error spans the Field (560), not its 120px control.
   const postcode = page.locator("#storybook-root [data-control-width='120']");
-  const message = (await postcode.locator("p").boundingBox())!;
+  const message = (await postcode.locator("[data-psi-field-error]").boundingBox())!;
   expect(message.width).toBeGreaterThan(120);
 });
 

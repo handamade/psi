@@ -11,14 +11,19 @@ export interface OwnWiring {
 }
 
 /** What a native control Psi writes puts on its element inside a Field (D135).
- * Internal: Input, Select, Textarea, FileInput, Checkbox and Switch spread it
+ * Internal: Input, Select, Textarea, FileInput, Combobox, Checkbox and Switch spread it
  * after the caller's props.
  *
  * The Field's wiring wins: its id (the one its <label for> points at), and
  * `true` for aria-invalid while it has an error and for required while it is
  * required. A caller adds to it and never undoes it: their aria-invalid or
  * required stands while the Field sets neither, and their aria-describedby
- * joins the Field's message, after `describedBy` (a Textarea's counter, a FileInput's saved name).
+ * joins the Field's message, after `describedBy` (a Textarea's counter, a
+ * FileInput's saved name, a Combobox's status line). Each id is named once, so
+ * a control also wired by hand does not repeat the message (D175).
+ *
+ * `error` is the control's own error prop: it sets aria-invalid too, so a red
+ * border is never silent (D175). An explicit aria-invalid beats it.
  *
  * A choice control (Checkbox, Switch) in a group Field takes aria-invalid
  * only: the fieldset holds the label and the message, and `required` on a box
@@ -27,7 +32,7 @@ export interface OwnWiring {
 export function useFieldWiring(
   component: string,
   own: OwnWiring,
-  options: { choice?: boolean; describedBy?: string } = {},
+  options: { choice?: boolean; describedBy?: string; error?: boolean } = {},
 ): OwnWiring {
   const field = useContext(FieldContext);
   const wired = field != null && !(options.choice && field.group);
@@ -42,15 +47,15 @@ export function useFieldWiring(
     );
   }, [component, fieldId, ownId]);
 
-  const describedBy =
-    [wired ? field.describedBy : undefined, options.describedBy, own["aria-describedby"]]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const ids = [wired ? field.describedBy : undefined, options.describedBy, own["aria-describedby"]]
+    .flatMap((value) => value?.split(/\s+/) ?? [])
+    .filter(Boolean);
+  const describedBy = [...new Set(ids)].join(" ") || undefined;
 
   return {
     id: fieldId ?? own.id,
     required: wired && field.required ? true : own.required,
-    "aria-invalid": field?.invalid ? true : own["aria-invalid"],
+    "aria-invalid": field?.invalid ? true : (own["aria-invalid"] ?? (options.error ? true : undefined)),
     "aria-describedby": describedBy,
   };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { wcagContrast } from "culori";
 import { resolve } from "../src/dsl/resolver.js";
 import { defaultPalette, defaultSlots } from "../src/palettes/default.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -73,6 +74,16 @@ describe("contrast matrix", () => {
     it("returns correct number of results", () => {
       expect(results).toHaveLength(wcagAAPairs.length);
     });
+  });
+
+  it("composites a translucent text onto the tint as drawn, not onto the tint's raw colour (D175)", () => {
+    const resolved = resolve(lightTheme, defaultPalette, defaultSlots);
+    const { bgPrimary, fillTintDanger, fgSecondary } = resolved;
+    const drawnTint = compositeHex(fillTintDanger.hex, fillTintDanger.oklch.alpha!, bgPrimary.hex);
+    const drawnText = compositeHex(fgSecondary.hex, fgSecondary.oklch.alpha!, drawnTint);
+    const [r] = checkContrast(resolved, [{ fg: "fgSecondary", bg: "fillTintDanger", minRatio: 4.5 }]);
+    expect(r.ratio).toBe(Math.round(wcagContrast(drawnText, drawnTint) * 100) / 100);
+    expect(r.pass).toBe(false); // 4.34; the raw blend reported 9.21
   });
 
   it("throws on unknown token name", () => {

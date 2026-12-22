@@ -37,21 +37,36 @@
   color: var(--psi-field-error-fg);
 }
 
+/* D175: the error's live region, mounted before there is an error so that a
+   screen reader hears the first one. Empty, it is out of flow, so the grid
+   gives it no gap. Never display: none, which would take it out of the
+   accessibility tree and mount it with its text again. */
+.message:empty {
+  position: absolute;
+}
+
 /* ── Control width (D125) ────────────────────────────────────────
    Every direct child but the label and the message line is the control:
    an Input, a Select, a Textarea (or its counter wrapper), a group, or a
    useFieldControl element. Pixel-true steps, like Dialog's widths. The
-   attribute selector (0,4,0) beats a control's own width: 100% and
-   Toolbar's `> input` rule. max-inline-size lets the control shrink in a
+   attribute selector (0,5,0) beats a control's own width: 100% and
+   Toolbar's `> input` rule. A visually hidden child, such as Select's live
+   region, keeps its own 1px (D175). max-inline-size lets the control shrink in a
    narrower column: a stack below 480px, a dialog, a phone. In a start
    Field the control sits at the start of column 2. */
 
-.field[data-control-width="80"] > :not(.label):not(.message) { inline-size: 80px; max-inline-size: 100%; }
-.field[data-control-width="120"] > :not(.label):not(.message) { inline-size: 120px; max-inline-size: 100%; }
-.field[data-control-width="160"] > :not(.label):not(.message) { inline-size: 160px; max-inline-size: 100%; }
-.field[data-control-width="240"] > :not(.label):not(.message) { inline-size: 240px; max-inline-size: 100%; }
-.field[data-control-width="320"] > :not(.label):not(.message) { inline-size: 320px; max-inline-size: 100%; }
-.field[data-control-width="480"] > :not(.label):not(.message) { inline-size: 480px; max-inline-size: 100%; }
+.field[data-control-width="80"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 80px; max-inline-size: 100%; }
+.field[data-control-width="120"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 120px; max-inline-size: 100%; }
+.field[data-control-width="160"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 160px; max-inline-size: 100%; }
+.field[data-control-width="240"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 240px; max-inline-size: 100%; }
+.field[data-control-width="320"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 320px; max-inline-size: 100%; }
+.field[data-control-width="480"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 480px; max-inline-size: 100%; }
+
+/* D175: the width of a control in a Toolbar, for one outside it. */
+.field[data-control-width="toolbar"] > :not(.label):not(.message):not(:global(.psi-sr-only)) {
+  inline-size: var(--psi-field-control-width-toolbar);
+  max-inline-size: 100%;
+}
 
 /* The track must not grow with the control, or max-inline-size: 100% resolves
    against the control's own width and never clamps (D125). */
@@ -94,23 +109,25 @@
    is flexible: a label spanning two auto rows would share its extra height
    between them and push the message down by half of it, so the fr row takes
    all of it and the control's row stays the control's height. */
-.field[data-label-position="start"]:has(> .message) {
+.field[data-label-position="start"]:has(> .message:not(:empty)) {
   grid-template-rows: auto 1fr;
 }
 
-.field[data-label-position="start"]:has(> .message) > .label {
+.field[data-label-position="start"]:has(> .message:not(:empty)) > .label {
   grid-row: span 2;
 }
 
 /* In a FieldStack (D115): every Field spans the stack's columns. Only a start
    stack's Fields share them (subgrid), so all its labels line up in one
-   column; a start Field in a top stack keeps its own two columns. */
+   column; a start Field in a top stack keeps its own two columns, and so does
+   one inside a wrapper, whose parent has no columns to share (D175). :where()
+   keeps the rule's specificity, so the narrow layout below still wins. */
 
 .field[data-in-stack] {
   grid-column: 1 / -1;
 }
 
-.field[data-in-stack="start"][data-label-position="start"] {
+:where([data-psi-field-stack]) > .field[data-in-stack="start"][data-label-position="start"] {
   grid-template-columns: subgrid;
 }
 
