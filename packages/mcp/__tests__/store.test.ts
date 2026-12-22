@@ -52,7 +52,7 @@ describe("search", () => {
     // The overview is the response that grows with the catalog, so it is
     // held to the budget at the grown sizes the envelope tests use as well
     // (D61, D100), not only at today's.
-    for (const extra of [4, 15]) {
+    for (const extra of [3, 14]) {
       const grown = createStore(synthesizePatterns(extra) as typeof index);
       expect(JSON.stringify(grown.search("")).length).toBeLessThanOrEqual(6000);
     }
@@ -153,12 +153,13 @@ describe("search", () => {
   });
 
   it("keeps every pattern, the index rows and readable intros inside the operating envelope (D61, D100, D145)", () => {
-    // 29 real + 2 synthetic = 31. D145 replaced the D61 floor of 8 component
+    // 30 real + 2 synthetic = 32. D145 replaced the D61 floor of 8 component
     // briefs with one `component:*` row naming them all, and added
     // `icons:all`; what growth spends now is the pattern intro. With long
-    // synthetic ids every intro keeps at least 16 characters through 32
-    // patterns and falls to a word at 33 (scripts/measure-overview-envelope.ts;
-    // D169 paid for its four patterns by dropping the topic rows' titles).
+    // synthetic ids every intro keeps at least 16 characters through 34
+    // patterns and falls to a word at 35 (scripts/measure-overview-envelope.ts;
+    // D169 paid for its four patterns by dropping the topic rows' titles, D182
+    // for its one by fitting the intros to the last character).
     // The synthetic count is what you lower when the real catalog grows.
     //
     // The envelope is a function of per-pattern *cost*, not pattern count:
@@ -193,7 +194,7 @@ describe("search", () => {
   });
 
   it("degrades by shortening pattern intros, never by dropping patterns, past the envelope (D61)", () => {
-    // 15 synthetic on top of 29 real = 44 total, past the envelope. At
+    // 14 synthetic on top of 30 real = 44 total, past the envelope. At
     // this size the component floor provably cannot hold: 44 patterns'
     // irreducible per-item JSON overhead (id/kind, never capped, plus the
     // always-uncapped `blocked (gaps: …)` tail) alone
@@ -204,7 +205,7 @@ describe("search", () => {
     // one at a time rather than vanishing, and neither topics nor patterns
     // are ever sacrificed to make room. If a future change makes patterns
     // start vanishing instead of components, this test must fail.
-    const grown = synthesizePatterns(15);
+    const grown = synthesizePatterns(14);
     const grownStore = createStore(grown as typeof index);
     const briefs = grownStore.search("");
 

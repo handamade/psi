@@ -88,7 +88,7 @@ and the stylesheet selects on the element itself.
   sizes to its content needs the same, as for a wide `Table`.
 - In a `TabsBar` the list takes a line of its own when it does not fit beside
   the title, as before, and scrolls when it does not fit the line.
-- A vertical list is unchanged. A `SegmentedControl` still truncates (D170).
+- A vertical list is unchanged. A `SegmentedControl` in `Tabs` still truncates (D170).
 - An app that removed the rule with `border-bottom: none` on the list sets
   `--psi-tabs-list-border: transparent` instead. The rule is no longer a border.
 
@@ -135,6 +135,25 @@ and the stylesheet selects on the element itself.
 - `className`, `ref`, `id` and every other prop stay on the `h1`.
 - Without `actions`, or with `null`, `undefined` or `false`, the output is the
   same bare `h1`.
+
+#### 9. `SegmentedControl` honours `hidden`
+
+- D170 made the control set `hidden` itself, to put the pill away while its
+  `Select` stands in, and so dropped the one an app passes. That was never
+  released. `hidden` now takes the whole control away with its space, in the
+  pill and in the `Select` form; with `overflow="select"` it goes on the outer
+  box, as `className` and `style` do.
+- A control that is not laid out, by its own `hidden` or in a hidden panel,
+  measured every label as 0 wide and then never collapsed. It now keeps the form
+  it has and measures its labels when it is first shown.
+- The upgrade note in D170's changeset described the fault as a change to
+  expect. It is gone.
+
+#### 10. The MCP overview
+
+- One more pattern left some summaries in the empty search at a word or two. The
+  summaries now fill the 6,000 characters to the last one, instead of in steps
+  of ten per row, which leaves room for four more patterns.
 
 ## Not breaking
 

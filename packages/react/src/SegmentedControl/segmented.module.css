@@ -81,8 +81,9 @@
   flex: 1 1 auto;
 }
 
-/* .root sets display, which would beat the hidden attribute. */
-.root[hidden] {
+/* Both set display, which would beat the hidden attribute. */
+.root[hidden],
+.overflowBox[hidden] {
   display: none;
 }
 

@@ -317,7 +317,8 @@ export function createStore(index: PsiIndex): Store {
         JSON.stringify([...fixed, ...patterns.map((b) => overviewBrief(b, limit))]).length <= RESPONSE_BUDGET;
 
       let limit = OVERVIEW_PATTERN_INTRO_MAX;
-      while (limit > 0 && !fits(limit)) limit -= 10;
+      // By one, not ten: with 30 rows a step of ten left up to 300 characters unused (D182).
+      while (limit > 0 && !fits(limit)) limit -= 1;
 
       const out: SearchBrief[] = [...fixed, ...patterns.map((b) => overviewBrief(b, limit))];
       for (const component of components) {

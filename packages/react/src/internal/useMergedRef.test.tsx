@@ -114,7 +114,7 @@ const CASES: Record<string, (ref: AnyRef) => ReactElement> = {
 describe("a caller's callback ref keeps its cleanup (D182)", () => {
   it.each(Object.keys(CASES))("%s", (name) => {
     const cleanup = vi.fn();
-    const ref = vi.fn((_node: unknown) => cleanup);
+    const ref = vi.fn<(node: unknown) => () => void>(() => cleanup);
     const build = () => CASES[name](ref as unknown as AnyRef);
     const { rerender, unmount } = render(build());
     expect(ref).toHaveBeenCalledTimes(1);
