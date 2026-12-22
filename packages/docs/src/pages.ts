@@ -47,7 +47,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "stack", title: "Stack", members: ["Stack"] },
   { slug: "status-tag", title: "StatusTag", members: ["StatusTag", "StatusGlyph"] },
   { slug: "switch", title: "Switch", members: ["Switch"] },
-  { slug: "table", title: "Table", members: ["Table", "TableHead", "TableBody", "TableRow", "TableHeaderCell", "TableCell", "TableCaption", "TableContainer"] },
+  { slug: "table", title: "Table", members: ["Table", "TableHead", "TableBody", "TableRow", "TableHeaderCell", "TableSortMark", "TableCell", "TableCaption", "TableContainer"] },
   { slug: "tabs", title: "Tabs", members: ["Tabs", "TabList", "Tab", "TabPanel", "TabsBar"] },
   { slug: "tag", title: "Tag", members: ["Tag"] },
   { slug: "text", title: "Text", members: ["Text"] },
@@ -78,7 +78,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];
 
-export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls"] as const;
+export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data"] as const;
 export type GuideId = (typeof GUIDE_ORDER)[number];
 export const GUIDE_LABELS: Record<GuideId, string> = {
   installation: "Installation",
@@ -89,4 +89,5 @@ export const GUIDE_LABELS: Record<GuideId, string> = {
   "ui-sdk": "UI SDK",
   focus: "Focus",
   "own-controls": "Your own controls",
+  "live-data": "Live data",
 };

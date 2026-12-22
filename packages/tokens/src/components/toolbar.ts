@@ -7,7 +7,7 @@
  * reaches the control of a top-labelled Field that is a direct child (the
  * filter-form and date-range-filter presets), so a labelled filter row is as
  * even as an unlabelled one; a Field's controlWidth (D125) replaces it, and a
- * side-labelled Field (a "Rows per page" pair) keeps its content width.
+ * side-labelled Field without a controlWidth keeps its content width.
  * 200px is a standalone literal, matching
  * Dialog's width={400|560|720} precedent — no shared scale reaches this
  * range (sizeScale tops at 48, spacingScale at 144, both for heights/gaps

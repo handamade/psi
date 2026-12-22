@@ -1,7 +1,8 @@
-import { Children, Fragment, isValidElement, useLayoutEffect, useMemo, useState } from "react";
-import type { ReactNode, Ref, TableHTMLAttributes } from "react";
+import { Children, Fragment, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactElement, ReactNode, Ref, TableHTMLAttributes } from "react";
 import styles from "./table.module.css";
 import { EMPTY_SELECTION, TableContext, TableRowsContext, TableStoreContext, createTableStore } from "./TableContext.js";
+import type { TableStore } from "./TableContext.js";
 import { TableBody } from "./TableBody.js";
 
 export type TableSize = 24 | 32 | 40 | 48;
@@ -12,54 +13,49 @@ export interface TableSortState {
   direction: "asc" | "desc";
 }
 
-/** Row ids in document order, read off the `TableBody` child's rows.
- * Computed here — not inside `TableBody` — because the select-all checkbox
- * lives in `TableHead`, `TableBody`'s sibling: a context provider mounted
- * inside `TableBody` only reaches `TableBody`'s own descendants, never a
- * sibling subtree. `Table` is the nearest common ancestor of both, so it is
- * the only place this can be computed and provided from (D62 review). */
-function collectRowIds(children: ReactNode): { ids: string[]; sawBody: boolean; hasRowWithoutId: boolean } {
+/** Row ids in document order, read off the elements in `TableBody` (D62), for
+ * the first render only: no row has mounted yet, so none has registered itself
+ * (D181). It is what a server render shows. A row inside a component of the
+ * consumer's own is not seen here, and joins when it mounts. */
+function readRowIds(children: ReactNode): string[] {
   const ids: string[] = [];
-  let sawBody = false;
-  let hasRowWithoutId = false;
-
-  // Recurses through Fragments among `TableBody`'s own children too — not
-  // just at the `Table` level — so a row list wrapped in a `<>...</>` (e.g.
-  // to key a mapped group, or interleave a section header) is still found.
-  // Without this, `sawBody` stays true (the body itself is visible) so the
-  // "no TableBody visible" warning never fires, and the rows inside the
-  // Fragment silently vanish from select-all instead (final review finding).
-  const walkBodyChildren = (bodyChildren: ReactNode) => {
-    Children.forEach(bodyChildren, function walkRow(row) {
-      if (!isValidElement(row)) return;
-      if (row.type === Fragment) {
-        Children.forEach((row.props as { children?: ReactNode }).children, walkRow);
-        return;
-      }
-      const rowId = (row.props as { rowId?: string }).rowId;
-      if (typeof rowId === "string") ids.push(rowId);
-      else hasRowWithoutId = true;
+  const each = (nodes: ReactNode, visit: (el: ReactElement<{ children?: ReactNode; rowId?: unknown }>) => void) => {
+    Children.forEach(nodes, (child) => {
+      if (!isValidElement<{ children?: ReactNode; rowId?: unknown }>(child)) return;
+      if (child.type === Fragment) each(child.props.children, visit);
+      else visit(child);
     });
   };
-
-  Children.forEach(children, function walk(child) {
-    if (!isValidElement(child)) return;
-    if (child.type === Fragment) {
-      Children.forEach((child.props as { children?: ReactNode }).children, walk);
-      return;
-    }
-    if (child.type !== TableBody) return;
-    sawBody = true;
-    walkBodyChildren((child.props as { children?: ReactNode }).children);
+  each(children, (section) => {
+    if (section.type !== TableBody) return;
+    each(section.props.children, (row) => {
+      if (typeof row.props.rowId === "string") ids.push(row.props.rowId);
+    });
   });
-  // `sawBody` separates a structurally invisible body from a legitimately
-  // empty one. A selectable table whose filters match nothing renders a real
-  // but empty `TableBody` every day — warning on that would be noise, and a
-  // warning that cries wolf gets ignored when it matters.
-  return { ids, sawBody, hasRowWithoutId };
+  return ids;
 }
 
-const NO_ROWS = { ids: [] as string[], sawBody: true, hasRowWithoutId: false };
+/** Runs after everything in the table has committed: tells the store's
+ * listeners what changed. Table renders it after the `<table>`, so its effects
+ * come after every row's. When rows come or go in a commit Table was not part
+ * of, the store wakes it, and React batches that into one more pass (D181). */
+function TableStoreSync({ store }: { store: TableStore }) {
+  const [, wake] = useState(0);
+  useLayoutEffect(() => {
+    store.setWake(() => wake((n) => n + 1));
+    return () => store.setWake(null);
+  }, [store]);
+  useLayoutEffect(() => store.flush());
+  return null;
+}
+
+/** True when a body row has no `rowId`. A row with a spanning cell is a message
+ * (an empty state, a group's name), not a record, and is left out. */
+function hasRowWithoutId(table: HTMLTableElement): boolean {
+  return [...table.tBodies].some((body) =>
+    [...body.rows].some((row) => row.dataset.rowId === undefined && ![...row.cells].some((c) => c.colSpan > 1)),
+  );
+}
 
 /** Remaining HTML attributes land on the `<table>` (D85): `aria-label`,
  * `aria-busy` while a page loads, `id`, `data-*`. The table's own attributes
@@ -70,7 +66,18 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * (it was `"40"`), so a selector on `[data-size="40"]` no longer matches it,
    * and `TableSize` gains 24. @default 40 */
   size?: TableSize;
-  /** Pins the header while the body scrolls. */
+  /** How columns get their width (D181). `"auto"` fits them to the content.
+   * `"fixed"` takes the `width` of the first header row's `TableHeaderCell`s and
+   * shares the rest equally, whatever the rows hold, so tables stacked on one
+   * page line up. @default "auto" */
+  layout?: "auto" | "fixed";
+  /** Pins the header, every row of it, while the body scrolls. Put the table in
+   * a `TableContainer` with a `maxBlockSize`: it keeps the header's height clear,
+   * so a row that keyboard focus lands on is never behind the header. Without
+   * one the header sticks to whatever scrolls, the page or `AppShell`'s `main`.
+   * Psi does not set that element's scroll padding, so set it yourself:
+   * `scroll-padding-block-start: var(--psi-table-default-row-height)`, more for a
+   * taller header (D181). */
   stickyHeader?: boolean;
   /** Enables the sort affordance on header cells that declare a `sortKey`. */
   sortable?: boolean;
@@ -86,14 +93,19 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * extraction, which would strip these props from the manifest entirely (D62).
    */
   onSortChange?: (sort: TableSortState) => void;
-  /** Renders the row-selection checkbox column. Every row needs a `rowId`,
-   * which `Table` reads off the elements in `TableBody`: a row of your own
-   * component (a `memo` row, say) takes `rowId` as a prop too, or select-all
-   * and the row's position name skip it. */
+  /** Renders the row-selection checkbox column. Every `TableRow` needs a
+   * `rowId`. A row counts once it is on the page, whatever component of yours
+   * rendered it (D181). */
   selectable?: boolean;
-  /** Controlled selection, keyed by each `TableRow`'s `rowId`. */
+  /** Controlled selection, keyed by each `TableRow`'s `rowId`. It may hold ids
+   * of rows that are not rendered, on another page or filtered out: `Table`
+   * keeps them, and the select-all checkbox shows the state of the rendered
+   * rows only. Show the total yourself, and drop the others if a bulk action
+   * must not reach them. */
   selected?: ReadonlySet<string>;
-  /** Called with the next selection. See `onSortChange` on why it is optional. */
+  /** Called with the next selection. Select-all adds or removes the rendered
+   * rows and leaves every other id in `selected` as it was, so a selection
+   * outlives a page change. See `onSortChange` on why it is optional. */
   onSelectionChange?: (selected: ReadonlySet<string>) => void;
   /** Accessible name of the select-all checkbox, for a translated app (D128).
    * @default "Select all rows" */
@@ -108,7 +120,7 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * @default "Select row"
    */
   selectRowLabel?: string;
-  /** TableHead and TableBody. */
+  /** TableHead and TableBody, with a TableCaption or a `<colgroup>` before them. */
   children: ReactNode;
   className?: string;
   /** Forwarded ref to the underlying `<table>` element. */
@@ -119,9 +131,15 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
  * and pagination are the consumer's (D62, extending D50/D53). Rendering the
  * table again does not render its rows again: a row renders when its own
  * props, its own selection or the row settings change, so rows of your own
- * component wrapped in `memo` cost nothing when another row changes (D172). */
+ * component wrapped in `memo` cost nothing when another row changes (D172).
+ *
+ * It renders every row you give it. With numbers changing 500 times a second it
+ * was measured above 60 frames a second at 1,000 rows on an Apple M1 Pro, and at
+ * 200 rows with the processor slowed four times. Past that, page or filter the
+ * rows. The Live data guide has the conditions and how to keep up (D181). */
 export function Table({
   size,
+  layout = "auto",
   stickyHeader,
   sortable = false,
   sort = null,
@@ -136,27 +154,37 @@ export function Table({
   ref,
   ...rest
 }: TableProps) {
-  const cls = [styles.table, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
+  const cls = [styles.table, layout === "fixed" && styles.fixed, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
   // No size: the default row, which follows data-psi-density (D174).
   const rowSize: TableSize | "default" = size ?? "default";
-  // Read only when the ids are used. `children` is a new array on every render,
-  // so this walk runs on every render of a selectable table; the store keeps the
-  // previous ids when the new ones are equal, so rows hear of a change only
-  // when there is one (D172).
-  const { ids: rowIds, sawBody, hasRowWithoutId } = selectable ? collectRowIds(children) : NO_ROWS;
   if (process.env.NODE_ENV !== "production") {
     if (sortable && !onSortChange) console.warn("Psi Table: `sortable` is set without `onSortChange`; sorting will not respond.");
     if (selectable && !onSelectionChange) console.warn("Psi Table: `selectable` is set without `onSelectionChange`; selection will not respond.");
-    if (selectable && !sawBody) console.warn("Psi Table: `selectable` is set but no `TableBody` is visible to `Table`. Wrapping `TableBody` in a component other than a Fragment hides its rows, and select-all will clear the selection instead of filling it.");
-    if (selectable && hasRowWithoutId) console.warn("Psi Table: `selectable` is set but a row in `TableBody` has no `rowId`. That row will render without a selection checkbox and select-all will not include it. A row of your own component (a memo row, say) needs the `rowId` prop too, so `Table` can read it.");
   }
 
+  const node = useRef<HTMLTableElement | null>(null);
+  const setRef = useCallback(
+    (el: HTMLTableElement | null) => {
+      node.current = el;
+      if (typeof ref === "function") return ref(el);
+      if (ref) ref.current = el;
+    },
+    [ref],
+  );
+  const warned = useRef(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" || !selectable || warned.current || !node.current) return;
+    if (!hasRowWithoutId(node.current)) return;
+    warned.current = true;
+    console.warn("Psi Table: `selectable` is set but a row in the body has no `rowId`. It renders without a selection checkbox, one column short, and select-all does not include it.");
+  });
+
   // One store per table, for its life. Written while rendering, so rows that
-  // render in this pass read the new values; flushed after commit, so rows
-  // that did not render (a memo row) hear of a change that concerns them.
-  const [store] = useState(createTableStore);
-  store.update({ selected, rowIds, onSelectionChange, onSortChange });
-  useLayoutEffect(() => store.flush());
+  // render in this pass read the new values; flushed by TableStoreSync after
+  // the commit, so rows that did not render (a memo row) hear of a change that
+  // concerns them. Rows register themselves in it (D181).
+  const [store] = useState(() => createTableStore(selectable ? readRowIds(children) : []));
+  store.update({ selected, onSelectionChange, onSortChange });
 
   // Memoised on values, never on the callbacks, so a consumer's inline arrows
   // do not wake every row on every render (D172).
@@ -170,9 +198,10 @@ export function Table({
     <TableStoreContext.Provider value={store}>
       <TableContext.Provider value={head}>
         <TableRowsContext.Provider value={rows}>
-          <table {...rest} ref={ref} className={cls} data-size={rowSize}>
+          <table {...rest} ref={setRef} className={cls} data-size={rowSize}>
             {children}
           </table>
+          <TableStoreSync store={store} />
         </TableRowsContext.Provider>
       </TableContext.Provider>
     </TableStoreContext.Provider>

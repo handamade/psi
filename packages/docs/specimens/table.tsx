@@ -1,10 +1,11 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeaderCell, TableRow } from "@handamade/psi-react";
 import { defineSpecimen, type Axes } from "../src/specimen";
 
-type P = Axes<typeof Table, "size">;
+type P = Axes<typeof Table, "size" | "layout">;
 
 export default defineSpecimen<P>({
   columns: "size",
+  extras: { "fixed layout": { layout: "fixed" } },
   render: (props) => (
     <Table {...props}>
       <TableCaption>Workspaces</TableCaption>
