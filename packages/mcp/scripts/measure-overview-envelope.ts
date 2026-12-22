@@ -33,6 +33,7 @@
 import { fileURLToPath } from "node:url";
 import { buildIndex } from "../src/index-builder.js";
 import { withDocs } from "./bake-docs.js";
+import { readUpgrades } from "./read-upgrades.js";
 import { createStore } from "../src/store.js";
 import type { PsiIndex } from "../src/types.js";
 
@@ -111,6 +112,7 @@ const index = withDocs(
     chartsDist: `${pkgs}charts/dist`,
     chartsDocs: `${pkgs}charts/docs`,
     version: "0.0.0-measure",
+    upgrades: await readUpgrades(pkgs),
   }),
 );
 

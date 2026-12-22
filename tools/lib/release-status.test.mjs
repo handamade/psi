@@ -97,4 +97,15 @@ describe("statusReport", () => {
     const r = statusReport({ ...base, changesets: [cs("empty.md", "2026-12-18", null)] });
     expect(r.lines[0]).toBe("release-status: 1 pending changeset; no package version changes (from 0.39.0)");
   });
+
+  it("warns about a changeset without upgrade notes, whatever its age (D183)", () => {
+    const r = statusReport({
+      ...base,
+      changesets: [{ ...cs("a.md", "2026-12-18"), unnoted: true }, { ...cs("b.md", "2026-12-18"), unnoted: false }],
+    });
+    expect(r.warnings).toEqual([
+      { file: "a.md", message: "a.md has no upgrade notes; write them before the release (.changeset/README.md)." },
+    ]);
+    expect(r.failures).toEqual([]);
+  });
 });
