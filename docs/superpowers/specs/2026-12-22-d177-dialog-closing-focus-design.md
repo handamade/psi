@@ -17,6 +17,8 @@ or any remote branch. **Check it again when the PR opens.**
    editor or a widget that moves its element there) is missed. The dialog's
    `onKeyDown` follows the React tree, and the document listener acts only for
    `<body>` and `<html>`. The browser then makes its own close request.
+   Psi answers that through `cancel`, but cannot always stop it, so a dialog with
+   `closeOnEscape` off can be closed.
 2. A press that starts inside and ends on the backdrop counts as a backdrop
    click: the browser fires that `click` on the common ancestor, which is the
    `<dialog>`. Selecting text in a field can close the dialog.
@@ -116,6 +118,10 @@ animation frames, each followed by one task.
 - When a dialog is removed or hidden while open, it closes the open Psi dialogs
   inside it first, topmost first, so focus goes back step by step to the opener.
   Each still reports its own `"unmount"`.
+- One of those inner dialogs may be rendered elsewhere in React and only placed
+  inside the outer one in the DOM. Nothing runs its effects again, so the stack
+  remembers it and reopens it when a dialog around it opens: the same one shown
+  again, or a new one mounted in its place.
 
 **5. The focus rescue.**
 
@@ -172,9 +178,9 @@ the dialog opens, so the trigger is the opener and focus returns there.
   `DescriptionList` with the value and a `CopyButton`; one button to finish.
   Focus starts on the value. The result of the copy shows next to the button in
   a `role="status"` text.
-- **`destructive-confirm`** wires `initialFocus` to Cancel, moves the
-  consequence from the body to `description`, so a screen reader hears it with
-  focus on Cancel, and gains three optional parts in the body: an `InlineAlert` for a refusal that belongs to no
+- **`destructive-confirm`** wires `initialFocus` to Cancel, points
+  `aria-describedby` at the consequence, so a screen reader hears it with focus
+  on Cancel, and gains three optional parts in the body: an `InlineAlert` for a refusal that belongs to no
   field, a reason `Field` with a `Textarea`, and an acknowledgement `Checkbox`
   with its error.
 - Both recipes announce **inside** the dialog. `showModal()` makes the rest of
@@ -184,8 +190,15 @@ the dialog opens, so the trigger is the opener and focus returns there.
   `InlineAlert` is otherwise not a live region (D86).
 - `DescriptionItem` gains Psi's focus ring (`--psi-description-list-focus-ring`):
   `reveal-once` focuses one, and the browser drew its own ring there.
-- The recipe format needs four additions for this:
+  The consequence stays in the body, at full size and colour. `description` would
+  announce it too, but small and grey, and it is the sentence that matters most.
+- A result that repeats changes nothing in a live region, so nothing is
+  announced. Both recipes say when the caller must reset the value.
+- The recipe format needs five additions for this:
   - `refs`: a ref the preset declares, bound as `{ref:key}`.
+  - `ids`: an element id the preset generates with `useId`, bound as `{id:key}`
+    on one node's `id` and on an `aria-*` prop. A fixed id would repeat when a
+    page holds one confirmation per row.
   - `optional` on a node: a sentence saying when to add it. `preset` leaves such
     nodes out, so the plain confirmation stays short. A second preset,
     `presetWithOptional`, includes them.

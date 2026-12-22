@@ -58,6 +58,13 @@ export interface PatternRef {
   element: string;
 }
 
+/** D177: an element id the preset generates with useId, bound with `{id:key}`
+ * on the `id` of one node and on the aria-* prop that names it. Never a fixed
+ * string: a page may hold several copies of one preset. */
+export interface PatternId {
+  key: string;
+}
+
 /** Authored composition recipe (D47): what to build, from what parts, with
  * what parameters exposed to the consumer, and which named components in
  * `compose` are known gaps (not yet in the manifest). */
@@ -77,6 +84,8 @@ export interface Pattern {
   inputs?: PatternInput[];
   /** D177; see PatternRef. */
   refs?: PatternRef[];
+  /** D177; see PatternId. */
+  ids?: PatternId[];
 }
 
 /** Slice of `dist/manifest.json` a pattern is validated against. */
@@ -155,15 +164,17 @@ export function validatePatterns(
     const stateByKey = new Map((pattern.state ?? []).map((s) => [s.key, s]));
     const inputByKey = new Map((pattern.inputs ?? []).map((i) => [i.key, i]));
     const refByKey = new Map((pattern.refs ?? []).map((r) => [r.key, r]));
+    const idKeys = new Set((pattern.ids ?? []).map((i) => i.key));
     const seenKeys = new Set<string>();
     for (const [kind, key] of [
       ...(pattern.state ?? []).map((s) => ["state", s.key] as const),
       ...(pattern.inputs ?? []).map((i) => ["input", i.key] as const),
       ...(pattern.refs ?? []).map((r) => ["ref", r.key] as const),
+      ...(pattern.ids ?? []).map((i) => ["id", i.key] as const),
     ]) {
       if (!KEY_RE.test(key)) throw new Error(`${prefix}${kind} key "${key}" is not a camelCase identifier`);
       if (RESERVED_KEYS.has(key)) throw new Error(`${prefix}${kind} key "${key}" is a reserved name in the preset module`);
-      if (seenKeys.has(key)) throw new Error(`${prefix}key "${key}" declared twice across state, inputs and refs`);
+      if (seenKeys.has(key)) throw new Error(`${prefix}key "${key}" declared twice across state, inputs, refs and ids`);
       seenKeys.add(key);
     }
     // Each state key also declares its setter, so no key may take that name.
@@ -185,6 +196,8 @@ export function validatePatterns(
     const usedBindingKeys = new Set<string>();
     // D177: a ref must be set by one element and read by something else.
     const refSites = new Map<string, { set: number; read: number }>();
+    // D177: and an id, by one element and read by an aria-* prop.
+    const idSites = new Map<string, { set: number; read: number }>();
 
     /** Validates a binding placeholder in a prop position. Returns true when
      * `value` was a binding (the caller then skips its literal checks).
@@ -203,6 +216,16 @@ export function validatePatterns(
         const sites = refSites.get(binding.key) ?? { set: 0, read: 0 };
         sites[propName === "ref" ? "set" : "read"] += 1;
         refSites.set(binding.key, sites);
+        return true;
+      }
+      if (binding.kind === "id") {
+        if (!idKeys.has(binding.key)) throw new Error(`${prefix}id "${binding.key}" referenced but not declared`);
+        if (propName !== "id" && !ARIA_PROP_RE.test(propName)) {
+          throw new Error(`${prefix}${path}: {id:${binding.key}} on prop "${propName}", which names no element`);
+        }
+        const sites = idSites.get(binding.key) ?? { set: 0, read: 0 };
+        sites[propName === "id" ? "set" : "read"] += 1;
+        idSites.set(binding.key, sites);
         return true;
       }
       if (binding.kind === "input") {
@@ -533,6 +556,12 @@ export function validatePatterns(
         throw new Error(`${prefix}ref "${key}" must be the ref of exactly one node and be read by at least one prop`);
       }
     }
+    for (const key of idKeys) {
+      const sites = idSites.get(key);
+      if (!sites || sites.set !== 1 || sites.read === 0) {
+        throw new Error(`${prefix}id "${key}" must be the id of exactly one node and be read by at least one aria-* prop`);
+      }
+    }
 
     for (const param of pattern.parameters) {
       if (!referencedParams.has(param.key)) {
@@ -598,7 +627,7 @@ export function hasOptionalParts(pattern: Pattern): boolean {
 }
 
 /** D177: the pattern without its optional nodes, and without the inputs,
- * state, refs, parameters and content only they use. Cached, so Storybook's re-renders keep one identity
+ * state, refs, ids, parameters and content only they use. Cached, so Storybook's re-renders keep one identity
  * (see `statefulPresets`). */
 const strippedPatterns = new WeakMap<Pattern, Pattern>();
 function withoutOptional(pattern: Pattern): Pattern {
@@ -641,6 +670,7 @@ function withoutOptional(pattern: Pattern): Pattern {
     state: keep(pattern.state),
     inputs: keep(pattern.inputs),
     refs: keep(pattern.refs),
+    ids: keep(pattern.ids),
     parameters: pattern.parameters.filter((p) => usedParams.has(p.key)),
     content: Object.fromEntries(Object.entries(pattern.content).filter(([key]) => usedContent.has(key))),
   };
@@ -807,7 +837,8 @@ export function renderPreset(
   const state = pattern.state ?? [];
   const inputs = pattern.inputs ?? [];
   const refs = pattern.refs ?? [];
-  if (state.length === 0 && inputs.length === 0 && refs.length === 0) return `${element}\n`;
+  const ids = pattern.ids ?? [];
+  if (state.length + inputs.length + refs.length + ids.length === 0) return `${element}\n`;
 
   // D143: a pattern with state or inputs renders as a component module in the
   // docs examples' style, so a pasted preset opens, closes and switches.
@@ -824,19 +855,20 @@ export function renderPreset(
   // Every name the module declares must be unique: the guard behind
   // validatePatterns' key checks, and the one that holds the wrapper name.
   const wrapper = wrapperName(pattern.id);
-  const declared = new Set<string>(["useRef", "useState", ...imported]);
+  const declared = new Set<string>(["useId", "useRef", "useState", ...imported]);
   for (const name of [
     wrapper,
     ...state.flatMap((s) => [s.key, setterName(s.key)]),
     ...inputs.map((i) => i.key),
     ...refs.map((r) => r.key),
+    ...ids.map((i) => i.key),
   ]) {
     if (declared.has(name)) throw new Error(`renderPreset: pattern "${pattern.id}": "${name}" is declared twice in its preset module`);
     declared.add(name);
   }
 
   const lines: string[] = [];
-  const hooks = [...(refs.length > 0 ? ["useRef"] : []), ...(state.length > 0 ? ["useState"] : [])];
+  const hooks = [...(ids.length > 0 ? ["useId"] : []), ...(refs.length > 0 ? ["useRef"] : []), ...(state.length > 0 ? ["useState"] : [])];
   if (hooks.length > 0) lines.push(`import { ${hooks.join(", ")} } from "react";`);
   lines.push(`import { ${[...imported].sort().join(", ")} } from "@handamade/psi-react";`, "");
   const params =
@@ -846,6 +878,7 @@ export function renderPreset(
   lines.push(`export function ${wrapper}(${params}) {`);
   for (const s of state) lines.push(`  const [${s.key}, ${setterName(s.key)}] = useState(${JSON.stringify(s.initial)});`);
   for (const r of refs) lines.push(`  const ${r.key} = useRef<${r.element}>(null);`);
+  for (const i of ids) lines.push(`  const ${i.key} = useId();`);
   lines.push("  return (", element.split("\n").map((l) => `    ${l}`).join("\n"), "  );", "}");
   return `${lines.join("\n")}\n`;
 }
@@ -963,7 +996,8 @@ export function renderPresetElement(
   const state = pattern.state ?? [];
   const inputs = pattern.inputs ?? [];
   const refs = pattern.refs ?? [];
-  if (state.length === 0 && inputs.length === 0 && refs.length === 0) {
+  const ids = pattern.ids ?? [];
+  if (state.length + inputs.length + refs.length + ids.length === 0) {
     return renderNode(pattern.compose, { values: {}, setters: {}, refs: {} });
   }
 
@@ -971,9 +1005,10 @@ export function renderPresetElement(
   if (!Preset) {
     Preset = function StatefulPreset() {
       const scope: BindingScope = { values: {}, setters: {}, refs: {} };
-      // A pattern's state and ref lists are fixed for the component's
+      // A pattern's state, ref and id lists are fixed for the component's
       // lifetime, so the hook order is stable across renders.
       for (const r of refs) scope.refs[r.key] = useRef(null);
+      for (const i of ids) scope.values[i.key] = useId();
       for (const s of state) {
         const [value, setValue] = useState<unknown>(s.initial);
         scope.values[s.key] = value;

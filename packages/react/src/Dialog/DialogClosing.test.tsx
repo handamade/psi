@@ -242,6 +242,60 @@ describe("Dialog: hidden and shown again (D177)", () => {
   });
 });
 
+describe("Dialog: an outer dialog removed and mounted again (D177)", () => {
+  function setup() {
+    const host = document.createElement("div");
+    const page = (outer: "open" | "closed" | "none", inner = true) => (
+      <>
+        {outer !== "none" && (
+          <Dialog open={outer === "open"} onClose={noop} title="Outer">
+            <div ref={(node) => void node?.append(host)} />
+          </Dialog>
+        )}
+        {createPortal(<Dialog open={inner} onClose={noop} title="Inner">x</Dialog>, host)}
+      </>
+    );
+    const isOpen = (title: string) =>
+      [...document.querySelectorAll("dialog")].find((d) => d.querySelector("h2")?.textContent === title)?.open;
+    return { page, isOpen };
+  }
+
+  it("brings back a dialog inside it that another part of the app renders", async () => {
+    const { page, isOpen } = setup();
+    const { rerender } = render(page("open"));
+    expect(isOpen("Inner")).toBe(true);
+    rerender(page("none"));
+    await settle();
+    rerender(page("open"));
+    await settle();
+    expect(isOpen("Outer")).toBe(true);
+    expect(isOpen("Inner")).toBe(true);
+  });
+
+  it("waits until the outer one opens", async () => {
+    const { page, isOpen } = setup();
+    const { rerender } = render(page("open"));
+    rerender(page("none"));
+    rerender(page("closed"));
+    await settle();
+    expect(isOpen("Inner")).toBe(false);
+    rerender(page("open"));
+    await settle();
+    expect(isOpen("Inner")).toBe(true);
+  });
+
+  it("leaves it closed when its own `open` turned false meanwhile", async () => {
+    const { page, isOpen } = setup();
+    const { rerender } = render(page("open"));
+    rerender(page("none"));
+    rerender(page("none", false));
+    rerender(page("open", false));
+    await settle();
+    expect(isOpen("Outer")).toBe(true);
+    expect(isOpen("Inner")).toBe(false);
+  });
+});
+
 describe("Dialog: the focus rescue is reported (D177)", () => {
   type Handler = NonNullable<DialogProps["onFocusReturn"]>;
 

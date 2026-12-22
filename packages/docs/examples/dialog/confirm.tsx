@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Button, Dialog } from "@handamade/psi-react";
+import { useId, useState } from "react";
+import { Button, Dialog, Text } from "@handamade/psi-react";
 
 export default function DialogConfirm() {
   const [open, setOpen] = useState(false);
+  const consequenceId = useId();
   return (
     <>
       <Button variant="danger" onClick={() => setOpen(true)}>
@@ -12,7 +13,7 @@ export default function DialogConfirm() {
         open={open}
         onClose={() => setOpen(false)}
         title="Delete this project?"
-        description="This removes the project and its history. It cannot be undone."
+        aria-describedby={consequenceId}
         dismissible={false}
         closeOnEscape
         footer={
@@ -25,7 +26,9 @@ export default function DialogConfirm() {
             </Button>
           </>
         }
-      />
+      >
+        <Text id={consequenceId}>This removes the project and its history. It cannot be undone.</Text>
+      </Dialog>
     </>
   );
 }

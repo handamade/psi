@@ -14,6 +14,7 @@ import { hasOpenLightDismissPopover } from "./escape.js";
 import {
   closeTracked,
   forgetModal,
+  forgetHidden,
   hideModalsInside,
   showModalTracked,
   takeOwnClose,
@@ -127,7 +128,7 @@ export interface DialogProps
    * here, because it gives no warning to check focus beforehand (D149). See
    * the Focus guide.
    *
-   * Changed in 0.46.0: also called with reason "rescue". A handler that should act only on a close must check `event.reason`. */
+   * Changed in 0.46.0: also called with reason "rescue". A handler that should act only on a close must check `event.reason`. The rescue now moves focus about a frame after the control is gone, so a test must wait for it (`waitFor`, `findBy…`). */
   onFocusReturn?: (event: FocusReturnEvent<DialogFocusReturnReason>) => void;
   /** Visible text for the close button (D101). When set, the close button is a
    * ghost Button with this text instead of the icon-only button. */
@@ -204,7 +205,7 @@ function closeAndReport(
  *
  * Changed in 0.46.0: a backdrop click closes only when the press began on the backdrop too, so selecting text out of the panel does not. A test that sends pointer events must press on the dialog element.
  *
- * Changed in 0.46.0: Escape in an element that another part of the page moved into the dialog calls onClose("esc"). It did nothing. */
+ * Changed in 0.46.0: Dialog handles Escape itself, on keydown, also in an element that another part of the page moved into the dialog. The browser used to make a close request there: `onCancel` ran, and a second Escape could close a dialog with `closeOnEscape` off. Now `onCancel` does not run for that key; use `onClose`. */
 export function Dialog({
   open,
   onClose,
@@ -238,10 +239,6 @@ export function Dialog({
   // component when Suspense hides it (or Activity does), and runs this
   // layout effect again on reveal, which reopens it.
   const hiddenClose = useRef(false);
-  // D177: false while Suspense or Activity hides this component.
-  const shown = useRef(false);
-  // D177: the dialogs inside that this one closed when it was hidden.
-  const hidInside = useRef<ModalOwner[]>([]);
   const onCloseRef = useLatestRef(onClose);
   const escapeClosesRef = useLatestRef(closeOnEscape ?? dismissible);
   // D149: StrictMode runs the mount effects twice; the warning prints once.
@@ -269,7 +266,7 @@ export function Dialog({
       closeAndReport(el, "unmount", onFocusReturnRef.current, rescueWaiting);
     },
     reveal: () => {
-      if (!hiddenClose.current || !shown.current) return;
+      if (!hiddenClose.current) return;
       hiddenClose.current = false;
       if (openRef.current && !el.open && el.isConnected) showModalTracked(el, ownerOf(el));
     },
@@ -300,20 +297,15 @@ export function Dialog({
   // runs again and reopens it, as on any open. A real unmount discards the ref.
   useLayoutEffect(() => {
     const el = innerRef.current;
-    shown.current = true;
-    if (el) {
-      ownerOf(el).reveal();
-      // D177: a dialog inside this one in the DOM, but rendered elsewhere in
-      // React, was never hidden itself, so nothing else reopens it. The rest
-      // have reopened by now, and do nothing here.
-      for (const inner of hidInside.current) inner.reveal();
-      hidInside.current = [];
-    }
+    if (el) ownerOf(el).reveal();
     return () => {
-      shown.current = false;
-      if (!el?.open) return;
+      if (!el) return;
+      // D177: an outer dialog may have closed this one just now. This effect
+      // reopens it on a reveal, so the outer one must not.
+      forgetHidden(el);
+      if (!el.open) return;
       // D177: React runs this before the cleanups of dialogs nested inside.
-      hidInside.current = hideModalsInside(el);
+      hideModalsInside(el);
       ownerOf(el).hide();
     };
   }, []);

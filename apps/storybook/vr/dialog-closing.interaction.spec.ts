@@ -54,17 +54,25 @@ test("a dialog opened from a menu item returns focus to the menu's trigger @inte
   await expect(log(page)).toHaveText("form:esc,form-focus:close");
 });
 
-test("Escape in an element moved into the dialog closes it once, through onClose @interaction", async ({ page }) => {
+/* The browser's own close request also ended in onClose("esc") here, but it
+ * cannot always be stopped, so Psi must take the key before it is made. */
+test("Escape in an element moved into the dialog is Psi's: no close request from the browser @interaction", async ({
+  page,
+}) => {
   await openForm(page);
   await page.evaluate(() => {
     const editor = document.getElementById("closing-harness-editor")!;
     [...document.querySelectorAll("dialog")].find((d) => d.open)!.append(editor);
     editor.focus();
+    const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+    window.addEventListener("keydown", (e) => seen.push(`keydown prevented:${e.defaultPrevented}`));
+    document.addEventListener("cancel", () => seen.push("cancel"), true);
   });
   expect(await focusedText(page)).toBe("Editor");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Rename project" })).toBeHidden();
   await settle(page);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["keydown prevented:true"]);
   await expect(log(page)).toHaveText("form:esc,form-focus:close");
 });
 
@@ -181,6 +189,8 @@ test("an outer dialog closed from code and kept open brings the inner one back, 
   expect(await onTop(page)).toBe("Inner dialog");
 });
 
+// A guard only. It is StrictMode's second effect run that closes a dialog in
+// that frame, and Storybook builds production React, which has none.
 test("a second step opened from onClose stays open @interaction", async ({ page }) => {
   await page.goto(STORY, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Two steps" }).click();

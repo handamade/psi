@@ -63,6 +63,18 @@
         }
       }
     },
+    "ids": {
+      "type": "array",
+      "description": "D177: element ids the preset generates with useId; bind {id:key} on the id of one node and on the aria-* prop that names it, such as aria-describedby.",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" }
+        }
+      }
+    },
     "parameters": {
       "type": "array",
       "description": "Consumer-facing knobs that bind `{param:key}` placeholders in `compose` prop positions.",

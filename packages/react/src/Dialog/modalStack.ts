@@ -20,6 +20,17 @@ interface OpenModal extends ModalOwner {
  * never waits for an effect to re-run. */
 const openModals: OpenModal[] = [];
 
+/** D177: modals an outer one closed when it was hidden or removed, topmost
+ * first. Kept here and not by the outer Dialog, which may be gone for good
+ * while its replacement holds them again. A dialog that is itself hidden or
+ * removed leaves the list: its own effect reopens it. */
+const hiddenModals: OpenModal[] = [];
+
+export function forgetHidden(el: HTMLDialogElement): void {
+  const i = hiddenModals.findIndex((m) => m.el === el);
+  if (i !== -1) hiddenModals.splice(i, 1);
+}
+
 /** D149, D177: Psi's own close() calls whose `close` event has not arrived,
  * one record each. Kept per call, not inferred from `open`: the event comes
  * later, after a passive cleanup or a quick reopen may have run. */
@@ -67,6 +78,11 @@ export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void
   };
   show({ el, ...owner });
   for (const inner of inside.reverse()) show(inner);
+  const hidden = hiddenModals.filter((m) => m.el !== el && el.contains(m.el)).reverse();
+  for (const inner of hidden) {
+    forgetHidden(inner.el);
+    inner.reveal();
+  }
 }
 
 /** Take the element off the stack, then close() it, recording that Psi did. */
@@ -97,14 +113,15 @@ export function takeOwnClose(el: HTMLDialogElement): boolean {
   return ownCloses.get(el)?.shift() !== undefined;
 }
 
-/** D177: hide the open Psi modals inside `el`, topmost first, and return them
- * bottom first, for a reveal. React runs a parent's cleanup before its
- * children's, and while an inner modal is open the rest of the page is inert,
- * so the outer one could not return focus. */
-export function hideModalsInside(el: HTMLDialogElement): ModalOwner[] {
-  const inside = openModalsInside(el);
-  for (const inner of inside) inner.hide();
-  return inside.reverse();
+/** D177: hide the open Psi modals inside `el`, topmost first. React runs a
+ * parent's cleanup before its children's, and while an inner modal is open the
+ * rest of the page is inert, so the outer one could not return focus. They
+ * come back when a dialog around them opens (showModalTracked). */
+export function hideModalsInside(el: HTMLDialogElement): void {
+  for (const inner of openModalsInside(el)) {
+    inner.hide();
+    hiddenModals.push(inner);
+  }
 }
 
 /** The topmost Psi modal that is still open. One closed from outside whose

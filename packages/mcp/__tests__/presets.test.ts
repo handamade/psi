@@ -54,9 +54,14 @@ describe("destructive-confirm agrees with the Dialog page (D145)", () => {
     expect(preset).toMatch(/<Button[^>]*ref=\{cancel\}[^>]*>Cancel<\/Button>/);
   });
 
-  it("states the consequence as the dialog's description, which a screen reader reads with focus on Cancel (D177)", () => {
-    expect(preset).toMatch(/<Dialog[^>]*description="/);
-    expect(page).toMatch(/\n\s*description="This removes/);
+  it("states the consequence in the body, and names it for a screen reader, whose focus is on Cancel (D177)", () => {
+    for (const code of [preset, page]) {
+      expect(code).toContain("const consequenceId = useId();");
+      expect(code).toMatch(/aria-describedby=\{consequenceId\}/);
+      expect(code).toMatch(/<Text id=\{consequenceId\}>/);
+    }
+    // Not the small grey `description`: it is the sentence that matters most.
+    expect(preset).not.toMatch(/ description="/);
   });
 
   it("lists its optional parts, and keeps the plain preset free of them (D177)", () => {
@@ -64,6 +69,11 @@ describe("destructive-confirm agrees with the Dialog page (D145)", () => {
     expect(preset).not.toMatch(/Textarea|Checkbox|InlineAlert/);
     expect(pattern.presetWithOptional).toMatch(/\{refused && <InlineAlert role="alert"/);
     expect(index.docs.patterns["destructive-confirm"]).toContain("## Preset with every optional part");
+  });
+
+  it("says how a repeated result is announced again, in both dialog patterns (D177)", () => {
+    expect(index.docs.patterns["destructive-confirm"]).toContain("Set `refused` back to false when the person tries again");
+    expect(index.docs.patterns["reveal-once"]).toContain("Set copyStatus back to an empty string");
   });
 
   it("gives Cancel the neutral variant, as the page's example does", () => {

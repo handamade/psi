@@ -127,6 +127,50 @@ export function AskFirstPattern({ name }: {
   });
 });
 
+describe("a pattern with a generated id (D177)", () => {
+  const withId = (edit: (p: Pattern) => void = () => {}) =>
+    base((p) => {
+      p.ids = [{ key: "bodyId" }];
+      p.compose.props!["aria-describedby"] = "{id:bodyId}";
+      p.compose.slots!.body[2] = { component: "Note", props: { id: "{id:bodyId}" }, content: "body" };
+      edit(p);
+    });
+  const validateId = (p: Pattern) => () =>
+    validatePatterns([p], components, {}, [], { Dialog: ["aria-label"], Note: ["id", "title"] });
+
+  it("declares it with useId and binds both ends", () => {
+    expect(validateId(withId())).not.toThrow();
+    const preset = renderPreset(withId(), components)!;
+    expect(preset).toContain('import { useId, useRef } from "react";');
+    expect(preset).toContain("  const bodyId = useId();\n");
+    expect(preset).toContain("aria-describedby={bodyId}");
+    expect(preset).toContain("<Note id={bodyId}>Gone for good.</Note>");
+  });
+
+  it("gives two mounted copies different ids", () => {
+    const Box = ({ children, ...rest }: { children?: ReactNode; "aria-describedby"?: string }) => (
+      <div role="dialog" aria-describedby={rest["aria-describedby"]}>{children}</div>
+    );
+    const P = ({ id, children }: { id?: string; children?: ReactNode }) => <p id={id}>{children}</p>;
+    const copy = () => renderPresetElement(withId(), components, { Dialog: Box, Button, Note: P })!;
+    render(<><div>{copy()}</div><div>{copy()}</div></>);
+    const [a, b] = screen.getAllByRole("dialog");
+    expect(a).toHaveAccessibleDescription("Gone for good.");
+    expect(b).toHaveAccessibleDescription("Gone for good.");
+    expect(a.getAttribute("aria-describedby")).not.toBe(b.getAttribute("aria-describedby"));
+  });
+
+  it.each<[string, (p: Pattern) => void, RegExp]>([
+    ["an undeclared id", (p) => { p.ids = []; }, /id "bodyId" referenced but not declared/],
+    ["an id nothing reads", (p) => { delete p.compose.props!["aria-describedby"]; }, /id "bodyId" must be the id of exactly one node/],
+    ["an id no node has", (p) => { p.compose.slots!.body[2] = "{content:body}"; }, /id "bodyId" must be the id of exactly one node/],
+    ["an id on another prop", (p) => { (p.compose.slots!.body[2] as PatternNode).props!.title = "{id:bodyId}"; }, /on prop "title", which names no element/],
+    ["an id key a ref already has", (p) => { p.ids!.push({ key: "cancel" }); }, /key "cancel" declared twice/],
+  ])("rejects %s", (_what, edit, message) => {
+    expect(validateId(withId(edit))).toThrow(message);
+  });
+});
+
 describe("validatePatterns rejects a misused ref, optional or when (D177)", () => {
   it.each<[string, (p: Pattern) => void, RegExp]>([
     ["an undeclared ref", (p) => { p.compose.props!.initialFocus = "{ref:other}"; }, /ref "other" referenced but not declared/],

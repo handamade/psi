@@ -78,6 +78,7 @@ export function emitPatterns(rootDir: string): void {
         ...(pattern.state?.length ? { state: pattern.state } : {}),
         ...(pattern.inputs?.length ? { inputs: pattern.inputs } : {}),
         ...(pattern.refs?.length ? { refs: pattern.refs } : {}),
+        ...(pattern.ids?.length ? { ids: pattern.ids } : {}),
         gaps: patternGaps,
         blocked,
         preset: blocked ? null : renderPreset(pattern, manifest.components),

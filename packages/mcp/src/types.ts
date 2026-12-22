@@ -80,6 +80,8 @@ export interface PatternEntry {
   inputs?: Array<{ key: string; type: string; story?: string | number | boolean }>;
   /** D177: refs the preset declares, when it has any. */
   refs?: Array<{ key: string; element: string }>;
+  /** D177: ids the preset generates, when it has any. */
+  ids?: Array<{ key: string }>;
   gaps: string[];
   blocked: boolean;
   preset: string | null;

@@ -12,7 +12,7 @@
     "props": {
       "open": "{input:open}",
       "onClose": "{input:onClose}",
-      "description": "{content:consequence}",
+      "aria-describedby": "{id:consequenceId}",
       "dismissible": false,
       "closeOnEscape": true,
       "initialFocus": "{ref:cancel}"
@@ -23,8 +23,15 @@
       ],
       "body": [
         {
+          "component": "Text",
+          "props": {
+            "id": "{id:consequenceId}"
+          },
+          "content": "consequence"
+        },
+        {
           "component": "InlineAlert",
-          "optional": "When the server can refuse the action for a reason that belongs to no field. The dialog stays open. The open dialog makes an announcer outside it silent, so this alert takes role=\"alert\" and speaks for itself.",
+          "optional": "When the server can refuse the action for a reason that belongs to no field. The dialog stays open. The open dialog makes an announcer outside it silent, so this alert takes role=\"alert\" and speaks for itself. Set `refused` back to false when the person tries again, or a second refusal is not announced.",
           "when": "refused",
           "props": {
             "variant": "danger",
@@ -176,6 +183,11 @@
     {
       "key": "cancel",
       "element": "HTMLButtonElement"
+    }
+  ],
+  "ids": [
+    {
+      "key": "consequenceId"
     }
   ],
   "gaps": []
