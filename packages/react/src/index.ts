@@ -115,6 +115,8 @@ export { Banner } from "./Banner/Banner.js";
 export type { BannerProps, BannerVariant, BannerFocusReturnReason } from "./Banner/Banner.js";
 export { InlineAlert } from "./InlineAlert/InlineAlert.js";
 export type { InlineAlertProps, InlineAlertVariant, InlineAlertFocusReturnReason } from "./InlineAlert/InlineAlert.js";
+export { LongList } from "./LongList/LongList.js";
+export type { LongListProps } from "./LongList/LongList.js";
 export { ScrollRegion } from "./ScrollRegion/ScrollRegion.js";
 export type { ScrollRegionProps } from "./ScrollRegion/ScrollRegion.js";
 export { Skeleton } from "./Skeleton/Skeleton.js";

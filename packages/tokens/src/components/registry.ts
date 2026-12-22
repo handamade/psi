@@ -38,6 +38,7 @@ import { fieldVars } from "./field.js";
 import { descriptionListVars } from "./description-list.js";
 import { textareaVars } from "./textarea.js";
 import { radioGroupVars } from "./radio-group.js";
+import { longListVars } from "./long-list.js";
 import { scrollRegionVars } from "./scroll-region.js";
 import { segmentedVars } from "./segmented.js";
 import { shadowVars } from "./shadow.js";
@@ -70,6 +71,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   popup: popupVars,
   "radio-group": radioGroupVars,
   "scroll-region": scrollRegionVars,
+  "long-list": longListVars,
   segmented: withDefaultSize("segmented", segmentedVars, 32),
   shadow: shadowVars,
   select: withDefaultSize("select", selectVars, 32),

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
+import { LongList } from "../LongList/LongList.js";
 import { ScrollRegion } from "../ScrollRegion/ScrollRegion.js";
 import { InlineAlert } from "./InlineAlert.js";
 
@@ -55,6 +56,28 @@ export const WithActionNarrow: Story = {
       </div>
     ),
   ],
+};
+
+const refused = Array.from({ length: 18 }, (_, i) => (
+  <li key={i} className="psi-tabular">
+    Row {i * 7 + 3}: 89310410106543{String(789012 + i * 137)}, already on the list
+  </li>
+));
+
+/** D176: a list that can be long starts as its first item. The count is in the
+ * title. */
+export const WithLongList: Story = {
+  args: {
+    variant: "danger",
+    title: "18 of 240 numbers were not added",
+    action: <Button variant="ghost" size={32}>Upload again</Button>,
+    children: (
+      <>
+        <p>Correct them in the file and upload it again.</p>
+        <LongList aria-label="Numbers that were not added">{refused}</LongList>
+      </>
+    ),
+  },
 };
 
 /** D176: a count that stays in view, and a list that scrolls under it. */

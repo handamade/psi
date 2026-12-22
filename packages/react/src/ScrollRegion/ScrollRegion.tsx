@@ -38,8 +38,9 @@ export type ScrollRegionProps = ScrollRegionOwnProps & (ScrollRegionLabel | Scro
 const NO_NAME_WARNING =
   "Psi ScrollRegion: aria-label and aria-labelledby are both empty; the scrolling region has no name.";
 
-/** A box that scrolls its content once it is taller than 320px: a long list in
- * an `InlineAlert`, a log in a `Panel`, terms in a `Dialog` (D176).
+/** A box that scrolls its content once it is taller than 320px: a log in a
+ * `Panel`, terms in a `Dialog` (D176). For a list in a message, use `LongList`,
+ * which starts as one item.
  *
  * It has a name and is a tab stop, so a keyboard can reach it and scroll it.
  * Keep what must always be seen, such as a count, outside it. A long string

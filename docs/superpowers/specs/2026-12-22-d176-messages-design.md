@@ -60,6 +60,36 @@ D181 are being built at the same time by other sessions.
 - A long string wraps. Content that cannot wrap scrolls sideways.
 - For a `Table`, `TableContainer` stays the answer.
 
+#### 1a. `LongList`: the first item, then "Show 17 more"
+
+Added after the owner saw the first pictures: a long list in a message starts
+collapsed. This is the form for a list of refused rows; `ScrollRegion` stays for a
+log, terms, or anything that is not a list.
+
+- **A component, not a pattern.** The app passes `<li>` items and a name and writes no
+  state. A preset would copy the state, the measuring and the focus care into every
+  app. It is a list only; a general `Disclosure` is another decision.
+- **Collapsed by default:** the first item, then a button, "Show 17 more", with the
+  number of hidden items. The hidden items are not rendered, so no reader finds them.
+  The browser's find in page does not either.
+- **Two items show both, with no button:** it would take the hidden item's space.
+- **Expanded:** every item, then "Show less" on the same button. Focus stays on it. If
+  collapsing moves it out of view, it is scrolled back in.
+- **Past `--psi-scroll-region-max-height`, 320px, the items scroll** in the same box as
+  `ScrollRegion`'s, with its ring. Here the box is measured, and is a named tab stop
+  only while it overflows: the list is often five rows, and the component already
+  watches its own size. Until then the name is on the `<ul>`.
+- **The button** is a real `<button type="button">` with `aria-expanded`: a ghost
+  `Button` of 24px with a chevron, quieter than the alert's 32px action. It is
+  pulled out by its own padding, so its label starts where the text starts.
+- **No bullets,** so items, message and button share one edge. 2px between items: at 4px
+  exactly 13 one-line rows fill the box, and with scrollbars that hide until used it
+  looks complete. At 2px the edge cuts a row, which says that there are more. `role="list"` keeps the list a list in Safari.
+- **Words:** `moreLabel(hidden)` and `lessLabel`. The default is English and groups
+  digits the English way ("Show 1,204 more"). A translation gets the number and
+  brings its own plural and notation.
+- Nothing is announced. The button's own state is what a reader hears.
+
 #### 2. Blocks in a message are 8px apart
 
 - `InlineAlert` and `Banner`, in the direct children of the body. A block's own

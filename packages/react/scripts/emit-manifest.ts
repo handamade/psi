@@ -65,6 +65,7 @@ const COMPONENTS = [
   "Banner",
   "InlineAlert",
   "ScrollRegion",
+  "LongList",
   "Skeleton",
   "CopyButton",
   "FileInput",

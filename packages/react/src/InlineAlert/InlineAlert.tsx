@@ -19,7 +19,7 @@ export interface InlineAlertProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   /** A short heading, rendered before the body in the medium weight. */
   title?: ReactNode;
   /** The message: bare text, or blocks such as `<p>`, a list or a
-   * `ScrollRegion`. Blocks that are direct children are 8px apart and their own
+   * `LongList`. Blocks that are direct children are 8px apart and their own
    * block margins are replaced; a `<p>` right after the title is tight to it
    * (D95, D176). Changed in 0.46.0: lists, `<div>`s and other blocks are spaced
    * too, not only consecutive paragraphs. To space them yourself, wrap them in

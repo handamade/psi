@@ -40,6 +40,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "panel", title: "Panel", members: ["Panel"] },
   { slug: "radio-group", title: "RadioGroup", members: ["RadioGroup", "Radio"] },
   { slug: "scroll-region", title: "ScrollRegion", members: ["ScrollRegion"] },
+  { slug: "long-list", title: "LongList", members: ["LongList"] },
   { slug: "segmented-control", title: "SegmentedControl", members: ["SegmentedControl", "Segment"] },
   { slug: "select", title: "Select", members: ["Select"] },
   { slug: "skeleton", title: "Skeleton", members: ["Skeleton"] },
