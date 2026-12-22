@@ -24,7 +24,9 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   type?: InputType;
   /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
-  /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
+  /** Show error styling and set `aria-invalid`. Inside a Field, the Field's
+   * error does both. Changed in 0.46.0: it was styling only; to keep the border
+   * without the state, pass `aria-invalid={false}`. @default false */
   error?: boolean;
   /** Forwarded ref to the underlying `<input>` element. */
   ref?: Ref<HTMLInputElement>;
@@ -43,7 +45,7 @@ const sizeClass: Record<Size, string> = {
  * known id with the Field's `htmlFor`. */
 export function Input({ size, error = false, type = "text", className, ref, ...rest }: InputProps) {
   const field = useContext(FieldContext);
-  const wiring = useFieldWiring("Input", rest);
+  const wiring = useFieldWiring("Input", rest, { error });
   const invalid = error || (field?.invalid ?? false);
 
   const cls = [styles.input, size === undefined ? styles.sizeDefault : sizeClass[size], invalid && styles.error, className]

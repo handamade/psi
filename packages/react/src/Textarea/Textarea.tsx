@@ -1,7 +1,8 @@
-import { useContext, useId, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, Ref, TextareaHTMLAttributes } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useFormReset } from "../internal/useFormReset.js";
 import styles from "./textarea.module.css";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -9,17 +10,47 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   rows?: number;
   /** Native minimum length, reported by constraint validation. */
   minLength?: number;
-  /** Native maximum length, enforced while typing. With it, the counter shows
+  /** Maximum length, enforced by the browser while typing; a longer paste is
+   * cut without a word, unless `softLimit`. With it, the counter shows
    * `{length} / {maxLength}` unless `showCounter={false}`. */
   maxLength?: number;
-  /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
+  /** Let the text run past `maxLength` instead of cutting it (D175). The counter
+   * turns to the error colour and says by how much, and a screen reader is told
+   * so when typing pauses, from 90% of the limit on. The browser no longer
+   * enforces the limit and the textarea is not marked invalid: check the length
+   * when the form is submitted, and set the Field's `error`. @default false */
+  softLimit?: boolean;
+  /** Show error styling and set `aria-invalid`. Inside a Field, the Field's
+   * error does both. Changed in 0.46.0: it was styling only; to keep the border
+   * without the state, pass `aria-invalid={false}`. @default false */
   error?: boolean;
   /** With `maxLength`, show the `{length} / {maxLength}` counter under the
-   * control. It is not a live region; it describes the textarea. @default true */
+   * control. It is not a live region; it describes the textarea. With
+   * `softLimit`, false also leaves out the announcement. @default true */
   showCounter?: boolean;
+  /** What a screen reader reads for the counter (D175): a function, so that
+   * a language can order the words and form the plural. It is given a length
+   * past the limit only with `softLimit`.
+   * @default "12 / 280 characters", and "3 characters over the limit of 280" */
+  counterLabel?: (length: number, maxLength: number) => string;
+  /** When false, `softLimit` has no live region of its own, for an application
+   * that routes every announcement through one announcer, as with Field's
+   * `announce`. @default true */
+  announce?: boolean;
   /** Forwarded ref to the underlying `<textarea>` element. */
   ref?: Ref<HTMLTextAreaElement>;
 }
+
+const defaultCounterLabel = (length: number, maxLength: number) => {
+  const over = length - maxLength;
+  if (over <= 0) return `${length} / ${maxLength} characters`;
+  return `${over} ${over === 1 ? "character" : "characters"} over the limit of ${maxLength}`;
+};
+
+/** The share of the limit from which softLimit speaks, and how long typing
+ * must pause first: a count on every keystroke is noise. */
+const SPEAK_FROM = 0.9;
+const SPEAK_AFTER_MS = 1000;
 
 /** Multi-line text input (D104): the Input recipe on a native `<textarea>`.
  * Inside a Field, id/aria-describedby/aria-invalid/required are wired as for
@@ -27,12 +58,16 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
  * and `maxLength` are the native attributes. With
  * `maxLength`, a counter under the control shows the length; it is not a
  * live region (a count spoken on every keystroke is noise) and joins
- * aria-describedby, so it is read with the field on focus. */
+ * aria-describedby, so it is read with the field on focus. It follows the text
+ * back when the form resets. `softLimit` lets the text run over the limit. */
 export function Textarea({
   rows = 3,
   error = false,
   showCounter = true,
   maxLength,
+  softLimit = false,
+  counterLabel = defaultCounterLabel,
+  announce = true,
   className,
   onChange,
   ref,
@@ -45,22 +80,54 @@ export function Textarea({
   const [typed, setTyped] = useState(() => String(rest.defaultValue ?? "").length);
   const length = controlled ? String(rest.value ?? "").length : typed;
   const counter = maxLength !== undefined && showCounter;
+  const over = counter && length > maxLength;
+  const label = counter ? counterLabel(length, maxLength) : "";
 
-  const wiring = useFieldWiring("Textarea", rest, { describedBy: counter ? counterId : undefined });
+  const wiring = useFieldWiring("Textarea", rest, { describedBy: counter ? counterId : undefined, error });
+
+  // Stable while the caller's ref is, so a callback ref isn't called per render.
+  const innerRef = useRef<HTMLTextAreaElement | null>(null);
+  const setRef = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      innerRef.current = node;
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref],
+  );
+
+  // D175: spoken only after the user has typed, so a page that loads with a
+  // long text says nothing.
+  const speaks = counter && softLimit && announce;
+  const edited = useRef(false);
+  const [spoken, setSpoken] = useState("");
+  const next = speaks && length >= maxLength * SPEAK_FROM ? label : "";
+  useEffect(() => {
+    if (!edited.current) return;
+    const timer = setTimeout(() => setSpoken(next), SPEAK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [next]);
+
+  useFormReset(innerRef, () => {
+    edited.current = false;
+    setSpoken("");
+    setTyped(innerRef.current?.value.length ?? 0);
+  });
 
   const cls = [styles.textarea, invalid && styles.error, className].filter(Boolean).join(" ");
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    edited.current = true;
     if (!controlled) setTyped(event.target.value.length);
     onChange?.(event);
   };
 
   const control = (
     <textarea
-      ref={ref}
+      ref={setRef}
       className={cls}
       rows={rows}
-      maxLength={maxLength}
+      maxLength={softLimit ? undefined : maxLength}
       {...rest}
       {...wiring}
       onChange={handleChange}
@@ -71,10 +138,22 @@ export function Textarea({
   return (
     <div className={styles.wrap}>
       {control}
-      <div id={counterId} className={styles.counter} data-psi-textarea-counter>
-        {length} / {maxLength}
-        <span className="psi-sr-only"> characters</span>
+      <div
+        id={counterId}
+        className={over ? `${styles.counter} ${styles.over}` : styles.counter}
+        data-over={over || undefined}
+        data-psi-textarea-counter
+      >
+        <span aria-hidden="true">
+          {length} / {maxLength}
+        </span>
+        <span className="psi-sr-only">{label}</span>
       </div>
+      {speaks && (
+        <div className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-textarea-status>
+          {spoken}
+        </div>
+      )}
     </div>
   );
 }
