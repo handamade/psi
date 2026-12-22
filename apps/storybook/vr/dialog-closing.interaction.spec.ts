@@ -163,7 +163,8 @@ test("nested dialogs hidden and shown by Activity come back in order, and still 
 }) => {
   await openBoth(page);
   await page.getByRole("button", { name: "Hide and show" }).click();
-  await expect(page.getByRole("dialog", { name: "Inner dialog" })).toBeHidden();
+  // The log, not toBeHidden(): they are hidden for 50ms, which a poll can miss.
+  await expect(log(page)).toHaveText("inner-focus:unmount,outer-focus:unmount");
   await expect(page.getByRole("dialog", { name: "Inner dialog" })).toBeVisible();
   await settle(page);
   expect(await onTop(page)).toBe("Inner dialog");

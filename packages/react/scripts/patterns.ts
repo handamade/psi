@@ -1,4 +1,4 @@
-import { createElement, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { createElement, useId, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { KEY_RE, RESERVED_KEYS, bindingExpr, bindingValue, isFunctionType, parseBinding, setterName, wrapperName } from "./pattern-bindings.js";
 import type { BindingScope } from "./pattern-bindings.js";
 

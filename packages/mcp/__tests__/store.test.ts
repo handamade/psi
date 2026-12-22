@@ -51,7 +51,7 @@ describe("search", () => {
     // The overview is the response that grows with the catalog, so it is
     // held to the budget at the grown sizes the envelope tests use as well
     // (D61, D100), not only at today's.
-    for (const extra of [5, 16]) {
+    for (const extra of [4, 15]) {
       const grown = createStore(synthesizePatterns(extra) as typeof index);
       expect(JSON.stringify(grown.search("")).length).toBeLessThanOrEqual(6000);
     }
@@ -147,7 +147,7 @@ describe("search", () => {
   });
 
   it("keeps every pattern, the index rows and readable intros inside the operating envelope (D61, D100, D145)", () => {
-    // 24 real + 3 synthetic = 27. D145 replaced the D61 floor of 8 component
+    // 25 real + 2 synthetic = 27. D145 replaced the D61 floor of 8 component
     // briefs with one `component:*` row naming them all, and added
     // `icons:all`; what growth spends now is the pattern intro. With long
     // synthetic ids every intro keeps at least 16 characters through 34
@@ -160,7 +160,7 @@ describe("search", () => {
     // count of dearer ones does not. A sweep with short synthetic ids puts
     // the edge at 36; this test deliberately uses long ids, which is the
     // conservative case and the one closer to Psi's real ids.
-    const grown = synthesizePatterns(3);
+    const grown = synthesizePatterns(2);
     const grownStore = createStore(grown as typeof index);
     const briefs = grownStore.search("");
 
@@ -186,7 +186,7 @@ describe("search", () => {
   });
 
   it("degrades by shortening pattern intros, never by dropping patterns, past the envelope (D61)", () => {
-    // 16 synthetic on top of 24 real = 40 total, past the envelope (the
+    // 15 synthetic on top of 25 real = 40 total, past the envelope (the
     // floor holds through 27 patterns since D129's two fixed index rows). At
     // this size the component floor provably cannot hold: 40 patterns'
     // irreducible per-item JSON overhead (id/kind, never capped, plus the
@@ -198,7 +198,7 @@ describe("search", () => {
     // one at a time rather than vanishing, and neither topics nor patterns
     // are ever sacrificed to make room. If a future change makes patterns
     // start vanishing instead of components, this test must fail.
-    const grown = synthesizePatterns(16);
+    const grown = synthesizePatterns(15);
     const grownStore = createStore(grown as typeof index);
     const briefs = grownStore.search("");
 
