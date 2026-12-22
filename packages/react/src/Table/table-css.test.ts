@@ -176,7 +176,7 @@ describe("table.module.css columns and headers (D181)", () => {
     const base = css.indexOf(".table[data-size] .selectCell");
     for (const n of ["24", "32", "40", "48", "default"]) {
       expect(rule(`.fixed[data-size="${n}"] .selectCell`)).toContain(
-        `width: calc(var(--psi-table-${n}-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width))`,
+        `width: calc(var(--psi-table-${n}-cell-padding-x) + 18px)`,
       );
       expect(css.indexOf(`.fixed[data-size="${n}"] .selectCell`)).toBeGreaterThan(base);
     }

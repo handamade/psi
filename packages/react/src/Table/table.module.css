@@ -319,26 +319,26 @@
 }
 
 /* D181: in the fixed layout 1% would be taken as said, so the column gets the
-   width the auto layout shrinks it to: the inset, then the 18px box (16px and
-   its line on each side). */
+   width the auto layout shrinks it to: the inset, then the 18px box, whose
+   border is inside it (D177). */
 .fixed[data-size="24"] .selectCell {
-  width: calc(var(--psi-table-24-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+  width: calc(var(--psi-table-24-cell-padding-x) + 18px);
 }
 
 .fixed[data-size="32"] .selectCell {
-  width: calc(var(--psi-table-32-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+  width: calc(var(--psi-table-32-cell-padding-x) + 18px);
 }
 
 .fixed[data-size="40"] .selectCell {
-  width: calc(var(--psi-table-40-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+  width: calc(var(--psi-table-40-cell-padding-x) + 18px);
 }
 
 .fixed[data-size="48"] .selectCell {
-  width: calc(var(--psi-table-48-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+  width: calc(var(--psi-table-48-cell-padding-x) + 18px);
 }
 
 .fixed[data-size="default"] .selectCell {
-  width: calc(var(--psi-table-default-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+  width: calc(var(--psi-table-default-cell-padding-x) + 18px);
 }
 
 /* D174: the checkbox's 18px box is under the 24 × 24 target minimum, which a
