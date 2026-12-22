@@ -268,3 +268,41 @@ test("the digits stand on Input's line, to the pixel @interaction", async ({ pag
     expect(await ink(number)).toEqual(await ink(plain));
   }
 });
+
+test("two lines pasted are refused, not joined into one number @interaction", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, "locales");
+  const input = page.getByLabel("en", { exact: true });
+  for (const [pasted, shown, invalid] of [["100\n200\n", "100\t200", true], ["100\t200", "100\t200", true], ["2,500\n", "2,500.00", false]] as const) {
+    await input.press("ControlOrMeta+a");
+    await page.evaluate((text) => navigator.clipboard.writeText(text), pasted);
+    await input.press("ControlOrMeta+v");
+    await input.blur();
+    await expect(input).toHaveValue(shown);
+    await expect(input.and(page.locator("[aria-invalid=true]"))).toHaveCount(invalid ? 1 : 0);
+  }
+});
+
+test("typing while the mouse button is still down goes into the plain number @interaction", async ({ page }) => {
+  await open(page, "locales");
+  const input = page.getByLabel("en", { exact: true });
+  const { y, height } = (await input.boundingBox())!;
+  await page.mouse.move(await xOf(page, "en", 5), y + height / 2);
+  await page.mouse.down();
+  await expect(input).toHaveValue("1,234,567.50");
+  await page.keyboard.type("8");
+  await expect(input).toHaveValue("12348567.50");
+  await page.mouse.up();
+  await expect(input).toHaveValue("12348567.50");
+});
+
+test("forced colours show one ring @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await open(page, "percentage");
+  await page.keyboard.press("Tab");
+  const input = page.getByRole("textbox");
+  await expect(input).toBeFocused();
+  const ring = (el: Element) => getComputedStyle(el).outlineStyle;
+  expect(await input.evaluate(ring)).toBe("none");
+  expect(await input.locator("..").evaluate(ring)).toBe("solid");
+});

@@ -172,6 +172,13 @@ layout sends (a French layout sends a point). That key has one meaning.
 
 - Clearing unreadable text from outside: the value is already `null`, so setting
   `null` changes nothing. Change the field's `key`, or reset the form.
+- An application that controls the field must store every value it is given, one
+  with a problem too. If it stores only good ones, `30` stops at its `3` when `min`
+  is 20: that is what controlling means. The documentation of `value` says so.
+- Undo ends where the field was left: grouping rewrites the text, and the browser
+  drops its history then.
+- Two lines dragged into the field (not pasted) reach it as one line with a space.
+- `onProblemChange` is not called when the field unmounts.
 - Server rendering without `locale` formats in the server's locale. Pass `locale`.
 - What each screen reader says was not checked with one. The role, value and
   description are checked in Chromium's accessibility tree.

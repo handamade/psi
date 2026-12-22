@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import type { ChangeEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from "react";
+import type { ChangeEvent, ClipboardEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useFormReset } from "../internal/useFormReset.js";
@@ -22,19 +22,21 @@ export interface NumberInputProps
   > {
   /** The number, for controlled use: a plain decimal string such as `"1234.50"`,
    * or `null` for an empty field. A string and not a number, so that no decimal
-   * place is lost. */
+   * place is lost. Store every value `onValueChange` gives you, one with a
+   * problem too: the field goes back to `value`, so an application that stores
+   * only good ones stops `30` at its `3` when `min` is 20. */
   value?: string | null;
   /** The number at first, for uncontrolled use, and after a form reset. @default null */
   defaultValue?: string | null;
   /** Called as the number changes, with a plain decimal string, or `null` when
    * the field is empty or unreadable. `problem` tells those two apart, and says
    * what is wrong with the text at this moment, half typed or not; to show an
-   * error, use `onProblemChange`. */
+   * error, use `onProblemChange`, and check it before you save. */
   onValueChange?: (value: string | null, problem: NumberInputProblem | null) => void;
   /** Called when there is a problem to show: on leaving the field or pressing
    * Enter, never while a number is half typed, and with `null` once it is solved.
    * A `value` with a problem is reported when it arrives. Turn it into the
-   * Field's `error`. */
+   * Field's `error`. Not called when the field unmounts. */
   onProblemChange?: (problem: NumberInputProblem | null) => void;
   /** Language tag, such as `"de"`, for the decimal mark, the grouping and the
    * digits. Unset: the runtime's default locale, so set it when you render on a
@@ -62,7 +64,7 @@ export interface NumberInputProps
    * `"kilograms"`. @default the unit */
   unitLabel?: string;
   /** Words the browser's own message when a problem stops a form from being
-   * submitted. The defaults are English. */
+   * submitted. The defaults are English, and stand in for an empty string. */
   problemMessage?: (problem: NumberInputProblem) => string;
   /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
@@ -150,6 +152,7 @@ export function NumberInput({
   onFocus,
   onBlur,
   onMouseDown,
+  onPaste,
   ref,
   ...rest
 }: NumberInputProps) {
@@ -210,62 +213,102 @@ export function NumberInput({
     onProblemChange?.(shownProblem);
   }, [shownProblem, onProblemChange]);
 
-  const validity = problem === null ? "" : problemMessage(problem);
+  const validity = problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
   useLayoutEffect(() => {
     inputRef.current?.setCustomValidity(validity);
   }, [validity]);
 
   // ── Focus: grouping goes, and CaretKeeper keeps the caret on its digit ──
-  const startEditing = () => {
-    if (entry.editing) return;
-    setEntry({ ...entry, text: entry.unreadable ? entry.text : write(entry.value, true), editing: true });
-  };
+  // Functions of the latest entry: a caller may move the focus from inside
+  // onValueChange or onKeyDown, before the entry they changed is rendered.
+  const startEditing = () =>
+    setEntry((e) => (e.editing ? e : { ...e, text: e.unreadable ? e.text : write(e.value, true), editing: true }));
+  const stopEditing = () =>
+    setEntry((e) =>
+      !e.editing && e.settled
+        ? e
+        : { ...e, text: e.unreadable ? e.text : write(e.value, false), editing: false, settled: true },
+    );
   const latestStartEditing = useRef(startEditing);
   useLayoutEffect(() => {
     latestStartEditing.current = startEditing;
   });
 
   // A press places the caret after `focus`, from where the text was when the
-  // pointer went down, so the text may only move once the pointer is up.
-  const pressed = useRef(false);
+  // pointer went down, so the text may only move once the press is over. A menu
+  // or a drag may take the `mouseup`, and a key needs the text to have moved.
+  const endPress = useRef<(() => void) | null>(null);
   const handleMouseDown = (event: MouseEvent<HTMLInputElement>) => {
     onMouseDown?.(event);
     const input = event.currentTarget;
-    if (event.button !== 0 || pressed.current || input.matches(":focus")) return;
-    pressed.current = true;
-    input.ownerDocument.addEventListener(
-      "mouseup",
-      () => {
-        pressed.current = false;
-        if (inputRef.current?.matches(":focus") && !inputRef.current.readOnly) latestStartEditing.current();
-      },
-      { once: true, capture: true },
-    );
+    if (event.button !== 0 || endPress.current || input.matches(":focus")) return;
+    const { ownerDocument } = input;
+    const ends = ["mouseup", "contextmenu", "dragend"] as const;
+    const end = () => {
+      endPress.current = null;
+      for (const type of ends) ownerDocument.removeEventListener(type, end, true);
+      if (inputRef.current?.matches(":focus") && !inputRef.current.readOnly) latestStartEditing.current();
+    };
+    endPress.current = end;
+    for (const type of ends) ownerDocument.addEventListener(type, end, true);
   };
 
   const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
     onFocus?.(event);
-    if (!readOnly && !pressed.current) startEditing();
+    if (!readOnly && !endPress.current) startEditing();
   };
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     onBlur?.(event);
-    setEntry({ ...entry, text: entry.unreadable ? entry.text : write(entry.value, false), editing: false, settled: true });
+    endPress.current?.();
+    stopEditing();
   };
 
   // ── Typing ──
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    onChange?.(event);
-    const typed = event.currentTarget.value;
-    const text = typed.trim() === "" ? "" : typed;
-    const read = readNumber(text, notation, { grouping, unit });
-    const next = read === null ? null : padFraction(read, fractionDigits);
+  const read = (input: HTMLInputElement) => {
+    const text = input.value.trim() === "" ? "" : input.value;
+    const decimal = readNumber(text, notation, { grouping, unit });
+    const next = decimal === null ? null : padFraction(decimal, fractionDigits);
     const unreadable = text !== "" && next === null;
     const nextProblem = problemOf(next, unreadable);
-    // A problem on show stays until it is solved. A new one waits.
-    setEntry({ text, value: next, unreadable, editing: true, settled: shownProblem !== null && nextProblem !== null, written });
+    if (input.matches(":focus")) {
+      // A problem on show stays until it is solved. A new one waits.
+      setEntry({ text, value: next, unreadable, editing: true, settled: shownProblem !== null && nextProblem !== null, written });
+    } else {
+      // Filled in from outside, as a password manager does: no blur follows.
+      setEntry(unreadable ? { text, value: null, unreadable, editing: false, settled: true, written } : entryOf(next, false));
+    }
     if (next !== entry.value || nextProblem !== problem) onValueChange?.(next, nextProblem);
   };
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    onChange?.(event);
+    read(event.currentTarget);
+  };
+
+  // An input drops the line breaks of a paste, or makes them spaces, and two
+  // lines would read as one number. A tab keeps them apart, and is refused.
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    onPaste?.(event);
+    const text = event.clipboardData.getData("text/plain").trim();
+    if (event.defaultPrevented || readOnly || !/[\r\n]/.test(text)) return;
+    event.preventDefault();
+    type(event.currentTarget, text.replace(/\s*[\r\n]\s*/g, "\t"));
+  };
+
+  // ── What happened before React was there, or without an event ──
+  const readBeforeMount = useRef(read);
+  useLayoutEffect(() => {
+    // Typed into the server's HTML, or restored by the browser.
+    const input = inputRef.current!;
+    if (input.value !== input.defaultValue) readBeforeMount.current(input);
+  }, []);
+  useLayoutEffect(() => {
+    // `readOnly` went, or the page hydrated, while the field has the focus. And
+    // Chromium fires no `blur` when a focused field is disabled.
+    if (disabled) stopEditing();
+    else if (!readOnly && !endPress.current && inputRef.current!.matches(":focus")) latestStartEditing.current();
+  }, [disabled, readOnly]);
 
   // ── Keys ──
   const stepped = (steps: number): string | null => {
@@ -283,11 +326,12 @@ export function NumberInput({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
+    endPress.current?.();
     if (event.defaultPrevented || event.nativeEvent.isComposing || readOnly) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const input = event.currentTarget;
     if (event.key === "Enter") {
-      setEntry({ ...entry, settled: true });
+      setEntry((e) => ({ ...e, settled: true }));
     } else if (event.code === "NumpadDecimal" && /^[.,]$/.test(event.key) && event.key !== notation.decimal) {
       // Some layouts send a point where the locale writes a comma (French), and
       // the other way round. The key means the decimal mark on all of them.
@@ -306,7 +350,7 @@ export function NumberInput({
 
   useFormReset(inputRef, () => {
     const next = given(controlled ? value : defaultValue);
-    setEntry(entryOf(next, entry.editing));
+    setEntry((e) => entryOf(next, e.editing));
     if (!controlled && (next !== entry.value || entry.unreadable)) onValueChange?.(next, problemOf(next, false));
   });
 
@@ -370,6 +414,7 @@ export function NumberInput({
         onFocus={handleFocus}
         onBlur={handleBlur}
         onMouseDown={handleMouseDown}
+        onPaste={handlePaste}
       />
       {/* Hidden from the tree and read as the description, so a <label> around
           the field does not add it to the name. */}

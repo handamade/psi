@@ -1,4 +1,5 @@
 import { createRef, StrictMode, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -417,5 +418,127 @@ describe("NumberInput: the rest is Input (D178)", () => {
     expect(fireEvent.keyDown(field(), { key: ".", code: "NumpadDecimal" })).toBe(false);
     expect(field()).toHaveValue("12,");
     expect(fireEvent.keyDown(field(), { key: ".", code: "Period" })).toBe(true);
+  });
+});
+
+describe("NumberInput: focus and typing at awkward moments (D178)", () => {
+  it("keeps the number when onValueChange moves the focus on", async () => {
+    const user = userEvent.setup();
+    const next = createRef<HTMLInputElement>();
+    render(
+      <form data-testid="form">
+        <NumberInput aria-label="Amount" locale="en" name="amount" onValueChange={(value) => value === "1234" && next.current!.focus()} />
+        <input ref={next} aria-label="Next" />
+      </form>,
+    );
+    await user.type(field(), "1234");
+    expect(next.current).toHaveFocus();
+    expect(field()).toHaveValue("1,234");
+    expect(new FormData(screen.getByTestId<HTMLFormElement>("form")).get("amount")).toBe("1234");
+  });
+
+  it("groups when the caller's Enter leaves the field", async () => {
+    const { user } = setup({ onKeyDown: (event) => event.key === "Enter" && event.currentTarget.blur() });
+    await user.type(field(), "1234567{Enter}");
+    expect(field()).toHaveValue("1,234,567");
+  });
+
+  it("can be typed in when readOnly goes while it has the focus", async () => {
+    const user = userEvent.setup();
+    const props = { "aria-label": "Amount", locale: "en", defaultValue: "1234567" };
+    const { rerender } = render(<NumberInput {...props} readOnly />);
+    await user.tab();
+    expect(field()).toHaveValue("1,234,567");
+    rerender(<NumberInput {...props} />);
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("1234567");
+  });
+
+  it("disabled while it has the focus, it is left: some browsers fire no blur", async () => {
+    const user = userEvent.setup();
+    const onProblemChange = vi.fn();
+    const props = { "aria-label": "Amount", locale: "en", max: 100, onProblemChange };
+    const { rerender } = render(<NumberInput {...props} />);
+    await user.type(field(), "1234");
+    expect(onProblemChange).not.toHaveBeenCalled();
+    rerender(<NumberInput {...props} disabled />);
+    expect(field()).toHaveValue("1,234");
+    expect(onProblemChange.mock.calls).toEqual([["too-high"]]);
+  });
+
+  it("text filled in without focus, as a password manager does, is settled at once", () => {
+    const { onValueChange, onProblemChange } = setup({ max: 100 });
+    fireEvent.change(field(), { target: { value: "1500" } });
+    expect(field()).toHaveValue("1,500");
+    expect(onValueChange.mock.calls).toEqual([["1500", "too-high"]]);
+    expect(onProblemChange.mock.calls).toEqual([["too-high"]]);
+  });
+
+  it.each(["contextmenu", "dragend", "keydown"])("a press that ends in %s and no mouseup still ungroups", (type) => {
+    setup({ defaultValue: "1234567" });
+    fireEvent.mouseDown(field());
+    act(() => field().focus());
+    expect(field()).toHaveValue("1,234,567");
+    fireEvent(field(), new Event(type, { bubbles: true }));
+    expect(field()).toHaveValue("1234567");
+  });
+
+  describe("before React is there to hear of it", () => {
+    const hydrate = (props: NumberInputProps, before: (input: HTMLInputElement) => void) => {
+      const app = <NumberInput aria-label="Amount" locale="en" name="amount" {...props} />;
+      const container = document.body.appendChild(document.createElement("div"));
+      container.innerHTML = renderToString(app);
+      before(container.querySelector<HTMLInputElement>("[type=text]")!);
+      let root: ReturnType<typeof hydrateRoot>;
+      act(() => {
+        root = hydrateRoot(container, app);
+      });
+      return () => {
+        act(() => root.unmount());
+        container.remove();
+      };
+    };
+
+    it("a focused field is being edited", () => {
+      const done = hydrate({ defaultValue: "1234567" }, (input) => input.focus());
+      expect(field()).toHaveValue("1234567");
+      done();
+    });
+
+    it("typed text is kept and reported", () => {
+      const onValueChange = vi.fn();
+      const done = hydrate({ defaultValue: "1234567", onValueChange }, (input) => {
+        input.focus();
+        input.value = "42";
+      });
+      expect(field()).toHaveValue("42");
+      expect(onValueChange.mock.calls).toEqual([["42", null]]);
+      act(() => field().blur());
+      expect(field()).toHaveValue("42");
+      done();
+    });
+
+    it("an untouched field reports nothing", () => {
+      const onValueChange = vi.fn();
+      const done = hydrate({ defaultValue: "1234567", onValueChange }, () => {});
+      expect(field()).toHaveValue("1,234,567");
+      expect(onValueChange).not.toHaveBeenCalled();
+      done();
+    });
+  });
+
+  it("refuses two numbers pasted from two lines, and takes one with its line break", async () => {
+    const { user, onValueChange } = setup();
+    await user.click(field());
+    await user.paste("100\r\n200\r\n");
+    expect(onValueChange).toHaveBeenLastCalledWith(null, "unreadable");
+    await user.clear(field());
+    await user.paste("1,234\r\n");
+    expect(onValueChange).toHaveBeenLastCalledWith("1234", null);
+  });
+
+  it("an empty problemMessage still stops the submit", () => {
+    setup({ defaultValue: "120", max: 100, problemMessage: () => "" });
+    expect(field().validationMessage).toBe("Enter a lower number.");
   });
 });

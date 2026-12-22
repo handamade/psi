@@ -115,3 +115,13 @@ it("withoutGrouping removes the locale's grouping mark only", () => {
   expect(withoutGrouping("1.234,50", notationOf("de"))).toBe("1234,50");
   expect(withoutGrouping(write("1234.5", "fr"), notationOf("fr"))).toBe("1234,5");
 });
+
+describe("two numbers in one paste (D178)", () => {
+  it.each(["100\t200", "1\t234", "100\n200"])("refuses %j: a tab or a line break never groups", (text) => {
+    expect(readNumber(text, notationOf("en"), { grouping: true })).toBeNull();
+    expect(readNumber(text, notationOf("fr"), { grouping: true })).toBeNull();
+  });
+  it("one cell of a spreadsheet, with its tab or line break after it, is one number", () => {
+    expect(readNumber("1,234\t\n", notationOf("en"), { grouping: true })).toBe("1234");
+  });
+});

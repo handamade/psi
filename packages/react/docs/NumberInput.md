@@ -7,10 +7,10 @@ A number field for a form: a percentage, an amount, a rate (D178). It reads the 
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `value` | `string \| null` | — | no | The number, for controlled use: a plain decimal string such as `"1234.50"`, or `null` for an empty field. A string and not a number, so that no decimal place is lost. |
+| `value` | `string \| null` | — | no | The number, for controlled use: a plain decimal string such as `"1234.50"`, or `null` for an empty field. A string and not a number, so that no decimal place is lost. Store every value `onValueChange` gives you, one with a problem too: the field goes back to `value`, so an application that stores only good ones stops `30` at its `3` when `min` is 20. |
 | `defaultValue` | `string \| null` | — | no | The number at first, for uncontrolled use, and after a form reset. |
-| `onValueChange` | `((value: string \| null, problem: NumberInputProblem \| null) => void)` | — | no | Called as the number changes, with a plain decimal string, or `null` when the field is empty or unreadable. `problem` tells those two apart, and says what is wrong with the text at this moment, half typed or not; to show an error, use `onProblemChange`. |
-| `onProblemChange` | `((problem: NumberInputProblem \| null) => void)` | — | no | Called when there is a problem to show: on leaving the field or pressing Enter, never while a number is half typed, and with `null` once it is solved. A `value` with a problem is reported when it arrives. Turn it into the Field's `error`. |
+| `onValueChange` | `((value: string \| null, problem: NumberInputProblem \| null) => void)` | — | no | Called as the number changes, with a plain decimal string, or `null` when the field is empty or unreadable. `problem` tells those two apart, and says what is wrong with the text at this moment, half typed or not; to show an error, use `onProblemChange`, and check it before you save. |
+| `onProblemChange` | `((problem: NumberInputProblem \| null) => void)` | — | no | Called when there is a problem to show: on leaving the field or pressing Enter, never while a number is half typed, and with `null` once it is solved. A `value` with a problem is reported when it arrives. Turn it into the Field's `error`. Not called when the field unmounts. |
 | `locale` | `string` | — | no | Language tag, such as `"de"`, for the decimal mark, the grouping and the digits. Unset: the runtime's default locale, so set it when you render on a server. |
 | `fractionDigits` | `number` | — | no | Fixed decimal places: 2 shows and reports `12.5` as `12.50`. More places are a problem and are never rounded. Unset: the places are kept as typed. |
 | `min` | `string \| number` | — | no | The lowest number accepted. A lower one is reported, not changed. |
@@ -19,7 +19,7 @@ A number field for a form: a percentage, an amount, a rate (D178). It reads the 
 | `grouping` | `boolean` | true | no | Group digits when the field is left: `1,234,567`. When false, a comma or point that groups is not read either: use it for a rate or a price, where `1.085` pasted into a German field must not become 1085. |
 | `unit` | `string` | — | no | A short unit after the number, such as `%` or `kg`. A screen reader hears it once, in the description. |
 | `unitLabel` | `string` | the unit | no | What a screen reader reads for `unit`, when the symbol reads badly: `"kilograms"`. |
-| `problemMessage` | `((problem: NumberInputProblem) => string)` | (problem: NumberInputProblem) => PROBLEM_MESSAGES[problem] | no | Words the browser's own message when a problem stops a form from being submitted. The defaults are English. |
+| `problemMessage` | `((problem: NumberInputProblem) => string)` | (problem: NumberInputProblem) => PROBLEM_MESSAGES[problem] | no | Words the browser's own message when a problem stops a form from being submitted. The defaults are English, and stand in for an empty string. |
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `error` | `boolean` | false | no | Show error styling and set `aria-invalid`. Inside a Field, the Field's error does both. The field also does so for a problem of its own, once it is left. |
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the underlying `<input>` element. |

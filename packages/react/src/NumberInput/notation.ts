@@ -71,8 +71,9 @@ const DIRECTION = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const ZEROS = [0x0660, 0x06f0];
 
 /** One spelling for characters that mean the same: any space, any apostrophe,
- * any minus, any set of digits, and full-width forms as their ASCII ones. Not
- * NFKC, which turns 10² into 102. */
+ * any minus, any set of digits, and full-width forms as their ASCII ones. A tab
+ * or a line break is no space: it stands between two numbers, as in two cells of
+ * a spreadsheet. Not NFKC, which turns 10² into 102. */
 function normalise(text: string, notation?: Notation): string {
   let out = "";
   for (const char of text.replace(DIRECTION, "")) {
@@ -82,7 +83,7 @@ function normalise(text: string, notation?: Notation): string {
     if (own >= 0) out += own;
     else if (zero !== undefined) out += code - zero;
     else if (code >= 0xff01 && code <= 0xff5e) out += String.fromCharCode(code - 0xfee0);
-    else if (/\s/.test(char)) out += " ";
+    else if (/[^\S\t\n\v\f\r\u0085\u2028\u2029]/.test(char)) out += " ";
     else if (/[\u2018\u2019\u02bc]/.test(char)) out += "'";
     else if (/[\u2212\ufe63]/.test(char)) out += "-";
     else out += char;

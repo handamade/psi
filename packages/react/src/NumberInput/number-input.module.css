@@ -61,6 +61,14 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
+/* Forced colours paint a transparent outline, which would be a second ring. */
+@media (forced-colors: active) {
+  .native:focus-visible {
+    /* stylelint-disable-next-line psi/focus-ring -- the box draws the ring */
+    outline: none;
+  }
+}
+
 .native:disabled {
   cursor: not-allowed;
 }
