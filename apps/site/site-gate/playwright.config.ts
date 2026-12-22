@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { gatePorts } from "../../../tools/lib/gate-ports.mjs";
+
+const { site: port } = gatePorts();
 
 /**
  * The public site's own gate (D76). Deliberately NOT `vr`:
@@ -23,8 +26,9 @@ export default defineConfig({
     // By default `serve` answers a folder without an index.html with a directory listing
     // and status 200, where production answers 404. /docs/components/ was a live 404 that
     // the link check passed for that reason. serve.json turns the listing off.
-    command: "npx serve -l 6210 -c ../site-gate/serve.json ../dist",
-    port: 6210,
-    reuseExistingServer: !process.env.CI,
+    command: `npx serve -l ${port} --no-port-switching -c ../site-gate/serve.json ../dist`,
+    port,
+    // Never true: a server already on this port may be serving another checkout's build.
+    reuseExistingServer: false,
   },
 });
