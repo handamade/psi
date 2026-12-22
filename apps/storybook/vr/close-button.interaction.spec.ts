@@ -45,6 +45,22 @@ const CASES: [id: string, box: string, end: number, top?: number][] = [
   ["components-dialog--drawer-long-content", "dialog", 24, 24],
 ];
 
+test("a ghost action at the end of a Toast lines up by its label, any other stays @interaction", async ({ page }) => {
+  await open(page, "feedback-toast--with-action");
+  const ends = (variant: string) =>
+    page.evaluate((variant) => {
+      const toast = document.querySelector("[data-psi-toast]")!;
+      const button = toast.querySelector("button")!;
+      button.setAttribute("data-variant", variant);
+      const label = document.createRange();
+      label.selectNodeContents(button);
+      const edge = toast.getBoundingClientRect().right - 1;
+      return { label: edge - label.getBoundingClientRect().right, box: edge - button.getBoundingClientRect().right };
+    }, variant);
+  expect((await ends("ghost")).label).toBeCloseTo(16, 0);
+  expect((await ends("neutral")).box).toBeCloseTo(28, 0);
+});
+
 for (const dir of ["ltr", "rtl"]) {
   for (const [id, box, end, top] of CASES) {
     test(`${id}, ${dir}: the X lines up with the padding @interaction`, async ({ page }) => {

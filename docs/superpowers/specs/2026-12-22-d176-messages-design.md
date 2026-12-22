@@ -121,9 +121,14 @@ log, terms, or anything that is not a list.
   and 0 above it. The action's margin uses the same sum.
 - The order in the page is unchanged: message, action, dismiss. In the narrow
   layout Tab therefore reaches the action before the dismiss button above it.
-- **Under the message, the button's box starts where the text starts,** not its
-  label. A `ghost` action's label therefore sits 12px in, and its hover surface is
-  in line. Pulling the label out would put every other variant outside the text.
+- **A `ghost` action lines up by its label,** any other by its box, because a ghost
+  shows none. Under the message the label starts where the text starts; beside it,
+  with no X after it, it ends where the padding starts. It used to sit 12px in at
+  both. Before an X it stays, and the two hover squares are 12px apart. Only a
+  `Button` that is a direct child of the action is seen, first or last.
+- **How a message knows a ghost:** `Button` now carries `data-variant`, as the naming
+  rule for hooks has it (D181), and keeps its own paddings in private variables that
+  the message reads. No new prop.
 - **Room for the message.** An action that would leave it less than 160px goes under
   it at any width, and several actions wrap, 8px apart. In a parent that fits its
   content, the message keeps at least 120px.
@@ -147,9 +152,10 @@ its X, 6 to the icon and 4 in the icon.
   the X another 12px in, beside an empty column. A `Dialog` without a title had its X
   at the start. A long title or description squeezed the X's button from 32px to 24.
 - An action before the X moves with it, 10px, and keeps its distance.
-- **Not changed:** `Dialog`'s text close button (`closeLabel`), and a `ghost` action at
-  the end of a message or a `Toast`. Their labels sit 12px in for the same reason. A
-  filled one is right where it is, so that needs its own answer.
+- A `ghost` action at the end of a `Toast` with no X lines up by its label too.
+- **Not changed:** `Dialog`'s text close button (`closeLabel`), whose label sits 12px in
+  for the same reason; and a filled action at the end of a `Toast` with no X, which is
+  12px further in than the padding, beside the same empty column.
 
 #### 4. Forced colours
 

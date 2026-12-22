@@ -71,6 +71,7 @@ describe("Button", () => {
     render(<Button type="submit" data-testid="btn">Submit</Button>);
     const btn = screen.getByTestId("btn");
     expect(btn).toHaveAttribute("type", "submit");
+    expect(btn).toHaveAttribute("data-variant", "neutral");
   });
 
   it("applies all variant classes without error", () => {

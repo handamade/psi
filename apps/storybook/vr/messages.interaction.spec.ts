@@ -25,11 +25,15 @@ const parts = (page: Page, root: string) =>
         return { left: r.left - o.left, right: r.right - o.left, top: r.top - o.top, bottom: r.bottom - o.top, mid: (r.top + r.bottom) / 2 - o.top };
       };
       const body = el.querySelector(BODY)!;
+      const action = body.nextElementSibling?.firstElementChild;
+      const label = document.createRange();
+      if (action) label.selectNodeContents(action);
       return {
         root: box(el)!,
         body: box(body)!,
         icon: box(el.firstElementChild)!,
-        action: box(body.nextElementSibling?.firstElementChild),
+        action: box(action),
+        label: action ? box({ getBoundingClientRect: () => label.getBoundingClientRect() } as Element) : null,
         dismiss: box([...el.children].find((c) => c.matches("button"))),
       };
     },
@@ -67,7 +71,7 @@ for (const [name, id, root] of [
       await width(page, root, px);
       const p = await parts(page, root);
       expect(p.action!.top - p.body.bottom, `${px}`).toBeCloseTo(8, 0);
-      expect(p.action!.left, `${px}`).toBeCloseTo(p.body.left, 0);
+      expect(p.label!.left, `${px}`).toBeCloseTo(p.body.left, 0);
       if (p.dismiss) {
         expect(p.dismiss.mid).toBeCloseTo(p.body.top + 10, 0);
         expect(p.dismiss.right).toBeCloseTo(p.root.right - 6, 0);
@@ -106,7 +110,32 @@ for (const [name, id, root] of [
     expect(p.action!.right).toBeLessThan(p.body.left);
     await width(page, root, 360);
     p = await parts(page, root);
-    expect(p.action!.right).toBeCloseTo(p.body.right, 0);
+    expect(p.label!.right).toBeCloseTo(p.body.right, 0);
+  });
+
+  test(`${name}: a ghost action lines up by its label, any other by its box @interaction`, async ({ page }) => {
+    await open(page, id);
+    const border = name === "InlineAlert" ? 1 : 0;
+    const as = (variant: string) =>
+      page.evaluate(
+        ([root, BODY, variant]) => document.querySelector(`${root} ${BODY} + div > button`)!.setAttribute("data-variant", variant),
+        [root, BODY, variant],
+      );
+    for (const variant of ["ghost", "neutral", "outline"]) {
+      await as(variant);
+      const edge = variant === "ghost" ? "label" : "action";
+      await width(page, root, 360);
+      let p = await parts(page, root);
+      expect(p[edge]!.left, variant).toBeCloseTo(p.body.left, 0);
+      await width(page, root, 900);
+      p = await parts(page, root);
+      // The box keeps its distance from the message, whichever edge lines up.
+      expect(p.action!.left - p.body.right, variant).toBeCloseTo(12, 0);
+      if (p.dismiss) expect(p.dismiss.left - p.action!.right, variant).toBeCloseTo(12, 0);
+      else expect(p.root.right - p[edge]!.right, variant).toBeCloseTo(16 + border, 0);
+      // The ring is 4px outside the box, and stays inside the message.
+      expect(p.root.right - p.action!.right).toBeGreaterThanOrEqual(4);
+    }
   });
 
   test(`${name}: keeps its width in a flex row and in a column that fits its content @interaction`, async ({ page }) => {

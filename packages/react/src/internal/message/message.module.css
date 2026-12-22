@@ -83,6 +83,23 @@
   margin-inline-end: calc(-1 * var(--psi-space-8)); /* takes no gap */
 }
 
+/* A ghost button shows no box, so its label lines up instead: with the message
+   when it is under it, and with the padding at the end. 12px at most, which
+   leaves the ring its 4px inside the message. Beside the message, the gap gives
+   back what the start takes. Before a dismiss button the end stays: the two hover
+   squares are 12px apart. */
+.action > [data-variant="ghost"]:first-child {
+  margin-inline-start: max(-12px, -1 * var(--_psi-button-start, 0px));
+}
+
+.content:has(> .action > [data-variant="ghost"]:first-child) {
+  column-gap: var(--psi-space-24);
+}
+
+.content:last-child > .action > [data-variant="ghost"]:last-child {
+  margin-inline-end: max(-12px, -1 * var(--_psi-button-end, 0px));
+}
+
 /* A 32px button on a 20px line. It takes 22px of the row: CloseButton pulls it
    10px into the padding. */
 .dismiss {

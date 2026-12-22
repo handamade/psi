@@ -6,6 +6,9 @@
   justify-content: center;
   border: none;
   border-radius: var(--psi-button-radius);
+  /* Set by the size and by an icon at either end; a message reads them to line up
+     a ghost action by its label (D176). */
+  padding-inline: var(--_psi-button-start) var(--_psi-button-end);
   cursor: pointer;
   font-family: var(--psi-font-sans);
   white-space: nowrap;
@@ -81,15 +84,16 @@
 
 .size24 {
   height: var(--psi-button-24-height);
-  padding-inline: var(--psi-button-24-padding-inline);
+  --_psi-button-start: var(--psi-button-24-padding-inline);
+  --_psi-button-end: var(--psi-button-24-padding-inline);
   gap: var(--psi-button-24-gap);
   font: var(--psi-button-font, var(--psi-button-24-font));
 }
 .size24:has(> svg:first-child) {
-  padding-inline-start: var(--psi-button-24-padding-inline-icon);
+  --_psi-button-start: var(--psi-button-24-padding-inline-icon);
 }
 .size24:has(> svg:last-child:not(:first-child)) {
-  padding-inline-end: var(--psi-button-24-padding-inline-icon);
+  --_psi-button-end: var(--psi-button-24-padding-inline-icon);
 }
 .size24 > svg {
   inline-size: var(--psi-button-24-icon-size);
@@ -99,15 +103,16 @@
 
 .size32 {
   height: var(--psi-button-32-height);
-  padding-inline: var(--psi-button-32-padding-inline);
+  --_psi-button-start: var(--psi-button-32-padding-inline);
+  --_psi-button-end: var(--psi-button-32-padding-inline);
   gap: var(--psi-button-32-gap);
   font: var(--psi-button-font, var(--psi-button-32-font));
 }
 .size32:has(> svg:first-child) {
-  padding-inline-start: var(--psi-button-32-padding-inline-icon);
+  --_psi-button-start: var(--psi-button-32-padding-inline-icon);
 }
 .size32:has(> svg:last-child:not(:first-child)) {
-  padding-inline-end: var(--psi-button-32-padding-inline-icon);
+  --_psi-button-end: var(--psi-button-32-padding-inline-icon);
 }
 .size32 > svg {
   inline-size: var(--psi-button-32-icon-size);
@@ -119,15 +124,16 @@
    under data-psi-density="compact". */
 .sizeDefault {
   height: var(--psi-button-default-height);
-  padding-inline: var(--psi-button-default-padding-inline);
+  --_psi-button-start: var(--psi-button-default-padding-inline);
+  --_psi-button-end: var(--psi-button-default-padding-inline);
   gap: var(--psi-button-default-gap);
   font: var(--psi-button-font, var(--psi-button-default-font));
 }
 .sizeDefault:has(> svg:first-child) {
-  padding-inline-start: var(--psi-button-default-padding-inline-icon);
+  --_psi-button-start: var(--psi-button-default-padding-inline-icon);
 }
 .sizeDefault:has(> svg:last-child:not(:first-child)) {
-  padding-inline-end: var(--psi-button-default-padding-inline-icon);
+  --_psi-button-end: var(--psi-button-default-padding-inline-icon);
 }
 .sizeDefault > svg {
   inline-size: var(--psi-button-default-icon-size);
@@ -137,15 +143,16 @@
 
 .size40 {
   height: var(--psi-button-40-height);
-  padding-inline: var(--psi-button-40-padding-inline);
+  --_psi-button-start: var(--psi-button-40-padding-inline);
+  --_psi-button-end: var(--psi-button-40-padding-inline);
   gap: var(--psi-button-40-gap);
   font: var(--psi-button-font, var(--psi-button-40-font));
 }
 .size40:has(> svg:first-child) {
-  padding-inline-start: var(--psi-button-40-padding-inline-icon);
+  --_psi-button-start: var(--psi-button-40-padding-inline-icon);
 }
 .size40:has(> svg:last-child:not(:first-child)) {
-  padding-inline-end: var(--psi-button-40-padding-inline-icon);
+  --_psi-button-end: var(--psi-button-40-padding-inline-icon);
 }
 .size40 > svg {
   inline-size: var(--psi-button-40-icon-size);
@@ -155,15 +162,16 @@
 
 .size48 {
   height: var(--psi-button-48-height);
-  padding-inline: var(--psi-button-48-padding-inline);
+  --_psi-button-start: var(--psi-button-48-padding-inline);
+  --_psi-button-end: var(--psi-button-48-padding-inline);
   gap: var(--psi-button-48-gap);
   font: var(--psi-button-font, var(--psi-button-48-font));
 }
 .size48:has(> svg:first-child) {
-  padding-inline-start: var(--psi-button-48-padding-inline-icon);
+  --_psi-button-start: var(--psi-button-48-padding-inline-icon);
 }
 .size48:has(> svg:last-child:not(:first-child)) {
-  padding-inline-end: var(--psi-button-48-padding-inline-icon);
+  --_psi-button-end: var(--psi-button-48-padding-inline-icon);
 }
 .size48 > svg {
   inline-size: var(--psi-button-48-icon-size);

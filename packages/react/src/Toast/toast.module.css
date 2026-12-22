@@ -58,6 +58,16 @@
   display: inline-flex;
 }
 
+/* A ghost action at the end lines up by its label, as in a Banner (D176). Any
+   other shows its box and stays where it is. */
+.action:last-child:has(> [data-variant="ghost"]:last-child) {
+  grid-column: 3 / -1;
+}
+
+.action:last-child > [data-variant="ghost"]:last-child {
+  margin-inline-end: max(-12px, -1 * var(--_psi-button-end, 0px));
+}
+
 /* Without an action the X takes its column too, and the gap beside it: an empty
    column would keep the X 12px from the padding. */
 .body + .dismiss {
