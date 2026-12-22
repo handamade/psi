@@ -11,6 +11,12 @@
   gap: var(--psi-space-16);
 }
 
+/* As a flex or grid item, Tabs would otherwise be as wide as its whole row of
+   tabs, and the page would scroll instead of the list (D182). */
+.tabs[data-orientation="horizontal"] {
+  min-width: 0;
+}
+
 .tabs[data-orientation="vertical"] {
   flex-direction: row;
   gap: var(--psi-space-24);
@@ -18,19 +24,78 @@
 
 /* ── Tab list ─────────────────────────────────────────────────── */
 
+/* D182: one row that scrolls sideways when the tabs do not fit. A scroll
+   container clips at its padding edge, and the indicator rides one border
+   width below the tabs, so the rule is an inset shadow over that much bottom
+   padding rather than a border. It looks the same, and it stays put while the
+   tabs scroll. */
 .list {
   display: flex;
-  /* A short list wraps rather than scrolling. Overflow scrolling and a
-     priority-plus collapse are out of scope (and deferred for Toolbar too). */
-  flex-wrap: wrap;
   gap: var(--psi-space-4);
-  border-bottom: var(--psi-border-width) solid var(--psi-tabs-list-border);
+  overflow: auto hidden;
+  scroll-padding: 0 var(--psi-space-32); /* CLEAR_PX in useTabListScroll.ts */
+  scrollbar-width: thin;
+  padding-bottom: var(--psi-border-width);
+  box-shadow: inset 0 calc(-1 * var(--psi-border-width)) 0 var(--psi-tabs-list-border);
 }
 
-.tabs[data-orientation="vertical"] .list {
+/* The end that hides tabs fades. The second layer keeps the rule whole. The
+   mark is set only while the list overflows, so a list that fits has no mask. */
+.list[data-overflow] {
+  --_psi-tabs-fade-to: to right;
+  --_psi-tabs-fade-start: 0px;
+  --_psi-tabs-fade-end: 0px;
+
+  /* stylelint-disable psi/component-tokens-only -- a mask reads alpha, not colour */
+  mask-image:
+    linear-gradient(
+      var(--_psi-tabs-fade-to),
+      transparent,
+      #000 var(--_psi-tabs-fade-start),
+      #000 calc(100% - var(--_psi-tabs-fade-end)),
+      transparent
+    ),
+    linear-gradient(#000 0 0);
+  /* stylelint-enable psi/component-tokens-only */
+  mask-position: top, bottom;
+  mask-size: 100% 100%, 100% var(--psi-border-width);
+  mask-repeat: no-repeat;
+}
+
+.list[data-overflow]:dir(rtl) {
+  --_psi-tabs-fade-to: to left;
+}
+
+.list:is([data-overflow="start"], [data-overflow="both"]) {
+  --_psi-tabs-fade-start: var(--psi-space-24);
+}
+
+.list:is([data-overflow="end"], [data-overflow="both"]) {
+  --_psi-tabs-fade-end: var(--psi-space-24);
+}
+
+/* Forced colours drop every shadow, and every gradient unless the element opts
+   out. The list opts out to draw its rule; its tabs opt back in. */
+@media (forced-colors: active) {
+  .list {
+    forced-color-adjust: none;
+    background: linear-gradient(CanvasText 0 0) bottom / 100% var(--psi-border-width) no-repeat;
+  }
+
+  .list > * {
+    forced-color-adjust: auto;
+  }
+}
+
+/* Orientation is on the part itself, from its own Tabs, never from an
+   ancestor: a tab set can sit in another's panel (D182). */
+.list[data-orientation="vertical"] {
+  forced-color-adjust: auto;
   flex-direction: column;
-  flex-wrap: nowrap;
-  border-bottom: none;
+  overflow: visible;
+  padding-bottom: 0;
+  background: none;
+  box-shadow: none;
   border-inline-start: var(--psi-border-width) solid var(--psi-tabs-list-border);
 }
 
@@ -38,6 +103,7 @@
 
 .tab {
   position: relative;
+  flex-shrink: 0;
   appearance: none;
   border: 0;
   background: none;
@@ -82,11 +148,11 @@
   background: var(--psi-tabs-indicator);
 }
 
-.tabs[data-orientation="vertical"] .tab {
+.tab[data-orientation="vertical"] {
   text-align: start;
 }
 
-.tabs[data-orientation="vertical"] .tab[aria-selected="true"]::after {
+.tab[data-orientation="vertical"][aria-selected="true"]::after {
   inset-inline: auto;
   inset-block: 0;
   inset-inline-start: calc(-1 * var(--psi-border-width));
@@ -115,14 +181,17 @@
 
 /* The selected tab's indicator rides its list's bottom edge, so the list
    reaches the bar's bottom and its tabs sit there: the indicator lands on the
-   bar's rule whatever the height of the title beside it. */
-.tabs:not([data-orientation="vertical"]) .bar > .list {
+   bar's rule whatever the height of the title beside it. The list's own bottom
+   padding, which keeps the indicator inside its clip, lies over that rule. */
+.bar > .list[data-orientation="horizontal"] {
   align-self: stretch;
   align-items: flex-end;
-  border-bottom: none;
+  margin-bottom: calc(-1 * var(--psi-border-width));
+  background: none;
+  box-shadow: none;
 }
 
-.tabs[data-orientation="vertical"] .bar {
+.bar[data-orientation="vertical"] {
   display: block;
   border-bottom: none;
 }

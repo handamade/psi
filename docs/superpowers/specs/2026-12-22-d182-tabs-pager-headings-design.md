@@ -68,12 +68,14 @@ and the stylesheet selects on the element itself.
   keep their full labels.
 - **Tabs that fit look the same, to the pixel.** A scroll container clips at its
   padding, and the indicator rides 1px below the tabs, so the list's rule is now
-  painted in 1px of bottom padding instead of a border. Position, size and
+  an inset shadow over 1px of bottom padding instead of a border. Position, size and
   colour are the same; in forced colours the rule is `CanvasText`.
 - **What shows that there is more:** the end that hides tabs fades over 24px;
-  the rule does not fade. It is CSS only (a scroll-driven animation), so it is
-  off when nothing overflows. Firefox has no such animation yet and shows no
-  fade. The scrollbar is `thin`, where the platform shows one.
+  the rule does not fade. `TabList` marks itself `data-overflow="start"`,
+  `"end"` or `"both"` while it overflows and carries no mark otherwise, so
+  nothing is masked when the tabs fit. A CSS scroll-driven animation was the
+  alternative; Firefox has none. The scrollbar is `thin`, where the platform
+  shows one.
 - **The selected tab is scrolled into view** when the list mounts, when another
   tab becomes the selected one, and when the list changes width. Only the list
   scrolls, never the page, and the scroll is instant. A re-render that changes
@@ -87,6 +89,8 @@ and the stylesheet selects on the element itself.
 - In a `TabsBar` the list takes a line of its own when it does not fit beside
   the title, as before, and scrolls when it does not fit the line.
 - A vertical list is unchanged. A `SegmentedControl` still truncates (D170).
+- An app that removed the rule with `border-bottom: none` on the list sets
+  `--psi-tabs-list-border: transparent` instead. The rule is no longer a border.
 
 #### 5. The pager says its page
 

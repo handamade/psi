@@ -13,6 +13,7 @@ Tab set root (D67) — holds no selection state of its own, following D50, D53 a
 | `children` | `ReactNode` | — | yes | A `TabList` and one `TabPanel` per tab. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the wrapper `<div>`. |
+| `handleRef` | `Ref<TabsHandle>` | — | no | Ref to a handle whose `focusTab(value)` moves focus to a tab (D182), for example to the first tab that holds an error. It does not select the tab; set `value` as well to do both. |
 
 ## Keyboard & assistive tech
 

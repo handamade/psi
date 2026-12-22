@@ -28,7 +28,11 @@ export function TabsBar({ children, className, ref }: TabsBarProps) {
   }, [orientation]);
 
   return (
-    <div ref={ref} className={[styles.bar, className].filter(Boolean).join(" ")}>
+    <div
+      ref={ref}
+      data-orientation={orientation}
+      className={[styles.bar, className].filter(Boolean).join(" ")}
+    >
       {children}
     </div>
   );

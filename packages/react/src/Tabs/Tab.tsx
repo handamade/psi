@@ -52,6 +52,7 @@ export function Tab({ value, children, disabled = false, className, ref }: TabPr
       role="tab"
       id={tabId(ctx.idPrefix, value)}
       data-psi-tab
+      data-orientation={ctx.orientation}
       data-value={value}
       aria-selected={selected}
       aria-controls={panelId(ctx.idPrefix, value)}
