@@ -1,6 +1,6 @@
 # Compact density: one attribute, sizes derived from the control ramp (D174)
 
-Date: 2026-12-11. Status: **Proposed** on branch `d174-compact-density`.
+Date: 2026-12-11. Status: **Approved** by the owner on 2026-12-22; built on branch `d174-compact-density`.
 
 D174 was checked free on `main` and on every remote branch at spec time.
 
