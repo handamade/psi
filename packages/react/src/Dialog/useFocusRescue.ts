@@ -89,6 +89,7 @@ export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturn
           return;
         }
         waiting.current = false;
+        if (!dialog.open) return; // closed from outside; its `close` event is on the way
         // Disabled for a moment only, and Chromium never took its focus away.
         if (doc.activeElement === lost && !departed(lost, dialog)) {
           held = lost;

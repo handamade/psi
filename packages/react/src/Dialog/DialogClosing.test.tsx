@@ -367,6 +367,18 @@ describe("Dialog: the focus rescue is reported (D177)", () => {
     expect(onFocusReturn).not.toHaveBeenCalled();
   });
 
+  it("a dialog closed from outside during the wait reports no rescue", async () => {
+    const onFocusReturn = vi.fn();
+    render(<Harness onFocusReturn={onFocusReturn} />);
+    remove();
+    await Promise.resolve();
+    await Promise.resolve();
+    // Closed, with its `close` event still to come.
+    screen.getByRole("dialog").removeAttribute("open");
+    await settle();
+    expect(onFocusReturn).not.toHaveBeenCalled();
+  });
+
   it("a rescue interrupted by another dialog runs when that one is gone", async () => {
     const onFocusReturn = vi.fn();
     const ui = (gone: boolean, second: boolean) => (
