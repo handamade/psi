@@ -17,8 +17,14 @@ afterEach(() => vi.restoreAllMocks());
 
 const noop = () => {};
 
-/** Past the frame and the task Psi waits for (D177). */
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+/** Past the two frames, each with a task, that Psi waits for at most (D177).
+ * Counted, not timed: a busy machine can take longer than any fixed delay. */
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 4; i += 1) {
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    }
+  });
 
 describe("Dialog: Escape from a node the DOM moved in (D177)", () => {
   /** A control React rendered outside the dialog, moved into it in the DOM, as
