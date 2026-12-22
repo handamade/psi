@@ -30,7 +30,9 @@ const gapClass: Record<Gap, string> = {
  * width, so it must fill its container: it is for a form, not a toolbar,
  * where a single `Field labelPosition="start"` goes. A Field shares the
  * columns only as a direct child; one inside a wrapper element keeps its
- * label beside its control in columns of its own. Every Field inside a
+ * label beside its control in columns of its own, and its sized control
+ * shrinks with it. Changed in 0.46.0: a wrapped Field used to take the stack's
+ * columns; make it a direct child to line its label up (D175). Every Field inside a
  * FieldStack takes its position, including one inside a nested container;
  * give a nested Field its own `labelPosition` to opt out.
  * It is capped at `--psi-field-stack-max-width` (640px) and sits at the start
@@ -43,7 +45,7 @@ export function FieldStack({ labelPosition = "top", gap = 24, className, childre
     .filter(Boolean)
     .join(" ");
   return (
-    <div ref={ref} className={cls} {...rest} data-label-position={labelPosition}>
+    <div ref={ref} className={cls} {...rest} data-label-position={labelPosition} data-psi-field-stack="">
       <FieldStackContext.Provider value={value}>{children}</FieldStackContext.Provider>
     </div>
   );

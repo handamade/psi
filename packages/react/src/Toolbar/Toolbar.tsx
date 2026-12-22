@@ -47,10 +47,11 @@ const alignClass: Record<NonNullable<ToolbarProps["align"]>, string | undefined>
  * overflow; zero JS. Deliberately NOT ARIA role="toolbar" — that role
  * contracts roving-tabindex arrow-key navigation, wrong for form controls.
  * With aria-label it announces as role="group"; as a form, as a named form
- * landmark instead (D87). A bare Input, Select or Combobox child takes
+ * landmark instead (D87). A bare Input, Select, Combobox or `.psi-control` child takes
  * `--psi-toolbar-control-width` (200px), and so does the control of a
  * top-labelled Field child without `controlWidth` (D135); a side-labelled
- * Field keeps its content width. */
+ * Field keeps its content width. Changed in 0.46.0: a `.psi-control` kept its
+ * own width before; set the Field's `controlWidth`, or a width of your own. */
 export function Toolbar({ gap = 8, align = "center", as = "div", className, children, ref, ...rest }: ToolbarProps) {
   const cls = [styles.toolbar, gapClass[gap], alignClass[align], className]
     .filter(Boolean)

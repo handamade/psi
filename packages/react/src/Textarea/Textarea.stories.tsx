@@ -28,6 +28,28 @@ export const WithError: Story = {
   ),
 };
 
+/** D175: `softLimit` lets the text run over the limit. The counter says by how much, in the error colour; the
+ * form checks the length when it is submitted. The second counter's words are the caller's. */
+export const SoftLimit: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24 }}>
+      <Field label="Summary" description="One or two sentences.">
+        <Textarea maxLength={40} softLimit defaultValue="The export stopped at 40% and never came back." />
+      </Field>
+      <Field label="Zusammenfassung" description="Ein bis zwei Sätze.">
+        <Textarea
+          maxLength={280}
+          softLimit
+          defaultValue="Der Export blieb bei 40 % stehen."
+          counterLabel={(length, max) =>
+            length > max ? `${length - max} Zeichen zu viel, höchstens ${max}` : `${length} von ${max} Zeichen`
+          }
+        />
+      </Field>
+    </div>
+  ),
+};
+
 export const Plain: Story = {
   args: { "aria-label": "Notes", placeholder: "Notes", rows: 4 },
 };

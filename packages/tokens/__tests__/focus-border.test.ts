@@ -12,7 +12,16 @@ const themes = [
   ...Object.entries(customerThemes).map(([n, c]) => [n, assembleCustomerTheme(c), c.palette, c.slots] as const),
 ] as const;
 
-describe("borderFocus (D146)", () => {
+/** The backgrounds of InlineAlert and Banner, where the ring of an action inside one is drawn (D175). */
+const alertFills = ["fillNeutral3", "fillTintSuccess", "fillTintWarning", "fillTintDanger"];
+
+describe("borderFocus (D146, D175)", () => {
+  it("is gated at 3:1 on the backgrounds of InlineAlert and Banner", () => {
+    expect(nonTextPairs).toEqual(
+      expect.arrayContaining(alertFills.map((bg) => ({ fg: "borderFocus", bg, minRatio: 3 }))),
+    );
+  });
+
   it("is gated at 3:1 on bgPrimary and bgSecondary", () => {
     expect(nonTextPairs).toEqual(expect.arrayContaining([
       { fg: "borderFocus", bg: "bgPrimary", minRatio: 3 },
@@ -24,7 +33,7 @@ describe("borderFocus (D146)", () => {
     it(`passes in ${name}`, () => {
       const resolved = resolve(theme, palette, slots);
       const results = checkContrast(resolved, nonTextPairs.filter((p) => p.fg === "borderFocus"));
-      expect(results).toHaveLength(2);
+      expect(results).toHaveLength(6);
       expect(results.filter((r) => !r.pass)).toEqual([]);
     });
   }

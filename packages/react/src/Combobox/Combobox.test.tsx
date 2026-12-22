@@ -494,3 +494,29 @@ describe("Combobox: translatable names", () => {
     expect(popup()).toHaveTextContent("Lädt…");
   });
 });
+
+describe("inside a Field, the Field's wiring wins, as on every control (D175)", () => {
+  const options = [{ value: "a", label: "A" }];
+
+  it("takes the Field's id over its own, and says so in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Field label="City"><Combobox options={options} id="own" /></Field>);
+    const input = screen.getByRole("combobox", { name: "City" });
+    expect(input.id).toBe(screen.getByText("City").closest("label")!.htmlFor);
+    expect(String(warn.mock.calls[0]?.[0])).toMatch(/^Combobox: .*htmlFor="own"/);
+    warn.mockRestore();
+  });
+
+  it("keeps a caller's aria-invalid while the Field is valid", () => {
+    render(<Field label="City"><Combobox options={options} aria-invalid /></Field>);
+    expect(screen.getByRole("combobox")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("is required when the Field is, whatever its own prop says", () => {
+    render(<Field label="City" required><Combobox options={options} required={false} /></Field>);
+    const input = screen.getByRole<HTMLInputElement>("combobox");
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input.validity.customError).toBe(true);
+    expect(input).not.toHaveAttribute("required");
+  });
+});

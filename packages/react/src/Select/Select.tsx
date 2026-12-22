@@ -24,7 +24,9 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
    * @default 32
    */
   size?: Size;
-  /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
+  /** Show error styling and set `aria-invalid`. Inside a Field, the Field's
+   * error does both. Changed in 0.46.0: it was styling only; to keep the border
+   * without the state, pass `aria-invalid={false}`. @default false */
   error?: boolean;
   /** The options are being read (D156). The closed control shows
    * `loadingMessage` while the value's option isn't there yet, or while the
@@ -82,7 +84,7 @@ export function Select({
   ...rest
 }: SelectProps) {
   const field = useContext(FieldContext);
-  const wiring = useFieldWiring("Select", rest);
+  const wiring = useFieldWiring("Select", rest, { error });
   const invalid = error || (field?.invalid ?? false);
   const busy = loading === true;
   const { selectRef, optionRef, held, handlePick } = useLoadingOption(busy, rest.value, rest.defaultValue);
@@ -150,10 +152,7 @@ export function Select({
         {children}
       </select>
       {loading !== undefined && announce && (
-        // 1px wide: in a Field with controlWidth, the Field's child rule would
-        // stretch a bare sr-only span to the control's width and could scroll
-        // a narrow page sideways.
-        <span className="psi-sr-only" style={{ inlineSize: 1 }} aria-live="polite" aria-atomic="true" data-psi-select-status>
+        <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-select-status>
           {status}
         </span>
       )}
