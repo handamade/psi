@@ -178,9 +178,17 @@ for (const width of [320, 760, 1440]) {
     const { scrollW, clientW, offenders } = await page.evaluate(() => {
       const clientW = document.documentElement.clientWidth;
       const offenders: string[] = [];
+      // A tab list that does not fit scrolls inside itself (D182). What it hides
+      // is past the edge and clipped; the list itself is still held to the edge.
+      const inScroller = (el: Element) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (p.getAttribute("role") === "tablist" && p.hasAttribute("data-overflow")) return true;
+        }
+        return false;
+      };
       for (const el of document.querySelectorAll("body *")) {
         const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.right > clientW + 1) {
+        if (r.width > 0 && r.right > clientW + 1 && !inScroller(el)) {
           offenders.push(
             `${el.tagName}.${String(el.className).split(" ")[0]}@${Math.round(r.right)}`,
           );
