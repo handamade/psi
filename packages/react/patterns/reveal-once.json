@@ -1,0 +1,59 @@
+{
+  "id": "reveal-once",
+  "intent": "Dialog showing a secret once, after it is created: the warning, the value with a copy button, and one button to finish; the application speaks the result of the copy",
+  "match": ["api key created", "secret shown once", "one-time value", "copy your token now", "recovery codes"],
+  "compose": {
+    "component": "Dialog",
+    "props": {
+      "open": "{input:open}",
+      "onClose": "{input:onClose}",
+      "description": "{content:warning}",
+      "dismissible": false,
+      "initialFocus": "{ref:secret}"
+    },
+    "slots": {
+      "title": ["{content:title}"],
+      "body": [
+        {
+          "component": "DescriptionList",
+          "slots": {
+            "body": [
+              {
+                "component": "DescriptionItem",
+                "props": { "ref": "{ref:secret}", "tabIndex": -1, "term": "{content:term}" },
+                "slots": {
+                  "body": [
+                    "{input:value}",
+                    { "component": "CopyButton", "props": { "value": "{input:value}", "onCopy": "{input:onCopy}" } }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "footer": [
+        {
+          "component": "Button",
+          "props": { "variant": "accent", "size": 32, "onClick": "{input:onClose}" },
+          "content": "finish-label"
+        }
+      ]
+    }
+  },
+  "parameters": [],
+  "content": {
+    "title": "[Object created]",
+    "warning": "Copy this value now. You will not be able to see it again.",
+    "term": "[what the value is]",
+    "finish-label": "Done"
+  },
+  "inputs": [
+    { "key": "open", "type": "boolean", "story": true },
+    { "key": "value", "type": "string", "story": "psi_live_9f2c4e7a1b8d63f0" },
+    { "key": "onCopy", "type": "(result: \"copied\" | \"failed\") => void" },
+    { "key": "onClose", "type": "() => void" }
+  ],
+  "refs": [{ "key": "secret", "element": "HTMLDivElement" }],
+  "gaps": []
+}

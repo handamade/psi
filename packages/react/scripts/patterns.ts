@@ -1,4 +1,4 @@
-import { createElement, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { createElement, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { KEY_RE, RESERVED_KEYS, bindingExpr, bindingValue, isFunctionType, parseBinding, setterName, wrapperName } from "./pattern-bindings.js";
 import type { BindingScope } from "./pattern-bindings.js";
 
@@ -12,6 +12,11 @@ export interface PatternNode {
   props?: Record<string, unknown>;
   slots?: Record<string, Array<PatternNode | string>>;
   content?: string; // content key for text children
+  /** D177: when to add this node. `preset` leaves it out; `presetWithOptional`
+   * includes it. */
+  optional?: string;
+  /** D177: a boolean input; the preset renders the node only while it is true. */
+  when?: string;
 }
 
 /** A design-system affordance a pattern's *content* depends on (D71).
@@ -45,6 +50,14 @@ export interface PatternInput {
   story?: string | number | boolean;
 }
 
+/** D177: a ref the pattern declares, bound with `{ref:key}` on the `ref` of the
+ * element it points at and on the prop that reads it (`initialFocus`). */
+export interface PatternRef {
+  key: string;
+  /** The DOM type in `useRef<…>(null)`, e.g. `HTMLButtonElement`. */
+  element: string;
+}
+
 /** Authored composition recipe (D47): what to build, from what parts, with
  * what parameters exposed to the consumer, and which named components in
  * `compose` are known gaps (not yet in the manifest). */
@@ -62,6 +75,8 @@ export interface Pattern {
   state?: PatternState[];
   /** D143; see PatternInput. */
   inputs?: PatternInput[];
+  /** D177; see PatternRef. */
+  refs?: PatternRef[];
 }
 
 /** Slice of `dist/manifest.json` a pattern is validated against. */
@@ -139,14 +154,16 @@ export function validatePatterns(
     // D143: the pattern's own state and its caller's inputs.
     const stateByKey = new Map((pattern.state ?? []).map((s) => [s.key, s]));
     const inputByKey = new Map((pattern.inputs ?? []).map((i) => [i.key, i]));
+    const refByKey = new Map((pattern.refs ?? []).map((r) => [r.key, r]));
     const seenKeys = new Set<string>();
     for (const [kind, key] of [
       ...(pattern.state ?? []).map((s) => ["state", s.key] as const),
       ...(pattern.inputs ?? []).map((i) => ["input", i.key] as const),
+      ...(pattern.refs ?? []).map((r) => ["ref", r.key] as const),
     ]) {
       if (!KEY_RE.test(key)) throw new Error(`${prefix}${kind} key "${key}" is not a camelCase identifier`);
       if (RESERVED_KEYS.has(key)) throw new Error(`${prefix}${kind} key "${key}" is a reserved name in the preset module`);
-      if (seenKeys.has(key)) throw new Error(`${prefix}key "${key}" declared twice across state and inputs`);
+      if (seenKeys.has(key)) throw new Error(`${prefix}key "${key}" declared twice across state, inputs and refs`);
       seenKeys.add(key);
     }
     // Each state key also declares its setter, so no key may take that name.
@@ -160,7 +177,14 @@ export function validatePatterns(
         throw new Error(`${prefix}input "${input.key}" needs a story value: it is not a function type`);
       }
     }
+    for (const ref of pattern.refs ?? []) {
+      if (!/^(HTML|SVG)[A-Za-z]*Element$/.test(ref.element)) {
+        throw new Error(`${prefix}ref "${ref.key}": "${ref.element}" is not a DOM element type`);
+      }
+    }
     const usedBindingKeys = new Set<string>();
+    // D177: a ref must be set by one element and read by something else.
+    const refSites = new Map<string, { set: number; read: number }>();
 
     /** Validates a binding placeholder in a prop position. Returns true when
      * `value` was a binding (the caller then skips its literal checks).
@@ -171,6 +195,16 @@ export function validatePatterns(
       if (!binding) return false;
       usedBindingKeys.add(binding.key);
       let wantsFunction: boolean;
+      if (binding.kind === "ref") {
+        if (!refByKey.has(binding.key)) throw new Error(`${prefix}ref "${binding.key}" referenced but not declared`);
+        if (propName !== "ref" && propType !== null && !propType.includes("RefObject<")) {
+          throw new Error(`${prefix}${path}: {ref:${binding.key}} on prop "${propName}", which takes no ref`);
+        }
+        const sites = refSites.get(binding.key) ?? { set: 0, read: 0 };
+        sites[propName === "ref" ? "set" : "read"] += 1;
+        refSites.set(binding.key, sites);
+        return true;
+      }
       if (binding.kind === "input") {
         const input = inputByKey.get(binding.key);
         if (!input) throw new Error(`${prefix}input "${binding.key}" referenced but not declared`);
@@ -247,8 +281,19 @@ export function validatePatterns(
 
     // Legal in text positions (slot string fills, node `content`): only
     // {content:key} — {param:key} only binds prop values (D48).
-    const trackTextPlaceholder = (value: string) => {
-      if (parseBinding(value)) {
+    // D177: a body slot also takes {input:key} for a string input.
+    const trackTextPlaceholder = (value: string, inBody = false) => {
+      const binding = parseBinding(value);
+      if (binding?.kind === "input" && inBody) {
+        const input = inputByKey.get(binding.key);
+        if (!input) throw new Error(`${prefix}input "${binding.key}" referenced but not declared`);
+        if (input.type !== "string") {
+          throw new Error(`${prefix}{input:${binding.key}} in a body slot needs a string input, not "${input.type}"`);
+        }
+        usedBindingKeys.add(binding.key);
+        return;
+      }
+      if (binding) {
         throw new Error(`${prefix}binding "${value}" used outside a prop position — bindings bind prop values (D143)`);
       }
       const paramMatch = PARAM_RE.exec(value);
@@ -269,7 +314,22 @@ export function validatePatterns(
       assertJsxSafeText(value, `slot text fill "${value}"`);
     };
 
+    const checkOptionality = (node: PatternNode, path: string) => {
+      if (node.optional !== undefined && node.optional.trim() === "") {
+        throw new Error(`${prefix}${path}: "optional" must say when to add the node`);
+      }
+      if (node.when === undefined) return;
+      usedBindingKeys.add(node.when);
+      if (inputByKey.get(node.when)?.type !== "boolean") {
+        throw new Error(`${prefix}${path}: "when" must name a declared boolean input, not "${node.when}"`);
+      }
+    };
+
     const walk = (node: PatternNode, path: string) => {
+      if (!/\.body\[\d+\]$/.test(path) && (node.optional !== undefined || node.when !== undefined)) {
+        throw new Error(`${prefix}${path}: "optional" and "when" work only on a node in a body slot`);
+      }
+      checkOptionality(node, path);
       if (INTRINSIC_ELEMENTS.has(node.component)) {
         for (const [propName, propValue] of Object.entries(node.props ?? {})) {
           if (!checkBinding(propName, propValue, null, path)) trackPropPlaceholders(propValue);
@@ -280,7 +340,7 @@ export function validatePatterns(
             throw new Error(`${prefix}${path}: intrinsic "${node.component}" takes only a body slot, not "${slotName}"`);
           }
           for (const [i, fill] of fills.entries()) {
-            if (typeof fill === "string") trackTextPlaceholder(fill);
+            if (typeof fill === "string") trackTextPlaceholder(fill, true);
             else walk(fill, `${path}.body[${i}]`);
           }
         }
@@ -416,7 +476,7 @@ export function validatePatterns(
         for (const [i, fill] of fills.entries()) {
           const fillPath = `${path}.${slotName}[${i}]`;
           if (typeof fill === "string") {
-            trackTextPlaceholder(fill);
+            trackTextPlaceholder(fill, slotName === "body");
             continue;
           }
 
@@ -467,6 +527,13 @@ export function validatePatterns(
       if (!usedBindingKeys.has(key)) throw new Error(`${prefix}input "${key}" declared but never referenced`);
     }
 
+    for (const key of refByKey.keys()) {
+      const sites = refSites.get(key);
+      if (!sites || sites.set !== 1 || sites.read === 0) {
+        throw new Error(`${prefix}ref "${key}" must be the ref of exactly one node and be read by at least one prop`);
+      }
+    }
+
     for (const param of pattern.parameters) {
       if (!referencedParams.has(param.key)) {
         throw new Error(`${prefix}param "${param.key}" declared but never referenced`);
@@ -512,15 +579,72 @@ export function validatePatterns(
   };
 }
 
+/** D177: true when any node of the tree is optional. */
+export function hasOptionalParts(pattern: Pattern): boolean {
+  const any = (node: PatternNode): boolean =>
+    node.optional !== undefined ||
+    Object.values(node.slots ?? {}).some((fills) => fills.some((f) => typeof f !== "string" && any(f)));
+  return any(pattern.compose);
+}
+
+/** D177: the pattern without its optional nodes, and without the inputs and
+ * state only they use. Cached, so Storybook's re-renders keep one identity
+ * (see `statefulPresets`). */
+const strippedPatterns = new WeakMap<Pattern, Pattern>();
+function withoutOptional(pattern: Pattern): Pattern {
+  if (!hasOptionalParts(pattern)) return pattern;
+  const cached = strippedPatterns.get(pattern);
+  if (cached) return cached;
+  const used = new Set<string>();
+  const strip = (node: PatternNode): PatternNode => {
+    if (node.when !== undefined) used.add(node.when);
+    for (const value of Object.values(node.props ?? {})) {
+      const binding = parseBinding(value);
+      if (binding) used.add(binding.key);
+    }
+    if (!node.slots) return node;
+    for (const fill of Object.values(node.slots).flat()) {
+      const binding = parseBinding(fill);
+      if (binding) used.add(binding.key);
+    }
+    const slots = Object.fromEntries(
+      Object.entries(node.slots).map(([name, fills]) => [
+        name,
+        fills
+          .filter((f) => typeof f === "string" || f.optional === undefined)
+          .map((f) => (typeof f === "string" ? f : strip(f))),
+      ]),
+    );
+    return { ...node, slots };
+  };
+  const compose = strip(pattern.compose);
+  const keep = <T extends { key: string }>(list: T[] | undefined) => list?.filter((x) => used.has(x.key));
+  const stripped: Pattern = {
+    ...pattern,
+    compose,
+    state: keep(pattern.state),
+    inputs: keep(pattern.inputs),
+    refs: keep(pattern.refs),
+  };
+  strippedPatterns.set(pattern, stripped);
+  return stripped;
+}
+
 /** Renders a fully-bound pattern (`gaps: []`, every parameter defaulted) to a
  * deterministic JSX string using each parameter/content default — a
  * byte-identical re-render every time. Returns null when the pattern has
  * gaps or any parameter lacks a `default` (not renderable as a static
- * preset). Pure string building; `components` is accepted for interface
+ * preset). Optional nodes (D177) are left out unless `withOptional`. Pure
+ * string building; `components` is accepted for interface
  * symmetry with `validatePatterns` but rendering only needs the pattern's
  * own compose tree, parameters, and content. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `components` kept for interface symmetry with `validatePatterns`.
-export function renderPreset(pattern: Pattern, components: ManifestComponent[]): string | null {
+export function renderPreset(
+  authored: Pattern,
+  components: ManifestComponent[],
+  { withOptional = false }: { withOptional?: boolean } = {},
+): string | null {
+  const pattern = withOptional ? authored : withoutOptional(authored);
   if (pattern.gaps.length > 0) return null;
   if (pattern.parameters.some((p) => p.default === undefined)) return null;
 
@@ -541,6 +665,12 @@ export function renderPreset(pattern: Pattern, components: ManifestComponent[]):
   const resolveText = (raw: string): string => {
     const contentMatch = CONTENT_RE.exec(raw);
     return contentMatch ? content[contentMatch[1]] : raw;
+  };
+
+  /** A string in a body slot: `{input:key}` as an expression (D177), else text. */
+  const resolveBodyText = (raw: string): string => {
+    const binding = parseBinding(raw);
+    return binding ? `{${bindingExpr(binding)}}` : resolveText(raw);
   };
 
   /** Text children for a `node.content` key — the icon element when one
@@ -570,6 +700,14 @@ export function renderPreset(pattern: Pattern, components: ManifestComponent[]):
       return `"${escapeAttr(resolveText(raw))}"`;
     }
     return `{${raw}}`; // number | boolean literal
+  };
+
+  /** A body child: the node, or `{when && node}` (D177). */
+  const renderChild = (node: PatternNode, depth: number): string => {
+    if (node.when === undefined) return renderNode(node, depth);
+    const inner = renderNode(node, depth + 1);
+    if (!inner.includes("\n")) return `{${node.when} && ${inner}}`;
+    return `{${node.when} && (\n${ind(depth + 1)}${inner}\n${ind(depth)})}`;
   };
 
   /** Renders one pattern node to JSX. Body-slot fills and node.content both
@@ -607,9 +745,9 @@ export function renderPreset(pattern: Pattern, components: ManifestComponent[]):
     const body = node.slots?.body;
     if (body && body.length > 0) {
       if (body.length === 1 && typeof body[0] === "string") {
-        childText = resolveText(body[0]);
+        childText = resolveBodyText(body[0]);
       } else {
-        childNodes = body.map((fill) => (typeof fill === "string" ? resolveText(fill) : renderNode(fill, depth + 1)));
+        childNodes = body.map((fill) => (typeof fill === "string" ? resolveBodyText(fill) : renderChild(fill, depth + 1)));
       }
     } else if (node.content !== undefined) {
       childText = resolveChildText(node.content);
@@ -651,7 +789,8 @@ export function renderPreset(pattern: Pattern, components: ManifestComponent[]):
   const element = renderNode(pattern.compose, 0);
   const state = pattern.state ?? [];
   const inputs = pattern.inputs ?? [];
-  if (state.length === 0 && inputs.length === 0) return `${element}\n`;
+  const refs = pattern.refs ?? [];
+  if (state.length === 0 && inputs.length === 0 && refs.length === 0) return `${element}\n`;
 
   // D143: a pattern with state or inputs renders as a component module in the
   // docs examples' style, so a pasted preset opens, closes and switches.
@@ -668,14 +807,20 @@ export function renderPreset(pattern: Pattern, components: ManifestComponent[]):
   // Every name the module declares must be unique: the guard behind
   // validatePatterns' key checks, and the one that holds the wrapper name.
   const wrapper = wrapperName(pattern.id);
-  const declared = new Set<string>(["useState", ...imported]);
-  for (const name of [wrapper, ...state.flatMap((s) => [s.key, setterName(s.key)]), ...inputs.map((i) => i.key)]) {
+  const declared = new Set<string>(["useRef", "useState", ...imported]);
+  for (const name of [
+    wrapper,
+    ...state.flatMap((s) => [s.key, setterName(s.key)]),
+    ...inputs.map((i) => i.key),
+    ...refs.map((r) => r.key),
+  ]) {
     if (declared.has(name)) throw new Error(`renderPreset: pattern "${pattern.id}": "${name}" is declared twice in its preset module`);
     declared.add(name);
   }
 
   const lines: string[] = [];
-  if (state.length > 0) lines.push('import { useState } from "react";');
+  const hooks = [...(refs.length > 0 ? ["useRef"] : []), ...(state.length > 0 ? ["useState"] : [])];
+  if (hooks.length > 0) lines.push(`import { ${hooks.join(", ")} } from "react";`);
   lines.push(`import { ${[...imported].sort().join(", ")} } from "@handamade/psi-react";`, "");
   const params =
     inputs.length > 0
@@ -683,6 +828,7 @@ export function renderPreset(pattern: Pattern, components: ManifestComponent[]):
       : "";
   lines.push(`export function ${wrapper}(${params}) {`);
   for (const s of state) lines.push(`  const [${s.key}, ${setterName(s.key)}] = useState(${JSON.stringify(s.initial)});`);
+  for (const r of refs) lines.push(`  const ${r.key} = useRef<${r.element}>(null);`);
   lines.push("  return (", element.split("\n").map((l) => `    ${l}`).join("\n"), "  );", "}");
   return `${lines.join("\n")}\n`;
 }
@@ -713,11 +859,13 @@ const statefulPresets = new WeakMap<Pattern, ComponentType>();
  * compose tree, parameters, and content.
  */
 export function renderPresetElement(
-  pattern: Pattern,
+  authored: Pattern,
   components: ManifestComponent[],
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- component prop shapes are determined by runtime pattern data, not statically knowable — this is the dynamic-dispatch boundary the function exists to cross.
   registry: Record<string, ComponentType<any>>,
+  { withOptional = false }: { withOptional?: boolean } = {},
 ): ReactElement | null {
+  const pattern = withOptional ? authored : withoutOptional(authored);
   if (pattern.gaps.length > 0) return null;
   if (pattern.parameters.some((p) => p.default === undefined)) return null;
 
@@ -780,7 +928,14 @@ export function renderPresetElement(
     const body = node.slots?.body;
     let children: ReactNode = null;
     if (body && body.length > 0) {
-      children = body.map((fill) => (typeof fill === "string" ? resolveText(fill) : renderNode(fill, scope)));
+      children = body.map((fill) => {
+        if (typeof fill === "string") {
+          const binding = parseBinding(fill);
+          return binding ? (bindingValue(binding, scope) as string) : resolveText(fill);
+        }
+        if (fill.when !== undefined && !scope.values[fill.when]) return null;
+        return renderNode(fill, scope);
+      });
     } else if (node.content !== undefined) {
       children = resolveChildContent(node.content);
     }
@@ -790,14 +945,18 @@ export function renderPresetElement(
 
   const state = pattern.state ?? [];
   const inputs = pattern.inputs ?? [];
-  if (state.length === 0 && inputs.length === 0) return renderNode(pattern.compose, { values: {}, setters: {} });
+  const refs = pattern.refs ?? [];
+  if (state.length === 0 && inputs.length === 0 && refs.length === 0) {
+    return renderNode(pattern.compose, { values: {}, setters: {}, refs: {} });
+  }
 
   let Preset = statefulPresets.get(pattern);
   if (!Preset) {
     Preset = function StatefulPreset() {
-      const scope: BindingScope = { values: {}, setters: {} };
-      // A pattern's state list is fixed for the component's lifetime, so the
-      // hook order is stable across renders.
+      const scope: BindingScope = { values: {}, setters: {}, refs: {} };
+      // A pattern's state and ref lists are fixed for the component's
+      // lifetime, so the hook order is stable across renders.
+      for (const r of refs) scope.refs[r.key] = useRef(null);
       for (const s of state) {
         const [value, setValue] = useState<unknown>(s.initial);
         scope.values[s.key] = value;

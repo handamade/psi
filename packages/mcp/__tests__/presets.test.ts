@@ -12,12 +12,16 @@ describe("every pattern preset passes check (D143)", () => {
     expect(presets.length).toBeGreaterThanOrEqual(20);
   });
 
-  it.each(presets.map((p) => [p.id, p.preset as string] as const))("%s has no findings", (_id, preset) => {
+  const sources = presets.flatMap((p) => [
+    [p.id, p.preset as string] as const,
+    ...(p.presetWithOptional ? [[`${p.id} with every optional part`, p.presetWithOptional] as const] : []),
+  ]);
+  it.each(sources)("%s has no findings", (_id, preset) => {
     const findings = runCheck(preset, index).findings.map((f) => `${f.line}:${f.column} ${f.rule} ${f.message}`);
     expect(findings).toEqual([]);
   });
 
-  it("renders exactly the eight stateful patterns as components named after their id, suffixed Pattern", () => {
+  it("renders exactly the nine stateful patterns as components named after their id, suffixed Pattern", () => {
     const stateful = presets.filter((p) => (p.state?.length ?? 0) + (p.inputs?.length ?? 0) > 0);
     expect(stateful.map((p) => p.id).sort()).toEqual([
       "account-menu",
@@ -25,6 +29,7 @@ describe("every pattern preset passes check (D143)", () => {
       "cursor-pagination",
       "destructive-confirm",
       "detail-drawer",
+      "reveal-once",
       "row-actions",
       "tabbed-workspace",
       "table-pagination",
@@ -42,6 +47,18 @@ describe("destructive-confirm agrees with the Dialog page (D145)", () => {
     expect(preset).toMatch(/closeOnEscape(=\{true\})?\b/);
     expect(page).toContain("dismissible={false}");
     expect(page).toMatch(/closeOnEscape\n/);
+  });
+
+  it("starts focus on Cancel, the way out that destroys nothing (D177)", () => {
+    expect(preset).toContain("initialFocus={cancel}");
+    expect(preset).toMatch(/<Button[^>]*ref=\{cancel\}[^>]*>Cancel<\/Button>/);
+  });
+
+  it("lists its optional parts, and keeps the plain preset free of them (D177)", () => {
+    const pattern = index.patterns.find((p) => p.id === "destructive-confirm")!;
+    expect(preset).not.toMatch(/Textarea|Checkbox|InlineAlert/);
+    expect(pattern.presetWithOptional).toMatch(/\{refused && <InlineAlert/);
+    expect(index.docs.patterns["destructive-confirm"]).toContain("## Preset with every optional part");
   });
 
   it("gives Cancel the neutral variant, as the page's example does", () => {

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { attributesByComponent } from "./pattern-bindings.js";
 import { loadPatterns } from "./patterns-loader.js";
-import { renderPreset, validatePatterns, type Pattern } from "./patterns.js";
+import { hasOptionalParts, renderPreset, validatePatterns, type Pattern } from "./patterns.js";
 
 const root = join(import.meta.dirname, "..");
 const manifest = JSON.parse(readFileSync(join(root, "dist/manifest.json"), "utf8"));
@@ -20,8 +20,17 @@ const icons = [...publicExports.matchAll(/\b(Icon[A-Za-z0-9]+)\b/g)]
   .map((m) => m[1])
   .filter((n) => existsSync(join(root, "src/icons", `${n}.tsx`)));
 
+/** Every preset that ships: one per ungapped pattern, and a second for a
+ * pattern with optional parts (D177). */
+const variants = patterns
+  .filter((p) => p.gaps.length === 0)
+  .flatMap((pattern) => [
+    { id: pattern.id, pattern, withOptional: false },
+    ...(hasOptionalParts(pattern) ? [{ id: `${pattern.id}-with-optional`, pattern, withOptional: true }] : []),
+  ]);
+
 describe("seed patterns against the real manifest", () => {
-  it("all twenty-four load and validate; the backlog is empty (D67, D99, D104)", () => {
+  it("all twenty-five load and validate; the backlog is empty (D67, D99, D104)", () => {
     const { gaps } = validatePatterns(patterns, manifest.components, contracts, icons, attributes);
     expect(patterns.map((p) => p.id).sort()).toEqual([
       "account-menu",
@@ -43,6 +52,7 @@ describe("seed patterns against the real manifest", () => {
       "loading-table",
       "page-banner",
       "required-field",
+      "reveal-once",
       "row-actions",
       "settings-form-row",
       "summary-tiles",
@@ -94,10 +104,9 @@ describe("seed patterns against the real manifest", () => {
   // null for those (no manifest component to render), which emit-patterns.ts
   // surfaces as blocked: true / preset: null rather than a parse failure.
   it("every shipped ungapped preset parses as JSX", () => {
-    for (const pattern of patterns) {
-      if (pattern.gaps.length > 0) continue;
-      const preset = renderPreset(pattern, manifest.components);
-      expect(preset, `${pattern.id} has no preset`).not.toBeNull();
+    for (const { id, pattern, withOptional } of variants) {
+      const preset = renderPreset(pattern, manifest.components, { withOptional });
+      expect(preset, `${id} has no preset`).not.toBeNull();
       // A pattern with state or inputs renders as a whole module (D143).
       const source = /^import /m.test(preset!) ? preset! : `const _ = (\n${preset});\n`;
       const { diagnostics } = ts.transpileModule(source, {
@@ -106,7 +115,7 @@ describe("seed patterns against the real manifest", () => {
         reportDiagnostics: true,
       });
       const messages = (diagnostics ?? []).map((d) => ts.flattenDiagnosticMessageText(d.messageText, " "));
-      expect(messages, `${pattern.id} preset does not parse`).toEqual([]);
+      expect(messages, `${id} preset does not parse`).toEqual([]);
     }
   });
 
@@ -117,13 +126,12 @@ describe("seed patterns against the real manifest", () => {
   it("every shipped ungapped preset type-checks against the package (D143)", () => {
     const dir = join(root, ".preset-typecheck");
     const files = new Map<string, string>();
-    for (const pattern of patterns) {
-      if (pattern.gaps.length > 0) continue;
-      const preset = renderPreset(pattern, manifest.components)!;
+    for (const { id, pattern, withOptional } of variants) {
+      const preset = renderPreset(pattern, manifest.components, { withOptional })!;
       const source = preset.startsWith("import ")
         ? preset
         : `import { ${[...new Set([...preset.matchAll(/<([A-Z][A-Za-z0-9]*)/g)].map((m) => m[1]))].sort().join(", ")} } from "@handamade/psi-react";\nexport const preset = (\n${preset});\n`;
-      files.set(join(dir, `${pattern.id}.tsx`), source);
+      files.set(join(dir, `${id}.tsx`), source);
     }
     const options: ts.CompilerOptions = {
       strict: true,

@@ -324,12 +324,22 @@ function composeTree(node: PatternNodeLike | string, indent: string): string[] {
   if (typeof node === "string") return [`${indent}- ${JSON.stringify(node)}`];
   const props = node.props && Object.keys(node.props).length > 0 ? ` ${JSON.stringify(node.props)}` : "";
   const content = node.content ? `: ${node.content}` : "";
-  const lines = [`${indent}- \`${node.component}\`${props}${content}`];
+  const notes = `${node.optional ? " (optional)" : ""}${node.when ? ` (only while \`${node.when}\`)` : ""}`;
+  const lines = [`${indent}- \`${node.component}\`${props}${content}${notes}`];
   for (const [slot, children] of Object.entries(node.slots ?? {})) {
     lines.push(`${indent}  - ${slot}:`);
     for (const child of children) lines.push(...composeTree(child, `${indent}    `));
   }
   return lines;
+}
+
+/** D177: a recipe's optional nodes, in the order they render. */
+function optionalParts(node: PatternNodeLike): Array<{ component: string; when: string }> {
+  const own = node.optional ? [{ component: node.component, when: node.optional }] : [];
+  const nested = Object.values(node.slots ?? {}).flatMap((fills) =>
+    fills.flatMap((f) => (typeof f === "string" ? [] : optionalParts(f))),
+  );
+  return [...own, ...nested];
 }
 
 export function patternMd(p: PatternLike): string {
@@ -355,6 +365,16 @@ export function patternMd(p: PatternLike): string {
         : "Ready.",
   );
   if (p.preset) out.push("## Preset", fence("tsx", p.preset));
+  if (p.presetWithOptional) {
+    out.push(
+      "## Preset with every optional part",
+      "Keep only the parts you need:",
+      optionalParts(p.compose)
+        .map((o) => `- \`${o.component}\`: ${o.when}`)
+        .join("\n"),
+      fence("tsx", p.presetWithOptional),
+    );
+  }
   return out.join("\n\n") + "\n";
 }
 

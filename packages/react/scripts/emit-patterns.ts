@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { attributesByComponent } from "./pattern-bindings.js";
 import { loadPatterns } from "./patterns-loader.js";
-import { validatePatterns, renderPreset } from "./patterns.js";
+import { hasOptionalParts, validatePatterns, renderPreset } from "./patterns.js";
 import type { ManifestComponent } from "./patterns.js";
 
 /** Reads `dist/manifest.json` + `src/contracts.json`, loads+validates the
@@ -74,9 +74,13 @@ export function emitPatterns(rootDir: string): void {
         content: pattern.content,
         ...(pattern.state?.length ? { state: pattern.state } : {}),
         ...(pattern.inputs?.length ? { inputs: pattern.inputs } : {}),
+        ...(pattern.refs?.length ? { refs: pattern.refs } : {}),
         gaps: patternGaps,
         blocked,
         preset: blocked ? null : renderPreset(pattern, manifest.components),
+        ...(!blocked && hasOptionalParts(pattern)
+          ? { presetWithOptional: renderPreset(pattern, manifest.components, { withOptional: true }) }
+          : {}),
       };
     }),
   };

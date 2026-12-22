@@ -1,38 +1,181 @@
 {
   "id": "destructive-confirm",
-  "intent": "Dialog confirming a destructive action",
-  "match": ["delete confirmation", "are you sure", "destructive dialog", "confirm delete"],
+  "intent": "Dialog confirming a destructive action; can also ask for a reason, ask for an acknowledgement and show a refusal",
+  "match": [
+    "delete confirmation",
+    "are you sure",
+    "destructive dialog",
+    "confirm delete"
+  ],
   "compose": {
     "component": "Dialog",
-    "props": { "open": "{input:open}", "onClose": "{input:onClose}", "dismissible": false, "closeOnEscape": true },
+    "props": {
+      "open": "{input:open}",
+      "onClose": "{input:onClose}",
+      "dismissible": false,
+      "closeOnEscape": true,
+      "initialFocus": "{ref:cancel}"
+    },
     "slots": {
-      "title": ["{content:title}"],
-      "body": ["{content:consequence}"],
+      "title": [
+        "{content:title}"
+      ],
+      "body": [
+        {
+          "component": "InlineAlert",
+          "optional": "When the server can refuse the action for a reason that belongs to no field. The dialog stays open; InlineAlert announces nothing, so announce the refusal yourself.",
+          "when": "refused",
+          "props": {
+            "variant": "danger",
+            "title": "{content:refusal-title}"
+          },
+          "slots": {
+            "body": [
+              "{content:refusal}"
+            ]
+          }
+        },
+        "{content:consequence}",
+        {
+          "component": "Field",
+          "optional": "When the action is recorded with a reason. Leave `required` off if the reason is voluntary.",
+          "props": {
+            "error": "{input:reasonError}",
+            "required": true
+          },
+          "slots": {
+            "label": [
+              "{content:reason-label}"
+            ],
+            "body": [
+              {
+                "component": "Textarea",
+                "props": {
+                  "value": "{input:reason}",
+                  "onChange": "{input:onReasonChange}"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "component": "Field",
+          "optional": "When the person must confirm they know the consequence. Check it on submit and set the error; keep the confirm button enabled.",
+          "props": {
+            "error": "{input:acknowledgementError}",
+            "required": true
+          },
+          "slots": {
+            "body": [
+              {
+                "component": "Checkbox",
+                "props": {
+                  "checked": "{input:acknowledged}",
+                  "onChange": "{input:onAcknowledgedChange}"
+                },
+                "content": "acknowledgement"
+              }
+            ]
+          }
+        }
+      ],
       "footer": [
         {
           "component": "Button",
-          "props": { "variant": "neutral", "size": "{param:size}", "onClick": "{input:onClose}" },
+          "props": {
+            "ref": "{ref:cancel}",
+            "variant": "neutral",
+            "size": "{param:size}",
+            "onClick": "{input:onClose}"
+          },
           "content": "cancel-label"
         },
         {
           "component": "Button",
-          "props": { "variant": "danger", "size": "{param:size}", "onClick": "{input:onConfirm}" },
+          "props": {
+            "variant": "danger",
+            "size": "{param:size}",
+            "onClick": "{input:onConfirm}"
+          },
           "content": "confirm-label"
         }
       ]
     }
   },
-  "parameters": [{ "key": "size", "ask": "Button size?", "options": [32, 40], "default": 32 }],
+  "parameters": [
+    {
+      "key": "size",
+      "ask": "Button size?",
+      "options": [
+        32,
+        40
+      ],
+      "default": 32
+    }
+  ],
   "content": {
     "title": "[Delete the object?]",
     "consequence": "[what is permanently lost]",
+    "refusal-title": "[The object was not deleted]",
+    "refusal": "[why, and what to do about it]",
+    "reason-label": "Reason",
+    "acknowledgement": "[I understand that this cannot be undone]",
     "cancel-label": "Cancel",
     "confirm-label": "[verb the object]"
   },
   "inputs": [
-    { "key": "open", "type": "boolean", "story": true },
-    { "key": "onClose", "type": "() => void" },
-    { "key": "onConfirm", "type": "() => void" }
+    {
+      "key": "open",
+      "type": "boolean",
+      "story": true
+    },
+    {
+      "key": "refused",
+      "type": "boolean",
+      "story": true
+    },
+    {
+      "key": "reason",
+      "type": "string",
+      "story": ""
+    },
+    {
+      "key": "reasonError",
+      "type": "string",
+      "story": ""
+    },
+    {
+      "key": "onReasonChange",
+      "type": "(event: { target: { value: string } }) => void"
+    },
+    {
+      "key": "acknowledged",
+      "type": "boolean",
+      "story": false
+    },
+    {
+      "key": "acknowledgementError",
+      "type": "string",
+      "story": "Confirm that you understand."
+    },
+    {
+      "key": "onAcknowledgedChange",
+      "type": "(event: { target: { checked: boolean } }) => void"
+    },
+    {
+      "key": "onClose",
+      "type": "() => void"
+    },
+    {
+      "key": "onConfirm",
+      "type": "() => void"
+    }
+  ],
+  "refs": [
+    {
+      "key": "cancel",
+      "element": "HTMLButtonElement"
+    }
   ],
   "gaps": []
 }

@@ -1,0 +1,145 @@
+import { useEffect, type ReactNode, type Ref, type RefObject } from "react";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { hasOptionalParts, renderPreset, renderPresetElement, validatePatterns } from "./patterns.js";
+import type { ManifestComponent, Pattern, PatternNode } from "./patterns.js";
+
+// D177: refs, optional nodes, `when`, and a string input as body text.
+
+function Dialog({ initialFocus, footer, children }: { initialFocus?: RefObject<HTMLElement | null>; footer?: ReactNode; children?: ReactNode }) {
+  useEffect(() => initialFocus?.current?.focus(), [initialFocus]);
+  return <div role="dialog">{children}{footer}</div>;
+}
+function Button({ ref, children }: { ref?: Ref<HTMLButtonElement>; children?: ReactNode }) {
+  return <button ref={ref}>{children}</button>;
+}
+function Note({ tone, children }: { tone?: string; children?: ReactNode }) {
+  return <p data-tone={tone}>{children}</p>;
+}
+const registry = { Dialog, Button, Note };
+
+const components: ManifestComponent[] = [
+  {
+    name: "Dialog",
+    slots: [
+      { name: "body", accepts: {}, cardinality: "0..*" },
+      { name: "footer", accepts: { components: ["Button"] }, cardinality: "0..*" },
+    ],
+    props: [
+      { name: "initialFocus", type: "RefObject<HTMLElement | null> | (() => HTMLElement | null)", required: false, default: null },
+      { name: "open", type: "boolean", required: false, default: null },
+    ],
+  },
+  { name: "Button", slots: [], props: [{ name: "ref", type: "Ref<HTMLButtonElement>", required: false, default: null }] },
+  { name: "Note", slots: [], props: [{ name: "tone", type: "string", required: false, default: null }] },
+];
+
+const base = (edit: (p: Pattern) => void = () => {}): Pattern => {
+  const p: Pattern = {
+    id: "ask-first", intent: "i", match: ["m"], parameters: [], gaps: [], requires: [],
+    content: { body: "Gone for good.", refusal: "It is in use.", cancel: "Cancel" },
+    inputs: [
+      { key: "name", type: "string", story: "Report" },
+      { key: "refused", type: "boolean", story: true },
+      { key: "tone", type: "string", story: "loud" },
+    ],
+    refs: [{ key: "cancel", element: "HTMLButtonElement" }],
+    compose: {
+      component: "Dialog",
+      props: { initialFocus: "{ref:cancel}" },
+      slots: {
+        body: [
+          { component: "Note", optional: "When it can fail.", when: "refused", props: { tone: "{input:tone}" }, content: "refusal" },
+          "{input:name}",
+          "{content:body}",
+        ],
+        footer: [{ component: "Button", props: { ref: "{ref:cancel}" }, content: "cancel" }],
+      },
+    },
+  };
+  edit(p);
+  return p;
+};
+const validate = (p: Pattern) => () => validatePatterns([p], components, {});
+const note = (p: Pattern) => p.compose.slots!.body[0] as PatternNode;
+
+describe("a pattern with refs and optional parts (D177)", () => {
+  it("validates", () => {
+    expect(validate(base())).not.toThrow();
+    expect(hasOptionalParts(base())).toBe(true);
+  });
+
+  it("leaves optional nodes out of the preset, with the inputs only they use", () => {
+    expect(renderPreset(base(), components)).toBe(`import { useRef } from "react";
+import { Button, Dialog } from "@handamade/psi-react";
+
+export function AskFirstPattern({ name }: {
+  name: string;
+}) {
+  const cancel = useRef<HTMLButtonElement>(null);
+  return (
+    <Dialog
+      footer={<Button ref={cancel}>Cancel</Button>}
+      initialFocus={cancel}
+    >
+      {name}
+      Gone for good.
+    </Dialog>
+  );
+}
+`);
+  });
+
+  it("includes them on request, each behind its `when` input", () => {
+    const preset = renderPreset(base(), components, { withOptional: true })!;
+    expect(preset).toContain("export function AskFirstPattern({ name, refused, tone }: {");
+    expect(preset).toContain("      {refused && <Note tone={tone}>It is in use.</Note>}\n");
+  });
+
+  it("wraps a multi-line node in parentheses after its `when`", () => {
+    const p = base((q) => { note(q).slots = { body: ["{content:refusal}", "{content:body}"] }; delete note(q).content; });
+    expect(renderPreset(p, components, { withOptional: true })).toContain(`      {refused && (
+        <Note
+          tone={tone}
+        >
+          It is in use.
+          Gone for good.
+        </Note>
+      )}
+`);
+  });
+
+  it("mounts both versions, and wires the ref", () => {
+    const first = render(renderPresetElement(base(), components, registry)!);
+    expect(screen.queryByText("It is in use.")).toBeNull();
+    expect(screen.getByRole("dialog").textContent).toBe("ReportGone for good.Cancel");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+    first.unmount();
+    render(renderPresetElement(base(), components, registry, { withOptional: true })!);
+    expect(screen.getByText("It is in use.").dataset.tone).toBe("loud");
+  });
+
+  it("does not mount a node whose `when` input is false", () => {
+    const p = base((q) => { q.inputs![1].story = false; });
+    render(renderPresetElement(p, components, registry, { withOptional: true })!);
+    expect(screen.queryByText("It is in use.")).toBeNull();
+  });
+});
+
+describe("validatePatterns rejects a misused ref, optional or when (D177)", () => {
+  it.each<[string, (p: Pattern) => void, RegExp]>([
+    ["an undeclared ref", (p) => { p.compose.props!.initialFocus = "{ref:other}"; }, /ref "other" referenced but not declared/],
+    ["a ref nothing reads", (p) => { delete p.compose.props!.initialFocus; }, /ref "cancel" must be the ref of exactly one node/],
+    ["a ref nothing sets", (p) => { (p.compose.slots!.footer[0] as PatternNode).props = {}; }, /ref "cancel" must be the ref of exactly one node/],
+    ["a ref on a prop that takes none", (p) => { p.compose.props!.open = "{ref:cancel}"; }, /on prop "open", which takes no ref/],
+    ["a ref that is no DOM type", (p) => { p.refs![0].element = "Button"; }, /"Button" is not a DOM element type/],
+    ["a ref key an input already has", (p) => { p.refs![0].key = "name"; }, /key "name" declared twice/],
+    ["an empty `optional`", (p) => { note(p).optional = " "; }, /"optional" must say when to add the node/],
+    ["a `when` that is not boolean", (p) => { note(p).when = "tone"; }, /"when" must name a declared boolean input, not "tone"/],
+    ["`optional` outside a body slot", (p) => { (p.compose.slots!.footer[0] as PatternNode).optional = "Sometimes."; }, /work only on a node in a body slot/],
+    ["a body input that is not a string", (p) => { p.compose.slots!.body[1] = "{input:refused}"; }, /in a body slot needs a string input/],
+    ["an input as text outside a body slot", (p) => { p.compose.slots!.footer.push("{input:name}"); }, /used outside a prop position/],
+  ])("%s", (_what, edit, message) => {
+    expect(validate(base(edit))).toThrow(message);
+  });
+});

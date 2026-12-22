@@ -17,12 +17,12 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-function preset(id: string) {
+function preset(id: string, options?: { withOptional: boolean }) {
   const pattern = patternsFile.patterns.find((p) => p.id === id);
   if (!pattern) throw new Error(`emit-pattern-stories: no pattern "${id}" in patterns.json`);
   // A pattern with gaps has no preset to mount; its story renders nothing.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the JSON-imported pattern/manifest data's inferred shape doesn't structurally match Pattern/ManifestComponent, and Psi (a namespace import covering both components and TypeScript types) doesn't structurally match Record<string, ComponentType<any>> — both are genuine, deliberate boundary casts.
-  return () => renderPresetElement(pattern as any, manifestFile.components as any, Psi as any) ?? <></>;
+  return () => renderPresetElement(pattern as any, manifestFile.components as any, Psi as any, options) ?? <></>;
 }
 
 export const AccountMenu: Story = {
@@ -65,6 +65,10 @@ export const DestructiveConfirm: Story = {
   render: preset("destructive-confirm"),
 };
 
+export const DestructiveConfirmWithOptional: Story = {
+  render: preset("destructive-confirm", { withOptional: true }),
+};
+
 export const DetailDrawer: Story = {
   render: preset("detail-drawer"),
 };
@@ -99,6 +103,10 @@ export const PageBanner: Story = {
 
 export const RequiredField: Story = {
   render: preset("required-field"),
+};
+
+export const RevealOnce: Story = {
+  render: preset("reveal-once"),
 };
 
 export const RowActions: Story = {
