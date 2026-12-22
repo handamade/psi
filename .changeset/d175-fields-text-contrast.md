@@ -19,3 +19,17 @@ Changed:
 - `buildThemeCss` throws when a `componentOverrides` entry takes a component's text under 4.5:1.
 
 Fixed: a `Field` inside a wrapper in a side-labelled `FieldStack` no longer lets a sized control run past the form, and `controlWidth` no longer stretches a visually hidden element.
+
+**Upgrade notes:**
+
+- `Field`: always renders `<div data-psi-field-error aria-live="polite" aria-atomic="true">`, empty when there is no error. An error is in it, and no longer in a `<p>`.
+- `Field`: the description has no `aria-live`, so a screen reader no longer announces a change to it.
+- `Field`, `Input`, `Select`, `Textarea` and `Combobox`: placeholders and descriptions are a stronger grey.
+- `Input`, `Select`, `Textarea`, `FileInput` and `Combobox`: `error` outside a `Field` sets `aria-invalid="true"`.
+- `Combobox`: in a `Field` it takes the Field's `id`, not its own, and `required={false}` no longer undoes the Field's `required`.
+- Controls in a `Field`: `aria-describedby` names each `id` once.
+- `Textarea`: the counter you see is `aria-hidden`, beside a visually hidden copy for screen readers, so a test that reads its text gets both. It follows a form reset.
+- `FieldStack`: has `data-psi-field-stack`. A `Field` inside a wrapper in a side-labelled stack no longer shares the stack's columns.
+- `Toolbar`: a control of your own with `.psi-control` is 200px wide.
+- `FieldControlWidth`: gains `"toolbar"`, so an exhaustive switch needs the new case.
+- `buildThemeCss`: throws when a `componentOverrides` entry takes a component's text under 4.5:1.

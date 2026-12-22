@@ -12,3 +12,11 @@ Buttons and shared utilities (D179).
 - **`Menu` is named by its trigger** when you pass neither `aria-label` nor `aria-labelledby`, and the MCP's `check` no longer asks for one. `Menu` gives the trigger's element an `id` when it has none.
 - In forced colours, `.psi-control-input` and `Combobox` no longer draw a second focus ring inside the control's own.
 - The docs say that Enter in a field presses a form's first submit button, and how to stop `Button`'s colour transition on live content: `--psi-motion-feedback-duration: 0s`.
+
+**Upgrade notes:**
+
+- `Button` and `IconButton`: `aria-disabled="true"` looks disabled and blocks the press: no `onClick` on it or on a React parent, no submit, no navigation. With `href`, the link loses its `href` and has `role="link"` and `tabindex="0"`.
+- `Menu`: has `aria-labelledby` pointing at its trigger when you give it no name, and the trigger's element gets an `id` when it has none.
+- `Menu`: the arrow keys do nothing on an `aria-disabled` trigger.
+- `Combobox` and `.psi-control-input`: one focus ring in forced colours. There were two.
+- MCP `check`: no longer asks for a name on `Menu`.

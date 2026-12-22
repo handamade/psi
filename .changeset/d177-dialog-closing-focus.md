@@ -6,15 +6,6 @@
 
 `Dialog` closes only on what is meant for it, and tells you when it moves focus. (D177)
 
-**Check these when you upgrade:**
-
-- `onFocusReturn` is now also called with `reason: "rescue"`, while the dialog is still open, when the focused control inside was removed or disabled. If your handler should act only when the dialog closes, check `event.reason`. An exhaustive switch over `DialogFocusReturnReason` needs the new case.
-- `initialFocus` may be a function that returns the element, so code that reads `.current` from that prop must handle a function.
-- The rescue moves focus about a frame after the control is gone, so a test must wait for it.
-- `onCancel` no longer runs for an Escape in an element another part of the page moved into the dialog: `Dialog` handles that key itself. Use `onClose`.
-- A centred `Dialog` is exactly `width` px wide. It was 2px wider.
-- In an app that sets `box-sizing: border-box` on every element, the `Checkbox` box is now 18px, as everywhere else. It was 16px there.
-
 **Fixed:**
 
 - The browser can no longer close a dialog with `closeOnEscape` off when Escape is pressed in an element another part of the page moved into it.
@@ -30,3 +21,15 @@
 - A `DescriptionItem` you make focusable draws Psi's focus ring, through the new `--psi-description-list-focus-ring`.
 - The docs no longer say that a toast raised while a `Dialog` is open is announced: the open dialog makes everything outside it inert, live regions included. Put a `role="status"` or `role="alert"` element inside the dialog instead.
 - The docs show how a footer button submits a form in the dialog's body, and how focus moves when a menu item opens a dialog.
+
+**Upgrade notes:**
+
+- `Dialog`: `onFocusReturn` is also called with `reason: "rescue"`, while the dialog is still open, when the focused control inside was removed or disabled. If your handler should act only when the dialog closes, check `event.reason`. An exhaustive switch over `DialogFocusReturnReason` needs the new case.
+- `Dialog`: `initialFocus` may be a function that returns the element, so code that reads `.current` from that prop must handle a function.
+- `Dialog`: the rescue moves focus about a frame after the control is gone, so a test must wait for it.
+- `Dialog`: `onCancel` no longer runs for an Escape in an element another part of the page moved into the dialog. Use `onClose`.
+- `Dialog`: a click on the backdrop closes it only when the press began there.
+- `Dialog`: dialogs nested in the DOM that close together return focus one dialog at a time.
+- `Dialog`: a centred one is exactly `width` px wide. It was 2px wider.
+- `Checkbox`: the box is 18px in an app that sets `box-sizing: border-box` on every element. It was 16px there.
+- `DescriptionItem`: one you make focusable draws Psi's focus ring.

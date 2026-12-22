@@ -10,3 +10,5 @@
 - **It never guesses.** Text that could be read two ways, such as `1,5` in English, stays as typed and is reported. It never rounds a number or moves it into range. `onProblemChange` tells your application what to say, once the field is left.
 - **Steps, when you ask for them.** `step` lets the arrow keys change the number with its decimals kept: 1.08500 plus 0.0001 is 1.08510. The mouse wheel never changes it.
 - The unit is read once by a screen reader. `name` submits the plain decimal, and a problem stops a native submit.
+
+**Upgrade notes:** none

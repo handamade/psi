@@ -11,3 +11,12 @@ Subtle `success`, `warning` and `danger` Tags are slightly darker in light theme
 **Changed:** a `Tag` or a `Count` inside an element with `.psi-struck` is now struck too; the line used to stop at it. Buttons there, and a `Tag` or `Count` inside one, are still not struck. `DescriptionItem` takes `struck` and `struckLabel`, which strike the value and leave the term. `Text` and `DescriptionItem` carry `data-struck`, as `Tag` does.
 
 `Tag` renders an `id` on its label only when it has a dismiss button, and the button's 24px target now ends at the tag's edge, so it no longer gives a scrolling container a scrollbar. The guidance gives statuses their own meanings: `danger` on a status is failed, contradictory or blocking, and the rule that it is only for destructive actions names the action components. In `guidance.json` these are `statusVariants`, and the `success | warning` entry has left `variants`.
+
+**Upgrade notes:**
+
+- `Tag`: the label has an `id` only when the tag has a dismiss button.
+- `Tag`: the dismiss button's 24px target ends at the tag's edge. It reached past it.
+- `Tag`: subtle `success`, `warning` and `danger` text is slightly darker in light themes. CSS that sets `--psi-fg-success`, `--psi-fg-warning` or `--psi-fg-danger` directly no longer recolours it; set the `-on-tint` token as well.
+- `Tag` and `Count`: struck through inside an element with `.psi-struck`, except in a button, and a `Tag` in a `Combobox`.
+- `Text`: has `data-struck` when it is struck.
+- `guidance.json`: the `success | warning` entry moved from `variants` to `statusVariants`.
