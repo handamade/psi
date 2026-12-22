@@ -55,7 +55,7 @@ describe("table.module.css (D126)", () => {
   });
 
   it("draws the sticky header's edge with its border, not a box-shadow", () => {
-    expect(rule(".sticky .headerCell")).toMatch(/position:\s*sticky/);
+    expect(rule(".sticky .head")).toMatch(/position:\s*sticky/);
     expect(css).not.toMatch(/box-shadow/);
   });
 
@@ -162,5 +162,34 @@ describe("table.module.css size ramp (D174)", () => {
       expect(label).toContain(`vertical-align: var(--psi-table-${n}-select-align)`);
     }
     expect(css).not.toMatch(/(?:^|\})\s*\.selectCell > label\s*\{/m);
+  });
+});
+
+describe("table.module.css columns and headers (D181)", () => {
+  it("fixes the layout only under .fixed, and breaks a long word inside its cell there", () => {
+    expect(rule(".fixed")).toMatch(/table-layout:\s*fixed/);
+    expect(rule(".fixed .cell, .fixed .headerCell")).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(rule(".table")).not.toMatch(/table-layout/);
+  });
+
+  it("gives the checkbox column the box and its inset in a fixed layout, at every size", () => {
+    const base = css.indexOf(".table[data-size] .selectCell");
+    for (const n of ["24", "32", "40", "48", "default"]) {
+      expect(rule(`.fixed[data-size="${n}"] .selectCell`)).toContain(
+        `width: calc(var(--psi-table-${n}-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width))`,
+      );
+      expect(css.indexOf(`.fixed[data-size="${n}"] .selectCell`)).toBeGreaterThan(base);
+    }
+  });
+
+  it("sticks the header as one piece, so a second row stays under the first", () => {
+    expect(rule(".sticky .head")).toMatch(/inset-block-start:\s*0/);
+    expect(rule(".sticky .headerCell")).not.toMatch(/position/);
+  });
+
+  it("gives a header cell spanning two rows the bottom edge when there are no body rows", () => {
+    const SPAN = '.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"])';
+    expect(rule(SPAN)).toMatch(/border-bottom:\s*0/);
+    expect(rule(`${SPAN}:first-child`)).toMatch(/border-end-start-radius:\s*var\(--_psi-table-corner\)/);
   });
 });

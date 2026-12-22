@@ -18,6 +18,19 @@
   --_psi-table-corner: calc(var(--psi-table-radius) - var(--psi-border-width));
 }
 
+/* D181: the fixed layout takes column widths from the first row alone, so
+   tables with the same widths share one grid whatever their rows hold. No
+   column grows for its content, so a long word breaks inside its cell instead
+   of running over the next one. An amount stays on one line, as elsewhere. */
+.fixed {
+  table-layout: fixed;
+}
+
+.fixed .cell,
+.fixed .headerCell {
+  overflow-wrap: anywhere;
+}
+
 /* ── Caption (D85) ───────────────────────────────────────────────
    Above the table, inset to the cells. The detail line takes the header
    foreground, so the range reads as secondary to the name. The caption can
@@ -104,6 +117,20 @@
 }
 
 .table:not(:has(.body .row)) .head .row:last-child > :last-child {
+  border-end-end-radius: var(--_psi-table-corner);
+}
+
+/* A two-row header with no body rows (D181): a cell that spans both rows, the
+   select-all cell say, sits in the first row and reaches the bottom edge. */
+.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]) {
+  border-bottom: 0;
+}
+
+.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]):first-child {
+  border-end-start-radius: var(--_psi-table-corner);
+}
+
+.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]):last-child {
   border-end-end-radius: var(--_psi-table-corner);
 }
 
@@ -291,6 +318,29 @@
   padding-inline-end: 0;
 }
 
+/* D181: in the fixed layout 1% would be taken as said, so the column gets the
+   width the auto layout shrinks it to: the inset, then the 18px box (16px and
+   its line on each side). */
+.fixed[data-size="24"] .selectCell {
+  width: calc(var(--psi-table-24-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+}
+
+.fixed[data-size="32"] .selectCell {
+  width: calc(var(--psi-table-32-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+}
+
+.fixed[data-size="40"] .selectCell {
+  width: calc(var(--psi-table-40-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+}
+
+.fixed[data-size="48"] .selectCell {
+  width: calc(var(--psi-table-48-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+}
+
+.fixed[data-size="default"] .selectCell {
+  width: calc(var(--psi-table-default-cell-padding-x) + var(--psi-space-16) + 2 * var(--psi-border-width));
+}
+
 /* D174: the checkbox's 18px box is under the 24 × 24 target minimum, which a
    24 row (size 24, or compact density) has to meet. In a 24 row the label
    grows to the row's height on every side and gives the growth back as a
@@ -359,12 +409,18 @@
    would let body rows show through as they scroll under it. In the separate
    model (D126) border-bottom paints on a sticky <th>, so the inset-shadow
    stand-in the collapsed model needed is gone. It sticks to the nearest
-   scrolling ancestor: the page, AppShell's <main>, or a TableContainer. */
+   scrolling ancestor: the page, AppShell's <main>, or a TableContainer.
+   The <thead> sticks, not each cell (D181): cells that all stick at 0 put a
+   second header row on top of the first. The background stays the cells', which
+   carry the corner radii. */
 
-.sticky .headerCell {
+.sticky .head {
   position: sticky;
   inset-block-start: 0;
   z-index: var(--psi-z-sticky);
+}
+
+.sticky .headerCell {
   background: var(--psi-table-bg);
 }
 

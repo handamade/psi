@@ -16,7 +16,9 @@ export interface TableHeadProps extends Omit<HTMLAttributes<HTMLTableSectionElem
  * the FIRST header row so the header's column count matches the body's — the
  * checkbox column is Table's, not the consumer's schema. Clones the row
  * rather than rebuilding it, so the consumer's own props on that `TableRow`
- * survive.
+ * survive. With several header rows the cell spans them all. Changed in
+ * 0.46.0: it sat in the first row alone; remove an empty cell you added to a
+ * later row to make up for it (D181).
  *
  * A sticky header inside a TableContainer reports its block size to the
  * container, which keeps that much of its top clear when focus scrolls a row
@@ -54,6 +56,9 @@ export function TableHead({ children, className, ref, ...rest }: TableHeadProps)
     };
   }, [report]);
 
+  // The select-all cell spans every header row, or the later ones would be one
+  // column short (D181).
+  const headerRows = selectable ? Children.toArray(children).filter(isValidElement).length : 0;
   let injected = false;
   const rows = selectable
     ? Children.map(children, (child) => {
@@ -64,7 +69,7 @@ export function TableHead({ children, className, ref, ...rest }: TableHeadProps)
           row,
           undefined,
           <>
-            <TableSelectAllCell />
+            <TableSelectAllCell rowSpan={headerRows > 1 ? headerRows : undefined} />
             {row.props.children}
           </>,
         );

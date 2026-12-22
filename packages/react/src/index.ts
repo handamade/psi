@@ -93,6 +93,8 @@ export { TableRow } from "./Table/TableRow.js";
 export type { TableRowProps } from "./Table/TableRow.js";
 export { TableHeaderCell } from "./Table/TableHeaderCell.js";
 export type { TableHeaderCellProps } from "./Table/TableHeaderCell.js";
+export { TableSortMark } from "./Table/TableSortMark.js";
+export type { TableSortMarkProps } from "./Table/TableSortMark.js";
 export { TableCell } from "./Table/TableCell.js";
 export type { TableCellProps } from "./Table/TableCell.js";
 export { TableCaption } from "./Table/TableCaption.js";
