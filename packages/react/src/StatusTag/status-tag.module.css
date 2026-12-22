@@ -9,6 +9,7 @@
    positioned: without it one in a scrolled table adds to the page's height. */
 .tag {
   position: relative;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: var(--psi-space-4);
@@ -19,15 +20,21 @@
 
 .size24 {
   height: 24px;
+  padding-block: var(--psi-space-4);
   padding-inline: var(--psi-space-8);
 }
 
 .size20 {
   height: 20px;
+  padding-block: var(--psi-space-2);
   padding-inline: var(--psi-space-6);
 }
 
+/* The word gives the tag its baseline. Without this the shape would, as the
+   first flex item, and the tag would sit 2px high beside text. The block
+   padding leaves exactly the 16px line, so the word stays centred. */
 .label {
+  align-self: baseline;
   display: inline-flex;
   align-items: center;
   gap: inherit;
