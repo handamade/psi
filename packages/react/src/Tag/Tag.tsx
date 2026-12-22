@@ -2,7 +2,7 @@ import { useContext, useId, useLayoutEffect, useRef } from "react";
 import type { FocusEvent, HTMLAttributes, Ref } from "react";
 import styles from "./tag.module.css";
 import { controlInPlace } from "../internal/focus/inPlace.js";
-import { handBackFocus, isNowhere, useLatestRef } from "../internal/focus/focusReturn.js";
+import { handBackFocus, isNowhere, useLatestRef, wasDeclined } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { TagDismissTabIndexContext } from "./dismissTabIndex.js";
 
@@ -172,7 +172,7 @@ export function Tag({
       const before = tagsIn(root);
       const from = cameFrom.current;
       queueMicrotask(() => {
-        if (el.isConnected) return;
+        if (el.isConnected || wasDeclined(el)) return;
         const now = root?.isConnected ? tagsIn(root) : [];
         const next = controlInPlace(before, now, el, dismissIn);
         const back = from?.isConnected ? from : null;

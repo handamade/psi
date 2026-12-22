@@ -55,3 +55,26 @@ test("in a Dialog, the message hands focus back before the Dialog's rescue @inte
   await page.waitForTimeout(100);
   expect(await focused(page)).toBe("Upload");
 });
+
+test("a dialog opened from the message and closed again does not lose the place @interaction", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Save" }).focus();
+  await press(page, "Review");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => focused(page)).toBe("Review");
+  await page.keyboard.press("Tab");
+  expect(await focused(page)).toBe("Dismiss banner");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => focused(page)).toBe("Save");
+});
+
+test("messages dismissed one after the other lead back to the start @interaction", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Save" }).focus();
+  await page.getByRole("button", { name: "Dismiss banner" }).focus();
+  await press(page, "Discard");
+  await expect.poll(() => focused(page)).toBe("Dismiss banner");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => focused(page)).toBe("Save");
+});

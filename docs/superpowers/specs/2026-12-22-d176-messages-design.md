@@ -53,7 +53,8 @@ D181 are being built at the same time by other sessions.
 - **Ring:** inside the box, at `--psi-focus-ring-offset-inset`, in
   `--psi-scroll-region-focus-ring`. This is what `.psi-focus-ring-inset` draws
   (D179); a component reads its own token.
-- **4px of padding,** so the ring does not cross the text. In a message, the region
+- **4px of padding,** so the ring does not cross the first line, the last or the
+  sides. Text scrolled past an edge does go under it. In a message, the region
   is pulled out by the same 4px, so its text lines up with the message's.
 - It is `position: relative`, so visually hidden text inside scrolls with it.
 - A long string wraps. Content that cannot wrap scrolls sideways.
@@ -69,7 +70,8 @@ D181 are being built at the same time by other sessions.
 - **The first block has no space above it, and a `p` right after the title stays
   tight to it,** as D95 has it. Anything else after the title gets the 8px.
 - **Text with no element of its own counts as a block.** CSS cannot see it, so the
-  component checks whether the message starts with text.
+  component checks whether the message starts or ends with text. Text that a
+  component renders by itself is not seen; the prop's note says to wrap it.
 
 #### 3. One layout, two widths
 
@@ -90,6 +92,9 @@ D181 are being built at the same time by other sessions.
 - **Under the message, the button's box starts where the text starts,** not its
   label. A `ghost` action's label therefore sits 12px in, and its hover surface is
   in line. Pulling the label out would put every other variant outside the text.
+- **Room for the message.** An action that would leave it less than 160px goes under
+  it at any width, and several actions wrap, 8px apart. In a parent that fits its
+  content, the message keeps at least 120px.
 - `Toast` keeps its layout. It is never wider than 420px.
 - The markup gains one `<div>` around the message and the action.
 
@@ -99,12 +104,14 @@ Banner draws a 1px border there and only there. It is 2px taller in that mode.
 
 #### 5. Long strings wrap
 
-- `overflow-wrap: anywhere` on `Field`'s label and message and on the three bodies.
-- **A label beside its control is the exception.** `anywhere` lets an auto-sized
-  column shrink to one letter, so a label that fits today could break in the
-  middle of a word. It takes `break-word`, which leaves the column alone, and a
-  cap past which even one word breaks: the stack's label width, at least 240px, in
-  a `FieldStack`; 480px in a `Field` on its own.
+- `overflow-wrap: anywhere` on the bodies of `Banner`, `InlineAlert` and `Toast`.
+- **In `Field`, only a label or a message that holds an unbroken run of 30 or more
+  characters.** `anywhere` lets an auto-sized column shrink to one letter, so in a
+  start-label `Field`, or a row of Fields, ordinary words that fit today would break
+  or move. CSS cannot tell the two apart and `Field` can, from its own strings. In
+  a start-label `Field` such a label or message keeps at least 80px.
+- Text that a consumer's own component renders inside the label or the message is not
+  seen, and behaves as before.
 
 #### 6. Focus goes back
 
@@ -115,6 +122,13 @@ Banner draws a 1px border there and only there. It is 2px taller in that mode.
   same. Reason: `"control-removed"`.
 - When there is no such element, or it is gone or disabled, Psi moves nothing and
   `onFocusReturn` gets `target: null`, as with `Tag` (D153).
+- **Messages remember through each other.** If focus came from another message,
+  what came before that one is the next candidate, so dismissing three in a row
+  leads back to the start. Focus placed as the message mounts (`autoFocus`, a ref)
+  has an origin too, and a dialog opened from the action does not erase it.
+- **One `preventDefault()` answers for everything that left with it,** such as a
+  `Tag` in the alert. `Dialog`'s rescue does not follow: it keeps the keyboard in
+  a modal.
 - An origin in another dialog than the message's does not count: it cannot take
   focus, or it belongs to a dialog that has closed.
 - `onFocusReturn` sees, declines or redirects the move (D147). An app that already

@@ -1,7 +1,7 @@
 // packages/react/src/internal/focus/useMessageFocus.ts
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { Ref, RefCallback } from "react";
-import { handBackFocus, isNowhere, useLatestRef } from "./focusReturn.js";
+import { handBackFocus, isNowhere, useLatestRef, wasDeclined } from "./focusReturn.js";
 import type { FocusReturnEvent } from "./focusReturn.js";
 
 interface Options<R extends string> {
@@ -11,6 +11,27 @@ interface Options<R extends string> {
   removed: R;
   onFocusReturn: ((event: FocusReturnEvent<R | "control-removed">) => void) | undefined;
 }
+
+/** For each message's root, the elements focused before focus entered it, the
+ * latest first: one outside, and if that is in another message, what came
+ * before that one, and so on. At most one per message. */
+const originsOf = new WeakMap<Node, readonly HTMLElement[]>();
+
+/** Set while a message hands focus to an element: what else it had. The focus
+ * event has no relatedTarget then, because the focused node is gone. */
+let handedOn: readonly HTMLElement[] = [];
+
+/** `from`, then the origins of the message it is in, if any. */
+function originsThrough(from: Element | null): HTMLElement[] {
+  if (!(from instanceof HTMLElement) || isNowhere(from)) return [];
+  let node: Node | null = from;
+  while (node && !originsOf.has(node)) node = node.parentNode;
+  return [from, ...(node ? originsOf.get(node)! : [])];
+}
+
+/** Whether focus can go to it: in the page, enabled, shown and not inert. */
+const usable = (el: HTMLElement) =>
+  el.isConnected && !el.matches(":disabled") && !el.closest("[inert]") && (el.checkVisibility?.({ visibilityProperty: true }) ?? true);
 
 /** D176, for Banner and InlineAlert: when the message that holds focus is
  * removed, or only the focused control inside it is, focus goes back to the
@@ -36,28 +57,46 @@ export function useMessageFocus<R extends string>({ ref, removed, onFocusReturn 
     [ref],
   );
 
+  // A ref, `autoFocus` or an effect may focus the message as it mounts, before
+  // the listeners below are there. This runs before all of them.
+  const before = useRef<Element | null>(null);
+  useInsertionEffect(() => {
+    before.current = document.activeElement;
+  }, []);
+
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const doc = root.ownerDocument;
+    // An element in another dialog cannot take focus back.
+    const dialog = root.closest("dialog");
+    const setOrigins = (els: readonly HTMLElement[]) =>
+      originsOf.set(root, els.filter((el) => el.isConnected && !root.contains(el) && el.closest("dialog") === dialog));
     // The element in the message that holds focus, while it does.
     let held: Element | null = root.contains(doc.activeElement) ? doc.activeElement : null;
-    // The element focused before focus entered the message, while it is there.
-    let origin: HTMLElement | null = null;
+    // Focus left for another dialog, such as one the action opened, which gives
+    // it back when it closes.
+    let lent = false;
+    setOrigins(held ? originsThrough(before.current) : []);
 
     const onFocusIn = (event: FocusEvent) => {
+      const from = event.relatedTarget as Element | null;
+      const entered = held === null && !lent;
       held = event.target as Element;
-      const from = event.relatedTarget;
-      // Focus moving inside, or arriving from nowhere (another window), keeps
-      // the origin: leaving the message is what clears it.
-      if (!(from instanceof HTMLElement) || isNowhere(from) || root.contains(from)) return;
-      // An element in another dialog cannot take focus back.
-      origin = from.closest("dialog") === root.closest("dialog") ? from : null;
+      lent = false;
+      if (root.contains(from)) return;
+      if (!isNowhere(from)) {
+        // Back from a dialog: what came before the message has not changed.
+        if (from!.closest("dialog") === dialog) setOrigins(originsThrough(from));
+      } else if (entered) setOrigins(handedOn);
+      // Else the window has focus again, and nothing else changed.
     };
     const onFocusOut = (event: FocusEvent) => {
       const to = event.relatedTarget;
-      if (to instanceof Node) {
-        if (!root.contains(to)) held = origin = null;
+      if (to instanceof Element) {
+        if (root.contains(to)) return;
+        held = null;
+        lent = to.closest("dialog") !== dialog;
         return;
       }
       // Focus to nothing: a blur, or (in Chromium) the focused node being
@@ -66,17 +105,19 @@ export function useMessageFocus<R extends string>({ ref, removed, onFocusReturn 
       // active element has not changed.
       const el = event.target as Element;
       queueMicrotask(() => {
-        if (held === el && root.contains(el) && doc.activeElement !== el) held = origin = null;
+        if (held === el && root.contains(el) && doc.activeElement !== el) held = null;
       });
     };
-    const usable = (el: HTMLElement | null) => (el?.isConnected && !el.matches(":disabled") ? el : null);
-    const handBack = (departing: Element, reason: R | "control-removed", to: HTMLElement | null) =>
-      handBackFocus({
-        departing,
-        candidates: [usable(to)],
-        reason,
-        onFocusReturn: latest.current ?? undefined,
-      });
+    const handBack = (departing: Element, reason: R | "control-removed") => {
+      if (wasDeclined(departing)) return;
+      const candidates = originsOf.get(root)!.filter(usable);
+      handedOn = candidates;
+      try {
+        handBackFocus({ departing, candidates, reason, onFocusReturn: latest.current ?? undefined });
+      } finally {
+        handedOn = [];
+      }
+    };
 
     const observer = new MutationObserver(() => {
       if (!held || root.contains(held)) return;
@@ -85,9 +126,7 @@ export function useMessageFocus<R extends string>({ ref, removed, onFocusReturn 
       // One microtask more, so that a part with its own hand-back, such as a
       // removed Tag, goes first.
       queueMicrotask(() => {
-        if (!root.isConnected) return;
-        handBack(lost, "control-removed", origin);
-        if (!root.contains(doc.activeElement)) origin = null;
+        if (root.isConnected) handBack(lost, "control-removed");
       });
     });
 
@@ -102,9 +141,8 @@ export function useMessageFocus<R extends string>({ ref, removed, onFocusReturn 
       root.removeEventListener("focusout", onFocusOut);
       observer.disconnect();
       if (!root.contains(doc.activeElement)) return;
-      const back = origin;
       queueMicrotask(() => {
-        if (!root.isConnected) handBack(root, removed, back);
+        if (!root.isConnected) handBack(root, removed);
       });
     };
   }, [removed, latest]);

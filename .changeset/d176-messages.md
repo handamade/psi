@@ -10,7 +10,7 @@ Messages can hold a long list, fit a narrow column, and give focus back. (D176)
 
 **Changed in `Banner` and `InlineAlert`:**
 
-- Below 480px of its own width, the action moves under the message. The dismiss button stays at the top.
+- Below 480px of its own width, the action moves under the message, and so does an action too wide to leave the message room. The dismiss button stays at the top.
 - The action and the dismiss button are centred on the first line of text. A short message with an action is up to 12px shorter.
 - Every block in the message is 8px from the next: lists, `<div>`s and a `ScrollRegion`, not only paragraphs. If you spaced them yourself, remove your margins.
 - When the message goes away with focus inside, or the pressed action does, focus returns to the element that had it before. It used to fall to the page. `onFocusReturn` can redirect it.
@@ -18,6 +18,6 @@ Messages can hold a long list, fit a narrow column, and give focus back. (D176)
 
 **Fixed:**
 
-- A long string with no space in it, such as an identifier, wraps in the label and the message of a `Field`, and in `Banner`, `InlineAlert` and `Toast`. It used to run out of the box, and in a `Field` it took the control with it.
+- A string of 30 or more characters with no space in it, such as an identifier, wraps in the label and the message of a `Field`, and in `Banner`, `InlineAlert` and `Toast`. It used to run out of the box, and in a `Field` it took the control with it.
 - `Banner` has an edge in Windows high contrast mode.
 - `ToastRegion` remembers where focus came from when you switch to another window and back, and no longer takes the page itself for that place.

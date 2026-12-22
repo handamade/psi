@@ -3,7 +3,7 @@ import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./scroll-region.module.css";
 
 interface ScrollRegionOwnProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, "role" | "aria-label" | "aria-labelledby"> {
+  extends Omit<HTMLAttributes<HTMLDivElement>, "role" | "tabIndex" | "aria-label" | "aria-labelledby"> {
   /** How tall the region grows before it scrolls. A number is px; a string is
    * any CSS length (`"50vh"`). Unset, `--psi-scroll-region-max-height`, 320px. */
   maxBlockSize?: number | string;

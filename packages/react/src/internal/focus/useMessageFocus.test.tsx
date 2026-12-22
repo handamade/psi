@@ -122,7 +122,45 @@ describe.each(["banner", "alert"] as const)("%s", (kind) => {
     expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
   });
 
-  it("does nothing when focus was not inside, or is moved by the app", async () => {
+  it("has no target when focus left the message and came back from nowhere", async () => {
+    const user = userEvent.setup();
+    const onFocusReturn = vi.fn<Handler>();
+    render(<Page kind={kind} onFocusReturn={onFocusReturn} />);
+    await reach();
+    act().blur();
+    await tick();
+    act().focus();
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(onFocusReturn.mock.calls[0][0].target).toBeNull();
+  });
+
+  it("keeps the element when only the window lost focus", async () => {
+    const user = userEvent.setup();
+    render(<Page kind={kind} />);
+    await reach();
+    // What a browser fires on a window switch: the active element stays.
+    act().dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await tick();
+    act().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+  });
+
+  it("leaves focus where the app put it in the same handler", async () => {
+    const user = userEvent.setup();
+    const onFocusReturn = vi.fn<Handler>();
+    render(<Page kind={kind} onFocusReturn={onFocusReturn} />);
+    await reach();
+    act().addEventListener("click", () => screen.getByRole("button", { name: "Elsewhere" }).focus());
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(onFocusReturn).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
+  });
+
+  it("does nothing when focus was not inside", async () => {
     const onFocusReturn = vi.fn<Handler>();
     const { rerender } = render(<><button>Save</button><Page kind={kind} onFocusReturn={onFocusReturn} /></>);
     screen.getAllByRole("button", { name: "Save" })[0].focus();
@@ -218,5 +256,125 @@ describe("the message itself, and what is around it", () => {
     unmount();
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(ref).toHaveBeenCalledTimes(1);
+  });
+
+  /** Two messages; each goes when its button is pressed, "Both" takes both. */
+  function Two({ onFocusReturn }: { onFocusReturn?: Handler }) {
+    const [a, setA] = useState(true);
+    const [b, setB] = useState(true);
+    return (
+      <>
+        <button>Save</button>
+        {a && <InlineAlert action={<button onClick={() => setA(false)}>A</button>} onFocusReturn={onFocusReturn}>First.</InlineAlert>}
+        {b && (
+          <Banner action={<><button onClick={() => setB(false)}>B</button><button onClick={() => { setA(false); setB(false); }}>Both</button></>}>
+            Second.
+          </Banner>
+        )}
+      </>
+    );
+  }
+  const focus = (...names: string[]) => names.forEach((name) => screen.getByRole("button", { name }).focus());
+
+  it("remembers where focus was before a message it came through", async () => {
+    const user = userEvent.setup();
+    render(<Two />);
+    focus("Save", "A", "B");
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(screen.getByRole("button", { name: "A" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+  });
+
+  it("goes past a message removed with it", async () => {
+    const user = userEvent.setup();
+    render(<Two />);
+    focus("Save", "A", "Both");
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+  });
+
+  it.each([
+    ["a ref", { ref: (n: HTMLElement | null) => n?.focus(), tabIndex: -1 }],
+    ["autoFocus", { action: <button autoFocus>Act</button> }],
+  ])("remembers where focus was when the message takes it on mount, through %s", async (_, props) => {
+    const user = userEvent.setup();
+    function App() {
+      const [open, setOpen] = useState(false);
+      return (
+        <div onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+          <button onClick={() => setOpen(true)}>Save</button>
+          {open && <InlineAlert data-testid="alert" {...props}>Failed.</InlineAlert>}
+        </div>
+      );
+    }
+    render(<StrictMode><App /></StrictMode>);
+    focus("Save");
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId("alert")).toContainElement(document.activeElement as HTMLElement);
+    await user.keyboard("{Escape}");
+    await tick();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveFocus();
+  });
+
+  it("a declined hand-back stands for what is around it and inside it", async () => {
+    const user = userEvent.setup();
+    const alert = vi.fn<Handler>();
+    const tag = vi.fn();
+    function App({ decline }: { decline: "tag" | "alert" }) {
+      const [tags, setTags] = useState(true);
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button>Save</button>
+          {open && (
+            <InlineAlert onFocusReturn={(e) => { alert(e); if (decline === "alert") e.preventDefault(); }}>
+              <div>
+                {tags && (
+                  <Tag
+                    onDismiss={() => (decline === "tag" ? setTags(false) : setOpen(false))}
+                    onFocusReturn={(e) => { tag(e); if (decline === "tag") e.preventDefault(); }}
+                  >
+                    Berlin
+                  </Tag>
+                )}
+              </div>
+            </InlineAlert>
+          )}
+        </>
+      );
+    }
+    const { unmount } = render(<App decline="tag" />);
+    focus("Save", "Remove Berlin");
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(document.body).toHaveFocus();
+    expect(tag).toHaveBeenCalledTimes(1);
+    expect(alert).not.toHaveBeenCalled();
+    unmount();
+    tag.mockClear();
+
+    render(<App decline="alert" />);
+    focus("Save", "Remove Berlin");
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(document.body).toHaveFocus();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(tag).not.toHaveBeenCalled();
+  });
+
+  it("does not offer an inert element", async () => {
+    const user = userEvent.setup();
+    const onFocusReturn = vi.fn<Handler>();
+    render(<><div data-testid="page"><button>Save</button></div><Page kind="alert" keepOpener={false} onFocusReturn={onFocusReturn} /></>);
+    screen.getAllByRole("button", { name: "Save" })[0].focus();
+    act().focus();
+    screen.getByTestId("page").setAttribute("inert", "");
+    await user.keyboard("{Enter}");
+    await tick();
+    expect(onFocusReturn.mock.calls[0][0].target).toBeNull();
   });
 });

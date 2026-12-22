@@ -91,6 +91,7 @@ export const WithMixedBlocks: Story = {
           <li>Paris has two.</li>
         </ul>
         <p>The rest are complete.</p>
+        Add the missing contact to continue.
       </>
     ),
   },

@@ -122,6 +122,53 @@ for (const [name, id, root] of [
     }
   });
 
+  test(`${name}: beside something that wants the room, it keeps 120px for the message @interaction`, async ({ page }) => {
+    await open(page, id);
+    await page.evaluate((root) => {
+      const wrap = document.querySelector<HTMLElement>(root)!.parentElement!;
+      wrap.style.cssText = "display:flex;width:640px;max-width:none";
+      wrap.insertAdjacentHTML("beforeend", "<div style='flex:0 0 560px'>x</div>");
+    }, root);
+    expect((await parts(page, root)).body.right - (await parts(page, root)).body.left).toBeCloseTo(120, 0);
+  });
+
+  test(`${name}: a wide action goes under the message, and several wrap, inside the box @interaction`, async ({ page }) => {
+    await open(page, id);
+    const layout = () =>
+      page.evaluate(
+        ([root, BODY]) => {
+          const el = document.querySelector(root)!;
+          const r = (e: Element) => e.getBoundingClientRect();
+          const body = r(el.querySelector(BODY)!);
+          const [a, b] = [...el.querySelectorAll(`${BODY} + div > button`)].map(r);
+          const o = r(el);
+          return { body: body.width, above: a.top - body.bottom, below: o.bottom - b.bottom, end: o.right - Math.max(a.right, b.right), sameRow: a.top === b.top, x: b.left - a.right, y: b.top - a.bottom };
+        },
+        [root, BODY],
+      );
+    await page.evaluate(
+      ([root, BODY]) => {
+        const a = document.querySelector<HTMLElement>(`${root} ${BODY} + div > button`)!;
+        a.style.width = "180px";
+        a.after(a.cloneNode(true));
+      },
+      [root, BODY],
+    );
+    await width(page, root, 900);
+    expect((await layout()).above).toBeLessThan(0); // beside
+    await width(page, root, 500);
+    let l = await layout();
+    expect(l.body).toBeGreaterThan(300);
+    expect(l.above).toBeCloseTo(8, 0);
+    expect(l.below).toBeGreaterThanOrEqual(6);
+    expect([l.sameRow, l.x]).toEqual([true, 8]);
+    await width(page, root, 320);
+    l = await layout();
+    expect(l.above).toBeCloseTo(8, 0);
+    expect([l.sameRow, l.y]).toEqual([false, 8]);
+    expect(l.end).toBeGreaterThanOrEqual(16);
+  });
+
   test(`${name}: a string with no break point wraps @interaction`, async ({ page }) => {
     await open(page, id);
     await width(page, root, 512);
@@ -143,18 +190,21 @@ test("blocks in a message are 8px apart, whatever they are @interaction", async 
   await open(page, "feedback-inlinealert--with-mixed-blocks");
   const gaps = await page.evaluate((BODY) => {
     const body = document.querySelector(BODY)!;
-    const range = document.createRange();
-    const text = [...body.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!;
-    range.selectNode(text);
-    // The text's box is the font's height; its line is 20px around the middle.
-    const t = range.getBoundingClientRect();
-    const line = { top: (t.top + t.bottom) / 2 - 10, bottom: (t.top + t.bottom) / 2 + 10 };
+    // A text's box is the font's height; its line is 20px around the middle.
+    const [first, last] = [...body.childNodes]
+      .filter((n) => n.nodeType === Node.TEXT_NODE)
+      .map((n) => {
+        const range = document.createRange();
+        range.selectNode(n);
+        const t = range.getBoundingClientRect();
+        return { top: (t.top + t.bottom) / 2 - 10, bottom: (t.top + t.bottom) / 2 + 10 };
+      });
     const [ul, p] = [...body.querySelectorAll("ul, p")].map((e) => e.getBoundingClientRect());
     const b = body.getBoundingClientRect();
-    return [line.top - b.top, ul.top - line.bottom, p.top - ul.bottom, b.bottom - p.bottom];
+    return [first.top - b.top, ul.top - first.bottom, p.top - ul.bottom, last.top - p.bottom, b.bottom - last.bottom];
   }, BODY);
   // The font's box can be an odd number of px tall, so the line is known to half a px.
-  for (const [i, px] of [0, 8, 8, 0].entries()) expect(Math.abs(gaps[i] - px), `gap ${i}: ${gaps[i]}`).toBeLessThan(0.75);
+  for (const [i, px] of [0, 8, 8, 8, 0].entries()) expect(Math.abs(gaps[i] - px), `gap ${i}: ${gaps[i]}`).toBeLessThan(0.75);
 });
 
 test("the first block has nothing above it; after a title, a list has 8px and a paragraph none @interaction", async ({ page }) => {
@@ -239,24 +289,38 @@ const LABEL = "[data-psi-field] > :is(label, legend, div)[id$='-label']";
 const MESSAGE = "[data-psi-field] > :is(p, [data-psi-field-error])";
 
 test("Field: wrapping long strings moves nothing that fits, in either label position @interaction", async ({ page }) => {
-  for (const id of [
-    "components-field--default",
-    "components-field--label-start",
-    "components-field--control-width",
-    "components-fieldstack--side-labels",
-    "components-fieldstack--long-label",
-    "components-fieldstack--labels-at-the-end",
-    "components-fieldstack--wrapped-field",
-    "components-toolbar--filter-form-with-a-field-in-error",
-  ]) {
+  // [story, the label, the message, the control's width]: the story's own, or a
+  // sentence longer than any cap, or a control so narrow that the message is
+  // what holds its column open.
+  const sentence = "Which of the regional teams should receive the weekly summary of refused uploads by email";
+  for (const [id, label, message, control] of [
+    ["components-field--default"],
+    ["components-field--label-start"],
+    ["components-field--label-start", sentence, sentence],
+    ["components-field--label-start", "Authentication for contractors", "Authentication required internationally", 36],
+    ["components-field--control-width"],
+    ["components-fieldstack--side-labels"],
+    ["components-fieldstack--long-label"],
+    ["components-fieldstack--labels-at-the-end"],
+    ["components-fieldstack--wrapped-field"],
+    ["components-toolbar--filter-form-with-a-field-in-error"],
+  ] as [string, string?, string?, number?][]) {
     await open(page, id);
-    for (const px of [900, 520, 400, 300]) {
+    await page.evaluate(
+      ([LABEL, MESSAGE, label, message, control]) => {
+        for (const e of label ? document.querySelectorAll(LABEL as string) : []) e.textContent = label as string;
+        for (const e of message ? document.querySelectorAll(MESSAGE as string) : []) if (e.textContent) e.textContent = message as string;
+        for (const e of control ? document.querySelectorAll<HTMLElement>("[data-psi-field] input") : []) e.style.width = `${control}px`;
+      },
+      [LABEL, MESSAGE, label, message, control] as const,
+    );
+    for (const px of [1200, 900, 520, 400, 300]) {
       await page.evaluate((px) => {
         document.querySelector<HTMLElement>("#storybook-root")!.style.width = `${px}px`;
       }, px);
       const now = await fieldBoxes(page);
       const off = await page.addStyleTag({
-        content: `${LABEL}, ${MESSAGE} { overflow-wrap: normal !important; } ${LABEL} { max-inline-size: none !important; }`,
+        content: `${LABEL}, ${MESSAGE} { overflow-wrap: normal !important; min-inline-size: auto !important; max-inline-size: none !important; }`,
       });
       expect(now.length).toBeGreaterThan(0);
       expect(await fieldBoxes(page), `${id} at ${px}px`).toEqual(now);
@@ -266,25 +330,24 @@ test("Field: wrapping long strings moves nothing that fits, in either label posi
 });
 
 test("Field: a long string in the label or the message wraps, and the control keeps its width @interaction", async ({ page }) => {
-  const widest = async (id: string, px: number, target: string) => {
-    await open(page, id);
-    return page.evaluate(
-      ([px, target]) => {
-        const root = document.querySelector<HTMLElement>("#storybook-root")!;
-        root.style.width = `${px}px`;
-        const el = document.querySelector(target as string)!;
-        el.textContent = "8".repeat(180);
-        const field = el.closest("[data-psi-field]")!;
-        const start = root.getBoundingClientRect().left;
-        return Math.max(...[field, ...field.children].map((e) => e.getBoundingClientRect().right - start));
-      },
-      [px, target] as const,
-    );
-  };
-  for (const target of [LABEL, MESSAGE]) {
-    expect(await widest("components-field--default", 512, target), target).toBeLessThanOrEqual(512);
-    expect(await widest("components-fieldstack--side-labels", 600, target), target).toBeLessThanOrEqual(600);
-    expect(await widest("components-fieldstack--side-labels", 400, target), target).toBeLessThanOrEqual(400);
+  await open(page, "components-field--long-strings");
+  // Not below 400px: there an input's own width is what a side label's row needs.
+  for (const px of [900, 500, 400]) {
+    const over = await page.evaluate((px) => {
+      const wrap = document.querySelector<HTMLElement>("#storybook-root > div")!;
+      wrap.style.inlineSize = `${px}px`;
+      const end = wrap.getBoundingClientRect().right;
+      return [...wrap.querySelectorAll("[data-psi-field]")].map((f) => ({
+        over: Math.max(...[f, ...f.children].map((e) => Math.round(e.getBoundingClientRect().right - end))),
+        input: f.querySelector("input")!.getBoundingClientRect().width,
+        label: f.querySelector("label")!.scrollWidth - f.querySelector("label")!.clientWidth,
+      }));
+    }, px);
+    expect(over).toHaveLength(3);
+    for (const f of over) {
+      expect(f.over, `${px}`).toBeLessThanOrEqual(0);
+      expect(f.input, `${px}`).toBeGreaterThan(100);
+      expect(f.label, `${px}`).toBeLessThanOrEqual(0);
+    }
   }
-  expect(await widest("components-field--label-start", 800, LABEL)).toBeLessThanOrEqual(800);
 });

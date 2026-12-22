@@ -29,3 +29,30 @@ describe("a message that starts with text", () => {
     expect(body(children)).not.toHaveAttribute("data-leading-text");
   });
 });
+
+/** An empty action would still take a line under a narrow message. */
+describe("the action", () => {
+  it.each<[string, React.ReactNode]>([["false", false], ["true", true], ["an empty string", ""], ["null", null]])(
+    "renders nothing for %s",
+    (_, action) => {
+      const { container } = render(<InlineAlert action={action}>12 rows</InlineAlert>);
+      expect(container.querySelector("[data-psi-message-body]")!.nextElementSibling).toBeNull();
+    },
+  );
+  it("renders 0", () => {
+    const { container } = render(<InlineAlert action={0}>12 rows</InlineAlert>);
+    expect(container.querySelector("[data-psi-message-body]")!.nextElementSibling).toHaveTextContent("0");
+  });
+});
+
+describe("a message that ends with text", () => {
+  it.each<[string, React.ReactNode, boolean]>([
+    ["a list, then text", <><ul />Fix the file.</>, true],
+    ["text in a nested fragment, then nothing", <><ul /><>Fix it.</>{" "}{null}</>, true],
+    ["text, then a list", <>Two rows:<ul /></>, false],
+    ["nothing", null, false],
+  ])("%s", (_, children, marked) => {
+    const { container } = render(<InlineAlert>{children}</InlineAlert>);
+    expect(container.querySelector("[data-psi-message-body]")!.hasAttribute("data-trailing-text")).toBe(marked);
+  });
+});

@@ -57,6 +57,20 @@ export function createFocusReturnEvent<R extends string>(
   };
 }
 
+/** Nodes that left the page with their hand-back declined. */
+const declined = new WeakSet<Node>();
+
+/** D176: whether the hand-back of `departing`, or of something it left with,
+ * was declined. A Tag in a message, or a message in another, asks before its
+ * own hand-back: one `preventDefault()` answers for all that went. A Dialog
+ * does not ask, because its rescue keeps the keyboard inside a modal. */
+export function wasDeclined(departing: Node): boolean {
+  for (let node: Node | null = departing; node; node = node.parentNode) {
+    if (declined.has(node)) return true;
+  }
+  return false;
+}
+
 export interface HandBackOptions<R extends string> {
   /** The element that held focus and is leaving (removed, hidden or disabled). */
   departing: Element | null;
@@ -81,7 +95,11 @@ export function handBackFocus<R extends string>({
   const list = candidates.filter((el): el is HTMLElement => el != null);
   const event = createFocusReturnEvent(list[0] ?? null, reason);
   onFocusReturn?.(event);
-  if (event.defaultPrevented || !isFocusLost(departing, { includeNowhere })) return null;
+  if (event.defaultPrevented) {
+    if (departing && !departing.isConnected) declined.add(departing);
+    return null;
+  }
+  if (!isFocusLost(departing, { includeNowhere })) return null;
   const doc = departing?.ownerDocument ?? document;
   for (const el of list) {
     el.focus();

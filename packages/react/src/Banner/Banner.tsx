@@ -25,11 +25,13 @@ export interface BannerProps extends Omit<HTMLAttributes<HTMLDivElement>, "title
    * block margins are replaced; a `<p>` right after the title is tight to it
    * (D95, D176). Changed in 0.46.0: lists, `<div>`s and other blocks are spaced
    * too, not only consecutive paragraphs. To space them yourself, wrap them in
-   * one `<div>`. */
+   * one `<div>`. A component that renders bare text, such as a translation,
+   * needs a `<p>` around it when blocks follow. */
   children: ReactNode;
   /** Trailing affordance — a ghost Button (Review, Retry, Learn more). It sits at
    * the end of the first line, and under the message when the banner is narrower
-   * than 480px (D176). */
+   * than 480px (D176). Changed in 0.46.0: it stayed beside the message at every
+   * width. */
   action?: ReactNode;
   /** When provided, renders the dismiss button and calls this. Banner does not
    * remove itself; the owner disposes. */
@@ -46,7 +48,8 @@ export interface BannerProps extends Omit<HTMLAttributes<HTMLDivElement>, "title
    * that held focus was (`"control-removed"`). `event.target` is the element
    * focused before the banner, or null when that is gone or disabled. Focus your
    * own element to take over, or call `preventDefault()` to leave focus where
-   * it is. See the Focus guide. */
+   * it is. See the Focus guide. Changed in 0.46.0: focus goes back by itself;
+   * it used to fall to the page. */
   onFocusReturn?: (event: FocusReturnEvent<BannerFocusReturnReason>) => void;
   className?: string;
   /** Forwarded ref to the underlying `<div>`. */
@@ -67,7 +70,7 @@ const variantIconClass: Record<BannerVariant, string> = {
  *
  * Controlled and presentational: it holds no state and never removes itself;
  * `onDismiss` reports and the owner disposes. A tinted strip with no radius
- * and no border, it is meant to span the page edge to edge, above the
+ * and, except in forced colours, no border, it is meant to span the page edge to edge, above the
  * content. For the same message inside content, use `InlineAlert`. */
 export function Banner({
   variant = "neutral",

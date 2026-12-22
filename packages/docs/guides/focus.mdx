@@ -26,6 +26,8 @@ A container that is still in the page, such as a closing `Menu`, `Dialog` or sid
 
 Each takes `onFocusReturn`. `ToastProvider` passes it to its region.
 
+If focus came to a message from another message that has since gone, it goes to the element focused before that one. When one hand-back is declined with `preventDefault()`, a `Tag`, `Banner` or `InlineAlert` that left the page with it, or held it, does not move focus either.
+
 The page itself (`<body>` and `<html>`) is never a place to go back to. If focus was there before it entered a message, a tag or the toasts, there is no element to return to.
 
 Changed in 0.46.0: `Banner` and `InlineAlert` hand focus back. Before, it fell to the page. If your code already moves focus when it removes the message, in the same handler, nothing changes. If it moves focus later, it moves it from the element Psi chose.

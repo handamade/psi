@@ -6,6 +6,7 @@
 
 .banner {
   width: 100%;
+  --_psi-message-border: 0px; /* not an alert's around it */
 
   color: var(--psi-banner-fg);
   font: var(--psi-text-14-20-regular);

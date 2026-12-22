@@ -14,8 +14,13 @@
   /* D92: the label's line box as a token, so Toolbar's action offset reads the
      same height the label renders. Equal to the font's 20px line height. */
   min-block-size: var(--psi-field-label-height);
-  /* D176: an identifier with no space in it wraps instead of widening the
-     field, and the control with it. */
+}
+
+/* D176: an identifier with no space in it wraps instead of widening the field,
+   and the control with it. Only a label or message that holds one: `anywhere`
+   lets an auto-sized column shrink until ordinary words break too. */
+.label[data-long-word],
+.message[data-long-word] {
   overflow-wrap: anywhere;
 }
 
@@ -34,7 +39,6 @@
   margin: 0;
   font: var(--psi-text-12-16-regular);
   color: var(--psi-field-message-fg);
-  overflow-wrap: anywhere; /* D176, as the label */
 }
 
 .invalid .message {
@@ -106,11 +110,11 @@
 .field[data-label-position="start"] > .label {
   grid-column: 1;
   text-align: var(--psi-field-label-align);
-  /* D176: not `anywhere`, which would let this auto-sized column shrink to one
-     letter and break a word that fits today. break-word leaves the column
-     alone, and past the cap even one long word wraps. */
-  overflow-wrap: break-word;
-  max-inline-size: 480px;
+}
+
+/* A floor for a column that could now shrink to one letter (D176). */
+.field[data-label-position="start"] > :is(.label, .message)[data-long-word] {
+  min-inline-size: 80px;
 }
 
 /* A label that wraps spans the message row too, so the message stays under
@@ -140,13 +144,6 @@
   grid-template-columns: subgrid;
 }
 
-/* The stack's column is already capped for a label of several words. This caps
-   one long word too, but never below 240px, so a theme with a narrow column
-   keeps the words that widen it today (D176). */
-:where([data-psi-field-stack]) > .field[data-in-stack="start"][data-label-position="start"] > .label {
-  max-inline-size: max(240px, var(--psi-field-label-max-width));
-}
-
 /* Below 480px of the stack's width (containerQueries.fieldStackColumns), the
    label returns above its control. The label aligns to start here whatever
    --psi-field-label-align says: an end-aligned label above a control reads
@@ -165,6 +162,5 @@
   .field[data-in-stack="start"][data-label-position="start"] > .label {
     grid-row: auto;
     text-align: start;
-    max-inline-size: none;
   }
 }

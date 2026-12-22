@@ -23,11 +23,13 @@ export interface InlineAlertProps extends Omit<HTMLAttributes<HTMLDivElement>, "
    * block margins are replaced; a `<p>` right after the title is tight to it
    * (D95, D176). Changed in 0.46.0: lists, `<div>`s and other blocks are spaced
    * too, not only consecutive paragraphs. To space them yourself, wrap them in
-   * one `<div>`. */
+   * one `<div>`. A component that renders bare text, such as a translation,
+   * needs a `<p>` around it when blocks follow. */
   children: ReactNode;
   /** Trailing affordance — a ghost Button (Review, Retry, Learn more). It sits at
    * the end of the first line, and under the message when the alert is narrower
-   * than 480px (D176). */
+   * than 480px (D176). Changed in 0.46.0: it stayed beside the message at every
+   * width. */
   action?: ReactNode;
   /** The visually hidden status word (D83). A string replaces the default
    * ("Success:", "Warning:", "Error:") — pass the translated word; `null`
@@ -38,7 +40,8 @@ export interface InlineAlertProps extends Omit<HTMLAttributes<HTMLDivElement>, "
    * that held focus was (`"control-removed"`). `event.target` is the element
    * focused before the alert, or null when that is gone or disabled. Focus your
    * own element to take over, or call `preventDefault()` to leave focus where
-   * it is. See the Focus guide. */
+   * it is. See the Focus guide. Changed in 0.46.0: focus goes back by itself;
+   * it used to fall to the page. */
   onFocusReturn?: (event: FocusReturnEvent<InlineAlertFocusReturnReason>) => void;
   className?: string;
   /** Forwarded ref to the underlying `<div>`. */

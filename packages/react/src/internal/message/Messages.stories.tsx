@@ -19,7 +19,12 @@ function FocusDemo() {
   return (
     <Stack gap={16}>
       {banner && (
-        <Banner variant="warning" onDismiss={() => setBanner(false)} dismissLabel="Dismiss banner">
+        <Banner
+          variant="warning"
+          action={<Button variant="ghost" size={32} onClick={() => setImporting(true)}>Review</Button>}
+          onDismiss={() => setBanner(false)}
+          dismissLabel="Dismiss banner"
+        >
           Your trial ends in 3 days.
         </Banner>
       )}

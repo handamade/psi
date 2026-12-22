@@ -6,7 +6,8 @@
 
 .message {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* 120px: what a parent that fits its content may squeeze the message to. */
+  grid-template-columns: auto minmax(120px, 1fr);
   grid-auto-flow: column;
   align-items: start;
   column-gap: var(--psi-space-12);
@@ -41,13 +42,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--psi-space-8) var(--psi-space-12);
+  /* 8px above an action under the message, whose top margin is -10px. */
+  gap: calc(var(--psi-space-8) + 10px) var(--psi-space-12);
 }
 
 /* Narrow, the body asks for far more than the row and pushes the action to the
-   next line. Otherwise it asks for nothing and takes what the action leaves. */
+   next line. Otherwise it takes what the action leaves, and pushes it down
+   when that is less than 160px. */
 .body {
-  flex: 1 1 var(--_psi-message-narrow);
+  flex: 1 1 max(160px, var(--_psi-message-narrow));
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -59,16 +62,25 @@
 
 /* Beside the message, the action is centred on the first line of text, whatever
    its height: the zero-width character gives the box a text baseline at its
-   centre. The negative margins let a control up to 40px tall reach into the
-   padding, so it does not make the message taller. Under the message, 0. */
+   centre. The negative margins let the control reach into the padding, so it
+   does not make the message taller: 32px in a message of one line, 40px in a
+   longer one. Under the message the bottom one is 0. */
 .action {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  margin-block: clamp(-10px, var(--_psi-message-narrow), 0px);
+  gap: var(--psi-space-8);
+  margin-block: -10px clamp(-6px, var(--_psi-message-narrow), 0px);
+}
+
+/* An action component that renders nothing takes no line. */
+.action:empty {
+  display: none;
 }
 
 .action::before {
   content: "\200b";
+  margin-inline-end: calc(-1 * var(--psi-space-8)); /* takes no gap */
 }
 
 /* A 32px button on a 20px line. */
@@ -78,10 +90,11 @@
 
 /* ── Blocks in the message ─────────────────────────────────────── */
 
-/* 8px above each block and none below. Only elements that start a line of their
-   own: a link, a tag or a button in a sentence keeps its place in it. */
+/* 8px above and below each block; two that meet share it. Only elements that
+   start a line of their own: a link, a tag or a button in a sentence keeps its
+   place in it. */
 .body > :where(address, article, aside, blockquote, details, div, dl, fieldset, figure, form, h1, h2, h3, h4, h5, h6, hr, ol, p, pre, section, table, ul) {
-  margin-block: var(--psi-space-8) 0;
+  margin-block: var(--psi-space-8);
 }
 
 /* Nothing is above the first block, and a paragraph is tight to the title (D95).
@@ -90,4 +103,8 @@
 .body:not([data-leading-text]) > :global(.psi-sr-only):first-child + *,
 .body:not([data-leading-text]) > .title + p {
   margin-block-start: 0;
+}
+
+.body:not([data-trailing-text]) > :last-child {
+  margin-block-end: 0;
 }
