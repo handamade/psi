@@ -13,7 +13,7 @@ export const menuVars: Record<string, string> = {
   "item-bg": "transparent",
   "item-bg-hover": "var(--psi-fill-neutral3)",
   "item-bg-active": "var(--psi-fill-neutral4)",
-  "item-fg": "var(--psi-fg-primary)",
+  "item-fg": "var(--psi-popup-fg)",
   "item-fg-danger": "var(--psi-fg-danger)",
   "item-fg-disabled": "var(--psi-fg-quaternary)",
   "separator-border": "var(--psi-border-faint)",

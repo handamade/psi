@@ -85,7 +85,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 
 ## Popup surface (.psi-popup, --psi-popup-*)
 - .psi-popup draws the surface Menu and the Combobox popup share (D179) on a popup Psi did not write: border, radius, background, text colour, padding and shadow. It sets no font, size, position or overflow; cap a long one with max-block-size: var(--psi-popup-max-height).
-- --psi-popup-bg, -fg, -border, -radius, -padding, -shadow and -max-height: override one to retune every popup, or a component's alias (--psi-menu-bg, --psi-combobox-popup-bg) to retune that one. -padding is one length, because the popups' size limits double it.
+- --psi-popup-bg, -fg, -border, -radius, -padding, -shadow and -max-height: override one to retune every popup (Menu's items and Combobox's options take -fg; secondary and disabled text keep their own tokens, so change those with -bg), or a component's alias (--psi-menu-bg, --psi-combobox-popup-bg) to retune that one. -padding is one length, because the popups' size limits double it.
 
 ## Dark-first brands
 - A brand theme can declare `base: "dark"` (see ember) so its formulas derive from the dark palette instead of light — use this for brands whose primary surface is a dark canvas rather than treating dark as an inverted afterthought. `base` also sets the theme's `color-scheme` (D116).

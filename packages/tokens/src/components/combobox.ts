@@ -43,9 +43,9 @@ export const comboboxVars: Record<string, string> = {
   // share one background. ──
   "option-bg": "transparent",
   "option-bg-highlight": "var(--psi-fill-neutral3)",
-  "option-fg": "var(--psi-fg-primary)",
+  "option-fg": "var(--psi-popup-fg)",
   "option-fg-disabled": "var(--psi-fg-quaternary)",
-  "option-check-fg": "var(--psi-fg-primary)",
+  "option-check-fg": "var(--psi-popup-fg)",
   "option-description-fg": "var(--psi-fg-secondary)",
 
   // ── The status and "more" lines: MenuText's value ──

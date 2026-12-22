@@ -5,7 +5,9 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import type { KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import styles from "./menu.module.css";
@@ -64,8 +66,8 @@ export interface MenuProps {
    * The trigger element. Must be a single React element that spreads unknown
    * props onto a focusable node (a Psi `Button`, say): Menu clones it to add
    * `aria-haspopup="menu"` and `aria-expanded`, so assistive tech associates
-   * the menu with the control users actually focus, and an `id` when it has
-   * none, so the menu takes its name from it (D179).
+   * the menu with the control users actually focus. That node names the menu
+   * (D179), and gets an `id` when it has none.
    */
   trigger: ReactElement<Record<string, unknown>>;
   /** Placement relative to the trigger. @default "bottom-start" */
@@ -89,6 +91,9 @@ export interface MenuProps {
   /** Forwarded ref to the popover element. */
   ref?: Ref<HTMLDivElement>;
 }
+
+/** The control inside Menu's wrapper around `trigger`. */
+const triggerElement = (box: HTMLElement | null) => box?.querySelector<HTMLElement>("button, a, [tabindex]");
 
 /** Action menu on the native Popover API top layer: the top layer and light
  * dismiss come from the platform; Esc, roving keyboard, placement and
@@ -168,12 +173,13 @@ export function Menu({
   // first / last item. Menu is controlled-only (D50) and cannot open itself, so
   // it clicks the trigger — the activation Enter and Space already perform —
   // and the consumer's onClick flips `open`. Handled on the wrapper so a
-  // consumer's own onKeyDown on the trigger still runs; a disabled trigger
-  // fires no click, so the arrows do nothing there either.
+  // consumer's own onKeyDown on the trigger still runs. A `disabled` trigger
+  // hears no key; an aria-disabled one does, and blocks the click (D179), so
+  // the arrows leave it alone.
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (open || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
-    const el = triggerRef.current?.querySelector<HTMLElement>("button, a, [tabindex]");
-    if (!el) return;
+    const el = triggerElement(triggerRef.current);
+    if (!el || el.getAttribute("aria-disabled") === "true") return;
     event.preventDefault();
     openAtRef.current = event.key === "ArrowUp" ? "last" : "first";
     el.click();
@@ -205,31 +211,24 @@ export function Menu({
     );
   }, [triggerIsElement]);
 
-  // D179: the trigger names the menu unless the caller does. A trigger that is
-  // itself named by other elements lends their ids, because the name
-  // computation does not follow a reference from a referenced element.
-  const triggerProps = triggerIsElement ? trigger.props : {};
-  const triggerId = (triggerProps.id as string | undefined) ?? `psi-menu-trigger-${uid}`;
-  const namedByTrigger = triggerIsElement && !rest["aria-label"] && !rest["aria-labelledby"];
-  const labelledBy = namedByTrigger
-    ? ((triggerProps["aria-labelledby"] as string | undefined) ?? triggerId)
-    : rest["aria-labelledby"];
-
-  const warnedRef = useRef(false);
-  useEffect(() => {
-    if (!open || !namedByTrigger || warnedRef.current || process.env.NODE_ENV === "production") return;
-    const doc = popoverRef.current?.ownerDocument;
-    if (!doc || labelledBy!.split(/\s+/).some((name) => doc.getElementById(name))) return;
-    warnedRef.current = true;
-    console.warn(
-      "Psi Menu: the menu has no accessible name. `trigger` does not put the `id` Menu gives it on its " +
-        "element. Spread the props it receives, or pass aria-label to Menu.",
-    );
-  }, [open, namedByTrigger, labelledBy]);
+  // D179: the trigger names the menu unless the caller does. Its element is
+  // read from the DOM, not from `trigger`'s props, so a trigger that sets its
+  // own id, or a Tooltip that forwards none, still names the menu. A trigger
+  // that is itself named by other elements lends their ids, because the name
+  // computation does not follow a reference from a referenced element. No
+  // dependencies: the trigger can swap its element in any render.
+  const namedByTrigger = !rest["aria-label"] && !rest["aria-labelledby"];
+  const [triggerName, setTriggerName] = useState<string>();
+  useLayoutEffect(() => {
+    if (!namedByTrigger) return;
+    const el = triggerElement(triggerRef.current) ?? triggerRef.current?.firstElementChild;
+    if (!el) return;
+    if (!el.id) el.id = `psi-menu-trigger-${uid}`;
+    setTriggerName(el.getAttribute("aria-labelledby") || el.id);
+  });
 
   const triggerEl = triggerIsElement
     ? cloneElement(trigger, {
-        id: triggerId,
         "aria-haspopup": "menu",
         "aria-expanded": open,
         "aria-controls": menuId,
@@ -245,7 +244,7 @@ export function Menu({
       </div>
       <div
         {...rest}
-        aria-labelledby={labelledBy}
+        aria-labelledby={namedByTrigger ? triggerName : rest["aria-labelledby"]}
         id={menuId}
         ref={setRef}
         {...popupProps}

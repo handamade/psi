@@ -21,7 +21,7 @@
 
 ## Button: href + outline (D33/D34)
 - Button renders as an <a> when given `href` (plus optional `target`/`rel`); disabled anchors get aria-disabled, no href attribute, and pointer-events: none instead of the disabled attribute.
-- **A disabled button that keeps focus** (D179): `aria-disabled` on Button or IconButton looks like `disabled`, stays in the tab order and blocks the press by pointer, Enter, Space or a form's submit. Use it when a button turns itself off while the user is on it, or must stay reachable to say why it is off, in text that `aria-describedby` names. `onClick` does not run; `onClickCapture` does.
+- **A disabled button that keeps focus** (D179): `aria-disabled` on Button or IconButton looks like `disabled`, stays in the tab order and blocks the press by pointer, Enter, Space or a form's submit. Use it when a button turns itself off while the user is on it, or must stay reachable to say why it is off, in text that `aria-describedby` names. `onClick` does not run; `onClickCapture` does. While it shows the focus ring it is less faded, so the ring keeps its contrast.
 - In a form, give every Button that does not submit `type="button"`: Enter in a field presses the form's first submit button, and `submit` is the platform's default.
 - When a Button's colours follow live data, set `--psi-motion-feedback-duration: 0s` on it or on the element around the live content, or every update starts a transition (D179).
 - `outline` is a bordered-ghost variant: visible structure, no fill until hover — good for marketing CTAs and download buttons.

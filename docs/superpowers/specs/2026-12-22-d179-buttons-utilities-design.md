@@ -43,16 +43,24 @@ given to.
 
 - **The attribute is the whole API; there is no new prop.** `true` and
   `"true"` count; `false` and `"false"` do not.
-- **Look:** exactly `disabled`'s: 0.4 opacity, `not-allowed`, no hover or
+- **Look:** `disabled`'s: 0.4 opacity, `not-allowed`, no hover or
   pressed colour. Pointer events stay on, so a tooltip still works. In forced
   colours the text is `GrayText`, as the browser gives a native disabled button.
+- **While it shows the focus ring it is 0.7, not 0.4.** Opacity fades the ring
+  with the button: at 0.4 it measured 1.9:1 to 2.3:1 on the page, and 3:1 needs
+  0.65 in light, the worst of the four themes. A native disabled button never
+  has focus, so it never met this. A mask that fades the box and spares the ring
+  was tried and dropped: WebKit clips the ring away.
 - **The press is blocked where every press ends, in `click`.** Mouse, touch,
   Enter, Space, a form's implicit submission and `element.click()` all arrive
   there. Button cancels the event, so nothing submits or opens, stops it, so a
   clickable row around it does not take it, and does not call `onClick`. That
   is what `disabled` does too.
+  A native listener inside React's root still hears it, and so does the browser
+  before a server-rendered page hydrates.
 - **To answer a blocked press** (say why nothing happened), use
-  `onClickCapture`, which still runs.
+  `onClickCapture`, which still runs. A link with no `href` turns Enter into no
+  click, so Button makes that click itself.
 - **With `href`** the button keeps its place in the tab order. It renders
   `<a role="link" aria-disabled="true" tabindex="0">` with no `href`, because a
   middle click or the context menu opens an `href` whatever `click` does.
@@ -91,23 +99,25 @@ works alone. With both, the inset one wins.
   gain a padding token, which was a literal in their CSS. **Nothing they draw
   changes.** `padding` must be one length, because the popups' size limits
   double it.
+- `fg` is the text of Menu's items and Combobox's options too, so a popup's
+  text follows its background. Secondary and disabled text keep their tokens.
 - `.psi-popup` draws the border, radius, background, text colour, padding and
   shadow. It sets no font, size, position or overflow; cap a long popup with
   `max-block-size: var(--psi-popup-max-height)`.
 
 #### 6. Menu is named from its trigger
 
-- Menu gives the trigger an `id` when it has none and points the menu's
-  `aria-labelledby` at it. An icon-only trigger's `aria-label` becomes the
+- Menu finds the trigger's element in the DOM, gives it an `id` when it has
+  none, and points the menu's `aria-labelledby` at it. Cloning an `id` onto
+  `trigger` would overwrite one set inside it, and get lost in a `Tooltip`,
+  which forwards nothing. An icon-only trigger's `aria-label` becomes the
   menu's name the same way.
 - A trigger with its own `aria-labelledby` lends that value instead, since a
   reference is not followed twice.
 - A caller's `aria-label` or `aria-labelledby` on Menu wins. `aria-labelledby`
   joins the declared props.
-- A trigger that drops the `id` would leave the menu unnamed, so an open menu
-  whose `aria-labelledby` finds nothing warns in the console.
 - The MCP's `check` no longer reports a Menu without `aria-label`: `trigger` is
-  required, so a name is always there.
+  required, and its element names the menu whatever props it forwards.
 
 #### 7. One ring in forced colours
 

@@ -250,6 +250,16 @@ describe("IconButton aria-disabled (D179)", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("with href, Enter reaches onClickCapture as a click does, after the caller's own onKeyDown", async () => {
+    const onClickCapture = vi.fn();
+    const onKeyDown = vi.fn();
+    renderIconButton({ href: "/buy", onClickCapture, onKeyDown });
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    expect(onKeyDown).toHaveBeenCalledOnce();
+    expect(onClickCapture).toHaveBeenCalledOnce();
+  });
+
   it("`disabled` with href wins: out of the tab order, as before (D33)", async () => {
     renderIconButton({ href: "/buy", disabled: true, "aria-disabled": false });
     const link = screen.getByText("Buy").closest("a")!;

@@ -33,9 +33,45 @@ for (const component of ["button", "iconbutton"]) {
   test(`${component}: aria-disabled looks like disabled in forced colours @interaction`, async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
     await page.goto(story(`components-${component}--aria-disabled`), { waitUntil: "networkidle" });
-    const colour = (rows: string[][]) => rows.map((r) => r.slice(0, 3));
-    expect(colour(await looks(page, "aria-disabled"))).toEqual(colour(await looks(page, "disabled")));
+    expect(await looks(page, "aria-disabled")).toEqual(await looks(page, "disabled"));
   });
+}
+
+/** The ring's contrast with the page, once the button's opacity has faded it. */
+const ringContrast = (page: Page, row: string) =>
+  page.getByTestId(row).locator("button").first().evaluate((el) => {
+    const rgba = (colour: string) => {
+      const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      ctx.fillStyle = colour;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    };
+    let host: Element | null = el.parentElement;
+    while (host && rgba(getComputedStyle(host).backgroundColor)[3] === 0) host = host.parentElement;
+    const back = rgba(getComputedStyle(host!).backgroundColor);
+    const style = getComputedStyle(el);
+    const alpha = Number(style.opacity);
+    const ring = rgba(style.outlineColor).map((v, i) => alpha * v + (1 - alpha) * back[i]!);
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.slice(0, 3).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const [hi, lo] = [lum(ring), lum(back)].sort((a, b) => b - a);
+    return { focused: el.matches(":focus-visible"), width: style.outlineWidth, alpha, contrast: (hi! + 0.05) / (lo! + 0.05) };
+  });
+
+for (const theme of ["light", "dark", "ember", "acme"]) {
+  for (const component of ["button", "iconbutton"]) {
+    test(`${component} in ${theme}: the focus ring of an aria-disabled button clears 3:1 @interaction`, async ({ page }) => {
+      await page.goto(`/iframe.html?id=components-${component}--aria-disabled&globals=theme:${theme}`, { waitUntil: "networkidle" });
+      await page.keyboard.press("Tab");
+      const ring = await ringContrast(page, "aria-disabled");
+      expect(ring.focused).toBe(true);
+      expect(ring.width).toBe("2px");
+      expect(ring.contrast).toBeGreaterThanOrEqual(3);
+      expect(ring.alpha).toBeLessThan(1); // still faded: it is off
+    });
+  }
 }
 
 test("the button and the link are tab stops, and Enter leaves the page where it is @interaction", async ({ page }) => {
@@ -48,6 +84,8 @@ test("the button and the link are tab stops, and Enter leaves the page where it 
   // force: Playwright itself waits for an aria-disabled element to be enabled.
   await link.click({ force: true });
   await link.click({ button: "middle", force: true });
+  // A navigation or a new tab arrives after the click: give either time to.
+  await page.waitForTimeout(300);
   expect(page.url()).toBe(url);
   expect(page.context().pages()).toHaveLength(1);
 });

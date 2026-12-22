@@ -5,7 +5,7 @@ import type {
   Ref,
   ReactNode,
 } from "react";
-import { blockPress, isAriaDisabled } from "../internal/blockedPress.js";
+import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
 import styles from "./icon-button.module.css";
 
 type Variant = "accent" | "neutral" | "ghost" | "danger";
@@ -28,12 +28,13 @@ export interface IconButtonProps
   href?: string;
   /** The disabled state that keeps focus (D179), for a button that turns
    * itself off while the user is on it, or that must stay reachable to say why
-   * it is off. It looks like `disabled` and a press does nothing: no
-   * `onClick`, no submit, by pointer, Enter or Space. With `href` it stays in
-   * the tab order and leads nowhere. Say the reason in text that
-   * `aria-describedby` names; to answer the press itself, use
-   * `onClickCapture`. Changed in 0.46.0: `aria-disabled="true"` had no look of
-   * its own and `onClick` still ran; move a handler that must run to
+   * it is off. It looks like `disabled`, a little less faded while it shows
+   * the focus ring, and a press does nothing: no `onClick`, no submit, by
+   * pointer, Enter or Space. With `href` it stays in the tab order and leads
+   * nowhere. Say the reason in text that `aria-describedby` names; to answer
+   * the press itself, use `onClickCapture`. Changed in 0.46.0:
+   * `aria-disabled="true"` had no look of its own, and `onClick`, a submit and
+   * an `href` still worked; move a handler that must run to
    * `onClickCapture`. */
   "aria-disabled"?: boolean | "true" | "false";
   /** Anchor target; only used with href. */
@@ -86,6 +87,7 @@ export function IconButton({
     .join(" ");
 
   if (href !== undefined) {
+    const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
       <a
         ref={ref as Ref<HTMLAnchorElement>}
@@ -109,7 +111,8 @@ export function IconButton({
               ? blockPress
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
-        {...(rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>)}
+        {...anchorRest}
+        onKeyDown={blocked && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       />
     );
   }

@@ -5,7 +5,7 @@ import type {
   Ref,
   ReactNode,
 } from "react";
-import { blockPress, isAriaDisabled } from "../internal/blockedPress.js";
+import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
 import styles from "./button.module.css";
 
 type Variant =
@@ -26,7 +26,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * direct `<span>` is capped by `--psi-button-label-max-width` (default
    * `none`) and ends in an ellipsis past it (D98). */
   children?: ReactNode;
-  /** Visual variant. @default "neutral" */
+  /** Visual variant. The background and text colour fade over the feedback
+   *  motion preset on every change, not only on hover and press. When they
+   *  follow live data, such as a price, set `--psi-motion-feedback-duration: 0s`
+   *  on the button or on the element around the live content: each update
+   *  otherwise starts a transition. The hover fade goes with it (D179).
+   *  @default "neutral" */
   variant?: Variant;
   /** Height in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;
@@ -41,12 +46,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   href?: string;
   /** The disabled state that keeps focus (D179), for a button that turns
    * itself off while the user is on it, or that must stay reachable to say why
-   * it is off. It looks like `disabled` and a press does nothing: no
-   * `onClick`, no submit, by pointer, Enter or Space. With `href` it stays in
-   * the tab order and leads nowhere. Say the reason in text that
-   * `aria-describedby` names; to answer the press itself, use
-   * `onClickCapture`. Changed in 0.46.0: `aria-disabled="true"` had no look of
-   * its own and `onClick` still ran; move a handler that must run to
+   * it is off. It looks like `disabled`, a little less faded while it shows
+   * the focus ring, and a press does nothing: no `onClick`, no submit, by
+   * pointer, Enter or Space. With `href` it stays in the tab order and leads
+   * nowhere. Say the reason in text that `aria-describedby` names; to answer
+   * the press itself, use `onClickCapture`. Changed in 0.46.0:
+   * `aria-disabled="true"` had no look of its own, and `onClick`, a submit and
+   * an `href` still worked; move a handler that must run to
    * `onClickCapture`. */
   "aria-disabled"?: boolean | "true" | "false";
   /** Anchor target; only used with href. */
@@ -76,13 +82,7 @@ const sizeClass: Record<Size, string> = {
 };
 
 /** Action trigger. With `href` renders an anchor with identical styling (D33);
- * `disabled` then maps to `aria-disabled`.
- *
- * Its background and text colour fade over the feedback motion preset on every
- * change, not only on hover and press. When they follow live data, such as a
- * price, set `--psi-motion-feedback-duration: 0s` on the button or on the
- * element around the live content: each update otherwise starts a transition.
- * The hover fade goes with it (D179). */
+ * `disabled` then maps to `aria-disabled`. */
 export function Button({
   variant = "neutral",
   size,
@@ -109,6 +109,7 @@ export function Button({
     .join(" ");
 
   if (href !== undefined) {
+    const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
       <a
         ref={ref as Ref<HTMLAnchorElement>}
@@ -132,7 +133,8 @@ export function Button({
               ? blockPress
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
-        {...(rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>)}
+        {...anchorRest}
+        onKeyDown={blocked && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       />
     );
   }

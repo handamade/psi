@@ -26,9 +26,9 @@ describe("popup tokens (D131, D179)", () => {
     },
   );
 
-  it("Menu aliases fg; a Combobox popup's text is its options' own", () => {
-    expect(menuVars.fg).toBe("var(--psi-popup-fg)");
-    expect(comboboxVars["popup-fg"]).toBeUndefined();
+  it("the text of Menu's items and Combobox's options is fg, so it follows bg (D179)", () => {
+    for (const fg of [menuVars.fg, menuVars["item-fg"], comboboxVars["option-fg"], comboboxVars["option-check-fg"]])
+      expect(fg).toBe("var(--psi-popup-fg)");
   });
 
   it("is registered, so the scope gate and the emitters see it", () => {

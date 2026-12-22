@@ -1,11 +1,12 @@
-import type { ReactElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps, ReactElement } from "react";
+import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Menu } from "./Menu.js";
 import type { MenuProps } from "./Menu.js";
 import { MenuItem } from "./MenuItem.js";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
+import { Tooltip } from "../Tooltip/Tooltip.js";
 
 const show = (trigger: ReactElement, props: Partial<MenuProps> = {}) => {
   render(
@@ -20,8 +21,6 @@ const show = (trigger: ReactElement, props: Partial<MenuProps> = {}) => {
 };
 
 describe("Menu's name (D179)", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("is the trigger's visible label", () => {
     const menu = show(<Button>Project actions</Button>);
     expect(menu).toHaveAccessibleName("Project actions");
@@ -53,7 +52,7 @@ describe("Menu's name (D179)", () => {
     expect(menu).toHaveAccessibleName("Ada Lovelace");
   });
 
-  it("leaves a caller's aria-label or aria-labelledby alone", () => {
+  it("leaves a caller's aria-label alone", () => {
     const labelled = show(<Button>Actions</Button>, { "aria-label": "Row actions" });
     expect(labelled).toHaveAccessibleName("Row actions");
     expect(labelled).not.toHaveAttribute("aria-labelledby");
@@ -64,20 +63,23 @@ describe("Menu's name (D179)", () => {
     expect(show(<Button>Actions</Button>, { "aria-labelledby": "title" })).toHaveAccessibleName("Invoices");
   });
 
-  it("warns when the trigger drops the id, so the menu has no name", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const Deaf = () => <button type="button">Actions</button>;
-    show(<Deaf />);
-    expect(warn).toHaveBeenCalledOnce();
-    expect(String(warn.mock.calls[0]![0])).toMatch(/^Psi Menu: the menu has no accessible name/);
+  it("does not need the trigger to forward an id: a Tooltip around it still names the menu", () => {
+    const menu = show(
+      <Tooltip content="More">
+        <IconButton aria-label="Row actions"><svg aria-hidden="true" /></IconButton>
+      </Tooltip>,
+    );
+    expect(menu).toHaveAccessibleName("Row actions");
   });
 
-  it("does not warn when it has a name, or while it is closed", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const Deaf = () => <button type="button">Actions</button>;
-    show(<Button>Actions</Button>);
-    show(<Deaf />, { "aria-label": "Actions" });
-    show(<Deaf />, { open: false });
-    expect(warn).not.toHaveBeenCalled();
+  it("keeps an id the trigger sets inside itself", () => {
+    const Account = (props: ComponentProps<typeof Button>) => <Button id="account" {...props}>Account</Button>;
+    const menu = show(<Account />);
+    expect(screen.getByRole("button", { name: "Account" })).toHaveAttribute("id", "account");
+    expect(menu).toHaveAttribute("aria-labelledby", "account");
+  });
+
+  it("reads an empty id or aria-labelledby on the trigger as none", () => {
+    expect(show(<Button id="" aria-labelledby="">Actions</Button>)).toHaveAccessibleName("Actions");
   });
 });
