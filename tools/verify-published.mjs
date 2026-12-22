@@ -31,6 +31,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync, mkdirSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { concreteSubpaths } from "./lib/exports-map.mjs";
+import { presetNames } from "./lib/preset-names.mjs";
 
 const args = process.argv.slice(2);
 const keep = args.includes("--keep");
@@ -272,10 +273,10 @@ console.log("psi-mcp-ok");
     const unimportable = new Map();
     for (const pattern of patterns) {
       if (!pattern.preset) continue;
-      for (const m of `${pattern.preset}${pattern.presetWithOptional ?? ""}`.matchAll(/<([A-Z][A-Za-z0-9]*)/g)) {
-        if (!values.includes(m[1])) {
-          if (!unimportable.has(m[1])) unimportable.set(m[1], new Set());
-          unimportable.get(m[1]).add(pattern.id);
+      for (const name of [pattern.preset, pattern.presetWithOptional ?? ""].flatMap((p) => presetNames(p, REACT_PKG))) {
+        if (!values.includes(name) && !types.includes(name)) {
+          if (!unimportable.has(name)) unimportable.set(name, new Set());
+          unimportable.get(name).add(pattern.id);
         }
       }
     }

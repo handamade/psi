@@ -60,6 +60,13 @@ and the build, and what the build settled:
      least one".
    - **Guess:** `pinned` in the layout entry is typed `"start" | "end"`. The
      table-at-scale work owns it and may change it.
+7. **The MCP overview loses its topic titles.** The empty-query overview is
+   capped at 6000 characters, and at 29 patterns each one's intro had shrunk to
+   three words. D100 dropped the title from pattern rows, where it only repeats
+   the id; topic rows repeat it too, so they now lose it as well. Intros come
+   back to 31 characters, and every intro stays readable through 32 patterns.
+   Keyword searches are unchanged. The next lever is still D100's: stop
+   listing patterns at about 40.
 
 ## Why
 
