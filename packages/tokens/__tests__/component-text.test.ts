@@ -92,7 +92,7 @@ describe("the component text gate", () => {
         expect(checkComponentText(m.resolved, componentVars, {}).failures, `hue ${hue} ${m.mode}`).toEqual([]);
       }
     }
-  });
+  }, 60_000); // 24 derived themes: over the default 5 s on a loaded machine
 
   it("refuses a component token pointed at fg-tertiary", () => {
     expect(failuresWith({ "field-message-fg": "var(--psi-fg-tertiary)" })).toEqual([

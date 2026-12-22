@@ -94,3 +94,30 @@ describe("DescriptionList", () => {
     expect(screen.getByText("Cleared").tagName).toBe("STRONG");
   });
 });
+
+describe("DescriptionItem struck (D173)", () => {
+  const dl = (item: React.ReactNode) => render(<DescriptionList>{item}</DescriptionList>).container;
+
+  it("strikes the value, not the term, and says so in words", () => {
+    const container = dl(<DescriptionItem term="Address" struck>Old Street 1</DescriptionItem>);
+    const dd = container.querySelector("dd")!;
+    expect(dd).toHaveClass("psi-struck");
+    expect(container.querySelector("dt")).not.toHaveClass("psi-struck");
+    expect(dd.firstElementChild).toHaveClass("psi-sr-only");
+    expect(dd).toHaveTextContent("No longer current:Old Street 1");
+    expect(container.querySelector("dl > div")).toHaveAttribute("data-struck", "");
+  });
+
+  it("struckLabel replaces the word, and null drops it", () => {
+    expect(dl(<DescriptionItem term="Address" struck struckLabel="Moved:">Old Street 1</DescriptionItem>)
+      .querySelector(".psi-sr-only")).toHaveTextContent("Moved:");
+    expect(dl(<DescriptionItem term="Address" struck struckLabel={null}>Old Street 1</DescriptionItem>)
+      .querySelector(".psi-sr-only")).toBeNull();
+  });
+
+  it("is not struck by default", () => {
+    const container = dl(<DescriptionItem term="Address">Old Street 1</DescriptionItem>);
+    expect(container.querySelector("dd")).not.toHaveClass("psi-struck");
+    expect(container.querySelector("dl > div")).not.toHaveAttribute("data-struck");
+  });
+});

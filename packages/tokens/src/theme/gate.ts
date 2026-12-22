@@ -5,7 +5,7 @@ import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
 import { validate } from "../dsl/validator.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutWarnings } from "../gamut.js";
-import { checkContrast, wcagAAPairs, componentLabelPairs, nonTextPairs, type ContrastResult } from "../contrast-matrix.js";
+import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, type ContrastResult } from "../contrast-matrix.js";
 import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
@@ -23,7 +23,7 @@ export class ThemeGateError extends Error {
     if (chartFailures.length > 0) parts.push(`${chartFailures.length} chart failures: ${chartFailures.join("; ")}`);
     if (contrastFailures.length > 0) {
       parts.push(`${contrastFailures.length} contrast failures: ` +
-        contrastFailures.map((f) => `${f.fg} on ${f.bg} ${f.ratio} (need ${f.minRatio})`).join("; "));
+        contrastFailures.map((f) => `${f.fg} on ${describeBackground(f)} ${f.ratio} (need ${f.minRatio})`).join("; "));
     }
     if (scopeViolations.length > 0) {
       parts.push(`${scopeViolations.length} scope violations: ` +

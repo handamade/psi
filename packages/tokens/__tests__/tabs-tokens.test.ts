@@ -39,7 +39,7 @@ describe("tabs tokens", () => {
     // fgAccent and fgSecondary on bgPrimary are in wcagAAPairs already. Pinning
     // the counts so a later edit that quietly introduces an ungated colour, or
     // adds a pair for disabled text, is visible in the diff rather than silent.
-    expect(wcagAAPairs).toHaveLength(32); // 28 + the three D86 tint pairs + the D119 link pair
+    expect(wcagAAPairs).toHaveLength(44); // 28 + the three D86 tint pairs + the D119 link pair + D173's twelve status labels
     expect(componentLabelPairs).toHaveLength(5);
   });
 

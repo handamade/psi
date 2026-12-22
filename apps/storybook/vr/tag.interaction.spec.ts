@@ -36,13 +36,54 @@ test("Enter on a focused dismiss moves focus to the tag now in its place @intera
   expect(await page.evaluate(() => document.activeElement?.closest("[data-psi-tag]")?.textContent)).toBe("Rome");
 });
 
-test("a click 10px from the icon's centre still reaches the button @interaction", async ({ page }) => {
+/** The dismiss target's box, from the pseudo-element's computed style. */
+const target = (button: Locator) =>
+  button.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const tag = el.closest("[data-psi-tag]")!.getBoundingClientRect();
+    const s = getComputedStyle(el, "::before");
+    const right = b.right - parseFloat(s.right);
+    return { right, left: right - parseFloat(s.width), width: parseFloat(s.width), height: parseFloat(s.height), tagRight: tag.right, iconMiddle: b.top + b.height / 2 };
+  });
+
+test("the dismiss target is 24px and ends at the tag's edge (D173) @interaction", async ({ page }) => {
   await page.goto(STORY, { waitUntil: "networkidle" });
-  const box = (await page.locator("[data-psi-tag-dismiss]").first().boundingBox())!;
-  expect(box.width).toBe(12);
-  const hit = await page.evaluate(
-    ([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.hasAttribute("data-psi-tag-dismiss") ?? false,
-    [box.x + box.width / 2 + 10, box.y + box.height / 2] as const,
+  const button = page.locator("[data-psi-tag-dismiss]").first();
+  expect((await button.boundingBox())!.width).toBe(12);
+  const box = await target(button);
+  expect(box.width).toBe(24);
+  expect(box.height).toBe(24);
+  expect(box.right).toBeCloseTo(box.tagRight, 1);
+  const hits = await page.evaluate(
+    (points) => points.map(([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.hasAttribute("data-psi-tag-dismiss") ?? false),
+    [
+      [box.right - 1, box.iconMiddle],
+      [box.left + 1, box.iconMiddle],
+      [box.right + 1, box.iconMiddle],
+    ] as const,
   );
-  expect(hit).toBe(true);
+  expect(hits).toEqual([true, true, false]);
+});
+
+test("the dismiss target ends at the tag's edge right to left too (D173) @interaction", async ({ page }) => {
+  await page.goto(STORY, { waitUntil: "networkidle" });
+  await page.evaluate(() => (document.documentElement.dir = "rtl"));
+  const hits = await page.locator("[data-psi-tag-dismiss]").first().evaluate((el) => {
+    const tag = el.closest("[data-psi-tag]")!.getBoundingClientRect();
+    const y = tag.top + tag.height / 2;
+    return [tag.left + 1, tag.left + 23, tag.left - 1].map((x) => document.elementFromPoint(x, y) === el);
+  });
+  expect(hits).toEqual([true, true, false]);
+});
+
+test("a dismissible tag gives an overflow: auto container no scrollbar (D173) @interaction", async ({ page }) => {
+  await page.goto(STORY, { waitUntil: "networkidle" });
+  const overflow = await page.locator("[data-psi-tag]").first().evaluate((el) => {
+    const box = document.createElement("div");
+    box.style.cssText = "display: inline-flex; overflow: auto";
+    box.append(el.cloneNode(true));
+    document.body.append(box);
+    return [box.scrollWidth - box.clientWidth, box.scrollHeight - box.clientHeight];
+  });
+  expect(overflow).toEqual([0, 0]);
 });

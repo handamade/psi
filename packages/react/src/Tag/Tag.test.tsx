@@ -138,13 +138,51 @@ describe("Tag dismiss name (D153)", () => {
   });
 });
 
-describe("Tag dismiss hit area (D153)", () => {
-  it("draws a centred 24px pseudo-element on the button", () => {
-    const css = readFileSync(join(import.meta.dirname, "tag.module.css"), "utf8");
-    const before = /\.dismiss::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+describe("Tag dismiss hit area (D153, D173)", () => {
+  const css = readFileSync(join(import.meta.dirname, "tag.module.css"), "utf8");
+  const rule = (selector: string) => new RegExp(`${selector}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+
+  it("draws a 24px pseudo-element that ends at the tag's edge, centred on the height", () => {
+    const before = rule("\\.dismiss::before");
     expect(before).toMatch(/width:\s*24px/);
     expect(before).toMatch(/height:\s*24px/);
-    expect(before).toMatch(/translate:\s*-50% -50%/);
-    expect(/\.dismiss\s*\{([^}]*)\}/.exec(css)?.[1]).toMatch(/position:\s*relative/);
+    // The button ends 4px inside the tag, so 4px past the button is the edge.
+    expect(before).toMatch(/inset-inline-end:\s*calc\(-1 \* var\(--psi-space-4\)\)/);
+    expect(before).toMatch(/translate:\s*0 -50%/);
+    expect(rule("\\.dismiss")).toMatch(/position:\s*relative/);
+  });
+});
+
+describe("Tag markup (D173)", () => {
+  it("has no id without a dismiss button, so two equal trees serialise alike", () => {
+    const { container } = render(<><Tag>Paid</Tag><Tag struck>Paid</Tag></>);
+    expect(container.querySelector("[id]")).toBeNull();
+  });
+
+  it("keeps the label's id for the dismiss button's name", () => {
+    render(<Tag onDismiss={() => {}}>Berlin</Tag>);
+    const ids = screen.getByRole("button").getAttribute("aria-labelledby")!.split(" ");
+    expect(document.getElementById(ids[1])).toHaveTextContent("Berlin");
+  });
+
+  it("leaves a lone tag's dismiss button in the Tab order", () => {
+    render(<Tag onDismiss={() => {}}>Berlin</Tag>);
+    expect(screen.getByRole("button")).not.toHaveAttribute("tabindex");
+  });
+});
+
+/** jsdom computes no cascade-layer rule, so the line itself is measured in
+ * apps/storybook/vr/struck.interaction.spec.ts. */
+describe("a struck container reaches the labels in it (D173)", () => {
+  it.each([
+    ["Tag", "Tag/tag.module.css", "label"],
+    ["StatusTag", "StatusTag/status-tag.module.css", "label"],
+    ["Count", "Count/count.module.css", "count"],
+  ])("%s draws the line on its own box", (_name, file, box) => {
+    const css = readFileSync(join(import.meta.dirname, "..", file), "utf8");
+    const body = new RegExp(`:global\\(\\.psi-struck\\) \\.${box}:not\\(:where\\(button[^)]*\\) \\*\\)\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(body).toMatch(/text-decoration-line:\s*line-through/);
+    expect(body).toMatch(/text-decoration-thickness:\s*from-font/);
+    expect(body).toMatch(/text-decoration-color:\s*currentColor/);
   });
 });

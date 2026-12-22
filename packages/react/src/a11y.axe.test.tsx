@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import {
-  Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, Tooltip, PointTooltip, Toolbar,
+  Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
   Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, Split, SplitPane,
@@ -94,6 +94,10 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Tag", <Tag variant="accent" subtle>Pro</Tag>],
   ["Tag dismissible", <Tag variant="neutral" onDismiss={() => {}}>Filter</Tag>],
   ["Tag struck", <Tag variant="success" struck>Paid</Tag>],
+  ["StatusTag, every status, look and size", <div>{(["neutral", "success", "warning", "danger"] as const).flatMap((status) =>
+    [true, false].flatMap((subtle) => ([20, 24] as const).flatMap((size) => [true, false].map((glyph) =>
+      <StatusTag key={`${status}${subtle}${size}${glyph}`} status={status} subtle={subtle} size={size} glyph={glyph}>{status}</StatusTag>))))}</div>],
+  ["StatusTag struck, with a status word", <StatusTag status="danger" struck statusLabel="Failed:">3 of 12</StatusTag>],
   ["Tag struck dismissible", <Tag variant="neutral" subtle struck onDismiss={() => {}}>Berlin</Tag>],
   ["Text struck", <Text struck>The review is on Monday.</Text>],
   ["Tooltip", <Tooltip content="Info"><button>Trigger</button></Tooltip>],

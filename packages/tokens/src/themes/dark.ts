@@ -29,6 +29,13 @@ const darkBase: ThemeDef = {
   fgSuccess: token({ from: slot.success, l: set(0.75), c: cap(0.23), scopes: ["text", "border"] }),
   fgWarning: token({ from: slot.warning, l: set(0.75), c: cap(0.1582), scopes: ["text", "border"] }),
   fgDanger: token({ from: slot.danger, l: set(0.75), c: cap(0.1505), scopes: ["text", "border"] }),
+  /** D173: a status label on its own tint. The same formulas as fg{Status}
+   * above, written out rather than a ref: a derived theme solves fg{Status} to
+   * 4.5 on the page and no further, and a ref would read 3.27 on its selected
+   * row. */
+  fgSuccessOnTint: token({ from: slot.success, l: set(0.75), c: cap(0.23), scopes: ["text"] }),
+  fgWarningOnTint: token({ from: slot.warning, l: set(0.75), c: cap(0.1582), scopes: ["text"] }),
+  fgDangerOnTint: token({ from: slot.danger, l: set(0.75), c: cap(0.1505), scopes: ["text"] }),
 
   fillNeutral1: token({ from: slot.ink, l: set(0.18), c: set(0.012), scopes: ["surface"] }),
   fillNeutral2: token({ from: slot.ink, l: set(0.2), c: set(0.015), scopes: ["surface"] }),

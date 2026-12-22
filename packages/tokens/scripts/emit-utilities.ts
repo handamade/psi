@@ -221,7 +221,7 @@ export function emitUtilitiesCSS(): string {
   lines.push("  /* Struck (D153): a value that is no longer current. The line is the");
   lines.push("     text's own gated colour; from-font takes the font's strikeout");
   lines.push("     thickness, so it scales. A line is not announced: pair it with");
-  lines.push("     words (Tag and Text add a .psi-sr-only word when struck). */");
+  lines.push("     words (Tag, StatusTag, Text and DescriptionItem add a hidden word). */");
   lines.push(`  .psi-struck { text-decoration-line: line-through; text-decoration-thickness: from-font; text-decoration-color: currentColor; }`);
 
   lines.push("");

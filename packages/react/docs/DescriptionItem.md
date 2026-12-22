@@ -9,6 +9,8 @@ One term/value pair. The term is a prop and the value is children, matching Fiel
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | no | The value — renders the <dd>. |
 | `term` | `ReactNode` | — | yes | The term — renders the `<dt>`. |
+| `struck` | `boolean` | false | no | The value is no longer current: strikes the `<dd>` with `.psi-struck` and starts it with a visually hidden word, because a line is not announced. The term stays as it is. The wrapper carries `data-struck`, the hook for tests (D173). |
+| `struckLabel` | `string \| null` | No longer current: | no | The hidden word a struck value starts with. A string replaces it (a translation, or a closer word such as "Moved:"); null drops it, when the value already says so. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the group wrapper. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
@@ -21,7 +23,8 @@ This component has no `--psi-description-item-*` tokens of its own. Its styling 
 ## Rules
 
 - One accent per visual group; everything else neutral or ghost.
-- danger only for actions with real consequences.
+- danger on an action (Button, IconButton, FileTrigger, CopyButton, MenuItem) is only for a destructive one, or one with real consequences. On a component that shows a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking, and needs no action to be destructive (D173).
+- A status, such as a check result, a review state or a health, is StatusTag (D173): <StatusTag status="success|warning|danger|neutral">Passed</StatusTag>. It adds a shape, so the status never rests on colour, and its label passes AA on every table row; size={20} for dense tables, subtle={false} for one prominent status. A category, a plan or a removable filter is Tag. The shape alone, for a legend or a lamp, is StatusGlyph with the word beside it.
 - Sizes are px numbers (24|32|40|48), never S/M/L.
 - Typography tokens are --psi-text-{size}-{lineHeight}-{weight}.
 - Override component tokens (--psi-{component}-*), not semantic tokens, for one-off theming.

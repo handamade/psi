@@ -41,12 +41,33 @@ Variants name how a control looks. There is no `primary` or `secondary`.
   </tbody>
 </table>
 
-Not every component takes every variant. `Button` takes the first eight. `IconButton` takes `accent`, `neutral`, `ghost` and `danger`. Each [component page](/docs/components/button/) lists the variants that component accepts.
+Not every component takes every variant. `Button` takes all eight. `IconButton` takes `accent`, `neutral`, `ghost` and `danger`. Each [component page](/docs/components/button/) lists the variants that component accepts.
+
+## A status has its own meanings
+
+`StatusTag`, `Tag`, `Banner`, `InlineAlert` and `Toast` show a state, not an action. The same words mean something else there: `danger` says that something failed, not that a button deletes.
+
+<table>
+  <thead>
+    <tr><th>Variant</th><th>Intent</th><th>Typical use</th></tr>
+  </thead>
+  <tbody>
+    {guidance.statusVariants.map((v) => (
+      <tr>
+        <td><code>{v.variant}</code></td>
+        <td>{v.intent}</td>
+        <td>{v.typicalUse}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+For a check result, a review state or a health, use [`StatusTag`](/docs/components/status-tag/). It adds a shape to the colour. For a category or a plain label, use [`Tag`](/docs/components/tag/).
 
 ## Two rules
 
 - One accent per visual group. Everything else in the group is neutral or ghost.
-- `danger` is only for actions with real consequences, such as deleting or disconnecting.
+- On an action, `danger` is only for real consequences, such as deleting or disconnecting. On a status, it means failed, contradictory or blocking.
 
 ```tsx
 <Button variant="accent">Save</Button>

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createRef, useState } from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { Combobox } from "./Combobox.js";
 import type { ComboboxOption } from "./types.js";
 import { Field } from "../Field/Field.js";
@@ -287,6 +288,13 @@ describe("Combobox: multi-select", () => {
     await userEvent.keyboard("{Backspace}");
     expect(onChange).toHaveBeenLastCalledWith(["ams"]);
     expect(screen.queryByRole("button", { name: "Remove Zürich" })).toBeNull();
+  });
+
+  it("renders each remove button out of the Tab order, before any effect runs (D173)", () => {
+    const html = renderToString(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "zrh"]} />);
+    const buttons = html.match(/<button[^>]*data-psi-tag-dismiss[^>]*>/g)!;
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button).toContain('tabindex="-1"');
   });
 
   it("a Tag's remove button removes its value and isn't a Tab stop", async () => {
