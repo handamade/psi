@@ -92,12 +92,12 @@ describe("align start (D92)", () => {
   it("gives the toolbar width to a top-labelled Field's control without controlWidth (D135)", () => {
     expect(
       rule(
-        ".toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > :is(input, select, [data-psi-combobox], :global(.psi-control))",
+        ".toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > :is(input, select, [data-psi-combobox], [data-psi-number-input], :global(.psi-control))",
       ),
     ).toMatch(/width:\s*var\(--psi-toolbar-control-width\);/);
   });
-  it("keeps the bare-control rule, a bare Combobox (D130) and a .psi-control box (D175) included", () => {
-    expect(rule(".toolbar > input, .toolbar > select, .toolbar > [data-psi-combobox], .toolbar > :global(.psi-control)")).toMatch(
+  it("keeps the bare-control rule, a bare Combobox (D130), a NumberInput (D178) and a .psi-control box (D175) included", () => {
+    expect(rule(".toolbar > input, .toolbar > select, .toolbar > [data-psi-combobox], .toolbar > [data-psi-number-input], .toolbar > :global(.psi-control)")).toMatch(
       /width:\s*var\(--psi-toolbar-control-width\);/,
     );
   });

@@ -10,6 +10,7 @@ import { navTreeVars } from "./nav-tree.js";
 import { appShellVars } from "./app-shell.js";
 import { fileInputVars } from "./file-input.js";
 import { inputVars } from "./input.js";
+import { numberInputVars } from "./number-input.js";
 import { selectVars } from "./select.js";
 import { surfaceVars } from "./surface.js";
 import { checkboxVars } from "./checkbox.js";
@@ -64,6 +65,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   menu: menuVars,
   meter: meterVars,
   navbar: navbarVars,
+  "number-input": withDefaultSize("number-input", numberInputVars, 32),
   "page-heading": pageHeadingVars,
   panel: panelVars,
   popup: popupVars,
