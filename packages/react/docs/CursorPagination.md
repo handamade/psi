@@ -13,7 +13,7 @@ A pager for a list that pages by cursor (D85): a backend that returns a `nextPag
 | `onNext` | `() => void` | — | yes | Called when the user asks for the next page. |
 | `previousLabel` | `string` | Previous | no | Visible text of the previous button. |
 | `nextLabel` | `string` | Next | no | Visible text of the next button. |
-| `page` | `number` | — | no | Which page is showing, counted by the app from 1 (D182). With it, a polite live region says `pageMessage` once the page has changed after a press, while focus stays on the button. Without it nothing is said: the pager cannot know that the page arrived. Leave it out when the app moves focus to the table's caption instead, as the `cursor-pagination` pattern does. |
+| `page` | `number` | — | no | Which page is showing, counted by the app from 1 (D182). With it, a polite live region says `pageMessage` once the page has changed after a press, while focus stays in the pager. Without it nothing is said: the pager cannot know that the page arrived. Leave it out when the app moves focus to the table's caption instead, as the `cursor-pagination` pattern does. |
 | `pageMessage` | `((page: number) => string)` | (n) => `Page ${n}` | no | What the live region says. Translate it here. |
 | `announce` | `boolean` | true | no | False leaves out the live region, for an app that routes every announcement through one announcer, as with Pagination's `announce`. |
 | `size` | `32 \| 40` | 32 | no | Button height in px. |

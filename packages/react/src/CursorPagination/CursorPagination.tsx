@@ -21,7 +21,7 @@ export interface CursorPaginationProps {
   nextLabel?: string;
   /** Which page is showing, counted by the app from 1 (D182). With it, a
    * polite live region says `pageMessage` once the page has changed after a
-   * press, while focus stays on the button. Without it nothing is said: the
+   * press, while focus stays in the pager. Without it nothing is said: the
    * pager cannot know that the page arrived. Leave it out when the app moves
    * focus to the table's caption instead, as the `cursor-pagination` pattern
    * does. */
@@ -73,8 +73,9 @@ export function CursorPagination({
   // runs its effect after this one and wins.
   const previousRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const speaks = announce && page !== undefined;
-  const { status, press: pressForStatus, onBlur } = usePageAnnouncement(page, speaks ? pageMessage(page) : "");
+  const { status, press: pressForStatus, onBlur } = usePageAnnouncement(page, speaks ? pageMessage(page) : "", navRef);
   const pressed = useRef<"previous" | "next" | null>(null);
   const press = (event: MouseEvent<HTMLElement>, which: "previous" | "next", handler: () => void) => {
     pressed.current = event.currentTarget === document.activeElement ? which : null;
@@ -94,7 +95,7 @@ export function CursorPagination({
   }, [hasPrevious, hasNext]);
 
   return (
-    <nav aria-label={ariaLabel} className={[styles.nav, className].filter(Boolean).join(" ")} onBlur={onBlur}>
+    <nav ref={navRef} aria-label={ariaLabel} className={[styles.nav, className].filter(Boolean).join(" ")} onBlur={onBlur}>
       <Button
         ref={previousRef}
         variant="ghost"

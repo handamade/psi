@@ -191,7 +191,7 @@ export function Pagination({
   // user who has moved on, or a consumer that sent focus to a caption, is
   // left alone; the consumer's effect runs after this one).
   const { status, press, onBlur } = usePageAnnouncement(
-    effectivePage,
+    hasPages ? effectivePage : undefined,
     announce && hasPages ? pageMessage(effectivePage, pageCount) : "",
   );
   const navRef = useRef<HTMLElement>(null);

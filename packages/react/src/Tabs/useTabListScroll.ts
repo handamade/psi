@@ -2,16 +2,17 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 /** Kept clear beside the selected tab, so the next one peeks out and can be
- * clicked. The stylesheet's scroll-padding-inline is the same 32px, for the
+ * clicked. The stylesheet's scroll-padding is the same 32px, for the
  * browser's own scroll when a tab takes focus. */
 const CLEAR_PX = 32;
 
 const tabsIn = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>("[data-psi-tab]"));
+const selectedTab = (list: HTMLElement) => tabsIn(list).find((t) => t.getAttribute("aria-selected") === "true");
 
 /** Scrolls the list, and only the list: `scrollIntoView` would move the page
  * too when a tab set mounts below the fold. */
 function reveal(list: HTMLElement) {
-  const tab = tabsIn(list).find((t) => t.getAttribute("aria-selected") === "true");
+  const tab = selectedTab(list);
   if (!tab || list.scrollWidth <= list.clientWidth) return;
   const box = list.getBoundingClientRect();
   const { left, right } = tab.getBoundingClientRect();
@@ -40,69 +41,92 @@ function mark(list: HTMLElement) {
   list.tabIndex = -1;
 }
 
+/** Whether the selected tab shows in full, or fills the list. */
+function inView(list: HTMLElement) {
+  const tab = selectedTab(list);
+  if (!tab) return true;
+  const box = list.getBoundingClientRect();
+  const { left, right, width } = tab.getBoundingClientRect();
+  return Math.min(right, box.right) - Math.max(left, box.left) >= Math.min(width, box.width) - 1;
+}
+
 /** D182: a horizontal tab list that does not fit scrolls sideways. This keeps
- * the selected tab in view when the list mounts, when another tab becomes the
- * selected one and when the list changes width, and nothing else moves it, so
- * a re-render never undoes the user's own scroll. */
+ * the selected tab in view: when the list mounts, when another tab becomes the
+ * selected one, when the list changes width, and when tabs come, go or change
+ * width. That last one leaves the list alone if the user has scrolled the
+ * selected tab away, so a count that ticks does not pull it back. */
 export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled: boolean) {
-  const selected = useRef<string | undefined>(undefined);
-  const observer = useRef<ResizeObserver | null>(null);
-  const observed = useRef(new Set<Element>());
+  const sync = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!enabled || !list) return;
-    const seen = observed.current;
-    let width: number | undefined;
-    const onScroll = () => mark(list);
+    const observed = new Set<Element>();
+    let selected: string | undefined;
+    let width = list.clientWidth;
+    let held = true; // the selected tab was in view when the user last scrolled
+
+    const settle = (moved: boolean) => {
+      if (moved || held) {
+        reveal(list);
+        held = true;
+      }
+      mark(list);
+    };
+    const onScroll = () => {
+      held = inView(list);
+      mark(list);
+    };
     list.addEventListener("scroll", onScroll, { passive: true });
-    if (typeof ResizeObserver !== "undefined") {
-      observer.current = new ResizeObserver(() => {
-        if (width !== list.clientWidth) reveal(list);
-        width = list.clientWidth;
-        mark(list);
-      });
-      observer.current.observe(list);
-    }
+
+    // Each tab is watched too: a late web font or a longer label changes what
+    // fits, and the list's own box stays the same.
+    const sizes =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            const resized = width !== list.clientWidth;
+            width = list.clientWidth;
+            settle(resized);
+          });
+    sizes?.observe(list);
+
+    // Reads layout only when the tabs or the selection changed.
+    sync.current = () => {
+      const tabs = tabsIn(list);
+      let changed = false;
+      for (const tab of tabs) {
+        if (observed.has(tab)) continue;
+        observed.add(tab);
+        sizes?.observe(tab);
+        changed = true;
+      }
+      for (const tab of observed) {
+        if (tabs.includes(tab as HTMLElement)) continue;
+        observed.delete(tab);
+        sizes?.unobserve(tab);
+        changed = true;
+      }
+      const now = selectedTab(list)?.dataset.value;
+      const moved = now !== selected;
+      selected = now;
+      if (changed || moved) settle(moved);
+    };
+    // A component inside the list can add tabs without rendering the list.
+    const children = new MutationObserver(() => sync.current?.());
+    children.observe(list, { childList: true, subtree: true });
+
     return () => {
       list.removeEventListener("scroll", onScroll);
-      observer.current?.disconnect();
-      observer.current = null;
-      seen.clear();
-      selected.current = undefined;
+      sizes?.disconnect();
+      children.disconnect();
+      sync.current = null;
       delete list.dataset.overflow;
       list.removeAttribute("tabindex");
     };
   }, [listRef, enabled]);
 
-  // No dependency list on purpose: tabs come and go, and the selection moves,
-  // with the list's children, which no value here names. It reads layout only
-  // when one of those changed.
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!enabled || !list) return;
-    const tabs = tabsIn(list);
-    // Each tab is watched too: a late web font or a longer label changes what
-    // fits, and the list's own box stays the same.
-    const seen = observed.current;
-    let changed = false;
-    for (const tab of tabs) {
-      if (seen.has(tab)) continue;
-      seen.add(tab);
-      observer.current?.observe(tab);
-      changed = true;
-    }
-    for (const tab of seen) {
-      if (tabs.includes(tab as HTMLElement)) continue;
-      seen.delete(tab);
-      observer.current?.unobserve(tab);
-      changed = true;
-    }
-    const now = tabs.find((t) => t.getAttribute("aria-selected") === "true")?.dataset.value;
-    if (now !== selected.current) {
-      selected.current = now;
-      reveal(list);
-    }
-    if (changed) mark(list);
-  });
+  // No dependency list on purpose: the selection moves with the list's
+  // children, which no value here names.
+  useLayoutEffect(() => sync.current?.());
 }

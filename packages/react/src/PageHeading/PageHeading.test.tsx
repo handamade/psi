@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
+import type { ReactNode } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PageHeading } from "./PageHeading.js";
@@ -59,12 +60,23 @@ describe("PageHeading (D118)", () => {
     expect(h1).toHaveClass("mine");
   });
 
-  it.each([undefined, null, false, ""])("stays a bare h1 when actions is %s (D182)", (actions) => {
-    const { container } = render(<PageHeading actions={actions}>Sales</PageHeading>);
+  it("stays a bare h1 without actions (D182)", () => {
+    const { container } = render(<PageHeading actions={undefined}>Sales</PageHeading>);
     expect(container.children).toHaveLength(1);
-    expect(container.firstElementChild?.outerHTML).toBe(
-      render(<PageHeading>Sales</PageHeading>).container.firstElementChild?.outerHTML,
-    );
+    expect(container.firstElementChild?.tagName).toBe("H1");
+  });
+
+  it.each([null, false, ""])("keeps the h1, and its focus, when actions go from %s to a button and back (D182)", (none) => {
+    const page = (actions: ReactNode) => <PageHeading tabIndex={-1} actions={actions}>Sales</PageHeading>;
+    const { container, rerender } = render(page(none));
+    const h1 = screen.getByRole("heading", { level: 1 });
+    h1.focus();
+    expect(container.querySelector("[class*=actions]")).toBeNull();
+    rerender(page(<button>New</button>));
+    expect(screen.getByRole("button", { name: "New" })).toBeInTheDocument();
+    expect(h1).toHaveFocus();
+    rerender(page(none));
+    expect(h1).toHaveFocus();
   });
 
   it("wraps the actions under the heading and binds its gaps to tokens (D182)", () => {

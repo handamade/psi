@@ -7,7 +7,8 @@ export interface PageHeadingProps extends HTMLAttributes<HTMLHeadingElement> {
   /** Buttons or a menu for the page, such as "New invoice" (D182). They share
    * a row with the `h1`, at its end, and go under it when the two do not fit.
    * Several sit 8px apart in a fragment. Without it, only the `h1` is
-   * rendered. */
+   * rendered. For actions that appear later, pass `null` or `false` until
+   * then: the row is there already, so the `h1` keeps its focus. */
   actions?: ReactNode;
   /** Forwarded ref to the `h1`. */
   ref?: Ref<HTMLHeadingElement>;
@@ -27,11 +28,11 @@ export function PageHeading({ className, children, actions, ref, ...rest }: Page
       {children}
     </h1>
   );
-  if (!actions) return heading;
+  if (actions === undefined) return heading;
   return (
     <div className={styles.row}>
       {heading}
-      <div className={styles.actions}>{actions}</div>
+      {actions && <div className={styles.actions}>{actions}</div>}
     </div>
   );
 }

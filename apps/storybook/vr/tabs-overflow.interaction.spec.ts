@@ -85,6 +85,39 @@ test("a list that gets narrower keeps the selected tab in view; one that gets ro
   expect(await l.evaluate((el) => getComputedStyle(el).maskImage)).toBe("none");
 });
 
+test("tabs that arrive, or grow, keep the selected tab in view @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  const l = list(page, 1);
+  // Straight into the DOM, as when a component inside the list renders alone.
+  await l.evaluate((el) => {
+    for (let i = 0; i < 4; i++) {
+      const tab = el.querySelector('[aria-selected="false"]')!.cloneNode(true) as HTMLElement;
+      tab.id = `late-${i}`;
+      el.prepend(tab);
+    }
+  });
+  await expect.poll(async () => { const b = await selectedBox(l); return b.left >= -1 && b.right <= b.width + 1; }).toBe(true);
+
+  const last = list(page, 2);
+  await last.evaluate((el) => el.querySelectorAll("[role=tab]").forEach((t) => t.append(" (1,234)")));
+  await expect.poll(async () => { const b = await selectedBox(last); return b.left >= -1 && b.right <= b.width + 1; }).toBe(true);
+});
+
+test("a label that grows does not undo a scroll by the user @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  const l = list(page, 2);
+  await l.evaluate((el) => (el.scrollLeft = 0));
+  await expect(l).toHaveAttribute("data-overflow", "end");
+  await l.evaluate((el) => el.querySelectorAll("[role=tab]").forEach((t) => t.append(" (1,234)")));
+  await page.waitForTimeout(150);
+  expect(await scrollLeft(l)).toBe(0);
+});
+
+test("no scrollbar takes room under the tabs @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  expect(await list(page).evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe("none");
+});
+
 test("a scroll by the user is left alone @interaction", async ({ page }) => {
   await open(page, "overflowing");
   const l = list(page, 2);

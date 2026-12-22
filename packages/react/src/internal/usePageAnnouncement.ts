@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { FocusEvent, RefObject } from "react";
 import { isFocusLost } from "./focus/focusReturn.js";
 
 /** D182: what `Pagination` and `CursorPagination` put in their live region
@@ -9,13 +10,19 @@ import { isFocusLost } from "./focus/focusReturn.js";
  * loading. It stays silent when focus has gone elsewhere, because what took it
  * speaks for itself: a caption the app focuses, or the current page's button
  * (D127). `onBlur` on the nav clears the text, so no old page is left there to
- * read, as in Select. */
-export function usePageAnnouncement(page: number | undefined, message: string) {
+ * read, as in Select.
+ *
+ * `within` is for a pager none of whose buttons names the page: focus anywhere
+ * in it counts as still on the arrow, so the last page is said when D127 moves
+ * focus to the other direction. `page` is undefined while there is none; the
+ * press then waits for the next one. */
+export function usePageAnnouncement(page: number | undefined, message: string, within?: RefObject<HTMLElement | null>) {
   const pressed = useRef<Element | null>(null);
   const [turnedBy, setTurnedBy] = useState<{ arrow: Element } | null>(null);
   const [status, setStatus] = useState("");
 
   useEffect(() => {
+    if (page === undefined) return;
     const arrow = pressed.current;
     pressed.current = null;
     setStatus("");
@@ -25,7 +32,8 @@ export function usePageAnnouncement(page: number | undefined, message: string) {
   // A render later, when every effect of the page change has run, the app's
   // own focus move among them.
   useEffect(() => {
-    if (turnedBy && isFocusLost(turnedBy.arrow)) setStatus(message);
+    if (!turnedBy) return;
+    if (isFocusLost(turnedBy.arrow) || within?.current?.contains(document.activeElement)) setStatus(message);
     // The turn is the trigger; the message is read as it stands then.
   }, [turnedBy]);
 
@@ -35,7 +43,8 @@ export function usePageAnnouncement(page: number | undefined, message: string) {
     press: (arrow: Element) => {
       pressed.current = arrow;
     },
-    onBlur: () => {
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      if (within?.current?.contains(event.relatedTarget)) return;
       pressed.current = null;
       setTurnedBy(null);
       setStatus("");

@@ -103,7 +103,9 @@ const CASES: Record<string, (ref: AnyRef) => ReactElement> = {
     <Split aria-label="Size"><SplitPane ref={ref} label="A">a</SplitPane><SplitPane label="B">b</SplitPane></Split>
   ),
   TableContainer: (ref) => <TableContainer ref={ref} aria-label="T"><Table /></TableContainer>,
+  Table: (ref) => <Table ref={ref} />,
   TableHead: (ref) => <Table><TableHead ref={ref} /></Table>,
+  Tabs: (ref) => <Tabs ref={ref} value="a" onValueChange={noop} />,
   Tab: (ref) => <Tabs value="a" onValueChange={noop}><TabList aria-label="T"><Tab ref={ref} value="a">A</Tab></TabList></Tabs>,
   TabList: (ref) => <Tabs value="a" onValueChange={noop}><TabList ref={ref} aria-label="T"><Tab value="a">A</Tab></TabList></Tabs>,
   Tag: (ref) => <Tag ref={ref}>T</Tag>,

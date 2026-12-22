@@ -12,7 +12,8 @@
 }
 
 /* As a flex or grid item, Tabs would otherwise be as wide as its whole row of
-   tabs, and the page would scroll instead of the list (D182). */
+   tabs, and the page would scroll instead of the list (D182). It can then be narrower
+   than a panel's content that cannot shrink. */
 .tabs[data-orientation="horizontal"] {
   min-width: 0;
 }
@@ -34,7 +35,9 @@
   gap: var(--psi-space-4);
   overflow: auto hidden;
   scroll-padding: 0 var(--psi-space-32); /* CLEAR_PX in useTabListScroll.ts */
-  scrollbar-width: thin;
+  /* A classic scrollbar would take 11px under the tabs, away from the panel
+     and the bar's rule. The fade and the tab that peeks out say there is more. */
+  scrollbar-width: none;
   padding-bottom: var(--psi-border-width);
   box-shadow: inset 0 calc(-1 * var(--psi-border-width)) 0 var(--psi-tabs-list-border);
 }

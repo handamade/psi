@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { useEffect, useRef, useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Pagination } from "../Pagination/Pagination.js";
 import type { PaginationProps } from "../Pagination/Pagination.js";
@@ -104,7 +104,30 @@ describe("Pagination says the new page after an arrow (D182)", () => {
   });
 });
 
-function Cursor({ late = false, withPage = true, ...rest }: { late?: boolean; withPage?: boolean } & Partial<CursorPaginationProps>) {
+describe("Pagination while the next page loads (D182)", () => {
+  function Loading() {
+    const [data, setData] = useState<{ page: number; count: number }>({ page: 2, count: 10 });
+    return (
+      <>
+        <button onClick={() => setData({ page: 3, count: 10 })}>Arrive</button>
+        <Pagination page={data.page} pageCount={data.count} onPageChange={(page) => setData({ page, count: 0 })} />
+      </>
+    );
+  }
+
+  it("waits when the app has no page count for a moment, then says the page", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Loading />);
+    const next = screen.getByRole("button", { name: "Next page" });
+    fireEvent.click(next);
+    expect(region()).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole("button", { name: "Arrive" }));
+    expect(region()).toHaveTextContent("Page 3 of 10");
+    vi.restoreAllMocks();
+  });
+});
+
+function Cursor({ late = false, withPage = true, last = 9, ...rest }: { late?: boolean; withPage?: boolean; last?: number } & Partial<CursorPaginationProps>) {
   const [page, setPage] = useState(2);
   const [asked, setAsked] = useState(2);
   const go = (to: number) => (late ? setAsked(to) : setPage(to));
@@ -113,7 +136,7 @@ function Cursor({ late = false, withPage = true, ...rest }: { late?: boolean; wi
       <button onClick={() => setPage(asked)}>Arrive</button>
       <CursorPagination
         hasPrevious={page > 1}
-        hasNext={page < 9}
+        hasNext={page < last}
         onPrevious={() => go(page - 1)}
         onNext={() => go(page + 1)}
         page={withPage ? page : undefined}
@@ -156,5 +179,14 @@ describe("CursorPagination says the page the app counts (D182)", () => {
   it("renders no region without page, since it cannot know the page arrived", () => {
     render(<Cursor withPage={false} />);
     expect(region()).toBeNull();
+  });
+
+  it("says the last page too, where focus goes to the other direction (D127)", async () => {
+    render(<Cursor last={3} />);
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("button", { name: "Previous" })).toHaveFocus();
+    expect(region()).toHaveTextContent(/^Page 3$/);
+    screen.getByRole("button", { name: "Arrive" }).focus();
+    await vi.waitFor(() => expect(region()).toBeEmptyDOMElement());
   });
 });

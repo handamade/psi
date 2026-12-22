@@ -8,12 +8,12 @@ spec time; D176 and D181 were open pull requests.
 
 ## What was there
 
-1. **A caller's callback ref lost its cleanup.** Sixteen components keep a ref
-   of their own beside the caller's and merged the two by hand. Thirteen did it
+1. **A caller's callback ref lost its cleanup.** Eighteen components keep a ref
+   of their own beside the caller's and merged the two by hand. Most did it
    in a new function on every render, so React called the caller's ref with
-   `null` and then the node each time. Fourteen dropped a cleanup the caller's
-   ref returned (React 19). The other two, `Select` and `Textarea`, returned
-   it, and then never cleared their own ref.
+   `null` and then the node each time, and dropped a cleanup the caller's ref
+   returned (React 19). `Select`, `Textarea` and `Table` returned it, and then
+   never cleared their own ref.
 2. **No way to move focus to a tab.** `Tabs` forwards a ref to its wrapper
    only and keeps the tab ids private, so an app collected every tab's button.
 3. **Nested tabs took the outer orientation.** The vertical rules matched
@@ -43,7 +43,7 @@ spec time; D176 and D181 were open pull requests.
 - It always returns a cleanup, which clears `own` and then either runs the
   caller's own cleanup or, when there was none, calls the ref with `null` or
   clears the object. That is what React does for one ref.
-- All sixteen places use it. Nothing public changes, except that a caller's
+- All of them use it. Nothing public changes, except that a caller's
   cleanup now runs.
 
 #### 2. `Tabs` `handleRef`
@@ -74,10 +74,13 @@ and the stylesheet selects on the element itself.
   the rule does not fade. `TabList` marks itself `data-overflow="start"`,
   `"end"` or `"both"` while it overflows and carries no mark otherwise, so
   nothing is masked when the tabs fit. A CSS scroll-driven animation was the
-  alternative; Firefox has none. The scrollbar is `thin`, where the platform
-  shows one.
+  alternative; Firefox has none. The scrollbar is hidden: a classic one would
+  take 11px between the tabs and the bar's rule. The fade, the tab that peeks
+  out, the arrow keys, a trackpad and Shift with the wheel all still scroll.
 - **The selected tab is scrolled into view** when the list mounts, when another
-  tab becomes the selected one, and when the list changes width. Only the list
+  tab becomes the selected one, when the list changes width, and when tabs come,
+  go or change width. In the last case the list stays put if the user has
+  scrolled the selected tab away, so a ticking count does not pull it back. Only the list
   scrolls, never the page, and the scroll is instant. A re-render that changes
   none of these leaves the user's scroll position alone. 32px stay clear beside
   it, so the next tab peeks out and can be clicked.
@@ -85,7 +88,9 @@ and the stylesheet selects on the element itself.
   container a tab stop, and the list has one stop (D67).
 - A horizontal `Tabs` takes `min-width: 0`, so as a flex or grid item it lets
   the list scroll instead of widening the page. An ancestor further out that
-  sizes to its content needs the same, as for a wide `Table`.
+  sizes to its content needs the same, as for a wide `Table`. The cost: such a
+  `Tabs` can now be narrower than a panel's content that cannot shrink, which
+  used to hold it open. That is in the upgrade notes.
 - In a `TabsBar` the list takes a line of its own when it does not fit beside
   the title, as before, and scrolls when it does not fit the line.
 - A vertical list is unchanged. A `SegmentedControl` in `Tabs` still truncates (D170).
@@ -103,7 +108,9 @@ and the stylesheet selects on the element itself.
   Without `page` it stays silent, because it cannot know that the page arrived.
 - Nothing is said when focus has gone elsewhere: to a caption the app focuses,
   or to the current page's button when an arrow disables itself (D127). Those
-  speak for themselves. A page number that is pressed is not announced either:
+  speak for themselves. In `CursorPagination` a disabled arrow hands focus to the
+  other one, which does not name the page, so there the page is still said. A
+  page number that is pressed is not announced either:
   its own name is the page.
 - The patterns do not change. `table-pagination` announces by default;
   `cursor-pagination` moves focus to the caption.
@@ -133,8 +140,9 @@ and the stylesheet selects on the element itself.
   apart. When the two do not fit in one row, the actions go under the heading,
   at the start.
 - `className`, `ref`, `id` and every other prop stay on the `h1`.
-- Without `actions`, or with `null`, `undefined` or `false`, the output is the
-  same bare `h1`.
+- Without `actions` the output is the same bare `h1`. With `null` or `false`
+  the row is there and empty, so that actions which appear later, once a
+  permission loads, do not rebuild the `h1` and drop focus from it.
 
 #### 9. `SegmentedControl` honours `hidden`
 
