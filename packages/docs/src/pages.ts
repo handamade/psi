@@ -35,6 +35,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "meter", title: "Meter", members: ["Meter"] },
   { slug: "nav-bar", title: "NavBar", members: ["NavBar"] },
   { slug: "nav-tree", title: "NavTree", members: ["NavTree", "NavGroup", "NavItem"] },
+  { slug: "number-input", title: "NumberInput", members: ["NumberInput"] },
   { slug: "page-heading", title: "PageHeading", members: ["PageHeading"] },
   { slug: "pagination", title: "Pagination", members: ["Pagination"] },
   { slug: "panel", title: "Panel", members: ["Panel"] },
