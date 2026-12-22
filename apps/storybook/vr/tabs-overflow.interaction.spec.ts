@@ -11,7 +11,7 @@ const list = (page: Page, n = 0) => page.getByRole("tablist").nth(n);
 const scrollLeft = (l: Locator) => l.evaluate((el) => el.scrollLeft);
 
 /** The element the story puts around `Tabs`: Storybook has a wrapper of its own. */
-const around = (l: Locator) => l.locator("xpath=../..");
+const around = (l: Locator) => l.locator("xpath=../../..");
 
 /** The selected tab's box against its list's, in px from the list's left. */
 const selectedBox = (l: Locator) =>
@@ -66,7 +66,7 @@ test("clicking the tab that peeks out brings it into view @interaction", async (
   await open(page, "overflowing");
   const l = list(page);
   const box = (await l.boundingBox())!;
-  await page.mouse.click(box.x + box.width - 6, box.y + box.height / 2);
+  await page.mouse.click(box.x + box.width - 30, box.y + box.height / 2);
   await expect(l.getByRole("tab", { selected: true })).not.toHaveText("All");
   await expect.poll(() => scrollLeft(l)).toBeGreaterThan(0);
   await expectInView(l);
@@ -196,7 +196,7 @@ test("in a bar the list scrolls on its own line and its tabs meet the bar's rule
   expect(await oneRow(l)).toBe(true);
   await expectInView(l);
   const gap = await l.evaluate((el) => {
-    const bar = el.parentElement!.getBoundingClientRect();
+    const bar = el.parentElement!.parentElement!.getBoundingClientRect();
     const tab = el.querySelector('[aria-selected="true"]')!.getBoundingClientRect();
     return bar.bottom - tab.bottom;
   });
@@ -240,9 +240,9 @@ test("focusTab moves focus to a tab out of view and brings it in @interaction", 
 test("forced colours keep the rule, and it stays under the tabs @interaction", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "horizontal");
-  expect(await list(page).evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/^rgb\(0, 0, 0\) .*inset$/);
+  expect(await list(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).toMatch(/^rgb\(0, 0, 0\) .*inset$/);
   await open(page, "bar-with-tab-list");
-  expect(await list(page).evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+  expect(await list(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).toBe("none");
   await open(page, "vertical");
-  expect(await list(page).evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+  expect(await list(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).toBe("none");
 });

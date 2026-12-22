@@ -25,43 +25,64 @@
 
 /* ── Tab list ─────────────────────────────────────────────────── */
 
-/* D182: one row that scrolls sideways when the tabs do not fit. A scroll
-   container clips at its padding edge, and the indicator rides one border
-   width below the tabs, so the rule is an inset shadow over that much bottom
-   padding rather than a border. It looks the same, and it stays put while the
-   tabs scroll. */
-.list {
-  display: flex;
-  gap: var(--psi-space-4);
-  overflow: auto hidden;
-  scroll-padding: 0 var(--psi-space-32); /* CLEAR_PX in useTabListScroll.ts */
-  /* A classic scrollbar would take 11px under the tabs, away from the panel
-     and the bar's rule. The fade and the tab that peeks out say there is more. */
-  scrollbar-width: none;
-  padding-bottom: var(--psi-border-width);
+/* D182: the box holds the list and the arrow over it, and takes the consumer's
+   className. The arrow cannot be in the list: a tablist holds tabs. */
+.listBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  position: relative;
+  gap: var(--psi-space-4); /* for the list, which inherits it */
+}
+
+/* The rule is an inset shadow under the list's bottom padding (see below). */
+.listBox[data-orientation="horizontal"] {
   box-shadow: inset 0 calc(-1 * var(--psi-border-width)) 0 var(--psi-tabs-list-border);
 }
 
-/* The end that hides tabs fades. The second layer keeps the rule whole. The
-   mark is set only while the list overflows, so a list that fits has no mask. */
+/* One row that scrolls sideways when the tabs do not fit. A scroll container
+   clips at its padding edge, and the indicator rides one border width below the
+   tabs, so the list has that much bottom padding over the box's rule. It looks
+   like a border, and stays put and whole while the tabs scroll and fade. */
+.list {
+  display: flex;
+  gap: inherit;
+  justify-content: inherit;
+  grid-area: 1 / 1;
+  overflow: auto hidden;
+  /* Kept clear beside a tab that is scrolled into view: the arrow, and room for
+     the next tab to peek out. useTabListScroll.ts reads it. */
+  scroll-padding: 0 calc(var(--psi-tabs-arrow-width) + var(--psi-space-32));
+  /* A classic scrollbar would take 11px under the tabs, away from the panel
+     and the bar's rule. The arrow and the fade say there is more. */
+  scrollbar-width: none;
+  padding-bottom: var(--psi-border-width);
+}
+
+/* The end that hides tabs fades, and under the arrow they are gone: it needs no
+   background, which would have to match a surface the list does not know. The
+   second layer keeps the selected tab's indicator whole. The mark is set only
+   while the list overflows, so a list that fits has no mask. */
 .list[data-overflow] {
   --_psi-tabs-fade-to: to right;
-  --_psi-tabs-fade-start: 0px;
-  --_psi-tabs-fade-end: 0px;
+  --_psi-tabs-start-gone: 0px;
+  --_psi-tabs-start-full: 0px;
+  --_psi-tabs-end-gone: 0px;
+  --_psi-tabs-end-full: 0px;
 
   /* stylelint-disable psi/component-tokens-only -- a mask reads alpha, not colour */
   mask-image:
     linear-gradient(
       var(--_psi-tabs-fade-to),
-      transparent,
-      #000 var(--_psi-tabs-fade-start),
-      #000 calc(100% - var(--_psi-tabs-fade-end)),
-      transparent
+      transparent var(--_psi-tabs-start-gone),
+      #000 var(--_psi-tabs-start-full),
+      #000 calc(100% - var(--_psi-tabs-end-full)),
+      transparent calc(100% - var(--_psi-tabs-end-gone))
     ),
     linear-gradient(#000 0 0);
   /* stylelint-enable psi/component-tokens-only */
   mask-position: top, bottom;
-  mask-size: 100% 100%, 100% var(--psi-border-width);
+  mask-size: 100% 100%, 100% 2px;
   mask-repeat: no-repeat;
 }
 
@@ -69,23 +90,68 @@
   --_psi-tabs-fade-to: to left;
 }
 
-.list:is([data-overflow="start"], [data-overflow="both"]) {
-  --_psi-tabs-fade-start: var(--psi-space-24);
+.list[data-overflow="both"] {
+  --_psi-tabs-start-full: var(--psi-space-24);
 }
 
 .list:is([data-overflow="end"], [data-overflow="both"]) {
-  --_psi-tabs-fade-end: var(--psi-space-24);
+  --_psi-tabs-end-gone: var(--psi-tabs-arrow-width);
+  --_psi-tabs-end-full: calc(var(--psi-tabs-arrow-width) + var(--psi-space-24));
 }
 
-/* Forced colours drop every shadow, unless the element opts out. The list opts
-   out to draw its rule; its tabs opt back in. */
+.list[data-overflow="start"] {
+  --_psi-tabs-start-gone: var(--psi-tabs-arrow-width);
+  --_psi-tabs-start-full: calc(var(--psi-tabs-arrow-width) + var(--psi-space-24));
+}
+
+/* The arrow (D182): at the end while tabs are hidden there, else at the start.
+   As a grid item its containing block is the list's own cell, whatever padding
+   the consumer gives the box. It is as tall as a tab; its fill stops above the
+   indicator, which runs on under it. */
+.arrow {
+  display: none;
+  grid-area: 1 / 1 / 2 / 2; /* an `auto` line would be the padding edge here */
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: var(--psi-border-width);
+  box-sizing: border-box;
+  padding-bottom: calc(2px - var(--psi-border-width));
+  background-clip: content-box;
+  place-items: center;
+  width: var(--psi-tabs-arrow-width);
+  height: var(--psi-tabs-default-height);
+  color: var(--psi-tabs-fg);
+  cursor: pointer;
+  user-select: none;
+}
+
+.list[data-overflow] + .arrow {
+  display: grid;
+}
+
+/* The one icon points to the end. Each of these two turns it round. */
+.list[data-overflow="start"] + .arrow {
+  inset-inline: 0 auto;
+  scale: -1 1;
+}
+
+.arrow:dir(rtl) > svg {
+  scale: -1 1;
+}
+
+.arrow:hover {
+  background: var(--psi-tabs-bg-hover);
+}
+
+/* Forced colours drop every shadow, unless the element opts out. The box opts
+   out to draw its rule; what it holds opts back in. */
 @media (forced-colors: active) {
-  .list {
+  .listBox[data-orientation="horizontal"] {
     forced-color-adjust: none;
     box-shadow: inset 0 calc(-1 * var(--psi-border-width)) 0 CanvasText;
   }
 
-  .list > * {
+  .listBox > * {
     forced-color-adjust: auto;
   }
 }
@@ -93,11 +159,9 @@
 /* Orientation is on the part itself, from its own Tabs, never from an
    ancestor: a tab set can sit in another's panel (D182). */
 .list[data-orientation="vertical"] {
-  forced-color-adjust: auto;
   flex-direction: column;
   overflow: visible;
   padding-bottom: 0;
-  box-shadow: none;
   border-inline-start: var(--psi-border-width) solid var(--psi-tabs-list-border);
 }
 
@@ -177,7 +241,7 @@
 /* A TabList's rule would stop at the list's width, so the bar draws it across
    its whole width and the list drops its own. A SegmentedControl has no rule,
    so a bar around one draws none. */
-.bar:has(> .list) {
+.bar:has(> .listBox) {
   border-bottom: var(--psi-border-width) solid var(--psi-tabs-list-border);
 }
 
@@ -185,11 +249,14 @@
    reaches the bar's bottom and its tabs sit there: the indicator lands on the
    bar's rule whatever the height of the title beside it. The list's own bottom
    padding, which keeps the indicator inside its clip, lies over that rule. */
-.bar > .list[data-orientation="horizontal"] {
+.bar > .listBox[data-orientation="horizontal"] {
   align-self: stretch;
-  align-items: flex-end;
   margin-bottom: calc(-1 * var(--psi-border-width));
   box-shadow: none;
+}
+
+.bar > .listBox > .list[data-orientation="horizontal"] {
+  align-items: flex-end;
 }
 
 .bar[data-orientation="vertical"] {

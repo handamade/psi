@@ -398,7 +398,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
     ],
     accessibleName: { oneOf: ["aria-label"] },
     notes:
-      "Renders role=\"tablist\" with aria-orientation. Requires an accessible name — pass aria-label, which is promoted onto its own props interface (D60) so the manifest shows it. Owns the roving tabindex: exactly one tab is in the page tab order at a time. A horizontal list that does not fit scrolls sideways in one row and never wraps (D182): the selected tab and the focused tab are scrolled into view, and an edge with more tabs behind it fades. The list then takes tabindex=\"-1\", so the scroll area is not a second tab stop; the arrow keys already reach every tab.",
+      "Renders role=\"tablist\" with aria-orientation. Requires an accessible name — pass aria-label, which is promoted onto its own props interface (D60) so the manifest shows it. Owns the roving tabindex: exactly one tab is in the page tab order at a time. A horizontal list that does not fit scrolls sideways in one row and never wraps (D182): the selected tab and the focused tab are scrolled into view, and an edge with more tabs behind it fades. An arrow at that edge scrolls to them: `>` while tabs are hidden at the end, `<`, back to the start, once the end is reached. It is a plain element beside the tablist with aria-hidden, for the pointer only; it takes no focus and changes no selection. The list then takes tabindex=\"-1\", so the scroll area is not a second tab stop; the arrow keys already reach every tab.",
   },
   Tab: {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates (native button behavior); arrow keys already select on focus." }],

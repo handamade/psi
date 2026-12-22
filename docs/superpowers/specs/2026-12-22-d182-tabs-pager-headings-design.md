@@ -71,8 +71,9 @@ and the stylesheet selects on the element itself.
   padding, and the indicator rides 1px below the tabs, so the list's rule is now
   an inset shadow over 1px of bottom padding instead of a border. Position, size and
   colour are the same; in forced colours the rule is `CanvasText`.
-- **What shows that there is more:** the end that hides tabs fades over 24px;
-  the rule does not fade. `TabList` marks itself `data-overflow="start"`,
+- **What shows that there is more:** the end that hides tabs fades over 24px,
+  and an arrow points to it (section 11); the rule and the selected tab's marker
+  do not fade. `TabList` marks itself `data-overflow="start"`,
   `"end"` or `"both"` while it overflows and carries no mark otherwise, so
   nothing is masked when the tabs fit. A CSS scroll-driven animation was the
   alternative; Firefox has none. The scrollbar is hidden: a classic one would
@@ -83,8 +84,10 @@ and the stylesheet selects on the element itself.
   go or change width. In the last case the list stays put if the user has
   scrolled the selected tab away, so a ticking count does not pull it back. Only the list
   scrolls, never the page, and the scroll is instant. A re-render that changes
-  none of these leaves the user's scroll position alone. 32px stay clear beside
-  it, so the next tab peeks out and can be clicked.
+  none of these leaves the user's scroll position alone. 56px stay clear beside
+  it: the arrow (below) and 32px more, so the next tab peeks out and can be
+  clicked. A tab too wide for that shares what room there is, the arrow's side
+  first.
 - While it overflows, the list has `tabindex="-1"`: Firefox makes a scroll
   container a tab stop, and the list has one stop (D67).
 - A horizontal `Tabs` takes `min-width: 0`, so as a flex or grid item it lets
@@ -164,6 +167,42 @@ and the stylesheet selects on the element itself.
   summaries now fill the 6,000 characters to the last one, instead of in steps
   of ten per row, which leaves room for four more patterns.
 
+#### 11. An arrow on a list that scrolls
+
+The owner asked for `<` and `>` icons on a scrolling list, one side at a time.
+
+- **`>` at the end edge while more tabs are hidden there; at the end, `<` at the
+  start edge.** In the middle both sides hide tabs: only `>` shows, and both
+  sides fade. A list that fits has no arrow and looks the same, to the pixel.
+- **It also works.** A press on `>` scrolls by the visible width less the 56px
+  kept clear on each side, and at least by half, so a tab cut off at one edge
+  comes out whole at the other. A press on `<` goes back to the very start: one
+  page back would stop in the middle, where the one arrow is `>` again, and a
+  mouse could not reach the first tabs. The selected tab does not change. The scroll is
+  smooth, and instant under `prefers-reduced-motion`.
+- **For the pointer only.** A `<div aria-hidden>` beside the `tablist`, never in
+  it: not a tab stop, not announced. The arrow keys, Home and End reach every
+  tab. A press does not take focus from a tab.
+- **A second click where the arrow was does nothing.** When a press reaches the
+  end, the arrow leaves and a tab is under the pointer; the second half of a
+  double click would select it. The browser's own click count tells the two apart.
+- **24px wide, as tall as the tabs, on no background of its own.** The surface
+  behind a list is not known to it (a page, a panel, an app's own colour), so
+  instead the tabs are masked out completely under the arrow and fade over the
+  next 24px. No text can show through, on any surface and in any theme. On hover
+  it takes the tabs' hover fill, down to the marker. In forced colours the icon is `CanvasText`.
+- The arrow lies over the list, so nothing moves when it appears. The marker and
+  the rule run on under it.
+- One icon, `IconChevronRight`, mirrored for `<` and for right-to-left.
+- **The list now sits in a box**, which holds the arrow and draws the rule.
+  `className` goes on that box, because what an app sets on a `TabList` is
+  mostly its place in a layout (a margin, `flex`, `position: sticky`), and the
+  arrow must follow it. `gap` and `justify-content` pass on to the list. `ref`
+  is still the `tablist`. The box is always there, so that a list that starts to
+  overflow is not rebuilt, which would drop focus.
+- The arrow does not repeat while it is held down, and a swipe that starts on it
+  does not scroll the list.
+
 ## Not breaking
 
 No prop changes meaning. Three things look or sound different: a tab list that
@@ -173,7 +212,7 @@ the wrap or announce the page itself.
 
 ## Out of scope
 
-- Arrow buttons at the ends of a tab list, or a "more" menu.
+- A "more" menu that lists the hidden tabs.
 - One place for all announcements (a later decision).
 - A `PageHeading` with a back link, a subtitle or a status.
 

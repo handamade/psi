@@ -1,11 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-/** Kept clear beside the selected tab, so the next one peeks out and can be
- * clicked. The stylesheet's scroll-padding is the same 32px, for the
- * browser's own scroll when a tab takes focus. */
-const CLEAR_PX = 32;
-
 const tabsIn = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>("[data-psi-tab]"));
 const selectedTab = (list: HTMLElement) => tabsIn(list).find((t) => t.getAttribute("aria-selected") === "true");
 
@@ -16,11 +11,19 @@ function reveal(list: HTMLElement) {
   if (!tab || list.scrollWidth <= list.clientWidth) return;
   const box = list.getBoundingClientRect();
   const { left, right, width } = tab.getBoundingClientRect();
-  // Less room than that on each side of a tab nearly as wide as the list.
-  const clear = Math.min(CLEAR_PX, Math.max(0, (box.width - width) / 2));
-  let by = Math.max(0, right - (box.right - clear));
+  // The stylesheet's scroll-padding, which the browser keeps clear too when a
+  // tab takes focus: the arrow, and room for the next tab to peek out and be
+  // clicked. A wide tab leaves less. Then half of it goes to each side, but the
+  // end side, where the arrow is, keeps up to half the padding.
+  const clear = Number.parseFloat(getComputedStyle(list).scrollPaddingInlineStart) || 0;
+  const room = box.width - width;
+  const atEnd = Math.min(clear, Math.max(room / 2, Math.min(room, clear / 2)));
+  const atStart = Math.max(0, Math.min(clear, room - atEnd));
+  const rtl = getComputedStyle(list).direction === "rtl";
+  const [clearLeft, clearRight] = rtl ? [atEnd, atStart] : [atStart, atEnd];
+  let by = Math.max(0, right - (box.right - clearRight));
   // Measured after the move above: a tab wider than the list shows its start.
-  if (left - by < box.left + clear) by = left - (box.left + clear);
+  if (left - by < box.left + clearLeft) by = left - (box.left + clearLeft);
   // The same sign in both directions of writing: scrollLeft falls to the left.
   if (by !== 0) list.scrollLeft += by;
 }
