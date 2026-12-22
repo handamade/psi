@@ -332,8 +332,8 @@ describe("foreground-colour utilities (D94)", () => {
       (JSON.parse(readFileSync(join(resolvedDir, file), "utf8")) as { tokens: Record<string, unknown> }).tokens,
     ).filter((n) => /^fg[A-Z]/.test(n));
 
-  it("light.json has the 13 foreground tokens the plan names", () => {
-    expect(fgNames("light.json")).toHaveLength(13);
+  it("light.json has the 13 foreground tokens the plan names and the three on-tint inks (D173)", () => {
+    expect(fgNames("light.json")).toHaveLength(16);
   });
 
   it("emits .psi-fg-<kebab-role> for every fg token of every theme", () => {
@@ -360,7 +360,7 @@ describe("foreground-colour utilities (D94)", () => {
     const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-fg-*");
     expect(family?.property).toBe("color");
     expect(family?.classes).toContain("psi-fg-on-accent");
-    expect(family?.classes).toHaveLength(13);
+    expect(family?.classes).toHaveLength(16);
   });
 });
 

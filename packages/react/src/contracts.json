@@ -1,4 +1,4 @@
 {
   "interactive": ["Button", "IconButton", "Menu"],
-  "inline-content": ["Tag", "IconButton"]
+  "inline-content": ["Tag", "StatusTag", "IconButton"]
 }

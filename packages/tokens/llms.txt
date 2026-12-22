@@ -49,6 +49,10 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - Serif and mono are first-class combo roles alongside sans: --psi-text-serif-{size}-{lh}-{weight} and --psi-text-mono-{size}-{lh}-{weight}, same naming shape as the sans scale.
 - The display face also has a fixed text style: --psi-text-display-24-32-medium (D118), 24/32 medium in --psi-font-display. It is PageHeading's style. Unlike the fluid --psi-display-* tier, it has fixed px, no tracking and no uppercase. Its utility is .psi-text-display-24-32-medium; on a hand-written h1, also set margin 0.
 
+## Text and contrast (D175)
+- Text a user reads takes --psi-fg-primary or --psi-fg-secondary, which clear 4.5:1 on every page and panel surface. --psi-fg-tertiary is for marks beside text (an icon, a chevron), never for a placeholder, a hint or a caption: it is 2.8-4.8:1.
+- The build checks what components draw, not only the semantic pairs: a component token named -fg is held at 4.5:1 on the surfaces it sits on. A `componentOverrides` entry that takes one below fails the build with a ThemeGateError.
+
 ## Scrims and borders
 - --psi-scrim-soft/medium/heavy: bgPrimary-derived translucent overlays (0.25/0.35/0.82 alpha) for text-over-media legibility.
 - --psi-border-faint: low-contrast hairline border (fgPrimary at 0.08 alpha), used by Card/NavBar and other bordered surfaces.
@@ -71,7 +75,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - .psi-sr-only hides content visually while keeping it in the accessibility tree — position/size/clip only, never display:none or visibility:hidden, so screen readers still announce it and it stays in the tab order if focusable. Use it for status-word prefixes, icon-only-control labels not carried by aria-label, or a native input replaced by a custom visual control.
 
 ## Struck (.psi-struck)
-- .psi-struck draws a line through text that is no longer current (D153), in the text's own colour at the font's strikeout thickness; it reaches inline descendants but not inside an inline-flex or inline-block child. A line is not announced by screen readers, so add the meaning in words: a .psi-sr-only "No longer current:" before the text. React's Tag and Text do both through `struck`.
+- .psi-struck draws a line through text that is no longer current (D153), in the text's own colour at the font's strikeout thickness; it reaches inline descendants but not inside an inline-flex or inline-block child of your own. Psi's Tag, StatusTag and Count draw the line themselves inside a struck element (D173); its buttons do not, because their action still works. A line is not announced by screen readers, so add the meaning in words: a .psi-sr-only "No longer current:" before the text. React's Tag, StatusTag, Text and DescriptionItem do both through `struck`, and carry `data-struck`: read that in a test, since jsdom computes no rule in a cascade layer.
 
 ## Own controls (.psi-control)
 - .psi-control, .psi-control-borderless and .psi-control-input (D155) draw Psi's field looks on a control Psi did not write: border, hover border, error border, focus ring and disabled look, read from aria-invalid="true", :disabled, aria-disabled="true" and :focus-visible. .psi-control goes on the visible box; when the box wraps the focusable element, that element takes .psi-control-input and the box shows its state and one ring. .psi-control-borderless keeps a transparent 1px edge that takes the error colour. They set no height, padding, font or fill (use --psi-control-{size}-*), and the class must own the border: an unlayered border beats the layered error colour, and an unlayered `outline: none` on the element with .psi-control removes the ring (the border is transparent while focused, so no focus shows): remove it, or put .psi-control on a box around the control and .psi-control-input on the element inside. See guide:own-controls.

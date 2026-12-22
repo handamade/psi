@@ -1,5 +1,6 @@
 import type { ColorScheme, Palette, SlotMap, ThemeDef, TokenDef } from "../../dsl/types.js";
 import { withChartSeries } from "../../generate/chart-series.js";
+import { withOnTintInks } from "../../generate/on-tint.js";
 import { lightTheme } from "../light.js";
 import { darkTheme } from "../dark.js";
 import { acmePalette, acmeSlots, acmeOverrides } from "./acme.js";
@@ -44,9 +45,12 @@ export function assembleCustomerTheme(c: CustomerTheme): ThemeDef {
 
 /** The overrides merged over the base theme, before the chart series are
  * solved. D46: an override inherits the base token's scopes unless it declares
- * its own — a brand retuning fgOnAccent's formula must not silently unscope it. */
+ * its own — a brand retuning fgOnAccent's formula must not silently unscope it.
+ * D173: the status inks on a tint are then moved as far as this theme's own
+ * surfaces ask, unless it sets them itself. */
 export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
-  const base = customerColorScheme(c) === "dark" ? darkTheme : lightTheme;
+  const scheme = customerColorScheme(c);
+  const base = scheme === "dark" ? darkTheme : lightTheme;
   const merged: Record<string, TokenDef> = { ...base };
   for (const [name, def] of Object.entries(c.overrides ?? {})) {
     const baseScopes = base[name]?.scopes;
@@ -54,7 +58,7 @@ export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
       ? { ...def, scopes: baseScopes }
       : def;
   }
-  return merged;
+  return withOnTintInks(merged, c.overrides ?? {}, c.palette, c.slots, scheme);
 }
 
 export const customerThemes: Record<string, CustomerTheme> = {

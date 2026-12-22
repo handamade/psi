@@ -1,7 +1,9 @@
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
+import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { Tag } from "../Tag/Tag.js";
+import { TagDismissTabIndexContext } from "../Tag/dismissTabIndex.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
@@ -43,7 +45,9 @@ interface ComboboxBaseProps extends InputAttributes {
   /** A line after the listbox, for a cut-off caller-owned list ("Showing 50
    * of 812. Keep typing to narrow it."). */
   moreMessage?: ReactNode;
-  /** Show error styling. Inside a Field, the Field's error also lights this. @default false */
+  /** Show error styling and set `aria-invalid`. Inside a Field, the Field's
+   * error does both. Changed in 0.46.0: an explicit `aria-invalid` is kept while
+   * the Field is valid; it was dropped. @default false */
   error?: boolean;
   /** @default false */
   disabled?: boolean;
@@ -53,7 +57,8 @@ interface ComboboxBaseProps extends InputAttributes {
   name?: string;
   /** Sets the input's custom validity while the value is empty, so native
    * validation and :invalid work. Inside a Field, the Field's required also
-   * sets this. @default false */
+   * sets this. Changed in 0.46.0: `required={false}` no longer undoes a
+   * required Field, as on every other control. @default false */
   required?: boolean;
   /** Adds a button that empties the value and the text. @default false */
   clearable?: boolean;
@@ -177,7 +182,9 @@ function keepFocus(event: MouseEvent) {
  * caller hold it (D134). In single-select, Esc restores the picked label and
  * Enter or blur settle edited text (D134). Inside a Field, the id, label,
  * description, invalid and required wiring are taken automatically, as
- * Select takes them (D49). */
+ * Select takes them (D49), and the Field's win over the caller's.
+ * Changed in 0.46.0: that includes the `id`; inside a Field, set a known id with
+ * the Field's `htmlFor`, not on the Combobox (D175). */
 export function Combobox(props: ComboboxProps) {
   const {
     options,
@@ -223,10 +230,11 @@ export function Combobox(props: ComboboxProps) {
 
   const field = useContext(FieldContext);
   const invalid = error || (field?.invalid ?? false);
-  const required = requiredProp ?? field?.required ?? false;
+  // Not from the wiring: the input takes aria-required and a custom validity,
+  // because the native attribute would read the text and not the value (D130).
+  const required = (field?.required ?? false) || (requiredProp ?? false);
 
   const uid = useId().replace(/:/g, "");
-  const inputId = rest.id ?? field?.id ?? `psi-combobox-${uid}`;
   const listboxId = `psi-combobox-${uid}-listbox`;
   const optionId = (index: number) => `psi-combobox-${uid}-option-${index}`;
   const statusId = `psi-combobox-${uid}-status`;
@@ -406,14 +414,6 @@ export function Combobox(props: ComboboxProps) {
     el.setCustomValidity(required && values.length === 0 ? requiredMessage() : "");
   }, [required, values.length]);
 
-  // Tag has no prop for its button: take each remove button out of the Tab
-  // order, so the Combobox is one Tab stop (D130).
-  useLayoutEffect(() => {
-    rootRef.current
-      ?.querySelectorAll<HTMLButtonElement>("[data-psi-combobox-tags] button")
-      .forEach((button) => (button.tabIndex = -1));
-  });
-
   // ── Keyboard ──
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDownProp?.(event);
@@ -526,6 +526,12 @@ export function Combobox(props: ComboboxProps) {
   // D159: a picked label in a list opened by the chevron is not typed text.
   const typed = text.trim() !== "" && (multiple || edited);
   const showStatus = empty;
+  // The lines outside the listbox describe the input while they show (a
+  // hidden element still lends its text when named, so name it only then).
+  const wiring = useFieldWiring("Combobox", rest, {
+    error,
+    describedBy: [open && showStatus && statusId, open && moreMessage && moreId].filter(Boolean).join(" "),
+  });
   const statusKind = loading ? "loading" : typed ? "no-match" : "no-options";
   const statusMessage = loading ? loadingMessage : typed ? emptyMessage : noOptionsMessage;
   // A read with options on screen is silent until it ends.
@@ -541,17 +547,6 @@ export function Combobox(props: ComboboxProps) {
   }, [spoken]);
   // D134: expanded only while a listbox shows; a status line alone isn't one.
   const expanded = open && !empty;
-  // The lines outside the listbox describe the input while they show (a
-  // hidden element still lends its text when named, so name it only then).
-  const describedBy =
-    [
-      field?.describedBy,
-      rest["aria-describedby"],
-      open && showStatus && statusId,
-      open && moreMessage && moreId,
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
   const listboxName = field?.labelId
     ? { "aria-labelledby": field.labelId }
     : rest["aria-labelledby"]
@@ -582,23 +577,27 @@ export function Combobox(props: ComboboxProps) {
       onMouseDown={handleRootMouseDown}
     >
       <div className={styles.values} data-psi-combobox-tags={multiple || undefined}>
-        {multiple &&
-          values.map((value) => (
-            <Tag
-              key={value}
-              variant="neutral"
-              subtle
-              className={styles.tag}
-              onDismiss={disabled ? undefined : () => removeValue(value)}
-              dismissLabel={removeLabel(labelOf(value))}
-            >
-              {labelOf(value)}
-            </Tag>
-          ))}
+        {multiple && (
+          // The Combobox is one Tab stop, so its remove buttons are none (D130).
+          <TagDismissTabIndexContext.Provider value={-1}>
+            {values.map((value) => (
+              <Tag
+                key={value}
+                variant="neutral"
+                subtle
+                className={styles.tag}
+                onDismiss={disabled ? undefined : () => removeValue(value)}
+                dismissLabel={removeLabel(labelOf(value))}
+              >
+                {labelOf(value)}
+              </Tag>
+            ))}
+          </TagDismissTabIndexContext.Provider>
+        )}
         <input
           {...rest}
           ref={setInputRef}
-          id={inputId}
+          id={wiring.id ?? `psi-combobox-${uid}`}
           type="text"
           role="combobox"
           className={styles.input}
@@ -610,9 +609,9 @@ export function Combobox(props: ComboboxProps) {
           aria-expanded={expanded}
           aria-controls={listboxId}
           aria-activedescendant={open && activeIndex >= 0 ? optionId(activeIndex) : undefined}
-          aria-invalid={invalid || undefined}
+          aria-invalid={wiring["aria-invalid"]}
           aria-required={required || undefined}
-          aria-describedby={describedBy}
+          aria-describedby={wiring["aria-describedby"]}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}

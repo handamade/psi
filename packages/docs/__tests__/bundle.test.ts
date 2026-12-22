@@ -88,4 +88,14 @@ describe("buildDocsPages", () => {
     expect(Object.keys(pages.patterns)).toEqual(["destructive-confirm"]);
     expect(pages.topics.motion).toBe("# Topic: motion\n\n- **a**: 1\n");
   });
+
+  it("the sizes guide holds a table for actions and one for statuses (D173)", () => {
+    const md = pages.guides["sizes-and-variants"].markdown;
+    expect(md).not.toContain("<table>");
+    expect(md).toContain("| `ghost` |");
+    expect(md).toContain("| `success` |");
+    expect(md.indexOf("| `ghost` |")).toBeLessThan(md.indexOf("| `success` |"));
+    expect(md).toContain("Destructive action");
+    expect(md).toContain("Failed, contradictory or blocking");
+  });
 });

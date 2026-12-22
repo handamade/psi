@@ -97,3 +97,10 @@ describe("FieldStack (D115)", () => {
     for (const sel of rules) expect(sel).toContain('[data-in-stack="start"]');
   });
 });
+
+describe("data-psi-field-stack (D175)", () => {
+  it("marks the root, so only its direct children take its columns", () => {
+    const { container } = render(<FieldStack labelPosition="start" />);
+    expect(container.firstElementChild).toHaveAttribute("data-psi-field-stack");
+  });
+});

@@ -13,8 +13,14 @@ function guided(name: string): string[] | null {
 }
 
 describe("variant guidance is the component's own (D145)", () => {
-  it("lists only the variants Tag takes", () => {
-    expect(guided("Tag")).toEqual(["accent", "neutral", "danger", "success | warning"]);
+  it("lists only the variants Tag takes, with the meanings a status has (D173)", () => {
+    expect(guided("Tag")).toEqual(["neutral", "accent", "success", "warning", "danger"]);
+    expect(guided("StatusTag")).toEqual(["neutral", "success", "warning", "danger"]);
+    for (const name of ["Tag", "StatusTag", "Banner", "InlineAlert", "Toast"]) {
+      expect(doc(name)).toContain("**danger** — Failed, contradictory or blocking");
+      expect(doc(name)).not.toContain("**danger** — Destructive action");
+    }
+    expect(doc("MenuItem")).toContain("**danger** — Destructive action");
   });
 
   it("drops the section where no variant has guidance", () => {

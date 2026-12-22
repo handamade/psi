@@ -35,11 +35,11 @@ test("a single start field puts its label on its control's line at every size @i
 test("a start FieldStack lines its labels up in one column, and its controls in another @interaction", async ({ page }) => {
   await page.goto(story("components-fieldstack--side-labels"), { waitUntil: "networkidle" });
   const labels = await boxes(page, LABELS);
-  // Every direct child of a start Field that is neither its label nor its message <p>: the Input and the Select,
+  // Every direct child of a start Field that is neither its label nor a message line: the Input and the Select,
   // the group's radiogroup <div>, and the label-less Checkbox Field's own <label>. All must share column 2.
   const controls = await boxes(
     page,
-    "#storybook-root [data-in-stack][data-label-position=start] > :not([id$='-label']):not(p)",
+    "#storybook-root [data-in-stack][data-label-position=start] > :not([id$='-label']):not(p, [data-psi-field-error])",
   );
   expect(labels.length).toBeGreaterThanOrEqual(3);
   expect(controls.length).toBeGreaterThanOrEqual(4);
@@ -62,7 +62,7 @@ test("the label column stops at 240px and a longer label wraps @interaction", as
   // A wrapped label must not push the message away from its control: the Card group message sits under its select.
   const gap = await page.locator("#storybook-root [data-in-stack][data-label-position=start]:has(> p)").evaluateAll((fs) =>
     fs.map((f) => {
-      const control = f.querySelector(":scope > :not(p):not([id$='-label'])")!.getBoundingClientRect();
+      const control = f.querySelector(":scope > :not(p, [data-psi-field-error]):not([id$='-label'])")!.getBoundingClientRect();
       const message = f.querySelector(":scope > p")!.getBoundingClientRect();
       return message.top - control.bottom;
     }),
@@ -87,7 +87,7 @@ test("under 480px every label returns above its control @interaction", async ({ 
   expect(count).toBeGreaterThanOrEqual(3);
   for (let i = 0; i < count; i++) {
     const parts = await fields.nth(i).evaluate((f) =>
-      [...f.children].map((c) => { const r = c.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }),
+      [...f.children].filter((c) => !c.matches("[data-psi-field-error]:empty")).map((c) => { const r = c.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }),
     );
     for (let p = 1; p < parts.length; p++) expect(parts[p].top).toBeGreaterThanOrEqual(parts[p - 1].bottom);
   }

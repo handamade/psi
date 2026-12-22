@@ -28,6 +28,8 @@ const COMPONENTS = [
   "RadioGroup",
   "Radio",
   "Tag",
+  "StatusTag",
+  "StatusGlyph",
   "Combobox",
   "Toolbar",
   "Tooltip",
@@ -125,6 +127,7 @@ const PASSTHROUGH_DESCRIPTIONS: Record<string, string> = {
 // (Menu's item, separator and text live in Menu/, not in folders of their own).
 const COMPONENT_DIR: Record<string, string> = {
   PointTooltip: "Tooltip",
+  StatusGlyph: "StatusTag",
   Radio: "RadioGroup",
   Segment: "SegmentedControl",
   DescriptionItem: "DescriptionList",

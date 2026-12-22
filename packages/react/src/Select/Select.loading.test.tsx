@@ -530,8 +530,9 @@ describe("D156 · the element, again", () => {
     expect(shown()).toBe("B");
   });
 
-  it("gives the live region a 1px inline size", () => {
+  it("leaves the live region's size to psi-sr-only, which a sized Field skips (D175)", () => {
     render(<Select aria-label="Plan" loading>{ab}</Select>);
-    expect((region() as HTMLElement).style.inlineSize).toBe("1px");
+    expect(region()).toHaveClass("psi-sr-only");
+    expect(region()).not.toHaveAttribute("style");
   });
 });

@@ -7,7 +7,7 @@ export const comboboxVars: Record<string, string> = {
   // ── The control: Select's values ──
   bg: "var(--psi-bg-primary)",
   fg: "var(--psi-fg-primary)",
-  placeholder: "var(--psi-fg-tertiary)",
+  placeholder: "var(--psi-fg-secondary)",
   border: "var(--psi-border-control)",
   "border-hover": "var(--psi-border-control-hover)",
   "border-error": "var(--psi-fg-danger)",

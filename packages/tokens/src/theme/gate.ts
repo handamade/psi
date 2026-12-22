@@ -5,7 +5,8 @@ import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
 import { validate } from "../dsl/validator.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutWarnings } from "../gamut.js";
-import { checkContrast, wcagAAPairs, componentLabelPairs, nonTextPairs, type ContrastResult } from "../contrast-matrix.js";
+import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, type ContrastResult } from "../contrast-matrix.js";
+import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
@@ -22,7 +23,7 @@ export class ThemeGateError extends Error {
     if (chartFailures.length > 0) parts.push(`${chartFailures.length} chart failures: ${chartFailures.join("; ")}`);
     if (contrastFailures.length > 0) {
       parts.push(`${contrastFailures.length} contrast failures: ` +
-        contrastFailures.map((f) => `${f.fg} on ${f.bg} ${f.ratio} (need ${f.minRatio})`).join("; "));
+        contrastFailures.map((f) => `${f.fg} on ${describeBackground(f)} ${f.ratio} (need ${f.minRatio})`).join("; "));
     }
     if (scopeViolations.length > 0) {
       parts.push(`${scopeViolations.length} scope violations: ` +
@@ -74,6 +75,12 @@ export function gateTheme(
   const seriesNames = new Set<string>(CHART_SERIES_NAMES);
   const contrastFailures = checkContrast(resolved, [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs])
     .filter((r) => !r.pass && !(unsolved && seriesNames.has(r.fg)));
+  // D175 — what each component's text token resolves to, on its own surface.
+  const componentText = checkComponentText(resolved, componentVars, componentOverrides);
+  contrastFailures.push(...componentText.failures);
+  for (const token of componentText.unchecked) {
+    warnings.push(`${name}: ${token} has a value the contrast gate cannot compute, so its contrast is not checked; use a --psi- colour token or a literal colour`);
+  }
   const scopeViolations = [
     ...checkScopes(componentVars, theme),
     ...checkOverrideScopes(componentOverrides, componentVars, theme),

@@ -7,6 +7,9 @@ import { Input } from "../Input/Input.js";
 import { Select } from "../Select/Select.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Textarea } from "../Textarea/Textarea.js";
+import { FileInput } from "../FileInput/FileInput.js";
+import { Combobox } from "../Combobox/Combobox.js";
+import { useFieldControl } from "./useFieldControl.js";
 
 describe("Field", () => {
   it("associates the label with the wrapped control", () => {
@@ -37,13 +40,45 @@ describe("Field", () => {
     expect(screen.queryByText("Used for sign-in.")).not.toBeInTheDocument();
   });
 
-  it("message line is polite live region", () => {
-    render(
-      <Field label="Email" error="Invalid email.">
-        <Input />
-      </Field>,
-    );
-    expect(screen.getByText("Invalid email.")).toHaveAttribute("aria-live", "polite");
+  describe("the error line (D175)", () => {
+    const region = (c: HTMLElement) => c.querySelector("[data-psi-field-error]") as HTMLElement;
+
+    it("is a polite live region, mounted and empty before there is an error", () => {
+      const { container, rerender } = render(<Field label="Amount"><Input /></Field>);
+      const before = region(container);
+      expect(before).toHaveAttribute("aria-live", "polite");
+      expect(before).toHaveAttribute("aria-atomic", "true");
+      expect(before).toBeEmptyDOMElement();
+      rerender(<Field label="Amount" error="Enter an amount."><Input /></Field>);
+      expect(region(container)).toBe(before);
+      expect(before).toHaveTextContent("Enter an amount.");
+    });
+
+    it("speaks the error only: the description is never in a live region", () => {
+      const { container, rerender } = render(
+        <Field label="Amount" description="In euros." error="Enter an amount."><Input /></Field>,
+      );
+      rerender(<Field label="Amount" description="In euros."><Input /></Field>);
+      expect(region(container)).toBeEmptyDOMElement();
+      expect(screen.getByText("In euros.").closest("[aria-live]")).toBeNull();
+    });
+
+    it("the control is described by whichever line shows", () => {
+      const { rerender } = render(<Field label="Amount" description="In euros."><Input /></Field>);
+      const input = screen.getByLabelText("Amount");
+      expect(input).toHaveAccessibleDescription("In euros.");
+      rerender(<Field label="Amount" description="In euros." error="Enter an amount."><Input /></Field>);
+      expect(input).toHaveAccessibleDescription("Enter an amount.");
+      rerender(<Field label="Amount"><Input /></Field>);
+      expect(input).not.toHaveAttribute("aria-describedby");
+    });
+
+    it("takes no grid gap while empty, and stays in the accessibility tree", () => {
+      const css = readFileSync(join(import.meta.dirname, "field.module.css"), "utf8");
+      const rule = /\.message:empty\s*\{([^}]*)\}/.exec(css)![1];
+      expect(rule).toMatch(/position:\s*absolute;/);
+      expect(rule).not.toMatch(/display|visibility/);
+    });
   });
 
   it("announce={false} renders the message line without a live region (D81)", () => {
@@ -154,27 +189,42 @@ describe("FieldContext wiring", () => {
     expect(input).not.toHaveAttribute("id");
   });
 
-  it("standalone error prop does not set aria-invalid (styling only)", () => {
-    render(<Input error aria-label="SoloInvalid" />);
-    expect(screen.getByLabelText("SoloInvalid")).not.toHaveAttribute("aria-invalid");
+  describe("a control's own error (D175)", () => {
+    const controls = {
+      Input: (p: object) => <Input error aria-label="Solo" {...p} />,
+      Select: (p: object) => <Select error aria-label="Solo" {...p}><option>Free</option></Select>,
+      Textarea: (p: object) => <Textarea error aria-label="Solo" {...p} />,
+      FileInput: (p: object) => <FileInput error aria-label="Solo" {...p} />,
+      Combobox: (p: object) => <Combobox options={[]} error aria-label="Solo" {...p} />,
+    };
+    // Not by label: a Combobox's listbox carries the same name.
+    const solo = () => document.querySelector('[aria-label="Solo"]:is(input, select, textarea)');
+    for (const [name, control] of Object.entries(controls)) {
+      it(`${name}: sets aria-invalid, so the red border is also said`, () => {
+        render(control({}));
+        expect(solo()).toHaveAttribute("aria-invalid", "true");
+      });
+
+      it(`${name}: an explicit aria-invalid={false} keeps the border alone`, () => {
+        render(control({ "aria-invalid": false }));
+        expect(solo()).toBeInTheDocument();
+        expect(solo()).not.toHaveAttribute("aria-invalid", "true");
+      });
+    }
+
+    it("counts inside a Field that has no error", () => {
+      render(<Field label="Nick" description="Optional."><Input error /></Field>);
+      expect(screen.getByLabelText("Nick")).toHaveAttribute("aria-invalid", "true");
+    });
   });
 
-  it("standalone Select error prop does not set aria-invalid (styling only)", () => {
-    render(
-      <Select error aria-label="SoloInvalidSelect">
-        <option>Free</option>
-      </Select>,
-    );
-    expect(screen.getByLabelText("SoloInvalidSelect")).not.toHaveAttribute("aria-invalid");
-  });
-
-  it("own error inside an error-free Field does not set aria-invalid", () => {
-    render(
-      <Field label="Nick" description="Optional.">
-        <Input error />
-      </Field>,
-    );
-    expect(screen.getByLabelText("Nick")).not.toHaveAttribute("aria-invalid");
+  it("names a message once when the control is also wired by hand (D175)", () => {
+    function Wired() {
+      return <Checkbox {...useFieldControl({ native: true })}>I agree</Checkbox>;
+    }
+    render(<Field description="Read it first."><Wired /></Field>);
+    const ids = screen.getByRole("checkbox").getAttribute("aria-describedby")!.split(" ");
+    expect(ids).toEqual([screen.getByText("Read it first.").id]);
   });
 
   describe("requiredText (D84)", () => {
@@ -239,7 +289,8 @@ describe("labelPosition (D115)", () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root).toHaveAttribute("data-label-position", "start");
     expect(screen.getByLabelText("Rows per page").tagName).toBe("SELECT");
-    expect([...root.children].map((el) => el.tagName)).toEqual(["LABEL", "SELECT", "P"]);
+    // The DIV is the error's live region, empty here (D175).
+    expect([...root.children].map((el) => el.tagName)).toEqual(["LABEL", "SELECT", "P", "DIV"]);
     expect(screen.getByLabelText("Rows per page")).toHaveAttribute(
       "aria-describedby",
       screen.getByText("Applies to every list.").id,
@@ -271,12 +322,12 @@ describe("labelPosition (D115)", () => {
 
   it("a start label spans the message row, and the narrow layout releases it", () => {
     expect(css()).toMatch(
-      /\.field\[data-label-position="start"\]:has\(>\s*\.message\)\s*>\s*\.label\s*\{[^}]*grid-row:\s*span 2;/,
+      /\.field\[data-label-position="start"\]:has\(>\s*\.message:not\(:empty\)\)\s*>\s*\.label\s*\{[^}]*grid-row:\s*span 2;/,
     );
     // The message row is flexible, so a tall label's extra height goes to it
     // and not to the control's row (measured 12px instead of 6px on Linux).
     expect(css()).toMatch(
-      /\.field\[data-label-position="start"\]:has\(>\s*\.message\)\s*\{[^}]*grid-template-rows:\s*auto 1fr;/,
+      /\.field\[data-label-position="start"\]:has\(>\s*\.message:not\(:empty\)\)\s*\{[^}]*grid-template-rows:\s*auto 1fr;/,
     );
     const narrow = /@container psi-field-stack[^{]*\{([\s\S]*)\}\s*$/.exec(css())![1];
     expect(narrow).toMatch(
@@ -285,6 +336,13 @@ describe("labelPosition (D115)", () => {
     expect(narrow).toMatch(
       /\.field\[data-in-stack="start"\]\[data-label-position="start"\]\s*>\s*\.label\s*\{[^}]*grid-row:\s*auto;/,
     );
+  });
+
+  it("only a stack's direct children share its columns (D175)", () => {
+    expect(css()).toMatch(
+      /:where\(\[data-psi-field-stack\]\)\s*>\s*\.field\[data-in-stack="start"\]\[data-label-position="start"\]\s*\{\s*grid-template-columns:\s*subgrid;/,
+    );
+    expect(css().match(/grid-template-columns:\s*subgrid/g)).toHaveLength(1);
   });
 
   it("the top layout's rules are unchanged", () => {
@@ -330,13 +388,20 @@ describe("controlWidth (D125)", () => {
   it("each step sizes every child but the label and the message, and lets it shrink", () => {
     for (const step of steps) {
       const re = new RegExp(
-        String.raw`\.field\[data-control-width="${step}"\]\s*>\s*:not\(\.label\):not\(\.message\)\s*\{([^}]*)\}`,
+        String.raw`\.field\[data-control-width="${step}"\]\s*>\s*:not\(\.label\):not\(\.message\):not\(:global\(\.psi-sr-only\)\)\s*\{([^}]*)\}`,
       );
       const rule = re.exec(css())?.[1];
       expect(rule, `step ${step}`).toBeDefined();
       expect(rule).toMatch(new RegExp(String.raw`inline-size:\s*${step}px;`));
       expect(rule).toMatch(/max-inline-size:\s*100%;/);
     }
+  });
+
+  it("toolbar takes the Toolbar's own control width (D175)", () => {
+    const { container } = render(<Field label="From" controlWidth="toolbar"><Input /></Field>);
+    expect(container.firstElementChild).toHaveAttribute("data-control-width", "toolbar");
+    const rule = /\.field\[data-control-width="toolbar"\][^{]*\{([^}]*)\}/.exec(css())![1];
+    expect(rule).toMatch(/inline-size:\s*var\(--psi-field-control-width-toolbar\);/);
   });
 
   it("a sized Field's track shrinks with the field, in the right source order", () => {

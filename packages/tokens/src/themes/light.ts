@@ -9,6 +9,8 @@ const lightBase: ThemeDef = {
 
   fgPrimary: token({ from: slot.ink, l: set(0.3), c: set(0.03), scopes: ["text"] }),
   fgSecondary: token({ from: ref.fgPrimary, alpha: 0.7, scopes: ["text"] }),
+  /** For decorative marks only, never text: no gate holds it (D175). In light
+   * it does not reach the 3:1 a meaningful icon needs either. */
   fgTertiary: token({ from: ref.fgPrimary, alpha: 0.5, scopes: ["text"] }),
   fgQuaternary: token({ from: ref.fgPrimary, alpha: 0.3, scopes: ["text"] }),
   fgPrimaryInverted: token({ from: slot.canvas, scopes: ["text"] }),
@@ -28,6 +30,13 @@ const lightBase: ThemeDef = {
   fgSuccess: token({ from: slot.success, l: set(0.48), c: cap(0.1187), scopes: ["text", "border"] }),
   fgWarning: token({ from: slot.warning, l: set(0.48), c: cap(0.1013), scopes: ["text", "border"] }),
   fgDanger: token({ from: slot.danger, l: set(0.48), c: cap(0.1946), scopes: ["text", "border"] }),
+  /** D173: a status label on its own tint (StatusTag, a subtle Tag). fg{Status}
+   * reads 4.13 on a selected table row, so this is a step darker: the lightest
+   * step that clears 4.5 over the page and every row, in every derivable theme.
+   * Caps are each hue's in-gamut max at 0.45, as D39 set them at 0.48. */
+  fgSuccessOnTint: token({ from: slot.success, l: set(0.45), c: cap(0.1112), scopes: ["text"] }),
+  fgWarningOnTint: token({ from: slot.warning, l: set(0.45), c: cap(0.0949), scopes: ["text"] }),
+  fgDangerOnTint: token({ from: slot.danger, l: set(0.45), c: cap(0.1824), scopes: ["text"] }),
 
   fillNeutral1: token({ from: slot.canvas, l: delta(+0.016), c: delta(-0.001), scopes: ["surface"] }),
   fillNeutral2: token({ from: slot.canvas, scopes: ["surface"] }),

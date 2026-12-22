@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createRef, useState } from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { Combobox } from "./Combobox.js";
 import type { ComboboxOption } from "./types.js";
 import { Field } from "../Field/Field.js";
@@ -289,6 +290,13 @@ describe("Combobox: multi-select", () => {
     expect(screen.queryByRole("button", { name: "Remove Zürich" })).toBeNull();
   });
 
+  it("renders each remove button out of the Tab order, before any effect runs (D173)", () => {
+    const html = renderToString(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "zrh"]} />);
+    const buttons = html.match(/<button[^>]*data-psi-tag-dismiss[^>]*>/g)!;
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button).toContain('tabindex="-1"');
+  });
+
   it("a Tag's remove button removes its value and isn't a Tab stop", async () => {
     const onChange = vi.fn();
     render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "zrh"]} onChange={onChange} />);
@@ -484,5 +492,31 @@ describe("Combobox: translatable names", () => {
     render(<Combobox options={[]} aria-label="City" loading loadingMessage="Lädt…" />);
     fireEvent.keyDown(input(), { key: "ArrowDown" });
     expect(popup()).toHaveTextContent("Lädt…");
+  });
+});
+
+describe("inside a Field, the Field's wiring wins, as on every control (D175)", () => {
+  const options = [{ value: "a", label: "A" }];
+
+  it("takes the Field's id over its own, and says so in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Field label="City"><Combobox options={options} id="own" /></Field>);
+    const input = screen.getByRole("combobox", { name: "City" });
+    expect(input.id).toBe(screen.getByText("City").closest("label")!.htmlFor);
+    expect(String(warn.mock.calls[0]?.[0])).toMatch(/^Combobox: .*htmlFor="own"/);
+    warn.mockRestore();
+  });
+
+  it("keeps a caller's aria-invalid while the Field is valid", () => {
+    render(<Field label="City"><Combobox options={options} aria-invalid /></Field>);
+    expect(screen.getByRole("combobox")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("is required when the Field is, whatever its own prop says", () => {
+    render(<Field label="City" required><Combobox options={options} required={false} /></Field>);
+    const input = screen.getByRole<HTMLInputElement>("combobox");
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input.validity.customError).toBe(true);
+    expect(input).not.toHaveAttribute("required");
   });
 });

@@ -6,7 +6,7 @@
 export const textareaVars: Record<string, string> = {
   bg: "var(--psi-bg-primary)",
   fg: "var(--psi-fg-primary)",
-  placeholder: "var(--psi-fg-tertiary)",
+  placeholder: "var(--psi-fg-secondary)",
   // D120: the field's border is its only edge (its fill is the canvas), so
   // WCAG 1.4.11 asks 3:1 at rest and on hover. Both are gated (nonTextPairs).
   border: "var(--psi-border-control)",
@@ -17,4 +17,6 @@ export const textareaVars: Record<string, string> = {
   "padding-inline": "var(--psi-control-value-32-padding-inline)",
   font: "var(--psi-control-value-32-font)",
   "counter-fg": "var(--psi-fg-secondary)",
+  // D175: the counter past the limit, with softLimit. Field's error colour.
+  "counter-over-fg": "var(--psi-fg-danger)",
 };

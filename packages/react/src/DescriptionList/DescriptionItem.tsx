@@ -6,6 +6,15 @@ export interface DescriptionItemProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
   /** The term — renders the `<dt>`. */
   term: ReactNode;
+  /** The value is no longer current: strikes the `<dd>` with `.psi-struck` and
+   * starts it with a visually hidden word, because a line is not announced.
+   * The term stays as it is. The wrapper carries `data-struck`, the hook for
+   * tests (D173). @default false */
+  struck?: boolean;
+  /** The hidden word a struck value starts with. A string replaces it (a
+   * translation, or a closer word such as "Moved:"); null drops it, when the
+   * value already says so. @default "No longer current:" */
+  struckLabel?: string | null;
   /** Forwarded ref to the group wrapper. */
   ref?: Ref<HTMLDivElement>;
 }
@@ -18,11 +27,22 @@ export interface DescriptionItemProps extends HTMLAttributes<HTMLDivElement> {
  * tech relies on is intact — and it keeps both layouts to one CSS rule each
  * instead of fighting a single grid to space pairs differently from the
  * term/value inside a pair. */
-export function DescriptionItem({ term, className, children, ref, ...rest }: DescriptionItemProps) {
+export function DescriptionItem({
+  term,
+  struck = false,
+  struckLabel = "No longer current:",
+  className,
+  children,
+  ref,
+  ...rest
+}: DescriptionItemProps) {
   return (
-    <div ref={ref} className={[styles.item, className].filter(Boolean).join(" ")} {...rest}>
+    <div ref={ref} className={[styles.item, className].filter(Boolean).join(" ")} {...rest} {...(struck && { "data-struck": "" })}>
       <dt className={styles.term}>{term}</dt>
-      <dd className={styles.value}>{children}</dd>
+      <dd className={[styles.value, struck && "psi-struck"].filter(Boolean).join(" ")}>
+        {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}
+        {children}
+      </dd>
     </div>
   );
 }

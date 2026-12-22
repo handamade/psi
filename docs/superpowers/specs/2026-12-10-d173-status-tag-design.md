@@ -2,7 +2,7 @@
 
 Date: 2026-12-10. Status: **Approved design** (2026-12-10), on the branch of its PR.
 
-D173 was free on 2026-12-10. D169 (table toolbar) is claimed by an unmerged
+D173 was free on 2026-12-10 and again on 2026-12-22, when this was built. D169 (table toolbar) is claimed by an unmerged
 spec in PR #261, D170 (SegmentedControl overflow) and D171 (split panes) are on
 `origin/main`, and D172 (Table rerender, #262) merged on 2026-12-10. **Check it
 again when the PR merges.**
@@ -134,6 +134,97 @@ composited onto `bgPrimary`, `bgSecondary`, `fillNeutral3` and
 outline against its tag background, at 3 (WCAG 1.4.11). Every theme, customer
 themes included, runs through the same gate, so a brand whose hue cannot reach
 4.5 at 0.45 fails the build rather than shipping.
+
+## Added when built (2026-12-22)
+
+Re-measured with a script on `03b3de83`: the tables above hold to 0.01 (the
+script reads success at 4.85 and 4.67 over a hovered and a selected row).
+Building it changed five details and took in seven small fixes to `Tag` and to
+struck text.
+
+### Changes to the design above
+
+1. **Dark `fg{Status}OnTint` is a formula, not a `ref`.** The shipped dark
+   themes render the same colour either way. A theme made by `deriveTheme` does
+   not: it solves `fg{Status}` to 4.5 on the page and no further, so a `ref`
+   drops to 4.00 on a row at rest, 3.70 hovered and 3.27 selected, and every
+   derived dark theme would fail the new gate. With `slot.{status}`,
+   `l: set(0.75)` and the chroma cap the shipped `fg{Status}` has, the worst
+   derived dark pair is 5.21.
+2. **Light stays at `l: set(0.45)`.** The sweep (hue every 5°, five chroma
+   words, both modes) puts the worst light pair at 4.60, success on a selected
+   row. The chroma caps are each hue's in-gamut maximum at 0.45 (0.1112, 0.0949,
+   0.1824), as D39 did at 0.48, so the build warns of no clamping. `acme`
+   carries its own three caps, as it does for `fg{Status}`.
+3. **A custom theme's inks are solved, not refused.** The design had a theme
+   that misses 4.5 at 0.45 fail its build. Measured over white to grey pages and
+   Panels, 1028 of 1780 themes that build today would have stopped building: a
+   white page with a `#e5e7eb` Panel reads 4.22. A fixed 0.40 would pass them
+   all and darken every shipped label by 0.08 to do it. So `mergeCustomerTheme`
+   moves a failing ink by hundredths, darker on a light base and lighter on a
+   dark one, until it clears 4.5 on that theme's own surfaces, as chart series
+   are solved (D162). A theme that passes keeps 0.45, an ink the theme sets
+   itself is left alone, and the gate still judges the result. A theme that sets
+   its own `fg{Status}` keeps that colour on its tags: exactly, when it passes,
+   else its hue at the lightness that does. CSS that sets `--psi-fg-{status}`
+   directly no longer reaches a subtle tag, so `Tag`'s page says to set the
+   `-on-tint` token too.
+4. **A shape's mark is a real hole**, not a second colour: one path with an
+   even-odd fill. On a tint it shows the tint, on a solid tag the fill, and
+   under a lone `StatusGlyph` whatever is behind it, so there is no mark token
+   to keep in step. Forced colours need one rule: a browser does not force the
+   colour of an svg that sets its own, so the shape opts back in.
+
+5. **The word gives the tag its baseline.** By default the shape would, as the
+   first flex item, and the tag sat 2px high beside text.
+
+A pair in the gate can now name the surfaces under a translucent background
+(`over`, topmost first; `bgPrimary` when absent), and a failure names them.
+
+### Defaults chosen
+
+- `StatusGlyph` alone takes the subtle ink of its status
+  (`--psi-status-tag-{status}-subtle-glyph`), which reads on the page and on a
+  Panel. It is always `aria-hidden`: put the word beside it.
+- Both sizes use the 12/16 medium text. A 20px tag has 6px of side padding, a
+  24px one 8px.
+- `struck` puts its hidden word before `statusLabel`.
+- `StatusTag` does not follow `data-psi-density` (D174), as `Tag` does not: set
+  `size={20}` in a compact region, whose table rows are 24px.
+- Its text can be selected, unlike `Tag`'s: a status is copied with its row.
+
+### Small fixes to `Tag` and struck text
+
+- **`Tag` renders the label's `id` only with a dismiss button**, the one reader
+  of it. Two equal trees now serialise alike.
+- **`.psi-struck` on a container reaches the labels inside it.** A line does not
+  enter an inline-flex box, so a struck row or `<dd>` struck everything but its
+  tags. `Tag`, `StatusTag` and `Count` now draw the line themselves inside a
+  `.psi-struck`. Buttons do not, nor a `Tag` or `Count` inside one, on purpose:
+  an action in a struck group still works. This changes what a `Tag` inside a struck container looks like, so its
+  page carries a `Changed in 0.46.0` note.
+- **A struck value has a test hook everywhere.** `Text struck` and
+  `DescriptionItem struck` carry `data-struck`, as `Tag` does. The docs say to
+  read that and not the computed style: the rule sits in a cascade layer, which
+  jsdom does not compute. On a struck `Tag` the label's `psi-struck` class is
+  public too.
+- **The `Text` page says what `.psi-struck` sets** (the line, its thickness from
+  the font, its colour from the text). There is no line-only form:
+  `struckLabel={null}` already drops the word.
+- **`DescriptionItem` takes `struck` and `struckLabel`**, which strike the `<dd>`
+  and leave the term.
+- **A dismiss button's place in the Tab order travels by an internal context**,
+  so `Combobox` no longer sets `tabIndex` from an effect on every render. No
+  public prop: a lone `Tag`'s button must stay a tab stop.
+- **The 24px dismiss target ends at the tag's edge.** It was centred on the icon
+  and reached 2px past, enough to give an `overflow: auto` container a scrollbar.
+  Its other end now overlaps the label's last 2px; a narrower box would fall
+  under WCAG 2.5.8's 24px, and a wider gap would resize every dismissible tag.
+- **Guidance has a status family.** `guidance.json` gains `statusVariants`, and
+  a component whose variants include `success` (`Tag`, `Banner`, `InlineAlert`,
+  `Toast`), or that takes `status`, prints those meanings. There `danger` means
+  failed, contradictory or blocking. The rule that `danger` is for destructive
+  actions now names the action components only.
 
 ## Tests and gates
 

@@ -41,3 +41,23 @@ export function boundFamilies(css: string, familyVars: Record<string, string>): 
   }
   return found.sort();
 }
+
+interface VariantEntry { variant: string; intent: string; typicalUse: string }
+
+/** The guidance entries for the variants a component takes (D145). The list in
+ * guidance.json is every variant Psi has, so on its own it told Card about nine
+ * it rejects. A component that shows a status, one whose `variant` includes
+ * `success` or that takes `status`, gets the status meanings: `danger` on a
+ * Banner is a failure, not a destructive action (D173). */
+export function variantGuidance(
+  props: Array<{ name: string; type: string }>,
+  guidance: { variants: VariantEntry[]; statusVariants: VariantEntry[] },
+): VariantEntry[] {
+  const values = (name: string) =>
+    new Set((props.find((p) => p.name === name)?.type ?? "").split(" | ").map((v) => v.trim().replace(/^"(.*)"$/, "$1")));
+  const variant = values("variant");
+  const status = values("status");
+  if (status.has("success")) return guidance.statusVariants.filter((v) => status.has(v.variant));
+  if (variant.has("success")) return guidance.statusVariants.filter((v) => variant.has(v.variant));
+  return guidance.variants.filter((v) => variant.has(v.variant));
+}
