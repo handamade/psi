@@ -9,7 +9,7 @@
       "body": [
         {
           "component": "Field",
-          "props": { "labelPosition": "start" },
+          "props": { "labelPosition": "start", "controlWidth": 80 },
           "slots": {
             "label": ["{content:page-size-label}"],
             "body": [

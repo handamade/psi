@@ -11,9 +11,9 @@ const BULLET = /^[-*] +/;
 /**
  * Changesets whose pull requests were open when the check merged. The check
  * lets them pass without the section and `pnpm release:status` warns about
- * them. Take the names off with the 0.46.0 release.
+ * them. Empty the list with the 0.46.0 release.
  */
-export const EXCUSED = ["d176-messages.md", "d181-table-columns-live-data.md"];
+export const EXCUSED = ["d176-messages.md"];
 
 /**
  * The notes in one changeset's text: `[]` for an explicit "none", `null` when

@@ -61,7 +61,7 @@ describe("sectionProblem", () => {
   });
 
   it("excuses by name only the pull requests that were open", () => {
-    expect(EXCUSED).toEqual(["d176-messages.md", "d181-table-columns-live-data.md"]);
+    expect(EXCUSED).toEqual(["d176-messages.md"]);
   });
 });
 

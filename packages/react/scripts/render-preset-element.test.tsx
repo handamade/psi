@@ -214,6 +214,18 @@ describe("renderPresetElement: stateful patterns mount working state (D143)", ()
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("mounts an [] state as an empty Set and a null state as null (D181)", () => {
+    const seen: Record<string, unknown> = {};
+    const Probe = (props: Record<string, unknown>) => { Object.assign(seen, props); return null; };
+    const p = base({
+      state: [{ key: "sort", initial: null, type: "string | null" }, { key: "selected", initial: [], type: "ReadonlySet<string>" }],
+      compose: { component: "Probe", props: { sort: "{state:sort}", selected: "{state:selected}" } },
+    });
+    render(renderPresetElement(p, [], { ...registry, Probe })!);
+    expect(seen.sort).toBeNull();
+    expect(seen.selected).toEqual(new Set());
+  });
+
   it("passes a value input its story value and a function input a no-op", () => {
     const p = base({
       content: { body: "Details" },

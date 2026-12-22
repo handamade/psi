@@ -1,4 +1,4 @@
-import { useCallback, useContext, useId, useSyncExternalStore } from "react";
+import { useCallback, useContext, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import styles from "./table.module.css";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { TableContext, TableRowsContext, TableStoreContext } from "./TableContext.js";
@@ -7,8 +7,11 @@ import { TableContext, TableRowsContext, TableStoreContext } from "./TableContex
  * Its name, most specific first (D128): the row's `selectLabel`; then
  * `selectRowLabel` followed by the row header, by `aria-labelledby` naming the
  * checkbox itself and that cell, so it follows the cell's content; then
- * `selectRowLabel` followed by the row's 1-based position among the rows
- * Table reads. Never the raw rowId. */
+ * `selectRowLabel` followed by the row's 1-based position among the table's
+ * selectable rows. Never the raw rowId.
+ *
+ * Mounting it is what makes the row one of the table's (D181): it registers
+ * the row's id with the store, so select-all and the positions know it. */
 export function TableRowSelectionCell({
   rowId,
   selected,
@@ -24,19 +27,20 @@ export function TableRowSelectionCell({
   const { selectRowLabel } = useContext(TableRowsContext);
   const store = useContext(TableStoreContext);
   const ownId = useId();
+  const cell = useRef<HTMLTableCellElement>(null);
+  useLayoutEffect(() => store.register(rowId, cell.current!), [store, rowId]);
   const byHeader = selectLabel === undefined && headerId !== undefined;
   // The position names the checkbox only when nothing better does, so only
   // then does this cell listen for it: a row named by its header does not
   // render when rows above it come or go (D172).
-  const readPosition = useCallback(
-    () => (selectLabel === undefined && !byHeader ? store.positionOf(rowId) : 0),
-    [store, rowId, selectLabel, byHeader],
-  );
+  const byPosition = selectLabel === undefined && !byHeader;
+  const readPosition = useCallback(() => (byPosition ? store.positionOf(rowId) : 0), [store, rowId, byPosition]);
   const position = useSyncExternalStore(store.subscribe, readPosition, readPosition);
+  useLayoutEffect(() => (byPosition ? store.watchPositions() : undefined), [store, byPosition]);
   const label =
     selectLabel ?? (byHeader || position === 0 ? selectRowLabel : `${selectRowLabel} ${position}`);
   return (
-    <td className={`${styles.cell} ${styles.selectCell}`}>
+    <td ref={cell} className={`${styles.cell} ${styles.selectCell}`}>
       <Checkbox
         id={ownId}
         aria-label={label}
@@ -48,8 +52,9 @@ export function TableRowSelectionCell({
   );
 }
 
-/** Select-all header checkbox, indeterminate on a partial selection. */
-export function TableSelectAllCell() {
+/** Select-all header checkbox, indeterminate on a partial selection. TableHead
+ * passes `rowSpan` when the header has several rows (D181). */
+export function TableSelectAllCell({ rowSpan }: { rowSpan?: number }) {
   const { selectAllLabel } = useContext(TableContext);
   const store = useContext(TableStoreContext);
   // "all" | "some" | "none": renders only when that changes (D172). The set
@@ -59,7 +64,7 @@ export function TableSelectAllCell() {
   const some = state !== "none";
 
   return (
-    <th scope="col" className={`${styles.headerCell} ${styles.selectCell}`}>
+    <th scope="col" rowSpan={rowSpan} className={`${styles.headerCell} ${styles.selectCell}`}>
       <Checkbox aria-label={selectAllLabel} checked={all} indeterminate={some && !all} onChange={store.toggleAll} />
     </th>
   );

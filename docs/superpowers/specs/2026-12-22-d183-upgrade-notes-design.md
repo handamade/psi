@@ -16,8 +16,8 @@ requests at spec time.
 
 Read at `dd9c2ac9`, 0.45.0 published.
 
-- Ten changesets are pending for 0.46.0. Some name what an upgrade changes, under
-  four different headings or in the middle of a paragraph; three say nothing of it.
+- Ten changesets are pending for 0.46.0. Some name what an upgrade changes, in the
+  middle of a paragraph or under a heading of their own; others leave it out.
 - Two past cases, found by a consumer app's tests: D153 put a `span` around
   `Tag`'s children, and D158 stopped a nested `cancel` from reaching the outer
   `Dialog`'s `onClose`. Neither is in a changelog as such.
@@ -66,11 +66,10 @@ left out of plans (D76), and because the drift gate already runs in CI and in
 the local list.
 
 - A changeset with no bump is skipped: it reaches no changelog.
-- **Two files are excused by name**, `d176-messages.md` and
-  `d181-table-columns-live-data.md`: their pull requests were open when this
-  merged. `pnpm release:status` warns about each until it has its section, so
-  the release cannot be cut without somebody seeing it. The names come off the
-  list with the 0.46.0 release.
+- **One file is excused by name**, `d176-messages.md`: its pull request was open
+  when this merged. `pnpm release:status` warns about it until it has its section,
+  so that whoever cuts the release sees it. The name comes off the list with the
+  0.46.0 release.
 - `.changeset/README.md` holds the template, where a contributor adding a
   changeset looks.
 
@@ -78,6 +77,12 @@ the local list.
 
 Nothing to build: Changesets copies the text into the changelog of every package
 the changeset names.
+
+The eleven changesets pending when this merged got their sections here, from
+their specs, the source diff since 0.45.0 and a comparison of 302 rendered
+stories. The comparison found a change that no changeset named: since D174 a
+control without a `size` reads `--psi-<component>-default-*`, so a sized token
+set below `:root` no longer reaches it.
 
 #### 4. The MCP
 

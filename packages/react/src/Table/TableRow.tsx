@@ -22,8 +22,8 @@ export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>,
  * when something about it changes: its own props, its own selection, or the
  * table's row settings. Selecting another row, sorting, or the table
  * rendering again does not reach it, so a row component of your own wrapped
- * in `memo` skips the work (D172). Give such a component the `rowId` prop as
- * well, so a selectable `Table` can read it. */
+ * in `memo` skips the work (D172). Such a component may take the row's id under
+ * any name: the row registers itself with the table (D181). */
 export function TableRow({ rowId, selectLabel, children, className, ref, ...rest }: TableRowProps) {
   const { selectable } = useContext(TableRowsContext);
   const store = useContext(TableStoreContext);

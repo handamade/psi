@@ -68,7 +68,8 @@ const sizeClass: Record<Size, string> = {
  * Inside a Field, id/aria-describedby/aria-invalid/required are wired
  * automatically (D49), and the Field's win over the caller's (D135): set a
  * known id with the Field's `htmlFor`.
- * While its options load, pass `loading` (D156). */
+ * While its options load, pass `loading` (D156). The `<select>` carries
+ * `data-psi-select`, a stable hook for a test or a style of your own (D181). */
 export function Select({
   size,
   error = false,
@@ -129,6 +130,7 @@ export function Select({
         className={cls}
         {...rest}
         {...wiring}
+        data-psi-select=""
         // A controlled select needs no pick handling, and passing the caller's
         // own onChange keeps React's "value without onChange" warning.
         onChange={

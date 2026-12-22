@@ -21,7 +21,7 @@ describe("every pattern preset passes check (D143)", () => {
     expect(findings).toEqual([]);
   });
 
-  it("renders exactly the thirteen stateful patterns as components named after their id, suffixed Pattern", () => {
+  it("renders exactly the fourteen stateful patterns as components named after their id, suffixed Pattern", () => {
     const stateful = presets.filter((p) => (p.state?.length ?? 0) + (p.inputs?.length ?? 0) > 0);
     expect(stateful.map((p) => p.id).sort()).toEqual([
       "account-menu",
@@ -29,6 +29,7 @@ describe("every pattern preset passes check (D143)", () => {
       "app-shell",
       "column-settings",
       "cursor-pagination",
+      "data-table",
       "destructive-confirm",
       "detail-drawer",
       "export-menu",
