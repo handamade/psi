@@ -13,6 +13,8 @@ Numbered pager with ellipsis truncation (D63). Its arrows hold still: a fixed sl
 | `siblingCount` | `number` | 1 | no | Pages shown either side of the current one before truncating. Once the pages don't all fit, the pager shows `2 * siblingCount + 5` slots on every page, so Previous and Next hold still (D127). At or below 560px of viewport the pager uses 0, its compact form: `1 … 50 … 100`, five slots, which fits a 320px screen up to 999 pages and a 375px one up to 9,999. Pass 0 for the compact form at any width. |
 | `previousLabel` | `string` | Previous page | no | Accessible name of the previous-page button, which shows only a chevron. Translate it here; `CursorPagination`'s prop of the same name is its visible text instead. |
 | `nextLabel` | `string` | Next page | no | Accessible name of the next-page button, which shows only a chevron. |
+| `pageMessage` | `((page: number, pageCount: number) => string)` | (n, count) => `Page ${n} of ${count}` | no | What a screen reader hears after Previous or Next has changed the page, while focus stays on the arrow (D182). Translate it here. |
+| `announce` | `boolean` | true | no | False leaves out the live region that says `pageMessage`, for an app that routes every announcement through one announcer, as with Select's `announce`. The region stays silent when the app moves focus after a page change, for example to a caption. Changed in 0.46.0: the region is new, so an app that announces the page itself passes false. |
 | `aria-label` | `string` | Pagination | no | Accessible name for the nav landmark. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 

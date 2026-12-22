@@ -31,7 +31,7 @@ const variants = patterns
   ]);
 
 describe("seed patterns against the real manifest", () => {
-  it("all twenty-nine load and validate; the backlog is empty (D67, D99, D104, D169)", () => {
+  it("all thirty load and validate; the backlog is empty (D67, D99, D104, D169)", () => {
     const { gaps } = validatePatterns(patterns, manifest.components, contracts, icons, attributes);
     expect(patterns.map((p) => p.id).sort()).toEqual([
       "account-menu",
@@ -41,6 +41,7 @@ describe("seed patterns against the real manifest", () => {
       "app-shell",
       "bulk-action-bar",
       "column-settings",
+      "copyable-cell",
       "copyable-id",
       "cursor-pagination",
       "data-table",

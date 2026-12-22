@@ -1,0 +1,114 @@
+{
+  "id": "copyable-cell",
+  "intent": "A table column whose values can be copied, one button in each cell. The button shows Copy and is named after its value or row (copyName), so that no two buttons in the table share a name; the name begins with the visible word. Repeat the row over your data. The button announces nothing: the application says the result that onCopy reports",
+  "match": [
+    "copy button in a table",
+    "copyable cell",
+    "copy from a table row",
+    "copy id in a table",
+    "copyable column"
+  ],
+  "compose": {
+    "component": "Table",
+    "slots": {
+      "body": [
+        {
+          "component": "TableCaption",
+          "content": "caption"
+        },
+        {
+          "component": "TableHead",
+          "slots": {
+            "body": [
+              {
+                "component": "TableRow",
+                "slots": {
+                  "body": [
+                    {
+                      "component": "TableHeaderCell",
+                      "content": "name-label"
+                    },
+                    {
+                      "component": "TableHeaderCell",
+                      "content": "value-label"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "component": "TableBody",
+          "slots": {
+            "body": [
+              {
+                "component": "TableRow",
+                "slots": {
+                  "body": [
+                    {
+                      "component": "TableCell",
+                      "props": {
+                        "rowHeader": true
+                      },
+                      "slots": {
+                        "body": [
+                          "{input:name}"
+                        ]
+                      }
+                    },
+                    {
+                      "component": "TableCell",
+                      "slots": {
+                        "body": [
+                          "{input:value}",
+                          {
+                            "component": "CopyButton",
+                            "props": {
+                              "value": "{input:value}",
+                              "size": 24,
+                              "aria-label": "{input:copyName}",
+                              "onCopy": "{input:onCopy}"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "parameters": [],
+  "content": {
+    "caption": "[what the table lists]",
+    "name-label": "Customer",
+    "value-label": "Invoice number"
+  },
+  "inputs": [
+    {
+      "key": "name",
+      "type": "string",
+      "story": "Acme"
+    },
+    {
+      "key": "value",
+      "type": "string",
+      "story": "INV-204"
+    },
+    {
+      "key": "copyName",
+      "type": "string",
+      "story": "Copy invoice number INV-204"
+    },
+    {
+      "key": "onCopy",
+      "type": "(result: \"copied\" | \"failed\") => void"
+    }
+  ],
+  "gaps": []
+}

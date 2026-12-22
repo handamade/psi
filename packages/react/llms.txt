@@ -4,7 +4,7 @@
 
 ## Machine-readable artifacts
 - dist/manifest.json: full component/prop inventory with types and defaults
-- dist/patterns.json: 29 composition patterns (D47) — gap-annotated recipes with clarifying parameters; presets are generated from the compose tree: JSX, or a small typed component when the pattern holds state or takes inputs (D143). Four are written by hand and tested, because a compose tree cannot loop over data or move focus: `active-filters`, `export-menu`, `column-settings`, `table-toolbar`, marked `"authored": true` (D169)
+- dist/patterns.json: 30 composition patterns (D47) — gap-annotated recipes with clarifying parameters; presets are generated from the compose tree: JSX, or a small typed component when the pattern holds state or takes inputs (D143). Four are written by hand and tested, because a compose tree cannot loop over data or move focus: `active-filters`, `export-menu`, `column-settings`, `table-toolbar`, marked `"authored": true` (D169)
 - docs/{Component}.md: per-component docs (props, theming, variant guidance)
 
 ## Rules for generated code

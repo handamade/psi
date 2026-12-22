@@ -4,6 +4,11 @@ import styles from "./page-heading.module.css";
 export interface PageHeadingProps extends HTMLAttributes<HTMLHeadingElement> {
   /** The page's title. */
   children?: ReactNode;
+  /** Buttons or a menu for the page, such as "New invoice" (D182). They share
+   * a row with the `h1`, at its end, and go under it when the two do not fit.
+   * Several sit 8px apart in a fragment. Without it, only the `h1` is
+   * rendered. */
+  actions?: ReactNode;
   /** Forwarded ref to the `h1`. */
   ref?: Ref<HTMLHeadingElement>;
 }
@@ -12,12 +17,21 @@ export interface PageHeadingProps extends HTMLAttributes<HTMLHeadingElement> {
  * display face, margin 0. Use one per screen, as the first thing in the page;
  * inside an AppShell, the page's first child, after any `banner`. Margin 0
  * keeps the page one block padding below the header and below a banner
- * alike (D113). Sub-headings are `Text as="h2"` or `"h3"`. */
-export function PageHeading({ className, children, ref, ...rest }: PageHeadingProps) {
+ * alike (D113). Actions for the page go in `actions`, never inside the
+ * heading; `className`, `ref` and every other prop stay on the `h1` (D182).
+ * Sub-headings are `Text as="h2"` or `"h3"`. */
+export function PageHeading({ className, children, actions, ref, ...rest }: PageHeadingProps) {
   const cls = [styles.pageHeading, className].filter(Boolean).join(" ");
-  return (
+  const heading = (
     <h1 ref={ref} className={cls} {...rest}>
       {children}
     </h1>
+  );
+  if (!actions) return heading;
+  return (
+    <div className={styles.row}>
+      {heading}
+      <div className={styles.actions}>{actions}</div>
+    </div>
   );
 }

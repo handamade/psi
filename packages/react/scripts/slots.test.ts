@@ -71,7 +71,7 @@ describe("loadSlotContracts", () => {
     expect(out.Stack.map((x) => x.name)).toEqual(["body"]);
     expect(out.Text.map((x) => x.name)).toEqual(["body"]);
     expect(out.FieldStack.map((x) => x.name)).toEqual(["body"]);
-    expect(out.PageHeading.map((x) => x.name)).toEqual(["body"]);
+    expect(out.PageHeading.map((x) => x.name)).toEqual(["body", "actions"]);
     expect(out.Link.map((x) => x.name)).toEqual(["body"]);
   });
 

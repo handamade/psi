@@ -1,5 +1,6 @@
 {
   "slots": [
-    { "name": "body", "accepts": {}, "cardinality": "0..*", "order": 1 }
+    { "name": "body", "accepts": {}, "cardinality": "0..*", "order": 1 },
+    { "name": "actions", "accepts": {}, "cardinality": "0..*", "order": 2 }
   ]
 }
