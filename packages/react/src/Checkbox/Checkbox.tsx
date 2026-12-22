@@ -28,7 +28,9 @@ export interface CheckboxProps
  * In a Field it takes the Field's id, message, aria-invalid and required, and
  * the Field's win over the caller's (D135); it is named by the Field's label
  * and its own. In a group Field it takes aria-invalid only (D108). An
- * unchecked box marked aria-invalid outlines in the error colour (D108). */
+ * unchecked box marked aria-invalid outlines in the error colour (D108).
+ *
+ * Changed in 0.46.0: the box is 18px also in an app that sets `box-sizing: border-box` on every element. It was 16px there. */
 export function Checkbox({
   children,
   className,

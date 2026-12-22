@@ -13,4 +13,6 @@ export const descriptionListVars: Record<string, string> = {
   /** D160: the widest an inline list's shared term column gets, past which a
    * term wraps. A percentage of the list, so a value keeps room in a drawer. */
   "term-max-width": "50%",
+  /** D177: an item given `tabIndex={-1}` takes focus in the reveal-once pattern. */
+  "focus-ring": "var(--psi-border-focus)",
 };

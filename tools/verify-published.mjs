@@ -272,7 +272,7 @@ console.log("psi-mcp-ok");
     const unimportable = new Map();
     for (const pattern of patterns) {
       if (!pattern.preset) continue;
-      for (const m of pattern.preset.matchAll(/<([A-Z][A-Za-z0-9]*)/g)) {
+      for (const m of `${pattern.preset}${pattern.presetWithOptional ?? ""}`.matchAll(/<([A-Z][A-Za-z0-9]*)/g)) {
         if (!values.includes(m[1])) {
           if (!unimportable.has(m[1])) unimportable.set(m[1], new Set());
           unimportable.get(m[1]).add(pattern.id);

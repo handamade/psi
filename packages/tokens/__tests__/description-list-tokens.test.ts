@@ -9,6 +9,7 @@ describe("description-list tokens", () => {
       "term-fg": "var(--psi-fg-secondary)",
       "value-fg": "var(--psi-fg-primary)",
       "term-max-width": "50%",
+      "focus-ring": "var(--psi-border-focus)",
     });
   });
 

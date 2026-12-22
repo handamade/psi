@@ -26,17 +26,26 @@ describe("emitPatternStories", () => {
     expect((source.match(/^export const \w+: Story = \{$/gm) ?? []).length).toBe(2);
   });
 
+  it("emits a second story for a pattern with optional parts (D177)", () => {
+    const source = emitPatternStories([{ id: "destructive-confirm", presetWithOptional: "x" }]);
+    expect(source).toContain('render: preset("destructive-confirm"),');
+    expect(source).toContain("export const DestructiveConfirmWithOptional: Story = {");
+    expect(source).toContain('render: preset("destructive-confirm", { withOptional: true }),');
+  });
+
   it("double-emit is byte-identical (same discipline as emit-patterns.ts)", () => {
     const patterns = [{ id: "filter-toolbar" }];
     expect(emitPatternStories(patterns)).toBe(emitPatternStories(patterns));
   });
 
-  it("real build output: generated file has exactly one export per real pattern.json entry", () => {
+  it("real build output: generated file has one export per real patterns.json entry, plus one for each with optional parts", () => {
     const patternsPath = join(__dirname, "../../../packages/react/dist/patterns.json");
-    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string }> };
+    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string; presetWithOptional?: string }> };
     const source = emitPatternStories(real.patterns);
     const exportCount = (source.match(/^export const \w+: Story = \{$/gm) ?? []).length;
-    expect(exportCount).toBe(real.patterns.length);
+    const withOptional = real.patterns.filter((p) => p.presetWithOptional !== undefined);
+    expect(withOptional.map((p) => p.id)).toEqual(["destructive-confirm"]);
+    expect(exportCount).toBe(real.patterns.length + withOptional.length);
     for (const p of real.patterns) {
       expect(source).toContain(`export const ${patternIdToExportName(p.id)}: Story = {`);
     }
@@ -44,7 +53,7 @@ describe("emitPatternStories", () => {
 
   it("committed Presets.stories.tsx has not drifted from what the generator currently produces", () => {
     const patternsPath = join(__dirname, "../../../packages/react/dist/patterns.json");
-    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string }> };
+    const real = JSON.parse(readFileSync(patternsPath, "utf8")) as { patterns: Array<{ id: string; presetWithOptional?: string }> };
     const committedPath = join(__dirname, "../src/patterns/Presets.stories.tsx");
     const committed = readFileSync(committedPath, "utf8");
     expect(committed).toBe(emitPatternStories(real.patterns));
