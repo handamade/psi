@@ -25,8 +25,7 @@
                 "component": "Menu",
                 "props": {
                   "open": "{state:open}",
-                  "onClose": "{set:open:false}",
-                  "aria-label": "{content:export-label}"
+                  "onClose": "{set:open:false}"
                 },
                 "slots": {
                   "trigger": [
@@ -34,7 +33,7 @@
                       "component": "Button",
                       "props": {
                         "variant": "neutral",
-                        "disabled": "{state:busy}",
+                        "aria-disabled": "{state:busy}",
                         "aria-busy": "{state:busy}",
                         "onClick": "{toggle:open}"
                       },

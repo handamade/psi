@@ -46,10 +46,12 @@ and the build, and what the build settled:
 5. **Pattern counts** come from the manifest: 25 before this decision (D177
    added `reveal-once`), 29 after.
 6. **Things the spec left open, settled in the build:**
-   - *Focus after an export.* The trigger is disabled while the file is made,
-     and a disabled button cannot hold focus. When the export settles, focus
-     returns to the trigger, only if it is still nowhere (the Focus guide's
-     rule). Dismissing a refusal also returns to the trigger.
+   - *Focus during an export.* The closed menu gives focus back to the
+     trigger, and a `disabled` button cannot hold it. So the trigger is
+     `aria-disabled`, D179's disabled state that keeps focus: it looks and
+     answers as disabled, and focus never moves. Dismissing a refusal returns
+     to the trigger too.
+   - *The menu has no `aria-label`.* Its trigger names it (D179).
    - *A refusal is spoken.* `InlineAlert` is not a live region, so the preset
      gives it `role="alert"`, as `destructive-confirm` does.
    - *A move is spoken.* After Move up, focus stays on a button whose name did

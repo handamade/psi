@@ -3,9 +3,9 @@ import type { Page } from "@playwright/test";
 
 /** D169 — the table toolbar's focus, announcements and layout, in a browser.
  *
- * jsdom has no layout and no focus loss when a button is disabled, so what the
- * unit tests cannot show is measured here: where focus goes when a tag, a
- * trigger or a move button takes it away, and where the actions sit after they
+ * jsdom has no layout and no popover, so what the unit tests cannot show is
+ * measured here: where focus goes when a tag, a menu or a move button takes it
+ * away, and where the actions sit after they
  * wrap. No screenshots. */
 
 const story = (id: string) => `/iframe.html?id=${id}&globals=theme:light`;
@@ -50,7 +50,7 @@ test("Clear all moves focus to the table's container and the result is spoken on
   await expect(page.getByText("Filters cleared. 42 results")).toBeAttached();
 });
 
-test("focus returns to Export when the file is made @interaction", async ({ page }) => {
+test("focus is on Export while the file is made and after @interaction", async ({ page }) => {
   await open(page, TOOLBAR);
   await button(page, "Export").focus();
   await page.keyboard.press("Enter");
@@ -58,11 +58,12 @@ test("focus returns to Export when the file is made @interaction", async ({ page
   await page.keyboard.press("Enter");
   await expect(button(page, "Export")).toBeDisabled();
   await expect(button(page, "Export")).toHaveAttribute("aria-busy", "true");
+  await expect(button(page, "Export")).toBeFocused();
   await expect(button(page, "Export")).toBeEnabled();
   await expect(button(page, "Export")).toBeFocused();
 });
 
-test("focus returns to Export when the file is there at once, by key and by pointer @interaction", async ({ page }) => {
+test("focus is on Export when the file is there at once, by key and by pointer @interaction", async ({ page }) => {
   await open(page, TOOLBAR);
   const item = page.getByRole("menuitem", { name: "XLSX" });
   await button(page, "Export").focus();

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button, IconChevronDown, IconDownload, InlineAlert, Menu, MenuItem, Stack, Toolbar } from "@handamade/psi-react";
 
 /** One export at a time. `onExport` makes and saves the file; when it cannot,
@@ -7,20 +7,6 @@ export function useExport(onExport: (format: string) => Promise<void>) {
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // The trigger is disabled while the file is made, so it cannot keep focus.
-  // Give it back, unless the person has moved on. After a quick export focus
-  // is still on the closed menu's item, about to be lost.
-  useEffect(() => {
-    if (!busy) return;
-    return () => {
-      const { activeElement, body } = document;
-      if (activeElement === null || activeElement === body || menuRef.current?.contains(activeElement)) {
-        triggerRef.current?.focus({ preventScroll: true });
-      }
-    };
-  }, [busy]);
 
   const start = async (format: string) => {
     setRefusal(null);
@@ -37,7 +23,7 @@ export function useExport(onExport: (format: string) => Promise<void>) {
     setRefusal(null);
     triggerRef.current?.focus();
   };
-  return { busy, refusal, triggerRef, menuRef, start, dismiss };
+  return { busy, refusal, triggerRef, start, dismiss };
 }
 
 export function ExportMenu({ formats, exporting }: {
@@ -47,15 +33,14 @@ export function ExportMenu({ formats, exporting }: {
   const [open, setOpen] = useState(false);
   return (
     <Menu
-      ref={exporting.menuRef}
       open={open}
       onClose={() => setOpen(false)}
-      aria-label="Export"
       trigger={
         <Button
           ref={exporting.triggerRef}
           variant="neutral"
-          disabled={exporting.busy}
+          // Not `disabled`: that would drop the focus the menu just gave back.
+          aria-disabled={exporting.busy}
           aria-busy={exporting.busy}
           onClick={() => setOpen(!open)}
         >
