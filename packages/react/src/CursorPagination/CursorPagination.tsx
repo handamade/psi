@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import styles from "./cursor-pagination.module.css";
 import { Button } from "../Button/Button.js";
 import { isFocusLost } from "../internal/focus/focusReturn.js";
+import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 import { IconChevronLeft, IconChevronRight } from "../icons/index.js";
 
 export interface CursorPaginationProps {
@@ -18,6 +19,20 @@ export interface CursorPaginationProps {
   previousLabel?: string;
   /** Visible text of the next button. @default "Next" */
   nextLabel?: string;
+  /** Which page is showing, counted by the app from 1 (D182). With it, a
+   * polite live region says `pageMessage` once the page has changed after a
+   * press, while focus stays on the button. Without it nothing is said: the
+   * pager cannot know that the page arrived. Leave it out when the app moves
+   * focus to the table's caption instead, as the `cursor-pagination` pattern
+   * does. */
+  page?: number;
+  /** What the live region says. Translate it here.
+   * @default (page) => `Page ${page}` */
+  pageMessage?: (page: number) => string;
+  /** False leaves out the live region, for an app that routes every
+   * announcement through one announcer, as with Pagination's `announce`.
+   * @default true */
+  announce?: boolean;
   /** Button height in px. @default 32 */
   size?: 32 | 40;
   /** Accessible name for the nav landmark. @default "Pagination" */
@@ -30,7 +45,8 @@ export interface CursorPaginationProps {
  * a `<nav>`; the chevrons only reinforce them. A direction that is not
  * available is disabled; if it had focus, focus moves to the other direction
  * (D127). It holds no state and knows nothing about pages —
- * the consumer holds the tokens and answers `hasPrevious` / `hasNext`.
+ * the consumer holds the tokens and answers `hasPrevious` / `hasNext`, and
+ * `page` when the new page should be announced (D182).
  *
  * A sibling of `Pagination`, not a mode of it: `Pagination`'s contract is a
  * page count and numbers, and this one has neither. */
@@ -41,6 +57,9 @@ export function CursorPagination({
   onNext,
   previousLabel = "Previous",
   nextLabel = "Next",
+  page,
+  pageMessage = (n) => `Page ${n}`,
+  announce = true,
   size = 32,
   "aria-label": ariaLabel = "Pagination",
   className,
@@ -54,9 +73,12 @@ export function CursorPagination({
   // runs its effect after this one and wins.
   const previousRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
+  const speaks = announce && page !== undefined;
+  const { status, press: pressForStatus, onBlur } = usePageAnnouncement(page, speaks ? pageMessage(page) : "");
   const pressed = useRef<"previous" | "next" | null>(null);
   const press = (event: MouseEvent<HTMLElement>, which: "previous" | "next", handler: () => void) => {
     pressed.current = event.currentTarget === document.activeElement ? which : null;
+    pressForStatus(event.currentTarget);
     handler();
   };
   useEffect(() => {
@@ -72,7 +94,7 @@ export function CursorPagination({
   }, [hasPrevious, hasNext]);
 
   return (
-    <nav aria-label={ariaLabel} className={[styles.nav, className].filter(Boolean).join(" ")}>
+    <nav aria-label={ariaLabel} className={[styles.nav, className].filter(Boolean).join(" ")} onBlur={onBlur}>
       <Button
         ref={previousRef}
         variant="ghost"
@@ -96,6 +118,11 @@ export function CursorPagination({
         <span>{nextLabel}</span>
         <IconChevronRight size={16} aria-hidden="true" />
       </Button>
+      {speaks && (
+        <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-pagination-status>
+          {status}
+        </span>
+      )}
     </nav>
   );
 }

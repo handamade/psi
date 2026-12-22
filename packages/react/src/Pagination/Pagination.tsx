@@ -4,6 +4,7 @@ import styles from "./pagination.module.css";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { isFocusLost } from "../internal/focus/focusReturn.js";
+import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 
 function range(start: number, end: number): number[] {
   return Array.from({ length: end - start + 1 }, (_, i) => start + i);
@@ -134,6 +135,16 @@ export interface PaginationProps {
   /** Accessible name of the next-page button, which shows only a chevron.
    * @default "Next page" */
   nextLabel?: string;
+  /** What a screen reader hears after Previous or Next has changed the page,
+   * while focus stays on the arrow (D182). Translate it here.
+   * @default (page, pageCount) => `Page ${page} of ${pageCount}` */
+  pageMessage?: (page: number, pageCount: number) => string;
+  /** False leaves out the live region that says `pageMessage`, for an app that
+   * routes every announcement through one announcer, as with Select's
+   * `announce`. The region stays silent when the app moves focus after a page
+   * change, for example to a caption. Changed in 0.46.0: the region is new, so
+   * an app that announces the page itself passes false. @default true */
+  announce?: boolean;
   /** Accessible name for the nav landmark. @default "Pagination" */
   "aria-label"?: string;
   className?: string;
@@ -151,6 +162,8 @@ export function Pagination({
   siblingCount = 1,
   previousLabel = "Previous page",
   nextLabel = "Next page",
+  pageMessage = (n, count) => `Page ${n} of ${count}`,
+  announce = true,
   "aria-label": ariaLabel = "Pagination",
   className,
 }: PaginationProps) {
@@ -177,10 +190,15 @@ export function Pagination({
   // focuses nothing), and only while focus is still on it or on the body (a
   // user who has moved on, or a consumer that sent focus to a caption, is
   // left alone; the consumer's effect runs after this one).
+  const { status, press, onBlur } = usePageAnnouncement(
+    effectivePage,
+    announce && hasPages ? pageMessage(effectivePage, pageCount) : "",
+  );
   const navRef = useRef<HTMLElement>(null);
   const pressedArrow = useRef<HTMLElement | null>(null);
   const pressArrow = (event: MouseEvent<HTMLElement>, target: number) => {
     pressedArrow.current = event.currentTarget === document.activeElement ? event.currentTarget : null;
+    press(event.currentTarget);
     onPageChange(target);
   };
   useEffect(() => {
@@ -203,6 +221,7 @@ export function Pagination({
       aria-label={ariaLabel}
       className={[styles.nav, className].filter(Boolean).join(" ")}
       style={navStyle}
+      onBlur={onBlur}
     >
       <IconButton
         aria-label={previousLabel}
@@ -252,6 +271,12 @@ export function Pagination({
           <path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       </IconButton>
+
+      {announce && (
+        <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-pagination-status>
+          {status}
+        </span>
+      )}
     </nav>
   );
 }
