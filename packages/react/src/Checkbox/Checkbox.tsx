@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { InputHTMLAttributes, Ref } from "react";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./checkbox.module.css";
 
 export interface CheckboxProps
@@ -47,11 +48,7 @@ export function Checkbox({
   // Field's values win over the caller's.
   const wiring = useFieldWiring("Checkbox", rest, { choice: true });
   const innerRef = useRef<HTMLInputElement | null>(null);
-  const setRef = (node: HTMLInputElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(innerRef, ref);
 
   // No dependency list on purpose (D103): the browser clears `indeterminate`
   // on a click before the consumer re-renders, so the prop must be written

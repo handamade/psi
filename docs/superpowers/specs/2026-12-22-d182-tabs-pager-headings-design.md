@@ -1,0 +1,157 @@
+# Tabs, pager, copying and page headings (D182)
+
+Date: 2026-12-22. Status: **Implemented** on branch `claude/d182-tabs-headings-15acb3`.
+
+Nine small requests from apps built with Psi. The owner approved the scope and
+the defaults below. D182 was checked free on `main` and every remote branch at
+spec time; D176 and D181 were open pull requests.
+
+## What was there
+
+1. **A caller's callback ref lost its cleanup.** Sixteen components keep a ref
+   of their own beside the caller's and merged the two by hand. Thirteen did it
+   in a new function on every render, so React called the caller's ref with
+   `null` and then the node each time. Fourteen dropped a cleanup the caller's
+   ref returned (React 19). The other two, `Select` and `Textarea`, returned
+   it, and then never cleared their own ref.
+2. **No way to move focus to a tab.** `Tabs` forwards a ref to its wrapper
+   only and keeps the tab ids private, so an app collected every tab's button.
+3. **Nested tabs took the outer orientation.** The vertical rules matched
+   through any ancestor: a horizontal `Tabs` inside a vertical one drew as
+   vertical while its arrows stayed horizontal, and the reverse for a bar.
+4. **A tab list that did not fit wrapped.** The rule is under the list and the
+   indicator is under the tab, so a selected tab on an upper row had its
+   indicator a row away from the rule.
+5. **A page change was silent.** Focus stays on the arrow, whose name does not
+   change, so a screen reader said nothing.
+6. **`CopyButton` took no `ref` and no accessible name**, so in a table every
+   row's button was "Copy".
+7. **`copyable-id` covered one inline identifier at 24px** and had no form for
+   a table cell.
+8. **`PageHeading` had no place for actions**, so apps built the line and
+   restated its type.
+
+## Decisions
+
+### D182: one merged ref, tabs that scroll and take focus by value, a pager that says its page, a named CopyButton, and a heading with actions
+
+#### 1. `useMergedRef(own, ref)` in `internal/`
+
+- The callback is the same function while the caller's ref is the same, so a
+  re-render does not detach and attach. A caller who passes a new function each
+  render still gets one call per render, as on a plain element.
+- It always returns a cleanup, which clears `own` and then either runs the
+  caller's own cleanup or, when there was none, calls the ref with `null` or
+  clears the object. That is what React does for one ref.
+- All sixteen places use it. Nothing public changes, except that a caller's
+  cleanup now runs.
+
+#### 2. `Tabs` `handleRef`
+
+- `handleRef` takes a `Ref<TabsHandle>`; `ref` stays the wrapper `<div>`.
+- `focusTab(value)` focuses that tab, scrolls it into view, and makes it the
+  list's tab stop, as the arrow keys do. **It does not select**: `value` is the
+  app's (D67). Set `value` too to do both, in either order.
+- It returns `true` if it found the tab. A tab rendered in the same update is
+  found from an effect, not from the event handler. A disabled tab takes focus,
+  as it does from the arrows (D131). It also works when a `SegmentedControl` is
+  the tab list.
+
+#### 3. Orientation comes from the nearest `Tabs`
+
+`TabList`, `Tab` and `TabsBar` carry `data-orientation` from their own context,
+and the stylesheet selects on the element itself.
+
+#### 4. A horizontal list scrolls
+
+- One row, always. When the tabs do not fit, the list scrolls sideways; tabs
+  keep their full labels.
+- **Tabs that fit look the same, to the pixel.** A scroll container clips at its
+  padding, and the indicator rides 1px below the tabs, so the list's rule is now
+  painted in 1px of bottom padding instead of a border. Position, size and
+  colour are the same; in forced colours the rule is `CanvasText`.
+- **What shows that there is more:** the end that hides tabs fades over 24px;
+  the rule does not fade. It is CSS only (a scroll-driven animation), so it is
+  off when nothing overflows. Firefox has no such animation yet and shows no
+  fade. The scrollbar is `thin`, where the platform shows one.
+- **The selected tab is scrolled into view** when the list mounts, when another
+  tab becomes the selected one, and when the list changes width. Only the list
+  scrolls, never the page, and the scroll is instant. A re-render that changes
+  none of these leaves the user's scroll position alone. 32px stay clear beside
+  it, so the next tab peeks out and can be clicked.
+- While it overflows, the list has `tabindex="-1"`: Firefox makes a scroll
+  container a tab stop, and the list has one stop (D67).
+- A horizontal `Tabs` takes `min-width: 0`, so as a flex or grid item it lets
+  the list scroll instead of widening the page. An ancestor further out that
+  sizes to its content needs the same, as for a wide `Table`.
+- In a `TabsBar` the list takes a line of its own when it does not fit beside
+  the title, as before, and scrolls when it does not fit the line.
+- A vertical list is unchanged. A `SegmentedControl` still truncates (D170).
+
+#### 5. The pager says its page
+
+- `Pagination`: after Previous or Next, a polite live region says "Page 3 of
+  10". `pageMessage={(page, pageCount) => …}` translates it, and
+  `announce={false}` removes the region, as in `Select`.
+- `CursorPagination` is never told which page it shows, and between two middle
+  pages none of its props change. So it takes an optional `page`, a 1-based
+  position the app counts, and says "Page 3" when that changes after a press.
+  Without `page` it stays silent, because it cannot know that the page arrived.
+- Nothing is said when focus has gone elsewhere: to a caption the app focuses,
+  or to the current page's button when an arrow disables itself (D127). Those
+  speak for themselves. A page number that is pressed is not announced either:
+  its own name is the page.
+- The patterns do not change. `table-pagination` announces by default;
+  `cursor-pagination` moves focus to the caption.
+- A later decision gathers Psi's announcements in one place, so this is one
+  small internal hook and no new concept.
+
+#### 6. `CopyButton`
+
+- `ref` reaches the `<button>`.
+- `aria-label` replaces the accessible name and must begin with `label`
+  ("Copy invoice number INV-204"), so that speech control finds the button by
+  the word it shows (WCAG 2.5.3). Development builds warn when it does not.
+
+#### 7. Patterns
+
+- `copyable-id` takes `term` and `value` as inputs, `layout` (`inline`,
+  `stacked`) and `size` (24, 32) as parameters, and `onCopy`, so the app can say
+  the result. Its phrases cover any short value, not only identifiers. The id
+  stays, since agents hold it.
+- `copyable-cell` is new: a table whose cell holds a value and its copy button,
+  named after the row. 30 patterns.
+
+#### 8. `PageHeading` `actions`
+
+- With `actions`, the `h1` and the actions share a row: the heading at the
+  start, the actions at the end, centred, 16px apart; several actions sit 8px
+  apart. When the two do not fit in one row, the actions go under the heading,
+  at the start.
+- `className`, `ref`, `id` and every other prop stay on the `h1`.
+- Without `actions`, or with `null`, `undefined` or `false`, the output is the
+  same bare `h1`.
+
+## Not breaking
+
+No prop changes meaning. Three things look or sound different: a tab list that
+does not fit, a pager after an arrow, and a ref's cleanup, which now runs. The
+first two carry a `Changed in 0.46.0` note, because an app may have relied on
+the wrap or announce the page itself.
+
+## Out of scope
+
+- Arrow buttons at the ends of a tab list, or a "more" menu.
+- One place for all announcements (a later decision).
+- A `PageHeading` with a back link, a subtitle or a status.
+
+## Verification
+
+- Unit: the merged ref's calls and order; the handle; the announcement and each
+  silent case; the heading's two forms.
+- In a browser (`tabs-overflow.interaction.spec.ts`): one row, the scroll, the
+  selected tab in view on load, on change and on resize, the page not
+  scrolling, right to left, the rule and the indicator meeting, focus by value,
+  nesting both ways, and geometry equal for tabs that fit.
+- `vr`: only `Tabs` / `ManyTabs` if it overflows, and new stories. Any other
+  changed baseline is a defect.

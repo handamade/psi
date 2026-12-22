@@ -2,6 +2,7 @@ import { useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import { useTabsContext } from "./Tabs.js";
 import { useTabsKeyboard } from "./useTabsKeyboard.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./tabs.module.css";
 
 export interface TabListProps {
@@ -25,11 +26,7 @@ export function TabList({ "aria-label": ariaLabel, children, className, ref }: T
   const { orientation, onValueChange } = useTabsContext("TabList");
   const innerRef = useRef<HTMLDivElement | null>(null);
 
-  const setRef = (node: HTMLDivElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(innerRef, ref);
 
   const handleKeyDown = useTabsKeyboard({ listRef: innerRef, orientation, onValueChange });
 

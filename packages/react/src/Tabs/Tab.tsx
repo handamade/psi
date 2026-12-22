@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import { panelId, tabId, useTabsContext } from "./Tabs.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./tabs.module.css";
 
 export interface TabProps {
@@ -27,11 +28,7 @@ export function Tab({ value, children, disabled = false, className, ref }: TabPr
   const innerRef = useRef<HTMLButtonElement | null>(null);
   const { registerTab } = ctx;
 
-  const setRef = (node: HTMLButtonElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(innerRef, ref);
 
   // Tell Tabs this tab exists, so it can pick the list's tab stop (D93).
   useLayoutEffect(

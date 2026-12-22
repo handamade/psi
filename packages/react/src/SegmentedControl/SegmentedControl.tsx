@@ -6,6 +6,7 @@ import { TabsContext } from "../Tabs/Tabs.js";
 import { useRovingStop } from "../Tabs/useRovingStop.js";
 import type { RovingEntry } from "../Tabs/useRovingStop.js";
 import { useTabsKeyboard } from "../Tabs/useTabsKeyboard.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./segmented.module.css";
 
 export type SegmentedControlSize = 24 | 32 | 40;
@@ -108,6 +109,7 @@ export function SegmentedControl({
   const tabs = standalone ? null : ctxTabs;
   const inTabs = tabs !== null;
   const innerRef = useRef<HTMLDivElement | null>(null);
+  const setRef = useMergedRef(innerRef, ref);
   // D170: a Select stands in for a radio group only; a tab list keeps its role.
   const selectMode = overflow === "select" && !inTabs;
   const warnTabs = overflow === "select" && inTabs;
@@ -166,12 +168,6 @@ export function SegmentedControl({
             "render it inside <Tabs> (not inside a TabPanel) to be that Tabs' tab list.",
     );
   }
-
-  const setRef = (node: HTMLDivElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
 
   const group = (
     <div
