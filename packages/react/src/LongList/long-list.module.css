@@ -7,28 +7,65 @@
   gap: var(--psi-long-list-gap);
 }
 
-/* ScrollRegion's box, open or not, so that nothing moves when it opens. Out by
-   its own padding: the items line up with the text around the list. */
-.box {
+/* Around ScrollRegion's box, open or not, so that nothing moves when it opens.
+   Out by the box's padding: the items line up with the text around the list. */
+.frame {
+  position: relative;
   align-self: stretch;
   margin: var(--psi-long-list-box-offset);
 }
 
+/* Where the items scroll, the edge cuts one, and the button stands clear of it. */
+.frame[data-scrolls] {
+  margin-block-end: var(--psi-long-list-edge-gap);
+}
+
+/* The edge, while there are items beyond it. Just outside the box, clear of the
+   focus ring. A border, which forced colours keep. */
+.frame[data-above]::before,
+.frame[data-below]::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--psi-long-list-edge-inset);
+  border-block-start: var(--psi-border-width) solid var(--psi-long-list-edge);
+}
+
+.frame[data-above]::before {
+  inset-block-end: 100%;
+}
+
+.frame[data-below]::after {
+  inset-block-start: 100%;
+}
+
 .list {
   display: grid;
+  /* Not auto: an item that cuts its text off would be as wide as the text. */
+  grid-template-columns: minmax(0, 1fr);
   row-gap: var(--psi-long-list-item-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Out by its own padding, so the words start where the items do. */
-.toggle {
+/* Out by its own padding, so the words start where the items do. Long words, in
+   another language or a narrow message, wrap. */
+.longList > .toggle {
   margin-inline-start: var(--psi-long-list-toggle-offset);
+  max-inline-size: calc(100% - var(--psi-long-list-toggle-offset));
+  block-size: auto;
+  min-block-size: var(--psi-long-list-toggle-min-height);
+  white-space: normal;
+  text-align: start;
+}
+
+.longList > .toggle > span {
+  flex: 0 1 auto;
+  min-inline-size: 0;
 }
 
 .toggle > svg {
-  transition: rotate var(--psi-motion-feedback-duration) var(--psi-motion-feedback-easing);
+  transition: rotate var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
 }
 
 .toggle[aria-expanded="true"] > svg {

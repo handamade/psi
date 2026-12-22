@@ -12,4 +12,10 @@ export const longListVars: Record<string, string> = {
   "item-gap": "var(--psi-space-2)",
   "box-offset": "calc(-1 * var(--psi-scroll-region-padding))",
   "toggle-offset": "calc(-1 * var(--psi-button-24-padding-inline))",
+  "toggle-min-height": "var(--psi-button-24-height)",
+  // The line at an edge with items beyond it, and the button's distance from it.
+  // Mixed from the text colour, so it shows on every message tint and theme.
+  edge: "color-mix(in oklab, currentColor 40%, transparent)",
+  "edge-inset": "var(--psi-scroll-region-padding)",
+  "edge-gap": "var(--psi-space-4)",
 };

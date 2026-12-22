@@ -49,7 +49,7 @@ describe("LongList", () => {
     expect(screen.getByRole("button", { name: "Show 2 more" })).toBeInTheDocument();
   });
 
-  it("counts items in fragments, and not what renders nothing", () => {
+  it("counts items in fragments, and not what renders nothing", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     render(
       <LongList aria-label="Refused rows">
@@ -59,7 +59,8 @@ describe("LongList", () => {
         <><li>c</li><><li>d</li></></>
       </LongList>,
     );
-    screen.getByRole("button", { name: "Show 3 more" }).click();
+    await userEvent.click(screen.getByRole("button", { name: "Show 3 more" }));
+    expect(items()).toEqual(["a", "b", "c", "d"]);
     expect(error.mock.calls.flat().join(" ")).not.toMatch(/key/);
   });
 
@@ -101,6 +102,22 @@ describe("LongList", () => {
     expect(within(region).getByRole("list")).not.toHaveAttribute("aria-labelledby");
     expect(document.getElementById("root")).toHaveClass("mine");
     expect(document.getElementById("root")).toHaveAttribute("data-x", "1");
+  });
+
+  it("keeps a focused box focusable until focus leaves it", async () => {
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(320);
+    const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(500);
+    const { rerender } = render(<LongList aria-label="Rows">{rows(18)}</LongList>);
+    await userEvent.click(screen.getByRole("button"));
+    const region = screen.getByRole("region");
+    region.focus();
+    height.mockReturnValue(100);
+    rerender(<LongList aria-label="Rows">{rows(4)}</LongList>);
+    expect(region).toHaveFocus();
+    expect(region).toHaveAttribute("tabindex", "0");
+    await userEvent.tab();
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("list", { name: "Rows" })).toBeInTheDocument();
   });
 
   it("hands focus back through the alert when the list no longer needs the button", async () => {

@@ -7,7 +7,7 @@ import styles from "./long-list.module.css";
 
 interface LongListOwnProps extends Omit<HTMLAttributes<HTMLDivElement>, "role" | "aria-label" | "aria-labelledby"> {
   /** The items, each an `<li>`. All of them: the list hides and counts them
-   * itself. */
+   * itself. A component that renders several `<li>`s counts as one item. */
   children: ReactNode;
   /** The button's words while items are hidden, given how many are. Return the
    * translated words with their plural, and the number in the reader's
@@ -60,7 +60,8 @@ function itemsOf(node: ReactNode): ReactNode[] {
  * "Show less"; past 320px (`--psi-scroll-region-max-height`) the items scroll
  * above the button. A list of two shows both, with no button.
  *
- * It keeps its own state. Put the count in the message's title, where it is
+ * It keeps its own state. Closing scrolls the button back into view when it has
+ * left it; under a sticky page header, set `scroll-padding-top` on the page. Put the count in the message's title, where it is
  * always seen. For a log or other text that scrolls, use `ScrollRegion`. */
 export function LongList({
   children,
@@ -75,6 +76,8 @@ export function LongList({
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [scrolls, setScrolls] = useState(false);
+  const [above, setAbove] = useState(false);
+  const [below, setBelow] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const items = itemsOf(children);
@@ -90,10 +93,20 @@ export function LongList({
     console.warn(NO_NAME_WARNING);
   }, [named]);
 
-  // Only a box that scrolls needs a tab stop, and with it a role and the name.
+  // Only a box that scrolls needs a tab stop, and with it a role and the name. An
+  // edge with items beyond it gets a line. 1px: scrollTop has fractions.
+  const measure = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    const overflows = box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth;
+    // A focused box stays a tab stop until focus leaves it: without tabIndex the
+    // browser would drop focus to <body>.
+    setScrolls((was) => overflows || (was && box.ownerDocument.activeElement === box));
+    setAbove(box.scrollTop >= 1);
+    setBelow(box.scrollHeight - box.clientHeight - box.scrollTop >= 1);
+  };
   useLayoutEffect(() => {
     const box = boxRef.current!;
-    const measure = () => setScrolls(box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
@@ -114,15 +127,24 @@ export function LongList({
   return (
     <div {...rest} ref={ref} className={[styles.longList, className].filter(Boolean).join(" ")} data-psi-long-list="">
       <div
-        ref={boxRef}
-        className={[scroll.scrollRegion, styles.box].join(" ")}
-        {...(scrolls ? { role: "region", tabIndex: 0, ...name } : undefined)}
+        className={styles.frame}
+        data-scrolls={scrolls ? "" : undefined}
+        data-above={above ? "" : undefined}
+        data-below={below ? "" : undefined}
       >
-        {/* The role is the element's own; Safari drops it from a list without
-            bullets unless it is said. */}
-        <ul id={listId} role="list" className={styles.list} {...(scrolls ? undefined : name)}>
-          {shown}
-        </ul>
+        <div
+          ref={boxRef}
+          className={scroll.scrollRegion}
+          onScroll={measure}
+          onBlur={measure}
+          {...(scrolls ? { role: "region", tabIndex: 0, ...name } : undefined)}
+        >
+          {/* The role is the element's own; Safari drops it from a list without
+              bullets unless it is said. */}
+          <ul id={listId} role="list" className={styles.list} {...(scrolls ? undefined : name)}>
+            {shown}
+          </ul>
+        </div>
       </div>
       {collapses && (
         <Button

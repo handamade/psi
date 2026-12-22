@@ -78,7 +78,12 @@ log, terms, or anything that is not a list.
 - **Past `--psi-scroll-region-max-height`, 320px, the items scroll** in the same box as
   `ScrollRegion`'s, with its ring. Here the box is measured, and is a named tab stop
   only while it overflows: the list is often five rows, and the component already
-  watches its own size. Until then the name is on the `<ul>`.
+  watches its own size. Until then the name is on the `<ul>`. A box that has focus
+  stays a stop until focus leaves it, or the browser would drop the focus.
+- **An edge with items beyond it has a line,** at the bottom, and at the top once
+  scrolled. It is 40% of the text colour, so it shows on every message tint in every
+  theme, and it is a border, which forced colours keep. "Show less" stands 8px under
+  it; it used to sit against a row cut in half.
 - **The button** is a real `<button type="button">` with `aria-expanded`: a ghost
   `Button` of 24px with a chevron, quieter than the alert's 32px action. It is
   pulled out by its own padding, so its label starts where the text starts.
@@ -89,7 +94,7 @@ log, terms, or anything that is not a list.
   which says that there are more.
 - **Words:** `moreLabel(hidden)` and `lessLabel`. The default is English and groups
   digits the English way ("Show 1,204 more"). A translation gets the number and
-  brings its own plural and notation.
+  brings its own plural and notation. Words too long for the message wrap.
 - Nothing is announced. The button's own state is what a reader hears.
 
 #### 2. Blocks in a message are 8px apart
@@ -201,6 +206,8 @@ Banner draws a 1px border there and only there. It is 2px taller in that mode.
 
 ## Out of scope
 
+- Printing an open `LongList`: the paper shows its 320px box. No component has print
+  rules yet.
 - How messages are announced, and how toasts time out. One announcer (D180) owns
   that. No live region changes here, and a list in a `ScrollRegion` is read when
   the reader gets to it.
@@ -211,10 +218,14 @@ Banner draws a 1px border there and only there. It is 2px taller in that mode.
 
 - Unit: `ScrollRegion`'s attributes and warning; the hand-backs, with take-over,
   opt-out, no origin and `StrictMode`; `<body>` as an origin.
+- `LongList`: `long-list.interaction.spec.ts`, by keyboard at 800 and 360px, the lines
+  at the edges, measuring again, and the button kept in view. The X and a ghost
+  action: `close-button.interaction.spec.ts`, both directions.
 - In a browser (`messages.interaction.spec.ts`): the spacing, both layouts and the
   480px edge, centring at three action sizes, right-to-left, the flex row, forced
   colours, wrapping, label columns that must not move, and scrolling by keyboard.
   Focus after each removal is in `message-focus.interaction.spec.ts`.
-- `vr`: the stories with an action or a list may differ, one without an action may
+- `vr`: every story that shows an X in a `Banner`, `Toast` or `Dialog` changes. The
+  stories with an action or a list may differ, one without an action may
   wrap later (12px more room), and new ones appear. Any
   other changed baseline is a defect.

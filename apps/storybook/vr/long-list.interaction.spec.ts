@@ -40,11 +40,22 @@ const layout = (page: Page) =>
       starts: [start(p), start(li[0]), start(button)],
       aboveItem: r(li[0]).top - r(p).bottom,
       item: r(li[0]).top,
-      box: r(list.firstElementChild!).height,
-      belowItems: r(button).top - r(list.firstElementChild!).bottom,
+      box: r(list.firstElementChild!.firstElementChild!).height,
+      belowEdge: r(button).top - r(list.firstElementChild!).bottom,
+      belowItem: r(button).top - r(li[0]).bottom,
       end: r(alert).right - r(button).right,
       over: alert.scrollWidth - alert.clientWidth,
     };
+  });
+
+/** Whether a line is drawn at the top and at the bottom of the box. */
+const lines = (page: Page) =>
+  page.evaluate(() => {
+    const frame = document.querySelector("[data-psi-long-list]")!.firstElementChild!;
+    return ["::before", "::after"].map((side) => {
+      const css = getComputedStyle(frame, side);
+      return css.content !== "none" && css.borderTopStyle === "solid" && parseFloat(css.borderTopWidth) >= 1;
+    });
   });
 
 for (const px of [800, 360]) {
@@ -67,7 +78,7 @@ for (const px of [800, 360]) {
     const opened = await layout(page);
     expect(opened.box).toBeCloseTo(320, 0);
     expect(opened.item).toBeCloseTo(closed.item, 1); // nothing above moved
-    expect(opened.belowItems).toBeCloseTo(closed.belowItems, 1);
+    expect(opened.belowEdge).toBeGreaterThanOrEqual(closed.belowItem);
     expect(opened.over).toBeLessThanOrEqual(0);
     expect(opened.end).toBeGreaterThan(0);
 
@@ -84,7 +95,10 @@ for (const px of [800, 360]) {
     await page.keyboard.press("Shift+Tab");
     await expect(region(page)).toBeFocused();
     await page.keyboard.press("End");
-    await expect.poll(() => region(page).evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    // A line only at an edge with items beyond it.
+    await expect.poll(() => lines(page)).toEqual([true, false]);
+    await page.keyboard.press("Home");
+    await expect.poll(() => lines(page)).toEqual([false, true]);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Space");
     await expect(items(page)).toHaveCount(1);
@@ -132,4 +146,52 @@ test("right to left, the words still start where the text does @interaction", as
     return [list.previousElementSibling!.getBoundingClientRect().right, button.getBoundingClientRect().right - pad];
   });
   expect(ends[1]).toBeCloseTo(ends[0], 0);
+});
+
+test("measures again when its width changes @interaction", async ({ page }) => {
+  await open(page, ALERT);
+  await page.addStyleTag({ content: ":root { --psi-scroll-region-max-height: 500px }" });
+  await width(page, 800);
+  await more(page).click();
+  await expect(region(page)).toHaveCount(0); // 18 lines fit in 500px
+  expect(await lines(page)).toEqual([false, false]);
+  await width(page, 360); // two lines each: they do not
+  await expect(region(page)).toHaveCount(1);
+  expect(await lines(page)).toEqual([false, true]);
+  await region(page).focus();
+  await width(page, 800);
+  await expect.poll(() => lines(page)).toEqual([false, false]);
+  await expect(region(page)).toBeFocused();
+  await less(page).focus();
+  await expect(region(page)).toHaveCount(0);
+});
+
+test("an item may cut its text off, and long words on the button wrap @interaction", async ({ page }) => {
+  await open(page, ALERT);
+  await width(page, 280);
+  const sizes = await page.evaluate(() => {
+    const list = document.querySelector<HTMLElement>("[data-psi-long-list]")!;
+    const li = list.querySelector("li")!;
+    li.innerHTML = `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${"a long name ".repeat(20)}</div>`;
+    const button = list.querySelector("button")!;
+    button.querySelector("span")!.textContent = "Weitere 17 nicht importierte Rechnungen anzeigen";
+    const end = list.parentElement!.getBoundingClientRect().right;
+    return {
+      item: li.firstElementChild!.getBoundingClientRect().right - end,
+      button: button.getBoundingClientRect().right - end,
+      height: button.getBoundingClientRect().height,
+      inside: button.scrollHeight - button.clientHeight,
+    };
+  });
+  expect(sizes.item).toBeLessThanOrEqual(0.5);
+  expect(sizes.button).toBeLessThanOrEqual(0.5);
+  expect(sizes.height).toBeGreaterThan(24);
+  expect(sizes.inside).toBeLessThanOrEqual(0);
+});
+
+test("in forced colours the edge is still drawn @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, ALERT);
+  await more(page).click();
+  expect(await lines(page)).toEqual([false, true]);
 });
