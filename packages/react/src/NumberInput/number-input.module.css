@@ -3,9 +3,11 @@
 
 /* ── Base ─────────────────────────────────────────────────────── */
 
+/* On the baseline, so the unit stands on the digits' line. The input fills the
+   height, and its text is centred as the browser centres Input's. */
 .box {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--psi-number-input-unit-gap);
   box-sizing: border-box;
   width: 100%;

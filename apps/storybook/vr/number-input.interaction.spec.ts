@@ -242,31 +242,41 @@ test("the size, width and looks of an Input, in a Toolbar and under compact @int
   }
 });
 
+/** The first and last page rows with ink in a strip of the page. */
+const ink = async (page: Page, x: number, width: number, box: { y: number; height: number }) => {
+  const top = Math.round(box.y) + 3;
+  const shot = await page.screenshot({ clip: { x: Math.round(x), y: top, width, height: Math.round(box.height) - 6 } });
+  const rows = await page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, image.width, image.height);
+    return [...Array(image.height).keys()].filter((row) =>
+      [...Array(image.width).keys()].some((column) => data[(row * image.width + column) * 4]! < 160));
+  }, shot.toString("base64"));
+  expect(rows.length).toBeGreaterThan(5);
+  return [top + rows[0]!, top + rows.at(-1)!];
+};
+/** The last digits only: no comma and no border. */
+const digits = async (page: Page, label: string) =>
+  ink(page, (await xOf(page, label, 99)) - 12, 10, (await page.getByLabel(label, { exact: true }).boundingBox())!);
+
 test("the digits stand on Input's line, to the pixel @interaction", async ({ page }) => {
   await open(page, "beside-input");
-  /** The first and last page rows with ink, over the last digits: no comma, no border. */
-  const ink = async (label: string) => {
-    const end = await xOf(page, label, 99);
-    const { y, height } = (await page.getByLabel(label, { exact: true }).boundingBox())!;
-    const top = Math.round(y) + 3;
-    const shot = await page.screenshot({ clip: { x: Math.round(end) - 12, y: top, width: 10, height: Math.round(height) - 6 } });
-    const rows = await page.evaluate(async (png) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${png}`;
-      await image.decode();
-      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
-      const context = canvas.getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      const { data } = context.getImageData(0, 0, image.width, image.height);
-      return [...Array(image.height).keys()].filter((row) =>
-        [...Array(image.width).keys()].some((x) => data[(row * image.width + x) * 4]! < 128));
-    }, shot.toString("base64"));
-    expect(rows.length).toBeGreaterThan(5);
-    return [top + rows[0]!, top + rows.at(-1)!];
-  };
   for (const [plain, number] of [["Name", "At least"], ["Compact name", "Compact at least"]] as const) {
-    expect(await ink(number)).toEqual(await ink(plain));
+    expect(await digits(page, number)).toEqual(await digits(page, plain));
   }
+});
+
+test("the unit stands on the digits' line @interaction", async ({ page }) => {
+  await open(page, "states");
+  const unit = (await page.getByText("EUR", { exact: true }).boundingBox())!;
+  const field = (await page.getByLabel("Amount", { exact: true }).boundingBox())!;
+  const [, bottom] = await ink(page, unit.x, Math.floor(unit.width), field);
+  expect(bottom).toBe((await digits(page, "Amount"))[1]);
 });
 
 test("two lines pasted are refused, not joined into one number @interaction", async ({ page, context }) => {
