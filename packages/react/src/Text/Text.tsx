@@ -18,7 +18,10 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
   tone?: "primary" | "secondary";
   /** The sentence is no longer current: strikes it with `.psi-struck` and
    * starts it with a visually hidden word, because a line is not announced
-   * (D153). Keeps `tone`; add `tone="secondary"` to quieten it too.
+   * (D153). `.psi-struck` sets the line, its thickness from the font and its
+   * colour from the text, and nothing else. Keeps `tone`; add
+   * `tone="secondary"` to quieten it too. In a test read `data-struck`, not
+   * the computed style: jsdom computes no rule in a cascade layer (D173).
    * @default false */
   struck?: boolean;
   /** The hidden word a struck Text starts with. A string replaces it (a
@@ -55,7 +58,7 @@ export function Text({
     .filter(Boolean)
     .join(" ");
   return (
-    <Tag ref={ref as Ref<never>} className={cls} {...rest}>
+    <Tag ref={ref as Ref<never>} className={cls} {...rest} data-struck={struck ? "" : undefined}>
       {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}
       {children}
     </Tag>

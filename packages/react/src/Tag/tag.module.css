@@ -21,6 +21,14 @@
   gap: inherit;
 }
 
+/* D173: a line does not enter an inline-flex box, so a struck row or <dd>
+   would strike everything but the tags in it. The values are .psi-struck's. */
+:global(.psi-struck) .label {
+  text-decoration-line: line-through;
+  text-decoration-thickness: from-font;
+  text-decoration-color: currentColor;
+}
+
 /* ── Dismiss button ──────────────────────────────────────────── */
 
 .dismiss {
@@ -39,17 +47,18 @@
   border-radius: var(--psi-radius-full);
 }
 
-/* D153: a 24px target (WCAG 2.5.8) without changing the 12px icon. Physical
-   top/left on purpose: translate is physical, so inset-inline-start would
-   put the box off-centre in a right-to-left page. */
+/* D153: a 24px target (WCAG 2.5.8) without changing the 12px icon. D173: it
+   ends at the tag's edge, 4px past the button, not centred on the icon: 2px
+   more gave an overflow: auto container a scrollbar. Only the vertical axis
+   is translated, so the inset can be logical. */
 .dismiss::before {
   content: "";
   position: absolute;
   top: 50%;
-  left: 50%;
+  inset-inline-end: calc(-1 * var(--psi-space-4));
   width: 24px;
   height: 24px;
-  translate: -50% -50%;
+  translate: 0 -50%;
 }
 
 .dismiss:hover {

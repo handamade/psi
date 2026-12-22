@@ -7,6 +7,14 @@
   white-space: nowrap;
 }
 
+/* D173: a line does not enter an inline-flex box, so a struck label would
+   strike everything but its count. The values are .psi-struck's. */
+:global(.psi-struck) .count {
+  text-decoration-line: line-through;
+  text-decoration-thickness: from-font;
+  text-decoration-color: currentColor;
+}
+
 .neutral {
   color: var(--psi-count-fg);
   font: var(--psi-text-12-16-regular);

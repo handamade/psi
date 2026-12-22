@@ -1,0 +1,124 @@
+/* packages/react/src/StatusTag/status-tag.module.css — D173. Colours alias the
+   semantic layer in packages/tokens/src/components/status-tag.ts, where the
+   gate holds each tinted label at 4.5 over the page, a Panel and every table
+   row. */
+
+/* ── Base ─────────────────────────────────────────────────────── */
+
+/* position: relative contains the hidden words, which are absolutely
+   positioned: without it one in a scrolled table adds to the page's height. */
+.tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--psi-space-4);
+  border-radius: var(--psi-radius-full);
+  font: var(--psi-text-12-16-medium);
+  white-space: nowrap;
+}
+
+.size24 {
+  height: 24px;
+  padding-inline: var(--psi-space-8);
+}
+
+.size20 {
+  height: 20px;
+  padding-inline: var(--psi-space-6);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
+/* A line does not enter an inline-flex box, so a struck row or <dd> would
+   strike everything but the status in it. */
+:global(.psi-struck) .label {
+  text-decoration-line: line-through;
+  text-decoration-thickness: from-font;
+  text-decoration-color: currentColor;
+}
+
+/* ── Shape ───────────────────────────────────────────────────── */
+
+.glyph {
+  flex: none;
+}
+
+.neutralGlyph {
+  color: var(--psi-status-tag-neutral-subtle-glyph);
+}
+
+.successGlyph {
+  color: var(--psi-status-tag-success-subtle-glyph);
+}
+
+.warningGlyph {
+  color: var(--psi-status-tag-warning-subtle-glyph);
+}
+
+.dangerGlyph {
+  color: var(--psi-status-tag-danger-subtle-glyph);
+}
+
+/* ── Solid ───────────────────────────────────────────────────── */
+
+.neutral {
+  background: var(--psi-status-tag-neutral-bg);
+  color: var(--psi-status-tag-neutral-fg);
+}
+
+.neutral .glyph {
+  color: var(--psi-status-tag-neutral-glyph);
+}
+
+.success {
+  background: var(--psi-status-tag-success-bg);
+  color: var(--psi-status-tag-success-fg);
+}
+
+.success .glyph {
+  color: var(--psi-status-tag-success-glyph);
+}
+
+.warning {
+  background: var(--psi-status-tag-warning-bg);
+  color: var(--psi-status-tag-warning-fg);
+}
+
+.warning .glyph {
+  color: var(--psi-status-tag-warning-glyph);
+}
+
+.danger {
+  background: var(--psi-status-tag-danger-bg);
+  color: var(--psi-status-tag-danger-fg);
+}
+
+.danger .glyph {
+  color: var(--psi-status-tag-danger-glyph);
+}
+
+/* ── Tinted ──────────────────────────────────────────────────── */
+
+.neutralSubtle {
+  background: var(--psi-status-tag-neutral-subtle-bg);
+  color: var(--psi-status-tag-neutral-subtle-fg);
+}
+
+.successSubtle {
+  background: var(--psi-status-tag-success-subtle-bg);
+  color: var(--psi-status-tag-success-subtle-fg);
+}
+
+.warningSubtle {
+  background: var(--psi-status-tag-warning-subtle-bg);
+  color: var(--psi-status-tag-warning-subtle-fg);
+}
+
+.dangerSubtle {
+  background: var(--psi-status-tag-danger-subtle-bg);
+  color: var(--psi-status-tag-danger-subtle-fg);
+}

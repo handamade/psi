@@ -105,6 +105,7 @@ for (const c of components) {
     NavItem: "nav-tree",
     SegmentedControl: "segmented",
     Segment: "segmented",
+    StatusGlyph: "status-tag",
   };
   const familyName = TOKEN_NAME_OVERRIDES[c.name] ?? toKebabCase(c.name);
   const tokenName = `--psi-${familyName}-*`;

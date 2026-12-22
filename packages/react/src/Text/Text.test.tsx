@@ -83,4 +83,11 @@ describe("Text struck (D153)", () => {
     expect(container.querySelector("p")).not.toHaveClass("psi-struck");
     expect(container.querySelector(".psi-sr-only")).toBeNull();
   });
+
+  it("carries data-struck only when struck, and the caller cannot forge it (D173)", () => {
+    const { container, rerender } = render(<Text struck>Monday</Text>);
+    expect(container.querySelector("p")).toHaveAttribute("data-struck", "");
+    rerender(<Text {...{ "data-struck": "yes" }}>Monday</Text>);
+    expect(container.querySelector("p")).not.toHaveAttribute("data-struck");
+  });
 });
