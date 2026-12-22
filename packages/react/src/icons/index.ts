@@ -37,3 +37,7 @@ export { IconCirclePlay } from "./IconCirclePlay.js";
 export { IconChartColumnBig } from "./IconChartColumnBig.js";
 export { IconScrollText } from "./IconScrollText.js";
 export { IconActivity } from "./IconActivity.js";
+// D169 — the table toolbar: export, column settings, move up.
+export { IconDownload } from "./IconDownload.js";
+export { IconColumns } from "./IconColumns.js";
+export { IconArrowUp } from "./IconArrowUp.js";

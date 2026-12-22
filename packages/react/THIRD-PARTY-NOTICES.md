@@ -9,12 +9,12 @@ Icons not listed here (`IconMoreHorizontal`, `IconSimCard`) were drawn for Psi.
 ## Lucide
 
 Source: [lucide-static](https://github.com/lucide-icons/lucide) 1.75.0, ISC licence.
-The paths are copied as published (D137).
+The paths are copied as published (D137, D169).
 
 Covers: `IconShieldCheck` (`shield-check`), `IconBlocks` (`blocks`),
 `IconFileCog` (`file-cog`), `IconCrosshair` (`crosshair`), `IconCirclePlay`
 (`circle-play`), `IconChartColumnBig` (`chart-column-big`), `IconScrollText`
-(`scroll-text`), `IconActivity` (`activity`).
+(`scroll-text`), `IconActivity` (`activity`), `IconColumns` (`columns-3`).
 
 ```
 ISC License
@@ -40,9 +40,10 @@ Source: [feather-icons](https://github.com/feathericons/feather) 4.29.2, MIT lic
 Lucide's `crosshair` is itself derived from Feather, so `IconCrosshair` is
 covered here as well as above.
 
-Covers, copied as published: `IconArrowDown`, `IconArrowUpRight`, `IconCheck`,
+Covers, copied as published: `IconArrowDown`, `IconArrowUp`,
+`IconArrowUpRight`, `IconCheck`,
 `IconChevronDown`, `IconChevronLeft`, `IconChevronRight`, `IconClose`,
-`IconCopy`, `IconEdit`, `IconExternalLink`, `IconEye`, `IconInstagram`,
+`IconCopy`, `IconDownload`, `IconEdit`, `IconExternalLink`, `IconEye`, `IconInstagram`,
 `IconLoader`, `IconLogOut`, `IconMenu`, `IconMinus`, `IconPlus`,
 `IconSearch`, `IconTrash`, `IconUser`.
 
