@@ -157,6 +157,11 @@ export type {
 } from "./SegmentedControl/SegmentedControl.js";
 export { Segment } from "./SegmentedControl/Segment.js";
 export type { SegmentProps } from "./SegmentedControl/Segment.js";
+export { PsiProvider } from "./PsiProvider/PsiProvider.js";
+export type { PsiProviderProps } from "./PsiProvider/PsiProvider.js";
+export type { PsiWords } from "./PsiProvider/words.js";
+export { useAnnouncer } from "./PsiProvider/useAnnouncer.js";
+export type { Announcer, AnnouncerOptions } from "./PsiProvider/useAnnouncer.js";
 export { useToast, ToastContext } from "./Toast/useToast.js";
 export type { AnnounceOptions, ToastHandle, ToastOptions } from "./Toast/useToast.js";
 export {

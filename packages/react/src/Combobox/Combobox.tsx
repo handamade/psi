@@ -2,6 +2,8 @@ import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, us
 import type { ChangeEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useVoice } from "../internal/announcer/AnnouncerContext.js";
+import { useLabelWarning } from "../internal/announcer/useLabelWarning.js";
 import { Tag } from "../Tag/Tag.js";
 import { TagDismissTabIndexContext } from "../Tag/dismissTabIndex.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
@@ -9,6 +11,7 @@ import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
 import type { ComboboxOption } from "./types.js";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./combobox.module.css";
 
 export type { ComboboxOption } from "./types.js";
@@ -83,7 +86,8 @@ interface ComboboxBaseProps extends InputAttributes {
    * that routes every announcement through one announcer sets this and
    * speaks the lines that onAnnounce hands it, as with Field's announce. The
    * status lines still show and still describe the input (aria-describedby).
-   * @default true (D134) */
+   * It wins over a `PsiProvider`, which otherwise speaks the line (D180).
+   * @default true (D134), or what the PsiProvider says */
   announce?: boolean;
   /** Called with each line the live region speaks: the result count, loading, no
    * match, no options (D159). It runs when the kind of line or the count changes,
@@ -186,6 +190,7 @@ function keepFocus(event: MouseEvent) {
  * Changed in 0.46.0: that includes the `id`; inside a Field, set a known id with
  * the Field's `htmlFor`, not on the Combobox (D175). */
 export function Combobox(props: ComboboxProps) {
+  const words = useWords("Combobox");
   const {
     options,
     filter,
@@ -199,15 +204,15 @@ export function Combobox(props: ComboboxProps) {
     name,
     required: requiredProp,
     clearable = false,
-    clearLabel = "Clear",
-    toggleLabel = "Show options",
-    removeLabel = defaultRemoveLabel,
+    clearLabel = words.clearLabel ?? "Clear",
+    toggleLabel = words.toggleLabel ?? "Show options",
+    removeLabel = words.removeLabel ?? defaultRemoveLabel,
     emptyMessage: emptyMessageProp,
     // An explicit null is the caller's silence, not unset.
-    noOptionsMessage = emptyMessageProp === undefined ? "No options" : emptyMessageProp,
-    loadingMessage = "Loading…",
-    resultsLabel = defaultResultsLabel,
-    announce = true,
+    noOptionsMessage = emptyMessageProp === undefined ? (words.noOptionsMessage ?? words.emptyMessage ?? "No options") : emptyMessageProp,
+    loadingMessage = words.loadingMessage ?? "Loading…",
+    resultsLabel = words.resultsLabel ?? defaultResultsLabel,
+    announce,
     onAnnounce,
     open: openProp,
     onOpenChange,
@@ -224,7 +229,7 @@ export function Combobox(props: ComboboxProps) {
     onBlur: onBlurProp,
     ...rest
   } = props;
-  const emptyMessage = emptyMessageProp === undefined ? "No matches" : emptyMessageProp;
+  const emptyMessage = emptyMessageProp === undefined ? (words.emptyMessage ?? "No matches") : emptyMessageProp;
   const multiple = multipleProp === true;
   const size = sizeProp ?? 32;
 
@@ -537,14 +542,17 @@ export function Combobox(props: ComboboxProps) {
   // A read with options on screen is silent until it ends.
   const spoken = !open ? "" : empty ? statusKind : loading ? "" : `results:${count}`;
   const announcement = spoken === "" ? "" : empty ? statusMessage : resultsLabel(count);
+  const voice = useVoice(announce);
   const lastSpoken = useRef("");
   useEffect(() => {
     if (spoken === lastSpoken.current) return;
     lastSpoken.current = spoken;
+    voice.say(announcement);
     if (spoken !== "" && announcement != null && announcement !== "") onAnnounce?.(announcement);
     // Keyed on the kind and the count: a message or a callback may be new on
     // every render.
   }, [spoken]);
+  useLabelWarning("Combobox", rootRef, rest["aria-label"] == null && rest["aria-labelledby"] == null);
   // D134: expanded only while a listbox shows; a status line alone isn't one.
   const expanded = open && !empty;
   const listboxName = field?.labelId
@@ -726,7 +734,7 @@ export function Combobox(props: ComboboxProps) {
           </div>
         )}
       </div>
-      {announce && (
+      {voice.ownRegion && (
         <div className="psi-sr-only" aria-live="polite" aria-atomic="true">
           {announcement}
         </div>

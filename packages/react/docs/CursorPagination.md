@@ -11,10 +11,10 @@ A pager for a list that pages by cursor (D85): a backend that returns a `nextPag
 | `hasNext` | `boolean` | — | yes | Whether a next page exists. |
 | `onPrevious` | `() => void` | — | yes | Called when the user asks for the previous page. |
 | `onNext` | `() => void` | — | yes | Called when the user asks for the next page. |
-| `previousLabel` | `string` | Previous | no | Visible text of the previous button. |
-| `nextLabel` | `string` | Next | no | Visible text of the next button. |
+| `previousLabel` | `string` | "Previous" | no | Visible text of the previous button. |
+| `nextLabel` | `string` | "Next" | no | Visible text of the next button. |
 | `size` | `32 \| 40` | 32 | no | Button height in px. |
-| `aria-label` | `string` | Pagination | no | Accessible name for the nav landmark. |
+| `aria-label` | `string` | "Pagination" | no | Accessible name for the nav landmark. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
 ## Keyboard & assistive tech

@@ -12,7 +12,9 @@ A tooltip at a point (D165): a data mark or a crosshair inside a chart. Not a mo
 | `y` | `number` | — | yes | The point, in px from the top of the nearest positioned ancestor. |
 | `placement` | `"top" \| "bottom"` | top | no | The bubble sits 8px above or below the point. It does not flip: leave room above the plot, or ask for `"bottom"`. |
 | `children` | `ReactNode` | — | yes | The bubble's content. It is hidden from assistive tech: say it with `announce`, and show it in the chart's table view. |
-| `announce` | `string` | — | no | Spoken through the tooltip's own polite live region whenever it changes. Set it when the keyboard moves to a point, not on each pointer move, which would flood a screen reader. Keep `PointTooltip` mounted and switch `open`: a live region is spoken only when its text changes after it is mounted, so mounting it with `announce` already set is not spoken. |
+| `announce` | `string` | — | no | Spoken through the tooltip's own polite live region whenever it changes. Set it when the keyboard moves to a point, not on each pointer move, which would flood a screen reader. Keep `PointTooltip` mounted and switch `open`: a live region is spoken only when its text changes after it is mounted, so mounting it with `announce` already set is not spoken. Under a `PsiProvider` the provider speaks it. |
+| `liveRegion` | `boolean` | true, or what the PsiProvider says | no | False: no live region, and `announce` is not spoken, for an app with an announcer of its own (D180). It is what `announce={false}` is on the other components; here that name holds the text. It wins over a `PsiProvider`. |
+| `onAnnounce` | `((message: string) => void)` | — | no | Called with each new `announce` text, as a live region would speak it: not the one it is mounted with, and never for an empty one (D180). Pair it with `liveRegion={false}`, or each line is said twice. |
 | `onDismiss` | `(() => void)` | — | no | Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that hover opens must pass it. |
 | `className` | `string` | — | no | On the bubble. |
 
@@ -22,7 +24,7 @@ A tooltip at a point (D165): a data mark or a crosshair inside a chart. Not a mo
 |---|---|
 | Escape | Calls onDismiss while open (WCAG 1.4.13). Without onDismiss, nothing happens. |
 
-Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer.
+Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer. liveRegion={false} leaves it out and onAnnounce hands the app each line; under a PsiProvider the provider speaks and there is no region here (D180).
 
 ## Theming
 

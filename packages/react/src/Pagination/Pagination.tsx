@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, MouseEvent } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./pagination.module.css";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
@@ -149,11 +150,12 @@ export function Pagination({
   pageCount,
   onPageChange,
   siblingCount = 1,
-  previousLabel = "Previous page",
-  nextLabel = "Next page",
-  "aria-label": ariaLabel = "Pagination",
+  previousLabel,
+  nextLabel,
+  "aria-label": ariaLabel,
   className,
 }: PaginationProps) {
+  const words = useWords("Pagination");
   // D78: a controlled component that renders a page its `page` prop does not
   // name — a bounded exception to controlled-only, on the D65 precedent. An
   // out-of-range `page` otherwise matches no button, so `aria-current="page"`
@@ -200,12 +202,12 @@ export function Pagination({
   return (
     <nav
       ref={navRef}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
       className={[styles.nav, className].filter(Boolean).join(" ")}
       style={navStyle}
     >
       <IconButton
-        aria-label={previousLabel}
+        aria-label={previousLabel ?? words.previousLabel ?? "Previous page"}
         size={32}
         variant="ghost"
         disabled={!hasPages || effectivePage <= 1}
@@ -242,7 +244,7 @@ export function Pagination({
       )}
 
       <IconButton
-        aria-label={nextLabel}
+        aria-label={nextLabel ?? words.nextLabel ?? "Next page"}
         size={32}
         variant="ghost"
         disabled={!hasPages || effectivePage >= pageCount}
