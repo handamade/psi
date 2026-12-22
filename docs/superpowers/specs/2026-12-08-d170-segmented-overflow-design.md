@@ -73,6 +73,9 @@ or the whole box with `fill`.
 
 **Focus.** If focus is inside the control when it switches, it moves to the
 `Select`, or back to the segment that holds the group's Tab stop.
+The `Select` stays mounted, out of the flow, while the segments are measured
+again. It was unmounted for that render until 2026-12-23, so a change of
+labels dropped focus to `<body>`, and the switch after it had none to move.
 
 **Measurement.** One render shows every segment with nothing shrinking
 (`data-measuring`); a layout effect reads their natural widths, caches them,

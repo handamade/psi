@@ -190,3 +190,70 @@ describe("SegmentedControl overflow='select' and hidden (D182)", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 });
+
+// A change of labels, size, fill or fonts measures again. The Select used to
+// be unmounted for that render, which dropped focus to <body>.
+describe("SegmentedControl overflow='select' keeps focus while it measures again", () => {
+  function Count({ count = 1, ...props }: { count?: number; size?: 24 | 40; fill?: boolean }) {
+    return (
+      <SegmentedControl aria-label="Status" overflow="select" value="open" onValueChange={() => {}} {...props}>
+        <Segment value="open">{`Open ${count}`}</Segment>
+        <Segment value="closed">Closed</Segment>
+      </SegmentedControl>
+    );
+  }
+  const focusSelect = () => {
+    const select = screen.getByRole("combobox", { name: "Status" });
+    act(() => select.focus());
+    return select;
+  };
+
+  it.each([
+    ["labels", { count: 2 }],
+    ["size", { size: 40 as const }],
+    ["fill", { fill: true }],
+  ])("on the same Select when the %s change and it still does not fit", (_, props) => {
+    boxWidth = 150;
+    const { rerender } = render(<Count />);
+    const select = focusSelect();
+    rerender(<Count {...props} />);
+    expect(screen.getByRole("combobox")).toBe(select);
+    expect(select).toHaveFocus();
+  });
+
+  it("on the same Select when a web font arrives late", async () => {
+    let loaded = () => {};
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { ready: new Promise<void>((resolve) => (loaded = resolve)) },
+    });
+    try {
+      boxWidth = 150;
+      render(<Count />);
+      const select = focusSelect();
+      const measured = vi.mocked(HTMLElement.prototype.getBoundingClientRect).mock.calls.length;
+      await act(async () => loaded());
+      expect(vi.mocked(HTMLElement.prototype.getBoundingClientRect).mock.calls.length).toBeGreaterThan(measured);
+      expect(select).toHaveFocus();
+    } finally {
+      Reflect.deleteProperty(document, "fonts");
+    }
+  });
+
+  it("on the segment with the tab stop when the new labels fit", () => {
+    boxWidth = 150;
+    const { rerender } = render(<Count />);
+    focusSelect();
+    segmentWidth = 50;
+    rerender(<Count count={2} />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("radio", { name: "Open 2" })).toHaveFocus();
+  });
+
+  it("and takes none when focus is elsewhere", () => {
+    boxWidth = 150;
+    const { rerender } = render(<Count />);
+    rerender(<Count count={2} />);
+    expect(document.body).toHaveFocus();
+  });
+});
