@@ -7,7 +7,7 @@
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `children` | `ReactNode` | — | yes | The header TableRow. |
+| `children` | `ReactNode` | — | yes | The header `TableRow`, or several for a grouped header. In a selectable table write each one here or in a fragment, not inside a component of your own that renders more than one: the select-all cell spans the rows it can count (D181). |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableSectionElement>` | — | no | Forwarded ref to the `<thead>`. |
 

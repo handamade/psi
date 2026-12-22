@@ -67,20 +67,37 @@ Do not fade or flash a cell's colour when its value changes. It is the most expe
 ```tsx
 const pending = useRef(new Map<string, Quote>());
 const frame = useRef(0);
+const pausedRef = useRef(false);
+
+function publish() {
+  frame.current = 0;
+  if (pausedRef.current) return; // keep collecting, show nothing new
+  const changed = pending.current;
+  pending.current = new Map();
+  setQuotes((all) => all.map((q) => changed.get(q.id) ?? q));
+}
 
 function receive(quote: Quote) {
   pending.current.set(quote.id, quote);
-  if (frame.current) return;
-  frame.current = requestAnimationFrame(() => {
-    frame.current = 0;
-    const changed = pending.current;
-    pending.current = new Map();
-    setQuotes((all) => all.map((q) => changed.get(q.id) ?? q));
-  });
+  if (!frame.current) frame.current = requestAnimationFrame(publish);
 }
+
+function pause(next: boolean) {
+  pausedRef.current = next;
+  setPaused(next);
+  if (!next) publish(); // the latest values, at once
+}
+
+useEffect(
+  () => () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+  },
+  [],
+);
 ```
 
-Cancel the frame when the component goes away. To pause, stop calling `setQuotes` and go on collecting, so that resuming shows the latest values.
+While paused, updates are still collected, one per row, so resuming shows the latest values. Call `pause(!paused)` from the button.
 
 ### How many rows
 
@@ -94,4 +111,4 @@ These are frames per second while 500 numbers a second change, measured with 24p
 | 2,000 | 87 | not measured | not measured |
 | 5,000 | 37 | not measured | not measured |
 
-Fixed and automatic column widths ran at the same speed. Rows count for more than updates: four times as many updates lowered these numbers by a fifth at most, and twice as many rows by a quarter or more once the machine was at its limit. Your own cells may cost more: a Button, a chart or a menu in each row was not part of this. Measure your page on the slowest machine your readers have.
+Fixed column widths were as fast as automatic ones or a little faster. Rows count for more than updates: four times as many updates lowered these numbers by up to a quarter, while going from 200 rows to 1,000 on the slowed machine took about two thirds. Your own cells may cost more: a Button, a chart or a menu in each row was not part of this. Measure your page on the slowest machine your readers have.

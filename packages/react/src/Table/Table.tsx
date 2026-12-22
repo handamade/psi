@@ -120,7 +120,7 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * @default "Select row"
    */
   selectRowLabel?: string;
-  /** TableHead and TableBody. */
+  /** TableHead and TableBody, with a TableCaption or a `<colgroup>` before them. */
   children: ReactNode;
   className?: string;
   /** Forwarded ref to the underlying `<table>` element. */

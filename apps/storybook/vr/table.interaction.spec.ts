@@ -167,6 +167,19 @@ test("fixed-layout tables with the same widths share one column grid @interactio
   for (const t of tables) expect(t.overflowing).toBe(0);
 });
 
+/** D181 — a grouped header's widths come from a colgroup, whose first, empty
+ * col leaves the checkbox column its own width. */
+test("a colgroup sizes a selectable table with a grouped header @interaction", async ({ page }) => {
+  await page.goto(story("two-row-header"), { waitUntil: "networkidle" });
+  const m = await page.evaluate(() => {
+    const cells = [...document.querySelector<HTMLTableElement>("#storybook-root table")!.tBodies[0].rows[0].cells];
+    return { inset: parseFloat(getComputedStyle(cells[0]).paddingInlineStart), widths: cells.map((c) => c.getBoundingClientRect().width) };
+  });
+  const [select, date, payee, , reference, amount] = m.widths;
+  expect(select).toBe(m.inset + 18);
+  for (const [got, set] of [[date, 120], [payee, 200], [reference, 160], [amount, 120]]) expect(got).toBeCloseTo(set, 1);
+});
+
 test("two sticky header rows stay one under the other, over the body @interaction", async ({ page }) => {
   await page.goto(story("two-row-header"), { waitUntil: "networkidle" });
   const m = await page.evaluate(() => {

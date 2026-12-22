@@ -8,7 +8,7 @@
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `sortKey` | `string` | — | no | Sort key this column emits. Enables the sort control when the table is `sortable`. |
-| `width` | `string \| number` | — | no | The column's width: a number is px, a string any CSS length or percentage (`"30%"`), padding and border included (D181). Exact with `<Table layout="fixed">`, which reads it from the first header row only. In the auto layout it is a request, and content that does not fit widens the column. With a grouped header, put the widths in a `<colgroup>` instead. |
+| `width` | `string \| number` | — | no | The column's width: a number is px, a string any CSS length or percentage (`"30%"`), padding and border included (D181). Exact with `<Table layout="fixed">`, which reads it from the first header row only. In the auto layout it is a request, and content that does not fit widens the column. With a grouped header, put the widths in a `<colgroup>` instead; in a selectable table start it with an empty `<col />`, which is the checkbox column's. |
 | `aria-sort` | `"none" \| "ascending" \| "descending" \| "other"` | — | no | The column's sort, when `Table` does not sort it: no `sortable`, or no `sortKey`. Draw the arrow with `TableSortMark`. On a column `Table` sorts, its own value wins. Changed in 0.46.0: yours was always dropped (D181). |
 | `numeric` | `boolean` | — | no | Right-aligns and renders tabular figures (D62). |
 | `children` | `ReactNode` | — | no | Header label. |

@@ -121,6 +121,26 @@ describe("A header with several rows (D181)", () => {
     expect(cell.rowSpan).toBe(2);
   });
 
+  it("counts and fills header rows inside a fragment", () => {
+    const { container } = render(
+      <Table selectable selected={new Set()} onSelectionChange={() => {}}>
+        <TableHead>
+          <>
+            <TableRow><TableHeaderCell colSpan={2}>Group</TableHeaderCell></TableRow>
+            {null}
+            <TableRow><TableHeaderCell>A</TableHeaderCell><TableHeaderCell>B</TableHeaderCell></TableRow>
+          </>
+        </TableHead>
+        <TableBody><TableRow rowId="a"><TableCell>1</TableCell><TableCell>2</TableCell></TableRow></TableBody>
+      </Table>,
+    );
+    const head = container.querySelector("thead")!;
+    expect([...head.children].map((el) => el.tagName)).toEqual(["TR", "TR"]);
+    expect(head.querySelectorAll("input")).toHaveLength(1);
+    expect(head.rows[0].cells[0].rowSpan).toBe(2);
+    expect(head.rows[1].cells).toHaveLength(2);
+  });
+
   it("writes no rowspan over a single header row", () => {
     one({}, { selectable: true, selected: new Set(), onSelectionChange: vi.fn() });
     const cell = screen.getByRole("checkbox", { name: "Select all rows" }).closest("th")!;

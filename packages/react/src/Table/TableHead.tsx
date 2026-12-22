@@ -1,15 +1,51 @@
-import { Children, cloneElement, isValidElement, useCallback, useContext, useLayoutEffect, useRef } from "react";
+import { Children, Fragment, cloneElement, isValidElement, useCallback, useContext, useLayoutEffect, useRef } from "react";
 import type { HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
 import { TableContainerContext, TableContext } from "./TableContext.js";
 import { TableSelectAllCell } from "./TableSelectionCell.js";
 
 export interface TableHeadProps extends Omit<HTMLAttributes<HTMLTableSectionElement>, "children"> {
-  /** The header TableRow. */
+  /** The header `TableRow`, or several for a grouped header. In a selectable
+   * table write each one here or in a fragment, not inside a component of your
+   * own that renders more than one: the select-all cell spans the rows it can
+   * count (D181). */
   children: ReactNode;
   className?: string;
   /** Forwarded ref to the `<thead>`. */
   ref?: Ref<HTMLTableSectionElement>;
+}
+
+type HeaderNode = ReactElement<{ children?: ReactNode }>;
+
+/** Header rows among `children`, fragments opened. */
+function countRows(children: ReactNode): number {
+  let count = 0;
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return;
+    count += child.type === Fragment ? countRows((child as HeaderNode).props.children) : 1;
+  });
+  return count;
+}
+
+/** `children` with the select-all cell first in the first header row. */
+function withSelectAll(children: ReactNode, headerRows: number): ReactNode {
+  let injected = false;
+  const visit = (nodes: ReactNode): ReactNode =>
+    Children.map(nodes, (child) => {
+      if (injected || !isValidElement(child)) return child;
+      const node = child as HeaderNode;
+      if (node.type === Fragment) return cloneElement(node, undefined, visit(node.props.children));
+      injected = true;
+      return cloneElement(
+        node,
+        undefined,
+        <>
+          <TableSelectAllCell rowSpan={headerRows > 1 ? headerRows : undefined} />
+          {node.props.children}
+        </>,
+      );
+    });
+  return visit(children);
 }
 
 /** `<thead>`. When the table is selectable, prepends the select-all cell to
@@ -58,23 +94,7 @@ export function TableHead({ children, className, ref, ...rest }: TableHeadProps)
 
   // The select-all cell spans every header row, or the later ones would be one
   // column short (D181).
-  const headerRows = selectable ? Children.toArray(children).filter(isValidElement).length : 0;
-  let injected = false;
-  const rows = selectable
-    ? Children.map(children, (child) => {
-        if (injected || !isValidElement(child)) return child;
-        injected = true;
-        const row = child as ReactElement<{ children?: ReactNode }>;
-        return cloneElement(
-          row,
-          undefined,
-          <>
-            <TableSelectAllCell rowSpan={headerRows > 1 ? headerRows : undefined} />
-            {row.props.children}
-          </>,
-        );
-      })
-    : children;
+  const rows = selectable ? withSelectAll(children, countRows(children)) : children;
 
   return (
     <thead {...rest} ref={setRef} className={[styles.head, className].filter(Boolean).join(" ")}>

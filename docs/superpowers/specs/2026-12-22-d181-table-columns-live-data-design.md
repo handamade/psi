@@ -54,7 +54,8 @@ D178 are left to the sessions they were given to.
 - In the fixed layout a long word breaks inside its cell rather than running
   over the next one, and the checkbox column is exactly the box and its inset.
 - A grouped header's first row holds the groups, so the leaf widths go in a
-  `<colgroup>` inside `Table`, which is what HTML has for it.
+  `<colgroup>` inside `Table`, which is what HTML has for it. In a selectable
+  table its first `<col />` is the checkbox column's and stays empty.
 - **Not taken:** `width` on `TableCell` (the browser reads one row), and
   switching to fixed when any `width` is set, which would change a table
   because of a prop on one of its cells.
@@ -108,7 +109,8 @@ without a hook gets one when somebody needs it.
 - In a selectable table with several header rows, the select-all cell spans
   them all. It sat in the first alone, so later rows were one column short.
   **Changed:** a caller that added an empty cell to make up for it removes it.
-- With no body rows, the header's bottom edge belongs to the spanning cell too.
+- With two header rows and no body rows, the header's bottom edge belongs to the
+  spanning cell too. Three or more are not covered.
 
 #### 6. Focus under a sticky header
 
@@ -162,11 +164,13 @@ number.
 | Auto layout, slowed | 2,000 | 75–88 | 46–49 | 26–27 | – | – |
 | Auto layout, a 600ms colour flash on each changed cell | 500 | 54 | 24–25 | 13–14 | – | – |
 
-So rows cost more than updates (four times the updates takes a fifth at most,
-twice the rows a quarter or more once the machine is at its limit), the layout makes no difference that these runs can show, and a colour animation
-costs more than everything else: 1,000 rows fall from 120 to under 14. The docs
-say 1,000 live rows on a fast laptop and 200 on one four times slower, both
-above 60 frames a second, and to page or filter past that.
+So rows cost more than updates. Slowed, four times the updates takes up to a
+quarter; going from 200 rows to 1,000 takes about two thirds. The fixed layout
+is as fast as the auto one or a little faster, which two runs do not settle. A
+colour animation costs more than everything else: 1,000 rows fall from 120 to
+14. The docs say 1,000 live rows on a fast laptop, and 200 with the processor
+slowed four times, both above 60 frames a second, and to page or filter past
+that.
 
 Not measured: Firefox, Safari, a real slow machine, and rows with controls in
 them.

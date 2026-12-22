@@ -225,14 +225,23 @@ export const ColumnWidths: Story = {
 };
 
 /** D181 — two header rows, sticky, scrolled by 200px: the second row stays
- * under the first, and the select-all cell spans both. */
+ * under the first, and the select-all cell spans both. The widths are in a
+ * colgroup, whose first, empty col is the checkbox column's. */
 export const TwoRowHeader: Story = {
   render: function TwoRowHeaderStory() {
     const ref = useScrolledTo(200);
     const [selected, setSelected] = React.useState<ReadonlySet<string>>(new Set(["m6"]));
     return (
       <div ref={ref} data-testid="sticky-region" style={{ blockSize: 280, overflow: "auto" }}>
-        <Table stickyHeader selectable selected={selected} onSelectionChange={setSelected}>
+        <Table layout="fixed" stickyHeader selectable selected={selected} onSelectionChange={setSelected}>
+          <colgroup>
+            <col />
+            <col style={{ width: 120 }} />
+            <col style={{ width: 200 }} />
+            <col />
+            <col style={{ width: 160 }} />
+            <col style={{ width: 120 }} />
+          </colgroup>
           <TableHead>
             <TableRow>
               <TableHeaderCell rowSpan={2}>Date</TableHeaderCell>

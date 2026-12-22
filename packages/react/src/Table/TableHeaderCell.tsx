@@ -11,7 +11,9 @@ export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCel
    * percentage (`"30%"`), padding and border included (D181). Exact with
    * `<Table layout="fixed">`, which reads it from the first header row only. In
    * the auto layout it is a request, and content that does not fit widens the
-   * column. With a grouped header, put the widths in a `<colgroup>` instead. */
+   * column. With a grouped header, put the widths in a
+   * `<colgroup>` instead; in a selectable table start it with an empty `<col />`,
+   * which is the checkbox column's. */
   width?: number | string;
   /** The column's sort, when `Table` does not sort it: no `sortable`, or no
    * `sortKey`. Draw the arrow with `TableSortMark`. On a column `Table` sorts,

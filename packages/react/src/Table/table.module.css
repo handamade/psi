@@ -121,7 +121,8 @@
 }
 
 /* A two-row header with no body rows (D181): a cell that spans both rows, the
-   select-all cell say, sits in the first row and reaches the bottom edge. */
+   select-all cell say, sits in the first row and reaches the bottom edge. Two rows only: with three
+   and no body, that cell keeps its line and a square corner. */
 .table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]) {
   border-bottom: 0;
 }
