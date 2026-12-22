@@ -51,6 +51,10 @@ export interface PatternNode {
   props?: Record<string, unknown>;
   slots?: Record<string, Array<PatternNode | string>>;
   content?: string;
+  /** D177: when to add this node; `preset` leaves it out. */
+  optional?: string;
+  /** D177: the boolean input that shows this node. */
+  when?: string;
 }
 
 export interface PatternParameter {
@@ -74,9 +78,15 @@ export interface PatternEntry {
   state?: Array<{ key: string; initial: string | number | boolean }>;
   /** D143: values and callbacks its caller supplies, when it has any. */
   inputs?: Array<{ key: string; type: string; story?: string | number | boolean }>;
+  /** D177: refs the preset declares, when it has any. */
+  refs?: Array<{ key: string; element: string }>;
+  /** D177: ids the preset generates, when it has any. */
+  ids?: Array<{ key: string }>;
   gaps: string[];
   blocked: boolean;
   preset: string | null;
+  /** D177: the preset with the recipe's optional nodes, when it has any. */
+  presetWithOptional?: string;
 }
 
 /** Everything the MCP index serves as markdown, built from one DocsInput.

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Pattern, PatternInput, PatternRequirement, PatternState } from "./patterns.js";
+import type { Pattern, PatternId, PatternInput, PatternRef, PatternRequirement, PatternState } from "./patterns.js";
 
 /** Loads *.json pattern files from `dir`, sorted by filename. Throws on a
  * missing/mistyped required field (id, intent, match, compose); the rest
@@ -32,6 +32,8 @@ export function loadPatterns(dir: string): Pattern[] {
       requires: parseRequires(raw.requires, file),
       state: parseState(raw.state, file),
       inputs: parseInputs(raw.inputs, file),
+      refs: parseRefs(raw.refs, file),
+      ids: parseIds(raw.ids, file),
     };
   });
 }
@@ -79,5 +81,27 @@ function parseInputs(raw: unknown, file: string): PatternInput[] {
     if (typeof e.type !== "string") throw new Error(`${at}: missing/invalid "type"`);
     if (e.story !== undefined && !isScalar(e.story)) throw new Error(`${at}: "story" must be a string, number or boolean`);
     return e.story === undefined ? { key: e.key, type: e.type } : { key: e.key, type: e.type, story: e.story };
+  });
+}
+
+/** D177: the optional `ids` array. */
+function parseIds(raw: unknown, file: string): PatternId[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new Error(`${file}: "ids" must be an array`);
+  return raw.map((e, i) => {
+    if (typeof e?.key !== "string") throw new Error(`${file}: ids[${i}]: missing/invalid "key"`);
+    return { key: e.key };
+  });
+}
+
+/** D177: the optional `refs` array. */
+function parseRefs(raw: unknown, file: string): PatternRef[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new Error(`${file}: "refs" must be an array`);
+  return raw.map((e, i) => {
+    const at = `${file}: refs[${i}]`;
+    if (typeof e?.key !== "string") throw new Error(`${at}: missing/invalid "key"`);
+    if (typeof e.element !== "string") throw new Error(`${at}: missing/invalid "element"`);
+    return { key: e.key, element: e.element };
   });
 }

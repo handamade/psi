@@ -51,7 +51,7 @@ describe("binding helpers", () => {
   });
   it("resolves each binding against a scope", () => {
     const calls: unknown[] = [];
-    const scope = { values: { open: false, onEdit: "edit-fn" }, setters: { open: (v: unknown) => calls.push(v) } };
+    const scope = { values: { open: false, onEdit: "edit-fn" }, setters: { open: (v: unknown) => calls.push(v) }, refs: {} };
     expect(bindingValue({ kind: "state", key: "open" }, scope)).toBe(false);
     expect(bindingValue({ kind: "input", key: "onEdit" }, scope)).toBe("edit-fn");
     expect(bindingValue({ kind: "setter", key: "open" }, scope)).toBe(scope.setters.open);

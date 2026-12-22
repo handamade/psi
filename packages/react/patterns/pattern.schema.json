@@ -50,6 +50,31 @@
         }
       }
     },
+    "refs": {
+      "type": "array",
+      "description": "D177: refs the preset declares with useRef; bind {ref:key} on the ref of one node and on the prop that reads it, such as initialFocus.",
+      "items": {
+        "type": "object",
+        "required": ["key", "element"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+          "element": { "type": "string", "pattern": "^(HTML|SVG)[A-Za-z]*Element$" }
+        }
+      }
+    },
+    "ids": {
+      "type": "array",
+      "description": "D177: element ids the preset generates with useId; bind {id:key} on the id of one node and on the aria-* prop that names it, such as aria-describedby.",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" }
+        }
+      }
+    },
     "parameters": {
       "type": "array",
       "description": "Consumer-facing knobs that bind `{param:key}` placeholders in `compose` prop positions.",
@@ -93,11 +118,11 @@
         },
         "props": {
           "type": "object",
-          "description": "Prop values; string values may be `{param:key}` or `{content:key}` placeholders (legal only in prop positions)."
+          "description": "Prop values; string values may be `{param:key}` or `{content:key}` placeholders, or a binding: `{state:}`, `{set:}`, `{toggle:}`, `{setter:}`, `{input:}` or `{ref:}` (legal only in prop positions)."
         },
         "slots": {
           "type": "object",
-          "description": "Named slot fills; each value is an ordered list of child nodes or string text fills (`{content:key}` or literal text).",
+          "description": "Named slot fills; each value is an ordered list of child nodes or string text fills (`{content:key}` or literal text; in `body`, also `{input:key}` for a string input).",
           "additionalProperties": {
             "type": "array",
             "items": {
@@ -108,6 +133,15 @@
         "content": {
           "type": "string",
           "description": "Content key for this node's text children (bare key, not `{content:key}` syntax)."
+        },
+        "optional": {
+          "type": "string",
+          "minLength": 1,
+          "description": "D177: when to add this node, as a sentence. Only on a node in a body slot. `preset` leaves it out, `presetWithOptional` includes it."
+        },
+        "when": {
+          "type": "string",
+          "description": "D177: a declared boolean input; the preset renders this node only while it is true. Only on a node in a body slot."
         }
       }
     }

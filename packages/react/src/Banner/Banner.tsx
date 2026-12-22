@@ -25,6 +25,9 @@ export interface BannerProps extends Omit<HTMLAttributes<HTMLDivElement>, "title
    * ("Success:", "Warning:", "Error:") — pass the translated word; `null`
    * drops it. Unset keeps the default, and `neutral` has none. */
   statusLabel?: string | null;
+  /** The dismiss button's accessible name (D177) — pass the translated string.
+   * Only meaningful with `onDismiss`. @default "Dismiss" */
+  dismissLabel?: string;
   className?: string;
   /** Forwarded ref to the underlying `<div>`. */
   ref?: Ref<HTMLDivElement>;
@@ -53,6 +56,7 @@ export function Banner({
   action,
   onDismiss,
   statusLabel,
+  dismissLabel = "Dismiss",
   className,
   ref,
   ...rest
@@ -73,7 +77,7 @@ export function Banner({
       </div>
       {action != null && <div className={styles.action}>{action}</div>}
       {onDismiss && (
-        <IconButton variant="ghost" size={32} aria-label="Dismiss" onClick={onDismiss}>
+        <IconButton variant="ghost" size={32} aria-label={dismissLabel} onClick={onDismiss}>
           <IconClose aria-hidden="true" />
         </IconButton>
       )}
