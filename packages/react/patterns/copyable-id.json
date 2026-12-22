@@ -1,6 +1,6 @@
 {
   "id": "copyable-id",
-  "intent": "A labelled value with a button that copies it: an identifier, a key, an address or any short text a person takes elsewhere. The button announces nothing, so the application says the result that onCopy reports. inline puts the term beside the value, as in a detail drawer; stacked puts it above, for a narrow place such as an alert. In a table cell, use copyable-cell; for a secret shown once, reveal-once",
+  "intent": "A labelled value with a button that copies it: an identifier, a key, an address or any short text a person takes elsewhere. The button announces nothing, so the application says the result that onCopy reports. inline puts the term beside the value, as in a detail drawer; stacked puts it above, for a narrow place such as an alert. Set an identifier or a key in a mono class such as psi-text-mono-14-20-regular. In a table cell, use copyable-cell; for a secret shown once, reveal-once",
   "match": [
     "copy id",
     "copyable identifier",

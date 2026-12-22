@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SegmentedControl } from "./SegmentedControl.js";
 import type { SegmentedControlSize } from "./SegmentedControl.js";
 import { Segment } from "./Segment.js";
+import { Button } from "../Button/Button.js";
 import { Tabs } from "../Tabs/Tabs.js";
 import { TabPanel } from "../Tabs/TabPanel.js";
 
@@ -152,9 +153,9 @@ export const Hidden: Story = {
     );
     return (
       <>
-        <button type="button" onClick={() => setHidden((h) => !h)}>
+        <Button size={32} onClick={() => setHidden((h) => !h)}>
           {hidden ? "Show" : "Hide"}
-        </button>
+        </Button>
         <div data-testid="truncate">{control("truncate", "Truncates")}</div>
         <div data-testid="fits">{control("select", "Fits")}</div>
         <div data-testid="collapses" style={{ inlineSize: 180 }}>
