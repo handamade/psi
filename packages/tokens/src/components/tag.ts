@@ -1,6 +1,7 @@
 /** Tag component tokens (--psi-tag-*). Solid variants map to fill + foreground
  * pairs; subtle variants add tint fills. Warning label uses fg-static-black
- * (D22) instead of fg-primary for contrast and visual emphasis. */
+ * (D22) instead of fg-primary for contrast and visual emphasis. A subtle
+ * status label is fg-*-on-tint, gated over every table row (D173). */
 export const tagVars: Record<string, string> = {
   "neutral-bg": "var(--psi-fill-neutral3)",
   "neutral-fg": "var(--psi-fg-primary)",
@@ -24,13 +25,13 @@ export const tagVars: Record<string, string> = {
   "accent-subtle-fg": "var(--psi-fg-accent)",
 
   "success-subtle-bg": "var(--psi-fill-tint-success)",
-  "success-subtle-fg": "var(--psi-fg-success)",
+  "success-subtle-fg": "var(--psi-fg-success-on-tint)",
 
   "warning-subtle-bg": "var(--psi-fill-tint-warning)",
-  "warning-subtle-fg": "var(--psi-fg-warning)",
+  "warning-subtle-fg": "var(--psi-fg-warning-on-tint)",
 
   "danger-subtle-bg": "var(--psi-fill-tint-danger)",
-  "danger-subtle-fg": "var(--psi-fg-danger)",
+  "danger-subtle-fg": "var(--psi-fg-danger-on-tint)",
 
   "focus-ring": "var(--psi-border-focus)",
 };

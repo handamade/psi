@@ -8,12 +8,21 @@ export const guidance = {
     { variant: "ghost", intent: "No visible container until hover", typicalUse: "Icon-only triggers, compact toolbars" },
     { variant: "outline", intent: "Bordered ghost — visible structure, no fill until hover", typicalUse: "Marketing CTA, download button; hover fills accent" },
     { variant: "danger", intent: "Destructive action", typicalUse: "Delete, remove, disconnect" },
-    { variant: "danger-subtle", intent: "Destructive context, low urgency", typicalUse: "Warning badges, soft destructive hints" },
-    { variant: "success | warning", intent: "Status communication", typicalUse: "Status badges, labels" },
+    { variant: "danger-subtle", intent: "Destructive context, low urgency", typicalUse: "A destructive action among others of equal weight" },
+  ],
+  // D173 — the same words mean something else on a component that shows a
+  // status: danger there is a result, not a warning about an action.
+  statusVariants: [
+    { variant: "neutral", intent: "No particular state", typicalUse: "Not checked yet, a plain category" },
+    { variant: "accent", intent: "Highlighted, not a status (Tag only)", typicalUse: "A plan, a new item" },
+    { variant: "success", intent: "Passed or complete", typicalUse: "Passed, paid, healthy" },
+    { variant: "warning", intent: "Needs attention, nothing has failed", typicalUse: "Under watch, expiring, incomplete" },
+    { variant: "danger", intent: "Failed, contradictory or blocking", typicalUse: "Refused, expired, mismatched" },
   ],
   rules: [
     "One accent per visual group; everything else neutral or ghost.",
-    "danger only for actions with real consequences.",
+    "danger on an action (Button, IconButton, FileTrigger, CopyButton, MenuItem) is only for a destructive one, or one with real consequences. On a component that shows a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking, and needs no action to be destructive (D173).",
+    "A status, such as a check result, a review state or a health, is StatusTag (D173): <StatusTag status=\"success|warning|danger|neutral\">Passed</StatusTag>. It adds a shape, so the status never rests on colour, and its label passes AA on every table row; size={20} for dense tables, subtle={false} for one prominent status. A category, a plan or a removable filter is Tag. The shape alone, for a legend or a lamp, is StatusGlyph with the word beside it.",
     "Sizes are px numbers (24|32|40|48), never S/M/L.",
     "Typography tokens are --psi-text-{size}-{lineHeight}-{weight}.",
     "Override component tokens (--psi-{component}-*), not semantic tokens, for one-off theming.",
@@ -100,6 +109,8 @@ export const guidance = {
       meta: "neutral-subtle",
       status: "success | warning | danger",
     },
+    statusTag:
+      "A status is StatusTag, not Tag (D173): the same colours plus a shape per status, tinted by default. Tag keeps its status variants for a label whose colour only supports the word.",
     tagApi:
       'On Tag, subtle is a boolean prop, not part of the variant union: accent-subtle is spelled variant="accent" subtle (Tag variants: neutral | accent | success | warning | danger).',
   },

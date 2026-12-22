@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, us
 import type { ChangeEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { Tag } from "../Tag/Tag.js";
+import { TagDismissTabIndexContext } from "../Tag/dismissTabIndex.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
@@ -406,14 +407,6 @@ export function Combobox(props: ComboboxProps) {
     el.setCustomValidity(required && values.length === 0 ? requiredMessage() : "");
   }, [required, values.length]);
 
-  // Tag has no prop for its button: take each remove button out of the Tab
-  // order, so the Combobox is one Tab stop (D130).
-  useLayoutEffect(() => {
-    rootRef.current
-      ?.querySelectorAll<HTMLButtonElement>("[data-psi-combobox-tags] button")
-      .forEach((button) => (button.tabIndex = -1));
-  });
-
   // ── Keyboard ──
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDownProp?.(event);
@@ -582,19 +575,23 @@ export function Combobox(props: ComboboxProps) {
       onMouseDown={handleRootMouseDown}
     >
       <div className={styles.values} data-psi-combobox-tags={multiple || undefined}>
-        {multiple &&
-          values.map((value) => (
-            <Tag
-              key={value}
-              variant="neutral"
-              subtle
-              className={styles.tag}
-              onDismiss={disabled ? undefined : () => removeValue(value)}
-              dismissLabel={removeLabel(labelOf(value))}
-            >
-              {labelOf(value)}
-            </Tag>
-          ))}
+        {multiple && (
+          // The Combobox is one Tab stop, so its remove buttons are none (D130).
+          <TagDismissTabIndexContext.Provider value={-1}>
+            {values.map((value) => (
+              <Tag
+                key={value}
+                variant="neutral"
+                subtle
+                className={styles.tag}
+                onDismiss={disabled ? undefined : () => removeValue(value)}
+                dismissLabel={removeLabel(labelOf(value))}
+              >
+                {labelOf(value)}
+              </Tag>
+            ))}
+          </TagDismissTabIndexContext.Provider>
+        )}
         <input
           {...rest}
           ref={setInputRef}

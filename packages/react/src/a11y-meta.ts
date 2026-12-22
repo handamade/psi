@@ -105,6 +105,15 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "Passive label otherwise; not in the tab order without onDismiss. The dismiss button is named \"Remove\" followed by the tag's text (aria-labelledby, D153); dismissLabel replaces the whole name. Its target is 24px (a pseudo-element) around a 12px icon. When a tag that holds focus is removed, focus moves to the dismiss button of the tag now in its place, else to where focus came from; onFocusReturn sees or redirects the move (D147). struck strikes the label and starts the tag with a visually hidden \"No longer current:\" (struckLabel replaces or drops it), because a line is not announced.",
   },
+  StatusTag: {
+    keyboard: [{ keys: "Tab", behavior: "Not focusable." }],
+    notes:
+      "A passive <span>, not in the tab order, read as its label alone: name the status in words. The shape is aria-hidden and differs by outline, so the status rests on neither colour nor the shape (WCAG 1.4.1). statusLabel puts a visually hidden word before a label that does not name the status. struck strikes the label and starts the tag with a visually hidden \"No longer current:\" (struckLabel replaces or drops it), because a line is not announced. It is never a live region: announce a change of status yourself.",
+  },
+  StatusGlyph: {
+    keyboard: [{ keys: "Tab", behavior: "Not focusable." }],
+    notes: "Always aria-hidden. Put the status in words beside it.",
+  },
   Tooltip: {
     keyboard: [
       { keys: "Tab (focus trigger)", behavior: "Shows immediately on focus (no delay)." },

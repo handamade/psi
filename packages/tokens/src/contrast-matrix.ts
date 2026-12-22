@@ -8,6 +8,10 @@ export interface ContrastPair {
   fg: string;
   bg: string;
   minRatio: number;
+  /** The surfaces under a translucent `bg`, topmost first (D173): a tag's tint
+   * on a selected table row is over `["fillTintAccent", "bgSecondary"]`.
+   * @default ["bgPrimary"] */
+  over?: readonly string[];
 }
 
 export interface ContrastResult extends ContrastPair {
@@ -54,16 +58,20 @@ function compositeOnBackground(
   return compositeHex(fg.hex, alpha, bg.hex);
 }
 
+/** A pair's background in words, with the surfaces it names under it. */
+export function describeBackground(pair: Pick<ContrastPair, "bg" | "over">): string {
+  return [pair.bg, ...(pair.over ?? [])].join(" over ");
+}
+
 // ── Contrast checker ──────────────────────────────────────────────
 
 /**
  * Check contrast ratios for a set of fg/bg pairs in a resolved theme.
  *
  * Alpha handling:
- * - bg with alpha (e.g. fillTint*) is composited onto bgPrimary
+ * - bg with alpha (e.g. fillTint*) is composited onto the surfaces the pair
+ *   names in `over`, bgPrimary when it names none
  * - fg with alpha (e.g. fgSecondary) is composited onto the bg token
- *
- * bgPrimary is used as the base surface for alpha-bg compositing.
  */
 export function checkContrast(
   resolved: ResolvedTheme,
@@ -85,12 +93,17 @@ export function checkContrast(
       throw new Error(`Unknown background token: "${pair.bg}"`);
     }
 
-    // Resolve effective bg: if bg has alpha, composite onto bgPrimary
-    const bgAlpha = bgToken.oklch.alpha ?? 1;
-    const effectiveBgHex =
-      bgAlpha < 1
-        ? compositeOnBackground(bgToken, bgPrimary)
-        : bgToken.hex;
+    // Resolve effective bg: composite the stack from the bottom up. An opaque
+    // layer hides everything under it.
+    const stack = (pair.over ?? ["bgPrimary"]).map((name) => {
+      const surface = resolved[name];
+      if (!surface) throw new Error(`Unknown surface token: "${name}"`);
+      return surface;
+    });
+    const effectiveBgHex = [bgToken, ...stack].reduceRight(
+      (below, layer) => compositeHex(layer.hex, layer.oklch.alpha ?? 1, below),
+      bgPrimary.hex,
+    );
 
     // Resolve effective fg: if fg has alpha, composite onto the bg
     const fgAlpha = fgToken.oklch.alpha ?? 1;
@@ -120,6 +133,17 @@ const bgSurfaces = [
   "fillNeutral4",
   "fillNeutral5",
   "fillNeutral6",
+];
+
+/** What a tag's tint can sit on (D173): the page, a Panel or a Table's row at
+ * rest, a hovered row, and a selected one. `Table` paints its rows on
+ * `--psi-surface-bg` (bgSecondary), `row-bg-hover` is fillNeutral3 and
+ * `row-bg-selected` is fillTintAccent. */
+const TAG_SURFACES: ReadonlyArray<readonly string[]> = [
+  ["bgPrimary"],
+  ["bgSecondary"],
+  ["fillNeutral3"],
+  ["fillTintAccent", "bgSecondary"],
 ];
 
 /**
@@ -173,6 +197,13 @@ export const wcagAAPairs: ContrastPair[] = [
   // accent was gated only on bgPrimary and its own tint. .psi-link puts it
   // there as running text.
   { fg: "fgAccent", bg: "bgSecondary", minRatio: 4.5 },
+
+  // A status label on its own tint, wherever the tag sits (D173): StatusTag and
+  // a subtle Tag. The fg{Status}/fillTint{Status} pairs above measure the page
+  // only; on a selected row fgSuccess read 4.13 in light.
+  ...["Success", "Warning", "Danger"].flatMap((status) =>
+    TAG_SURFACES.map((over) => ({ fg: `fg${status}OnTint`, bg: `fillTint${status}`, over, minRatio: 4.5 })),
+  ),
 ];
 
 /** Solid component-variant labels on their variant backgrounds (spec: "every
@@ -216,4 +247,14 @@ export const nonTextPairs: ContrastPair[] = [
     { fg: `dataSeries${n}`, bg: "bgPrimary", minRatio: 3 },
     { fg: `dataSeries${n}`, bg: "bgSecondary", minRatio: 3 },
   ]),
+  // D173 — StatusTag's shape carries the status without colour, so its outline
+  // is a graphical object on the tag's own background: tinted, then solid.
+  { fg: "fgSuccessOnTint", bg: "fillTintSuccess", minRatio: 3 },
+  { fg: "fgWarningOnTint", bg: "fillTintWarning", minRatio: 3 },
+  { fg: "fgDangerOnTint", bg: "fillTintDanger", minRatio: 3 },
+  { fg: "fgSecondary", bg: "fillNeutral2", minRatio: 3 },
+  { fg: "fgStaticWhite", bg: "fillSuccess", minRatio: 3 },
+  { fg: "fgStaticBlack", bg: "fillWarning", minRatio: 3 },
+  { fg: "fgStaticWhite", bg: "fillDanger", minRatio: 3 },
+  { fg: "fgPrimary", bg: "fillNeutral3", minRatio: 3 },
 ];

@@ -6,7 +6,7 @@ import { checkContrast, componentLabelPairs, wcagAAPairs, type ContrastPair } fr
 import { CHROMA_WORDS, RADIUS_RUNGS, type BrandVector } from "../src/generate/types.js";
 
 /**
- * The SAME 61 pairs `scripts/build.ts` gates every committed theme on.
+ * The SAME 81 pairs `scripts/build.ts` gates every committed theme on.
  *
  * This file used to assert against `wcagAAPairs` alone — 28 pairs — which is
  * why the suite could not catch a derived theme failing `fgOnAccent` on
@@ -42,8 +42,8 @@ const PROMPTS = [
 ];
 
 describe("deriveTheme", () => {
-  it("gates 61 pairs: the text matrix and the non-text pairs (D106, D120, D122), D119's link pair, and the D146 focus ring on both surfaces", () => {
-    expect(AA_MATRIX).toHaveLength(61);
+  it("gates 81 pairs: the text matrix and the non-text pairs (D106, D120, D122), D119's link pair, the D146 focus ring on both surfaces, and D173's status tags", () => {
+    expect(AA_MATRIX).toHaveLength(81);
   });
 
   it("returns both members from one vector", () => {
@@ -59,7 +59,7 @@ describe("deriveTheme", () => {
     }
   });
 
-  it("clears all 61 pairs for the prompt that used to miss by 0.0021", () => {
+  it("clears all 81 pairs for the prompt that used to miss by 0.0021", () => {
     // "bold calm app" parses to hue 146 / vivid, the worst hue for a white
     // label on a `l: 0.55` accent. Both modes share the accent anchor, so the
     // regression showed up in both at once.
@@ -82,35 +82,36 @@ describe("deriveTheme", () => {
   /**
    * A sample of prompts proves nothing about "any prompt". This walks the
    * whole reachable vector space — every hue × every chroma word × both
-   * modes — and asserts zero failures across all 61 pairs and zero throws.
-   * `radius` and `fonts` cannot move a colour, so they are not swept.
+   * modes — and asserts zero failures across all 81 pairs and zero throws.
+   * `radius` and `fonts` cannot move a colour, so they are not swept. It lets
+   * the event loop run after each hue: vitest fails the run when a worker does
+   * not answer for 60 s, and synchronous tests in a row never let it (D173).
    */
-  it(
-    "clears all 61 pairs across 360 hues x 5 chroma words x both modes",
-    () => {
+  it.each(CHROMA_WORDS)(
+    "clears all 81 pairs across 360 hues x both modes, chroma word %s",
+    async (chroma) => {
       const failures: string[] = [];
       const thrown: string[] = [];
 
       for (let hue = 0; hue < 360; hue++) {
-        for (const chroma of CHROMA_WORDS) {
-          const vector: BrandVector = {
-            hue,
-            chroma,
-            mode: "light",
-            radius: RADIUS_RUNGS[0]!,
-            name: `sweep-${hue}-${chroma}`,
-          };
-          let pair;
-          try {
-            pair = deriveTheme(vector);
-          } catch (e) {
-            thrown.push(`${hue}/${chroma}: ${(e as Error).message}`);
-            continue;
-          }
-          for (const member of [pair.light, pair.dark]) {
-            for (const f of failuresOf(member.resolved)) {
-              failures.push(`${hue}/${chroma} ${member.mode} ${f}`);
-            }
+        await new Promise((done) => setImmediate(done));
+        const vector: BrandVector = {
+          hue,
+          chroma,
+          mode: "light",
+          radius: RADIUS_RUNGS[0]!,
+          name: `sweep-${hue}-${chroma}`,
+        };
+        let pair;
+        try {
+          pair = deriveTheme(vector);
+        } catch (e) {
+          thrown.push(`${hue}/${chroma}: ${(e as Error).message}`);
+          continue;
+        }
+        for (const member of [pair.light, pair.dark]) {
+          for (const f of failuresOf(member.resolved)) {
+            failures.push(`${hue}/${chroma} ${member.mode} ${f}`);
           }
         }
       }

@@ -26,7 +26,7 @@ export function renderAgentsBlock(index: Pick<PsiIndex, "version" | "themes" | "
     "",
     "## House rules",
     "- Sizes are px numbers (24 | 32 | 40 | 48), never S/M/L.",
-    "- Variants are flat: accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline. One accent per visual group (Tags exempt, D40); danger only for destructive actions.",
+    "- Variants are flat: accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline. One accent per visual group (Tags exempt, D40); danger on an action only for a destructive one; on a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking.",
     "- Never hardcode colors — bind var(--psi-*) custom properties.",
     "- Import all four token CSS files: base.css, one theme css, components.css, utilities.css (utilities is REQUIRED — .psi-container + reduced-motion zeroing) — PLUS @handamade/psi-react/styles (component CSS; separate export, never auto-imported).",
     "- Pages that draw charts (@handamade/psi-charts: BarChart, LineChart, Sparkline, Stat, ChartTable) also import @handamade/psi-charts/styles, a sixth stylesheet; without it every chart renders unstyled.",
