@@ -12,6 +12,7 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 | `variant` | `"accent" \| "neutral" \| "ghost" \| "danger"` | neutral | no | Visual variant. |
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Square size in px (24 \| 32 \| 40 \| 48). Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `href` | `string` | — | no | Render as an anchor with this href (D33). disabled → aria-disabled, no href attribute, pointer-events: none. |
+| `aria-disabled` | `boolean \| "true" \| "false"` | — | no | The disabled state that keeps focus (D179), for a button that turns itself off while the user is on it, or that must stay reachable to say why it is off. It looks like `disabled` and a press does nothing: no `onClick`, no submit, by pointer, Enter or Space. With `href` it stays in the tab order and leads nowhere. Say the reason in text that `aria-describedby` names; to answer the press itself, use `onClickCapture`. Changed in 0.46.0: `aria-disabled="true"` had no look of its own and `onClick` still ran; move a handler that must run to `onClickCapture`. |
 | `target` | `string` | — | no | Anchor target; only used with href. |
 | `rel` | `string` | — | no | Anchor rel; only used with href. |
 | `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | — | no | Forwarded ref to the underlying element. |
@@ -23,7 +24,7 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 |---|---|
 | Enter / Space | Activates. |
 
-Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself.
+Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled="true" keeps focus and blocks the press, as on Button (D179).
 
 ## Theming
 
@@ -49,7 +50,7 @@ Override `--psi-button-*` custom properties at any scope; interactive states der
 - Field is for a control with a *visible* label. A toolbar filter control named by aria-label or placeholder takes neither a Field nor a hand-rolled label row — compare filter-toolbar (no labels) with table-pagination ("Rows per page" visible, so Field). Filters with visible labels submitted together by a Find button are filter-form: a Toolbar as="form" align="start" of Fields with one-line labels, where a field's error line is the Field's own and hangs below its control (D87, D92).
 - Label beside its control: <Field labelPosition="start"> for one field in a toolbar or pager (keep Toolbar align="center"); <FieldStack labelPosition="start"> for a form whose labels share one column, as wide as the longest label up to --psi-field-label-max-width, stacking below 480px of the form's width. A theme sets --psi-field-label-align: end to put labels against their controls (D115).
 - Width of a control: <Field controlWidth={80|120|160|240|320|480|"toolbar"}> sizes the control it wraps in px and lets it shrink in a narrower column; the label and message keep the Field's width. Pick the step from the value: at size 32 an Input fits about 7/12/17/26/36/55 digits (an ICCID's 20 digits → 240; a page-size Select → 80). Without it the control fills the Field. A FieldStack stops at --psi-field-stack-max-width (640px). In a Toolbar, the control of a top-labelled Field without controlWidth takes --psi-toolbar-control-width (200px), as a bare control does, so filter-form and date-range-filter rows are even; controlWidth replaces it, and a side-labelled Field (Rows per page) keeps its content width (D135). controlWidth="toolbar" gives a control outside a Toolbar that same width (D175).
-- A popup's maximum height is --psi-popup-max-height (320px), shared by every popup through its own alias (--psi-menu-max-height, --psi-combobox-popup-max-height); past it the popup scrolls. Override the alias for one component, the shared token for all (D131).
+- A popup's maximum height is --psi-popup-max-height (320px), shared by every popup through its own alias (--psi-menu-max-height, --psi-combobox-popup-max-height); past it the popup scrolls. Override the alias for one component, the shared token for all (D131). The same family holds the popup surface, --psi-popup-bg, -fg, -border, -radius, -padding and -shadow; .psi-popup draws it on a popup Psi did not write (D179).
 - Select for a short fixed list; Combobox when the list is long enough to search, or more than one value is picked (D130). Combobox takes options as data ({value, label, description?, disabled?}), filters as the user types, and with multiple shows the picked values as Tags. Select has no multiple. While a Select's options load, pass loading, never disabled: it keeps focus and the value (D156).
 - FileInput in a Field when the file is one of a form's values; FileTrigger, a Button that opens the picker, when the app acts on the file at once (D158). Both take one file. accept only filters the picker: check the file in the handler and on the server.
 - Use Dialog for blocking modal flows — title/footer slots, dismissible gate; danger stays on the footer Buttons, one accent per group.

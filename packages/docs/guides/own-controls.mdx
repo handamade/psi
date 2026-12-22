@@ -1,6 +1,6 @@
 ---
 title: Your own controls
-description: How a form control Psi did not write takes a Field's wiring and Psi's border, error, focus and disabled looks.
+description: How a form control Psi did not write takes a Field's wiring and Psi's looks, and the classes for a popup and a focus ring of your own.
 order: 8
 ---
 
@@ -14,11 +14,11 @@ The class sets no height, padding, font or fill. Take those from the control ram
 
 Let the class draw the border. Psi's CSS is in cascade layers, so a border in your own unlayered CSS beats Psi's error colour.
 
-For a line the class does not draw, such as the edge of your own popup, use Psi's width with a Psi border colour:
+For a line the class does not draw, such as a rule between two parts, use Psi's width with a Psi border colour:
 
 ```css
-.date-popup {
-  border: var(--psi-border-width) solid var(--psi-border-faint);
+.date-footer {
+  border-block-start: var(--psi-border-width) solid var(--psi-border-faint);
 }
 ```
 
@@ -110,6 +110,34 @@ function ScanTrigger() {
 
 A screen reader hears "Passport scan Choose a file", the error, and that the input is invalid. Do not put the wiring on a `<button>` that opens a hidden input: a button does not admit `aria-required`, and the required input is then not the element the user reaches.
 
+## A popup of your own: `.psi-popup`
+
+Put `psi-popup` on the popup of your own control, such as a calendar. It draws the surface of `Menu` and of the `Combobox` popup: the border, radius, background, text colour, padding and shadow. When Psi's popups change, yours changes with them.
+
+The class sets no font, size, position or overflow. To cap a long popup as Psi does:
+
+```css
+.date-popup {
+  max-block-size: var(--psi-popup-max-height);
+  overflow: auto;
+}
+```
+
+A theme restyles every popup at once through the `--psi-popup-*` tokens, or one component through its own, such as `--psi-menu-radius`. Keep `--psi-popup-padding` to one length.
+
+## A focus ring of your own: `.psi-focus-ring`
+
+For an element that takes focus and is not a field, use a class that draws Psi's ring and nothing else:
+
+- `psi-focus-ring` draws it outside the element: a heading that takes focus, a card that is a link.
+- `psi-focus-ring-inset` draws it inside, where an outside ring would be cut off: a scrolling region, a row in a list.
+
+```tsx
+<div role="region" aria-label="Refused rows" tabIndex={0} className="psi-focus-ring-inset refused-rows">
+```
+
+The ring shows on keyboard focus only. Use one of the two, not both.
+
 ## The focus-ring colour
 
-`--psi-{component}-focus-ring` belongs to that Psi component. Override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus`. `.psi-control` already does. To change every ring at once, set `--psi-border-focus` in your theme.
+`--psi-{component}-focus-ring` belongs to that Psi component. Override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus`. `.psi-control` and `.psi-focus-ring` already do. To change every ring at once, set `--psi-border-focus` in your theme.

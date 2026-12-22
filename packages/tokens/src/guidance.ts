@@ -63,6 +63,7 @@ export const guidance = {
     }])),
     presetRule: "Bind a preset in every transition and animation: transition: color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease). Pick by intent, not by speed. A component's own motion tokens alias a preset's halves (--psi-app-shell-sidebar-duration: var(--psi-motion-move-duration)). The raw scale is for the two exceptions: Skeleton's infinite pulse (D86) and .psi-media-tint (D35).",
     reducedMotion: "All --psi-duration-* zero under prefers-reduced-motion (D30), and every --psi-motion-* preset with them: a preset aliases the scale, so it resolves to 0.01ms too. Always drive transitions/animations with a preset or a duration token; never hardcode times. A theme's componentOverrides value for a *-duration key must be var(--psi-duration-*) or var(--psi-motion-*-duration), or the build refuses it (D141).",
+    liveContent: "A control whose colour follows live data, such as a price button, starts a transition on every update. Set --psi-motion-feedback-duration: 0s on it, or on the element around the live content; the hover fade inside goes with it (D179).",
     recipes: {
       pulseDown: "App-level keyframe (the DS ships none): @keyframes pulse-down { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(6px); opacity: 1; } } — drive with var(--psi-ease-in-out).",
     },
