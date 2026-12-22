@@ -42,6 +42,7 @@ import { segmentedVars } from "./segmented.js";
 import { shadowVars } from "./shadow.js";
 import { splitVars } from "./split.js";
 import { withDefaultSize } from "./density.js";
+import { statusTagVars } from "./status-tag.js";
 
 export const componentVars: Record<string, Record<string, string>> = {
   "app-shell": appShellVars,
@@ -74,6 +75,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   skeleton: skeletonVars,
   "nav-tree": navTreeVars,
   "skip-link": skipLinkVars,
+  "status-tag": statusTagVars,
   surface: surfaceVars,
   switch: switchVars,
   table: withDefaultSize("table", tableVars, 40),

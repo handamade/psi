@@ -1,9 +1,10 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useContext, useId, useLayoutEffect, useRef } from "react";
 import type { FocusEvent, HTMLAttributes, Ref } from "react";
 import styles from "./tag.module.css";
 import { controlInPlace } from "../internal/focus/inPlace.js";
 import { handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { TagDismissTabIndexContext } from "./dismissTabIndex.js";
 
 /** Why Tag hands focus back (D153). */
 export type TagFocusReturnReason = "tag-removed";
@@ -82,10 +83,22 @@ const subtleVariantClass: Record<Variant, string> = {
   danger: styles.dangerSubtle,
 };
 
-/** Compact label for status or category; semantic variants, optional subtle
- * tint and dismiss button. The element carries `data-psi-tag`, `data-variant`,
- * and `data-subtle` / `data-struck` when set — the stable hooks for tests and
- * selectors; class names are private (D153). */
+/** Compact label for a category or a value; semantic variants, optional subtle
+ * tint and dismiss button. For a status, such as a check result, use
+ * `StatusTag`, which adds a shape. The element carries `data-psi-tag`,
+ * `data-variant`, and `data-subtle` / `data-struck` when set, and a struck
+ * tag's label the class `psi-struck`: the stable hooks for tests and
+ * selectors. Other class names are private (D153, D173).
+ *
+ * Changed in 0.46.0: a Tag inside an element with `.psi-struck` is struck
+ * too. Before, the line stopped at the tag. To leave one out, move it outside
+ * the struck element. A tag in a button is never struck this way.
+ *
+ * Changed in 0.46.0: the label of a subtle `success`, `warning` or `danger`
+ * tag uses `--psi-fg-{status}-on-tint`, not `--psi-fg-{status}`, so it passes
+ * AA in a table row. A theme built from your own `fgSuccess`, `fgWarning` or
+ * `fgDanger` still colours it. If your CSS sets `--psi-fg-danger` directly,
+ * set `--psi-fg-danger-on-tint` too. */
 export function Tag({
   variant = "neutral",
   subtle = false,
@@ -104,6 +117,7 @@ export function Tag({
   const id = useId();
   const labelId = `${id}-label`;
   const buttonId = `${id}-dismiss`;
+  const dismissTabIndex = useContext(TagDismissTabIndexContext);
   const variantMap = subtle ? subtleVariantClass : variantClass;
   const cls = [styles.tag, variantMap[variant], className]
     .filter(Boolean)
@@ -196,7 +210,9 @@ export function Tag({
         <span className="psi-sr-only">{struckLabel}</span>
       )}
       <span
-        id={labelId}
+        // Only the dismiss button reads it, and a generated id makes two equal
+        // trees serialise differently.
+        id={onDismiss ? labelId : undefined}
         className={[styles.label, struck && "psi-struck"]
           .filter(Boolean)
           .join(" ")}
@@ -208,6 +224,7 @@ export function Tag({
           type="button"
           id={buttonId}
           className={styles.dismiss}
+          tabIndex={dismissTabIndex}
           onClick={onDismiss}
           data-psi-tag-dismiss=""
           {...(dismissLabel !== undefined

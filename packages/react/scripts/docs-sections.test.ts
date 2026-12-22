@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boundFamilies, themingSection } from "./docs-sections.js";
+import { boundFamilies, themingSection, variantGuidance } from "./docs-sections.js";
 
 const states = { hover: "L - 0.04", active: "L - 0.08" };
 
@@ -74,3 +74,39 @@ describe("boundFamilies (D128)", () => {
   });
 });
 
+
+describe("variantGuidance (D145, D173)", () => {
+  const guidance = {
+    variants: [
+      { variant: "accent", intent: "Primary action", typicalUse: "Submit" },
+      { variant: "ghost", intent: "No container", typicalUse: "Icons" },
+      { variant: "danger", intent: "Destructive action", typicalUse: "Delete" },
+    ],
+    statusVariants: [
+      { variant: "neutral", intent: "No state", typicalUse: "Not checked" },
+      { variant: "accent", intent: "Highlighted", typicalUse: "New" },
+      { variant: "success", intent: "Passed", typicalUse: "Paid" },
+      { variant: "danger", intent: "Failed", typicalUse: "Refused" },
+    ],
+  };
+  const prop = (name: string, type: string) => ({ name, type });
+  const names = (props: { name: string; type: string }[]) => variantGuidance(props, guidance).map((v) => `${v.variant}: ${v.intent}`);
+
+  it("gives an action component the action meanings of its own variants", () => {
+    expect(names([prop("variant", '"accent" | "danger"')])).toEqual(["accent: Primary action", "danger: Destructive action"]);
+  });
+
+  it("gives a component that takes success the status meanings", () => {
+    expect(names([prop("variant", '"neutral" | "success" | "danger"')])).toEqual(["neutral: No state", "success: Passed", "danger: Failed"]);
+  });
+
+  it("reads a status prop as it reads variant", () => {
+    expect(names([prop("status", '"neutral" | "success" | "danger"')])).toEqual(["neutral: No state", "success: Passed", "danger: Failed"]);
+  });
+
+  it("is empty for no variant, and for variants of another kind", () => {
+    expect(names([prop("size", "24 | 32")])).toEqual([]);
+    expect(names([prop("variant", '"stacked" | "featured"')])).toEqual([]);
+    expect(names([prop("status", '"idle" | "busy"')])).toEqual([]);
+  });
+});

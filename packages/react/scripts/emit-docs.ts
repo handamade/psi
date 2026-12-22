@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { a11yMeta } from "../src/a11y-meta.js";
-import { boundFamilies, themingSection } from "./docs-sections.js";
+import { boundFamilies, themingSection, variantGuidance } from "./docs-sections.js";
 
 interface Prop {
   name: string;
@@ -20,6 +20,7 @@ interface Component {
 
 interface Guidance {
   variants: Array<{ variant: string; intent: string; typicalUse: string }>;
+  statusVariants: Array<{ variant: string; intent: string; typicalUse: string }>;
   rules: string[];
   states: Record<string, string>;
 }
@@ -105,6 +106,7 @@ for (const c of components) {
     NavItem: "nav-tree",
     SegmentedControl: "segmented",
     Segment: "segmented",
+    StatusGlyph: "status-tag",
   };
   const familyName = TOKEN_NAME_OVERRIDES[c.name] ?? toKebabCase(c.name);
   const tokenName = `--psi-${familyName}-*`;
@@ -117,18 +119,7 @@ for (const c of components) {
     varsCss = null;
   }
 
-  // D145: the guidance entries for the variants this component takes. The
-  // list in guidance.json is every variant Psi has (Button's), so on its own it
-  // told Tag about ghost and outline and Card about nine variants it rejects.
-  // An entry such as "success | warning" counts when any of its names is a
-  // member; no member at all drops the section.
-  const variantProp = c.props.find((p) => p.name === "variant");
-  const ownVariants = new Set(
-    (variantProp?.type ?? "").split(" | ").map((v) => v.trim().replace(/^"(.*)"$/, "$1")),
-  );
-  const ownGuidance = variantProp
-    ? guidance.variants.filter((v) => v.variant.split(" | ").some((name) => ownVariants.has(name.trim())))
-    : [];
+  const ownGuidance = variantGuidance(c.props, guidance);
   const variantGuidanceSection =
     ownGuidance.length > 0
       ? `## Variant guidance

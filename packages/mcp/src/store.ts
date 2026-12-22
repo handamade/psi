@@ -77,6 +77,7 @@ const RESPONSE_BUDGET = 6000;
 
 const TOPIC_SUMMARIES: Record<string, string> = {
   variants: "Variant intent and typical use for all 8 flat variants",
+  statusVariants: "What neutral, success, warning and danger mean on a component that shows a status (D173)",
   rules: "House rules: accent budget, sizing, color binding",
   states: "hover/active/disabled/focus derivation formulas",
   typographyDefaults: "Default type combos per role",
@@ -84,7 +85,7 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   motion: "Durations, easings, reduced-motion behavior, recipes",
   layout: "Breakpoints, container, z-index",
   recipes: "Composition recipes (mediaTint, sectionHeader)",
-  tags: "Tag/badge rules incl. the accent exemption (D40)",
+  tags: "Tag, StatusTag and badge rules incl. the accent exemption (D40, D173)",
   "getting-started": "Install, the five required CSS imports, theme attribute, core rules",
   themes: "Theme list (light|dark|acme|ember), data-psi-theme mechanics, customer themes",
   scales:

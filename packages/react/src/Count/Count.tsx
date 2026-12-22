@@ -25,7 +25,11 @@ export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, "child
  * `NavItem`'s `count`, or inline in a `Tab` or a `TableCaption` after a
  * space. Tabular numerals, capped at `max` (*999+*). Its text joins the name
  * of the link or button it sits in. It is never a live region: no `role` and
- * no `aria-live`, so a changing count announces nothing on its own. */
+ * no `aria-live`, so a changing count announces nothing on its own.
+ *
+ * Changed in 0.46.0: a Count inside an element with `.psi-struck` is struck
+ * too (D173). Before, the line stopped at the count. To leave one out, move it
+ * outside the struck element. */
 export function Count({ value, max = 999, tone = "neutral", label, className, ref, ...rest }: CountProps) {
   const text = value > max ? `${max}+` : String(value);
   const cls = [styles.count, tone === "attention" ? styles.attention : styles.neutral, className]
