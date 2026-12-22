@@ -82,9 +82,11 @@ log, terms, or anything that is not a list.
 - **The button** is a real `<button type="button">` with `aria-expanded`: a ghost
   `Button` of 24px with a chevron, quieter than the alert's 32px action. It is
   pulled out by its own padding, so its label starts where the text starts.
-- **No bullets,** so items, message and button share one edge. 2px between items: at 4px
-  exactly 13 one-line rows fill the box, and with scrollbars that hide until used it
-  looks complete. At 2px the edge cuts a row, which says that there are more. `role="list"` keeps the list a list in Safari.
+- **No bullets,** so items, message and button share one edge. `role="list"` keeps the
+  list a list in Safari.
+- **2px between items.** At 4px exactly 13 one-line rows fill the box, and with
+  scrollbars that hide until used it looks complete. At 2px the edge cuts a row,
+  which says that there are more.
 - **Words:** `moreLabel(hidden)` and `lessLabel`. The default is English and groups
   digits the English way ("Show 1,204 more"). A translation gets the number and
   brings its own plural and notation.

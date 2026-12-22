@@ -6,7 +6,7 @@ import {
   Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, CopyButton, FileInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, Split, SplitPane,
+  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -178,6 +178,8 @@ const cases: Array<[string, React.ReactElement]> = [
   ["CopyButton", <CopyButton value="ORD-1042" />],
   ["FileInput in a Field (D158)", <Field label="Card file" required error="Add a file."><FileInput /></Field>],
   ["FileInput on its own (D158)", <FileInput aria-label="Card file" file={{ name: "cards.csv" }} />],
+  ["NumberInput in a Field (D178)", <Field label="Threshold" required error="Enter 100 or less."><NumberInput unit="%" max={100} defaultValue="120" name="threshold" /></Field>],
+  ["NumberInput with a step (D178)", <NumberInput aria-label="Weight" step={0.5} min={0} unit="kg" unitLabel="kilograms" defaultValue="12.5" />],
   ["FileTrigger (D158)", <FileTrigger onFileSelect={() => {}}>Restore a backup</FileTrigger>],
   ["Count neutral and attention (D124)", <Text>Cards <Count value={238} /> stuck <Count value={4} tone="attention" label="4 stuck" /></Text>],
   ["Meter limit at each level (D165)", <div><Meter label="Groceries" value={340} max={500} valueText="€340 of €500" /><Meter label="Transport" value={460} max={500} /><Meter label="Dining" value={540} max={500} valueText="€540 of €500, €40 over" /></div>],

@@ -5,7 +5,7 @@ import type { FieldLabelPosition } from "../FieldStack/FieldStackContext.js";
 import { hasLongWord } from "../internal/text/longWord.js";
 import styles from "./field.module.css";
 
-/** Wiring a Field provides to its control (D49): Input, Select, Textarea,
+/** Wiring a Field provides to its control (D49): Input, NumberInput, Select, Textarea,
  * FileInput, Combobox, Checkbox and Switch consume it through useFieldWiring, where the
  * Field's values win over the caller's (D135). */
 export interface FieldContextValue {
@@ -102,7 +102,7 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
 /** Labeled form-row wrapper: label above, or beside with `labelPosition` (D115), control, one message line below —
  * description normally, error when set (a polite live region unless
  * `announce={false}`; the description is not one, D175).
- * Auto-wires id/aria-describedby/aria-invalid/required into Input, Select,
+ * Auto-wires id/aria-describedby/aria-invalid/required into Input, NumberInput, Select,
  * Textarea, FileInput, Combobox, Checkbox and Switch (D49, D135); the Field's values win over the
  * control's own props (D135).
  * Overriding `--psi-field-gap` or `--psi-field-label-height` on a narrower

@@ -6,13 +6,15 @@
 
 Messages can hold a long list, fit a narrow column, and give focus back. (D176)
 
-**New:** `ScrollRegion` is a box that scrolls once its content is taller than 320px, or than `maxBlockSize`. Put a long list in one inside an `InlineAlert`, and the count above it stays in view. It has a required name, is a tab stop and draws the focus ring. `--psi-scroll-region-max-height` sets the height for a theme.
+**New:** `LongList` is a list that starts as its first item and a button, "Show 17 more". Pressed, it shows every item and "Show less", and past 320px the items scroll above the button. Use it in an `InlineAlert` for the rows an upload refused. Pass every item as an `<li>`; it keeps its own state. `moreLabel` and `lessLabel` take translated words.
+
+**New:** `ScrollRegion` is a box that scrolls once its content is taller than 320px, or than `maxBlockSize`: a log, or terms. It has a required name, is a tab stop and draws the focus ring. `--psi-scroll-region-max-height` sets the height for a theme.
 
 **Changed in `Banner` and `InlineAlert`:**
 
 - Below 480px of its own width, the action moves under the message, and so does an action too wide to leave the message room. The dismiss button stays at the top.
 - The action and the dismiss button are centred on the first line of text. A short message with an action is up to 12px shorter, and one without an action has 12px more room for its text.
-- Every block in the message is 8px from the next: lists, `<div>`s and a `ScrollRegion`, not only paragraphs. If you spaced them yourself, remove your margins.
+- Every block in the message is 8px from the next: lists, `<div>`s, a `LongList` and a `ScrollRegion`, not only paragraphs. If you spaced them yourself, remove your margins.
 - When the message goes away with focus inside, or the pressed action does, focus returns to the element that had it before. It used to fall to the page. `onFocusReturn` can redirect it.
 - The message and the action share a new `<div>`, so a selector for a direct child of the root no longer finds them.
 

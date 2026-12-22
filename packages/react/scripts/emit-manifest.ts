@@ -69,6 +69,7 @@ const COMPONENTS = [
   "Skeleton",
   "CopyButton",
   "FileInput",
+  "NumberInput",
   "FileTrigger",
   "Count",
   "Meter",
