@@ -280,7 +280,7 @@ describe("emitUtilitiesRoster", () => {
   it("lists every class the CSS emits, and nothing it does not", () => {
     const roster = emitUtilitiesRoster();
     const css = emitUtilitiesCSS();
-    const inCss = [...css.matchAll(/^\s*\.(psi-[a-z0-9-]+)\s*[,{]/gm)].map((m) => m[1]);
+    const inCss = [...css.matchAll(/^\s*\.(psi-[a-z0-9-]+)\s*[,:{]/gm)].map((m) => m[1]);
     expect([...new Set(inCss)].sort()).toEqual(roster.classes);
   });
 
@@ -466,9 +466,57 @@ describe("own-control utilities (D155)", () => {
     expect(css).toContain('.psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }');
   });
 
+  it("draws no second ring in forced colours, which paint a transparent outline (D179)", () => {
+    const forced = css.match(/@media \(forced-colors: active\) \{\n([^\n]*)\n\s*\}/)![1];
+    expect(forced.trim()).toBe(".psi-control .psi-control-input:focus-visible { outline: none; }");
+    expect(css.indexOf(forced)).toBeGreaterThan(at("solid transparent"));
+  });
+
   it("registers the three classes in the roster", () => {
     const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-control");
     expect(family?.classes).toEqual(["psi-control", "psi-control-borderless", "psi-control-input"]);
     expect(family?.scale).toBeNull();
+  });
+});
+
+describe("focus-ring utilities (D179)", () => {
+  const css = emitUtilitiesCSS();
+
+  it("draw the shared ring on :focus-visible, outside or inside, and nothing at rest", () => {
+    const outside = ".psi-focus-ring:focus-visible { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset); }";
+    const inside = ".psi-focus-ring-inset:focus-visible { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); }";
+    expect(css).toContain(outside);
+    expect(css).toContain(inside);
+    expect(css.indexOf(inside)).toBeGreaterThan(css.indexOf(outside));
+    expect(css).not.toMatch(/\.psi-focus-ring(-inset)? \{/);
+  });
+
+  it("register in the roster", () => {
+    const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-focus-ring");
+    expect(family).toEqual({
+      prefix: "psi-focus-ring",
+      property: "outline, outline-offset",
+      scale: null,
+      classes: ["psi-focus-ring", "psi-focus-ring-inset"],
+    });
+  });
+});
+
+describe("popup utility (D179)", () => {
+  it("draws the popup surface from the shared tokens, and sets no font, size, position or overflow", () => {
+    const rule = emitUtilitiesCSS().match(/\.psi-popup \{([^}]*)\}/)![1].trim();
+    expect(rule).toBe(
+      "padding: var(--psi-popup-padding); border: var(--psi-border-width) solid var(--psi-popup-border); border-radius: var(--psi-popup-radius); background: var(--psi-popup-bg); color: var(--psi-popup-fg); box-shadow: var(--psi-popup-shadow);",
+    );
+  });
+
+  it("registers in the roster", () => {
+    const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-popup");
+    expect(family).toEqual({
+      prefix: "psi-popup",
+      property: "padding, border, border-radius, background, color, box-shadow",
+      scale: null,
+      classes: ["psi-popup"],
+    });
   });
 });

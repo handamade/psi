@@ -240,6 +240,23 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-control-input { outline-offset: var(--psi-focus-ring-offset-inset); }`);
   lines.push(`  .psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }`);
   lines.push(`  .psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }`);
+  lines.push("  /* Forced colours paint a transparent outline: without this the input");
+  lines.push("     would draw a second ring inside the box's (D179). */");
+  lines.push("  @media (forced-colors: active) {");
+  lines.push("    .psi-control .psi-control-input:focus-visible { outline: none; }");
+  lines.push("  }");
+
+  lines.push("");
+  lines.push("  /* Focus ring (D179): Psi's ring and nothing else, for an element Psi did");
+  lines.push("     not write: a heading that takes focus, a scrolling region. The inset");
+  lines.push("     one draws it inside, where an outside ring would be clipped. */");
+  lines.push(`  .psi-focus-ring:focus-visible { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset); }`);
+  lines.push(`  .psi-focus-ring-inset:focus-visible { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); }`);
+
+  lines.push("");
+  lines.push("  /* Popup surface (D179): what Menu and Combobox draw, on a popup Psi did");
+  lines.push("     not write. No font, size, position or overflow. */");
+  lines.push(`  .psi-popup { padding: var(--psi-popup-padding); border: var(--psi-border-width) solid var(--psi-popup-border); border-radius: var(--psi-popup-radius); background: var(--psi-popup-bg); color: var(--psi-popup-fg); box-shadow: var(--psi-popup-shadow); }`);
 
   lines.push("");
   lines.push("  /* Reduced motion (D30): zero every duration token; anything driven by");
@@ -362,9 +379,23 @@ export function emitUtilitiesRoster(): {
     classes: ["psi-control", "psi-control-borderless", "psi-control-input"],
   });
 
+  families.push({
+    prefix: "psi-focus-ring",
+    property: "outline, outline-offset",
+    scale: null,
+    classes: ["psi-focus-ring", "psi-focus-ring-inset"],
+  });
+
+  families.push({
+    prefix: "psi-popup",
+    property: "padding, border, border-radius, background, color, box-shadow",
+    scale: null,
+    classes: ["psi-popup"],
+  });
+
   return {
     note:
-      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the reduced-motion duration zeroing live there.",
+      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control, .psi-focus-ring, .psi-popup) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the reduced-motion duration zeroing live there.",
     families,
     classes: [...new Set(families.flatMap((f) => f.classes))].sort(),
   };

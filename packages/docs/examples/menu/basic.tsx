@@ -8,10 +8,9 @@ export default function MenuBasic() {
     <Menu
       open={open}
       onClose={close}
-      aria-label="Project actions"
       trigger={
         <Button variant="neutral" aria-expanded={open} onClick={() => setOpen(!open)}>
-          Actions
+          Project actions
           <IconChevronDown aria-hidden="true" />
         </Button>
       }

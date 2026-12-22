@@ -1,12 +1,34 @@
 import { describe, it, expect } from "vitest";
 import { popupVars } from "../src/components/popup.js";
 import { menuVars } from "../src/components/menu.js";
+import { comboboxVars } from "../src/components/combobox.js";
 import { componentVars } from "../src/components/registry.js";
 import { emitComponentVarsCSS } from "../scripts/emit-components.js";
 
-describe("popup tokens (D131)", () => {
-  it("declares one shared maximum height, 320px", () => {
-    expect(popupVars).toEqual({ "max-height": "320px" });
+describe("popup tokens (D131, D179)", () => {
+  it("declares the surface every popup shares, and its maximum height", () => {
+    expect(popupVars).toEqual({
+      bg: "var(--psi-surface-bg)",
+      fg: "var(--psi-fg-primary)",
+      border: "var(--psi-surface-border)",
+      radius: "var(--psi-surface-radius)",
+      padding: "var(--psi-space-4)",
+      shadow: "var(--psi-shadow-overlay)",
+      "max-height": "320px",
+    });
+  });
+
+  it.each(["bg", "border", "radius", "padding", "shadow", "max-height"])(
+    "Menu and Combobox alias %s, so one override retunes both",
+    (key) => {
+      expect(menuVars[key]).toBe(`var(--psi-popup-${key})`);
+      expect(comboboxVars[`popup-${key}`]).toBe(`var(--psi-popup-${key})`);
+    },
+  );
+
+  it("Menu aliases fg; a Combobox popup's text is its options' own", () => {
+    expect(menuVars.fg).toBe("var(--psi-popup-fg)");
+    expect(comboboxVars["popup-fg"]).toBeUndefined();
   });
 
   it("is registered, so the scope gate and the emitters see it", () => {
@@ -24,7 +46,7 @@ describe("popup tokens (D131)", () => {
     );
   });
 
-  it("carries no -fg/-bg/-border segment, so it stays out of the colour gates", async () => {
+  it("max-height carries no -fg/-bg/-border segment, so it stays out of the colour gates", async () => {
     const { keyGroup } = await import("../src/scopes.js");
     expect(keyGroup("max-height")).toBeUndefined();
   });

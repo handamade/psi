@@ -64,7 +64,8 @@ export interface MenuProps {
    * The trigger element. Must be a single React element that spreads unknown
    * props onto a focusable node (a Psi `Button`, say): Menu clones it to add
    * `aria-haspopup="menu"` and `aria-expanded`, so assistive tech associates
-   * the menu with the control users actually focus.
+   * the menu with the control users actually focus, and an `id` when it has
+   * none, so the menu takes its name from it (D179).
    */
   trigger: ReactElement<Record<string, unknown>>;
   /** Placement relative to the trigger. @default "bottom-start" */
@@ -72,8 +73,13 @@ export interface MenuProps {
   /** The menu element's id, which the trigger's `aria-controls` names (D102).
    * Generated when absent. */
   id?: string;
-  /** Accessible name for the menu when there is no visible label. */
+  /** Accessible name for the menu. Without it, and without
+   * `aria-labelledby`, the menu is named by its trigger: the visible label, or
+   * an icon-only trigger's `aria-label` (D179). Pass one only to say something
+   * else. */
   "aria-label"?: string;
+  /** The id of the element that names the menu, in place of the trigger. */
+  "aria-labelledby"?: string;
   /** The id of a `MenuText` (or any element) that describes the menu (D99).
    * Unset by default: a description may be spoken every time the menu opens. */
   "aria-describedby"?: string;
@@ -199,8 +205,35 @@ export function Menu({
     );
   }, [triggerIsElement]);
 
+  // D179: the trigger names the menu unless the caller does. A trigger that is
+  // itself named by other elements lends their ids, because the name
+  // computation does not follow a reference from a referenced element.
+  const triggerProps = triggerIsElement ? trigger.props : {};
+  const triggerId = (triggerProps.id as string | undefined) ?? `psi-menu-trigger-${uid}`;
+  const namedByTrigger = triggerIsElement && !rest["aria-label"] && !rest["aria-labelledby"];
+  const labelledBy = namedByTrigger
+    ? ((triggerProps["aria-labelledby"] as string | undefined) ?? triggerId)
+    : rest["aria-labelledby"];
+
+  const warnedRef = useRef(false);
+  useEffect(() => {
+    if (!open || !namedByTrigger || warnedRef.current || process.env.NODE_ENV === "production") return;
+    const doc = popoverRef.current?.ownerDocument;
+    if (!doc || labelledBy!.split(/\s+/).some((name) => doc.getElementById(name))) return;
+    warnedRef.current = true;
+    console.warn(
+      "Psi Menu: the menu has no accessible name. `trigger` does not put the `id` Menu gives it on its " +
+        "element. Spread the props it receives, or pass aria-label to Menu.",
+    );
+  }, [open, namedByTrigger, labelledBy]);
+
   const triggerEl = triggerIsElement
-    ? cloneElement(trigger, { "aria-haspopup": "menu", "aria-expanded": open, "aria-controls": menuId })
+    ? cloneElement(trigger, {
+        id: triggerId,
+        "aria-haspopup": "menu",
+        "aria-expanded": open,
+        "aria-controls": menuId,
+      })
     : trigger;
 
   return (
@@ -212,6 +245,7 @@ export function Menu({
       </div>
       <div
         {...rest}
+        aria-labelledby={labelledBy}
         id={menuId}
         ref={setRef}
         {...popupProps}

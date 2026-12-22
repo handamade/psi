@@ -8,8 +8,6 @@ const css = (path: string) =>
 
 /** D161: [component, token key, level, CSS file, a declaration the file must hold]. */
 const bindings = [
-  ["menu", "shadow", "overlay", "Menu/menu.module.css", "box-shadow: var(--psi-menu-shadow);"],
-  ["combobox", "popup-shadow", "overlay", "Combobox/combobox.module.css", "box-shadow: var(--psi-combobox-popup-shadow);"],
   ["toast", "shadow", "overlay", "Toast/toast.module.css", "box-shadow: var(--psi-toast-shadow);"],
   ["tooltip", "shadow", "overlay", "Tooltip/tooltip.module.css", "box-shadow: var(--psi-tooltip-shadow);"],
   ["dialog", "shadow", "modal", "Dialog/dialog.module.css", "box-shadow: var(--psi-dialog-shadow);"],
@@ -25,6 +23,14 @@ describe("components bind an elevation level (D161)", () => {
       expect(css(file)).toContain(declaration);
     });
   }
+
+  it("gives every popup the overlay level through --psi-popup-shadow (D179)", () => {
+    expect(componentVars.popup.shadow).toBe("var(--psi-shadow-overlay)");
+    expect(componentVars.menu.shadow).toBe("var(--psi-popup-shadow)");
+    expect(componentVars.combobox["popup-shadow"]).toBe("var(--psi-popup-shadow)");
+    expect(css("Menu/menu.module.css")).toContain("box-shadow: var(--psi-menu-shadow);");
+    expect(css("Combobox/combobox.module.css")).toContain("box-shadow: var(--psi-combobox-popup-shadow);");
+  });
 
   it("lifts a Card's shadow with its transform, on hover only", () => {
     const card = css("Card/card.module.css");
