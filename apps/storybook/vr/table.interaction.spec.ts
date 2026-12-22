@@ -180,6 +180,27 @@ test("a colgroup sizes a selectable table with a grouped header @interaction", a
   for (const [got, set] of [[date, 120], [payee, 200], [reference, 160], [amount, 120]]) expect(got).toBeCloseTo(set, 1);
 });
 
+test("a TableSortMark beside plain text is centred on it @interaction", async ({ page }) => {
+  await page.goto(story("own-sort"), { waitUntil: "networkidle" });
+  const offsets = (align: string) =>
+    page.evaluate((align) => {
+      return [...document.querySelectorAll("#storybook-root th")].map((th) => {
+        const mark = th.querySelector<HTMLElement>("[data-mark]")!;
+        mark.style.verticalAlign = align;
+        const text = document.createRange();
+        text.selectNodeContents(th.firstChild!);
+        const [a, b] = [text.getBoundingClientRect(), mark.getBoundingClientRect()];
+        return Math.abs(a.top + a.height / 2 - (b.top + b.height / 2));
+      });
+    }, align);
+  // `middle` centres on the small letters, just under the middle of the line.
+  const own = await offsets("");
+  expect(own).toHaveLength(3);
+  for (const offset of own) expect(offset).toBeLessThan(2);
+  // On the baseline, where an inline mark sits by itself, it is too high.
+  for (const offset of await offsets("baseline")) expect(offset).toBeGreaterThan(2);
+});
+
 test("two sticky header rows stay one under the other, over the body @interaction", async ({ page }) => {
   await page.goto(story("two-row-header"), { waitUntil: "networkidle" });
   const m = await page.evaluate(() => {

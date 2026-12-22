@@ -192,10 +192,12 @@
 
 /* At rest the two-way mark takes the header's own colour (currentColor,
    --psi-table-header-fg, already gated as text); a sorted column's arrow is
-   the accent (D126). */
+   the accent (D126). Table's own button centres it; in a line of text, where
+   TableSortMark may be put (D181), vertical-align does. */
 .sortIndicator {
   display: inline-flex;
   flex-shrink: 0;
+  vertical-align: middle;
 }
 
 .sortIndicator[data-active] {

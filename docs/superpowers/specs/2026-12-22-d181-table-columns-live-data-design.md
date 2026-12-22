@@ -189,3 +189,8 @@ resizing by drag, group rows. A `position` number on `TableSortMark`.
 - `vr`: new stories, the two pager presets, whose select is now 80px, and the
   `data-table` preset, whose caption text changed. Any other changed baseline
   is a defect.
+- One more baseline did change: `data-table--sticky`, 104 to 111 pixels, all in
+  the letters of one header word. With each cell sticking, the browser smoothed
+  that word's edges in colour and every other header in grey; with `<thead>`
+  sticking, all are grey. No position, size or colour moved. It follows from
+  decision 5 and was accepted.
