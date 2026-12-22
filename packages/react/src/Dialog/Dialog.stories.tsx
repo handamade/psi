@@ -299,6 +299,9 @@ function ClosingHarnessDemo() {
   const [innerOpen, setInnerOpen] = useState(true);
   const [mode, setMode] = useState<"visible" | "hidden">("visible");
   const [log, setLog] = useState<string[]>([]);
+  const [keepOuter, setKeepOuter] = useState(false);
+  const [step, setStep] = useState(0);
+  const outerRef = useRef<HTMLDialogElement>(null);
   const report = (line: string) => setLog((prev) => [...prev, line]);
   return (
     <>
@@ -318,6 +321,33 @@ function ClosingHarnessDemo() {
       >
         Open both
       </Button>
+      <Button onClick={() => setStep(1)}>Two steps</Button>
+      <Dialog
+        open={step === 1}
+        onClose={(reason) => {
+          report(`one:${reason}`);
+          setStep(2);
+        }}
+        title="Step one"
+      >
+        <form method="dialog">
+          <Button type="submit" size={40}>
+            Next
+          </Button>
+        </form>
+      </Dialog>
+      {step === 2 && (
+        <Dialog
+          open
+          onClose={(reason) => {
+            report(`two:${reason}`);
+            setStep(0);
+          }}
+          title="Step two"
+        >
+          Opened while the browser reported that step one closed.
+        </Dialog>
+      )}
       <output aria-label="Log">{log.join(",")}</output>
       <div hidden>
         <button type="button" id="closing-harness-editor">
@@ -365,8 +395,9 @@ function ClosingHarnessDemo() {
             open
             onClose={(reason) => {
               report(`outer:${reason}`);
-              setNested(false);
+              if (!keepOuter) setNested(false);
             }}
+            ref={outerRef}
             onFocusReturn={(event) => report(`outer-focus:${event.reason}`)}
             title="Outer dialog"
           >
@@ -390,6 +421,15 @@ function ClosingHarnessDemo() {
                     }}
                   >
                     Hide and show
+                  </Button>
+                  <Button
+                    size={40}
+                    onClick={() => {
+                      setKeepOuter(true);
+                      setTimeout(() => outerRef.current?.close(), 50);
+                    }}
+                  >
+                    Close outer from code
                   </Button>
                   <Button size={40} onClick={() => setNested(false)}>
                     Remove both

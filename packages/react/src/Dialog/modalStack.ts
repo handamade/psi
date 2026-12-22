@@ -7,6 +7,8 @@ export interface ModalOwner {
   focusInitial: () => void;
   /** Close it as a hide does: reported as "unmount", reopened on a reveal. */
   hide: () => void;
+  /** Undo `hide`, if the dialog is still meant to be open. */
+  reveal: () => void;
 }
 
 interface OpenModal extends ModalOwner {
@@ -23,9 +25,23 @@ const openModals: OpenModal[] = [];
  * later, after a passive cleanup or a quick reopen may have run. */
 const ownCloses = new WeakMap<HTMLDialogElement, object[]>();
 
+const waitingForChange = new Set<() => void>();
+
+/** D177: call `callback` once, when a modal next leaves the stack; returns the
+ * cancel. A `close` event cannot tell this: it never reaches the document from
+ * a dialog that was removed. */
+export function onNextModalGone(callback: () => void): () => void {
+  waitingForChange.add(callback);
+  return () => void waitingForChange.delete(callback);
+}
+
 export function forgetModal(el: HTMLDialogElement): void {
   const i = openModals.findIndex((m) => m.el === el);
-  if (i !== -1) openModals.splice(i, 1);
+  if (i === -1) return;
+  openModals.splice(i, 1);
+  const callbacks = [...waitingForChange];
+  waitingForChange.clear();
+  for (const callback of callbacks) callback();
 }
 
 /** The open Psi modals inside `el`, topmost first. */
@@ -63,11 +79,17 @@ export function closeTracked(el: HTMLDialogElement): void {
   ownCloses.set(el, records);
   el.close();
   // D177: where close() fires no event (a test stand-in), the record would
-  // swallow the next outside close. An event that is coming has come by then.
-  afterNextFrame(el.ownerDocument, () => {
-    const i = records.indexOf(record);
-    if (i !== -1) records.splice(i, 1);
-  });
+  // swallow the next outside close, so it expires. After two frames, not one:
+  // Chromium delivers `close` at the start of a frame, and a close() made
+  // there, by an app answering another dialog's `close`, has its own event in
+  // the frame after, while this frame's callbacks are still to run.
+  const doc = el.ownerDocument;
+  afterNextFrame(doc, () =>
+    afterNextFrame(doc, () => {
+      const i = records.indexOf(record);
+      if (i !== -1) records.splice(i, 1);
+    }),
+  );
 }
 
 /** For a `close` event: true when it belongs to one of Psi's own closes. */
@@ -75,11 +97,14 @@ export function takeOwnClose(el: HTMLDialogElement): boolean {
   return ownCloses.get(el)?.shift() !== undefined;
 }
 
-/** D177: hide the open Psi modals inside `el`, topmost first. React runs a
- * parent's cleanup before its children's, and while an inner modal is open the
- * rest of the page is inert, so the outer one could not return focus. */
-export function hideModalsInside(el: HTMLDialogElement): void {
-  for (const inner of openModalsInside(el)) inner.hide();
+/** D177: hide the open Psi modals inside `el`, topmost first, and return them
+ * bottom first, for a reveal. React runs a parent's cleanup before its
+ * children's, and while an inner modal is open the rest of the page is inert,
+ * so the outer one could not return focus. */
+export function hideModalsInside(el: HTMLDialogElement): ModalOwner[] {
+  const inside = openModalsInside(el);
+  for (const inner of inside) inner.hide();
+  return inside.reverse();
 }
 
 /** The topmost Psi modal that is still open. One closed from outside whose

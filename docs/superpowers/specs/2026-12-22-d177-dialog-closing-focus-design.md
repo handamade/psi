@@ -87,17 +87,25 @@ A click on the `<dialog>` reports `"backdrop"` only when that press began on the
 `fireEvent.click`) reports as before.
 
 **3. Own closes.** The count moves to `modalStack.ts`, one record per `close()`.
-A record is dropped when its `close` event arrives or, when none came, one
-animation frame plus one task later.
+A record is dropped when its `close` event arrives or, when none came, after two
+animation frames, each followed by one task.
+
+- **Why two frames.** Chromium delivers `close` at the start of a frame, before
+  its animation-frame callbacks. A `close()` made there, by Psi reopening a
+  nested dialog or by StrictMode's second effect run, has its own event in the
+  frame after, while this frame's callbacks are still to come. One frame dropped
+  the record too early, and the dialog was reported `"external"` and
+  disappeared. The code review found this. The nested case is a Chromium test; StrictMode
+  cannot be one, because Storybook builds production React.
 
 - **Why not a plain timer.** Measured in Chromium 149, `close` is delivered with
   the next animation frame, and a `setTimeout(0)` set after `close()` can run
   before it. Dropping the record then would report Psi's own close as
-  `"external"`. Animation-frame callbacks always ran after the event.
+  `"external"`.
 - **Why not on show.** A late event from the previous close would then read as
   an outside close.
 - An environment whose `close()` fires no event still swallows an outside close
-  made within that frame.
+  made within that time.
 
 **4. Nested dialogs.**
 
@@ -117,7 +125,9 @@ animation frame plus one task later.
   the other two reasons, this one runs before the move.
 - It waits one animation frame and one task, then checks again that focus is
   still lost. An effect in the app or in a widget goes first.
-- Only the topmost open dialog rescues or reports.
+- Only the topmost open dialog rescues or reports. If another one is on top when
+  the wait ends, the rescue looks again once a dialog has gone.
+- A control that is enabled again within the wait, and still has focus, keeps it.
 - If the dialog closes during that wait, `onFocusReturn` still reports the
   close: focus was in the dialog when it was lost.
 - **Changed in 0.46.0:** a handler typed for `"close" | "unmount"`, or an
@@ -193,7 +203,8 @@ pages.
 
 ## Testing
 
-Written first, and seen to fail on `main`:
+Written first. Of the jsdom tests, those for new behaviour were seen to fail on
+`main`; the rest are guards that pass on both:
 
 - **jsdom** (`DialogClosing.test.tsx`): Escape from a node moved in by the DOM,
   in a control that stops it, and under a React root on `document`; press inside
@@ -211,6 +222,9 @@ Gates: `pnpm build && node tools/check-docs-drift.mjs && pnpm test && pnpm lint 
 
 ## Not in scope
 
+- A dialog portalled out of its outer one. Nesting is read from the DOM, so
+  when one render opens both, the outer one lands on top, as before. `Dialog`
+  needs no portal.
 - A prop on the rescues of `Menu` and the paginations. See above.
 - A press on the backdrop released inside the dialog. It still counts as a
   backdrop click.

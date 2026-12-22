@@ -3,7 +3,8 @@
 // apps/storybook/vr/dialog-closing.interaction.spec.ts.
 import type { FormEvent } from "react";
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { StrictMode, createRef, useEffect, useRef, useState } from "react";
+import { Activity, StrictMode, createRef, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
 import type { DialogProps } from "./Dialog.js";
@@ -216,6 +217,31 @@ describe("Dialog: nested dialogs opened in one commit (D177)", () => {
   });
 });
 
+describe("Dialog: hidden and shown again (D177)", () => {
+  it("a dialog moved inside in the DOM, but rendered elsewhere in React, comes back too", async () => {
+    const host = document.createElement("div");
+    const ui = (mode: "visible" | "hidden") => (
+      <>
+        <Activity mode={mode}>
+          <Dialog open onClose={noop} title="Outer">
+            <div ref={(node) => void node?.append(host)} />
+          </Dialog>
+        </Activity>
+        {createPortal(<Dialog open onClose={noop} title="Inner">x</Dialog>, host)}
+      </>
+    );
+    const dialogs = () => [...document.querySelectorAll("dialog")].map((d) => d.open);
+    const { rerender } = render(ui("visible"));
+    expect(dialogs()).toEqual([true, true]);
+    rerender(ui("hidden"));
+    await settle();
+    expect(dialogs()).toEqual([false, false]);
+    rerender(ui("visible"));
+    await settle();
+    expect(dialogs()).toEqual([true, true]);
+  });
+});
+
 describe("Dialog: the focus rescue is reported (D177)", () => {
   type Handler = NonNullable<DialogProps["onFocusReturn"]>;
 
@@ -282,9 +308,12 @@ describe("Dialog: the focus rescue is reported (D177)", () => {
     const onFocusReturn = vi.fn();
     const onGone = () => void setTimeout(() => screen.getByText("Other").focus(), 0);
     render(<Harness onFocusReturn={onFocusReturn} onGone={onGone} />);
+    const cancelFocused = vi.fn();
     remove();
+    screen.getByText("Cancel").addEventListener("focus", cancelFocused);
     await settle();
     expect(document.activeElement).toBe(screen.getByText("Other"));
+    expect(cancelFocused).not.toHaveBeenCalled();
     expect(onFocusReturn).not.toHaveBeenCalled();
   });
 
@@ -320,6 +349,48 @@ describe("Dialog: the focus rescue is reported (D177)", () => {
     await settle();
     fireEvent.click(del);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Cancel")));
+  });
+
+  it("a control disabled for a moment keeps focus, and nothing is reported", async () => {
+    const onFocusReturn = vi.fn();
+    render(<Harness onFocusReturn={onFocusReturn} />);
+    const other = screen.getByText<HTMLButtonElement>("Other");
+    act(() => other.focus());
+    other.disabled = true;
+    await Promise.resolve();
+    await Promise.resolve();
+    other.disabled = false;
+    // Chromium leaves focus on a control that is disabled and enabled again.
+    expect(document.activeElement).toBe(other);
+    await settle();
+    expect(document.activeElement).toBe(other);
+    expect(onFocusReturn).not.toHaveBeenCalled();
+  });
+
+  it("a rescue interrupted by another dialog runs when that one is gone", async () => {
+    const onFocusReturn = vi.fn();
+    const ui = (gone: boolean, second: boolean) => (
+      <>
+        <Dialog open onClose={noop} title="First" initialFocus={() => screen.getByText("Cancel")} onFocusReturn={onFocusReturn}>
+          <button>Cancel</button>
+          {!gone && <button>Delete</button>}
+        </Dialog>
+        {second && <Dialog open onClose={noop} title="Second"><button>Ok</button></Dialog>}
+      </>
+    );
+    const { rerender } = render(ui(false, false));
+    act(() => screen.getByText("Delete").focus());
+    rerender(ui(true, false));
+    await Promise.resolve();
+    await Promise.resolve();
+    rerender(ui(true, true));
+    act(() => screen.getByText("Ok").focus());
+    await settle();
+    expect(onFocusReturn).not.toHaveBeenCalled();
+    rerender(ui(true, false));
+    await settle();
+    expect(document.activeElement).toBe(screen.getByText("Cancel"));
+    expect(onFocusReturn.mock.calls.map(([e]) => (e as FocusReturnEvent).reason)).toEqual(["rescue"]);
   });
 
   it("a control lost in an inner dialog is reported by that dialog alone", async () => {
@@ -374,8 +445,15 @@ describe("Dialog: initialFocus as a function (D177)", () => {
   });
 
   it("one that returns null leaves focus where the platform put it", () => {
-    render(<Dialog open onClose={noop} title="T" initialFocus={() => null}><button>A</button></Dialog>);
-    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+    const initialFocus = vi.fn(() => null);
+    const show = vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (this: HTMLDialogElement) {
+      this.open = true;
+      this.querySelector<HTMLElement>("#platform")!.focus();
+    });
+    render(<Dialog open onClose={noop} title="T" initialFocus={initialFocus}><button id="platform">A</button></Dialog>);
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(initialFocus).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByText("A"));
   });
 });
 

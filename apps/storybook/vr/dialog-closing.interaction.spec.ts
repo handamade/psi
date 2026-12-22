@@ -166,6 +166,31 @@ test("nested dialogs hidden and shown by Activity come back in order, and still 
   expect(await focusedText(page)).toBe("Open both");
 });
 
+/* Chromium delivers `close` at the start of a frame. What an app or Psi closes
+ * in answer to it has its own event in the next one, after this frame's
+ * callbacks. Psi must still know that event as its own. */
+test("an outer dialog closed from code and kept open brings the inner one back, still open @interaction", async ({
+  page,
+}) => {
+  await openBoth(page);
+  await page.getByRole("button", { name: "Close outer from code" }).click();
+  await expect(log(page)).toContainText("outer:external");
+  await settle(page);
+  await expect(log(page)).not.toContainText("inner:");
+  await expect(page.getByRole("dialog", { name: "Inner dialog" })).toBeVisible();
+  expect(await onTop(page)).toBe("Inner dialog");
+});
+
+test("a second step opened from onClose stays open @interaction", async ({ page }) => {
+  await page.goto(STORY, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Two steps" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("dialog", { name: "Step two" })).toBeVisible();
+  await settle(page);
+  await expect(page.getByRole("dialog", { name: "Step two" })).toBeVisible();
+  await expect(log(page)).toHaveText("one:form");
+});
+
 test("a centred dialog is exactly its width, at any border width @interaction", async ({ page }) => {
   await page.goto("/iframe.html?id=components-dialog--default&globals=theme:light", { waitUntil: "networkidle" });
   // offsetWidth: layout size, untouched by the opening animation's scale.

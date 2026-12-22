@@ -11,14 +11,14 @@
 - `onFocusReturn` is now also called with `reason: "rescue"`, while the dialog is still open, when the focused control inside was removed or disabled. If your handler should act only when the dialog closes, check `event.reason`. An exhaustive switch over `DialogFocusReturnReason` needs the new case.
 - `initialFocus` may be a function that returns the element, so code that reads `.current` from that prop must handle a function.
 - A centred `Dialog` is exactly `width` px wide. It was 2px wider.
+- In an app that sets `box-sizing: border-box` on every element, the `Checkbox` box is now 18px, as everywhere else. It was 16px there.
 
 **Fixed:**
 
 - Escape now works when focus is in an element another part of the page moved into the dialog.
 - Dragging a text selection out of the panel no longer closes the dialog.
-- Nested dialogs opened in one render stack in the right order, and focus goes back one dialog at a time when they close together.
+- Dialogs nested in the DOM and opened in one render stack in the right order, and focus goes back one dialog at a time when they close together. (A dialog portalled out of its outer one is not nested in the DOM. `Dialog` needs no portal.)
 - The rescue waits for your own effects, so it no longer takes focus from a control you focus after a refused submission, and it still works after React re-orders the focused control.
-- `Checkbox` keeps its 18px box in an app that sets `box-sizing: border-box` on everything.
 
 **New:**
 

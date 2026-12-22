@@ -1,10 +1,10 @@
 // packages/react/src/internal/afterNextFrame.ts
 
-/** D177: run `callback` one animation frame and one task from now; returns the
- * cancel. Both halves matter. Chromium delivers a dialog's `close` event with
- * the next animation frame, before its callbacks, and a plain setTimeout(0) can
- * run ahead of it. The task after the frame lets effects that React scheduled
- * run first. A hidden page has no frames, so there it waits until shown. */
+/** D177: run `callback` after the next animation-frame callbacks and one task
+ * more; returns the cancel. The task lets effects that React scheduled run
+ * first. Called from an event that Chromium delivers in the frame itself (a
+ * dialog's `close`, `resize`), that is still the current frame. A hidden page
+ * has no frames, so there it waits until shown. */
 export function afterNextFrame(doc: Document, callback: () => void): () => void {
   const win = doc.defaultView;
   if (!win) return () => {};

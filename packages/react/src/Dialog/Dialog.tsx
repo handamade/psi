@@ -120,7 +120,8 @@ export interface DialogProps
    * inside was removed or disabled and nothing else took focus. It runs before
    * the move: `event.target` is where focus is about to go (`initialFocus`,
    * else the dialog), and `preventDefault()` leaves focus alone. Only elements
-   * inside the dialog can take focus then.
+   * inside the dialog can take focus then. If focus is still nowhere when the
+   * dialog closes, that close is not reported: focus was not inside it.
    *
    * A close Dialog did not make (onClose "form" or "external") is not reported
    * here, because it gives no warning to check focus beforehand (D149). See
@@ -193,12 +194,17 @@ function closeAndReport(
  * `onFocusReturn` hears of it first, with reason `"rescue"` (D177). See the
  * Focus guide.
  *
- * A backdrop click closes only when the press began on the backdrop too, so
- * selecting text out of the panel does not (D177).
+ * Dialogs nested in the DOM stack in order when one render opens them: the
+ * inner one is on top (D177). One portalled out of its outer dialog does not
+ * count as nested. Dialog needs no portal: it is on the top layer.
  *
  * Changed in 0.41.0: a consumer's onClick and onCancel run before Dialog's own handlers instead of replacing them, so backdrop dismissal and the cancel event keep working. To stop either, call event.preventDefault() in your handler.
  *
- * Changed in 0.46.0: a centred dialog is exactly `width` px wide. It was 2px wider, because its border came on top. */
+ * Changed in 0.46.0: a centred dialog is exactly `width` px wide. It was 2px wider, because its border came on top.
+ *
+ * Changed in 0.46.0: a backdrop click closes only when the press began on the backdrop too, so selecting text out of the panel does not. A test that sends pointer events must press on the dialog element.
+ *
+ * Changed in 0.46.0: Escape in an element that another part of the page moved into the dialog calls onClose("esc"). It did nothing. */
 export function Dialog({
   open,
   onClose,
@@ -232,6 +238,10 @@ export function Dialog({
   // component when Suspense hides it (or Activity does), and runs this
   // layout effect again on reveal, which reopens it.
   const hiddenClose = useRef(false);
+  // D177: false while Suspense or Activity hides this component.
+  const shown = useRef(false);
+  // D177: the dialogs inside that this one closed when it was hidden.
+  const hidInside = useRef<ModalOwner[]>([]);
   const onCloseRef = useLatestRef(onClose);
   const escapeClosesRef = useLatestRef(closeOnEscape ?? dismissible);
   // D149: StrictMode runs the mount effects twice; the warning prints once.
@@ -257,6 +267,11 @@ export function Dialog({
     hide: () => {
       hiddenClose.current = true;
       closeAndReport(el, "unmount", onFocusReturnRef.current, rescueWaiting);
+    },
+    reveal: () => {
+      if (!hiddenClose.current || !shown.current) return;
+      hiddenClose.current = false;
+      if (openRef.current && !el.open && el.isConnected) showModalTracked(el, ownerOf(el));
     },
   });
 
@@ -285,14 +300,20 @@ export function Dialog({
   // runs again and reopens it, as on any open. A real unmount discards the ref.
   useLayoutEffect(() => {
     const el = innerRef.current;
-    if (el && hiddenClose.current) {
-      hiddenClose.current = false;
-      if (openRef.current && !el.open) showModalTracked(el, ownerOf(el));
+    shown.current = true;
+    if (el) {
+      ownerOf(el).reveal();
+      // D177: a dialog inside this one in the DOM, but rendered elsewhere in
+      // React, was never hidden itself, so nothing else reopens it. The rest
+      // have reopened by now, and do nothing here.
+      for (const inner of hidInside.current) inner.reveal();
+      hidInside.current = [];
     }
     return () => {
+      shown.current = false;
       if (!el?.open) return;
       // D177: React runs this before the cleanups of dialogs nested inside.
-      hideModalsInside(el);
+      hidInside.current = hideModalsInside(el);
       ownerOf(el).hide();
     };
   }, []);

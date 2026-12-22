@@ -4,7 +4,7 @@ import type { RefObject } from "react";
 import { afterNextFrame } from "../internal/afterNextFrame.js";
 import { handBackFocus } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
-import { topmostOpenModal } from "./modalStack.js";
+import { onNextModalGone, topmostOpenModal } from "./modalStack.js";
 
 /** The element can no longer hold focus in this dialog: removed, moved out,
  * disabled, hidden, or inside an inert subtree. */
@@ -75,20 +75,25 @@ export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturn
       });
     };
 
-    const observer = new MutationObserver(() => {
-      if (!held || !dialog.open || !departed(held, dialog)) return;
-      const lost = held;
-      held = null;
+    // D177: a widget's own rescue inside the dialog (Menu D131, Pagination) and
+    // the app's effects go first. Then handBackFocus finds focus placed and
+    // does nothing, or finds it still lost.
+    const rescue = (lost: HTMLElement) => {
       waiting.current = true;
       cancel();
-      // D177: a widget's own rescue inside the dialog (Menu D131, Pagination)
-      // and the app's effects go first. Then handBackFocus finds focus placed
-      // and does nothing, or finds it still lost.
       cancel = afterNextFrame(doc, () => {
+        // Only the dialog on top can take focus. When another one closes, look
+        // again: the platform may have had no element to return focus to.
+        if (dialog.open && topmostOpenModal() !== dialog) {
+          cancel = onNextModalGone(() => rescue(lost));
+          return;
+        }
         waiting.current = false;
-        // A focused control in an inner dialog was in this one too. Only the
-        // dialog on top can take focus.
-        if (topmostOpenModal() !== dialog) return;
+        // Disabled for a moment only, and Chromium never took its focus away.
+        if (doc.activeElement === lost && !departed(lost, dialog)) {
+          held = lost;
+          return;
+        }
         const initial = initialFocusElement(initialFocusRef.current);
         const usable = initial && initial !== lost && !departed(initial, dialog) ? initial : null;
         handBackFocus({
@@ -98,6 +103,13 @@ export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturn
           onFocusReturn: onFocusReturnRef.current,
         });
       });
+    };
+
+    const observer = new MutationObserver(() => {
+      if (!held || !dialog.open || !departed(held, dialog)) return;
+      const lost = held;
+      held = null;
+      rescue(lost);
     });
 
     dialog.addEventListener("focusin", onFocusIn);
