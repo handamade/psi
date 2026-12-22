@@ -84,6 +84,7 @@ describe("overrideDependents (D139)", () => {
       "file-input-default-height",
       "input-default-height",
       "navbar-brand-inset",
+      "number-input-default-height",
       "segmented-default-height",
       "select-default-height",
     ]);

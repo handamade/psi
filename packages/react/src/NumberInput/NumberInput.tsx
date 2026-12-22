@@ -1,0 +1,410 @@
+import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { ChangeEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from "react";
+import { FieldContext } from "../Field/Field.js";
+import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useFormReset } from "../internal/useFormReset.js";
+import { CaretKeeper } from "./CaretKeeper.js";
+import { addDecimal, compareDecimal, fractionLength, padFraction, toDecimal } from "./decimal.js";
+import { notationOf, readNumber, withoutGrouping, writeNumber } from "./notation.js";
+import styles from "./number-input.module.css";
+
+type Size = 24 | 32 | 40 | 48;
+
+/** What is wrong with a NumberInput's text (D178): it is no number in this
+ * locale, it has more decimal places than `fractionDigits`, or it is outside
+ * `min` or `max`. */
+export type NumberInputProblem = "unreadable" | "too-precise" | "too-low" | "too-high";
+
+export interface NumberInputProps
+  extends Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    "type" | "size" | "value" | "defaultValue" | "min" | "max" | "step" | "role" | "pattern" | "list"
+  > {
+  /** The number, for controlled use: a plain decimal string such as `"1234.50"`,
+   * or `null` for an empty field. A string and not a number, so that no decimal
+   * place is lost. */
+  value?: string | null;
+  /** The number at first, for uncontrolled use, and after a form reset. @default null */
+  defaultValue?: string | null;
+  /** Called as the number changes, with a plain decimal string, or `null` when
+   * the field is empty or unreadable. `problem` tells those two apart, and says
+   * what is wrong with the text at this moment, half typed or not; to show an
+   * error, use `onProblemChange`. */
+  onValueChange?: (value: string | null, problem: NumberInputProblem | null) => void;
+  /** Called when there is a problem to show: on leaving the field or pressing
+   * Enter, never while a number is half typed, and with `null` once it is solved.
+   * A `value` with a problem is reported when it arrives. Turn it into the
+   * Field's `error`. */
+  onProblemChange?: (problem: NumberInputProblem | null) => void;
+  /** Language tag, such as `"de"`, for the decimal mark, the grouping and the
+   * digits. Unset: the runtime's default locale, so set it when you render on a
+   * server. */
+  locale?: string;
+  /** Fixed decimal places: 2 shows and reports `12.5` as `12.50`. More places are
+   * a problem and are never rounded. Unset: the places are kept as typed. */
+  fractionDigits?: number;
+  /** The lowest number accepted. A lower one is reported, not changed. */
+  min?: string | number;
+  /** The highest number accepted. A higher one is reported, not changed. */
+  max?: string | number;
+  /** What Arrow Up and Arrow Down add and take; Page Up and Page Down do ten of
+   * them. The decimals are exact. With it the field is a spinbutton, without it a
+   * text box. It does not limit what may be typed. */
+  step?: string | number;
+  /** Group digits when the field is left: `1,234,567`. When false, a comma or
+   * point that groups is not read either: use it for a rate or a price, where
+   * `1.085` pasted into a German field must not become 1085. @default true */
+  grouping?: boolean;
+  /** A short unit after the number, such as `%` or `kg`. A screen reader hears it
+   * once, in the description. */
+  unit?: string;
+  /** What a screen reader reads for `unit`, when the symbol reads badly:
+   * `"kilograms"`. @default the unit */
+  unitLabel?: string;
+  /** Words the browser's own message when a problem stops a form from being
+   * submitted. The defaults are English. */
+  problemMessage?: (problem: NumberInputProblem) => string;
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
+  size?: Size;
+  /** Show error styling and set `aria-invalid`. Inside a Field, the Field's
+   * error does both. The field also does so for a problem of its own, once it is
+   * left. @default false */
+  error?: boolean;
+  /** Forwarded ref to the underlying `<input>` element. */
+  ref?: Ref<HTMLInputElement>;
+}
+
+const sizeClass: Record<Size, string> = {
+  24: styles.size24,
+  32: styles.size32,
+  40: styles.size40,
+  48: styles.size48,
+};
+
+const PROBLEM_MESSAGES: Record<NumberInputProblem, string> = {
+  unreadable: "Enter a number.",
+  "too-precise": "Enter fewer decimal places.",
+  "too-low": "Enter a higher number.",
+  "too-high": "Enter a lower number.",
+};
+const defaultProblemMessage = (problem: NumberInputProblem) => PROBLEM_MESSAGES[problem];
+
+const PAGE = 10;
+
+/** Replace part of an input's text as typing would: the browser fires `input`
+ * and can undo it. `execCommand` is the only call that does both. */
+function type(input: HTMLInputElement, text: string) {
+  if (document.execCommand?.("insertText", false, text)) return;
+  input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, "end");
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+interface Entry {
+  text: string;
+  /** What the text says; null when it is empty or unreadable. */
+  value: string | null;
+  unreadable: boolean;
+  /** The text is being edited: it has no grouping, and small differences in
+   * `value` do not replace it. */
+  editing: boolean;
+  /** Not in the middle of typing, so a problem may show. */
+  settled: boolean;
+  /** The notation the text was written in. */
+  written: string;
+}
+
+/** A number field for a form: a percentage, an amount, a rate (D178). It reads
+ * the locale's own notation, groups digits once it is left, and reports an exact
+ * decimal string. Text it cannot read safely stays as typed and is reported,
+ * never guessed: `1,5` in English is not 15 and not 1.5. It never rounds or
+ * clamps. For a number in a sentence, a code or an identifier, use Input.
+ *
+ * Inside a Field it is wired as Input is. `ref` and native attributes go to the
+ * `<input>`, `className` and `style` to the box. `name` submits the plain
+ * decimal. */
+export function NumberInput({
+  value,
+  defaultValue = null,
+  onValueChange,
+  onProblemChange,
+  locale,
+  fractionDigits,
+  min,
+  max,
+  step,
+  grouping = true,
+  unit,
+  unitLabel,
+  problemMessage = defaultProblemMessage,
+  size,
+  error = false,
+  className,
+  style,
+  name,
+  form,
+  disabled,
+  readOnly,
+  inputMode,
+  onChange,
+  onKeyDown,
+  onFocus,
+  onBlur,
+  onMouseDown,
+  ref,
+  ...rest
+}: NumberInputProps) {
+  const field = useContext(FieldContext);
+  const unitId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => inputRef.current!, []);
+
+  const notation = notationOf(locale);
+  const written = `${locale}|${fractionDigits}|${grouping}`;
+  const lowest = setting(min);
+  const highest = setting(max);
+  const stepBy = setting(step);
+
+  const write = (decimal: string | null, editing: boolean) =>
+    decimal === null ? "" : writeNumber(decimal, notation, grouping && !editing);
+
+  const problemOf = (decimal: string | null, unreadable: boolean): NumberInputProblem | null => {
+    if (unreadable) return "unreadable";
+    if (decimal === null) return null;
+    if (fractionDigits !== undefined && fractionLength(decimal) > fractionDigits) return "too-precise";
+    if (lowest !== null && compareDecimal(decimal, lowest) < 0) return "too-low";
+    if (highest !== null && compareDecimal(decimal, highest) > 0) return "too-high";
+    return null;
+  };
+
+  const given = (input: string | null | undefined) => {
+    const decimal = input == null ? null : setting(input);
+    return decimal === null ? null : padFraction(decimal, fractionDigits);
+  };
+  const entryOf = (decimal: string | null, editing: boolean): Entry => ({
+    text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written,
+  });
+
+  const controlled = value !== undefined;
+  const [stored, setEntry] = useState<Entry>(() => entryOf(given(controlled ? value : defaultValue), false));
+
+  // The text follows `value` and the notation. While it is edited, the same
+  // number written another way ("12.5" for "12.50") does not replace it.
+  let entry = stored;
+  const incoming = controlled ? given(value) : entry.value;
+  const same =
+    incoming === entry.value ||
+    (entry.editing && incoming !== null && entry.value !== null && compareDecimal(incoming, entry.value) === 0);
+  if (!same) entry = entryOf(incoming, entry.editing);
+  else if (entry.written !== written) {
+    entry = entry.unreadable ? { ...entry, written } : entryOf(given(entry.value), entry.editing);
+  }
+  if (entry !== stored) setEntry(entry);
+
+  const problem = problemOf(entry.value, entry.unreadable);
+  const shownProblem = entry.settled ? problem : null;
+
+  const told = useRef<NumberInputProblem | null>(null);
+  useEffect(() => {
+    if (told.current === shownProblem) return;
+    told.current = shownProblem;
+    onProblemChange?.(shownProblem);
+  }, [shownProblem, onProblemChange]);
+
+  const validity = problem === null ? "" : problemMessage(problem);
+  useLayoutEffect(() => {
+    inputRef.current?.setCustomValidity(validity);
+  }, [validity]);
+
+  // ── Focus: grouping goes, and CaretKeeper keeps the caret on its digit ──
+  const startEditing = () => {
+    if (entry.editing) return;
+    setEntry({ ...entry, text: entry.unreadable ? entry.text : write(entry.value, true), editing: true });
+  };
+  const latestStartEditing = useRef(startEditing);
+  useLayoutEffect(() => {
+    latestStartEditing.current = startEditing;
+  });
+
+  // A press places the caret after `focus`, from where the text was when the
+  // pointer went down, so the text may only move once the pointer is up.
+  const pressed = useRef(false);
+  const handleMouseDown = (event: MouseEvent<HTMLInputElement>) => {
+    onMouseDown?.(event);
+    const input = event.currentTarget;
+    if (event.button !== 0 || pressed.current || input.matches(":focus")) return;
+    pressed.current = true;
+    input.ownerDocument.addEventListener(
+      "mouseup",
+      () => {
+        pressed.current = false;
+        if (inputRef.current?.matches(":focus") && !inputRef.current.readOnly) latestStartEditing.current();
+      },
+      { once: true, capture: true },
+    );
+  };
+
+  const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
+    onFocus?.(event);
+    if (!readOnly && !pressed.current) startEditing();
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+    onBlur?.(event);
+    setEntry({ ...entry, text: entry.unreadable ? entry.text : write(entry.value, false), editing: false, settled: true });
+  };
+
+  // ── Typing ──
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    onChange?.(event);
+    const typed = event.currentTarget.value;
+    const text = typed.trim() === "" ? "" : typed;
+    const read = readNumber(text, notation, { grouping, unit });
+    const next = read === null ? null : padFraction(read, fractionDigits);
+    const unreadable = text !== "" && next === null;
+    const nextProblem = problemOf(next, unreadable);
+    // A problem on show stays until it is solved. A new one waits.
+    setEntry({ text, value: next, unreadable, editing: true, settled: shownProblem !== null && nextProblem !== null, written });
+    if (next !== entry.value || nextProblem !== problem) onValueChange?.(next, nextProblem);
+  };
+
+  // ── Keys ──
+  const stepped = (steps: number): string | null => {
+    if (stepBy === null || entry.unreadable) return null;
+    const from = entry.value ?? "0";
+    let next = from;
+    const by = steps < 0 ? negate(stepBy) : stepBy;
+    for (let i = 0; i < Math.abs(steps); i++) next = addDecimal(next, by);
+    if (highest !== null && compareDecimal(next, highest) > 0) next = highest;
+    if (lowest !== null && compareDecimal(next, lowest) < 0) next = lowest;
+    // From past a limit, a step away from the range changes nothing.
+    if (entry.value !== null && compareDecimal(next, from) !== Math.sign(steps)) return null;
+    return padFraction(next, fractionDigits ?? Math.max(fractionLength(from), fractionLength(stepBy)));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented || event.nativeEvent.isComposing || readOnly) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const input = event.currentTarget;
+    if (event.key === "Enter") {
+      setEntry({ ...entry, settled: true });
+    } else if (event.code === "NumpadDecimal" && /^[.,]$/.test(event.key) && event.key !== notation.decimal) {
+      // Some layouts send a point where the locale writes a comma (French), and
+      // the other way round. The key means the decimal mark on all of them.
+      event.preventDefault();
+      type(input, notation.decimal);
+    } else if (stepBy !== null) {
+      const steps = { ArrowUp: 1, ArrowDown: -1, PageUp: PAGE, PageDown: -PAGE }[event.key];
+      if (steps === undefined) return;
+      event.preventDefault();
+      const next = stepped(steps);
+      if (next === null) return;
+      input.select();
+      type(input, write(next, true));
+    }
+  };
+
+  useFormReset(inputRef, () => {
+    const next = given(controlled ? value : defaultValue);
+    setEntry(entryOf(next, entry.editing));
+    if (!controlled && (next !== entry.value || entry.unreadable)) onValueChange?.(next, problemOf(next, false));
+  });
+
+  // ── Phone keyboards: the pads have no minus, and show the device's own
+  // decimal mark, so a pad is asked for only when it can type every value.
+  // Read after mounting: a server does not know the device. ──
+  const [padHasMark, setPadHasMark] = useState(false);
+  useEffect(() => setPadHasMark(notationOf().decimal === notation.decimal), [notation.decimal]);
+  const positive = lowest !== null && compareDecimal(lowest, "0") >= 0;
+  const pad = !positive ? undefined : fractionDigits === 0 ? "numeric" : padHasMark ? "decimal" : undefined;
+
+  const wiring = useFieldWiring("NumberInput", rest, { error: error || shownProblem !== null });
+  const describedBy = [unit ? unitId : undefined, wiring["aria-describedby"]].filter(Boolean).join(" ") || undefined;
+  const invalid = error || shownProblem !== null || (field?.invalid ?? false);
+
+  // aria-valuetext always: browsers keep aria-valuenow as a float (Chromium has
+  // 1.0850000381469727 for 1.08500), and it is not in the locale's notation.
+  const spinbutton =
+    stepBy === null
+      ? undefined
+      : {
+          role: "spinbutton",
+          "aria-valuenow": entry.value === null ? undefined : attribute(entry.value),
+          "aria-valuetext": entry.value === null ? undefined : write(entry.value, false),
+          "aria-valuemin": lowest === null ? undefined : attribute(lowest),
+          "aria-valuemax": highest === null ? undefined : attribute(highest),
+        };
+
+  // Pressing the unit, or the box's padding, is pressing the field.
+  const handleBoxMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    const input = inputRef.current;
+    if (!input || event.target === input || event.button !== 0) return;
+    event.preventDefault();
+    if (disabled || input.matches(":disabled, :focus")) return;
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.focus();
+  };
+
+  const cls = [styles.box, size === undefined ? styles.sizeDefault : sizeClass[size], invalid && styles.error, className]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className={cls} style={style} onMouseDown={handleBoxMouseDown} data-psi-number-input="">
+      <CaretKeeper inputRef={inputRef} text={entry.text} editing={entry.editing} strip={(text) => withoutGrouping(text, notation)} />
+      <input
+        {...rest}
+        {...wiring}
+        {...spinbutton}
+        aria-describedby={describedBy}
+        ref={inputRef}
+        type="text"
+        inputMode={inputMode ?? pad}
+        className={styles.native}
+        value={entry.text}
+        form={form}
+        disabled={disabled}
+        readOnly={readOnly}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onMouseDown={handleMouseDown}
+      />
+      {/* Hidden from the tree and read as the description, so a <label> around
+          the field does not add it to the name. */}
+      {unit && (
+        <span id={unitLabel ? undefined : unitId} className={styles.unit} aria-hidden="true">
+          {unit}
+        </span>
+      )}
+      {unit && unitLabel && (
+        <span id={unitId} hidden>
+          {unitLabel}
+        </span>
+      )}
+      {name !== undefined && <input type="hidden" name={name} form={form} disabled={disabled} value={entry.value ?? ""} />}
+    </div>
+  );
+}
+
+const negate = (decimal: string) => (decimal.startsWith("-") ? decimal.slice(1) : `-${decimal}`);
+
+/** React types aria-value* as numbers. The attribute takes the string, which
+ * keeps the decimal places. */
+const attribute = (decimal: string) => decimal as unknown as number;
+
+const reported = new Set<string>();
+
+/** A decimal from a prop, or null without one. */
+function setting(input: string | number | undefined): string | null {
+  if (input === undefined) return null;
+  const decimal = toDecimal(input);
+  if (decimal === null && process.env.NODE_ENV !== "production" && input !== "" && !reported.has(String(input))) {
+    reported.add(String(input));
+    console.error(
+      `NumberInput: "${input}" is not a decimal. Pass a plain one, such as "1234.50", with a point and no grouping, or null for an empty field.`,
+    );
+  }
+  return decimal;
+}
