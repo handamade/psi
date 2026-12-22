@@ -54,10 +54,15 @@ describe("destructive-confirm agrees with the Dialog page (D145)", () => {
     expect(preset).toMatch(/<Button[^>]*ref=\{cancel\}[^>]*>Cancel<\/Button>/);
   });
 
+  it("states the consequence as the dialog's description, which a screen reader reads with focus on Cancel (D177)", () => {
+    expect(preset).toMatch(/<Dialog[^>]*description="/);
+    expect(page).toMatch(/\n\s*description="This removes/);
+  });
+
   it("lists its optional parts, and keeps the plain preset free of them (D177)", () => {
     const pattern = index.patterns.find((p) => p.id === "destructive-confirm")!;
     expect(preset).not.toMatch(/Textarea|Checkbox|InlineAlert/);
-    expect(pattern.presetWithOptional).toMatch(/\{refused && <InlineAlert/);
+    expect(pattern.presetWithOptional).toMatch(/\{refused && <InlineAlert role="alert"/);
     expect(index.docs.patterns["destructive-confirm"]).toContain("## Preset with every optional part");
   });
 

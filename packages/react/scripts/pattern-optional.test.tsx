@@ -31,6 +31,7 @@ const components: ManifestComponent[] = [
     ],
   },
   { name: "Button", slots: [], props: [{ name: "ref", type: "Ref<HTMLButtonElement>", required: false, default: null }] },
+  { name: "List", slots: [{ name: "body", accepts: {}, cardinality: "1..*" }], props: [] },
   { name: "Note", slots: [], props: [{ name: "tone", type: "string", required: false, default: null }] },
 ];
 
@@ -60,7 +61,7 @@ const base = (edit: (p: Pattern) => void = () => {}): Pattern => {
   edit(p);
   return p;
 };
-const validate = (p: Pattern) => () => validatePatterns([p], components, {});
+const validate = (p: Pattern) => () => validatePatterns([p], components, {}, [], { Dialog: ["aria-label"] });
 const note = (p: Pattern) => p.compose.slots!.body[0] as PatternNode;
 
 describe("a pattern with refs and optional parts (D177)", () => {
@@ -132,6 +133,17 @@ describe("validatePatterns rejects a misused ref, optional or when (D177)", () =
     ["a ref nothing reads", (p) => { delete p.compose.props!.initialFocus; }, /ref "cancel" must be the ref of exactly one node/],
     ["a ref nothing sets", (p) => { (p.compose.slots!.footer[0] as PatternNode).props = {}; }, /ref "cancel" must be the ref of exactly one node/],
     ["a ref on a prop that takes none", (p) => { p.compose.props!.open = "{ref:cancel}"; }, /on prop "open", which takes no ref/],
+    ["a ref on a prop the manifest does not type", (p) => { p.compose.props!["aria-label"] = "{ref:cancel}"; }, /on prop "aria-label", which takes no ref/],
+    [
+      "a ref set only by an optional node",
+      (p) => { (p.compose.slots!.footer[0] as PatternNode).props = {}; note(p).component = "Button"; note(p).props = { ref: "{ref:cancel}" }; p.inputs!.pop(); },
+      /without its optional parts, .*ref "cancel" must be the ref of exactly one node/,
+    ],
+    [
+      "a required slot only optional nodes fill",
+      (p) => { p.compose.slots!.body.push({ component: "List", slots: { body: [{ component: "Note", optional: "Sometimes.", content: "body" }] } }); },
+      /without its optional parts, .*slot "body" requires cardinality 1\.\.\*/,
+    ],
     ["a ref that is no DOM type", (p) => { p.refs![0].element = "Button"; }, /"Button" is not a DOM element type/],
     ["a ref key an input already has", (p) => { p.refs![0].key = "name"; }, /key "name" declared twice/],
     ["an empty `optional`", (p) => { note(p).optional = " "; }, /"optional" must say when to add the node/],

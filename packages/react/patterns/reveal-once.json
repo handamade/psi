@@ -1,6 +1,6 @@
 {
   "id": "reveal-once",
-  "intent": "Dialog showing a secret once, after it is created: the warning, the value with a copy button, and one button to finish; the application speaks the result of the copy",
+  "intent": "Dialog showing a secret once, after it is created: the warning, the value with a copy button, and one button to finish; the result of the copy is shown and announced inside the dialog, because an open dialog silences an announcer outside it",
   "match": ["api key created", "secret shown once", "one-time value", "copy your token now", "recovery codes"],
   "compose": {
     "component": "Dialog",
@@ -24,7 +24,12 @@
                 "slots": {
                   "body": [
                     "{input:value}",
-                    { "component": "CopyButton", "props": { "value": "{input:value}", "onCopy": "{input:onCopy}" } }
+                    { "component": "CopyButton", "props": { "value": "{input:value}", "onCopy": "{input:onCopy}" } },
+                    {
+                      "component": "Text",
+                      "props": { "as": "span", "role": "status", "size": 12, "tone": "secondary" },
+                      "slots": { "body": ["{input:copyStatus}"] }
+                    }
                   ]
                 }
               }
@@ -51,6 +56,7 @@
   "inputs": [
     { "key": "open", "type": "boolean", "story": true },
     { "key": "value", "type": "string", "story": "psi_live_9f2c4e7a1b8d63f0" },
+    { "key": "copyStatus", "type": "string", "story": "Copied" },
     { "key": "onCopy", "type": "(result: \"copied\" | \"failed\") => void" },
     { "key": "onClose", "type": "() => void" }
   ],

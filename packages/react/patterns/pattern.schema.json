@@ -106,11 +106,11 @@
         },
         "props": {
           "type": "object",
-          "description": "Prop values; string values may be `{param:key}` or `{content:key}` placeholders (legal only in prop positions)."
+          "description": "Prop values; string values may be `{param:key}` or `{content:key}` placeholders, or a binding: `{state:}`, `{set:}`, `{toggle:}`, `{setter:}`, `{input:}` or `{ref:}` (legal only in prop positions)."
         },
         "slots": {
           "type": "object",
-          "description": "Named slot fills; each value is an ordered list of child nodes or string text fills (`{content:key}` or literal text).",
+          "description": "Named slot fills; each value is an ordered list of child nodes or string text fills (`{content:key}` or literal text; in `body`, also `{input:key}` for a string input).",
           "additionalProperties": {
             "type": "array",
             "items": {

@@ -12,6 +12,7 @@ export default function DialogConfirm() {
         open={open}
         onClose={() => setOpen(false)}
         title="Delete this project?"
+        description="This removes the project and its history. It cannot be undone."
         dismissible={false}
         closeOnEscape
         footer={
@@ -24,9 +25,7 @@ export default function DialogConfirm() {
             </Button>
           </>
         }
-      >
-        This removes the project and its history. It cannot be undone.
-      </Dialog>
+      />
     </>
   );
 }

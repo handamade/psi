@@ -62,6 +62,9 @@ export function emitPatterns(rootDir: string): void {
 
   const output = {
     patterns: sorted.map((pattern) => {
+      const withOptional = hasOptionalParts(pattern)
+        ? renderPreset(pattern, manifest.components, { withOptional: true })
+        : null;
       // Authored compose-tree gaps plus unmet `requires` (D71).
       const patternGaps = gaps[pattern.id] ?? [];
       const blocked = patternGaps.length > 0;
@@ -78,9 +81,7 @@ export function emitPatterns(rootDir: string): void {
         gaps: patternGaps,
         blocked,
         preset: blocked ? null : renderPreset(pattern, manifest.components),
-        ...(!blocked && hasOptionalParts(pattern)
-          ? { presetWithOptional: renderPreset(pattern, manifest.components, { withOptional: true }) }
-          : {}),
+        ...(!blocked && withOptional !== null ? { presetWithOptional: withOptional } : {}),
       };
     }),
   };

@@ -197,7 +197,7 @@ export function validatePatterns(
       let wantsFunction: boolean;
       if (binding.kind === "ref") {
         if (!refByKey.has(binding.key)) throw new Error(`${prefix}ref "${binding.key}" referenced but not declared`);
-        if (propName !== "ref" && propType !== null && !propType.includes("RefObject<")) {
+        if (propName !== "ref" && !propType?.includes("RefObject<")) {
           throw new Error(`${prefix}${path}: {ref:${binding.key}} on prop "${propName}", which takes no ref`);
         }
         const sites = refSites.get(binding.key) ?? { set: 0, read: 0 };
@@ -568,6 +568,16 @@ export function validatePatterns(
         throw new Error(`${prefix}content "${key}" referenced but not declared`);
       }
     }
+
+    // D177: `preset` renders the recipe without its optional parts, so that
+    // recipe must be valid on its own too.
+    if (hasOptionalParts(pattern)) {
+      try {
+        validatePatterns([withoutOptional(pattern)], components, contracts, icons, attributes);
+      } catch (error) {
+        throw new Error(`without its optional parts, ${(error as Error).message}`);
+      }
+    }
   }
 
   return {
@@ -587,8 +597,8 @@ export function hasOptionalParts(pattern: Pattern): boolean {
   return any(pattern.compose);
 }
 
-/** D177: the pattern without its optional nodes, and without the inputs and
- * state only they use. Cached, so Storybook's re-renders keep one identity
+/** D177: the pattern without its optional nodes, and without the inputs,
+ * state, refs, parameters and content only they use. Cached, so Storybook's re-renders keep one identity
  * (see `statefulPresets`). */
 const strippedPatterns = new WeakMap<Pattern, Pattern>();
 function withoutOptional(pattern: Pattern): Pattern {
@@ -596,17 +606,23 @@ function withoutOptional(pattern: Pattern): Pattern {
   const cached = strippedPatterns.get(pattern);
   if (cached) return cached;
   const used = new Set<string>();
+  const usedParams = new Set<string>();
+  const usedContent = new Set((pattern.requires ?? []).map((r) => r.content));
+  const track = (value: unknown) => {
+    const binding = parseBinding(value);
+    if (binding) used.add(binding.key);
+    if (typeof value !== "string") return;
+    const param = PARAM_RE.exec(value);
+    if (param) usedParams.add(param[1]);
+    const content = CONTENT_RE.exec(value);
+    if (content) usedContent.add(content[1]);
+  };
   const strip = (node: PatternNode): PatternNode => {
     if (node.when !== undefined) used.add(node.when);
-    for (const value of Object.values(node.props ?? {})) {
-      const binding = parseBinding(value);
-      if (binding) used.add(binding.key);
-    }
+    if (node.content !== undefined) usedContent.add(node.content);
+    Object.values(node.props ?? {}).forEach(track);
     if (!node.slots) return node;
-    for (const fill of Object.values(node.slots).flat()) {
-      const binding = parseBinding(fill);
-      if (binding) used.add(binding.key);
-    }
+    Object.values(node.slots).flat().forEach(track);
     const slots = Object.fromEntries(
       Object.entries(node.slots).map(([name, fills]) => [
         name,
@@ -625,6 +641,8 @@ function withoutOptional(pattern: Pattern): Pattern {
     state: keep(pattern.state),
     inputs: keep(pattern.inputs),
     refs: keep(pattern.refs),
+    parameters: pattern.parameters.filter((p) => usedParams.has(p.key)),
+    content: Object.fromEntries(Object.entries(pattern.content).filter(([key]) => usedContent.has(key))),
   };
   strippedPatterns.set(pattern, stripped);
   return stripped;
@@ -638,7 +656,6 @@ function withoutOptional(pattern: Pattern): Pattern {
  * string building; `components` is accepted for interface
  * symmetry with `validatePatterns` but rendering only needs the pattern's
  * own compose tree, parameters, and content. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- `components` kept for interface symmetry with `validatePatterns`.
 export function renderPreset(
   authored: Pattern,
   components: ManifestComponent[],

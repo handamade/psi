@@ -160,11 +160,18 @@ the dialog opens, so the trigger is the opener and focus returns there.
 - **`reveal-once`** (new): a `Dialog` with no close button, no backdrop and no
   Escape, whose `description` warns that the value is shown once; a
   `DescriptionList` with the value and a `CopyButton`; one button to finish.
-  Focus starts on the value.
-- **`destructive-confirm`** wires `initialFocus` to Cancel and gains three
-  optional parts in the body: an `InlineAlert` for a refusal that belongs to no
+  Focus starts on the value. The result of the copy shows next to the button in
+  a `role="status"` text.
+- **`destructive-confirm`** wires `initialFocus` to Cancel, moves the
+  consequence from the body to `description`, so a screen reader hears it with
+  focus on Cancel, and gains three optional parts in the body: an `InlineAlert` for a refusal that belongs to no
   field, a reason `Field` with a `Textarea`, and an acknowledgement `Checkbox`
   with its error.
+- Both recipes announce **inside** the dialog. `showModal()` makes the rest of
+  the page inert, and Chromium drops an inert live region from the accessibility
+  tree, so an app-level `ToastRegion` is silent while a dialog is open. The
+  refusal's `InlineAlert` takes `role="alert"` for that reason, although
+  `InlineAlert` is otherwise not a live region (D86).
 - `DescriptionItem` gains Psi's focus ring (`--psi-description-list-focus-ring`):
   `reveal-once` focuses one, and the browser drew its own ring there.
 - The recipe format needs four additions for this:
@@ -176,6 +183,7 @@ the dialog opens, so the trigger is the opener and focus returns there.
     only when it is true.
   - `{input:key}` as text in a body slot, for a string input. The secret is a
     prop of the preset, not copy to paste in twice.
+  - A recipe with optional parts is validated twice, with and without them.
 
 ### Release
 
