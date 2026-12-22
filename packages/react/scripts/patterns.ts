@@ -575,7 +575,7 @@ export function validatePatterns(
       try {
         validatePatterns([withoutOptional(pattern)], components, contracts, icons, attributes);
       } catch (error) {
-        throw new Error(`without its optional parts, ${(error as Error).message}`);
+        throw new Error(`without its optional parts, ${(error as Error).message}`, { cause: error });
       }
     }
   }
