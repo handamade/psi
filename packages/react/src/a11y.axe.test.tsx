@@ -6,7 +6,7 @@ import {
   Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, Skeleton, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, Split, SplitPane,
+  Toast, ToastRegion, ToastProvider, Announcement, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -169,6 +169,9 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Banner neutral", <Banner>Scheduled maintenance on Saturday.</Banner>],
   ["Banner danger with action and dismiss", <Banner variant="danger" title="Payment failed" action={<Button variant="ghost" size={32}>Retry</Button>} onDismiss={() => {}}>Your card was declined.</Banner>],
   ["InlineAlert neutral", <InlineAlert>Changes are saved automatically.</InlineAlert>],
+  ["InlineAlert with a list in a ScrollRegion (D176)", <InlineAlert variant="danger" title="2 rows were not added"><ScrollRegion aria-label="Rows not added"><ul><li>Row 3</li><li>Row 9</li></ul></ScrollRegion></InlineAlert>],
+  ["InlineAlert with a LongList (D176)", <InlineAlert variant="danger" title="3 rows were not added"><LongList aria-label="Rows not added"><li>Row 3</li><li>Row 9</li><li>Row 12</li></LongList></InlineAlert>],
+  ["ScrollRegion as a group (D176)", <ScrollRegion role="group" aria-label="Log">Copied.</ScrollRegion>],
   ["InlineAlert danger with action", <InlineAlert variant="danger" title="Payment failed" action={<Button variant="ghost" size={32}>Retry</Button>}>Your card was declined.</InlineAlert>],
   ["Skeleton text", <div aria-busy="true"><Skeleton lines={3} /></div>],
   ["Skeleton block", <div aria-busy="true"><Skeleton variant="block" size={48} /></div>],

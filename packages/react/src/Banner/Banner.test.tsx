@@ -1,7 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { createRef } from "react";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Banner } from "./Banner.js";
@@ -142,21 +140,5 @@ describe("Banner dismissLabel (D177)", () => {
     rerender(<Banner onDismiss={() => {}} dismissLabel="Schließen">msg</Banner>);
     expect(screen.getByRole("button", { name: "Schließen" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
-  });
-});
-
-describe("Banner body paragraphs (D95)", () => {
-  // jsdom does no layout, so these read the rules; the geometry itself is
-  // measured in a browser by apps/storybook/vr/alert-paragraph.interaction.spec.ts.
-  const css = readFileSync(join(import.meta.dirname, "banner.module.css"), "utf8");
-  const rule = (selector: string) => {
-    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
-    return new RegExp(`${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1];
-  };
-  it("removes a paragraph's block margin", () => {
-    expect(rule(".body > p")).toMatch(/margin-block:\s*0;/);
-  });
-  it("puts 8px between consecutive paragraphs", () => {
-    expect(rule(".body > p + p")).toMatch(/margin-block-start:\s*var\(--psi-space-8\);/);
   });
 });

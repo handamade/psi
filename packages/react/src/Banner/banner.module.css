@@ -2,17 +2,11 @@
 /* The stylelint plugin derives the allowed namespace from the filename, so
    every custom property here must be --psi-banner-* or one of the global
    scale prefixes. Every colour goes through packages/tokens/src/components/
-   banner.ts, never a literal here. */
+   banner.ts, never a literal here. The layout is internal/message (D176). */
 
 .banner {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: start;
-  gap: var(--psi-space-12);
-
   width: 100%;
-  box-sizing: border-box;
-  padding: var(--psi-space-12) var(--psi-space-16);
+  --_psi-message-border: 0px; /* not an alert's around it */
 
   color: var(--psi-banner-fg);
   font: var(--psi-text-14-20-regular);
@@ -23,35 +17,16 @@
 .banner[data-variant="warning"] { background: var(--psi-banner-bg-warning); }
 .banner[data-variant="danger"]  { background: var(--psi-banner-bg-danger); }
 
-.icon {
-  display: inline-flex;
-  align-items: center;
-}
-
 .iconNeutral { color: var(--psi-banner-icon-fg-neutral); }
 .iconSuccess { color: var(--psi-banner-icon-fg-success); }
 .iconWarning { color: var(--psi-banner-icon-fg-warning); }
 .iconDanger  { color: var(--psi-banner-icon-fg-danger); }
 
-.body {
-  min-width: 0; /* let a long message wrap instead of stretching the grid */
-}
-
-/* D95: a message passed as paragraphs starts on the icon's line, as bare text
-   does, and consecutive paragraphs read as separate. Direct children only. */
-.body > p {
-  margin-block: 0;
-}
-
-.body > p + p {
-  margin-block-start: var(--psi-space-8);
-}
-
-.title {
-  display: block;
-  font: var(--psi-text-14-20-medium);
-}
-
-.action {
-  display: inline-flex;
+/* D176: forced colours replace the tint, so there an edge says where the strip
+   is. Only there: a border kept transparent would make every Banner 2px taller. */
+@media (forced-colors: active) {
+  .banner {
+    --_psi-message-border: calc(2 * var(--psi-border-width)); /* both sides */
+    border: var(--psi-border-width) solid CanvasText;
+  }
 }

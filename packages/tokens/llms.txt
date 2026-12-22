@@ -45,7 +45,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - --psi-focus-ring-width (2px). --psi-focus-ring-offset (2px) draws the ring outside the control. --psi-focus-ring-offset-inset (-2px) draws it inside, for a control whose outside ring would be clipped or would land on a neighbour: a text field, a tab, a menu item, a row in a list, a panel against the viewport edge.
 - `--psi-{component}-focus-ring` belongs to that Psi component: override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus` (D155). The three geometry tokens are independent px values, so an override on any sub-tree takes effect there; the inset offset is not derived from the width, so override both together.
 
-- On an element Psi did not write that is not a field, use a class (D179): .psi-focus-ring draws the ring outside, .psi-focus-ring-inset inside (a scrolling region, a row). Each works alone, shows on :focus-visible only, and sets nothing else.
+- On an element Psi did not write that is not a field, use a class (D179): .psi-focus-ring draws the ring outside, .psi-focus-ring-inset inside (a row, a pane that fills its box). Each works alone, shows on :focus-visible only, and sets nothing else.
 
 ## Typography: display, serif, mono, page heading
 - Fluid display tier: --psi-display-{min}-{max}-{weight} (e.g. --psi-display-56-128-black), clamp-based and pixel-true at both endpoints; pair with the matching .psi-display-* utility class for tracking/uppercase.

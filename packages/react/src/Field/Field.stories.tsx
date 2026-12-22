@@ -1,6 +1,7 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Field } from "./Field.js";
+import { FieldStack } from "../FieldStack/FieldStack.js";
 import { Input } from "../Input/Input.js";
 import { Select } from "../Select/Select.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
@@ -243,6 +244,28 @@ export const ToolbarWidth: Story = {
           <option>Anyone</option>
         </Select>
       </Field>
+    </div>
+  ),
+};
+
+const longId = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+
+/** D176: an identifier with no space in it wraps in the label and in the message
+ * line, and the control keeps its width. */
+export const LongStrings: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24, inlineSize: 400 }}>
+      <Field label={`Checksum ${longId}`} error={`${longId} is not known.`}>
+        <Input defaultValue="report.csv" />
+      </Field>
+      <Field labelPosition="start" label={`Checksum ${longId}`} description={`Last: ${longId}`}>
+        <Input defaultValue="report.csv" />
+      </Field>
+      <FieldStack labelPosition="start">
+        <Field label={`Checksum ${longId}`} description={`Last: ${longId}`}>
+          <Input defaultValue="report.csv" />
+        </Field>
+      </FieldStack>
     </div>
   ),
 };

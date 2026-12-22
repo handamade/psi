@@ -3,6 +3,8 @@ import { render } from "@testing-library/react";
 import { createRef, useRef } from "react";
 import type { ReactElement, Ref, RefObject } from "react";
 import { useMergedRef } from "./useMergedRef.js";
+import { Banner } from "../Banner/Banner.js";
+import { InlineAlert } from "../InlineAlert/InlineAlert.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Combobox } from "../Combobox/Combobox.js";
 import { Dialog } from "../Dialog/Dialog.js";
@@ -85,6 +87,8 @@ describe("useMergedRef (D182)", () => {
 type AnyRef = Ref<never>;
 const noop = () => {};
 const CASES: Record<string, (ref: AnyRef) => ReactElement> = {
+  Banner: (ref) => <Banner ref={ref}>A</Banner>,
+  InlineAlert: (ref) => <InlineAlert ref={ref}>A</InlineAlert>,
   Checkbox: (ref) => <Checkbox ref={ref}>A</Checkbox>,
   Combobox: (ref) => <Combobox ref={ref} aria-label="C" options={[]} value={null} onChange={noop} />,
   Dialog: (ref) => <Dialog ref={ref} open={false} onClose={noop} title="T">B</Dialog>,

@@ -248,7 +248,7 @@ export function emitUtilitiesCSS(): string {
 
   lines.push("");
   lines.push("  /* Focus ring (D179): Psi's ring and nothing else, for an element Psi did");
-  lines.push("     not write: a heading that takes focus, a scrolling region. The inset");
+  lines.push("     not write: a heading that takes focus, a row in a list. The inset");
   lines.push("     one draws it inside, where an outside ring would be clipped. */");
   lines.push(`  .psi-focus-ring:focus-visible { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset); }`);
   lines.push(`  .psi-focus-ring-inset:focus-visible { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); }`);

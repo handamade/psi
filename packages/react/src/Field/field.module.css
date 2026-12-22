@@ -16,6 +16,14 @@
   min-block-size: var(--psi-field-label-height);
 }
 
+/* D176: an identifier with no space in it wraps instead of widening the field,
+   and the control with it. Only a label or message that holds one: `anywhere`
+   lets an auto-sized column shrink until ordinary words break too. */
+.label[data-long-word],
+.message[data-long-word] {
+  overflow-wrap: anywhere;
+}
+
 .marker {
   color: var(--psi-field-marker-fg);
 }
@@ -102,6 +110,11 @@
 .field[data-label-position="start"] > .label {
   grid-column: 1;
   text-align: var(--psi-field-label-align);
+}
+
+/* A floor for a column that could now shrink to one letter (D176). */
+.field[data-label-position="start"] > :is(.label, .message)[data-long-word] {
+  min-inline-size: 80px;
 }
 
 /* A label that wraps spans the message row too, so the message stays under

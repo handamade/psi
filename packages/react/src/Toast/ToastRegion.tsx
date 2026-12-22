@@ -3,7 +3,7 @@ import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { Announcement } from "./Announcement.js";
 import { Toast } from "./Toast.js";
 import type { ToastPoliteness, ToastVariant } from "./Toast.js";
-import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
+import { handBackFocus, isFocusLost, isNowhere, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { controlInPlace } from "../internal/focus/inPlace.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -162,7 +162,8 @@ export function ToastRegion({
 
     const onFocusIn = (event: FocusEvent) => {
       const from = event.relatedTarget;
-      if (from instanceof HTMLElement && !root.contains(from)) cameFrom = from;
+      // <body> is nowhere, not a place to go back to (D176).
+      if (from instanceof HTMLElement && !isNowhere(from) && !root.contains(from)) cameFrom = from;
       held = event.target as HTMLElement;
     };
     const onFocusOut = (event: FocusEvent) => {
@@ -174,9 +175,10 @@ export function ToastRegion({
       // Focus to nothing: a blur, or (in Chromium) the focused node being
       // removed, which fires focusout while it is still connected. By the
       // next microtask a removed node is disconnected; a blurred one is not.
+      // When only the window lost focus, the active element has not changed.
       const el = event.target as HTMLElement;
       queueMicrotask(() => {
-        if (held === el && el.isConnected) held = cameFrom = null;
+        if (held === el && el.isConnected && root.ownerDocument.activeElement !== el) held = cameFrom = null;
       });
     };
     const onPointerDown = () => {

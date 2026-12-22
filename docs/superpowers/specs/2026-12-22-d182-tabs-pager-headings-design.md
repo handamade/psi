@@ -43,7 +43,8 @@ spec time; D176 and D181 were open pull requests.
 - It always returns a cleanup, which clears `own` and then either runs the
   caller's own cleanup or, when there was none, calls the ref with `null` or
   clears the object. That is what React does for one ref.
-- All of them use it. Nothing public changes, except that a caller's
+- All of them use it, and so do `Banner` and `InlineAlert`, whose focus hand-back
+  (D176) needs a ref of its own. Nothing public changes, except that a caller's
   cleanup now runs.
 
 #### 2. `Tabs` `handleRef`
