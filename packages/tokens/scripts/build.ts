@@ -10,7 +10,7 @@ import type { BrandFonts } from "../src/themes/customers/index.js";
 import { validateScopeConsistency, validateNoScalePrefixShadow } from "../src/dsl/validator.js";
 import { SCALE_SCOPES, PROPERTY_GROUPS, keyGroup } from "../src/scopes.js";
 
-import { emitBaseCSS, emitThemeCSS, camelToKebab } from "./emit-css.js";
+import { emitBaseCSS, emitDirectionCSS, emitThemeCSS, camelToKebab } from "./emit-css.js";
 import { componentVars } from "../src/components/registry.js";
 import { gateTheme, ThemeGateError } from "../src/theme/gate.js";
 import { emitResolvedJSON } from "./emit-json.js";
@@ -83,7 +83,8 @@ function build(): void {
   // base.css only ever carries the default brand's palette.
   const baseCSS =
     emitBaseCSS(defaultPalette) +
-    `\n@layer psi.base {\n  :root {\n${emitScaleVarsCSS()}\n  }\n}\n`;
+    `\n@layer psi.base {\n  :root {\n${emitScaleVarsCSS()}\n  }\n}\n` +
+    `\n${emitDirectionCSS()}`;
   writeFileSync(join(distDir, "base.css"), baseCSS);
   console.log("  wrote dist/base.css");
 
@@ -105,6 +106,10 @@ function build(): void {
         if (e.chartFailures.length > 0) {
           console.error(`  CHART FAILURES in ${themeName}:`);
           for (const f of e.chartFailures) console.error(`    ${f}`);
+        }
+        if (e.directionFailures.length > 0) {
+          console.error(`  MARKET COLOUR FAILURES in ${themeName}:`);
+          for (const f of e.directionFailures) console.error(`    ${f}`);
         }
         if (e.scopeViolations.length > 0) {
           console.error(`  SCOPE VIOLATIONS in ${themeName}:`);
@@ -128,7 +133,7 @@ function build(): void {
     console.log(`  wrote dist/${themeName}.css`);
 
     // Emit resolved JSON
-    const json = emitResolvedJSON(themeName, resolved, config.scheme);
+    const json = emitResolvedJSON(themeName, resolved, config.scheme, gated.direction);
     writeFileSync(join(resolvedDir, `${themeName}.json`), json);
     console.log(`  wrote dist/resolved/${themeName}.json`);
 

@@ -40,6 +40,23 @@ describe("table tokens", () => {
       "32-cell-padding-x": "var(--psi-control-32-padding-inline)",
       "40-cell-padding-x": "var(--psi-control-40-padding-inline)",
       "48-cell-padding-x": "var(--psi-control-48-padding-inline)",
+      "24-cell-padding-y": "calc(var(--psi-space-2) - var(--psi-border-width))",
+      "32-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+      "40-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+      "48-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+      "up-fg": "var(--psi-fg-up)",
+      "down-fg": "var(--psi-fg-down)",
+      "buy-fg": "var(--psi-fg-buy)",
+      "sell-fg": "var(--psi-fg-sell)",
+      "flash-up-bg": "var(--psi-fill-tint-up)",
+      "flash-down-bg": "var(--psi-fill-tint-down)",
+      "flash-duration": "var(--psi-motion-emphasis-duration)",
+      "flash-ease": "var(--psi-motion-emphasis-ease)",
+      "bar-bg": "var(--psi-fill-neutral6)",
+      "bar-up-bg": "var(--psi-fill-tint-up)",
+      "bar-down-bg": "var(--psi-fill-tint-down)",
+      "bar-buy-bg": "var(--psi-fill-tint-buy)",
+      "bar-sell-bg": "var(--psi-fill-tint-sell)",
     });
   });
 

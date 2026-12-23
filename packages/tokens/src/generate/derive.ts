@@ -11,10 +11,12 @@ import { cap, set, slot, token } from "../dsl/builders.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
 import {
   assembleCustomerTheme,
+  assembleTrialTheme,
   type CustomerTheme,
 } from "../themes/customers/index.js";
 import { buildBrandPalette } from "./palette.js";
 import { CHART_SERIES_NAMES, chartFloorWarning, closestPair } from "./chart-series.js";
+import { checkDirection, DECLARED_PRESETS, describeDirection, directionSourceVar, DIRECTION_TOKENS } from "../direction.js";
 import { hexFor, solveL } from "./solve.js";
 import type { BrandVector } from "./types.js";
 
@@ -25,7 +27,7 @@ export interface DerivedTheme {
   customProperties: Record<string, string>;
   /** Non-fatal warnings, the same channel buildThemeCss returns: chart series
    * whose closest pair is under ΔE 7 (D162) ship with one naming the pair, the
-   * view and the value. */
+   * view and the value, and so do the market's colours (D194). */
   warnings: string[];
 }
 
@@ -202,7 +204,7 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
     }
 
     const trialResolved = resolve(
-      assembleCustomerTheme({ palette, slots, base: mode, overrides }),
+      assembleTrialTheme({ palette, slots, base: mode, overrides }),
       palette,
       slots,
     );
@@ -259,10 +261,12 @@ function deriveMember(
     componentOverrides: { "control-radius": `var(--psi-radius-${v.radius})` },
   };
 
-  const resolved = resolve(assembleCustomerTheme(customerTheme), palette, slots);
+  const theme = assembleCustomerTheme(customerTheme);
+  const resolved = resolve(theme, palette, slots);
+  const direction = checkDirection(theme, palette, slots);
 
   const customProperties: Record<string, string> = {};
-  for (const [name, tok] of Object.entries(resolved)) {
+  const write = (property: string, tok: ResolvedTheme[string]) => {
     // tok.hex is always opaque — formatHex discards alpha. Tokens like
     // fillTint* and the scrims carry alpha, and dropping it makes them
     // byte-identical to the token they derive from (e.g. fillTintAccent
@@ -272,8 +276,15 @@ function deriveMember(
     // carries the exact float alpha checkContrast validated against — see its
     // own comment for why hex8 (1/255 alpha quantization) isn't safe here.
     const alpha = tok.oklch.alpha;
-    customProperties[cssName(name)] =
-      alpha === undefined || alpha >= 1 ? tok.hex : withAlpha(tok.hex, alpha);
+    customProperties[property] = alpha === undefined || alpha >= 1 ? tok.hex : withAlpha(tok.hex, alpha);
+  };
+  // D194: up and down go under each preset's private names. Their public names
+  // would outrank the rule in base.css that picks, and hold one preset still.
+  const directional: readonly string[] = DIRECTION_TOKENS;
+  for (const [name, tok] of Object.entries(resolved)) if (!directional.includes(name)) write(cssName(name), tok);
+  for (const preset of DECLARED_PRESETS) {
+    const under = direction.find((r) => r.preset === preset)!.resolved;
+    for (const name of DIRECTION_TOKENS) write(directionSourceVar(preset, name), under[name]!);
   }
   for (const [name, value] of Object.entries(customerTheme.componentOverrides ?? {})) {
     customProperties[`--psi-${name}`] = value;
@@ -285,6 +296,8 @@ function deriveMember(
     closestPair(CHART_SERIES_NAMES.map((n) => resolved[n]!.hex)),
   );
   if (chart) warnings.push(chart);
+  const brand = mode === "dark" ? `${v.name}-dark` : v.name;
+  warnings.push(...direction.flatMap(describeDirection).map((w) => `market colours in "${brand}": ${w}`));
 
   return { mode, customerTheme, resolved, customProperties, warnings };
 }

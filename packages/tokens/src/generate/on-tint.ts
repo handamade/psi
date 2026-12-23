@@ -41,24 +41,33 @@ export function withOnTintInks(
   const resolved = resolve(out, palette, slots);
   for (const name of names) {
     if (checkContrast(resolved, pairsFor(name)).every((r) => r.pass)) continue;
-    // The ink as it would ship is what is measured: rounding after the check
-    // once took a passing 4.53 to 4.49.
-    const passes = (def: TokenDef) =>
-      checkContrast(resolve({ ...theme, [name]: def }, palette, slots), pairsFor(name)).every((r) => r.pass);
-    out[name] = solve(out[name]!, passes) ?? out[name]!;
+    out[name] = solveInk(out[name]!, START[scheme], scheme, {
+      chroma: (def) => resolve({ ...theme, ink: def }, palette, slots).ink!.oklch.c,
+      passes: (def) =>
+        checkContrast(resolve({ ...theme, [name]: def }, palette, slots), pairsFor(name)).every((r) => r.pass),
+    }) ?? out[name]!;
   }
   return out;
+}
 
-  function solve(from: TokenDef, passes: (def: TokenDef) => boolean): TokenDef | undefined {
-    const step = scheme === "dark" ? 1 : -1;
-    const limit = scheme === "dark" ? LIMIT.lighter : LIMIT.darker;
-    for (let l = START[scheme]; l * step <= limit * step; l += step) {
-      const at = { ...from, l: set(l / 100) };
-      // The chroma sRGB holds at this lightness, so the build warns of no clamping (D39).
-      const held = resolve({ ...theme, ink: at }, palette, slots).ink!.oklch.c;
-      const def = { ...at, c: set(Math.floor(held * 10_000) / 10_000) };
-      if (passes(def)) return def;
-    }
-    return undefined;
+/** The lightest step from `start` (whole hundredths) at which a colour passes:
+ * darker on a light theme, lighter on a dark one. Undefined when none does.
+ * What is measured is the colour as it would ship, its chroma rounded down to
+ * what sRGB holds there: rounding after the check once took a passing 4.53 to
+ * 4.49. */
+export function solveInk(
+  from: TokenDef,
+  start: number,
+  scheme: "light" | "dark",
+  measure: { chroma: (def: TokenDef) => number; passes: (def: TokenDef) => boolean },
+): TokenDef | undefined {
+  const step = scheme === "dark" ? 1 : -1;
+  const limit = scheme === "dark" ? LIMIT.lighter : LIMIT.darker;
+  for (let l = start; l * step <= limit * step; l += step) {
+    const at = { ...from, l: set(l / 100) };
+    // The chroma sRGB holds at this lightness, so the build warns of no clamping (D39).
+    const def = { ...at, c: set(Math.floor(measure.chroma(at) * 10_000) / 10_000) };
+    if (measure.passes(def)) return def;
   }
+  return undefined;
 }

@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { deriveTheme } from "../src/generate/derive.js";
+import { gateTheme } from "../src/theme/gate.js";
+import { assembleCustomerTheme } from "../src/themes/customers/index.js";
 import { parsePrompt } from "../src/generate/prompt.js";
 import * as matrix from "../src/contrast-matrix.js";
 import { checkContrast, componentLabelPairs, wcagAAPairs, type ContrastPair } from "../src/contrast-matrix.js";
@@ -138,7 +140,8 @@ describe("deriveTheme", () => {
   it("emits --psi-prefixed custom properties including the control radius", () => {
     const pair = deriveTheme(parsePrompt("sharp forest"));
     const props = pair.light.customProperties;
-    expect(Object.keys(props).every((k) => k.startsWith("--psi-"))).toBe(true);
+    // The private ones are the direction presets' (D194).
+    expect(Object.keys(props).filter((k) => !/^--psi-|^--_psi-(green|blue)-up-/.test(k))).toEqual([]);
     expect(props["--psi-bg-primary"]).toMatch(/^#[0-9a-f]{6}$/);
     expect(props["--psi-control-radius"]).toBe("var(--psi-radius-4)");
   });
@@ -196,4 +199,18 @@ describe("deriveTheme", () => {
     const b = deriveTheme(parsePrompt("quiet lagoon")).light.customProperties;
     expect(a).toEqual(b);
   });
+});
+
+describe("D194 a derived theme's market colours", () => {
+  it.each([0, 72, 144, 216, 288].flatMap((hue) => CHROMA_WORDS.map((chroma) => [hue, chroma] as const)))(
+    "hue %s %s passes the build's own gate and leaves the picking to base.css", (hue, chroma) => {
+      const pair = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "b" });
+      for (const { customerTheme: c, customProperties, warnings } of [pair.light, pair.dark]) {
+        expect(warnings.filter((w) => w.includes("market"))).toEqual([]);
+        expect(() => gateTheme("b", assembleCustomerTheme(c), c.palette, c.slots, c.componentOverrides, { chartDeltaE: "warn" })).not.toThrow();
+        const names = Object.keys(customProperties);
+        expect(names.filter((n) => /^--psi-.*-(up|down)$/.test(n))).toEqual([]);
+        expect(names.filter((n) => /^--_psi-(green|blue)-up-/.test(n))).toHaveLength(12);
+      }
+    });
 });

@@ -58,9 +58,10 @@
   display: inline-flex;
 }
 
-/* A ghost action at the end lines up by its label, as in a Banner (D176). Any
-   other shows its box and stays where it is. */
-.action:last-child:has(> [data-variant="ghost"]:last-child) {
+/* At the end, the action takes the empty column of the X too, and the gap
+   beside it: a filled one ends where the padding starts (D190). A ghost shows no
+   box, so it lines up by its label, as in a Banner (D176). */
+.action:last-child {
   grid-column: 3 / -1;
 }
 
@@ -96,8 +97,30 @@
   display: flex;
   flex-direction: column;
   gap: var(--psi-space-8);
+  box-sizing: border-box; /* the padding counts, so a phone cuts no toast off (D190) */
   width: max-content;
   max-width: 100%;
+}
+
+/* D190: toasts that stay can be more than the window holds. Then the region
+   scrolls, by a wheel over a toast or by focus. Not always, because a scroller
+   clips the shadows: from the fourth toast in both halves together, and in a
+   low window. */
+.region:has(> .live > .toast ~ .toast ~ .toast ~ .toast),
+.region:has(> .live:first-child > .toast):has(> .live:last-child > .toast ~ .toast ~ .toast),
+.region:has(> .live:first-child > .toast ~ .toast):has(> .live:last-child > .toast ~ .toast),
+.region:has(> .live:first-child > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast) {
+  max-block-size: 100dvh;
+  overflow-y: auto;
+  scroll-padding-block: 16px; /* the region's padding: the whole toast, not only its button */
+}
+
+@media (max-height: 480px) {
+  .region {
+    max-block-size: 100dvh;
+    overflow-y: auto;
+    scroll-padding-block: 16px;
+  }
 }
 
 /* D136: the region takes focus only as the last resort for a removed toast's
@@ -109,10 +132,10 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
-.region[data-placement="top-start"]    { top: 0; left: 0; align-items: flex-start; }
-.region[data-placement="top-end"]      { top: 0; right: 0; align-items: flex-end; }
-.region[data-placement="bottom-start"] { bottom: 0; left: 0; align-items: flex-start; }
-.region[data-placement="bottom-end"]   { bottom: 0; right: 0; align-items: flex-end; }
+.region[data-placement="top-start"]    { inset-block-start: 0; inset-inline-start: 0; align-items: flex-start; }
+.region[data-placement="top-end"]      { inset-block-start: 0; inset-inline-end: 0; align-items: flex-end; }
+.region[data-placement="bottom-start"] { inset-block-end: 0; inset-inline-start: 0; align-items: flex-start; }
+.region[data-placement="bottom-end"]   { inset-block-end: 0; inset-inline-end: 0; align-items: flex-end; }
 
 /* Bottom placements stack newest-nearest-the-edge. */
 .region[data-placement^="bottom"] .live {

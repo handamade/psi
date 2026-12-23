@@ -54,6 +54,19 @@
     border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
 }
 
+/* The circle's baseline is that of a line of the label's own text, centred on it,
+   whatever is drawn inside (D191). It was the bottom edge while empty and the
+   mark's once there was one, so a control in a line of text or a table cell
+   moved when it was ticked. A zero-width space, so it takes no room. */
+.circle::before {
+  content: "\200b";
+}
+
+/* With no label text the control is the circle alone, at its own height. */
+.circle:last-child {
+  margin-block-start: 0;
+}
+
 .input:checked + .circle {
   background: var(--psi-radio-group-circle-bg-checked);
   border-color: var(--psi-radio-group-circle-border-checked);

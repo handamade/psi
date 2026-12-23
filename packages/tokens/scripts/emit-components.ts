@@ -1,4 +1,4 @@
-import { classifyComponentTokens, type ComponentTokenScope } from "../src/emit/component-scope.js";
+import { classifyComponentTokens, directionDependents, directionOverrideVar, type ComponentTokenScope } from "../src/emit/component-scope.js";
 import { componentVars } from "../src/components/registry.js";
 import { compactVars } from "../src/components/density.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -10,10 +10,14 @@ export function defaultComponentScopes(): Map<string, ComponentTokenScope> {
   return (registryScopes ??= classifyComponentTokens(componentVars, Object.keys(lightTheme)));
 }
 
+let registryDirectional: Set<string> | undefined;
+const directional = (name: string) => (registryDirectional ??= directionDependents(componentVars)).has(name);
+
 /** One component's tokens, split by scope (D139). Page-scoped tokens are
  * declared at `:root` alone, so a sub-theme inherits the page's value;
  * theme-scoped tokens are declared again on every `data-psi-theme` element, so
- * their colours re-resolve there. */
+ * their colours re-resolve there. The few that follow a market's direction are
+ * declared again on every `data-psi-direction` element too (D194). */
 export function emitComponentVarsCSS(
   component: string,
   vars: Record<string, string>,
@@ -21,17 +25,24 @@ export function emitComponentVarsCSS(
 ): string {
   const page: string[] = [];
   const theme: string[] = [];
+  const direction: string[] = [];
   for (const [k, v] of Object.entries(vars)) {
     const name = `--psi-${component}-${k}`;
     const scope = scopes.get(name);
     if (scope === undefined) throw new Error(`${name} has no scope; classify the whole registry first`);
     (scope === "page" ? page : theme).push(`    ${name}: ${v};`);
+    if (directional(name)) {
+      // A theme's own value, when it set one, and never an outer theme's.
+      theme.push(`    ${directionOverrideVar(name)}: initial;`);
+      direction.push(`    ${name}: var(${directionOverrideVar(name)}, ${v});`);
+    }
   }
   // :where() = zero specificity: brand overrides (D34), emitted at
   // [data-psi-theme="<name>"] in this same layer, win regardless of import order.
   const blocks: string[] = [];
   if (page.length > 0) blocks.push(`  :where(:root) {\n${page.join("\n")}\n  }`);
   if (theme.length > 0) blocks.push(`  :where(:root, [data-psi-theme]) {\n${theme.join("\n")}\n  }`);
+  if (direction.length > 0) blocks.push(`  :where([data-psi-direction]) {\n${direction.join("\n")}\n  }`);
   return `@layer psi.components {\n${blocks.join("\n")}\n}\n`;
 }
 

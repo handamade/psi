@@ -12,7 +12,25 @@ Put no `aria-live` and no `role="status"` on a cell, a row or the table. A live 
 
 Mark the cell that names each row with `<TableCell rowHeader>`. Moving down a column then reads the name with the number.
 
-Announce events, not values: the connection was lost, an order was filled, a limit was passed. Use a [Toast](/docs/components/toast/) for those. When events can come in bursts, join them into one message.
+Announce events, not values: the connection was lost, your order was filled, a limit was passed. Use a [Toast](/docs/components/toast/) for the few that the person is waiting for or must act on.
+
+## Merge a burst of events
+
+Twenty toasts in a second are twenty things to read and none that anyone will. Give the toasts of one burst the same `key`. Each `show()` then replaces the toast on screen and starts its timer again, so put the total in the text:
+
+```tsx
+const toast = useToast();
+
+function onFill(filled: number, total: number) {
+  toast.show({ key: "fills", variant: "success", message: `${filled} of ${total} orders filled.` });
+}
+```
+
+A screen reader hears the toast again each time its text changes, so collect a fast burst for a moment and show the sum.
+
+Errors stay until someone dismisses them, and no later toast pushes them out. If many things can fail at once, merge those too, and list the failures on the page, where they can be read and acted on.
+
+When events keep coming all day, they are a feed, not a message. Show them in a list or a log on the page, and keep toasts for the few above.
 
 ## Give people a way to pause
 
@@ -45,17 +63,57 @@ const [summary, setSummary] = useState("");
 
 Keep the `<p>` in the page while it is empty: a live region added together with its text is often not read. Include the time in the sentence, so that a second press changes the text and is read again.
 
-## Show a change without colour transitions
+## Show which way a number went
 
-Do not fade or flash a cell's colour when its value changes. It is the most expensive thing you can do to a live table, as the numbers below show, and a grid of flashing cells is hard to read. Show direction with a sign, an arrow or a word, which also works for people who cannot tell the colours apart. A text colour that changes at once, with no transition, is fine beside it.
+Colour alone is not enough: about one man in twelve has trouble telling red from green. Write a sign or an arrow, and let the colour repeat it:
 
-`TableCell` has no transition. [Button](/docs/components/button/) fades between its colours, so a price inside a Button whose colours follow the data starts a fade on every update. Stop it on the element around the live content:
+```tsx
+<TableCell numeric tone={change < 0 ? "down" : "up"}>
+  {change < 0 ? "▼" : "▲"} {format(change, { kind: "percent", decimals: 2, signed: true })}
+</TableCell>
+```
+
+`tone` takes `"up"`, `"down"`, `"buy"` and `"sell"`. In markets where red means up, or for a reader who cannot tell the two apart, set [`data-psi-direction`](/docs/get-started/theming/#up-and-down-in-other-colours) once for the page.
+
+## Flash a cell that changed
+
+Pass the number to `flash` as well. When it rises or falls, the cell is tinted for half a second and the tint fades:
+
+```tsx
+<TableCell numeric flash={quote.bid}>
+  {format(quote.bid, { kind: "rate", decimals: 5 })}
+</TableCell>
+```
+
+- A number that keeps changing keeps the tint, so a busy cell stays lit and does not blink.
+- The first number does not flash, and neither does a value that arrives in an empty cell.
+- Give each row a stable `key`, such as the instrument's id. With the index as the key, a sort looks like a change in every row.
+- Under reduced motion the tint shows and goes without a fade.
+- Nothing is announced.
+
+The two tints look almost the same to a colour-blind reader. The flash says that a cell changed; the sign says which way.
+
+**Do not write a flash of your own with a CSS animation or transition on every cell that changes.** With 1,000 rows that took this page's test table from 120 frames a second to 14. `flash` tints only the cells in view.
+
+[Button](/docs/components/button/) fades between its colours, so a price inside a Button whose colours follow the data starts a fade on every update. Stop it on the element around the live content:
 
 ```css
 .live {
   --psi-motion-feedback-duration: 0s;
 }
 ```
+
+## Draw a share as a bar
+
+`bar` takes a share from 0 to 1 and draws it behind the cell's text: how much of an order is filled, or how deep a price level is. Write the number too, because the bar is decoration and a screen reader does not meet it:
+
+```tsx
+<TableCell numeric bar={level.size / deepest} barTone="buy" barFrom="end">
+  {format(level.size, { kind: "count" })}
+</TableCell>
+```
+
+Keep the text in its usual colour or a `tone`. `--psi-fg-secondary` is too faint on a coloured bar: as low as 4.1:1.
 
 ## Keep up with the data
 
@@ -103,12 +161,23 @@ While paused, updates are still collected, one per row, so resuming shows the la
 
 These are frames per second while 500 numbers a second change, measured with 24px rows of 8 cells, 4 of them changing, in a `TableContainer` 700px tall. The rows are in `memo` and updates are published once a frame. It ran in Chromium 149 on an Apple M1 Pro with a 120 frame limit. "Slowed" is the same machine with the browser's 4× processor slowdown.
 
-| Rows on the page | M1 Pro | Slowed | M1 Pro, each change flashes for 600ms |
-| --- | --- | --- | --- |
-| 200 | 120 | 96 to 108 | 54 |
-| 500 | 120 | 42 to 62 | 24 |
-| 1,000 | 119 | 32 to 39 | 14 |
-| 2,000 | 87 | not measured | not measured |
-| 5,000 | 37 | not measured | not measured |
+| Rows on the page | M1 Pro | Slowed |
+| --- | --- | --- |
+| 200 | 120 | 96 to 108 |
+| 500 | 120 | 42 to 62 |
+| 1,000 | 119 | 32 to 39 |
+| 2,000 | 87 | not measured |
+| 5,000 | 37 | not measured |
+
+`flash` on the four changing cells of every row was measured apart, with other programs running on the machine, so do not compare it with the table above. On the M1 Pro it ran at 118 to 120 at every size up to 1,000 rows, with the flash and without. Slowed:
+
+| Rows on the page | No flash | Flash |
+| --- | --- | --- |
+| 30 | 109 to 119 | 114 to 121 |
+| 200 | 64 to 72 | 52 to 59 |
+| 500 | 39 to 40 | 33 to 36 |
+| 1,000 | 23 to 27 | 23 |
+
+So the limit is the number of rows, with or without a flash: up to 1,000 on a fast laptop, and up to 200 on a machine four times slower.
 
 Fixed column widths were as fast as automatic ones or a little faster. Rows count for more than updates: four times as many updates lowered these numbers by up to a quarter, while going from 200 rows to 1,000 on the slowed machine took about two thirds. Your own cells may cost more: a Button, a chart or a menu in each row was not part of this. Measure your page on the slowest machine your readers have.

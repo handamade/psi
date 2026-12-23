@@ -213,8 +213,11 @@ describe("ToastProvider", () => {
     );
     click("plain");
 
-    const region = screen.getByRole("status", { hidden: true }).parentElement!;
-    act(() => void fireEvent.focusIn(region));
+    const dismiss = screen.getByRole("button", { name: "Dismiss notification", hidden: true });
+    act(() => {
+      dismiss.focus();
+      fireEvent.keyDown(dismiss, { key: "Tab" }); // the keyboard's focus, not a click's (D190)
+    });
 
     advance(20000);
     expect(screen.getByText("plain", { selector: "div" })).toBeInTheDocument();

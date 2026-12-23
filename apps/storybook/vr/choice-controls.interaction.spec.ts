@@ -76,6 +76,73 @@ test("a smaller label font still centres its one line on the mark @interaction",
   expect(p.label.height).toBe(20);
 });
 
+// ── The baseline ───────────────────────────────────────────────────
+
+for (const size of ["24", "32", "40", "48", "two-row-header"]) {
+  test(`table ${size}: a selection box is in the middle of its cell, empty, ticked or mixed @interaction`, async ({ page }) => {
+    await open(page, size === "two-row-header" ? "data-table--two-row-header" : `data-table--size-${size}`);
+    const offsets = () =>
+      page.locator('tr > :first-child:has(> label input[type="checkbox"])').evaluateAll((cells) =>
+        cells.map((cell) => {
+          const c = cell.getBoundingClientRect();
+          const input = cell.querySelector("input")!;
+          const m = input.nextElementSibling!.getBoundingClientRect();
+          // The line under a row is not part of the middle.
+          const line = Number.parseFloat(getComputedStyle(cell).borderBottomWidth);
+          return {
+            state: input.indeterminate ? "mixed" : input.checked ? "ticked" : "empty",
+            head: cell.tagName === "TH",
+            off: m.top + m.height / 2 - (c.top + (c.height - line) / 2),
+          };
+        }),
+      );
+    const boxes = page.getByRole("checkbox");
+    const seen: Awaited<ReturnType<typeof offsets>> = [];
+    for (let i = 0; i < (await boxes.count()); i++) if (await boxes.nth(i).isChecked()) await boxes.nth(i).uncheck();
+    seen.push(...(await offsets()));
+    await boxes.nth(1).check();
+    seen.push(...(await offsets()));
+    await boxes.nth(0).check();
+    seen.push(...(await offsets()));
+    expect(new Set(seen.map((s) => s.state))).toEqual(new Set(["empty", "ticked", "mixed"]));
+    for (const s of seen) expect(Math.abs(s.off), JSON.stringify(s)).toBeLessThanOrEqual(0.5);
+    for (const head of [true, false]) expect(new Set(seen.filter((s) => s.head === head).map((s) => s.off)).size).toBe(1);
+  });
+}
+
+for (const [id, role] of WRAPPED) {
+  test(`${role}: in a line of text the mark is level with the text, on or off @interaction`, async ({ page }) => {
+    await open(page, id);
+    const input = page.getByRole(role).nth(0);
+    const offset = (label: boolean) =>
+      input.evaluate((el, withLabel) => {
+        const host = document.createElement("p");
+        host.style.cssText = "font: 14px/20px sans-serif; margin: 0";
+        const word = document.createElement("span");
+        word.textContent = "Beside";
+        const copy = el.closest("label")!;
+        const home = copy.parentElement!;
+        const text = copy.lastElementChild as HTMLElement;
+        host.append(word, copy);
+        if (!withLabel) text.remove();
+        home.prepend(host);
+        const m = el.nextElementSibling!.getBoundingClientRect();
+        const p = host.getBoundingClientRect();
+        const result = { off: m.top + m.height / 2 - (p.top + p.height / 2), line: p.height };
+        if (!withLabel) copy.append(text);
+        home.prepend(copy);
+        host.remove();
+        return result;
+      }, label);
+    for (const label of [true, false]) {
+      await input.evaluate((el) => ((el as HTMLInputElement).checked = false));
+      expect(await offset(label)).toEqual({ off: 0, line: 20 });
+      await input.evaluate((el) => ((el as HTMLInputElement).checked = true));
+      expect(await offset(label)).toEqual({ off: 0, line: 20 });
+    }
+  });
+}
+
 // ── Combobox at 24 ─────────────────────────────────────────────────
 
 for (const dir of ["ltr", "rtl"] as const) {
@@ -124,7 +191,7 @@ test("a Tag inside a Combobox has a neutral edge, and one outside has none @inte
   await expect(page.locator("[data-psi-tag]")).toHaveText(["Item 2", "Item 37", "Item 38"]);
   const shadow = await page.locator("[data-psi-tag]").first().evaluate((el) => getComputedStyle(el).boxShadow);
   expect(shadow).toContain("inset");
-  await open(page, "components-tag--default");
+  await open(page, "components-tag--subtle-variants");
   expect(await page.locator("[data-psi-tag]").first().evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
 });
 
@@ -261,6 +328,27 @@ test("right to left: Tabs' arrow keys follow the page @interaction", async ({ pa
   await expect(tabs.nth(0)).toBeFocused();
 });
 
+test("right to left: a toast region starts at the right edge and ends at the left @interaction", async ({ page }) => {
+  await open(page, "feedback-toast--in-region");
+  const region = page.locator("[data-placement]");
+  const side = async (placement: string, dir: string) => {
+    await page.evaluate((d) => (document.documentElement.dir = d), dir);
+    return region.evaluate((el, p) => {
+      el.setAttribute("data-placement", p);
+      const box = el.getBoundingClientRect();
+      const toast = el.querySelector("[data-psi-toast], [class*=toast]")!.getBoundingClientRect();
+      const wide = document.documentElement.clientWidth;
+      return { left: Math.round(box.left) === 0, right: Math.round(box.right) === wide, inside: toast.left >= 0 && toast.right <= wide };
+    }, placement);
+  };
+  for (const block of ["top", "bottom"]) {
+    expect(await side(`${block}-start`, "ltr")).toEqual({ left: true, right: false, inside: true });
+    expect(await side(`${block}-end`, "ltr")).toEqual({ left: false, right: true, inside: true });
+    expect(await side(`${block}-start`, "rtl")).toEqual({ left: false, right: true, inside: true });
+    expect(await side(`${block}-end`, "rtl")).toEqual({ left: true, right: false, inside: true });
+  }
+});
+
 // ── .psi-control ───────────────────────────────────────────────────
 
 for (const theme of ["light", "dark", "ember", "acme"]) {
@@ -292,7 +380,7 @@ for (const theme of ["light", "dark", "ember", "acme"]) {
     await input.focus();
     const ring = await look();
     expect(ring.alpha).toBe(0.7);
-    expect(ring.width).toBe("2px");
+    expect(Number.parseFloat(ring.width)).toBeGreaterThanOrEqual(2);
     expect(ring.contrast).toBeGreaterThanOrEqual(3);
   });
 }

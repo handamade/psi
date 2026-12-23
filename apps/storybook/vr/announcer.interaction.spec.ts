@@ -118,6 +118,53 @@ for (const [id, name] of [["with-dialogs", "with a PsiProvider"], ["toasts-alone
   });
 }
 
+/* D190: another library's native modal over a Psi Dialog makes that dialog inert too. */
+for (const [id, name] of [
+  ["under-another-modal", "with a PsiProvider"],
+  ["under-another-modal-alone", "without a PsiProvider"],
+] as const) {
+  test(`a line said over another library's modal is heard in it, ${name} @interaction`, async ({ page }) => {
+    await open(page, id);
+    await press(page, "Open outer");
+    await press(page, "Say in outer");
+    await heard(page, ["assertive:", "polite: Said in outer"]);
+    await silence(page);
+
+    await press(page, "Open theirs");
+    await press(page, "Say in theirs");
+    await heard(page, ["assertive:", "polite: Said in theirs"]);
+    await silence(page);
+    await press(page, "Toast in theirs");
+    await heard(page, ["assertive: Error: Failed in theirs", "polite:"]);
+    await silence(page);
+
+    await press(page, "Close theirs");
+    await press(page, "Say in outer");
+    await heard(page, ["assertive:", "polite: Said in outer"]);
+    await silence(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    // Nothing of Psi's is left in a dialog that is not its own.
+    await expect(page.locator("dialog[aria-label=Theirs] [data-psi-live-region]")).toHaveCount(0);
+  });
+}
+
+test("a provider inside another library's modal over a Psi Dialog is heard @interaction", async ({ page }) => {
+  await open(page, "voice-in-another-modal");
+  await press(page, "Open outer");
+  await press(page, "Open theirs");
+  await press(page, "Say in theirs");
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(10);
+        return (await liveRegions(page)).filter((line) => line.includes("Said"));
+      },
+      { intervals: [20], timeout: 15_000 },
+    )
+    .toEqual(["polite: Said in theirs"]);
+});
+
 test("the regions take no room in the dialog and add no scrolling @interaction", async ({ page }) => {
   const box = async (id: string) => {
     await page.goto(story(id), { waitUntil: "networkidle" });

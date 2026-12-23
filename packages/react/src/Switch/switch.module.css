@@ -41,6 +41,18 @@
   transition: background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
 }
 
+/* The track's baseline is that of a line of the label's own text, centred on it
+   (D191). It was the bottom edge, so a Switch in a line of text or a table cell
+   sat above its middle. A zero-width space, so it takes no room. */
+.track::before {
+  content: "\200b";
+}
+
+/* With no label text the control is the track alone, at its own height. */
+.track:last-child {
+  margin-block-start: 0;
+}
+
 .input:checked + .track {
   background: var(--psi-switch-track-bg-checked);
 }
@@ -107,11 +119,12 @@
 
 @media (forced-colors: active) {
   .track::before {
-    content: "";
-    position: absolute;
-    inset: 0;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
     border: var(--psi-border-width) solid CanvasText;
     border-radius: inherit;
+    line-height: calc(20px - 2 * var(--psi-border-width)); /* the same baseline inside the edge */
   }
 
   .input:checked + .track::before {

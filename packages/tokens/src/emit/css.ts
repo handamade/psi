@@ -9,8 +9,9 @@ import type {
 import type { BrandFonts } from "../themes/customers/index.js";
 import { compactVars } from "../components/density.js";
 import { componentVars } from "../components/registry.js";
+import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionPreset } from "../direction.js";
 import { lightTheme } from "../themes/light.js";
-import { classifyComponentTokens, overrideDependents } from "./component-scope.js";
+import { classifyComponentTokens, directionDependents, directionOverrideVar, overrideDependents } from "./component-scope.js";
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -61,7 +62,12 @@ export function opToCSS(channel: string, op: ChannelOp): string {
  * No-op (just a slot reference, no ops, no alpha):
  *   var(--psi-palette-platinum)
  */
-export function tokenToLiveCSS(def: TokenDef, slots: SlotMap): string {
+export function tokenToLiveCSS(
+  def: TokenDef,
+  slots: SlotMap,
+  /** How a token this one derives from is named, when not by its public name. */
+  nameOf: (token: string) => string = tokenVar,
+): string {
   const hasOps = def.l || def.c || def.h;
   const hasAlpha = def.alpha !== undefined;
 
@@ -71,7 +77,7 @@ export function tokenToLiveCSS(def: TokenDef, slots: SlotMap): string {
     const paletteName = slots[def.from.name as keyof SlotMap];
     sourceVar = `var(${paletteVar(paletteName)})`;
   } else {
-    sourceVar = `var(${tokenVar(def.from.name)})`;
+    sourceVar = `var(${nameOf(def.from.name)})`;
   }
 
   // If no operations and no alpha, just reference the var directly
@@ -91,6 +97,41 @@ export function tokenToLiveCSS(def: TokenDef, slots: SlotMap): string {
   expr += `)`;
 
   return expr;
+}
+
+// ── Direction presets (D194) ──────────────────────────────────────
+//
+// A theme declares each preset's colours under a private name, and one rule in
+// base.css picks among them on every element that sets a theme or a preset. A
+// rule per theme and preset would need to know which of the two attributes is
+// the inner one; this way they nest in any order.
+
+const DIRECTIONAL = new Set<string>(DIRECTION_TOKENS);
+const switchVar = (preset: DirectionPreset) => `--_psi-direction-${preset}`;
+
+/** A theme's preset colours under their private names. */
+function directionSources(theme: ThemeDef, palette: Palette, slots: SlotMap): string[] {
+  return DECLARED_PRESETS.flatMap((preset) =>
+    Object.entries(directionPreset(theme, palette, slots, preset)).map(([name, def]) =>
+      `${directionSourceVar(preset, name)}: ${tokenToLiveCSS(def, slots, (from) => (DIRECTIONAL.has(from) ? directionSourceVar(preset, from) : tokenVar(from)))};`),
+  );
+}
+
+/** The rules that pick a preset. Each preset has a switch: `initial` makes
+ * `var(--switch, colour)` give the colour, an empty value makes it give
+ * nothing, so of the three terms in a token's value one remains. */
+export function emitDirectionCSS(): string {
+  const switches = (on: DirectionPreset) =>
+    DIRECTION_PRESETS.map((preset) => `    ${switchVar(preset)}:${preset === on ? " initial" : " "};`).join("\n");
+  const picks = DIRECTION_TOKENS.map((name) =>
+    `    ${tokenVar(name)}: ${DIRECTION_PRESETS.map((preset) => `var(${switchVar(preset)}, var(${directionSourceVar(preset, name)}))`).join(" ")};`);
+  return [
+    "@layer psi.base {",
+    `  :where(:root) {\n${switches(DIRECTION_PRESETS[0])}\n  }`,
+    ...DIRECTION_PRESETS.map((preset) => `  :where([data-psi-direction="${preset}"]) {\n${switches(preset)}\n  }`),
+    `  :where(:root, [data-psi-theme], [data-psi-direction]) {\n${picks.join("\n")}\n  }`,
+    "}",
+  ].join("\n") + "\n";
 }
 
 // ── Base CSS (palette) ────────────────────────────────────────────
@@ -151,11 +192,16 @@ export function emitThemeCSS(
     );
   }
 
+  // D194: the six colours a direction preset sets are declared once for each
+  // preset, and base.css picks. A definition without them has none to pick.
+  const directional = DIRECTION_TOKENS.every((name) => name in theme);
   for (const [name, def] of Object.entries(theme)) {
+    if (directional && DIRECTIONAL.has(name)) continue;
     const cssVar = tokenVar(name);
     const value = tokenToLiveCSS(def, slots);
     lines.push(`    ${cssVar}: ${value};`);
   }
+  if (directional) lines.push(...directionSources(theme, palette, slots).map((line) => `    ${line}`));
 
   if (opts?.fonts) {
     for (const [role, stack] of Object.entries(opts.fonts)) {
@@ -171,6 +217,12 @@ export function emitThemeCSS(
     lines.push(`  [data-psi-theme="${themeName}"] {`);
     for (const [name, value] of Object.entries(opts.componentOverrides)) {
       lines.push(`    --psi-${name}: ${value};`);
+    }
+    // D194: components.css declares these again on every data-psi-direction
+    // element, where the override would be lost; it reads this name first.
+    const directional = directionDependents(componentVars);
+    for (const [name, value] of Object.entries(opts.componentOverrides)) {
+      if (directional.has(`--psi-${name}`)) lines.push(`    ${directionOverrideVar(`--psi-${name}`)}: ${value};`);
     }
     // D139: a page-scoped alias of an overridden token resolves once, at
     // :root. Declared again here, it follows this theme's value wherever the

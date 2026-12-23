@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
 import { Dialog } from "../Dialog/Dialog.js";
@@ -91,6 +92,59 @@ export const Off: Story = {
     <PsiProvider announce={false}>
       <ToastProvider duration={600000}>
         <Dialogs />
+      </ToastProvider>
+    </PsiProvider>
+  ),
+};
+
+/** Another library's native modal, opened from a Psi Dialog and outside it in
+ * the DOM (D190). */
+function WithTheirs({ voice }: { voice?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const theirs = useRef<HTMLDialogElement>(null);
+  const inside = <Speaker where="in theirs" />;
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open outer</Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Outer">
+        <Speaker where="in outer" />
+        <Button onClick={() => theirs.current?.showModal()}>Open theirs</Button>
+      </Dialog>
+      {createPortal(
+        <dialog ref={theirs} aria-label="Theirs">
+          {voice ? <PsiProvider announce>{inside}</PsiProvider> : inside}
+          <Button onClick={() => theirs.current?.close()}>Close theirs</Button>
+        </dialog>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+export const UnderAnotherModal: Story = {
+  render: () => (
+    <PsiProvider>
+      <ToastProvider duration={600000}>
+        <WithTheirs />
+      </ToastProvider>
+    </PsiProvider>
+  ),
+};
+
+export const UnderAnotherModalAlone: Story = {
+  render: () => (
+    <ToastProvider duration={600000}>
+      <WithTheirs />
+    </ToastProvider>
+  ),
+};
+
+/** The other modal holds a provider with a voice of its own. */
+export const VoiceInAnotherModal: Story = {
+  render: () => (
+    <PsiProvider>
+      <ToastProvider duration={600000}>
+        <WithTheirs voice />
       </ToastProvider>
     </PsiProvider>
   ),

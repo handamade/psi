@@ -73,6 +73,27 @@
   border-bottom: var(--psi-border-width) solid var(--psi-table-cell-border);
 }
 
+/* D194: text that wraps keeps a little space from the row's lines. Only a cell
+   that holds text alone, or text in the inline elements below, at any depth: a
+   control, a tag, an image, a larger icon or a block of the app's own has the
+   row's whole height, as it had before. `a[aria-label]` is a link with no text
+   of its own, IconButton's. The space is under what a row has around one line,
+   so it changes no height until the text wraps. The specificity of one class,
+   so an app's own padding on a cell still wins; an engine without :has() keeps
+   the 0 above. */
+.cell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *), [data-psi-tag], [data-psi-status-tag]))) {
+  padding-block: var(--_psi-table-cell-y);
+}
+
+.headerCell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *, .sortButton, .sortButton *), [data-psi-tag], [data-psi-status-tag]))) {
+  padding-block: var(--_psi-table-cell-y);
+}
+
+/* D194: one column of long strings with no spaces in the auto layout. */
+.cell.wrapAnywhere {
+  overflow-wrap: anywhere;
+}
+
 /* The last row's bottom edge is the table's own border (D126). With several
    bodies only the last one's last row; with no body rows, the header's last
    row meets it instead. */
@@ -120,9 +141,44 @@
   border-end-end-radius: var(--_psi-table-corner);
 }
 
-/* A two-row header with no body rows (D181): a cell that spans both rows, the
-   select-all cell say, sits in the first row and reaches the bottom edge. Two rows only: with three
-   and no body, that cell keeps its line and a square corner. */
+/* A header of several rows with no body rows (D181, D194): a cell that spans to
+   the last row reaches the bottom edge from the row it starts in. The select-all
+   cell always does, whatever the number of rows. A cell of the app's own does
+   when its rowSpan is the rows left, which a selector has to spell out for each
+   number: two to four. */
+.table:not(:has(.body .row)) .head .row > .selectCell {
+  border-bottom: 0;
+  border-end-start-radius: var(--_psi-table-corner);
+}
+
+.table:not(:has(.body .row)) .head .row:nth-last-child(2) > [rowspan="2"] {
+  border-bottom: 0;
+}
+
+.table:not(:has(.body .row)) .head .row:nth-last-child(3) > [rowspan="3"] {
+  border-bottom: 0;
+}
+
+.table:not(:has(.body .row)) .head .row:nth-last-child(4) > [rowspan="4"] {
+  border-bottom: 0;
+}
+
+.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(3) > [rowspan="3"]:first-child {
+  border-end-start-radius: var(--_psi-table-corner);
+}
+
+.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(4) > [rowspan="4"]:first-child {
+  border-end-start-radius: var(--_psi-table-corner);
+}
+
+.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(3) > [rowspan="3"]:last-child {
+  border-end-end-radius: var(--_psi-table-corner);
+}
+
+.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(4) > [rowspan="4"]:last-child {
+  border-end-end-radius: var(--_psi-table-corner);
+}
+
 .table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]) {
   border-bottom: 0;
 }
@@ -218,6 +274,7 @@
 
 .table[data-size="24"] {
   font: var(--psi-table-24-font);
+  --_psi-table-cell-y: var(--psi-table-24-cell-padding-y);
 }
 
 .table[data-size="24"] .cell,
@@ -236,6 +293,7 @@
 
 .table[data-size="32"] {
   font: var(--psi-table-32-font);
+  --_psi-table-cell-y: var(--psi-table-32-cell-padding-y);
 }
 
 .table[data-size="32"] .cell,
@@ -254,6 +312,7 @@
 
 .table[data-size="40"] {
   font: var(--psi-table-40-font);
+  --_psi-table-cell-y: var(--psi-table-40-cell-padding-y);
 }
 
 .table[data-size="40"] .cell,
@@ -272,6 +331,7 @@
 
 .table[data-size="48"] {
   font: var(--psi-table-48-font);
+  --_psi-table-cell-y: var(--psi-table-48-cell-padding-y);
 }
 
 .table[data-size="48"] .cell,
@@ -291,6 +351,10 @@
 /* No size (D174): the default row, which is the 40 row, or the 24 row under
    data-psi-density="compact". Its fonts are the base rules' own, which read
    the same default tokens. */
+.table[data-size="default"] {
+  --_psi-table-cell-y: var(--psi-table-default-cell-padding-y);
+}
+
 .table[data-size="default"] .cell,
 .table[data-size="default"] .headerCell {
   height: var(--psi-table-default-row-height);
@@ -405,6 +469,92 @@
 
 :where(.body .row[data-selected]:hover) > * {
   background: var(--psi-table-row-bg-selected);
+}
+
+/* ── Market cells (D194) ──────────────────────────────────────────
+   A tone colours the text. A bar is the cell's own ::before, so there is no
+   element for assistive technology to meet, and it lies between the cell's
+   background and its text. Its share is private, set by TableCell. It changes
+   at once: a width that eased would show a value the number no longer has. */
+
+.cell.tone-up {
+  color: var(--psi-table-up-fg);
+}
+
+.cell.tone-down {
+  color: var(--psi-table-down-fg);
+}
+
+.cell.tone-buy {
+  color: var(--psi-table-buy-fg);
+}
+
+.cell.tone-sell {
+  color: var(--psi-table-sell-fg);
+}
+
+.cell.bar {
+  position: relative;
+  isolation: isolate;
+}
+
+.cell.bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--psi-space-2);
+  /* The far side: its own 4px, then the part of the track the bar leaves. */
+  --_psi-table-bar-rest: calc(var(--psi-space-4) + (100% - var(--psi-space-8)) * (1 - var(--_psi-table-bar)));
+  inset-inline: var(--psi-space-4) var(--_psi-table-bar-rest);
+  background: var(--psi-table-bar-bg);
+}
+
+.cell.barFromEnd::before {
+  inset-inline: var(--_psi-table-bar-rest) var(--psi-space-4);
+}
+
+.cell.barTone-up::before {
+  background: var(--psi-table-bar-up-bg);
+}
+
+.cell.barTone-down::before {
+  background: var(--psi-table-bar-down-bg);
+}
+
+.cell.barTone-buy::before {
+  background: var(--psi-table-bar-buy-bg);
+}
+
+.cell.barTone-sell::before {
+  background: var(--psi-table-bar-sell-bg);
+}
+
+/* The flash. flash.ts sets
+   data-psi-table-flash when a number changes, and
+   data-psi-table-flash-fade when the tint has been held. The tint takes the place of the
+   row's hover or selection in the cell rather than mixing with it. The fade
+   starts from the tint and ends at whatever the cell has under it, so it names
+   no end. Reduced motion zeroes the duration, and the tint goes at once. */
+.cell[data-psi-table-flash="up"] {
+  --_psi-table-flash: var(--psi-table-flash-up-bg);
+}
+
+.cell[data-psi-table-flash="down"] {
+  --_psi-table-flash: var(--psi-table-flash-down-bg);
+}
+
+.cell[data-psi-table-flash]:not([data-psi-table-flash-fade]) {
+  background-color: var(--_psi-table-flash);
+}
+
+.cell[data-psi-table-flash-fade] {
+  animation: tableFlash var(--psi-table-flash-duration) var(--psi-table-flash-ease);
+}
+
+@keyframes tableFlash {
+  from {
+    background-color: var(--_psi-table-flash);
+  }
 }
 
 /* ── Sticky header ────────────────────────────────────────────────
