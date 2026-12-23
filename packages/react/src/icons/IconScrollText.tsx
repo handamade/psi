@@ -7,7 +7,7 @@ interface IconProps extends SVGAttributes<SVGSVGElement> {
 // Lucide `scroll-text`, lucide-static@1.75.0 (ISC). See THIRD-PARTY-NOTICES.md (D137).
 export function IconScrollText({ size = 20, ...props }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-psi-icon="scroll-text" {...props}>
       <path d="M15 12h-5" />
       <path d="M15 8h-5" />
       <path d="M19 17V5a2 2 0 0 0-2-2H4" />

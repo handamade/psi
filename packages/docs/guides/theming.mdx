@@ -183,6 +183,33 @@ To change one component, override its own tokens, which are named `--psi-{compon
 
 `--psi-button-font` sets the typography of every Button size under that class in one declaration. Each component page has a Theming section.
 
+### A class that reaches parts in another theme
+
+A class can hold a whole set of these, and a part inside it may have a theme of its own, as an `AppShell`'s sidebar does with `sidebarTheme="dark"`. Two kinds of token behave differently there:
+
+- **Sizes, spacing, radii and timing** reach every part under the class, whatever its theme.
+- **Colors** stop where the other theme starts, because each theme sets its colors again. Set those on the element that carries the theme.
+
+```css
+/* On the shell: <AppShell className="desk" sidebarTheme="dark" …> */
+.desk {
+  --psi-app-shell-sidebar-width: 14rem;
+  --psi-nav-tree-item-height: var(--psi-size-40);
+}
+
+/* The same class, inside the sidebar's theme */
+.desk [data-psi-theme="dark"] {
+  --psi-nav-tree-item-bg-current: var(--psi-fill-tint-accent);
+  --psi-nav-tree-indicator: var(--psi-fg-accent);
+}
+```
+
+In the second rule `var(--psi-fg-accent)` is the dark theme's accent, because the rule applies where that theme does.
+
+A token that takes its value from another does not follow a class. It was worked out where the theme is set, on `<html>`. The width of an `AppShell`'s icon rail comes from the sidebar's padding: change `--psi-app-shell-sidebar-padding` in a class, and set `--psi-app-shell-rail-width` there too. In a theme's `componentOverrides`, or at `:root`, it follows by itself.
+
+Keep the rules outside `@layer`, or in a layer after Psi's.
+
 ## Reach a part with your own CSS
 
 When no token does what you need, select a component by its hook attribute. Class names are private and change between releases; the hooks do not.
@@ -192,6 +219,7 @@ When no token does what you need, select a component by its hook attribute. Clas
 | A component's root | `data-psi-{component}` | `data-psi-input`, `data-psi-status-tag` |
 | A part inside it | `data-psi-{component}-{part}` | `data-psi-table-cell`, `data-psi-tag-dismiss` |
 | Its state | A plain attribute on the same element | `data-variant`, `data-size`, `data-numeric` |
+| An icon | `data-psi-icon`, with its name in kebab case | `[data-psi-icon="sim-card"]` is `IconSimCard` |
 
 ```css
 .ledger [data-psi-table-cell][data-numeric] {
@@ -199,4 +227,4 @@ When no token does what you need, select a component by its hook attribute. Clas
 }
 ```
 
-Test that the hook is there, not what it holds: write `[data-psi-input]`, never `[data-psi-input=""]`. Not every part has a hook yet. Each new one follows this rule.
+Test that the hook is there, not what it holds: write `[data-psi-input]`, never `[data-psi-input=""]`. An icon's is the exception: its value is its name. [App frame](/docs/get-started/app-frame/) lists the hooks of an `AppShell`. Not every part has a hook yet. Each new one follows this rule.

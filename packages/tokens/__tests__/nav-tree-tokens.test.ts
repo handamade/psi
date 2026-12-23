@@ -129,11 +129,13 @@ describe("nav-tree tokens (D189)", () => {
     for (const k of ["item-padding-inline", "gap"]) expect(scopes.get(`--psi-nav-tree-${k}`), k).toBe("page");
   });
 
-  it("the NavBar's brand column follows the entry's padding, in a theme that moves it too", () => {
+  it("the NavBar's brand column and the shell's icon rail follow the entry's padding, in a theme that moves it too", () => {
     expect(componentVars.navbar["brand-inset"]).toContain("var(--psi-nav-tree-item-padding-inline)");
     expect(componentVars.navbar["brand-inset"]).not.toContain("--psi-space-12");
     const deps = overrideDependents({ "nav-tree-item-padding-inline": "var(--psi-space-8)" }, componentVars, scopes);
-    expect(Object.keys(deps)).toEqual(["navbar-brand-inset"]);
+    expect(componentVars["app-shell"]["rail-width"]).toContain("var(--psi-nav-tree-item-padding-inline)");
+    expect(componentVars["app-shell"]["rail-width"]).not.toContain("--psi-space-12");
+    expect(Object.keys(deps).sort()).toEqual(["app-shell-rail-width", "navbar-brand-inset"]);
   });
 
   describe("the contrast gate", () => {

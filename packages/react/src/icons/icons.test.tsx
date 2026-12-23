@@ -212,6 +212,21 @@ describe("Icons", () => {
     }
   });
 
+  // D188: a test, or CSS, tells icons apart by name and not by their drawing.
+  it("names every icon after its component, in kebab case (D188)", () => {
+    const names = Object.entries(allIcons).map(([name, Icon]) => {
+      const expected = name
+        .replace(/^Icon/, "")
+        .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+        .toLowerCase();
+      const svg = render(<Icon />).container.querySelector("svg")!;
+      expect(svg.getAttribute("data-psi-icon"), name).toBe(expected);
+      return expected;
+    });
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toContain("sim-card");
+  });
+
   // The notice ships in the tarball (package.json `files`). Every third-party
   // icon must be listed under its source, and every listed icon must exist.
   it("lists every Lucide icon in THIRD-PARTY-NOTICES.md, and names only icons that exist (D137)", () => {

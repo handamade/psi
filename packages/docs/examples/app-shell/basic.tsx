@@ -5,6 +5,7 @@ export default function AppShellBasic() {
   const [reports, setReports] = useState(true);
   return (
     <AppShell
+      sidebarOpen
       style={{ height: 320 }}
       mainId="example-main"
       sidebarId="example-sidebar"

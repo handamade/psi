@@ -245,3 +245,183 @@
 .framed .mainSquare {
   border-start-start-radius: 0;
 }
+
+/* D188 — sidebarCollapse="rail". .canRail is the mode, open or closed; .rail is
+   the sidebar closed to its icons. The app's NavTree is styled from here by what
+   it is, a <nav> of links, buttons and nested lists: its own classes are its
+   own. An entry's padding does not change, so its icon stays where it was. */
+.rail {
+  grid-template-columns: var(--psi-app-shell-rail-width) minmax(0, 1fr);
+}
+
+/* The names go transparent and stay in the accessibility tree: no display or
+   visibility here. What follows the leading icon is the name, a count and a
+   chevron. A menu that an entry opens is inside the nav too, in a popover, and
+   none of this is about it. */
+.rail .sidebar nav :is(a, button):not(:is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
+  opacity: 0;
+}
+
+/* Sliding, they fade. Both properties, because this is also the chevron's list,
+   which turns with NavTree's own timing. */
+.slide.canRail .sidebar nav :is(a, button):not(:is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
+  transition:
+    opacity var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease),
+    transform var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+/* One line each, or a long name would make a tall entry in a narrow rail. What
+   is wider than the rail is cut here, where nothing can scroll to it. */
+.rail .sidebar nav {
+  overflow-x: clip;
+  white-space: nowrap;
+}
+
+.rail .sidebar nav :is([popover], dialog) {
+  white-space: normal;
+}
+
+.rail .sidebar nav ul ul:not(:is([popover], dialog) *) {
+  display: none;
+}
+
+/* The rail still scrolls when there are more icons than height. Without its bar,
+   which would take a quarter of the width; a wheel, a finger and Tab do it. */
+.rail [data-psi-app-shell-sidebar-scroller] {
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+/* A group that holds the current page, or the entry it sits under (D96), stands
+   for it: the same surface and bar as the entry, which is not drawn. */
+.rail .sidebar nav li:has(> ul a:is([aria-current="page"], [aria-current="true"])) > button {
+  position: relative;
+  background: var(--psi-app-shell-rail-current-bg);
+}
+
+.rail .sidebar nav li:has(> ul a:is([aria-current="page"], [aria-current="true"])) > button::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--psi-app-shell-rail-indicator-width);
+  border-start-start-radius: inherit;
+  border-end-start-radius: inherit;
+  background: var(--psi-app-shell-rail-indicator);
+}
+
+/* Forced colours drop the surface and draw the bar in the page's own colour. The
+   open sidebar still has the name's weight; a rail has the bar alone. */
+@media (forced-colors: active) {
+  .rail .sidebar nav a[aria-current="page"]::before,
+  .rail .sidebar nav li:has(> ul a:is([aria-current="page"], [aria-current="true"])) > button::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+/* From md up the content follows the column, where a sidebar that closes to
+   nothing keeps its width: the entries' surfaces must end inside the rail. On
+   the way open the names stay on one line until there is room for them. */
+@media (width >= 960px) {
+  .slide.canRail .sidebarInner {
+    inline-size: 100%;
+  }
+
+  .slide.canRail:not(.rail) .sidebar nav {
+    transition: text-wrap-mode var(--psi-app-shell-sidebar-duration) step-end allow-discrete;
+  }
+}
+
+/* The scrim is part of a narrow window only. */
+.scrim {
+  display: none;
+}
+
+/* D188 — a window narrower than md (960px, D31), the width useNarrow.ts asks
+   for. .narrowClosed is a sidebar nobody opened, or a rail: a server cannot know
+   the width, so it sends the page for a wide one, and this takes the sidebar off
+   a narrow window's first paint. */
+@media screen and (width < 960px) {
+  .narrowClosed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .narrowClosed .sidebar {
+    display: none;
+  }
+
+  .narrowClosed .main {
+    border-start-start-radius: 0;
+  }
+
+  /* sidebarNarrow="overlay": the sidebar leaves the grid, main keeps it all.
+     Two classes, to win over .slide.sidebarClosed's two columns. */
+  .appShell.overlay {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overlay .main,
+  .framed.overlay .main {
+    border-start-start-radius: 0;
+  }
+
+  /* Some of the page stays in view, to press. The width is the root's,
+     as the column's is, also under a sidebarTheme. Over the header and the
+     scrim; a Dialog, a Menu and a tooltip are in the top layer, above it. */
+  .overlay .sidebar {
+    --psi-app-shell-sidebar-width: inherit;
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: calc(var(--psi-z-overlay) + 1);
+    box-sizing: border-box;
+    inline-size: min(var(--psi-app-shell-sidebar-width), 100vw - var(--psi-app-shell-overlay-margin));
+    box-shadow: var(--psi-app-shell-overlay-shadow);
+    overscroll-behavior: contain;
+  }
+
+  .overlay .sidebarInner {
+    inline-size: 100%;
+    overscroll-behavior: contain;
+  }
+
+  /* Opening lists no visibility: it would stay hidden for the frame in which
+     focus moves in. Closing does, so the sidebar is seen until it has gone. */
+  .slide.overlay .sidebar {
+    transition: inset-inline-start var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease);
+  }
+
+  .slide.sidebarClosed.overlay .sidebar {
+    inset-inline-start: calc(min(var(--psi-app-shell-sidebar-width), 100vw - var(--psi-app-shell-overlay-margin)) * -1);
+    opacity: 1;
+    transition:
+      inset-inline-start var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease),
+      visibility var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease);
+  }
+
+  .overlay .scrim {
+    appearance: none;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--psi-z-overlay);
+    padding: 0;
+    border: 0;
+    background: var(--psi-app-shell-scrim);
+    /* Forced colours would paint it solid and hide the page. */
+    forced-color-adjust: none;
+  }
+
+  .slide.overlay .scrim {
+    transition:
+      opacity var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease),
+      visibility var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease);
+  }
+
+  .sidebarClosed .scrim,
+  .narrowClosed .scrim {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
