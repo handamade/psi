@@ -42,8 +42,8 @@ describe("chart tokens (D162)", () => {
       grid: "var(--psi-border-faint)",
       baseline: "var(--psi-border-neutral)",
       surface: "var(--psi-bg-primary)",
-      up: "var(--psi-fg-success)",
-      down: "var(--psi-fg-danger)",
+      up: "var(--psi-data-up)",
+      down: "var(--psi-data-down)",
       warning: "var(--psi-fg-warning)",
     });
     expect(componentVars.chart).toBe(chartVars);
@@ -57,7 +57,7 @@ describe("chart tokens (D162)", () => {
 
   it("files the series under color.data in DTCG", () => {
     const d = JSON.parse(emitDTCG("light", resolve(lightTheme, defaultPalette, defaultSlots)));
-    expect(Object.keys(d.color.data).sort()).toEqual(["series1", "series2", "series3", "series4", "series5", "series6"]);
+    expect(Object.keys(d.color.data).sort()).toEqual(["buy", "down", "sell", "series1", "series2", "series3", "series4", "series5", "series6", "up"]);
   });
 
   it("documents how to use the series", () => {

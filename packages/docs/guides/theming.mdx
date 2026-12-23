@@ -49,9 +49,31 @@ Color tokens you set on the page's theme do not cross into a sub-themed element.
 
 For an app whose header and sidebar share a theme of their own, do not build this by hand: `<AppShell frameTheme="dark">` themes and paints both, and the frame around the page. `--psi-app-shell-frame-bg` is the frame's color, set in the frame's theme. `--psi-app-shell-frame-main-bg` and `--psi-app-shell-frame-main-radius` are the page's surface and its corner, set in the page's theme. See [AppShell](/docs/components/app-shell/).
 
+## Up and down in other colours
+
+Green for up and red for down is the default. Two more presets come with every theme. Set `data-psi-direction` beside `data-psi-theme`, usually on `<html>`:
+
+| Value | Up | Down | For |
+| --- | --- | --- | --- |
+| `green-up` | Green | Red | Most markets. The default |
+| `red-up` | Red | Green | Markets where red means up, such as mainland China, Japan and Korea |
+| `blue-up` | Blue | Orange | Readers who cannot tell green from red |
+
+```html
+<html data-psi-theme="dark" data-psi-direction="blue-up">
+```
+
+Tables, charts and the `--psi-*-up` and `--psi-*-down` tokens follow it, in every theme, and it works on a part of a page too. Offer it as a setting: it depends on the reader as much as on the market.
+
+A theme of yours can set these colours too. Set `dataUp` and `dataDown` in its `overrides` and the presets still work. A component's own colour in `componentOverrides`, such as `table-up-fg`, stays as you set it in every preset.
+
+Buy and sell are a separate pair, blue and red, and do not change with it. In `blue-up` the blue for up is also the blue for buy, so write the word. The [Color tokens](/docs/tokens/color/#up-down-buy-and-sell) page lists the tokens for all four.
+
+Do not rely on colour alone in any preset. Show a sign or an arrow as well.
+
 ## Build a theme of your own
 
-`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them. It also throws when a chart series cannot reach 3:1 on the page and on a Panel or Card; when two chart series land closer than ΔE 7 on your canvas, it still builds and adds a warning naming the pair, the colour-vision view and the value.
+`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them. It also throws when a chart series cannot reach 3:1 on the page and on a Panel or Card; when two chart series land closer than ΔE 7 on your canvas, it still builds and adds a warning naming the pair, the colour-vision view and the value. The colours for up, down, buy and sell are fitted to your canvas, and a warning names any that cannot reach 4.5:1 or stay ΔE 7 apart.
 
 ```ts
 import { buildThemeCss } from "@handamade/psi-tokens/theme";

@@ -63,12 +63,17 @@ describe("overrideDependents (D139)", () => {
     expect(deps["control-24-height"]).toBeUndefined();
   });
 
-  it("re-declares the navbar's, split's and segmented's lines, and Table's 24 checkbox inset, in a theme that sets border-width (D157, D171, D174)", () => {
+  it("re-declares the navbar's, split's and segmented's lines, and Table's 24 checkbox inset and wrapped-text space, in a theme that sets border-width (D157, D171, D174, D194)", () => {
     expect(overrideDependents({ "border-width": "2px" }, componentVars, scopes)).toEqual({
       "navbar-border-width": "var(--psi-border-width)",
       "segmented-32-line-width": "var(--psi-border-width)",
       "segmented-default-line-width": "var(--psi-segmented-32-line-width)",
       "split-line-width": "var(--psi-border-width)",
+      "table-24-cell-padding-y": "calc(var(--psi-space-2) - var(--psi-border-width))",
+      "table-32-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+      "table-40-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+      "table-48-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+      "table-default-cell-padding-y": "var(--psi-table-40-cell-padding-y)",
       "table-24-select-hit-inset":
         "calc((var(--psi-table-24-row-height) - var(--psi-space-16)) / 2 - var(--psi-border-width))",
     });
@@ -90,7 +95,7 @@ describe("overrideDependents (D139)", () => {
     ]);
     expect(reached("button-32-height")).toEqual(["button-default-height", "button-default-icon-size", "navbar-brand-inset"]);
     expect(reached("control-32-font")).toEqual(["button-default-font", "field-label-font", "segmented-default-font"]);
-    expect(reached("border-width")).toEqual(["segmented-default-line-width"]);
+    expect(reached("border-width")).toEqual(["segmented-default-line-width", "table-default-cell-padding-y"]);
   });
 
   it("leaves out a token the theme overrides itself", () => {
