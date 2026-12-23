@@ -9,7 +9,7 @@ A line or paragraph of text at one of Psi's text styles (D109). It gives a patte
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | no | The text. |
 | `as` | `"p" \| "span" \| "div" \| "h2" \| "h3" \| "h4"` | p | no | The element. A heading's level follows the document outline, its size the design, so `as` and `size` are separate. An `h2` to `h4` is in the heading font, `--psi-font-heading`, which is the body's until a theme or your app sets it (D195). |
-| `size` | `12 \| 14 \| 16 \| 18` | 14 | no | Font size in px; each size carries its own line height. |
+| `size` | `12 \| 14 \| 16 \| 18 \| 24` | 14 | no | Font size in px; each size carries its own line height. 24 is for a headline figure (D193): add `className="psi-tabular"` when it changes. The page's title is `PageHeading`. |
 | `weight` | `"regular" \| "medium"` | regular | no |  |
 | `tone` | `"primary" \| "secondary"` | primary | no | `secondary` for supporting text. |
 | `struck` | `boolean` | false | no | The sentence is no longer current: strikes it with `.psi-struck` and starts it with a visually hidden word, because a line is not announced (D153). `.psi-struck` sets the line, its thickness from the font and its colour from the text, and nothing else. Keeps `tone`; add `tone="secondary"` to quieten it too. In a test read `data-struck`, not the computed style: jsdom computes no rule in a cascade layer (D173). |

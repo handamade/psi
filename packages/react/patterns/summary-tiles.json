@@ -1,18 +1,172 @@
 {
   "id": "summary-tiles",
-  "intent": "Row of headline figures above a ledger — balances or totals, one Card per figure",
-  "match": ["summary tiles", "stat cards", "kpi row", "balance cards", "totals row"],
+  "intent": "Row of headline figures above a ledger — balances or totals, one Card per figure, all of one width and height",
+  "match": [
+    "summary tiles",
+    "stat cards",
+    "kpi row",
+    "balance cards",
+    "totals row"
+  ],
   "compose": {
-    "component": "Toolbar",
-    "props": { "gap": 16 },
+    "component": "Grid",
+    "props": {
+      "minColumnWidth": 200,
+      "gap": 16
+    },
     "slots": {
       "body": [
-        { "component": "Card", "props": { "variant": "stacked" }, "content": "tile-note" },
-        { "component": "Card", "props": { "variant": "stacked" }, "content": "tile-note" }
+        {
+          "component": "Card",
+          "props": {
+            "variant": "stacked"
+          },
+          "slots": {
+            "body": [
+              {
+                "component": "Stack",
+                "props": {
+                  "gap": 4
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Text",
+                      "props": {
+                        "tone": "secondary"
+                      },
+                      "content": "label"
+                    },
+                    {
+                      "component": "Text",
+                      "props": {
+                        "size": 24,
+                        "weight": "medium",
+                        "className": "psi-tabular"
+                      },
+                      "content": "figure"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "component": "Card",
+          "props": {
+            "variant": "stacked"
+          },
+          "slots": {
+            "body": [
+              {
+                "component": "Stack",
+                "props": {
+                  "gap": 4
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Text",
+                      "props": {
+                        "tone": "secondary"
+                      },
+                      "content": "label"
+                    },
+                    {
+                      "component": "Text",
+                      "props": {
+                        "size": 24,
+                        "weight": "medium",
+                        "className": "psi-tabular"
+                      },
+                      "content": "figure"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "component": "Card",
+          "props": {
+            "variant": "stacked"
+          },
+          "slots": {
+            "body": [
+              {
+                "component": "Stack",
+                "props": {
+                  "gap": 4
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Text",
+                      "props": {
+                        "tone": "secondary"
+                      },
+                      "content": "label"
+                    },
+                    {
+                      "component": "Text",
+                      "props": {
+                        "size": 24,
+                        "weight": "medium",
+                        "className": "psi-tabular"
+                      },
+                      "content": "figure"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "component": "Card",
+          "props": {
+            "variant": "stacked"
+          },
+          "slots": {
+            "body": [
+              {
+                "component": "Stack",
+                "props": {
+                  "gap": 4
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Text",
+                      "props": {
+                        "tone": "secondary"
+                      },
+                      "content": "label"
+                    },
+                    {
+                      "component": "Text",
+                      "props": {
+                        "size": 24,
+                        "weight": "medium",
+                        "className": "psi-tabular"
+                      },
+                      "content": "figure"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
       ]
     }
   },
   "parameters": [],
-  "content": { "tile-note": "[label above, figure below]" },
+  "content": {
+    "label": "[what it counts]",
+    "figure": "[figure]"
+  },
   "gaps": []
 }

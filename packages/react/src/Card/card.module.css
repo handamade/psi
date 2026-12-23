@@ -5,18 +5,49 @@
   overflow: hidden;
 }
 
-.stacked { display: flex; flex-direction: column; gap: var(--psi-card-gap); }
-
-.featured {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: var(--psi-card-gap);
-  align-items: start;
+/* D193: only the line's style and the colour that lets it show. Its width, and a
+   later selected or interactive state, stay with .card. */
+.dashed {
+  border-style: dashed;
+  border-color: var(--psi-card-border-dashed);
 }
 
-/* breakpoints.md = 960 (D31: build-time constant, baked). */
-@media (max-width: 960px) {
-  .featured { grid-template-columns: 1fr; }
+.stacked { display: flex; flex-direction: column; gap: var(--psi-card-gap); }
+
+/* D193: a featured card reads its own width, through .layout, which a container
+   query needs around the parts it styles.
+   A box with inline-size containment asks for no width, so in a parent that fits
+   its content the card would be 0 wide (why D176 has no container query). The
+   first column asks for 640px there and still gives way down to 0; the second
+   takes what is left in a wider card. */
+.featured {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+}
+
+.layout {
+  container: psi-card / inline-size;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  /* In a card taller than its content, the spare height stays below the body. */
+  align-content: flex-start;
+  gap: var(--psi-card-gap);
+}
+
+.layout > .media,
+.layout > .body {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+}
+
+/* containerQueries.cardFeatured = 640 (D31: build-time constant, baked). */
+@container psi-card (width >= 640px) {
+  /* 1.6 to 1 of what the gap leaves; the body takes the rest, so that rounding
+     cannot push it to the next line. */
+  .layout > .media { flex: 0 0 calc((100% - var(--psi-card-gap)) * 1.6 / 2.6); }
+  .layout > .body { flex: 1 1 0; }
 }
 
 .media { min-width: 0; }
@@ -28,5 +59,17 @@
   padding: var(--psi-card-gap);
 }
 
+/* In a Grid that is a list, as tall as the row (D193). */
+[data-psi-grid] > li > .card:only-child {
+  box-sizing: border-box;
+  block-size: 100%;
+}
+
 .hoverLift { transition: transform var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease), box-shadow var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease); }
-.hoverLift:hover { transform: translateY(-6px); box-shadow: var(--psi-card-hover-shadow); }
+
+/* D193: a lift says "press me", so there has to be something to press: a link or
+   a button in the card, or a link around it. An aria-disabled button counts: it
+   takes the focus, and a busy Button is one for a moment. */
+.hoverLift:hover:has(:is(a[href], button:not(:disabled))),
+.hoverLift:has(:is(a[href], button:not(:disabled)):focus-visible),
+a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box-shadow: var(--psi-card-hover-shadow); }

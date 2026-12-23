@@ -32,10 +32,10 @@ describe("components bind an elevation level (D161)", () => {
     expect(css("Combobox/combobox.module.css")).toContain("box-shadow: var(--psi-combobox-popup-shadow);");
   });
 
-  it("lifts a Card's shadow with its transform, on hover only", () => {
+  it("lifts a Card's shadow with its transform", () => {
     const card = css("Card/card.module.css");
     expect(card).toMatch(/\.hoverLift \{ transition: transform [^;]*, box-shadow var\(--psi-motion-emphasis-duration\) var\(--psi-motion-emphasis-ease\); \}/);
-    expect(card).toMatch(/\.hoverLift:hover \{ transform: translateY\(-6px\); box-shadow: var\(--psi-card-hover-shadow\); \}/);
+    expect(card).toMatch(/\.hoverLift:hover:has\([^{]*,\n\.hoverLift:has\([^{]*:focus-visible\),\n[^{]* \.hoverLift \{ transform: translateY\(-6px\); box-shadow: var\(--psi-card-hover-shadow\); \}/);
   });
 
   it("leaves no literal shadow on Switch's thumb", () => {

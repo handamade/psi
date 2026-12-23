@@ -62,7 +62,9 @@ function itemsOf(node: ReactNode): ReactNode[] {
  * above the button. A list of two shows both, with no button.
  *
  * It keeps its own state. Closing scrolls the button back into view when it has
- * left it; under a sticky page header, set `scroll-padding-top` on the page. Put the count in the message's title, where it is
+ * left it; under a sticky page header, set `scroll-padding-top` on the page. It
+ * prints as it stands: open, every item; closed, the first and "Show 17 more"
+ * (D193). Put the count in the message's title, where it is
  * always seen. For a log or other text that scrolls, use `ScrollRegion`. */
 export function LongList({
   children,

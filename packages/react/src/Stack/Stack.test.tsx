@@ -38,6 +38,20 @@ describe("Stack (D109)", () => {
     expect(rule("alignEnd")).toMatch(/align-items:\s*flex-end/);
   });
 
+  it("is a row that wraps with direction=\"row\", centred unless told otherwise (D193)", () => {
+    const { container, rerender } = render(<Stack direction="row">x</Stack>);
+    const root = () => container.firstElementChild as HTMLElement;
+    expect(root().className).toMatch(/row/);
+    expect(root().className).toMatch(/alignCenter/);
+    expect(rule("row")).toMatch(/flex-flow:\s*row wrap;/);
+    rerender(<Stack direction="row" align="start">x</Stack>);
+    expect(root().className).toMatch(/alignStart/);
+    rerender(<Stack direction="row" align="stretch">x</Stack>);
+    expect(root().className).not.toMatch(/align/);
+    rerender(<Stack direction="column">x</Stack>);
+    expect(root().className).not.toMatch(/row|align/);
+  });
+
   it("passes host props, className and ref through", () => {
     const ref = createRef<HTMLDivElement>();
     const { container } = render(<Stack ref={ref} id="s" className="mine" aria-label="Filters">x</Stack>);

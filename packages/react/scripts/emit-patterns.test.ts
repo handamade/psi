@@ -132,7 +132,10 @@ describe("emitPatterns (real-dist posture)", () => {
     const summaryTiles = output.patterns.find((p: { id: string }) => p.id === "summary-tiles");
     expect(summaryTiles.blocked).toBe(false);
     expect(summaryTiles.gaps).toEqual([]);
-    expect(summaryTiles.preset).toContain("<Card");
+    // D193: equal columns, and a figure that keeps its place when it changes.
+    expect(summaryTiles.preset).toMatch(/<Grid\s+gap=\{16\}\s+minColumnWidth=\{200\}\s*>/);
+    expect(summaryTiles.preset.match(/<Card\b/g)).toHaveLength(4);
+    expect(summaryTiles.preset).toMatch(/className="psi-tabular"\s+size=\{24\}\s+weight="medium"/);
 
     // D118: the frame's page opens with its one PageHeading, before the page's content.
     const appShell = output.patterns.find((p: { id: string }) => p.id === "app-shell");

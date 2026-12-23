@@ -35,6 +35,7 @@ export const typographyCombos: TypographyCombo[] = [
   { fontSize: 18, lineHeight: 28, weight: "regular" },
   { fontSize: 18, lineHeight: 28, weight: "medium" },
   { fontSize: 20, lineHeight: 28, weight: "semibold" },
+  { fontSize: 24, lineHeight: 32, weight: "regular" },
   { fontSize: 24, lineHeight: 32, weight: "medium" },
   { fontSize: 30, lineHeight: 36, weight: "bold" },
   // Serif body tier (WS2 — portfolio coverage)
@@ -53,7 +54,7 @@ export const typographyCombos: TypographyCombo[] = [
   // --psi-display-* tier above is a separate thing with its own utilities.
   { fontSize: 24, lineHeight: 32, weight: "medium", role: "display" },
   // Heading tier (D195): one for each size and weight `Text` has, which draws
-  // them as an h2 to h4, and 24/32 for a heading an app writes itself.
+  // them as an h2 to h4.
   { fontSize: 12, lineHeight: 16, weight: "regular", role: "heading" },
   { fontSize: 12, lineHeight: 16, weight: "medium", role: "heading" },
   { fontSize: 14, lineHeight: 20, weight: "regular", role: "heading" },
@@ -62,5 +63,6 @@ export const typographyCombos: TypographyCombo[] = [
   { fontSize: 16, lineHeight: 24, weight: "medium", role: "heading" },
   { fontSize: 18, lineHeight: 28, weight: "regular", role: "heading" },
   { fontSize: 18, lineHeight: 28, weight: "medium", role: "heading" },
+  { fontSize: 24, lineHeight: 32, weight: "regular", role: "heading" },
   { fontSize: 24, lineHeight: 32, weight: "medium", role: "heading" },
 ];

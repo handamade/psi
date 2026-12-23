@@ -169,3 +169,23 @@
   justify-content: flex-end;
   gap: var(--psi-space-8);
 }
+
+/* D193: on paper an open dialog is as tall as its content and breaks across
+   sheets. Fixed and capped, it printed one sheet and cut the rest, its buttons
+   with it. */
+@media print {
+  .dialog[open] {
+    position: absolute;
+    /* Not centred: the margins of a box taller than the sheet are negative, and
+       its top would be off the paper. */
+    inset-block: 0 auto;
+    block-size: fit-content !important;
+    max-block-size: none !important;
+    overflow: visible;
+  }
+
+  .dialog[open] .panel {
+    block-size: auto;
+    overflow: visible;
+  }
+}

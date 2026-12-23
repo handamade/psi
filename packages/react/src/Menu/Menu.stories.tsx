@@ -1,7 +1,10 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Menu } from "./Menu.js";
+import { MenuCheckboxItem } from "./MenuCheckboxItem.js";
 import { MenuItem } from "./MenuItem.js";
+import { MenuRadioGroup } from "./MenuRadioGroup.js";
+import { MenuRadioItem } from "./MenuRadioItem.js";
 import { MenuSeparator } from "./MenuSeparator.js";
 import { MenuText } from "./MenuText.js";
 import { IconUser } from "../icons/IconUser.js";
@@ -274,4 +277,35 @@ export const NamedByTrigger: Story = {
   render: (args) => (
     <Menu {...args} trigger={<Button size={32}>Project actions</Button>}>{items}</Menu>
   ),
+};
+
+/** D193: one value of several, a setting that is on, and an action. Every label
+ * starts on one line. Driven by
+ * `apps/storybook/vr/menu-ticks.interaction.spec.ts`. */
+function ChoicesDemo() {
+  const [open, setOpen] = React.useState(true);
+  const [sort, setSort] = React.useState("newest");
+  const [archived, setArchived] = React.useState(true);
+  return (
+    <Menu
+      open={open}
+      onClose={() => setOpen(false)}
+      trigger={<Button size={32} onClick={() => setOpen((o) => !o)}>View</Button>}
+    >
+      <MenuText id="sort-by">Sort by</MenuText>
+      <MenuRadioGroup aria-labelledby="sort-by" value={sort} onValueChange={setSort}>
+        <MenuRadioItem value="newest">Newest first</MenuRadioItem>
+        <MenuRadioItem value="oldest">Oldest first</MenuRadioItem>
+        <MenuRadioItem value="price" disabled>By price</MenuRadioItem>
+      </MenuRadioGroup>
+      <MenuSeparator />
+      <MenuCheckboxItem checked={archived} onCheckedChange={setArchived}>Show archived</MenuCheckboxItem>
+      <MenuSeparator />
+      <MenuItem onSelect={() => {}}>Reset the view</MenuItem>
+    </Menu>
+  );
+}
+
+export const Choices: Story = {
+  render: () => <ChoicesDemo />,
 };

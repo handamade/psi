@@ -1,0 +1,41 @@
+import { useContext } from "react";
+import type { ReactNode } from "react";
+import { IconCheck } from "../icons/index.js";
+import { MenuContext } from "./Menu.js";
+import styles from "./menu.module.css";
+
+interface MenuChoiceProps {
+  role: "menuitemradio" | "menuitemcheckbox";
+  checked: boolean;
+  disabled: boolean;
+  /** Runs before the menu is asked to close. */
+  onChoose: () => void;
+  children: ReactNode;
+}
+
+/** What MenuRadioItem and MenuCheckboxItem share (D193): MenuItem's button with
+ * a 16px slot before the label, and the tick in it. Not exported. */
+export function MenuChoice({ role, checked, disabled, onChoose, children }: MenuChoiceProps) {
+  const { close } = useContext(MenuContext);
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={checked}
+      data-psi-menu-item
+      aria-disabled={disabled || undefined}
+      tabIndex={-1}
+      className={`${styles.item} ${styles.choice}`}
+      onClick={() => {
+        if (disabled) return;
+        onChoose();
+        close("item-select");
+      }}
+    >
+      <span className={styles.tick} aria-hidden="true">
+        {checked && <IconCheck size={16} />}
+      </span>
+      {children}
+    </button>
+  );
+}

@@ -7,3 +7,9 @@
 }
 
 .padding16 { padding: var(--psi-space-16); }
+
+/* In a Grid that is a list, as tall as the row (D193). */
+[data-psi-grid] > li > .panel:only-child {
+  box-sizing: border-box;
+  block-size: 100%;
+}

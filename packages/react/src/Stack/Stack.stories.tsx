@@ -4,11 +4,13 @@ import { Stack } from "./Stack.js";
 import { Text } from "../Text/Text.js";
 import { Button } from "../Button/Button.js";
 import { Panel } from "../Panel/Panel.js";
+import { Tag } from "../Tag/Tag.js";
 
 const meta: Meta<typeof Stack> = {
   title: "Components/Stack",
   component: Stack,
   argTypes: {
+    direction: { control: "select", options: ["column", "row"] },
     gap: { control: "select", options: [4, 8, 12, 16, 24, 32] },
     align: { control: "select", options: ["stretch", "start", "center", "end"] },
   },
@@ -52,6 +54,21 @@ export const Gaps: Story = {
           </Stack>
         </Panel>
       ))}
+    </div>
+  ),
+};
+
+/** D193: a row of small things, centred on one line, that wraps. */
+export const Row: Story = {
+  render: () => (
+    <div style={{ inlineSize: 260 }}>
+      <Stack direction="row" gap={8}>
+        <Tag variant="success">Published</Tag>
+        <Tag>Berlin</Tag>
+        <Button size={32}>Edit</Button>
+        <Tag subtle>Second line</Tag>
+        <Tag subtle>With its gap</Tag>
+      </Stack>
     </div>
   ),
 };

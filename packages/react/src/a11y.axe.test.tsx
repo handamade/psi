@@ -3,8 +3,8 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import {
-  Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Toolbar,
-  Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
+  Button, IconButton, Card, Panel, Stack, Grid, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Toolbar,
+  Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuCheckboxItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
   Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AppShellBanner, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
@@ -37,6 +37,9 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Card", <Card variant="stacked" media={<img alt="" src="x.png" />}>Body</Card>],
   ["Panel", <Panel><h3>Usage</h3><p>Elevated surface body.</p></Panel>],
   ["Stack of Text", <Panel><Stack gap={8} align="start"><Text as="h3" size={16} weight="medium">Nothing here</Text><Text tone="secondary">Clear a filter.</Text><Button>Clear filters</Button></Stack></Panel>],
+  ["Stack in a row (D193)", <Stack direction="row" gap={8}><Tag>Draft</Tag><Button size={32}>Publish</Button></Stack>],
+  ["Grid of Cards (D193)", <Grid><Card edge="dashed">Planned</Card><Card>Built</Card></Grid>],
+  ["Grid as a list (D193)", <Grid as="ol" aria-label="Steps"><li><Card>Book</Card></li><li><Card>Pay</Card></li></Grid>],
   ["PageHeading over Text (D118)", <Stack gap={8}><PageHeading>Sales</PageHeading><Text tone="secondary">Invoices from the last 30 days.</Text><Text as="h2" size={18} weight="medium">Overdue</Text></Stack>],
   ["NavBar", <NavBar brand={<a href="/">DK</a>} actions={<Button size={32}>CTA</Button>}><a href="/a">A</a></NavBar>],
   ["NavBar with no links", <NavBar brand={<a href="/">DK</a>} actions={<Button size={32}>CTA</Button>} />],
@@ -113,6 +116,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Menu open", <Menu open onClose={() => {}} trigger={<Button size={32}>Actions</Button>} aria-label="Row actions"><MenuItem onSelect={() => {}}>Rename</MenuItem><MenuSeparator /><MenuItem onSelect={() => {}} variant="danger">Delete</MenuItem></Menu>],
   ["Menu with a text line (D99)", <Menu open onClose={() => {}} trigger={<Button size={32}>Account</Button>} aria-label="Account"><MenuItem onSelect={() => {}}>Profile</MenuItem><MenuSeparator /><MenuItem onSelect={() => {}}>Sign out</MenuItem><MenuSeparator /><MenuText>Build 1.4.2</MenuText></Menu>],
   ["Menu with a text line as its description (D99)", <Menu open onClose={() => {}} trigger={<Button size={32}>Account</Button>} aria-label="Account" aria-describedby="build"><MenuItem onSelect={() => {}}>Profile</MenuItem><MenuText id="build">Build 1.4.2</MenuText></Menu>],
+  ["Menu with values to pick from (D193)", <Menu open onClose={() => {}} trigger={<Button size={32}>View</Button>}><MenuRadioGroup aria-label="Colour mode" value="light" onValueChange={() => {}}><MenuRadioItem value="light">Light</MenuRadioItem><MenuRadioItem value="dark">Dark</MenuRadioItem></MenuRadioGroup><MenuSeparator /><MenuCheckboxItem checked onCheckedChange={() => {}}>Grid lines</MenuCheckboxItem><MenuItem onSelect={() => {}}>Reset</MenuItem></Menu>],
   ["Menu with a disabled item", <Menu open onClose={() => {}} trigger={<Button size={32}>Actions</Button>} aria-label="Actions"><MenuItem onSelect={() => {}}>Rename</MenuItem><MenuItem onSelect={() => {}} disabled>Archive</MenuItem></Menu>],
   ["Table plain", (
     <Table>

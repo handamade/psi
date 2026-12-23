@@ -10,7 +10,7 @@ describe("traceFor", () => {
   const b = traceFor("Button");
 
   it("code: the import line and the first example", () => {
-    expect(b.code.text).toContain('import { Button } from "@handamade/psi-react"');
+    expect(b.code.text).toContain('import { Button, Stack } from "@handamade/psi-react"');
     expect(b.code.from).toBe("packages/docs/examples/button/variants.tsx");
   });
   it("docs: one row per prop, from the manifest", () => {

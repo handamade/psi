@@ -143,7 +143,21 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Skipped — Stack itself is not focusable; focus moves through its children in source order." },
     ],
     notes:
-      "Plain <div> with no role (D109): a column with a gap. Visual order is source order, so reading and focus order match.",
+      "Plain <div> with no role (D109): a column, or a row that wraps (D193), with a gap. Visual order is source order, so reading and focus order match.",
+  },
+  Grid: {
+    keyboard: [
+      { keys: "Tab", behavior: "Skipped — Grid itself is not focusable; focus moves through its items in source order." },
+    ],
+    notes:
+      "A plain <div> with no role, or with as=\"ul\" / \"ol\" a list that says role=\"list\", because Safari drops the role from a list without markers (D193). It is not role=\"grid\": the arrow keys do nothing. The items fill the rows in source order, so reading and focus order match what is seen.",
+  },
+  Card: {
+    keyboard: [
+      { keys: "Tab", behavior: "Skipped — Card itself is not focusable; focus moves to the link or button in it. With hoverLift the card lifts while the keyboard is there." },
+    ],
+    notes:
+      "A plain <div> with no role. edge=\"dashed\" is not said to a screen reader: put the state in words too, such as a Tag (D193).",
   },
   Text: {
     keyboard: [{ keys: "Tab", behavior: "Not focusable." }],
@@ -179,6 +193,23 @@ export const a11yMeta: Record<string, A11yEntry> = {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates; Menu reports onClose(\"item-select\") but does not close itself." }],
     notes:
       "Renders a real <button>. disabled sets aria-disabled (not the disabled attribute) so the item stays focusable and discoverable: the arrow keys, Home, End and typeahead reach it (D131), and activating it does nothing and reports nothing. variant=\"danger\" is for destructive actions only.",
+  },
+  MenuRadioGroup: {
+    keyboard: [
+      { keys: "Arrow Down / Arrow Up", behavior: "Move focus, as through any items of the Menu, and in and out of the group. They do not change the value." },
+    ],
+    notes:
+      "role=\"group\" around its role=\"menuitemradio\" items (D193). Name it with aria-label or aria-labelledby when the menu holds more than this group.",
+  },
+  MenuRadioItem: {
+    keyboard: [{ keys: "Enter / Space", behavior: "Sets the group's value and Menu reports onClose(\"item-select\"). On the value the group already has, only the second." }],
+    notes:
+      "Renders a real <button> with role=\"menuitemradio\" and aria-checked (D193). The tick is aria-hidden: aria-checked says it. disabled works as on MenuItem.",
+  },
+  MenuCheckboxItem: {
+    keyboard: [{ keys: "Enter / Space", behavior: "Reports the other state and Menu reports onClose(\"item-select\")." }],
+    notes:
+      "Renders a real <button> with role=\"menuitemcheckbox\" and aria-checked (D193). The tick is aria-hidden: aria-checked says it. disabled works as on MenuItem.",
   },
   MenuSeparator: {
     keyboard: [],

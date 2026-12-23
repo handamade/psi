@@ -14,6 +14,8 @@
 .s16Medium { font: var(--psi-text-16-24-medium); }
 .s18Regular { font: var(--psi-text-18-28-regular); }
 .s18Medium { font: var(--psi-text-18-28-medium); }
+.s24Regular { font: var(--psi-text-24-32-regular); }
+.s24Medium { font: var(--psi-text-24-32-medium); }
 
 /* D195: the same styles in the heading face, for as="h2" to "h4". */
 .h12Regular { font: var(--psi-text-heading-12-16-regular); }
@@ -24,5 +26,7 @@
 .h16Medium { font: var(--psi-text-heading-16-24-medium); }
 .h18Regular { font: var(--psi-text-heading-18-28-regular); }
 .h18Medium { font: var(--psi-text-heading-18-28-medium); }
+.h24Regular { font: var(--psi-text-heading-24-32-regular); }
+.h24Medium { font: var(--psi-text-heading-24-32-medium); }
 
 .secondary { color: var(--psi-text-fg-secondary); }

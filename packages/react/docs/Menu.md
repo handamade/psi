@@ -16,7 +16,7 @@ Action menu on the native Popover API top layer: the top layer and light dismiss
 | `aria-label` | `string` | — | no | Accessible name for the menu. Without it, and without `aria-labelledby`, the menu is named by its trigger: the visible label, or an icon-only trigger's `aria-label` (D179). Pass one only to say something else. |
 | `aria-labelledby` | `string` | — | no | The id of the element that names the menu, in place of the trigger. |
 | `aria-describedby` | `string` | — | no | The id of a `MenuText` (or any element) that describes the menu (D99). Unset by default: a description may be spoken every time the menu opens. |
-| `children` | `ReactNode` | — | yes | MenuItem, MenuSeparator and MenuText children. |
+| `children` | `ReactNode` | — | yes | MenuItem, MenuRadioGroup, MenuCheckboxItem, MenuSeparator and MenuText children. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the popover element. |
 

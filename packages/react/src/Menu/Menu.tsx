@@ -87,7 +87,7 @@ export interface MenuProps {
   /** The id of a `MenuText` (or any element) that describes the menu (D99).
    * Unset by default: a description may be spoken every time the menu opens. */
   "aria-describedby"?: string;
-  /** MenuItem, MenuSeparator and MenuText children. */
+  /** MenuItem, MenuRadioGroup, MenuCheckboxItem, MenuSeparator and MenuText children. */
   children: ReactNode;
   className?: string;
   /** Forwarded ref to the popover element. */

@@ -1,5 +1,7 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Link } from "../Link/Link.js";
+import { Stack } from "../Stack/Stack.js";
 import { Card } from "./Card.js";
 
 const meta: Meta<typeof Card> = {
@@ -10,6 +12,7 @@ const meta: Meta<typeof Card> = {
       control: "select",
       options: ["stacked", "featured"],
     },
+    edge: { control: "select", options: ["solid", "dashed"] },
     hoverLift: { control: "boolean" },
   },
 };
@@ -53,8 +56,8 @@ export const Featured: Story = {
       <>
         <h3 style={{ margin: 0 }}>Featured card</h3>
         <p style={{ margin: 0 }}>
-          Media sits beside the body (~1.6fr/1fr) and stacks under the md
-          breakpoint.
+          Media sits beside the body (~1.6fr/1fr) and stacks when the card
+          itself is under 640px.
         </p>
       </>
     ),
@@ -68,11 +71,28 @@ export const HoverLift: Story = {
     media: <MediaPlaceholder />,
     children: (
       <>
-        <h3 style={{ margin: 0 }}>Hover me</h3>
+        <h3 style={{ margin: 0 }}><Link href="#release">Hover me, or tab to me</Link></h3>
         <p style={{ margin: 0 }}>
           Lifts on hover: translateY(-6px) over --psi-duration-350.
         </p>
       </>
     ),
   },
+};
+
+/** D193: a featured card in a 360px column stacks, however wide the window is. */
+export const FeaturedInAColumn: Story = {
+  ...Featured,
+  decorators: [(Story) => <div style={{ inlineSize: 360 }}><Story /></div>],
+};
+
+/** D193: a dashed edge for something planned, missing or empty, with the state
+ * in words too. */
+export const Edges: Story = {
+  render: () => (
+    <Stack gap={16}>
+      <Card>Booked</Card>
+      <Card edge="dashed">Not booked yet</Card>
+    </Stack>
+  ),
 };
