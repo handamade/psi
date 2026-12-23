@@ -1,0 +1,136 @@
+---
+title: App frame
+description: How an AppShell's sidebar closes, what it does on a phone, how to find its parts in a test, and how to make the back button keep its place.
+order: 11
+---
+
+[AppShell](/docs/components/app-shell/) is the frame of an application: a header over a sidebar and a page that each scroll on their own. This guide covers what an app decides around it.
+
+## Connect the menu button
+
+`useAppShellSidebar` keeps the sidebar's state. Give one part of what it returns to the shell and the other to your button:
+
+```tsx
+import { AppShell, IconButton, IconMenu, NavBar, useAppShellSidebar } from "@handamade/psi-react";
+
+function App() {
+  const { expanded, toggle, ...sidebar } = useAppShellSidebar();
+  return (
+    <AppShell
+      {...sidebar}
+      header={
+        <NavBar
+          fluid
+          brandAlign="sidebar"
+          brand={
+            <IconButton
+              variant="ghost"
+              size={32}
+              aria-label="Menu"
+              aria-expanded={expanded}
+              aria-controls="sidebar"
+              onClick={toggle}
+            >
+              <IconMenu />
+            </IconButton>
+          }
+        />
+      }
+      sidebar={<Navigation />}
+    >
+      <Page />
+    </AppShell>
+  );
+}
+```
+
+In a window of 960px or wider the sidebar starts open. In a narrower one it starts closed, and it closes again whenever the window becomes narrow. What a person chose in the wide window is kept. Nothing is stored between visits: to start with a choice you stored, pass `defaultOpen`.
+
+You can keep the state yourself with `sidebarOpen`. `true` and `false` hold at every width.
+
+## The first paint on a phone
+
+A server does not know how wide the window is. When `sidebarOpen` is left out, as the hook does until someone presses the button, the shell's CSS leaves the sidebar out of a window narrower than 960px. A phone gets the page alone from the first paint, and nothing moves when React takes over.
+
+An app that passes `sidebarOpen={true}` has the sidebar on a phone too.
+
+## Two more ways to close and open
+
+| Prop | What it does | Window |
+| --- | --- | --- |
+| `sidebarCollapse="rail"` | A closed sidebar stays as a narrow column of icons | 960px or wider |
+| `sidebarNarrow="overlay"` | An open sidebar lies over the page, with the page dimmed beside it | Narrower than 960px |
+
+Use one or both. Each works at once or with `sidebarMotion="slide"`. Each needs `onSidebarOpenChange`, which the hook gives you.
+
+**In the rail** every entry at the top level needs an `icon`. Its name shows beside it when the pointer or the focus is on it, and a screen reader still reads it, so add no `Tooltip`. Pressing a group opens the sidebar with that group open. A group that holds the current page is marked for it.
+
+**Over the page** the sidebar holds the keyboard until it closes. Escape, a press beside it and following a link all close it, and focus goes back to your button. A link that opens a new tab leaves it open. The dimmed part is a button for people who use a screen reader on a touch screen. Translate its name with `words={{ AppShell: { closeSidebarLabel: "…" } }}` on `PsiProvider`.
+
+## Timing
+
+`--psi-app-shell-sidebar-duration` and `--psi-app-shell-sidebar-ease` time the slide: the column, the fade and the page's corner. They are yours to set, and to use for anything of your own that moves with the sidebar:
+
+```css
+.my-app {
+  --psi-app-shell-sidebar-duration: var(--psi-duration-350);
+}
+
+.my-app .page-title {
+  transition: margin-inline-start var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease);
+}
+```
+
+For people who ask for less motion, `utilities.css` sets the duration steps to almost nothing. Use a step, as above, and your value follows. A time written in milliseconds does not.
+
+## Find the parts in a test
+
+| Attribute | On |
+| --- | --- |
+| `data-psi-app-shell` | The shell's root |
+| `data-psi-sidebar-state` | The root: `open`, `closed` or `rail` |
+| `data-psi-sidebar-motion` | The root: `instant` or `slide` |
+| `data-psi-app-shell-banner` | The wrapper around the banners |
+| `data-psi-app-shell-sidebar-scroller` | The part of the sidebar that scrolls |
+
+They are the same in every mode. The one that scrolls is the sidebar itself, or a wrapper inside it with `"slide"`.
+
+Do not test for `hidden`: a closed sidebar has it only with `"instant"`. With `"slide"` it is `inert` once it has closed. Test the state on the root:
+
+```ts
+const shell = document.querySelector("[data-psi-app-shell]");
+expect(shell).toHaveAttribute("data-psi-sidebar-state", "closed");
+```
+
+HTML from a server says `open` until React runs, also on a phone, where the CSS has already taken the sidebar away.
+
+## Make the back button keep its place
+
+A browser restores how far the window was scrolled. In an `AppShell` the window does not scroll; `main` does. So going back to a long list lands at its top, or wherever the last page was.
+
+Remember the position of each history entry yourself. Your router has a key for one: in React Router it is `useLocation().key`.
+
+```tsx
+import { useLayoutEffect } from "react";
+import { useLocation } from "react-router";
+
+const positions = new Map<string, number>();
+
+export function RestoreMainScroll() {
+  const { key } = useLocation();
+  useLayoutEffect(() => {
+    const main = document.getElementById("main")!;
+    main.scrollTop = positions.get(key) ?? 0;
+    const save = () => positions.set(key, main.scrollTop);
+    main.addEventListener("scroll", save, { passive: true });
+    return () => main.removeEventListener("scroll", save);
+  }, [key]);
+  return null;
+}
+```
+
+Render `<RestoreMainScroll />` once, inside the `AppShell`. A page someone opens starts at its top, and a page they go back to is where they left it.
+
+- **If a page loads its rows after it appears**, there is nothing to scroll to yet. Render the component from that page, once the rows are there.
+- **To survive a reload**, keep the positions in `sessionStorage` in place of the `Map`.
+- **If your router restores scrolling itself**, check that it can be told to use `main`, and use that.

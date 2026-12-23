@@ -33,6 +33,9 @@ export interface PsiWords {
     noTrendLabel?: (label: string) => string;
     noValueLabel?: (time: string) => string;
   };
+  /** `closeSidebarLabel`: the scrim beside a sidebar that lies over the page
+   * (D188), which is a button. It has no prop. @default "Close sidebar" */
+  AppShell?: { closeSidebarLabel?: string };
   Banner?: { dismissLabel?: string };
   Combobox?: {
     clearLabel?: string;

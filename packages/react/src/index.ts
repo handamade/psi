@@ -26,6 +26,8 @@ export { AppShell } from "./AppShell/AppShell.js";
 export type { AppShellProps, AppShellFocusReturnReason } from "./AppShell/AppShell.js";
 export { AppShellBanner } from "./AppShell/AppShellBanner.js";
 export type { AppShellBannerProps } from "./AppShell/AppShellBanner.js";
+export { useAppShellSidebar } from "./AppShell/useAppShellSidebar.js";
+export type { AppShellSidebarState, UseAppShellSidebarOptions } from "./AppShell/useAppShellSidebar.js";
 export { AspectRatio } from "./AspectRatio/AspectRatio.js";
 export type { AspectRatioProps } from "./AspectRatio/AspectRatio.js";
 export { Field, FieldContext } from "./Field/Field.js";
