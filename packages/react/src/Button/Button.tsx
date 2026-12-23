@@ -46,12 +46,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Render as an anchor with this href (D33). disabled → aria-disabled,
    * no href attribute, pointer-events: none. */
   href?: string;
-  /** The button's own action is in flight (D184). A loader shows in place of its icon,
-   * or before the label when it has none, and a press does nothing, as with
-   * `aria-disabled`: no `onClick`, no submit, by pointer, Enter or Space, with
-   * any `type` and with `href`. The button keeps
-   * focus, its name, its width (unless you set `padding-inline`
-   * yourself) and its colours, and a screen reader finds
+  /** The button's own action is in flight (D184). A loader shows in place of
+   * its icon, or of the label when it has none, and a press does nothing, as
+   * with `aria-disabled`: no `onClick`, no submit, by pointer, Enter or Space,
+   * with any `type` and with `href`. The button keeps focus, its width, its
+   * colours and its name, a hidden label included, and a screen reader finds
    * "In progress" as its description (`words.busy` on `PsiProvider`). It
    * announces nothing: say the outcome yourself. Set it in the handler that
    * starts the action (a link still opens on that press), and do not set

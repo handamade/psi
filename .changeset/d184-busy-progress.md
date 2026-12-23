@@ -6,7 +6,7 @@
 
 Busy buttons and a progress indicator (D184).
 
-- **`busy` on `Button` and `IconButton`**, for an action in flight, with any `type` and with `href`; `FileTrigger` takes it too. A loader takes the icon's place, or stands before the label. The button keeps its width, its name, its colours and the focus, and a second press, Enter in the form's field or a click on the link does nothing. A screen reader finds "In progress" as its description. It announces nothing: say the outcome yourself. If you drew a loader and blocked presses by hand, this replaces it.
+- **`busy` on `Button` and `IconButton`**, for an action in flight, with any `type` and with `href`; `FileTrigger` takes it too. A loader takes the icon's place, or the label's when there is no icon. The button keeps its width, its name, its colours and the focus, and a second press, Enter in the form's field or a click on the link does nothing. A screen reader finds "In progress" as its description. It announces nothing: say the outcome yourself. If you drew a loader and blocked presses by hand, this replaces it.
 - **`Spinner`**, for a background task whose length nobody knows: a loader with a text beside it, or a hidden one, on its own, in a sentence or in a `StatusTag`. The text is said to a screen reader once when it appears and when it changes, through the `PsiProvider` or a live region of its own.
 - **`words.busy`** on `PsiProvider` translates "In progress" for both.
 - Under reduced motion the loader stands still, and its shaded spokes still read as a turn.

@@ -53,6 +53,43 @@ test("the loader stands where the icon stood @interaction", async ({ page }) => 
   }
 });
 
+/** The pixels of a button that differ from its background, as the range of columns they take, in CSS px. */
+const drawn = async (page: Page, el: Locator) => {
+  const png = (await el.screenshot()).toString("base64");
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const ctx = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const { data: px } = ctx.getImageData(0, 0, img.width, img.height);
+    const at = (x: number, y: number) => Array.from(px.slice((y * img.width + x) * 4, (y * img.width + x) * 4 + 3));
+    // Left of the content, clear of the rounded corner.
+    const ground = at(3, img.height / 2);
+    const columns = Array.from({ length: img.width - 6 }, (_, i) => i + 3).filter((x) =>
+      Array.from({ length: img.height - 8 }, (_, i) => i + 4).some((y) => at(x, y).some((c, i) => Math.abs(c - ground[i]!) > 24)));
+    return { from: columns[0]!, to: columns.at(-1)! + 1, width: img.width };
+  }, png);
+};
+
+for (const forcedColors of ["none", "active"] as const) {
+  test(`with no icon only the loader is drawn, in the middle, with forced colours ${forcedColors} @interaction`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors });
+    await open(page, "components-button--busy-shapes");
+    for (const [size, loader] of [["24", 12], ["32", 16], ["40", 20], ["48", 24], ["compact", 12]] as const) {
+      for (const shape of ["text", "span"]) {
+        const [rest, busy] = await page.getByTestId(`${shape}-${size}`).getByRole("button").all();
+        const label = await drawn(page, rest!);
+        const mark = await drawn(page, busy!);
+        expect.soft(label.to - label.from, `${shape} ${size}`).toBeGreaterThan(loader + 4);
+        expect.soft(mark.to - mark.from, `${shape} ${size}`).toBeLessThanOrEqual(loader);
+        expect.soft(Math.abs((mark.from + mark.to) / 2 - mark.width / 2), `${shape} ${size}`).toBeLessThanOrEqual(1.5);
+        expect.soft((await box(busy!.locator("> svg"))).width, `${shape} ${size}`).toBe(loader);
+      }
+    }
+  });
+}
+
 test("busy keeps the colours, at rest and under the pointer @interaction", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const component of ["button", "iconbutton"]) {

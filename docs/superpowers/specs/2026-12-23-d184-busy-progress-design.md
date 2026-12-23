@@ -40,19 +40,21 @@ D184 was checked free on `main` and every remote branch at spec time.
 
 - **At full strength, not faded.** At 0.4 opacity the loader would be the faintest thing on the button, and it is the
   message. Hover and pressed colours are off, and the cursor is `progress`.
-- **The width does not change,** in four cases, all in CSS on the DOM as rendered. A text-only button gets
-  wider when an app sets `padding-inline` on it, or a padding token under half the loader:
+- **The width does not change,** in four cases, all in CSS on the DOM as rendered:
 
   | The button has | The loader |
   | --- | --- |
   | a leading icon, with or without a trailing one | takes the leading icon's place |
   | no leading icon, but one after a label in a `<span>` (D55), last or not | takes that icon's place |
-  | text only | stands before the label, in room taken from the padding |
-  | an icon wrapped in an element of its own | stands before it, as with text only |
+  | text only | stands in the middle, and the label is not drawn |
+  | an icon wrapped in an element of its own | the same: the whole content is not drawn |
 
-- **Text only, in numbers.** The loader is a quarter of the height plus 4: 10, 12, 14 and 16px at 24, 32, 40 and 48. What the two
-  paddings have left is shared equally between the start, the gap and the end: 2, 4, 6 and 8px. Tried in real renders
-  against a button that grows by 12 to 24px. The growing one has more air, but moves what stands beside it, twice for each action.
+- **Text only: the loader replaces the label.** It is as large as an icon at that size: 12, 16, 20 and 24px. The label keeps
+  its room, so the width stays whatever the padding. The owner chose this over the first version, a loader of 10 to 16px
+  beside the label in room taken from the padding: that one kept the words, but was small and tight.
+- **The hidden label is still the button's name.** It is made transparent, not removed: `-webkit-text-fill-color` for bare
+  text, which leaves the loader's `currentColor` alone, and `opacity` for elements. Forced colours give text its colour
+  back, so there a cover in `ButtonFace` hides it.
 - **The icon it stands in for is not drawn and takes no room, but stays in the accessibility tree:** an icon with a `<title>` or
   a label is part of the button's name.
 - **An IconButton's loader is as large as the icon it replaces,** read from the child's `size` or `width`, or 20, an

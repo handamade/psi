@@ -203,8 +203,8 @@ export const AriaDisabled: Story = {
   ),
 };
 
-/** D184: `busy` (second row) puts a loader before the label. The button keeps
- * its width and its colours, and a press does nothing. */
+/** D184: `busy` (second row) shows a loader in place of the label. The button
+ * keeps its width and its colours, and a press does nothing. */
 export const Busy: Story = {
   render: () => (
     <div style={{ display: "grid", gap: 16, justifyContent: "start" }}>
@@ -220,7 +220,7 @@ export const Busy: Story = {
 };
 
 /** D184: the loader takes the place of a leading icon, of a trailing one when
- * none leads, or room from the padding when there is only text. Each pair is
+ * none leads, or of the label when there is only text. Each pair is
  * equally wide. The last row has no `size`, so it follows the density. */
 export const BusyShapes: Story = {
   render: () => (

@@ -94,9 +94,6 @@
   --_psi-button-end: var(--psi-button-24-padding-inline);
   gap: var(--psi-button-24-gap);
   --_psi-button-text-side: var(--psi-button-24-padding-inline);
-  --_psi-button-busy-loader: calc(var(--psi-button-24-height) / 4 + 4px);
-  --_psi-button-busy-air: max(0px, (2 * var(--psi-button-24-padding-inline) - var(--_psi-button-busy-loader)) / 3);
-  --_psi-button-busy-shift: calc(var(--_psi-button-busy-air) - var(--psi-button-24-gap));
   font: var(--psi-button-font, var(--psi-button-24-font));
 }
 .size24:has(> svg:first-child) {
@@ -117,9 +114,6 @@
   --_psi-button-end: var(--psi-button-32-padding-inline);
   gap: var(--psi-button-32-gap);
   --_psi-button-text-side: var(--psi-button-32-padding-inline);
-  --_psi-button-busy-loader: calc(var(--psi-button-32-height) / 4 + 4px);
-  --_psi-button-busy-air: max(0px, (2 * var(--psi-button-32-padding-inline) - var(--_psi-button-busy-loader)) / 3);
-  --_psi-button-busy-shift: calc(var(--_psi-button-busy-air) - var(--psi-button-32-gap));
   font: var(--psi-button-font, var(--psi-button-32-font));
 }
 .size32:has(> svg:first-child) {
@@ -142,9 +136,6 @@
   --_psi-button-end: var(--psi-button-default-padding-inline);
   gap: var(--psi-button-default-gap);
   --_psi-button-text-side: var(--psi-button-default-padding-inline);
-  --_psi-button-busy-loader: calc(var(--psi-button-default-height) / 4 + 4px);
-  --_psi-button-busy-air: max(0px, (2 * var(--psi-button-default-padding-inline) - var(--_psi-button-busy-loader)) / 3);
-  --_psi-button-busy-shift: calc(var(--_psi-button-busy-air) - var(--psi-button-default-gap));
   font: var(--psi-button-font, var(--psi-button-default-font));
 }
 .sizeDefault:has(> svg:first-child) {
@@ -165,9 +156,6 @@
   --_psi-button-end: var(--psi-button-40-padding-inline);
   gap: var(--psi-button-40-gap);
   --_psi-button-text-side: var(--psi-button-40-padding-inline);
-  --_psi-button-busy-loader: calc(var(--psi-button-40-height) / 4 + 4px);
-  --_psi-button-busy-air: max(0px, (2 * var(--psi-button-40-padding-inline) - var(--_psi-button-busy-loader)) / 3);
-  --_psi-button-busy-shift: calc(var(--_psi-button-busy-air) - var(--psi-button-40-gap));
   font: var(--psi-button-font, var(--psi-button-40-font));
 }
 .size40:has(> svg:first-child) {
@@ -188,9 +176,6 @@
   --_psi-button-end: var(--psi-button-48-padding-inline);
   gap: var(--psi-button-48-gap);
   --_psi-button-text-side: var(--psi-button-48-padding-inline);
-  --_psi-button-busy-loader: calc(var(--psi-button-48-height) / 4 + 4px);
-  --_psi-button-busy-air: max(0px, (2 * var(--psi-button-48-padding-inline) - var(--_psi-button-busy-loader)) / 3);
-  --_psi-button-busy-shift: calc(var(--_psi-button-busy-air) - var(--psi-button-48-gap));
   font: var(--psi-button-font, var(--psi-button-48-font));
 }
 .size48:has(> svg:first-child) {
@@ -213,12 +198,9 @@
      it for a trailing one;
    - so does the first icon after the label, last or not, and what follows it
      stays behind it: `<span>Next</span><Icon/>`, `<span>Filters</span><Icon/><Count/>`;
-   - with text only, a smaller loader (10/12/14/16px) stands in room taken from
-     the two paddings, and what they have left is shared between the start, the
-     gap and the end. The margin makes the loader's gap that share, and leaves
-     the gap between other children alone.
-   The icon it stands in for takes no room and is not drawn, but stays in the
-   accessibility tree: it may hold part of the button's name. */
+   - with no icon, the loader stands in the middle and the label is not drawn.
+     It keeps its room, so the width is the label's.
+   What is not drawn stays in the accessibility tree: it names the button. */
 .button.busy {
   position: relative;
 }
@@ -242,16 +224,30 @@
 }
 
 .button.busy:has(> svg:only-of-type) {
-  /* As at rest: a message pulls its action out by them (D176), and the action
-     must not move. Only the drawn padding changes. */
   --_psi-button-start: var(--_psi-button-text-side);
-  --_psi-button-end: var(--_psi-button-text-side);
-  padding-inline: var(--_psi-button-busy-air);
+  /* Bare text has no element to hide. Unlike `color`, this leaves the
+     loader's currentColor alone. */
+  -webkit-text-fill-color: transparent;
+}
+.button.busy > svg:only-of-type ~ * {
+  opacity: 0;
 }
 .button.busy > svg:only-of-type {
-  inline-size: var(--_psi-button-busy-loader);
-  block-size: var(--_psi-button-busy-loader);
-  margin-inline-end: var(--_psi-button-busy-shift);
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* Forced colours give text its colour back: cover it. The loader comes later
+   in the DOM, so it is drawn over the cover. */
+@media (forced-colors: active) {
+  .button.busy:has(> svg:only-of-type)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: ButtonFace;
+  }
 }
 
 /* ── Variants ─────────────────────────────────────────────────── */
