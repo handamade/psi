@@ -118,8 +118,9 @@ and the stylesheet selects on the element itself.
   its own name is the page.
 - The patterns do not change. `table-pagination` announces by default;
   `cursor-pagination` moves focus to the caption.
-- A later decision gathers Psi's announcements in one place, so this is one
-  small internal hook and no new concept.
+- Under a `PsiProvider` (D180) both pagers have no region of their own: the
+  provider says the line, or hands it to `onAnnounce` when it is off. A pager's
+  own `announce` still wins, and `words` can set `pageMessage` for the whole app.
 
 #### 6. `CopyButton`
 

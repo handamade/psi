@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { FocusEvent, RefObject } from "react";
+import type { useVoice } from "./announcer/AnnouncerContext.js";
 import { isFocusLost } from "./focus/focusReturn.js";
 
 /** D182: what `Pagination` and `CursorPagination` put in their live region
- * once an arrow has changed the page. Focus stays on the arrow, whose name does
+ * once an arrow has changed the page, or hand to the PsiProvider (D180). Focus stays on the arrow, whose name does
  * not change, so without this a screen reader says nothing.
  *
  * It waits for `page` to change, not for the press: the app may still be
@@ -16,10 +17,19 @@ import { isFocusLost } from "./focus/focusReturn.js";
  * in it counts as still on the arrow, so the last page is said when D127 moves
  * focus to the other direction. `page` is undefined while there is none; the
  * press then waits for the next one. */
-export function usePageAnnouncement(page: number | undefined, message: string, within?: RefObject<HTMLElement | null>) {
+export function usePageAnnouncement(
+  voice: ReturnType<typeof useVoice>,
+  page: number | undefined,
+  message: string,
+  within?: RefObject<HTMLElement | null>,
+) {
   const pressed = useRef<Element | null>(null);
   const [turnedBy, setTurnedBy] = useState<{ arrow: Element } | null>(null);
-  const [status, setStatus] = useState("");
+  const [status, setText] = useState("");
+  const setStatus = (text: string) => {
+    setText(text);
+    voice.say(text);
+  };
 
   useEffect(() => {
     if (page === undefined) return setStatus("");

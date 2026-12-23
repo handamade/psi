@@ -2,8 +2,11 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { SelectHTMLAttributes, Ref, ReactNode } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useVoice } from "../internal/announcer/AnnouncerContext.js";
+import { useLabelWarning } from "../internal/announcer/useLabelWarning.js";
 import { offersChoice, useLoadingOption } from "./useLoadingOption.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./select.module.css";
 
 type Size = 24 | 32 | 40 | 48;
@@ -50,7 +53,9 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   /** When false, the Select has no live region of its own, as with Combobox's
    * and Field's announce. The region speaks only while the select has focus,
    * and is rendered only when `loading` is passed, so pass `loading={false}`
-   * rather than leaving it out between reads. @default true */
+   * rather than leaving it out between reads. It wins over a `PsiProvider`,
+   * which otherwise speaks the line (D180).
+   * @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Forwarded ref to the underlying `<select>` element. */
   ref?: Ref<HTMLSelectElement>;
@@ -75,9 +80,9 @@ export function Select({
   size,
   error = false,
   loading,
-  loadingMessage = "Loading…",
-  loadedMessage = "Options loaded",
-  announce = true,
+  loadingMessage: loadingProp,
+  loadedMessage: loadedProp,
+  announce,
   className,
   ref,
   children,
@@ -85,6 +90,9 @@ export function Select({
   onBlur,
   ...rest
 }: SelectProps) {
+  const words = useWords("Select");
+  const loadingMessage = loadingProp ?? words.loadingMessage ?? "Loading…";
+  const loadedMessage = loadedProp ?? words.loadedMessage ?? "Options loaded";
   const field = useContext(FieldContext);
   const wiring = useFieldWiring("Select", rest, { error });
   const invalid = error || (field?.invalid ?? false);
@@ -95,7 +103,12 @@ export function Select({
 
   // D156: said only to a user who is on the select when loading starts or
   // ends. Anyone arriving later hears its value, "Loading…" or the real one.
-  const [status, setStatus] = useState("");
+  const voice = useVoice(announce);
+  const [status, setText] = useState("");
+  const setStatus = (text: string) => {
+    setText(text);
+    voice.say(text);
+  };
   const wasBusy = useRef(busy);
   useEffect(() => {
     if (wasBusy.current === busy) return;
@@ -106,6 +119,9 @@ export function Select({
     else setStatus(!invalid && offersChoice(select) ? loadedMessage : "");
     // The change of `busy` is the trigger; the rest is read as it stands then.
   }, [busy]);
+
+  const hasRegion = loading !== undefined && voice.ownRegion;
+  useLabelWarning("Select", selectRef, hasRegion && rest["aria-label"] == null && rest["aria-labelledby"] == null);
 
   const cls = [
     styles.select,
@@ -146,7 +162,7 @@ export function Select({
         )}
         {children}
       </select>
-      {loading !== undefined && announce && (
+      {hasRegion && (
         <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-select-status>
           {status}
         </span>

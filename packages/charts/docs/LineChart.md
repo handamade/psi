@@ -25,6 +25,8 @@ Lines by category (D166): series 1 to 6, each with its own marker shape and a di
 | `tableTabLabel` | `string` | Table | no | The switch's table segment. |
 | `emptyLabel` | `string` | No data | no | Shown instead of the chart when there are no rows. |
 | `keysLabel` | `string` | Use the arrow keys to read values. | no | Ends the plot's accessible name. |
+| `announce` | `boolean` | true, or what the PsiProvider says | no | False: the plot has no live region, for an app with an announcer of its own (D180). It wins over a `PsiProvider`, which otherwise speaks the readout. |
+| `onAnnounce` | `((message: string) => void)` | — | no | Called with each readout as the arrow keys move, in the words the live region speaks (D180). Pair it with `announce={false}`, or each line is said twice. |
 | `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. |
 | `className` | `string` | — | no | On the `<figure>`. |
 
@@ -37,7 +39,7 @@ Lines by category (D166): series 1 to 6, each with its own marker shape and a di
 | Home / End | Move to the first or last category. |
 | Escape | Clears the active category. With none active it passes on, so a Dialog around the chart closes. |
 
-The plot is one tab stop, a group named "{label}. {keysLabel}". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. The Chart/Table switch is a SegmentedControl in a TabsBar, named "{label}: view", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel, partialLabels.
+The plot is one tab stop, a group named "{label}. {keysLabel}". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. announce={false} leaves the live region out and onAnnounce takes each line, for an app with an announcer of its own; under a PsiProvider the provider speaks it (D180). The Chart/Table switch is a SegmentedControl in a TabsBar, named "{label}: view", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel, partialLabels.
 
 ## Theming
 

@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { WordsContext } from "../PsiProvider/words.js";
 import {
   IconAlertCircle,
   IconAlertTriangle,
@@ -28,8 +30,11 @@ export const statusPrefix: Record<StatusVariant, string | null> = {
   danger: "Error:",
 };
 
-/** The word a component renders: the default for the variant unless the
- * consumer set `statusLabel`. */
-export function resolveStatusPrefix(variant: StatusVariant, statusLabel: string | null | undefined): string | null {
-  return statusLabel === undefined ? statusPrefix[variant] : statusLabel;
+/** The word a component renders: its `statusLabel`, else the PsiProvider's word
+ * for the variant (D180), else the default. */
+export function useStatusPrefix(variant: StatusVariant, statusLabel: string | null | undefined): string | null {
+  const { status } = useContext(WordsContext);
+  if (statusLabel !== undefined) return statusLabel;
+  const word = variant === "neutral" ? undefined : status?.[variant];
+  return word === undefined ? statusPrefix[variant] : word;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useId } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./meter.module.css";
 
 export type MeterKind = "limit" | "goal";
@@ -55,6 +56,7 @@ export function Meter({
   className,
   ref,
 }: MeterProps) {
+  const words = useWords("Meter");
   const labelId = useId();
   const validMax = Number.isFinite(max) && max > 0;
   const validValue = Number.isFinite(value);
@@ -84,7 +86,7 @@ export function Meter({
   const ratio = validMax && validValue ? value / max : 0;
   const level = levelOf(ratio, kind, validWarnAt ? warnAt : DEFAULT_WARN_AT);
   const fill = Math.min(Math.max(ratio, 0), 1);
-  const text = valueText ?? `${value} of ${max}`;
+  const text = valueText ?? words.valueText?.(value, max) ?? `${value} of ${max}`;
 
   const meterAttrs: HTMLAttributes<HTMLDivElement> = validMax && validValue
     ? {

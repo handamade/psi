@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./cursor-pagination.module.css";
 import { Button } from "../Button/Button.js";
 import { isFocusLost } from "../internal/focus/focusReturn.js";
+import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 import { IconChevronLeft, IconChevronRight } from "../icons/index.js";
 
@@ -31,7 +33,8 @@ export interface CursorPaginationProps {
   pageMessage?: (page: number) => string;
   /** False leaves out the live region, for an app that routes every
    * announcement through one announcer, as with Pagination's `announce`.
-   * @default true */
+   * It wins over a `PsiProvider`, which otherwise speaks the line (D180).
+   * @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Button height in px. @default 32 */
   size?: 32 | 40;
@@ -39,6 +42,8 @@ export interface CursorPaginationProps {
   "aria-label"?: string;
   className?: string;
 }
+
+const defaultPageMessage = (page: number) => `Page ${page}`;
 
 /** A pager for a list that pages by cursor (D85): a backend that returns a
  * `nextPageToken` and no page count. Two `ghost` Buttons with visible words in
@@ -55,15 +60,17 @@ export function CursorPagination({
   hasNext,
   onPrevious,
   onNext,
-  previousLabel = "Previous",
-  nextLabel = "Next",
+  previousLabel,
+  nextLabel,
   page,
-  pageMessage = (n) => `Page ${n}`,
-  announce = true,
+  pageMessage,
+  announce,
   size = 32,
-  "aria-label": ariaLabel = "Pagination",
+  "aria-label": ariaLabel,
   className,
 }: CursorPaginationProps) {
+  const words = useWords("CursorPagination");
+  const voice = useVoice(announce);
   // D127: a button that disables itself (Next on the last page) would take
   // keyboard focus with it. When the button that had focus is disabled by the
   // change, focus moves to the other direction, if that one is enabled; with
@@ -74,12 +81,17 @@ export function CursorPagination({
   const previousRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const navRef = useRef<HTMLElement>(null);
-  const speaks = announce && page !== undefined;
+  const speaks = voice.speaks && page !== undefined;
   // Once there, the region stays: a new one may not be heard, and an app may
   // have no page for a moment while the next one loads.
   const [counts, setCounts] = useState(speaks);
   if (speaks && !counts) setCounts(true);
-  const { status, press: pressForStatus, onBlur } = usePageAnnouncement(page, speaks ? pageMessage(page) : "", navRef);
+  const { status, press: pressForStatus, onBlur } = usePageAnnouncement(
+    voice,
+    page,
+    speaks ? (pageMessage ?? words.pageMessage ?? defaultPageMessage)(page) : "",
+    navRef,
+  );
   const pressed = useRef<"previous" | "next" | null>(null);
   const press = (event: MouseEvent<HTMLElement>, which: "previous" | "next", handler: () => void) => {
     pressed.current = event.currentTarget === document.activeElement ? which : null;
@@ -99,7 +111,7 @@ export function CursorPagination({
   }, [hasPrevious, hasNext]);
 
   return (
-    <nav ref={navRef} aria-label={ariaLabel} className={[styles.nav, className].filter(Boolean).join(" ")} onBlur={onBlur}>
+    <nav ref={navRef} aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"} className={[styles.nav, className].filter(Boolean).join(" ")} onBlur={onBlur}>
       <Button
         ref={previousRef}
         variant="ghost"
@@ -108,7 +120,7 @@ export function CursorPagination({
         onClick={(event) => press(event, "previous", onPrevious)}
       >
         <IconChevronLeft size={16} aria-hidden="true" />
-        <span>{previousLabel}</span>
+        <span>{previousLabel ?? words.previousLabel ?? "Previous"}</span>
       </Button>
       {/* The label is an element, not a text node, so Button's trailing-icon
           inset (`svg:last-child:not(:first-child)`) can tell this chevron from
@@ -120,10 +132,10 @@ export function CursorPagination({
         disabled={!hasNext}
         onClick={(event) => press(event, "next", onNext)}
       >
-        <span>{nextLabel}</span>
+        <span>{nextLabel ?? words.nextLabel ?? "Next"}</span>
         <IconChevronRight size={16} aria-hidden="true" />
       </Button>
-      {announce && counts && (
+      {voice.ownRegion && counts && (
         <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-pagination-status>
           {status}
         </span>

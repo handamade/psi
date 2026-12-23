@@ -13,7 +13,7 @@ A single transient notification card (D64). Controlled and presentational: it ho
 | `onDismiss` | `(() => void)` | — | no | When provided, renders the dismiss button and calls this. Toast does not remove itself; the owner disposes. |
 | `politeness` | `"polite" \| "assertive"` | — | no | Which live wrapper ToastRegion routes this toast into (D83). Unset, the variant decides: neutral and success are polite, warning and danger assertive. Set it when the kind of event, not its tone, decides — the outcome of the user's own action may interrupt even when it succeeded. |
 | `statusLabel` | `string \| null` | — | no | The visually hidden status word (D83). A string replaces the default ("Success:", "Warning:", "Error:") — pass the translated word; `null` drops it. Unset keeps the default, and `neutral` has none. |
-| `dismissLabel` | `string` | Dismiss notification | no | The dismiss button's accessible name (D117) — pass the translated string. The button stays an icon; only its name changes. Only meaningful with `onDismiss`. |
+| `dismissLabel` | `string` | "Dismiss notification" | no | The dismiss button's accessible name (D117) — pass the translated string. The button stays an icon; only its name changes. Only meaningful with `onDismiss`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the underlying `<div>`. |
 

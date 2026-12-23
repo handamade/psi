@@ -1,5 +1,6 @@
 import { Children, isValidElement, useEffect, useLayoutEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement, ReactNode, Ref } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./split.module.css";
 import { SplitPane, type SplitPaneProps } from "./SplitPane.js";
 import { SplitPaneContext } from "./SplitContext.js";
@@ -67,6 +68,7 @@ export function Split({
   ref,
   ...rest
 }: SplitProps) {
+  const words = useWords("Split");
   const size = finite(sizeProp);
   const defaultSize = finite(defaultSizeProp) ?? 50;
   const panes = Children.toArray(children).filter(isValidElement) as ReactElement<SplitPaneProps>[];
@@ -192,7 +194,7 @@ export function Split({
         aria-valuenow={value}
         aria-valuemin={lo}
         aria-valuemax={hi}
-        aria-valuetext={collapsed ? "Collapsed" : `${value}%`}
+        aria-valuetext={collapsed ? (words.collapsedText ?? "Collapsed") : `${value}%`}
         className={styles.handle}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}

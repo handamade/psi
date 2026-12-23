@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PsiProvider } from "@handamade/psi-react";
 import { monthlySpend, sevenSeries, singleWithCompare } from "../fixtures";
 import { LineChart, type LineChartProps } from "./LineChart";
 
@@ -149,6 +150,26 @@ describe("LineChart", () => {
     // the markers follow the active category, and a crosshair appears
     expect(document.querySelectorAll("path[data-shape]")).toHaveLength(3);
     expect(document.querySelector("line.crosshair")).not.toBeNull();
+  });
+
+  it("announce={false} leaves out the live region, and onAnnounce takes each line (D180)", async () => {
+    const onAnnounce = vi.fn();
+    render(<LineChart {...spend} announce={false} onAnnounce={onAnnounce} />);
+    expect(region()).toBeNull();
+    fireEvent.pointerEnter(hits()[2]!);
+    expect(onAnnounce).not.toHaveBeenCalled();
+    plotOf().focus();
+    await userEvent.keyboard("{Home}");
+    expect(onAnnounce.mock.calls).toEqual([[expect.stringMatching(/^Jan 2026: Rent €900\.00/)]]);
+  });
+
+  it("under a PsiProvider the provider speaks the line (D180)", async () => {
+    const onAnnounce = vi.fn();
+    render(<PsiProvider announce={false} onAnnounce={onAnnounce}><LineChart {...spend} /></PsiProvider>);
+    expect(region()).toBeNull();
+    plotOf().focus();
+    await userEvent.keyboard("{Home}");
+    expect(onAnnounce.mock.calls).toEqual([[expect.stringMatching(/^Jan 2026: Rent €900\.00/), { politeness: "polite" }]]);
   });
 
   it("a pointer move shows the tooltip but announces nothing", () => {

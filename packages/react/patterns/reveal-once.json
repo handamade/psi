@@ -1,6 +1,6 @@
 {
   "id": "reveal-once",
-  "intent": "Dialog showing a secret once, after it is created: the warning, the value with a copy button, and one button to finish; the result of the copy is shown and announced inside the dialog, because an open dialog silences an announcer outside it. Set copyStatus back to an empty string a few seconds after each copy, or a second copy is not announced",
+  "intent": "Dialog showing a secret once, after it is created: the warning, the value with a copy button, and one button to finish; the result of the copy is shown and announced inside the dialog. Set copyStatus back to an empty string a few seconds after each copy, or a second copy is not announced",
   "match": ["api key created", "secret shown once", "one-time value", "copy your token now", "recovery codes"],
   "compose": {
     "component": "Dialog",

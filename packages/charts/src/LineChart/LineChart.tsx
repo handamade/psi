@@ -131,7 +131,7 @@ export function LineChart(props: LineChartProps) {
     <ChartFrame label={label} titleAs={titleAs} view={props.view} defaultView={props.defaultView} onViewChange={props.onViewChange}
       legend={legend} empty={rows.length === 0} emptyLabel={emptyLabel} chartTabLabel={chartTabLabel} tableTabLabel={tableTabLabel}
       table={table} className={props.className}>
-      <Plot label={label} keysLabel={keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef}>
+      <Plot label={label} keysLabel={keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} announce={props.announce} onAnnounce={props.onAnnounce}>
         {width > 0 && rows.length > 0 ? (
           <svg className={styles.svg} width={width} height={height} aria-hidden="true">
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>

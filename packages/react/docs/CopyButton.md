@@ -8,7 +8,7 @@ Not a live region: it renders no role and no `aria-live`, never changes its labe
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `value` | `string` | — | yes | The text written to the clipboard. |
-| `label` | `string` | Copy | no | Visible text of the button. |
+| `label` | `string` | "Copy" | no | Visible text of the button. |
 | `aria-label` | `string` | — | no | Accessible name, for a button whose visible label does not say what it copies: in a table every row's button would be named "Copy" (D182). It must begin with `label`, as "Copy invoice number INV-204" begins with "Copy", so that a person who says the word on the screen reaches the button. Translate it with `label`. Development builds warn when it does not begin so. |
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Button height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `variant` | `"accent" \| "accent-subtle" \| "neutral" \| "neutral-subtle" \| "ghost" \| "danger" \| "danger-subtle" \| "outline"` | ghost | no | Button variant. |

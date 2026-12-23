@@ -10,11 +10,13 @@ export interface PlotProps {
   readout: string;
   tooltip: { x: number; y: number; content: ReactNode } | null;
   measureRef: Ref<HTMLDivElement>;
+  announce?: boolean;
+  onAnnounce?: (message: string) => void;
   children: ReactNode;
 }
 
 /** The focusable plot: one tab stop; arrow keys move between categories; PointTooltip shows the values and announces them on a key, never on a pointer move (D165). */
-export function Plot({ label, keysLabel, active, readout, tooltip, measureRef, children }: PlotProps) {
+export function Plot({ label, keysLabel, active, readout, tooltip, measureRef, announce, onAnnounce, children }: PlotProps) {
   return (
     <div
       ref={measureRef}
@@ -27,7 +29,15 @@ export function Plot({ label, keysLabel, active, readout, tooltip, measureRef, c
       onPointerLeave={active.leave}
     >
       {children}
-      <PointTooltip open={tooltip !== null} x={tooltip?.x ?? 0} y={tooltip?.y ?? 0} announce={active.byKey ? readout : ""} onDismiss={active.clear}>
+      <PointTooltip
+        open={tooltip !== null}
+        x={tooltip?.x ?? 0}
+        y={tooltip?.y ?? 0}
+        announce={active.byKey ? readout : ""}
+        liveRegion={announce}
+        onAnnounce={onAnnounce}
+        onDismiss={active.clear}
+      >
         {tooltip?.content}
       </PointTooltip>
     </div>

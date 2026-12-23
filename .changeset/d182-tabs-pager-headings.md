@@ -27,5 +27,5 @@ Tabs that fit any width, pagers that say the new page, copy buttons with a name 
 - `TabList`: while it overflows, the list has `tabindex="-1"` and a `data-overflow` attribute. `TabList`, `Tab` and `TabsBar` always have `data-orientation`.
 - `Tabs`: a horizontal set inside a vertical set's panel is drawn horizontal. It was drawn vertical.
 - `SegmentedControl`: `hidden` hides it. The attribute reached the element, but the control stayed visible.
-- `Pagination`: it has one more child, a visually hidden live region that says the page reached with Previous or Next. Pass `announce={false}` if your application announces the page already.
+- `Pagination`: it has one more child, a visually hidden live region that says the page reached with Previous or Next. Pass `announce={false}` if your application announces the page already. Under a `PsiProvider` there is no such child: the provider says the line, or hands it to `onAnnounce`.
 - Components with a `ref`: a cleanup function returned by your callback ref is now called on removal, and the ref is then not called with `null`. Before, most components ignored the cleanup, and called a ref that had not changed again on every render.

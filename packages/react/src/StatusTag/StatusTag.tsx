@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { useStruckWord } from "../PsiProvider/words.js";
 import styles from "./status-tag.module.css";
 import { StatusGlyph } from "./StatusGlyph.js";
 import type { StatusVariant } from "../Toast/status.js";
@@ -50,12 +51,13 @@ export function StatusTag({
   glyph = true,
   statusLabel = null,
   struck = false,
-  struckLabel = "No longer current:",
+  struckLabel,
   className,
   children,
   ref,
   ...rest
 }: StatusTagProps) {
+  const struckWord = useStruckWord(struckLabel);
   const cls = [styles.tag, styles[`size${size}`], styles[subtle ? `${status}Subtle` : status], className]
     .filter(Boolean)
     .join(" ");
@@ -71,7 +73,7 @@ export function StatusTag({
       data-glyph={glyph ? "" : undefined}
     >
       {glyph && <StatusGlyph status={status} size={size === 20 ? 10 : 12} />}
-      {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}
+      {struck && struckWord != null && <span className="psi-sr-only">{struckWord}</span>}
       {statusLabel != null && <span className="psi-sr-only">{statusLabel}</span>}
       <span className={[styles.label, struck && "psi-struck"].filter(Boolean).join(" ")}>{children}</span>
     </span>

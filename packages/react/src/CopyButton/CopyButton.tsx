@@ -2,6 +2,7 @@
    visual is Button's, which binds its own tokens and draws the focus ring. */
 import { useEffect } from "react";
 import type { Ref } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import { Button } from "../Button/Button.js";
 import type { ButtonProps } from "../Button/Button.js";
 import { IconCopy } from "../icons/index.js";
@@ -37,7 +38,7 @@ export interface CopyButtonProps {
  * `IconCopy` and a visible label; the icon only reinforces the word. */
 export function CopyButton({
   value,
-  label = "Copy",
+  label,
   size,
   variant = "ghost",
   onCopy,
@@ -45,11 +46,13 @@ export function CopyButton({
   "aria-label": ariaLabel,
   ref,
 }: CopyButtonProps) {
-  const misnamed = ariaLabel !== undefined && !ariaLabel.trim().toLowerCase().startsWith(label.trim().toLowerCase());
+  const words = useWords("CopyButton");
+  const shown = label ?? words.label ?? "Copy";
+  const misnamed = ariaLabel !== undefined && !ariaLabel.trim().toLowerCase().startsWith(shown.trim().toLowerCase());
   useEffect(() => {
     if (!misnamed || process.env.NODE_ENV === "production") return;
     console.warn(
-      `Psi CopyButton: aria-label "${ariaLabel}" must begin with the visible label "${label}", ` +
+      `Psi CopyButton: aria-label "${ariaLabel}" must begin with the visible label "${shown}", ` +
         "or a person who says the word on the screen cannot reach the button (WCAG 2.5.3).",
     );
     // Once per button: a value in the name may change on every row update.
@@ -76,7 +79,7 @@ export function CopyButton({
       }}
     >
       <IconCopy size={16} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{shown}</span>
     </Button>
   );
 }
