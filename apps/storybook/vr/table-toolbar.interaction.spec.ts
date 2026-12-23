@@ -57,7 +57,7 @@ test("focus is on Export while the file is made and after @interaction", async (
   await expect(page.getByRole("menuitem", { name: "CSV" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(button(page, "Export")).toBeDisabled();
-  await expect(button(page, "Export")).toHaveAttribute("aria-busy", "true");
+  await expect(button(page, "Export")).toHaveAccessibleDescription("In progress");
   await expect(button(page, "Export")).toBeFocused();
   await expect(button(page, "Export")).toBeEnabled();
   await expect(button(page, "Export")).toBeFocused();

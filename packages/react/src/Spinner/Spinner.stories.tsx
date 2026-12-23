@@ -3,6 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { StatusTag } from "../StatusTag/StatusTag.js";
+import { Table } from "../Table/Table.js";
+import { TableBody } from "../Table/TableBody.js";
+import { TableCell } from "../Table/TableCell.js";
+import { TableContainer } from "../Table/TableContainer.js";
+import { TableRow } from "../Table/TableRow.js";
 import { Text } from "../Text/Text.js";
 import { Spinner } from "./Spinner.js";
 
@@ -47,9 +52,15 @@ export const InPlace: Story = {
 export const InScroller: Story = {
   tags: ["no-vr"],
   render: () => (
-    <div style={{ blockSize: 100, overflow: "auto" }}>
-      {Array.from({ length: 80 }, (_, i) => <div key={i}><Spinner announce={i === 79} label="Reading" /></div>)}
-    </div>
+    <TableContainer maxBlockSize={200} aria-label="Cards">
+      <Table>
+        <TableBody>
+          {Array.from({ length: 80 }, (_, i) => (
+            <TableRow key={i}><TableCell><Spinner announce={i === 79} label="Reading" /></TableCell></TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
   ),
 };
 
