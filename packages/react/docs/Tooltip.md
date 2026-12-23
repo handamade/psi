@@ -16,7 +16,7 @@ Short hover/focus hint attached to a single trigger element. It is in the top la
 | Keys | Behavior |
 |---|---|
 | Tab (focus trigger) | Shows immediately on focus (no delay). |
-| Escape | Hides every tooltip that shows (WCAG 1.4.13) and prevents the key's default, so a Dialog around it closes on the next Escape. An open Menu or Combobox still closes on this one (D186). |
+| Escape | Hides every tooltip that shows (WCAG 1.4.13) and prevents the key's default, so a Dialog around it closes on the next Escape. An open Combobox, or Menu with focus in it, still closes on this one (D186). |
 
 Hover opens after a short delay; the pointer can move onto the hint. The bubble is role="tooltip" in a popover="manual", so no ancestor cuts it and it closes no menu; it closes when the trigger scrolls out of view. While it shows, its id is added after the trigger's own aria-describedby; aria-* that a component such as Menu gives its trigger pass through to it (D186). The trigger must accept onFocus and onBlur (cloned in automatically); no ref forwarding is needed. In a jsdom test without the Popover API the tooltip is found by its role as before; with a polyfill of it, jsdom's stylesheet hides it, so pass { hidden: true }.
 
