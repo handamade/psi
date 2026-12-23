@@ -15,8 +15,8 @@ export interface PsiProviderProps {
    * app whose own announcer must be the only one speaking. Its lines then
    * reach you through `onAnnounce`. A component's own `announce` prop wins over
    * this one. Inside another PsiProvider, true gives this part of the page live
-   * regions of its own: set it in a modal that is not Psi's `Dialog`, where the
-   * outer ones cannot be heard. @default true, or what the outer one says */
+   * regions of its own: set it in a modal that is not Psi's `Dialog` when no Psi
+   * `Dialog` is open under it, where the outer ones cannot be heard. @default true, or what the outer one says */
   announce?: boolean;
   /** Called with each line Psi says, spoken or not, and how urgent it is. Pair
    * it with `announce={false}`, or each line is said twice. The message is a
@@ -44,7 +44,8 @@ export interface PsiProviderProps {
  * each component speaks through a live region of its own.
  *
  * It renders two visually hidden live regions after its children. While a
- * `Dialog` is open they are inside it, because the rest of the page is inert.
+ * `Dialog` is open they are inside it, because the rest of the page is inert,
+ * or inside another library's native modal over it (D190).
  * `useAnnouncer()` says a line of your own. Put it outside `ToastProvider`,
  * once, around the app; one inside another adds to it. */
 export function PsiProvider({ announce, onAnnounce, words, formats, children }: PsiProviderProps) {

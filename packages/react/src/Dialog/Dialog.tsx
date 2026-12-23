@@ -498,7 +498,7 @@ export function Dialog({
             )}
             {dismissible &&
               (closeLabel != null ? (
-                <Button variant="ghost" size={32} onClick={() => onClose("close-button")}>
+                <Button variant="ghost" size={32} className={styles.closeText} onClick={() => onClose("close-button")}>
                   {closeLabel}
                 </Button>
               ) : (

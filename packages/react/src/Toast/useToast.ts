@@ -7,9 +7,20 @@ export interface ToastOptions {
   variant?: ToastVariant;
   /** The message body. */
   message: ReactNode;
-  /** Trailing affordance — a ghost Button. Its presence also selects the
-   * longer auto-dismiss (`actionDuration`). */
+  /** Trailing affordance — a ghost Button. Changed in 0.47.0: a toast with an
+   * action stays until it is dismissed (D190); it left after 10 seconds. Psi
+   * does not remove it when the action is pressed: call `dismiss(id)` in the
+   * handler. */
   action?: ReactNode;
+  /** How long this toast stays, in ms, or `null` for no timer (D190). It wins
+   * over the variant, the action and the provider's times. Unset, those decide:
+   * 5 seconds, and no timer for `danger` or a toast with an action. */
+  duration?: number | null;
+  /** Merges a burst (D190): a toast on screen with the same key is replaced
+   * where it stands, its timer starts again, and `show()` returns its id. Put
+   * the total in the message: "20 of 25 orders filled". Nothing is kept from
+   * the options it was shown with. */
+  key?: string;
   /** Which live wrapper speaks the toast (D83). Unset, the variant decides. */
   politeness?: ToastPoliteness;
   /** The visually hidden status word (D83): a string replaces the default,
@@ -26,7 +37,9 @@ export interface AnnounceOptions {
 }
 
 export interface ToastHandle {
-  /** Queue a toast; returns its id. */
+  /** Show a toast; returns its id. For what the user just did or must act on,
+   * not for a stream of events: those belong in a list or a log on the page. Merge a burst under
+   * one `key` (D190). */
   show: (toast: ToastOptions) => string;
   /** Speak a message through the same region without showing anything (D91):
    * an Announcement in the wrapper `politeness` names. It leaves after a
