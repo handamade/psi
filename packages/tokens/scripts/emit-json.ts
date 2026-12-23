@@ -1,3 +1,4 @@
+import { DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionReport } from "../src/direction.js";
 import type { ResolvedTheme } from "../src/dsl/resolver.js";
 import type { ColorScheme } from "../src/dsl/types.js";
 import { spacingScale } from "../src/scales/spacing.js";
@@ -19,6 +20,8 @@ export function emitResolvedJSON(
   themeName: string,
   resolved: ResolvedTheme,
   colorScheme: ColorScheme,
+  /** D194 — the theme under each direction preset, from its gate. */
+  direction: readonly DirectionReport[] = [],
 ): string {
   return JSON.stringify(
     {
@@ -27,6 +30,16 @@ export function emitResolvedJSON(
       // can tell a dark theme from a light one without parsing CSS.
       colorScheme,
       tokens: resolved,
+      // D194: the six colours each `data-psi-direction` value sets. `tokens`
+      // holds the default's.
+      ...(direction.length > 0 && {
+        direction: {
+          default: DIRECTION_PRESETS[0],
+          presets: Object.fromEntries(direction.map((d) => [
+            d.preset, Object.fromEntries(DIRECTION_TOKENS.map((name) => [name, d.resolved[name]])),
+          ])),
+        },
+      }),
       scales: {
         space: [...spacingScale],
         size: [...sizeScale],

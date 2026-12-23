@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
+import { TableContainerContext } from "./TableContext.js";
 
 export interface TableBodyProps extends Omit<HTMLAttributes<HTMLTableSectionElement>, "children"> {
   /** The body TableRows. */
@@ -14,7 +15,9 @@ export interface TableBodyProps extends Omit<HTMLAttributes<HTMLTableSectionElem
 export function TableBody({ children, className, ref, ...rest }: TableBodyProps) {
   return (
     <tbody {...rest} ref={ref} className={[styles.body, className].filter(Boolean).join(" ")}>
-      {children}
+      {/* A table nested in a cell is not the container's: its caption neither
+          takes the container's id nor names it (D194). */}
+      <TableContainerContext.Provider value={undefined}>{children}</TableContainerContext.Provider>
     </tbody>
   );
 }

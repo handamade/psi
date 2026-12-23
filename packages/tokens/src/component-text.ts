@@ -55,6 +55,9 @@ const SURFACES: Record<string, readonly string[]> = {
   "nav-tree-item-fg-parent": [],
   "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected"],
   "table-header-fg": ["table-bg"],
+  // D194: over a tint as well, src/direction.ts holds the semantic inks.
+  ...Object.fromEntries(["up", "down", "buy", "sell"].map((tone) =>
+    [`table-${tone}-fg`, ["table-bg", "table-row-bg-hover", "table-row-bg-selected"]])),
   "tabs-fg": ["bg-primary", "bg-secondary", "tabs-bg-hover"],
   "toast-icon-fg-neutral": ["toast-bg"],
   "toast-icon-fg-success": ["toast-bg"],

@@ -50,7 +50,10 @@ describe("table.module.css (D126)", () => {
     expect(css).not.toMatch(/\.body \.row:(last|first)-child/);
     for (const m of css.matchAll(/([^{}]+)\{/g)) {
       const sel = m[1].replace(/\/\*[\s\S]*?\*\//g, "");
-      if (sel.includes(":has(")) expect(sel.includes(",")).toBe(false);
+      // A comma inside the parentheses is one selector's own list.
+      let flat = sel;
+      while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, "");
+      if (sel.includes(":has(")) expect(flat.includes(","), sel).toBe(false);
     }
   });
 

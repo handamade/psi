@@ -24,7 +24,8 @@ export const chartVars: Record<string, string> = {
   // The ring around a dot, a hollow mark.
   surface: "var(--psi-bg-primary)",
   // Meaning, not series: pair each with a sign or an arrow (WCAG 1.4.1).
-  up: "var(--psi-fg-success)",
-  down: "var(--psi-fg-danger)",
+  // D194: the market's own colours, which data-psi-direction switches.
+  up: "var(--psi-data-up)",
+  down: "var(--psi-data-down)",
   warning: "var(--psi-fg-warning)",
 };

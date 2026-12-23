@@ -54,4 +54,27 @@ export const tableVars: Record<string, string> = {
   "32-cell-padding-x": "var(--psi-control-32-padding-inline)",
   "40-cell-padding-x": "var(--psi-control-40-padding-inline)",
   "48-cell-padding-x": "var(--psi-control-48-padding-inline)",
+  // D194: the space text that wraps keeps from the row's lines, the line's own
+  // pixel counted. A row with one line has more than this from its height, and
+  // so has one holding a control or a mark 8px under it, so neither grows.
+  "24-cell-padding-y": "calc(var(--psi-space-2) - var(--psi-border-width))",
+  "32-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+  "40-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+  "48-cell-padding-y": "calc(var(--psi-space-4) - var(--psi-border-width))",
+  // D194: a market's cells. The inks and tints are gated on every row surface
+  // and on each other in src/direction.ts.
+  "up-fg": "var(--psi-fg-up)",
+  "down-fg": "var(--psi-fg-down)",
+  "buy-fg": "var(--psi-fg-buy)",
+  "sell-fg": "var(--psi-fg-sell)",
+  "flash-up-bg": "var(--psi-fill-tint-up)",
+  "flash-down-bg": "var(--psi-fill-tint-down)",
+  // How long a flash takes to fade once it has been held.
+  "flash-duration": "var(--psi-motion-emphasis-duration)",
+  "flash-ease": "var(--psi-motion-emphasis-ease)",
+  "bar-bg": "var(--psi-fill-neutral6)",
+  "bar-up-bg": "var(--psi-fill-tint-up)",
+  "bar-down-bg": "var(--psi-fill-tint-down)",
+  "bar-buy-bg": "var(--psi-fill-tint-buy)",
+  "bar-sell-bg": "var(--psi-fill-tint-sell)",
 };

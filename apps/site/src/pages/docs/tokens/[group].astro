@@ -128,6 +128,34 @@ const layoutSections = [
             <code>--psi-fg-tertiary</code>, under 3:1 in light and acme).
           </li>
         </ul>
+        <HeadingAnchor level={2} id="up-down-buy-and-sell">Up, down, buy and sell</HeadingAnchor>
+        <p>
+          Three tokens for each meaning, here with <code>up</code>; <code>down</code>, <code>buy</code> and{" "}
+          <code>sell</code> are named the same way:
+        </p>
+        <ul>
+          <li><code>--psi-data-up</code>: a mark, or text on the page and a Panel or Card. The charts use it.</li>
+          <li>
+            <code>--psi-fg-up</code>: text anywhere, table rows and the tints below included. The utility is{" "}
+            <code>.psi-fg-up</code>.
+          </li>
+          <li><code>--psi-fill-tint-up</code>: a wash behind text.</li>
+        </ul>
+        <p>
+          Text clears 4.5:1 on the page, on a table row at rest, hovered and selected, and on every one of the tints. Up
+          and down, and buy and sell, stay ΔE 7 or more apart with normal vision and with three colour-vision
+          deficiencies simulated. The tints do not, so show a sign or an arrow as well.
+        </p>
+        <p>
+          <code>data-psi-direction</code> on any element picks other colours for up and down: <code>green-up</code> (the
+          default), <code>red-up</code> or <code>blue-up</code>, which is blue and orange. The values above are{" "}
+          <code>green-up</code>. Buy and sell do not change with it.
+        </p>
+        <p>
+          Changed in 0.47.0: <code>--psi-chart-up</code> and <code>--psi-chart-down</code> alias{" "}
+          <code>--psi-data-up</code> and <code>--psi-data-down</code> (were <code>--psi-fg-success</code> and{" "}
+          <code>--psi-fg-danger</code>). To recolour them, override the new ones.
+        </p>
       </>
     )
   }

@@ -88,10 +88,11 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   layout: "Breakpoints, container, z-index",
   recipes: "Composition recipes (mediaTint, sectionHeader)",
   tags: "Tag, StatusTag and badge rules incl. the accent exemption",
-  "getting-started": "Install, the five required CSS imports, theme attribute, core rules",
-  themes: "Theme list (light|dark|acme|ember), data-psi-theme mechanics, customer themes",
+  "getting-started": "Install, the five CSS imports, theme attribute, core rules",
+  themes: "light|dark|acme|ember, data-psi-theme, customer themes",
   scales: "Space, size, radius, motion and layout scales in px",
   charts: "Chart colours. The data is type:TypedTable",
+  market: "Up, down, buy, sell",
 };
 
 function componentSummary(c: ComponentEntry): string {

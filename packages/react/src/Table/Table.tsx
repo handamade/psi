@@ -2,7 +2,7 @@ import { Children, Fragment, isValidElement, useEffect, useLayoutEffect, useMemo
 import type { ReactElement, ReactNode, Ref, TableHTMLAttributes } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./table.module.css";
-import { EMPTY_SELECTION, TableContext, TableRowsContext, TableStoreContext, createTableStore } from "./TableContext.js";
+import { EMPTY_SELECTION, TableContext, TableRowContext, TableRowsContext, TableStoreContext, createTableStore } from "./TableContext.js";
 import type { TableStore } from "./TableContext.js";
 import { TableBody } from "./TableBody.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -196,9 +196,13 @@ export function Table({
     <TableStoreContext.Provider value={store}>
       <TableContext.Provider value={head}>
         <TableRowsContext.Provider value={rows}>
-          <table {...rest} ref={setRef} className={cls} data-size={rowSize}>
-            {children}
-          </table>
+          {/* A table nested in a cell starts afresh: its row headers are not
+              the outer row's (D194). */}
+          <TableRowContext.Provider value={undefined}>
+            <table {...rest} ref={setRef} className={cls} data-size={rowSize}>
+              {children}
+            </table>
+          </TableRowContext.Provider>
           <TableStoreSync store={store} />
         </TableRowsContext.Provider>
       </TableContext.Provider>
