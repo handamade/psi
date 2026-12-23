@@ -52,7 +52,8 @@ describe("which surfaces a component's text is checked on", () => {
         .map(([k]) => `${c}-${k}`)
         .filter((t) => !covered.has(t)),
     );
-    expect(missing).toEqual([]);
+    // D189: held once a theme sets it, not before (nav-tree-tokens.test.ts).
+    expect(missing).toEqual(["nav-tree-item-fg-parent"]);
   });
 
   it("a new component's text token is checked without being registered", () => {

@@ -18,7 +18,8 @@ export interface NavItemProps extends Omit<HTMLAttributes<HTMLLIElement>, "child
   current?: boolean;
   /** An icon before the text (D124), such as `<IconSettings />`, passed
    * without a size: the entry sizes it (`--psi-nav-tree-icon-size`) and
-   * colours it with the text. Always decorative: it is wrapped in
+   * colours it with the text, unless a theme sets `--psi-nav-tree-item-icon-fg`
+   * or, for the current entry, `--psi-nav-tree-item-icon-fg-current` (D189). Always decorative: it is wrapped in
    * `aria-hidden`, and the text is the name. Needs `href`, or one link
    * element as the child whose label is its children: a link that takes its
    * label as a prop (`label=`, `title=`) gets a development warning. A router link whose children is a function (a render prop) keeps it: NavItem wraps the function so its result becomes the label. */
@@ -64,7 +65,8 @@ function entryContent(label: ReactNode, icon: ReactNode, count: ReactNode) {
  * components and a raw `<a>` is not one. The current page is never marked by
  * colour alone: medium weight, a raised surface and a bar at the inline
  * start. A child link you mark `aria-current="true"` is the entry the current
- * screen sits under (D96): medium weight and the current colour, with no
+ * screen sits under (D96): medium weight and the current colour, or
+ * `--psi-nav-tree-item-fg-parent` when a theme sets it (D189), with no
  * surface and no bar. `NavItem` itself never sets `true`. `icon` and `count` (D124) go inside the
  * link: with `href` in the anchor `NavItem` renders, with a router link by
  * cloning it with icon, label and count as its content. Without either, the

@@ -11,7 +11,7 @@ describe("menu tokens", () => {
       radius: "var(--psi-popup-radius)",
       padding: "var(--psi-popup-padding)",
       fg: "var(--psi-popup-fg)",
-      "item-bg": "transparent",
+      "item-bg": "var(--psi-transparent)",
       "item-bg-hover": "var(--psi-fill-neutral3)",
       "item-bg-active": "var(--psi-fill-neutral4)",
       "item-fg": "var(--psi-popup-fg)",

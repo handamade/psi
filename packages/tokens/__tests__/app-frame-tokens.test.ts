@@ -26,7 +26,7 @@ describe("the frame's tokens (D185)", () => {
   });
 
   it("leaves the hand-built frame's tokens painting nothing (D110)", () => {
-    expect([shell.bg, shell["main-bg"], shell["main-radius"]]).toEqual(["transparent", "transparent", "0"]);
+    expect([shell.bg, shell["main-bg"], shell["main-radius"]]).toEqual(["var(--psi-transparent)", "var(--psi-transparent)", "var(--psi-radius-0)"]);
   });
 });
 

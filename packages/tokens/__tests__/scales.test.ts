@@ -35,7 +35,7 @@ describe("scales", () => {
 
   describe("radius", () => {
     it("has expected values", () => {
-      expect([...radiusScale]).toEqual([4, 6, 8, 12]);
+      expect([...radiusScale]).toEqual([0, 4, 6, 8, 12, 16]);
     });
   });
 

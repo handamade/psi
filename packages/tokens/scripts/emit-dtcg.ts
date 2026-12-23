@@ -38,7 +38,8 @@ export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
         $extensions: { psi: { scopes: SCALE_SCOPES.space } },
       },
       size: Object.fromEntries(sizeScale.map((px) => [String(px), dim(px)])),
-      radius: Object.fromEntries(radiusScale.map((px) => [String(px), dim(px)])),
+      // 0 keeps its unit, as in the CSS (D189).
+      radius: Object.fromEntries(radiusScale.map((px) => [String(px), px === 0 ? { $type: "dimension", $value: "0px" } : dim(px)])),
       breakpoint: Object.fromEntries(Object.entries(breakpoints).map(([k, v]) => [k, { $type: "dimension", $value: `${v}px` }])),
       container: { max: dim(container.max), gutter: dim(container.gutter), gutterNarrow: dim(container.gutterNarrow) },
       // px, not rem (D82) — see scales/focus-ring.ts.

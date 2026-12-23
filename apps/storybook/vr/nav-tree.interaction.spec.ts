@@ -146,3 +146,132 @@ test("with the default tokens nothing moves: no line, a 3px bar at the link's ed
   expect(icons.length).toBeGreaterThan(0);
   expect(icons.every(Boolean)).toBe(true);
 });
+
+/** D189 — the menu's own tokens. The two stories hold the same markup kinds:
+ * with-icons at the defaults, menu-tokens with every new token set. */
+const linkLook = (page: Page, name: string) =>
+  page.getByRole("link", { name, exact: true }).evaluate((a) => {
+    const cs = getComputedStyle(a);
+    const icon = a.querySelector("span[aria-hidden]");
+    return {
+      color: cs.color,
+      background: cs.backgroundColor,
+      padding: cs.paddingInlineStart,
+      icon: icon && getComputedStyle(icon).color,
+    };
+  });
+const CLEAR = "rgba(0, 0, 0, 0)";
+
+const rowGaps = (page: Page) =>
+  page.getByRole("navigation", { name: "Main" }).evaluate((nav) => {
+    const gaps = (ul: Element) => {
+      const rows = [...ul.children].map((li) => li.getBoundingClientRect());
+      return rows.slice(1).map((r, i) => Math.round((r.top - rows[i].bottom) * 100) / 100);
+    };
+    return { top: gaps(nav.querySelector("ul")!), nested: gaps(nav.querySelector("ul ul:not([hidden])")!) };
+  });
+
+test("the new menu tokens change nothing until they are set @interaction", async ({ page }) => {
+  await page.goto(story("components-navtree--with-icons"), { waitUntil: "networkidle" });
+  const current = await linkLook(page, "Active");
+  const parent = await linkLook(page, "Archived");
+  expect(parent.color).toBe(current.color);
+  expect(current.padding).toBe("12px");
+  await page.getByRole("link", { name: "Active" }).hover();
+  expect((await linkLook(page, "Active")).background).toBe(current.background);
+  expect(current.background).not.toBe(CLEAR);
+  const gaps = await rowGaps(page);
+  expect([...new Set([...gaps.top, ...gaps.nested])]).toEqual([2]);
+  const chevron = await page.getByRole("button", { name: "Cards" }).evaluate((b) => ({
+    chevron: getComputedStyle(b.querySelector(":scope > svg")!).color,
+    label: getComputedStyle(b).color,
+  }));
+  expect(chevron.chevron).toBe(chevron.label);
+});
+
+test("set, they tell the parent from the page, show a hover on it, and keep its icon quiet @interaction", async ({ page }) => {
+  await page.goto(story("components-navtree--menu-tokens"), { waitUntil: "networkidle" });
+  const current = await linkLook(page, "Suspended");
+  const parent = await linkLook(page, "Customers");
+  expect(parent.color).not.toBe(current.color);
+  expect(parent.icon).not.toBe(parent.color);
+  expect(parent.icon).toBe((await linkLook(page, "Help")).icon);
+
+  expect(current.background).toBe(CLEAR);
+  await page.getByRole("link", { name: "Suspended" }).hover();
+  const hovered = (await linkLook(page, "Suspended")).background;
+  expect(hovered).not.toBe(CLEAR);
+  await page.getByRole("link", { name: "Active", exact: true }).hover();
+  expect((await linkLook(page, "Active")).background).toBe(hovered);
+
+  const gaps = await rowGaps(page);
+  expect([...new Set(gaps.top)]).toEqual([4]);
+  expect([...new Set(gaps.nested)]).toEqual([2]);
+  const chevron = await page.getByRole("button", { name: "Cards" }).evaluate((b) => ({
+    chevron: getComputedStyle(b.querySelector(":scope > svg")!).color,
+    label: getComputedStyle(b).color,
+  }));
+  expect(chevron.chevron).not.toBe(chevron.label);
+});
+
+test("the guide line, its bar and both labels follow the entry's padding, in both directions @interaction", async ({ page }) => {
+  await page.goto(story("components-navtree--menu-tokens"), { waitUntil: "networkidle" });
+  const starts = () =>
+    page.getByRole("navigation", { name: "Main" }).evaluate((nav) => {
+      const rtl = getComputedStyle(nav).direction === "rtl";
+      const box = nav.getBoundingClientRect();
+      const start = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return rtl ? box.right - r.right : r.left - box.left;
+      };
+      const icons = [...nav.querySelectorAll(":scope > ul > li > a > span[aria-hidden], :scope > ul > li > button > span[aria-hidden]")];
+      return [...new Set(icons.map(start))];
+    });
+  for (const dir of ["ltr", "rtl"]) {
+    await page.locator("html").evaluate((el, d) => el.setAttribute("dir", d), dir);
+    // 8px of padding, a 16px icon: its centre is at 16, so the 1px line is at 15.
+    const m = await measureGuide(page, "Cards", "Suspended");
+    expect(m.lineStart, dir).toBe(15);
+    expect(m.barStart, dir).toBe(15);
+    expect(await starts(), dir).toEqual([8]);
+  }
+});
+
+test("a sidebar-aligned brand keeps its icon on the menu's column when the padding moves @interaction", async ({ page }) => {
+  await page.goto(story("components-navtree--menu-tokens"), { waitUntil: "networkidle" });
+  const inset = (padding: string) =>
+    page.locator("html").evaluate((html, p) => {
+      // At :root, as a theme sets it.
+      if (p) html.style.setProperty("--psi-nav-tree-item-padding-inline", p);
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:absolute;inline-size:calc(var(--psi-navbar-brand-inset) + 100px)";
+      document.body.append(probe);
+      const w = probe.getBoundingClientRect().width - 100;
+      probe.remove();
+      return w;
+    }, padding);
+  expect(await inset("")).toBe(12);
+  expect(await inset("8px")).toBe(8);
+});
+
+/** D189 — nested corners: outer radius = inner radius + the distance between
+ * the two edges, measured on what the browser lays out. */
+test("each nested surface's outer radius is its inner radius plus the distance between the edges @interaction", async ({ page }) => {
+  await page.goto(story("components-panel--nested-corners"), { waitUntil: "networkidle" });
+  const pairs = await page.locator("[class*='panel']").evaluateAll((panels) =>
+    panels.map((p) => {
+      const card = p.firstElementChild!;
+      const o = p.getBoundingClientRect();
+      const i = card.getBoundingClientRect();
+      return {
+        outer: parseFloat(getComputedStyle(p).borderTopLeftRadius),
+        inner: parseFloat(getComputedStyle(card).borderTopLeftRadius),
+        between: [i.left - o.left, i.top - o.top],
+      };
+    }),
+  );
+  expect(pairs).toEqual([
+    { outer: 16, inner: 8, between: [8, 8] },
+    { outer: 12, inner: 4, between: [8, 8] },
+  ]);
+});
