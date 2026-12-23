@@ -201,6 +201,7 @@ const ICON_PROP_DESCRIPTIONS: Record<string, string> = {
 /** D145: hooks whose API the manifest states, read from their source. */
 const HOOKS = [
   { name: "useToast", file: "Toast/useToast.ts" },
+  { name: "useAppShellSidebar", file: "AppShell/useAppShellSidebar.ts" },
   { name: "useAnnouncer", file: "PsiProvider/useAnnouncer.ts" },
   { name: "useFormat", file: "PsiProvider/useFormat.ts" },
   { name: "usePsiWords", file: "PsiProvider/words.ts" },

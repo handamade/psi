@@ -16,8 +16,8 @@ export function DocsShell({
   currentPath: string;
   children: ReactNode;
 }) {
-  // AppShell is a desktop frame with no drawer of its own: a closed sidebar
-  // is `hidden`. So the sidebar starts open (server HTML, no-JS, desktop) and
+  // This site keeps the sidebar state itself, from before AppShell could (D188),
+  // and shows its own Menu drawer on a phone. So the sidebar starts open (server HTML, no-JS, desktop) and
   // collapses before paint on a narrow viewport; the Menu drawer brings it back.
   const [sidebarOpen, setSidebarOpen] = useState(true);
   // The server HTML cannot know the viewport. docs.css hides the sidebar and

@@ -10,7 +10,7 @@ export interface ComponentPage {
 }
 
 export const componentPages: ComponentPage[] = [
-  { slug: "app-shell", title: "AppShell", members: ["AppShell", "AppShellBanner"] },
+  { slug: "app-shell", title: "AppShell", members: ["AppShell", "AppShellBanner"], hooks: ["useAppShellSidebar"] },
   { slug: "split", title: "Split", members: ["Split", "SplitPane"] },
   { slug: "aspect-ratio", title: "AspectRatio", members: ["AspectRatio"] },
   { slug: "banner", title: "Banner", members: ["Banner"] },
@@ -83,7 +83,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];
 
-export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data", "numbers"] as const;
+export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data", "numbers", "app-frame"] as const;
 export type GuideId = (typeof GUIDE_ORDER)[number];
 export const GUIDE_LABELS: Record<GuideId, string> = {
   installation: "Installation",
@@ -96,4 +96,5 @@ export const GUIDE_LABELS: Record<GuideId, string> = {
   "own-controls": "Your own controls",
   "live-data": "Live data",
   numbers: "Numbers and dates",
+  "app-frame": "App frame",
 };

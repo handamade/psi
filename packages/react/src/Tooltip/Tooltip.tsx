@@ -43,7 +43,7 @@ const placementClass: Record<Placement, string> = {
 };
 
 /** Hover must not open the tooltip on incidental mouse-over (WCAG 1.4.13). */
-const HOVER_DELAY_MS = 150;
+export const HOVER_DELAY_MS = 150;
 
 /** How long a trigger may take to scroll into view before its hint goes. */
 const SCROLL_INTO_VIEW_MS = 1000;
@@ -58,15 +58,18 @@ const hasPopover = () => typeof HTMLElement.prototype.showPopover === "function"
 
 /** The bubble, in the page only while it shows (D186): a manual popover, so no
  * ancestor cuts it and it closes no menu. A component of its own because its
- * hooks start when it mounts. */
-function TooltipPopup({
+ * hooks start when it mounts. AppShell's rail shows it too (D188), `decorative`:
+ * there it repeats the entry's own name. */
+export function TooltipPopup({
   id,
+  decorative,
   anchorRef,
   placement,
   onDismiss,
   children,
 }: {
-  id: string;
+  id?: string;
+  decorative?: boolean;
   anchorRef: RefObject<HTMLElement | null>;
   placement: Placement;
   onDismiss: () => void;
@@ -128,6 +131,7 @@ function TooltipPopup({
       id={id}
       ref={popoverRef}
       role="tooltip"
+      aria-hidden={decorative || undefined}
       {...popupProps}
       popover={hasPopover() ? popupProps.popover : undefined}
       className={[popup.popup, styles.tooltip, placementClass[placement]].filter(Boolean).join(" ")}

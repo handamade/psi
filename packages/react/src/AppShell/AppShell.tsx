@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { HTMLAttributes, ReactNode, Ref } from "react";
+import type { HTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode, Ref } from "react";
 import styles from "./app-shell.module.css";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { f6Stops, nextStop } from "./paneCycle.js";
 import { AppShellBannerContext, isNothing } from "./AppShellBannerContext.js";
+import { RailHints } from "./RailHints.js";
+import { entriesWithoutIcon, groupButtonOf, nestedListOf } from "./rail.js";
+import { useNarrow } from "./useNarrow.js";
+import { followsLink, useSidebarOverlay } from "./useSidebarOverlay.js";
+import { useWords } from "../PsiProvider/words.js";
 
 /** Why AppShell hands focus back (D147). */
 export type AppShellFocusReturnReason = "sidebar-close";
@@ -34,26 +39,66 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   /** The page, rendered inside `<main>` (D88). */
   children?: ReactNode;
   /** Whether the sidebar is shown. Controlled: wire your Menu toggle's
-   * `aria-expanded` and this to one piece of state. Closed, the sidebar is
-   * `hidden`, so it leaves the layout and the accessibility tree, and stays in
-   * the DOM so the toggle's `aria-controls` keeps naming an element (D88).
+   * `aria-expanded` and this to one piece of state, which `useAppShellSidebar`
+   * keeps for you. Closed, the sidebar leaves the layout and the accessibility
+   * tree, and stays in the DOM so the toggle's `aria-controls` keeps naming an
+   * element (D88). With `sidebarMotion="instant"` it is `hidden`; with `"slide"`
+   * it is not, see there.
    * If focus is inside the sidebar when it closes, it moves to the toggle whose
    * `aria-controls` names the sidebar, or to `main` when there is none (D142).
-   * @default true */
+   *
+   * Left out, the sidebar is open in a window of 960px (`md`) or wider and
+   * closed in a narrower one (D188). CSS decides that before React runs, so a
+   * phone's first paint has no sidebar. `true` and `false` hold at every width.
+   *
+   * Changed in 0.47.0: left out, it was `true` at every width. Pass `sidebarOpen` to keep the sidebar in a narrow window. */
   sidebarOpen?: boolean;
+  /** Called when the shell asks for the sidebar to open or close (D188): with
+   * `false` on Escape, a press on the scrim or a followed link while it lies over
+   * the page, and with `true` when a group in the rail is pressed. The shell
+   * changes nothing itself. `sidebarNarrow="overlay"` and
+   * `sidebarCollapse="rail"` need it. */
+  onSidebarOpenChange?: (open: boolean) => void;
+  /** What a closed sidebar leaves behind in a window of 960px (`md`) or wider
+   * (D188). `"rail"` keeps a column of the `NavTree`'s icons,
+   * `--psi-app-shell-rail-width` wide (56px). Each entry keeps its name for
+   * assistive technology and shows it as a hint on hover and on focus. A group's
+   * own entries are not drawn: pressing the group opens the sidebar there, and
+   * it carries the current page's mark for them. A class of yours that changes
+   * the sidebar's padding, or the tree's padding or icon size, sets the rail's
+   * width too. Every entry at the top level needs an `icon`. In a narrower window a closed sidebar is hidden either way.
+   * @default "hidden" */
+  sidebarCollapse?: "hidden" | "rail";
+  /** Where an open sidebar goes in a window narrower than 960px (`md`) (D188).
+   * `"overlay"` lays it over the page with a scrim beside it, and it is modal:
+   * the rest of the shell is `inert`, focus moves to its first control, and
+   * Escape, a press on the scrim or a followed link asks to close it through
+   * `onSidebarOpenChange`. Focus then goes back to the toggle. A link that opens
+   * a new tab leaves it open. `"column"` keeps it beside the page.
+   * @default "column" */
+  sidebarNarrow?: "column" | "overlay";
   /** How the sidebar opens and closes (D142). `"instant"` shows and hides it at
    * once, as before. `"slide"` runs its column to 0 and back, fading it, with
-   * main's corner following, over `--psi-app-shell-sidebar-duration` and
-   * `--psi-app-shell-sidebar-ease`, which alias the `move` motion preset
-   * (200ms, `--psi-ease-soft`); `prefers-reduced-motion` makes it instant. The
-   * prop never takes a time: retime it with those two tokens.
+   * main's corner following. It applies to a rail and to a sidebar over the page
+   * too (D188).
+   *
+   * The timing is two tokens, `--psi-app-shell-sidebar-duration` and
+   * `--psi-app-shell-sidebar-ease`, which alias the `move` motion preset (200ms,
+   * `--psi-ease-soft`). They are public: set them on the shell or in a theme to
+   * retime it, and use them for whatever of yours moves with the sidebar. Under
+   * `prefers-reduced-motion` it is instant, by a rule in
+   * `@handamade/psi-tokens/utilities.css` that zeroes the duration steps: without
+   * that stylesheet it still slides. So retime it with a step, such as
+   * `var(--psi-duration-350)`; a time you write in ms is not zeroed.
    *
    * Closed under `"slide"`, the sidebar is `visibility: hidden` rather than
    * `hidden`: it leaves the tab order and the accessibility tree when the close
-   * ends, and is reachable as soon as an open starts. Its content sits in one
+   * ends, and is reachable as soon as an open starts. From then on it is also
+   * `inert`, which a test without CSS can see (D188). Its content sits in one
    * inner `<div>` that scrolls, held at the sidebar's width so nothing reflows
    * while the column moves: code that scrolls the sidebar must scroll that
-   * wrapper, not the element with `sidebarId`. With no `sidebar` content it is
+   * wrapper, `[data-psi-app-shell-sidebar-scroller]`, not the element with
+   * `sidebarId`. With no `sidebar` content it is
    * the instant frame. @default "instant" */
   sidebarMotion?: "instant" | "slide";
   /** A theme name for the whole frame, such as `"dark"` (D185): the header, the
@@ -61,12 +106,15 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * opaque colour, its `--psi-bg-secondary`, with no line under the header, and
    * `main` becomes a surface in the page's own theme with a rounded top-start
    * corner. The `NavBar` in `header` needs no theme and no tokens of its own.
-   * It works with any page theme, the frame's own included. A theme that gives
+   * It works with any page theme, the frame's own included. That theme's
+   * stylesheet must be loaded. A theme that gives
    * its `NavBar` or `NavTree` text colours for a bar of another colour must set
    * `--psi-app-shell-frame-bg` to that colour too. With `sidebarTheme` as well,
    * that one wins for the sidebar. */
   frameTheme?: string;
-  /** A theme name for the sidebar alone, such as `"dark"`: sets
+  /** A theme name for the sidebar alone, such as `"dark"`. That theme's
+   * stylesheet must be loaded, such as `@handamade/psi-tokens/dark.css`; without
+   * it the sidebar keeps the page's theme. Sets
    * `data-psi-theme` on the sidebar element, so every token inside re-resolves
    * under that theme while the rest of the page keeps its own (D88). The
    * sidebar paints `--psi-bg-primary` itself; a theme paints no background.
@@ -96,10 +144,21 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  *
  * `main` carries `id={mainId}` and `tabIndex={-1}`: the target of a `SkipLink`,
  * not a tab stop; focused by the skip link it draws the shared focus ring
- * inside its box. A closed sidebar is `hidden`, not narrowed to icons; there is
- * no responsive drawer and no stored open state, so this is a desktop frame.
- * `sidebarMotion="slide"` animates the open and close instead: the column runs
- * to 0 over the `move` motion preset (D142).
+ * inside its box.
+ *
+ * By default a closed sidebar is gone and an open one is a column. Three props
+ * change that: `sidebarCollapse="rail"` leaves its icons, `sidebarNarrow="overlay"`
+ * lays it over the page in a window narrower than 960px, and
+ * `sidebarMotion="slide"` animates both (D142, D188). `useAppShellSidebar` holds
+ * the open state for them; the shell stores none. See the App frame guide.
+ *
+ * A test or a stylesheet finds the parts by attributes (D188):
+ * `data-psi-app-shell` on the root, with `data-psi-sidebar-state` (`open`,
+ * `closed` or `rail`) and `data-psi-sidebar-motion` (`instant` or `slide`);
+ * `data-psi-app-shell-banner` on the banners' wrapper; and
+ * `data-psi-app-shell-sidebar-scroller` on the element of the sidebar that
+ * scrolls.
+ *
  * F6 moves focus to the next of the header, the sidebar when shown, and `main`,
  * or, when `main` holds `SplitPane`s, each leaf `SplitPane` (one that holds no
  * `Split`) in its place; Shift+F6 moves back; both wrap (D171). Focus lands on
@@ -130,7 +189,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  *
  * `main` pads the page from `--psi-app-shell-main-padding-inline` and
  * `--psi-app-shell-main-padding-block`, 24px by default (D113); set both to `0`
- * if your page pads itself. A page that wants a maximum width sets
+ * if your page pads itself. They take lengths only: a percentage or `auto` breaks
+ * the banner, which subtracts them. A page that wants a maximum width sets
  * `max-inline-size` itself: `.psi-container` would add a gutter of its own.
  * The sidebar draws a line on its inline-end edge when
  * `--psi-app-shell-sidebar-border-width` is `var(--psi-border-width)`; it is
@@ -149,7 +209,10 @@ export function AppShell({
   sidebar,
   banner,
   children,
-  sidebarOpen = true,
+  sidebarOpen,
+  onSidebarOpenChange,
+  sidebarCollapse = "hidden",
+  sidebarNarrow = "column",
   sidebarMotion = "instant",
   frameTheme,
   sidebarTheme,
@@ -160,32 +223,69 @@ export function AppShell({
   ref,
   ...rest
 }: AppShellProps) {
+  const narrow = useNarrow();
   // No sidebar content is the same layout as a closed one: no empty column.
-  const showSidebar = sidebarOpen && sidebar != null;
+  const hasSidebar = sidebar != null;
+  // D188: left to the shell, the sidebar is open when there is room for it.
+  const open = hasSidebar && (sidebarOpen ?? !narrow);
+  // D188: closed, it can stay as a column of icons, where there is room.
+  const canRail = hasSidebar && sidebarCollapse === "rail";
+  const rail = canRail && !open && !narrow;
+  const showSidebar = open || rail;
+  // D188: open in a narrow window, it can lie over the page.
+  const canOverlay = hasSidebar && sidebarNarrow === "overlay";
+  const overlaid = canOverlay && open && narrow;
   // D142: sliding needs a column to slide; with no content it is the instant frame.
-  const slide = sidebarMotion === "slide" && sidebar != null;
+  const slide = sidebarMotion === "slide" && hasSidebar;
   const framed = !!frameTheme;
-  const cls = [styles.appShell, framed && styles.framed, slide && styles.slide, !showSidebar && styles.sidebarClosed, className]
+  const cls = [
+    styles.appShell,
+    framed && styles.framed,
+    slide && styles.slide,
+    !showSidebar && styles.sidebarClosed,
+    // D188: a server and the first render take the window for a wide one; the
+    // CSS closes the sidebar below md until React has looked.
+    ((open && sidebarOpen === undefined) || rail) && styles.narrowClosed,
+    canRail && styles.canRail,
+    rail && styles.rail,
+    canOverlay && styles.overlay,
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
   const sidebarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
-  const showSidebarRef = useLatestRef(showSidebar);
+  const scrimRef = useRef<HTMLButtonElement>(null);
+  const words = useWords("AppShell");
+  // D171, D188: under a sidebar that lies over the page, F6 has nowhere to go.
+  const paneRef = useLatestRef({ showSidebar, overlaid });
   const onFocusReturnRef = useLatestRef(onFocusReturn);
+
+  useSidebarOverlay({ active: overlaid, sidebarRef, scrimRef, onClose: () => onSidebarOpenChange?.(false) });
+  const wasOverlaid = useRef(false);
 
   // D142: a sidebar that closes around focus hands it on, in both modes, before
   // it is hidden; otherwise the browser drops it to <body>. First choice is the
   // toggle that names the sidebar with aria-controls (D88 asks for one), else
   // main, the skip link's target. Content that goes away (sidebar to null)
   // removes the focused node before any effect runs, as in D136; not handled.
-  // D147: `onFocusReturn` sees the move.
+  // D147: `onFocusReturn` sees the move. D188: a rail keeps what it still draws,
+  // so there only a group's entries hand focus on. A sidebar that lay over the
+  // page was modal, so focus on the scrim or nowhere is lost too.
   useLayoutEffect(() => {
-    if (showSidebar) return;
+    const includeNowhere = wasOverlaid.current && !open;
+    wasOverlaid.current = overlaid;
+    if (open) return;
     const aside = sidebarRef.current;
     const doc = aside?.ownerDocument;
+    if (!aside || !doc) return;
+    const active = doc.activeElement;
+    let departing: HTMLElement | null = aside;
+    if (rail) departing = aside.contains(active) ? nestedListOf(active) : null;
+    else if (active !== null && active === scrimRef.current) departing = scrimRef.current;
     // D147: hand back only from a sidebar that still holds focus.
-    if (!aside || !doc || !isFocusLost(aside, { includeNowhere: false })) return;
+    if (!departing || !isFocusLost(departing, { includeNowhere })) return;
     const toggle = [...doc.querySelectorAll<HTMLElement>("[aria-controls]")].find(
       (el) =>
         !aside.contains(el) &&
@@ -193,13 +293,31 @@ export function AppShell({
         !el.matches(":disabled"),
     );
     handBackFocus({
-      departing: aside,
-      includeNowhere: false,
+      departing,
+      includeNowhere,
       candidates: [toggle, mainRef.current],
       reason: "sidebar-close",
       onFocusReturn: onFocusReturnRef.current,
     });
-  }, [showSidebar, sidebarId, onFocusReturnRef]);
+  }, [open, rail, overlaid, sidebarId, onFocusReturnRef]);
+  // D188: a closed sliding sidebar is inert too, so a test that has no CSS finds
+  // it closed. After the effect above, which moves focus out, and only when the
+  // close has ended. Set on the element: React would set it at the start.
+  useLayoutEffect(() => {
+    const aside = sidebarRef.current;
+    if (!slide || showSidebar || !aside) return;
+    let current = true;
+    const close = () => {
+      if (current) aside.setAttribute("inert", "");
+    };
+    const running = aside.getAnimations?.() ?? [];
+    if (running.length === 0) close();
+    else void Promise.allSettled(running.map((animation) => animation.finished)).then(close);
+    return () => {
+      current = false;
+      aside.removeAttribute("inert");
+    };
+  }, [slide, showSidebar]);
   // D171: F6 and Shift+F6 move focus between the header, the sidebar and each
   // pane in main (or main). On the document, so it works before anything has
   // focus; a prevented event, a modifier other than Shift, or focus in an open
@@ -212,8 +330,8 @@ export function AppShell({
       const main = mainRef.current;
       if (!main) return;
       const active = doc.activeElement;
-      if (active?.closest("dialog[open]")) return;
-      const stops = f6Stops(headerRef.current, showSidebarRef.current ? sidebarRef.current : null, main);
+      if (paneRef.current.overlaid || active?.closest("dialog[open]")) return;
+      const stops = f6Stops(headerRef.current, paneRef.current.showSidebar ? sidebarRef.current : null, main);
       const target = nextStop(stops, active === doc.body ? null : active, e.shiftKey);
       if (!target) return;
       e.preventDefault();
@@ -221,7 +339,36 @@ export function AppShell({
     };
     doc.addEventListener("keydown", onKeyDown);
     return () => doc.removeEventListener("keydown", onKeyDown);
-  }, [showSidebarRef]);
+  }, [paneRef]);
+  // D188: a mode that cannot work says so.
+  const deaf = (canOverlay || canRail) && !onSidebarOpenChange;
+  useEffect(() => {
+    if (!deaf || process.env.NODE_ENV === "production") return;
+    console.warn(
+      'AppShell: sidebarNarrow="overlay" and sidebarCollapse="rail" need onSidebarOpenChange. Without it Escape, the scrim and a link cannot close the sidebar, and a group in the rail cannot open it. useAppShellSidebar() returns one.',
+    );
+  }, [deaf]);
+  useEffect(() => {
+    if (!rail || !sidebarRef.current || process.env.NODE_ENV === "production") return;
+    const names = entriesWithoutIcon(sidebarRef.current);
+    if (names.length === 0) return;
+    console.warn(
+      `AppShell: sidebarCollapse="rail" shows only an entry's icon, and these have none: ${names.join(", ")}. Pass NavItem or NavGroup an icon.`,
+    );
+  }, [rail]);
+  // D188: a group's entries have no room in a rail, so pressing it opens the
+  // sidebar. One that is open already must not be pressed shut.
+  const onSidebarClickCapture = (event: ReactMouseEvent) => {
+    if (!rail || !onSidebarOpenChange || !sidebarRef.current) return;
+    const group = groupButtonOf(event.target, sidebarRef.current);
+    if (!group) return;
+    if (group.getAttribute("aria-expanded") === "true") event.stopPropagation();
+    onSidebarOpenChange(true);
+  };
+  // D188: in a single-page app nothing else would uncover the page asked for.
+  const onSidebarClick = (event: ReactMouseEvent) => {
+    if (overlaid && followsLink(event)) onSidebarOpenChange?.(false);
+  };
   // D185: the wrapper is there while something is in it. The banner prop is
   // known here; an AppShellBanner below asks for it in a layout effect, so its
   // content is in place before the browser paints.
@@ -237,7 +384,14 @@ export function AppShell({
   const mainCls = [styles.main, (!showSidebar || header == null) && styles.mainSquare].filter(Boolean).join(" ");
   return (
     <AppShellBannerContext.Provider value={bannerSlot}>
-      <div ref={ref} className={cls} {...rest}>
+      <div
+        ref={ref}
+        className={cls}
+        data-psi-app-shell=""
+        data-psi-sidebar-state={open ? "open" : rail ? "rail" : "closed"}
+        data-psi-sidebar-motion={slide ? "slide" : "instant"}
+        {...rest}
+      >
         {/* D185: under every part, so it shows only behind main's corner. The
             skip link is inside it for the frame's theme, and stays first. */}
         {framed ? <div className={styles.frame} data-psi-theme={frameTheme}>{skipLink}</div> : skipLink}
@@ -253,12 +407,37 @@ export function AppShell({
           tabIndex={-1}
           hidden={slide ? undefined : !showSidebar}
           data-psi-theme={sidebarTheme || frameTheme || undefined}
+          data-psi-app-shell-sidebar-scroller={slide ? undefined : ""}
+          onClickCapture={canRail ? onSidebarClickCapture : undefined}
+          onClick={canOverlay ? onSidebarClick : undefined}
         >
-          {slide ? <div className={styles.sidebarInner}>{sidebar}</div> : sidebar}
+          {slide ? (
+            <div className={styles.sidebarInner} data-psi-app-shell-sidebar-scroller="">
+              {sidebar}
+            </div>
+          ) : (
+            sidebar
+          )}
+          {rail && <RailHints sidebarRef={sidebarRef} />}
         </div>
+        {/* D188: not a tab stop, since Escape does the same; a name for a
+            screen reader on a touch screen, which has no Escape. The press must
+            not take focus out of the sidebar. */}
+        {canOverlay && (
+          <button
+            ref={scrimRef}
+            type="button"
+            className={styles.scrim}
+            tabIndex={-1}
+            aria-label={words.closeSidebarLabel ?? "Close sidebar"}
+            aria-hidden={!overlaid || undefined}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onSidebarOpenChange?.(false)}
+          />
+        )}
         <main ref={mainRef} id={mainId} className={mainCls} tabIndex={-1}>
           {showBanner && (
-            <div className={styles.banner}>
+            <div className={styles.banner} data-psi-app-shell-banner="">
               {banner}
               {parts > 0 && <div ref={setTarget} className={styles.bannerParts} />}
             </div>
