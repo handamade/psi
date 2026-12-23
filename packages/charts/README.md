@@ -38,7 +38,7 @@ Every component takes one typed table. Each column says what it holds, so number
 - `percent` cells are percentage points: `12.5` reads "12.5%".
 - `rate` cells are numbers with set `decimals`, such as an exchange rate (4 unless you say).
 - `notation: "short"` writes `+5.00m` and `250k`; `"compact"` is the locale's own shorthand. `decimals` is a number or `[least, most]`.
-- `time` cells are ISO strings (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a date and time) or milliseconds since 1970. `grain` (`second`, `minute`, `hour`, `day`, `week`, `month` or `year`; a week is its first day) is optional and inferred from the cell when left out. A cell with `Z` or an offset is shown in the column's `timeZone`, UTC unless set.
+- `time` cells are ISO strings (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a date and time) or milliseconds since 1970. `grain` (`second`, `minute`, `hour`, `day`, `week`, `month` or `year`; a week is its first day) is optional and inferred from the cell when left out. A cell with `Z` or an offset is shown in the column's `timeZone`, then `PsiProvider formats.timeZone`, then UTC.
 - `signed: true` always shows + or − (U+2212); zero carries neither.
 - `null` is a missing value: "—" in a table, a gap in a line, no bar. A value that is not finite, or cannot be read, is a gap too and prints "–".
 - `locale` is a prop on every component. Unset, it is `PsiProvider formats.locale`, then the runtime's default. Set one of them when you render on a server.

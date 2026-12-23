@@ -88,7 +88,7 @@ export interface ChartProps {
    * region speaks (D180). Pair it with `announce={false}`, or each line is said
    * twice. */
   onAnnounce?: (message: string) => void;
-  /** The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the four above it, for every chart. @default { current: "so far", other: "part" } */
+  /** The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the two views', the empty state's and the keys', for every chart. @default { current: "so far", other: "part" } */
   partialLabels?: PartialLabels;
   /** On the `<figure>`. */
   className?: string;

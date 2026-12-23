@@ -43,7 +43,7 @@ export function givenLabel(labels: Record<string, string>, key: string): string 
   return (has(labels, key) && labels[key]) || undefined;
 }
 
-/** A column's name: the caller's label for it, or its key in sentence case. "last_year" and "lastYear" are both "Last year"; capitals of their own stay, as in "eurUSD". */
+/** A column's name: the caller's label for it, or its key in sentence case. "last_year" and "lastYear" are both "Last year"; capitals of their own stay, as in "eurUSD" and "kWh". */
 export function headerLabel(c: Column, labels: Record<string, string>): string {
   const given = givenLabel(labels, c.key);
   if (given) return given;
@@ -51,7 +51,7 @@ export function headerLabel(c: Column, labels: Record<string, string>): string {
   if (/^[a-z]/.test(words)) {
     words = words
       .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
-      .replace(/([a-z0-9])([A-Z][a-z]|[A-Z]{2,}(?![a-z]))/g, "$1 $2")
+      .replace(/(?!^)([a-z0-9])([A-Z][a-z]|[A-Z]{2,}(?![a-z]))/g, "$1 $2")
       .replace(/ ([A-Z][a-z0-9]+)(?= |$)/g, (word) => word.toLowerCase());
   }
   return words.charAt(0).toUpperCase() + words.slice(1);

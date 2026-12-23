@@ -1,7 +1,7 @@
 import { scaleLinear } from "@visx/scale";
 import { describe, expect, it } from "vitest";
 import type { Column } from "../types";
-import { axisTicks, unitOf, valueAxis, valueDomain } from "./valueAxis";
+import { axisTicks, fittedColumn, unitOf, valueAxis, valueDomain } from "./valueAxis";
 
 const L = "en-GB";
 const eur: Column = { key: "v", kind: "money", currency: "EUR" };
@@ -145,4 +145,21 @@ it("asks for room beside the plot for wide labels", () => {
   expect(room([90000], eur)).toBeLessThanOrEqual(56);
   expect(room([-300000, 100000], eur)).toBeLessThanOrEqual(60);
   expect(room([6743250, 6743290], eur, true)).toBeGreaterThan(56);
+});
+
+describe("very small and very large values (D187)", () => {
+  it("a rate far below one keeps ticks that can be told apart", () => {
+    expect(written([2.1e-7, 2.9e-7], { ...rate, decimals: 9 }, true)).toEqual(["0.00000022", "0.00000024", "0.00000026", "0.00000028"]);
+  });
+  it("a count whose shortened ticks would read the same is written in full", () => {
+    const text = written([1e12, 1e12 + 5], count, true);
+    expect(new Set(text).size).toBe(text.length);
+  });
+  it("fits a count that is not whole, and keeps whole ticks for one that is", () => {
+    const rating = [4.21, 4.35, 4.62, 4.78];
+    expect(written(rating, fittedColumn(rating, count, L), true)).toEqual(["4.2", "4.4", "4.6", "4.8"]);
+    expect(fittedColumn([3, 4, 5], count, L)).toBe(count);
+    expect(fittedColumn(rating, { ...count, decimals: 0 }, L).decimals).toBe(0);
+    expect(fittedColumn(rating, count, { count: { decimals: 1 } })).toBe(count);
+  });
 });

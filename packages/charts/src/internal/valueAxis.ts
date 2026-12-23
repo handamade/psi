@@ -28,7 +28,14 @@ function quantum(column: Column, formats: Formats, fitted: boolean): number {
   return unit / 10 ** written(column, formats).most;
 }
 
-const isWhole = (n: number) => Math.abs(n - Math.round(n)) < 1e-6 * Math.max(1, Math.abs(n) * 1e-6);
+/** Whole but for what a double loses. A number near zero is zero only when it is as small as that: 0.0000002 is a rate. */
+const isWhole = (n: number) => Math.abs(n - Math.round(n)) < (Math.round(n) === 0 ? 1e-12 : Math.max(1e-9, Math.abs(n) * 1e-12));
+
+/** A fitted axis of counts goes as fine as they are written, three places, when they are not whole: an average of 4.21 to 4.78. */
+export function fittedColumn(values: number[], column: Column, formats?: Formats): Column {
+  const set = column.decimals ?? asFormats(formats).count?.decimals;
+  return column.kind === "count" && set === undefined && !values.every(Number.isInteger) ? { ...column, decimals: [0, 3] } : column;
+}
 
 /** The value axis' domain.
  *
@@ -85,7 +92,8 @@ export function tickLabels(ticks: number[], domain: [number, number], column: Co
   if (reach >= (short ? 1000 : 10000)) {
     const style = short ? ("short" as const) : ("compact" as const);
     const places = short ? 2 : 1;
-    const exact = ticks.every((t) => text(t, { notation: style, decimals: [0, places] }) === text(t, { notation: style, decimals: [0, 8] }));
+    const apart = new Set(ticks.map((t) => text(t, { notation: style, decimals: [0, places] }))).size === ticks.length;
+    const exact = apart && ticks.every((t) => text(t, { notation: style, decimals: [0, places] }) === text(t, { notation: style, decimals: [0, 8] }));
     if (exact) return (value) => text(value, { notation: style, decimals: [0, places] });
   }
   // Money is written whole or to its cents, never "€1.5".

@@ -1,15 +1,18 @@
 import { useEffect, useRef } from "react";
 
-/** Logs each distinct warning once per component, in development: live data that keeps a mistake does not repeat it, nor does StrictMode, which runs an effect twice. */
-export function useDevWarnings(warnings: string[]): void {
+/** A warning, or one whose text changes with the data and is said once for all of them. */
+export type DevWarning = string | { once: string; text: string };
+
+/** Logs each warning once per component, in development: live data that keeps a mistake does not repeat it, nor does StrictMode, which runs an effect twice. */
+export function useDevWarnings(warnings: DevWarning[]): void {
   const logged = useRef(new Set<string>());
-  const key = warnings.join("\n");
   useEffect(() => {
-    if (!key || process.env.NODE_ENV === "production") return;
-    for (const warning of key.split("\n")) {
-      if (logged.current.has(warning)) continue;
-      logged.current.add(warning);
-      console.warn(warning);
+    if (process.env.NODE_ENV === "production") return;
+    for (const warning of warnings) {
+      const { once, text } = typeof warning === "string" ? { once: warning, text: warning } : warning;
+      if (logged.current.has(once)) continue;
+      logged.current.add(once);
+      console.warn(text);
     }
-  }, [key]);
+  });
 }

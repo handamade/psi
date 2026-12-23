@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Column, TypedTable } from "../types";
+import * as format from "./format";
 import { axisLabels, rowLabels } from "./timeAxis";
 
 const L = "en-GB";
@@ -64,6 +65,31 @@ describe("several days", () => {
     const week = every(24 * 7, 60, [2, 0, 0]);
     expect(labels(week, 420, { grain: "hour" })).toEqual(["2 Mar", "3 Mar", "4 Mar", "5 Mar", "6 Mar", "7 Mar", "8 Mar"]);
     expect(labels(week, 260, { grain: "hour" })).toEqual(["2 Mar", "4 Mar", "6 Mar", "8 Mar"]);
+  });
+  it("start with the day most rows are in, when the first has only its last minutes", () => {
+    expect(labels(every(24, 60, [2, 23, 0]), 584, { grain: "hour" })).toEqual(["3 Mar", "04:00", "06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00"]);
+    for (let minute = 1; minute < 60; minute++) {
+      for (const width of [304, 584]) {
+        const text = labels(every(60, 1, [2, 23, minute]), width, { grain: "minute" });
+        expect(text.length, `23:${minute} at ${width}px`).toBeGreaterThan(1);
+        if (minute > 32) expect(text, `23:${minute} at ${width}px`).toContain("3 Mar");
+      }
+    }
+  });
+  it("keep their times when the first or last day is short", () => {
+    const text = labels(every(96, 60, [2, 22, 0]), 584, { grain: "hour" });
+    expect(text.filter((t) => t.includes("Mar"))).toEqual(["3 Mar", "4 Mar", "5 Mar", "6 Mar"]);
+    expect(text).toContain("12:00");
+    const july = Array.from({ length: 48 }, (_, i) => new Date(Date.UTC(2026, 6, 5, i)).toISOString());
+    expect(labels(july, 584, { grain: "hour", timeZone: "America/New_York" }).filter((t) => t.includes("Jul"))).toEqual(["4 Jul", "5 Jul", "6 Jul"]);
+    expect(labels(july, 304, { grain: "hour", timeZone: "America/New_York" }).filter((t) => t.includes("Jul"))).toEqual(["5 Jul", "6 Jul"]);
+  });
+  it("write only the labels they draw, however many rows there are", () => {
+    const written = vi.spyOn(format, "dateText");
+    expect(labels(every(1000, 1), 600, { grain: "minute" }, "en-IE")).toContain("12:00");
+    expect(written).toHaveBeenCalled();
+    expect(written.mock.calls.length).toBeLessThan(40);
+    written.mockRestore();
   });
   it("never crowd: every pair keeps 16px between their texts", () => {
     for (const count of [30, 97, 200, 1000]) {

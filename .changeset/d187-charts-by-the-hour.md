@@ -31,6 +31,9 @@ Charts by the hour, one format for every number, and chart fixes (D187)
 - `formatCell` and every chart: a value that is not finite, or that its column cannot read, prints "–". It printed "NaN" or "Invalid Date", or threw.
 - `BarChart`, `LineChart`: the plot starts further in when the value labels are wider than 48px, such as "100.000 €". They ran past the edge.
 - `BarChart`, `LineChart`: the labels of a percentage axis have the decimals that tell them apart. They could repeat.
+- `LineChart`: the labels at the line ends get the room their text takes, so the plot can be a few px narrower, and a label close to the limit moves to the legend.
+- `BarChart`, `LineChart`: a number written as a string is drawn at its value, and a text that is no number is a gap. Both were drawn at 0.
+- Every chart, in development: a warning for series of different kinds or currencies on one axis, two columns with one key, or a time that cannot be read. A test that fails on `console.warn` can find one.
 - `BarChart`: the first and last bars answer the pointer up to the plot's edges.
 - `BarChart`: a stacked slice of 2px or less stays visible, bars in a very narrow band no longer spill past it, and an outline too thin to have an inside is filled.
 - `BarChart`: bars no longer carry `data-y` and `data-h`.

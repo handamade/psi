@@ -125,6 +125,9 @@ build in Chromium on an Apple M1 Pro that was busy with other work). New data co
 | 120 | 17.7 ms | 3.8 ms | 0.9 ms |
 | 480 | 66.1 ms | 13.2 ms | 2.0 ms |
 
+The table is for a chart by the day, which both versions can draw. By the minute a key costs the same up to 480 rows
+(2.2 ms), and 4.8 ms with 1,000 rows across midnight, against 3.2 ms by the day.
+
 Most of the old cost was a new `Intl` formatter for each cell of the hidden table. Leaving the table alone is worth
 another 3 to 7 times.
 

@@ -17,8 +17,10 @@ test("a bar chart answers the pointer at both of its ends @interaction", async (
   );
   const left = Math.min(...hits.map((h) => h[0]!));
   const right = Math.max(...hits.map((h) => h[1]!));
-  // The value labels stand before the plot; from there to its far edge nothing is dead.
-  expect(right).toBeGreaterThan(box.x + box.width - 24);
+  // A grid line runs from one edge of the plot to the other.
+  const grid = await plot(page).locator("svg line").first().evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.right] as const; });
+  expect(Math.abs(left - grid[0])).toBeLessThan(1);
+  expect(Math.abs(right - grid[1])).toBeLessThan(1);
   const y = box.y + box.height / 2;
   await page.mouse.move(left + 1, y);
   await expect(tip(page)).toContainText("EUR");

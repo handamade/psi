@@ -19,7 +19,7 @@ import { useActivePoint } from "../internal/useActivePoint";
 import { useChartFormats, useChartWords } from "../internal/useChartSettings";
 import { useChartWidth } from "../internal/useChartWidth";
 import { useDevWarnings } from "../internal/useDevWarnings";
-import { valueAxis, valueDomain } from "../internal/valueAxis";
+import { fittedColumn, valueAxis, valueDomain } from "../internal/valueAxis";
 import type { ChartProps } from "../types";
 import styles from "../internal/chart.module.css";
 
@@ -61,8 +61,9 @@ export function LineChart(props: LineChartProps) {
   const fitted = (props.valueRange ?? (valueCol.kind === "rate" ? "data" : "zero")) === "data";
   const plotH = Math.max(0, height - MARGIN.top - MARGIN.bottom);
   const values = rows.flatMap((r) => specs.filter((s) => !isMissing(r, s.key)).map((s) => numberAt(r, s.key)));
-  const py = scaleLinear<number>({ domain: valueDomain(values, valueCol, formats, fitted), range: [plotH, 0], nice: true });
-  const axis = valueAxis(py, valueCol, formats, fitted);
+  const axisCol = fitted ? fittedColumn(values, valueCol, formats) : valueCol;
+  const py = scaleLinear<number>({ domain: valueDomain(values, axisCol, formats, fitted), range: [plotH, 0], nice: true });
+  const axis = valueAxis(py, axisCol, formats, fitted);
   const left = Math.max(MARGIN.left, axis.room);
 
   const lastIndex = (s: SeriesSpec) => {

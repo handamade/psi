@@ -254,6 +254,13 @@ describe("BarChart", () => {
     expect(region().textContent).toMatch(/^Feb 2026:/);
   });
 
+  it("horizontal: times written by the chart have room for their text (D187)", () => {
+    const data = { columns: [{ key: "at", kind: "time" as const }, { key: "n", kind: "count" as const }], rows: [{ at: Date.UTC(2026, 2, 12, 10), n: 3 }] };
+    render(<BarChart data={data} label="Orders" x="at" series={["n"]} orientation="horizontal" locale="en-US" width={480} />);
+    const start = Number(/translate\((\d+)/.exec(document.querySelector("svg g")!.getAttribute("transform")!)![1]);
+    expect(start).toBeGreaterThan(120);
+  });
+
   it("horizontal: the tooltip sits at the middle of the bar's row", () => {
     render(<BarChart {...spend} orientation="horizontal" />);
     fireEvent.pointerEnter(hits()[1]!);

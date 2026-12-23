@@ -39,20 +39,55 @@ function clocks(data: TypedTable, x: string, column: Column, formats: Formats): 
   return grain ? { walls, grain } : null;
 }
 
-const twelveHour = new Map<string | undefined, boolean>();
+interface Clock {
+  twelve: boolean;
+  /** The most room a time takes, without seconds and with them. */
+  widths: [number, number];
+}
+const clocksOf = new Map<string | undefined, Clock>();
+
+function clockOf(formats: Formats): Clock {
+  const { locale } = asFormats(formats);
+  let clock = clocksOf.get(locale);
+  if (!clock) {
+    const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
+    const twelve = cycle === "h11" || cycle === "h12";
+    const width = (seconds: boolean) => Math.max(...[0, 10, 12, 22].map((h) => textWidth(writeClock(h * HOUR, twelve, seconds, locale))));
+    clock = { twelve, widths: [width(false), width(true)] };
+    if (clocksOf.size >= 100) clocksOf.clear();
+    clocksOf.set(locale, clock);
+  }
+  return clock;
+}
+
+function writeClock(wall: number, twelve: boolean, seconds: boolean, locale: string | undefined): string {
+  const hour: Intl.DateTimeFormatOptions = twelve ? { hour: "numeric" } : { hour: "2-digit", hourCycle: "h23" };
+  return dateText(wall, { ...hour, minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) }, locale);
+}
 
 /** "14:30", or "14:30:05", as the locale's clock writes it. */
 function clockText(wall: number, seconds: boolean, formats: Formats): string {
-  const { locale } = asFormats(formats);
-  let twelve = twelveHour.get(locale);
-  if (twelve === undefined) {
-    const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
-    twelve = cycle === "h11" || cycle === "h12";
-    if (twelveHour.size >= 100) twelveHour.clear();
-    twelveHour.set(locale, twelve);
-  }
-  const hour: Intl.DateTimeFormatOptions = twelve ? { hour: "numeric" } : { hour: "2-digit", hourCycle: "h23" };
-  return dateText(wall, { ...hour, minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) }, locale);
+  return writeClock(wall, clockOf(formats).twelve, seconds, asFormats(formats).locale);
+}
+
+/** The first row of each day that gets a date. Where two dates have no room side by side, a day with few rows gives way to its
+ * neighbour: a chart that starts at 23:00 is a chart of the next day. */
+function dayStarts(walls: (number | null)[], clash: (a: number, b: number) => boolean): number[] {
+  const days: { i: number; rows: number }[] = [];
+  let last: number | null = null;
+  walls.forEach((wall, i) => {
+    if (wall === null) return;
+    if (dayOf(wall) !== last) days.push({ i, rows: 0 });
+    days.at(-1)!.rows++;
+    last = dayOf(wall);
+  });
+  if (days.length < 2) return [];
+  const short = (day: { i: number; rows: number }, k: number) => {
+    const [before, after] = [days[k - 1], days[k + 1]];
+    if (k === 0) return clash(day.i, after!.i) && day.rows < after!.rows;
+    return (clash(before!.i, day.i) && day.rows * 2 < before!.rows) || (after !== undefined && clash(day.i, after.i) && day.rows * 2 < after.rows);
+  };
+  return days.filter((day, k) => !short(day, k)).map((day) => day.i);
 }
 
 /** The labels under a horizontal category axis: which rows get one, and what it says.
@@ -68,52 +103,56 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
     return data.rows.flatMap((row, i) => (i % every === 0 ? [{ i, text: formatAxisLabel(cellAt(row, x), column, formats) }] : []));
   }
   const { walls, grain } = times;
-  const firstOfDay = new Set<number>();
-  let last: number | null = null;
-  walls.forEach((wall, i) => {
-    if (wall === null) return;
-    if (dayOf(wall) !== last) firstOfDay.add(i);
-    last = dayOf(wall);
-  });
-  const days = [...firstOfDay];
-  const severalDays = days.length > 1;
-  const isDate = (i: number) => severalDays && firstOfDay.has(i);
-  const fits = (i: number, text: string) => at(i) + textWidth(text) / 2 <= length + right;
-  const clash = (a: AxisLabel, b: AxisLabel) => at(b.i) - at(a.i) < Math.max(MIN_GAP, (textWidth(a.text) + textWidth(b.text)) / 2 + SPACE);
-  const dates = !severalDays ? [] : days.map((i) => ({ i, text: shortDate(walls[i]!, "day", formats) })).filter((l) => fits(l.i, l.text));
+  // Every time counts as wide as the widest, so only the labels that are drawn are written.
+  const clockWidths = clockOf(formats).widths;
+  const written = new Map<number, { text: string; width: number }>();
+  const dateOf = (i: number) => {
+    let date = written.get(i);
+    if (!date) {
+      const text = shortDate(walls[i]!, "day", formats);
+      written.set(i, (date = { text, width: textWidth(text) }));
+    }
+    return date;
+  };
+  const clashes = (a: number, aWidth: number, b: number, bWidth: number) => at(b) - at(a) < Math.max(MIN_GAP, (aWidth + bWidth) / 2 + SPACE);
+  const datesClash = (a: number, b: number) => clashes(a, dateOf(a).width, b, dateOf(b).width);
+  const starts = dayStarts(walls, datesClash);
+  const isDate = new Set(starts);
+  const fits = (i: number, width: number) => at(i) + width / 2 <= length + right;
+  const dates = starts.filter((i) => fits(i, dateOf(i).width));
+  const crowded = dates.some((i, k) => k > 0 && datesClash(dates[k - 1]!, i));
 
-  for (const step of STEPS) {
+  for (const step of crowded ? [] : STEPS) {
     if (step < FINEST[grain]!) continue;
-    if (dates.some((label, k) => k > 0 && clash(dates[k - 1]!, label))) break;
     const marked: number[] = [];
     let previous: number | null = null;
     walls.forEach((wall, i) => {
       if (wall === null) return;
       const bucket = Math.floor(wall / step);
       // The first row starts a bucket only when it is on the round time itself.
-      if (isDate(i) || (previous === null ? inDay(wall) % step === 0 : bucket !== previous)) marked.push(i);
+      if (isDate.has(i) || (previous === null ? inDay(wall) % step === 0 : bucket !== previous)) marked.push(i);
       previous = bucket;
     });
     const seconds = step < MINUTE && marked.some((i) => walls[i]! % MINUTE >= SECOND);
-    const labels = marked
-      .map((i) => ({ i, text: isDate(i) ? shortDate(walls[i]!, "day", formats) : clockText(walls[i]!, seconds, formats) }))
-      .filter((l) => fits(l.i, l.text));
+    const width = (i: number) => (isDate.has(i) ? dateOf(i).width : clockWidths[seconds ? 1 : 0]);
+    const clash = (a: number, b: number) => clashes(a, width(a), b, width(b));
+    const labels = marked.filter((i) => fits(i, width(i)));
     // Beside a date a time gives way; two times that clash need a longer step.
-    const free = (l: AxisLabel) => isDate(l.i) || !dates.some((d) => (d.i < l.i ? clash(d, l) : clash(l, d)));
+    const free = (i: number) => isDate.has(i) || !dates.some((d) => (d < i ? clash(d, i) : clash(i, d)));
     // The last day has no date after it, so a time that never fits on the days before would stand there alone.
-    const lastDay = days.at(-1)!;
-    const hourOf = (l: AxisLabel) => Math.floor(inDay(walls[l.i]!) / step);
-    const before = labels.filter((l) => l.i < lastDay && !isDate(l.i));
+    const [firstDay = 0, lastDay = 0] = [starts[0], starts.at(-1)];
+    const hourOf = (i: number) => Math.floor(inDay(walls[i]!) / step);
+    const before = labels.filter((i) => i > firstDay && i < lastDay && !isDate.has(i));
     const dropped = new Set(before.map(hourOf));
-    before.filter(free).forEach((l) => dropped.delete(hourOf(l)));
-    const kept = labels.filter((l) => free(l) && (l.i <= lastDay || !dropped.has(hourOf(l))));
-    if (kept.length > 0 && kept.every((l, k) => k === 0 || !clash(kept[k - 1]!, l))) return kept;
-  }
-  if (severalDays) {
-    for (let every = 1; every <= dates.length; every++) {
-      const some = dates.filter((_, k) => k % every === 0);
-      if (some.every((l, k) => k === 0 || !clash(some[k - 1]!, l))) return some;
+    before.filter(free).forEach((i) => dropped.delete(hourOf(i)));
+    const kept = labels.filter((i) => free(i) && (i <= lastDay || !dropped.has(hourOf(i))));
+    if (kept.length > 0 && kept.every((i, k) => k === 0 || !clash(kept[k - 1]!, i))) {
+      return kept.map((i) => ({ i, text: isDate.has(i) ? dateOf(i).text : clockText(walls[i]!, seconds, formats) }));
     }
+  }
+  for (let every = 1; every <= dates.length; every++) {
+    const some = dates.filter((_, k) => k % every === 0);
+    if (some.every((i, k) => k === 0 || !datesClash(some[k - 1]!, i))) return some.map((i) => ({ i, text: dateOf(i).text }));
   }
   const first = walls.findIndex((wall) => wall !== null);
   return first < 0 ? [] : [{ i: first, text: clockText(walls[first]!, false, formats) }];

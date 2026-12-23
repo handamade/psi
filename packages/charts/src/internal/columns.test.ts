@@ -32,6 +32,7 @@ describe("columns", () => {
     expect(named("lastYearTotal")).toBe("Last year total");
     expect(named("eurUSD")).toBe("Eur USD");
     expect(named("usdRate2Day")).toBe("Usd rate2 day");
+    expect(named("kWh")).toBe("KWh");
     expect(named("PnL")).toBe("PnL");
     expect(named("EUR")).toBe("EUR");
     expect(named("net_PnL")).toBe("Net PnL");

@@ -17,6 +17,7 @@ import { useActivePoint } from "../internal/useActivePoint";
 import { useChartFormats, useChartWords } from "../internal/useChartSettings";
 import { useChartWidth } from "../internal/useChartWidth";
 import { useDevWarnings } from "../internal/useDevWarnings";
+import { textWidth } from "../internal/textWidth";
 import { valueAxis, valueDomain } from "../internal/valueAxis";
 import type { ChartProps } from "../types";
 import styles from "../internal/chart.module.css";
@@ -62,7 +63,10 @@ export function BarChart(props: BarChartProps) {
 
   const valueCol = specs[0]!.column;
   const nBars = stacked ? 1 : specs.length;
-  const edge = horizontal ? MARGIN_H : MARGIN_V;
+  const beside = horizontal ? rowLabels(data, x, xCol, formats) : [];
+  // Dates and times are written by us, so they get the room they take: "Mar 12, 10:00:00 AM" is wider than most names.
+  const besideRoom = xCol.kind === "time" ? Math.max(0, ...beside.map((l) => Math.ceil(textWidth(l.text)))) + 8 : 0;
+  const edge = horizontal ? { ...MARGIN_H, left: Math.max(MARGIN_H.left, besideRoom) } : MARGIN_V;
   const rowHeight = stacked ? 32 : Math.max(32, nBars * 12 + 16);
   const height = props.height ?? (horizontal ? rows.length * rowHeight + edge.top + edge.bottom : 240);
   const plotH = Math.max(0, height - edge.top - edge.bottom);
@@ -88,7 +92,7 @@ export function BarChart(props: BarChartProps) {
   const thick = roomy < 1 ? band.bandwidth() / nBars : Math.min(BAR_MAX, roomy);
   const groupSize = thick * nBars + gap * (nBars - 1);
   const centerOf = (i: number) => (band(String(i)) ?? 0) + band.bandwidth() / 2;
-  const categories = horizontal ? rowLabels(data, x, xCol, formats) : axisLabels(data, x, xCol, formats, { at: centerOf, length: plotW, right: m.right });
+  const categories = horizontal ? beside : axisLabels(data, x, xCol, formats, { at: centerOf, length: plotW, right: m.right });
 
   // A vertical stack reads top to bottom: its legend and tooltip list the last series first.
   const visual: SeriesSpec[] = stacked && !horizontal ? [...specs].reverse() : specs;
