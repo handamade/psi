@@ -30,7 +30,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
   - move — --psi-motion-move-duration / -ease = 200ms, --psi-ease-soft. Something entering, leaving or changing size: a dialog, a drawer, a toast, a sidebar.
   - emphasis — --psi-motion-emphasis-duration / -ease = 350ms, ease. A deliberate change that draws the eye, such as Card's hoverLift.
 - Example: transition: color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease). A component's own motion token aliases a preset's half: --psi-app-shell-sidebar-duration: var(--psi-motion-move-duration).
-- The scale underneath: durations 150/200/350/450/600ms; easings --psi-ease-standard, --psi-ease-in-out, --psi-ease-soft. Only Skeleton's infinite pulse (D86) and .psi-media-tint (D35) bind it directly.
+- The scale underneath: durations 150/200/350/450/600ms; easings --psi-ease-standard, --psi-ease-in-out, --psi-ease-soft. Only what never ends, Skeleton's pulse (D86) and the loader's turn (D184), and .psi-media-tint (D35) bind it directly.
 - A control whose colour follows live data starts a transition on every update (D179). Set `--psi-motion-feedback-duration: 0s` on it, or on the element around the live content. The hover fade inside goes with it.
 - Never hardcode times or curves. Under prefers-reduced-motion, all --psi-duration-* zero out (D30), and every preset with them — no per-component opt-out needed.
 - A theme's componentOverrides value for a *-duration key must be exactly var(--psi-duration-<step>) or var(--psi-motion-<preset>-duration); the theme gate refuses anything else, so no theme can break reduced motion.

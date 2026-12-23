@@ -5,6 +5,8 @@ import type {
   Ref,
   ReactNode,
 } from "react";
+import { useBusy } from "../Spinner/useBusy.js";
+import { useLinkHref } from "../internal/useLinkHref.js";
 import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
 import styles from "./button.module.css";
 
@@ -44,6 +46,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Render as an anchor with this href (D33). disabled → aria-disabled,
    * no href attribute, pointer-events: none. */
   href?: string;
+  /** The button's own action is in flight (D184). A loader shows in place of
+   * its icon, or of the label when it has none, and a press does nothing, as
+   * with `aria-disabled`: no `onClick`, no submit, by pointer, Enter or Space,
+   * with any `type` and with `href`. The button keeps focus, its width, its
+   * colours and its name, a hidden label included, and a screen reader finds
+   * "In progress" as its description (`words.busy` on `PsiProvider`). It
+   * announces nothing: say the outcome yourself. Set it in the handler that
+   * starts the action (a link still opens on that press), and do not set
+   * `disabled` with it, which drops focus.
+   * @default false */
+  busy?: boolean;
   /** The disabled state that keeps focus (D179), for a button that turns
    * itself off while the user is on it, or that must stay reachable to say why
    * it is off. It looks like `disabled`, a little less faded while it shows
@@ -90,23 +103,37 @@ export function Button({
   target,
   rel,
   disabled,
+  busy = false,
   "aria-disabled": ariaDisabled,
+  "aria-describedby": ariaDescribedBy,
+  children,
   className,
   onClick,
   ref,
   ...rest
 }: ButtonProps) {
-  const blocked = isAriaDisabled(ariaDisabled);
+  const blocked = busy || isAriaDisabled(ariaDisabled);
+  const liveHref = useLinkHref(href, blocked);
+  const { loader, describedBy } = useBusy(busy, ariaDescribedBy);
   const cls = [
     styles.button,
     variantClass[variant],
     size === undefined ? styles.sizeDefault : sizeClass[size],
-    blocked || (href !== undefined && disabled) ? styles.disabled : undefined,
+    (blocked && !busy) || (href !== undefined && disabled) ? styles.disabled : undefined,
+    busy ? styles.busy : undefined,
     href !== undefined && disabled ? styles.inert : undefined,
     className,
   ]
     .filter(Boolean)
     .join(" ");
+
+  // React refuses children, even empty ones, beside dangerouslySetInnerHTML.
+  const content = rest.dangerouslySetInnerHTML ? undefined : (
+    <>
+      {loader}
+      {children}
+    </>
+  );
 
   if (href !== undefined) {
     const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
@@ -118,12 +145,13 @@ export function Button({
         // Blocked, it has no href either: a middle click or the context menu
         // would open one whatever `click` does. The role and the tab stop
         // give back what an anchor without an href loses (D179).
-        href={disabled || blocked ? undefined : href}
+        href={disabled ? undefined : liveHref}
         role={blocked && !disabled ? "link" : undefined}
         tabIndex={blocked && !disabled ? 0 : undefined}
         target={target}
         rel={rel}
-        aria-disabled={disabled || ariaDisabled}
+        aria-disabled={disabled || busy || ariaDisabled}
+        aria-describedby={describedBy}
         // CSS `pointer-events: none` (see .button.inert) suppresses
         // pointer-triggered activation in real browsers; this guard also
         // blocks keyboard/synthetic dispatch of the click handler itself.
@@ -135,8 +163,10 @@ export function Button({
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
         {...anchorRest}
-        onKeyDown={blocked && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
-      />
+        onKeyDown={liveHref === undefined && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
+      >
+        {content}
+      </a>
     );
   }
 
@@ -146,9 +176,12 @@ export function Button({
       className={cls}
       data-variant={variant}
       disabled={disabled}
-      aria-disabled={ariaDisabled}
+      aria-disabled={busy || ariaDisabled}
+      aria-describedby={describedBy}
       onClick={blocked ? blockPress : onClick}
       {...rest}
-    />
+    >
+      {content}
+    </button>
   );
 }

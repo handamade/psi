@@ -58,6 +58,12 @@
   opacity: 0.7;
 }
 
+/* In flight (D184): off to a press, but at full strength, because the loader
+   is the message and a fade would hide it. */
+.button.busy {
+  cursor: progress;
+}
+
 /* Disabled-as-anchor (D33): no href (non-focusable) + no pointer events. */
 .button.inert {
   pointer-events: none;
@@ -87,6 +93,7 @@
   --_psi-button-start: var(--psi-button-24-padding-inline);
   --_psi-button-end: var(--psi-button-24-padding-inline);
   gap: var(--psi-button-24-gap);
+  --_psi-button-text-side: var(--psi-button-24-padding-inline);
   font: var(--psi-button-font, var(--psi-button-24-font));
 }
 .size24:has(> svg:first-child) {
@@ -106,6 +113,7 @@
   --_psi-button-start: var(--psi-button-32-padding-inline);
   --_psi-button-end: var(--psi-button-32-padding-inline);
   gap: var(--psi-button-32-gap);
+  --_psi-button-text-side: var(--psi-button-32-padding-inline);
   font: var(--psi-button-font, var(--psi-button-32-font));
 }
 .size32:has(> svg:first-child) {
@@ -127,6 +135,7 @@
   --_psi-button-start: var(--psi-button-default-padding-inline);
   --_psi-button-end: var(--psi-button-default-padding-inline);
   gap: var(--psi-button-default-gap);
+  --_psi-button-text-side: var(--psi-button-default-padding-inline);
   font: var(--psi-button-font, var(--psi-button-default-font));
 }
 .sizeDefault:has(> svg:first-child) {
@@ -146,6 +155,7 @@
   --_psi-button-start: var(--psi-button-40-padding-inline);
   --_psi-button-end: var(--psi-button-40-padding-inline);
   gap: var(--psi-button-40-gap);
+  --_psi-button-text-side: var(--psi-button-40-padding-inline);
   font: var(--psi-button-font, var(--psi-button-40-font));
 }
 .size40:has(> svg:first-child) {
@@ -165,6 +175,7 @@
   --_psi-button-start: var(--psi-button-48-padding-inline);
   --_psi-button-end: var(--psi-button-48-padding-inline);
   gap: var(--psi-button-48-gap);
+  --_psi-button-text-side: var(--psi-button-48-padding-inline);
   font: var(--psi-button-font, var(--psi-button-48-font));
 }
 .size48:has(> svg:first-child) {
@@ -179,6 +190,66 @@
   flex: none;
 }
 
+/* ── Busy (D184) ──────────────────────────────────────────────── */
+
+/* The loader is the button's first child, so a leading icon is the svg right
+   after it. The button is as wide busy as not:
+   - a leading icon gives the loader its place, and the paddings must not take
+     it for a trailing one;
+   - so does the first icon after the label, last or not, and what follows it
+     stays behind it: `<span>Next</span><Icon/>`, `<span>Filters</span><Icon/><Count/>`;
+   - with no icon, the loader stands in the middle and the label is not drawn.
+     It keeps its room, so the width is the label's.
+   What is not drawn stays in the accessibility tree: it names the button. */
+.button.busy {
+  position: relative;
+}
+.button.busy > svg:first-child + svg,
+.button.busy > svg:first-child + :not(svg) ~ svg:not(svg:first-child ~ svg ~ svg) {
+  position: absolute;
+  opacity: 0;
+}
+.button.busy:has(> svg:first-child + svg:last-child) {
+  --_psi-button-end: var(--_psi-button-text-side);
+}
+
+.button.busy:has(> svg:first-child + :not(svg) ~ svg) {
+  --_psi-button-start: var(--_psi-button-text-side);
+}
+.button.busy > svg:first-child:has(+ :not(svg) ~ svg) {
+  order: 1;
+}
+.button.busy > svg:first-child + :not(svg) ~ svg ~ * {
+  order: 2;
+}
+
+.button.busy:has(> svg:only-of-type) {
+  --_psi-button-start: var(--_psi-button-text-side);
+  /* Bare text has no element to hide. Unlike `color`, this leaves the
+     loader's currentColor alone. */
+  -webkit-text-fill-color: transparent;
+}
+.button.busy > svg:only-of-type ~ * {
+  opacity: 0;
+}
+.button.busy > svg:only-of-type {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* Forced colours give text its colour back: cover it. The loader comes later
+   in the DOM, so it is drawn over the cover. */
+@media (forced-colors: active) {
+  .button.busy:has(> svg:only-of-type)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: ButtonFace;
+  }
+}
+
 /* ── Variants ─────────────────────────────────────────────────── */
 
 /* Accent */
@@ -186,10 +257,10 @@
   background: var(--psi-button-accent-bg);
   color: var(--psi-button-accent-fg);
 }
-.accent:hover:not(:disabled):not(.disabled) {
+.accent:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-bg-hover);
 }
-.accent:active:not(:disabled):not(.disabled) {
+.accent:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-bg-active);
 }
 
@@ -198,10 +269,10 @@
   background: var(--psi-button-accent-subtle-bg);
   color: var(--psi-button-accent-subtle-fg);
 }
-.accentSubtle:hover:not(:disabled):not(.disabled) {
+.accentSubtle:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-subtle-bg-hover);
 }
-.accentSubtle:active:not(:disabled):not(.disabled) {
+.accentSubtle:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-subtle-bg-active);
 }
 
@@ -210,10 +281,10 @@
   background: var(--psi-button-neutral-bg);
   color: var(--psi-button-neutral-fg);
 }
-.neutral:hover:not(:disabled):not(.disabled) {
+.neutral:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-neutral-bg-hover);
 }
-.neutral:active:not(:disabled):not(.disabled) {
+.neutral:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-neutral-bg-active);
 }
 
@@ -222,10 +293,10 @@
   background: var(--psi-button-neutral-subtle-bg);
   color: var(--psi-button-neutral-subtle-fg);
 }
-.neutralSubtle:hover:not(:disabled):not(.disabled) {
+.neutralSubtle:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-neutral-subtle-bg-hover);
 }
-.neutralSubtle:active:not(:disabled):not(.disabled) {
+.neutralSubtle:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-neutral-subtle-bg-active);
 }
 
@@ -234,10 +305,10 @@
   background: var(--psi-button-ghost-bg);
   color: var(--psi-button-ghost-fg);
 }
-.ghost:hover:not(:disabled):not(.disabled) {
+.ghost:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-ghost-bg-hover);
 }
-.ghost:active:not(:disabled):not(.disabled) {
+.ghost:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-ghost-bg-active);
 }
 
@@ -246,10 +317,10 @@
   background: var(--psi-button-danger-bg);
   color: var(--psi-button-danger-fg);
 }
-.danger:hover:not(:disabled):not(.disabled) {
+.danger:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-bg-hover);
 }
-.danger:active:not(:disabled):not(.disabled) {
+.danger:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-bg-active);
 }
 
@@ -258,10 +329,10 @@
   background: var(--psi-button-danger-subtle-bg);
   color: var(--psi-button-danger-subtle-fg);
 }
-.dangerSubtle:hover:not(:disabled):not(.disabled) {
+.dangerSubtle:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-subtle-bg-hover);
 }
-.dangerSubtle:active:not(:disabled):not(.disabled) {
+.dangerSubtle:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-subtle-bg-active);
 }
 
@@ -271,12 +342,12 @@
   color: var(--psi-button-outline-fg);
   border: var(--psi-border-width) solid var(--psi-button-outline-border);
 }
-.outline:hover:not(:disabled):not(.disabled) {
+.outline:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-outline-bg-hover);
   color: var(--psi-button-outline-fg-hover);
   border-color: transparent;
 }
-.outline:active:not(:disabled):not(.disabled) {
+.outline:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-outline-bg-active);
 }
 

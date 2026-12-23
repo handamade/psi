@@ -47,6 +47,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "select", title: "Select", members: ["Select"] },
   { slug: "skeleton", title: "Skeleton", members: ["Skeleton"] },
   { slug: "skip-link", title: "SkipLink", members: ["SkipLink"] },
+  { slug: "spinner", title: "Spinner", members: ["Spinner"] },
   { slug: "stack", title: "Stack", members: ["Stack"] },
   { slug: "status-tag", title: "StatusTag", members: ["StatusTag", "StatusGlyph"] },
   { slug: "switch", title: "Switch", members: ["Switch"] },

@@ -9,9 +9,9 @@ export type Politeness = "polite" | "assertive";
 /** How long a line waits, in ms, counted again when a dialog opens or closes.
  * "Saved" is often announced by the handler that closes the dialog, and a
  * region that has just appeared must be known before its text changes. */
-const WRITE_AFTER = 100;
+export const WRITE_AFTER = 100;
 /** How long it stays, as an announcement does in ToastProvider (D91). */
-const DWELL = 1000;
+export const DWELL = 1000;
 /** How often in a row a line may wait again because the modal on top changed. */
 const MOST_MOVES = 5;
 
