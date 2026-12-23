@@ -81,10 +81,11 @@
   flex: 1 1 auto;
 }
 
-/* Both set display, which would beat the hidden attribute. */
+/* Both set display, which would beat the hidden attribute, and so would an
+   app's own unlayered display (D192). */
 .root[hidden],
 .overflowBox[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* The one render that measures: nothing shrinks, so every width is natural.

@@ -125,7 +125,7 @@
    height, so nothing moves when it appears. It is as tall as a tab; its fill stops above the
    indicator, which runs on under it. */
 .arrow {
-  display: none;
+  display: grid;
   position: relative; /* over the list */
   box-sizing: border-box;
   place-items: center;
@@ -140,8 +140,8 @@
   user-select: none;
 }
 
-.list[data-overflow] + .arrow {
-  display: grid;
+.list:not([data-overflow]) + .arrow {
+  display: none !important;
 }
 
 /* The one icon points to the end. Each of these two turns it round. */
@@ -288,6 +288,11 @@
 
 .panel {
   min-width: 0;
+}
+
+/* A class on a panel that sets display must not show an unselected one (D192). */
+.panel[hidden] {
+  display: none !important;
 }
 
 /* Outside, unlike the tab (D82): a panel has no padding of its own, so an

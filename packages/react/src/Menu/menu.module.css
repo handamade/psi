@@ -43,8 +43,9 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
+/* Important, or an app's own unlayered display would show a closed menu (D192). */
 .menu:not([data-open]):not(:popover-open) {
-  display: none;
+  display: none !important;
 }
 
 /* ── Items ────────────────────────────────────────────────────── */

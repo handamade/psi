@@ -59,7 +59,7 @@ const words: PsiWords = {
   Meter: { valueText: (value, max) => `${value} von ${max}` },
   Pagination: { previousLabel: "Vorige Seite", nextLabel: "Nächste Seite", pageMessage: (page, count) => `Seite ${page} von ${count}`, "aria-label": "Seiten" },
   Select: { loadingMessage: "Lädt…", loadedMessage: "Geladen" },
-  Split: { collapsedText: "Eingeklappt" },
+  Split: { collapsedText: "Eingeklappt", valueText: (size) => `${size} Prozent` },
   Table: { selectAllLabel: "Alle Zeilen wählen", selectRowLabel: "Zeile wählen" },
   Tag: { removeLabel: "Entfernen:" },
   Textarea: { counterLabel: (length, max) => `${length} von ${max} Zeichen` },
@@ -215,13 +215,23 @@ describe("words on PsiProvider (D180)", () => {
     }
   });
 
-  it("a collapsed Split", () => {
-    render(
-      <PsiProvider words={words}>
-        <Split orientation="horizontal" label="Sizes" size={0} onSizeChange={noop}><SplitPane collapsible>A</SplitPane><SplitPane>B</SplitPane></Split>
-      </PsiProvider>,
+  it("a Split, whose own valueText wins; collapsedText comes before the provider's valueText (D192)", () => {
+    const split = (size: number, props = {}, own: PsiWords = words) => (
+      <PsiProvider words={own}>
+        <Split orientation="horizontal" label="Sizes" size={size} onSizeChange={noop} {...props}><SplitPane collapsible>A</SplitPane><SplitPane>B</SplitPane></Split>
+      </PsiProvider>
     );
-    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuetext", "Eingeklappt");
+    const said = () => screen.getByRole("separator").getAttribute("aria-valuetext");
+    const { rerender } = render(split(0));
+    expect(said()).toBe("Eingeklappt");
+    rerender(split(40));
+    expect(said()).toBe("40 Prozent");
+    rerender(split(0, { valueText: () => "Own" }));
+    expect(said()).toBe("Own");
+    rerender(split(0, {}, { Split: { valueText: (size, collapsed) => `${size} ${collapsed}` } }));
+    expect(said()).toBe("0 first");
+    rerender(split(40, {}, { Split: { collapsedText: "Zu" } }));
+    expect(said()).toBe("40%");
   });
 
   it("the toasts of a ToastProvider, whose own dismissLabel wins", () => {

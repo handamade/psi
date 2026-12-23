@@ -112,13 +112,15 @@ test.describe("forced states equal real ones", () => {
     test(cell, async ({ page }) => {
       await page.goto(URL, { waitUntil: "networkidle" });
       const el = page.locator(`[data-cell="${cell}"] ${selector}`);
-      const look = async () => {
-        await page.waitForTimeout(50);
-        return el.evaluate((node) => {
+      /** The control's colours, once every transition on it has ended. */
+      const look = () =>
+        el.evaluate(async (node) => {
+          await Promise.allSettled(node.getAnimations().map((animation) => animation.finished));
           const s = getComputedStyle(node);
           return [s.backgroundColor, s.color, s.borderColor, s.boxShadow, s.outlineStyle, s.outlineColor, s.outlineWidth];
         });
-      };
+      /** The browser takes the pointer's new place in at its next frame, which on a busy machine can be late. */
+      const hovered = (on: boolean) => expect.poll(() => el.evaluate((node) => node.matches(":hover"))).toBe(on);
       const force = (value: string) =>
         page.locator("[data-explore-scope]").evaluateAll((els, v) => els.forEach((e) => ((e as HTMLElement).dataset.psiForce = v)), value);
       // The wall is inert; only a live control can be hovered and focused.
@@ -126,8 +128,10 @@ test.describe("forced states equal real ones", () => {
       const rest = await look();
 
       await el.hover();
+      await hovered(true);
       const hover = await look();
       await page.mouse.move(0, 0);
+      await hovered(false);
       await force("hover");
       expect(await look(), "hover").toEqual(hover);
       expect(hover, "hover changes something").not.toEqual(rest);

@@ -1,7 +1,10 @@
-import { useId } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { RailContext } from "../AppShell/RailContext.js";
 import { IconChevronDown } from "../icons/IconChevronDown.js";
 import styles from "./nav-tree.module.css";
+
+const SIDEBAR = "[data-psi-app-shell-sidebar-scroller]";
 
 export interface NavGroupProps {
   /** The group's visible label, such as "Reports". */
@@ -28,19 +31,44 @@ export interface NavGroupProps {
  * chevron turns with the state and is `aria-hidden`: the label and
  * `aria-expanded` carry the meaning; `--psi-nav-tree-chevron-fg` colours it.
  * The `<li>` carries `data-psi-nav-group` (D189), so a test or a rule of your
- * own can find it. */
+ * own can find it.
+ *
+ * In an `AppShell` whose sidebar is closed to a rail no group's entries are
+ * drawn, so every group says it is closed there, whatever `open` is. Pressing
+ * one opens the sidebar and calls `onOpenChange(true)`, or nothing when `open`
+ * is true already. A group in a popover or a `Dialog` that the sidebar holds
+ * follows `open` as anywhere else.
+ *
+ * Changed in 0.47.0: in the rail a group with `open` has `aria-expanded="false"`
+ * and a `hidden` list. It said it was expanded. */
 export function NavGroup({ label, icon, open, onOpenChange, children, className }: NavGroupProps) {
+  const rootRef = useRef<HTMLLIElement>(null);
+  const railed = useContext(RailContext);
+  // A flyout or a dialog that the sidebar holds is not in the rail, wherever a
+  // portal puts it. So: is the sidebar the nearest of these around the group?
+  const [apart, setApart] = useState(false);
+  useLayoutEffect(() => {
+    if (railed) setApart(!rootRef.current!.closest(`[popover], dialog, ${SIDEBAR}`)?.matches(SIDEBAR));
+  }, [railed]);
+  const inRail = railed && !apart;
+  const shown = open && !inRail;
   const listId = useId();
   const hasIcon = icon !== undefined && icon !== null && icon !== false;
   // D124: with an icon, the group's items line up under the label's text.
   const cls = [hasIcon ? styles.withIcon : null, className].filter(Boolean).join(" ") || undefined;
   return (
-    <li className={cls} data-psi-nav-group="">
+    <li ref={rootRef} className={cls} data-psi-nav-group="">
       <button
         type="button"
         className={styles.groupButton}
-        aria-expanded={open}
+        aria-expanded={shown}
         aria-controls={listId}
+        // In a rail the shell opens the sidebar as the press comes down to here;
+        // an open group is then right, and the press ends. In the capture phase:
+        // by the time of onClick React may have drawn the open sidebar.
+        onClickCapture={(event) => {
+          if (inRail && open) event.stopPropagation();
+        }}
         onClick={() => onOpenChange(!open)}
       >
         {hasIcon ? (
@@ -51,7 +79,7 @@ export function NavGroup({ label, icon, open, onOpenChange, children, className 
         <span className={styles.groupLabel}>{label}</span>
         <IconChevronDown size={16} className={styles.chevron} aria-hidden="true" />
       </button>
-      <ul id={listId} className={styles.groupList} hidden={!open}>
+      <ul id={listId} className={styles.groupList} hidden={!shown}>
         {children}
       </ul>
     </li>

@@ -41,18 +41,15 @@ test("the handle draws the focus ring and the accent line when tabbed to @intera
   await page.keyboard.press("Tab");
   const handle = page.getByRole("separator");
   await expect(handle).toBeFocused();
-  const style = await handle.evaluate((el) => ({
-    outline: getComputedStyle(el).outlineStyle,
-    line: getComputedStyle(el, "::before").backgroundColor,
-  }));
-  expect(style.outline).toBe("solid");
+  await expect(handle).toHaveCSS("outline-style", "solid");
   const accent = await page.evaluate(() => {
     const probe = document.createElement("div");
     probe.style.backgroundColor = "var(--psi-fill-accent)";
     document.body.append(probe);
     return getComputedStyle(probe).backgroundColor;
   });
-  expect(style.line).toBe(accent);
+  // The line fades to the accent.
+  await expect.poll(() => handle.evaluate((el) => getComputedStyle(el, "::before").backgroundColor)).toBe(accent);
 });
 
 test("F6 walks the header and the three panes of an AppShell @interaction", async ({ page }) => {
@@ -89,6 +86,15 @@ test("the focused header draws its ring over a NavBar @interaction", async ({ pa
 
 test("while dragging, the page shows the resize cursor and text selection is off @interaction", async ({ page }) => {
   await page.goto(story("horizontal"), { waitUntil: "networkidle" });
+  // Something of the app's outside the split, with a cursor of its own.
+  await page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "#outside";
+    link.id = "outside";
+    link.textContent = "Outside the split";
+    link.style.cssText = "display: block; cursor: help";
+    document.body.append(link);
+  });
   const handle = page.getByRole("separator");
   const root = page.locator("[data-psi-split]");
   const box = (await root.boundingBox())!;
@@ -109,10 +115,85 @@ test("while dragging, the page shows the resize cursor and text selection is off
   expect(overPane.select).toBe("none");
   const rootStyle = await root.evaluate((el) => ({ cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect }));
   expect(rootStyle).toEqual({ cursor: "col-resize", select: "none" });
+  // D192: outside the split too, over a cursor of the app's own.
+  const outside = (await page.locator("#outside").boundingBox())!;
+  await page.mouse.move(outside.x + 40, outside.y + outside.height / 2, { steps: 5 });
+  expect(await probe(outside.x + 40, outside.y + outside.height / 2)).toEqual({ tag: "A", cursor: "col-resize", select: "none" });
   // No selection was started by the drag.
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
   await page.mouse.up();
   await expect(root).not.toHaveAttribute("data-dragging");
+  await expect(page.locator("#outside")).toHaveCSS("cursor", "help");
+});
+
+test("a drag ends when the browser takes the pointer away (D192) @interaction", async ({ page }) => {
+  await page.goto(story("horizontal"), { waitUntil: "networkidle" });
+  const handle = page.getByRole("separator");
+  const root = page.locator("[data-psi-split]");
+  const h = (await handle.boundingBox())!;
+  const y = h.y + h.height / 2;
+  await handle.evaluate((el) => el.addEventListener("pointerdown", (e) => el.setAttribute("data-pointer", String(e.pointerId))));
+  await page.mouse.move(h.x + h.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 60, y, { steps: 3 });
+  await expect(root).toHaveAttribute("data-dragging", "true");
+  await handle.evaluate((el) => el.releasePointerCapture(Number(el.getAttribute("data-pointer"))));
+  await page.mouse.move(h.x + 62, y);
+  await expect(root).not.toHaveAttribute("data-dragging");
+  const size = await handle.getAttribute("aria-valuenow");
+  await page.mouse.move(h.x + 200, y, { steps: 3 });
+  await page.mouse.move(h.x + 60, y, { steps: 3 });
+  expect(await handle.getAttribute("aria-valuenow")).toBe(size);
+  await page.mouse.up();
+});
+
+test("a real drag that collapses a pane keeps the size from before it for Enter (D192) @interaction", async ({ page }) => {
+  await page.goto(story("collapse-from-app"), { waitUntil: "networkidle" });
+  const handle = page.getByRole("separator");
+  const box = (await page.locator("[data-psi-split]").boundingBox())!;
+  const h = (await handle.boundingBox())!;
+  const y = h.y + h.height / 2;
+  await page.mouse.move(h.x + h.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 2, y, { steps: 40 });
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute("aria-valuenow", "0");
+  await handle.press("Enter");
+  await expect(handle).toHaveAttribute("aria-valuenow", "40");
+});
+
+test("F6 goes on from a handle, passes what cannot be reached, and works beside a dialog that is not modal (D192) @interaction", async ({ page }) => {
+  await page.goto(story("in-app-shell"), { waitUntil: "networkidle" });
+  const press = async (key: string) => {
+    await page.keyboard.press(key);
+    return page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.tagName ?? "");
+  };
+  const inner = page.getByRole("separator", { name: "Resize prices and charts" });
+  await inner.focus();
+  expect(await press("F6")).toBe("Charts");
+  await inner.focus();
+  expect(await press("Shift+F6")).toBe("Prices");
+
+  const prices = page.locator('[aria-label="Prices"]');
+  await prices.evaluate((el: HTMLElement) => (el.style.visibility = "hidden"));
+  await page.locator('[aria-label="Charts"]').evaluate((el) => el.setAttribute("inert", ""));
+  await page.locator('[aria-label="Positions"]').focus();
+  expect(await press("F6"), "past both, round to the header").toBe("DIV");
+  expect(await press("F6")).toBe("Positions");
+
+  const dialog = (open: "show" | "showModal") =>
+    page.evaluate((how) => {
+      document.querySelector("dialog")?.remove();
+      const el = document.createElement("dialog");
+      el.innerHTML = '<button aria-label="Find">Find</button>';
+      document.body.prepend(el);
+      el[how]();
+      el.querySelector("button")!.focus();
+    }, open);
+  await dialog("show");
+  expect(await press("F6")).toBe("DIV");
+  await dialog("showModal");
+  expect(await press("F6")).toBe("Find");
 });
 
 test("collapsing a pane that holds focus moves focus to the handle @interaction", async ({ page }) => {
@@ -129,8 +210,8 @@ test("collapsing a pane that holds focus moves focus to the handle @interaction"
 test("collapsing from the app does not steal focus once it has left the pane @interaction", async ({ page }) => {
   await page.goto(story("collapse-from-app"), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Cancel order" }).focus();
-  // Click blank page area outside the pane: focus leaves to nothing (body).
-  await page.mouse.click(990, 790);
+  // Focus leaves the pane, to nothing (body).
+  await page.getByRole("button", { name: "Cancel order" }).blur();
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   // The app button is reached without a click, so focus stays nowhere.
   await page.getByRole("button", { name: "Collapse orders" }).evaluate((el) => (el as HTMLElement).click());

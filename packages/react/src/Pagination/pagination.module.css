@@ -50,12 +50,12 @@
    buttons out of the tab order and the accessibility tree. */
 @media (width <= 560px) {
   .nav [data-only="wide"] {
-    display: none;
+    display: none !important;
   }
 }
 
 @media (width > 560px) {
   .nav [data-only="compact"] {
-    display: none;
+    display: none !important;
   }
 }

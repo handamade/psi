@@ -42,10 +42,11 @@
   border-inline-end: var(--psi-app-shell-sidebar-border-width) solid var(--psi-app-shell-sidebar-border);
 }
 
-/* An author display rule would beat the UA's [hidden]; none is set above, and
-   this keeps it so if one is ever added. */
+/* Important, here and wherever a part is hidden by its state: these rules ship
+   in @layer psi.components (D94), so any unlayered `display` of an app's would
+   show the part (D171, D192). */
 .sidebar[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .main {
@@ -90,7 +91,7 @@
    negative margin and its padding cancel, so it would add nothing; this keeps
    that from resting on the arithmetic. */
 .banner:empty {
-  display: none;
+  display: none !important;
 }
 
 /* D185: where each AppShellBanner puts its content. No box of its own, so the
@@ -282,7 +283,7 @@
 }
 
 .rail .sidebar nav ul ul:not(:is([popover], dialog) *) {
-  display: none;
+  display: none !important;
 }
 
 /* The rail still scrolls when there are more icons than height. Without its bar,
@@ -333,9 +334,16 @@
   }
 }
 
-/* The scrim is part of a narrow window only. */
+/* The scrim is part of a narrow window only: the reverse of the query below.
+   Said twice, for a browser that cannot read the reversed one. */
 .scrim {
   display: none;
+}
+
+@media not screen and (width < 960px) {
+  .scrim {
+    display: none !important;
+  }
 }
 
 /* D188 — a window narrower than md (960px, D31), the width useNarrow.ts asks
@@ -348,7 +356,7 @@
   }
 
   .narrowClosed .sidebar {
-    display: none;
+    display: none !important;
   }
 
   .narrowClosed .main {

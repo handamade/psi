@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AppShell } from "./AppShell.js";
 import { Dialog } from "../Dialog/Dialog.js";
@@ -91,6 +91,64 @@ describe("AppShell F6 (D171)", () => {
     screen.getByRole("button", { name: "Inside" }).focus();
     await userEvent.keyboard("{F6}");
     expect(screen.getByRole("button", { name: "Inside" })).toHaveFocus();
+  });
+
+  it("works in a dialog that is not modal (D192)", async () => {
+    render(
+      <>
+        <dialog open><button>Find</button></dialog>
+        <Desk />
+      </>,
+    );
+    screen.getByRole("button", { name: "Find" }).focus();
+    await userEvent.keyboard("{F6}");
+    expect(header()).toHaveFocus();
+  });
+
+  it("does nothing while a modal Dialog is open, wherever focus is (D192)", async () => {
+    render(
+      <>
+        <Desk />
+        <Dialog open title="Confirm" onClose={() => {}}><button>Inside</button></Dialog>
+      </>,
+    );
+    act(() => (document.activeElement as HTMLElement).blur());
+    await userEvent.keyboard("{F6}");
+    expect(document.body).toHaveFocus();
+  });
+
+  it("leaves Ctrl, Alt and Meta with F6 alone", () => {
+    render(<Desk />);
+    for (const chord of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+      // fireEvent returns false when the handler prevented the default.
+      expect(fireEvent.keyDown(document.body, { key: "F6", ...chord })).toBe(true);
+      expect(document.body).toHaveFocus();
+    }
+  });
+
+  it("starts at the last pane with Shift when nothing has focus", async () => {
+    render(<Desk />);
+    await userEvent.keyboard("{Shift>}{F6}{/Shift}");
+    expect(region("Charts")).toHaveFocus();
+  });
+
+  it("goes on from a pane whose padding was clicked", async () => {
+    render(<Desk />);
+    await userEvent.click(region("Positions"));
+    expect(region("Positions")).toHaveFocus();
+    await userEvent.keyboard("{F6}");
+    expect(region("Prices")).toHaveFocus();
+  });
+
+  it("goes on from a handle to the pane after it, and back to the one before (D192)", async () => {
+    render(<Desk />);
+    const handle = screen.getByRole("separator", { name: "Resize right" });
+    handle.focus();
+    await userEvent.keyboard("{F6}");
+    expect(region("Charts")).toHaveFocus();
+    handle.focus();
+    await userEvent.keyboard("{Shift>}{F6}{/Shift}");
+    expect(region("Prices")).toHaveFocus();
   });
 
   it("removes its listener on unmount", async () => {

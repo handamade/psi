@@ -146,7 +146,7 @@ describe("AppShell's padded main and banner (D113)", () => {
   });
 
   it("an empty banner wrapper leaves the layout", () => {
-    expect(rule(".banner:empty")).toContain("display: none;");
+    expect(rule(".banner:empty")).toContain("display: none !important;");
   });
 
   it("renders the banner inside main, before the page", () => {
