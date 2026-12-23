@@ -103,6 +103,23 @@
   cursor: default;
 }
 
+/* ── Ticks (D193) ─────────────────────────────────────────────── */
+
+/* An item that can be ticked holds a 16px slot before its label, ticked or
+   not. In a menu that has one, the other labels start on the same line. */
+.tick {
+  display: inline-flex;
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-end: var(--psi-space-8);
+}
+
+.menu:has(.choice) .item:not(.choice),
+.menu:has(.choice) .text {
+  padding-inline-start: calc(var(--psi-space-12) + 16px + var(--psi-space-8));
+}
+
 /* ── Separator ────────────────────────────────────────────────── */
 
 .separator {

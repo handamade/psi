@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button, Dialog, IconButton, IconCheck, IconGitHub, IconMenu, IconSearch, Link, Menu, MenuItem, SegmentedControl, Segment } from "@handamade/psi-react";
+import { Button, Dialog, IconButton, IconGitHub, IconMenu, IconSearch, Link, Menu, MenuRadioGroup, MenuRadioItem, SegmentedControl, Segment } from "@handamade/psi-react";
 
 import { releaseVersion } from "virtual:psi-facts";
 
@@ -125,11 +125,9 @@ export function SiteChrome({ sidebar }: { sidebar?: { open: boolean; onToggle: (
           <span className="site-header-mode">
             <Menu open={modeOpen} onClose={() => setModeOpen(false)} placement="bottom-end" aria-label="Colour mode"
               trigger={<IconButton size={32} variant="ghost" aria-label={`Colour mode: ${shown}`} onClick={() => setModeOpen((o) => !o)}><IconMode mode={shown} /></IconButton>}>
-              {MODES.map(([value, label]) => (
-                <MenuItem key={value} onSelect={() => { setPref(value); setModeOpen(false); }}>
-                  <span className="site-mode-item"><span className="site-mode-tick">{shown === value && <IconCheck size={16} aria-label="Selected:" />}</span>{label}</span>
-                </MenuItem>
-              ))}
+              <MenuRadioGroup value={shown} onValueChange={(value) => setPref(value as ModePref)}>
+                {MODES.map(([value, label]) => <MenuRadioItem key={value} value={value}>{label}</MenuRadioItem>)}
+              </MenuRadioGroup>
             </Menu>
             <IconButton size={32} variant="ghost" aria-label="GitHub" href={REPO_URL}>
               <IconGitHub size={16} aria-hidden="true" />

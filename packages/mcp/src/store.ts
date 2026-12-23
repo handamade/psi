@@ -78,19 +78,19 @@ const RESPONSE_BUDGET = 6000;
  * component briefs fill whatever budget remains after them. */
 
 const TOPIC_SUMMARIES: Record<string, string> = {
-  variants: "Variant intent and typical use for all 8 flat variants",
-  statusVariants: "What neutral, success, warning and danger mean on a status component",
+  variants: "Intent and typical use of the 8 variants",
+  statusVariants: "What success, warning and danger mean on a status",
   rules: "House rules: accent budget, sizing, color binding",
   states: "hover/active/disabled/focus derivation formulas",
   typographyDefaults: "Default type combos per role",
   fonts: "Font roles and brand font stacks",
-  motion: "Durations, easings, reduced-motion behavior, recipes",
+  motion: "Durations, easings, reduced motion, recipes",
   layout: "Breakpoints, container, z-index",
   recipes: "Composition recipes (mediaTint, sectionHeader)",
   tags: "Tag, StatusTag and badge rules incl. the accent exemption",
-  "getting-started": "Install, the five CSS imports, theme attribute, core rules",
+  "getting-started": "Install, five CSS imports, theme attribute",
   themes: "light|dark|acme|ember, data-psi-theme, customer themes",
-  scales: "Space, size, radius, motion and layout scales in px",
+  scales: "Space, size, radius, motion, layout in px",
   charts: "Chart colours. The data is type:TypedTable",
   market: "Up, down, buy, sell",
 };

@@ -24,11 +24,12 @@ describe("Text (D109)", () => {
   });
 
   it("maps size and weight onto the matching text style", () => {
-    const styles: Array<[12 | 14 | 16 | 18, "regular" | "medium", string]> = [
+    const styles: Array<[12 | 14 | 16 | 18 | 24, "regular" | "medium", string]> = [
       [12, "regular", "12-16-regular"], [12, "medium", "12-16-medium"],
       [14, "regular", "14-20-regular"], [14, "medium", "14-20-medium"],
       [16, "regular", "16-24-regular"], [16, "medium", "16-24-medium"],
       [18, "regular", "18-28-regular"], [18, "medium", "18-28-medium"],
+      [24, "regular", "24-32-regular"], [24, "medium", "24-32-medium"],
     ];
     for (const [size, weight, style] of styles) {
       const { container, unmount } = render(<Text size={size} weight={weight}>x</Text>);

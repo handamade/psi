@@ -1,0 +1,31 @@
+/* packages/react/src/Grid/grid.module.css */
+/* D193: equal columns that wrap. No component tokens: the gaps are the global
+   space scale, and the least column width comes from the prop, in
+   --_psi-grid-min. */
+
+.grid {
+  display: grid;
+  /* min(): a grid narrower than one column has one column of its own width. */
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--_psi-grid-min), 100%), 1fr));
+  /* On a list. */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* auto-fit drops the columns that hold nothing, so the rest share the row. */
+.stretch {
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--_psi-grid-min), 100%), 1fr));
+}
+
+/* A long word stays in its column. */
+.grid > * {
+  min-inline-size: 0;
+}
+
+.gap4 { gap: var(--psi-space-4); }
+.gap8 { gap: var(--psi-space-8); }
+.gap12 { gap: var(--psi-space-12); }
+.gap16 { gap: var(--psi-space-16); }
+.gap24 { gap: var(--psi-space-24); }
+.gap32 { gap: var(--psi-space-32); }

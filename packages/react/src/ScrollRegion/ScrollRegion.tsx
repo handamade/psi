@@ -44,7 +44,8 @@ const NO_NAME_WARNING =
  *
  * It has a name and is a tab stop, so a keyboard can reach it and scroll it.
  * Keep what must always be seen, such as a count, outside it. A long string
- * wraps; content that cannot wrap scrolls sideways. For a `Table`, use
+ * wraps; content that cannot wrap scrolls sideways. Printed, it is as tall as its
+ * content (D193). For a `Table`, use
  * `TableContainer`, which keeps a sticky header in view. */
 export function ScrollRegion({
   maxBlockSize,

@@ -81,7 +81,7 @@ export const guidance = {
   elevation: {
     levels: {
       flat: "No shadow: the page, Card at rest, Table, an empty placeholder.",
-      raised: "var(--psi-shadow-raised): Panel, Switch's thumb, a Card with hoverLift on hover, a node on a canvas, your own sticky header once content scrolls under it.",
+      raised: "var(--psi-shadow-raised): Panel, Switch's thumb, a Card with hoverLift while it is lifted, a node on a canvas, your own sticky header once content scrolls under it.",
       overlay: "var(--psi-shadow-overlay): Menu, the Combobox popup, Toast, Tooltip, and anything that floats over content, transient or not, such as a pinned view or an always-visible floating control.",
       modal: "var(--psi-shadow-modal): Dialog, drawers included, over --psi-scrim-heavy.",
     },

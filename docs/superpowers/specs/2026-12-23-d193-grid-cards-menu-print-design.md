@@ -46,17 +46,22 @@ The owner approved the scope. D193 was checked free on `main` and every remote b
 
 #### 3. `Text size={24}` and `summary-tiles`
 
-- 24/32, regular and medium, from the type scale. No new token.
+- 24/32, regular and medium. The type scale had only the medium, so `24-32-regular` joins it: one text style,
+  `--psi-text-24-32-regular`.
 - The pattern is a `Grid` with 200px columns. Each `Card` holds a `Stack` of a secondary label and a 24 medium figure in
   tabular digits (`psi-tabular`), so a figure that changes does not move.
 
 #### 4. `Card`
 
-- **`featured` stacks below 640px of its own width,** through a container query (`containerQueries.cardFeatured`). At 640
+- **`featured` stacks below 640px of its own width,** inside its border, through a container query
+  (`containerQueries.cardFeatured`). At 640
   the body's text has about 207px. Wide, the layout is as before to the hundredth of a pixel.
 - Inline-size containment collapses a box in a parent that fits its content, which is why D176 did not use it for
-  messages. Here `contain-intrinsic-inline-size` gives the card 640px to ask for in such a parent, and
-  `max-inline-size: 100%` stops it there. Measured in Chromium and WebKit: 642px in a 900px flex row, 360px in a 360px one.
+  messages. Here the query measures an inner element, and the card is a grid whose first column is
+  `minmax(0, 640px)`: in such a parent the card asks for 640px, and gives way when there is less. Measured in Chromium:
+  642px in a wide one, and never past a 400px window in a grid, a flex row, an inline block or an inline flex box. (A
+  containment on the card itself with `contain-intrinsic-inline-size` was tried first: it is also the least the card
+  asks for, so a plain grid on a phone overflowed.)
 - **`hoverLift` lifts a card that holds a link or a button** that works: `a[href]`, or a `button` that is not disabled or
   `aria-disabled`. It lifts under the pointer, and when the keyboard is on that link or button. On any other card it
   does nothing. The card itself is still not clickable.

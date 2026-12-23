@@ -14,5 +14,7 @@
 .s16Medium { font: var(--psi-text-16-24-medium); }
 .s18Regular { font: var(--psi-text-18-28-regular); }
 .s18Medium { font: var(--psi-text-18-28-medium); }
+.s24Regular { font: var(--psi-text-24-32-regular); }
+.s24Medium { font: var(--psi-text-24-32-medium); }
 
 .secondary { color: var(--psi-text-fg-secondary); }

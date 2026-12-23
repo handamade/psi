@@ -8,7 +8,7 @@ const meta: Meta<typeof Text> = {
   component: Text,
   argTypes: {
     as: { control: "select", options: ["p", "span", "div", "h2", "h3", "h4"] },
-    size: { control: "select", options: [12, 14, 16, 18] },
+    size: { control: "select", options: [12, 14, 16, 18, 24] },
     weight: { control: "select", options: ["regular", "medium"] },
     tone: { control: "select", options: ["primary", "secondary"] },
   },
@@ -25,7 +25,7 @@ export const Default: Story = {
 export const Styles: Story = {
   render: () => (
     <Stack gap={12}>
-      {([18, 16, 14, 12] as const).map((size) => (
+      {([24, 18, 16, 14, 12] as const).map((size) => (
         <Stack key={size} gap={4}>
           <Text size={size} weight="medium">Medium {size}</Text>
           <Text size={size}>Regular {size}</Text>

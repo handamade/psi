@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { useStruckWord } from "../PsiProvider/words.js";
 import styles from "./text.module.css";
 
-type Size = 12 | 14 | 16 | 18;
+type Size = 12 | 14 | 16 | 18 | 24;
 type Weight = "regular" | "medium";
 
 export interface TextProps extends HTMLAttributes<HTMLElement> {
@@ -11,7 +11,9 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
   /** The element. A heading's level follows the document outline, its size
    * the design, so `as` and `size` are separate. @default "p" */
   as?: "p" | "span" | "div" | "h2" | "h3" | "h4";
-  /** Font size in px; each size carries its own line height. @default 14 */
+  /** Font size in px; each size carries its own line height. 24 is for a
+   * headline figure (D193): add `className="psi-tabular"` when it changes. The
+   * page's title is `PageHeading`. @default 14 */
   size?: Size;
   /** @default "regular" */
   weight?: Weight;
@@ -38,6 +40,7 @@ const styleClass: Record<`${Size}${Weight}`, string> = {
   "14regular": styles.s14Regular, "14medium": styles.s14Medium,
   "16regular": styles.s16Regular, "16medium": styles.s16Medium,
   "18regular": styles.s18Regular, "18medium": styles.s18Medium,
+  "24regular": styles.s24Regular, "24medium": styles.s24Medium,
 };
 
 /** A line or paragraph of text at one of Psi's text styles (D109). It gives a

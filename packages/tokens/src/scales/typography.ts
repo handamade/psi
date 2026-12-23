@@ -31,6 +31,7 @@ export const typographyCombos: TypographyCombo[] = [
   { fontSize: 18, lineHeight: 28, weight: "regular" },
   { fontSize: 18, lineHeight: 28, weight: "medium" },
   { fontSize: 20, lineHeight: 28, weight: "semibold" },
+  { fontSize: 24, lineHeight: 32, weight: "regular" },
   { fontSize: 24, lineHeight: 32, weight: "medium" },
   { fontSize: 30, lineHeight: 36, weight: "bold" },
   // Serif body tier (WS2 — portfolio coverage)

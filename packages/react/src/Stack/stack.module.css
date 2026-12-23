@@ -1,10 +1,13 @@
-/* D109: a column with a gap from the space scale. No component tokens: it
-   binds only the global space scale, as Toolbar's gaps do. */
+/* D109: a column, or a row that wraps (D193), with a gap from the space scale.
+   No component tokens: it binds only the global space scale, as Toolbar's gaps
+   do. */
 
 .stack {
   display: flex;
   flex-direction: column;
 }
+
+.row { flex-flow: row wrap; }
 
 .gap4 { gap: var(--psi-space-4); }
 .gap8 { gap: var(--psi-space-8); }

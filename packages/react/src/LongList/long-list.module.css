@@ -71,3 +71,17 @@
 .toggle[aria-expanded="true"] > svg {
   rotate: 180deg;
 }
+
+/* D193: an open list prints whole (ScrollRegion's rule), so "Show less" and the
+   lines at its edges have nothing to say. A closed one keeps "Show 17 more":
+   the paper then says that something is missing. */
+@media print {
+  .frame::before,
+  .frame::after {
+    display: none;
+  }
+
+  .longList > .toggle[aria-expanded="true"] {
+    display: none;
+  }
+}

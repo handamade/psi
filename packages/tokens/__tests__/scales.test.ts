@@ -95,7 +95,7 @@ describe("scales", () => {
   describe("layout", () => {
     it("layout constants match spec (WS4, D31)", () => {
       expect(breakpoints).toEqual({ sm: 560, md: 960 });
-      expect(containerQueries).toEqual({ fieldStackColumns: 480 });
+      expect(containerQueries).toEqual({ fieldStackColumns: 480, cardFeatured: 640 });
       expect(container).toEqual({ max: 1312, gutter: 40, gutterNarrow: 24 });
       expect(zIndex).toEqual({ sticky: 1, nav: 100, overlay: 1000, tooltip: 1100 });
     });

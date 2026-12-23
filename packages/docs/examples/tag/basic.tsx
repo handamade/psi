@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Tag } from "@handamade/psi-react";
+import { Stack, Tag } from "@handamade/psi-react";
 
 export default function TagBasic() {
   const [showDraft, setShowDraft] = useState(true);
   return (
-    <div className="psi-gap-8" style={{ display: "flex", flexWrap: "wrap" }}>
+    <Stack direction="row" gap={8}>
       <Tag variant="success">Active</Tag>
       <Tag variant="warning" subtle>
         Pending
@@ -12,6 +12,6 @@ export default function TagBasic() {
       {showDraft && (
         <Tag onDismiss={() => setShowDraft(false)}>Draft</Tag>
       )}
-    </div>
+    </Stack>
   );
 }

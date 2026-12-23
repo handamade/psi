@@ -21,3 +21,15 @@
 [data-psi-message-body] > .scrollRegion {
   margin-inline: calc(-1 * var(--psi-scroll-region-padding));
 }
+
+/* D193: paper does not scroll, so the box is as tall as its content and breaks
+   across sheets. Important, because maxBlockSize is an inline style and an app
+   may give the box a height: either would cut the content or print it over what
+   follows. */
+@media print {
+  .scrollRegion {
+    block-size: auto !important;
+    max-block-size: none !important;
+    overflow: visible;
+  }
+}
