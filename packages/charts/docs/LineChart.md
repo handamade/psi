@@ -28,7 +28,7 @@ Lines by category (D166): series 1 to 6, each with its own marker shape and a di
 | `keysLabel` | `string` | Use the arrow keys to read values. | no | Ends the plot's accessible name. |
 | `announce` | `boolean` | true, or what the PsiProvider says | no | False: the plot has no live region, for an app with an announcer of its own (D180). It wins over a `PsiProvider`, which otherwise speaks the readout. |
 | `onAnnounce` | `((message: string) => void)` | — | no | Called with each readout as the arrow keys move, in the words the live region speaks (D180). Pair it with `announce={false}`, or each line is said twice. |
-| `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the four above it, for every chart. |
+| `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the two views', the empty state's and the keys', for every chart. |
 | `className` | `string` | — | no | On the `<figure>`. |
 
 ## Data
@@ -45,7 +45,7 @@ The data every chart draws (D166): typed columns, and rows by column key.
 
 ### Column
 
-A column: its key, and how its cells are written (D187). The rest of it is `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first day), an ISO date and time, or milliseconds since 1970.
+A column: its key, and how its cells are written (D187). The rest of it is `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first day), an ISO date and time, or milliseconds since 1970. Changed in 0.47.0: `kind` can be `rate`, and `grain` can be `hour`, `minute` or `second`: give a `switch` or a `Record` over all of them the new ones. A percent is written the locale's own way ("12,5 %" in German), and a negative number has a true minus (U+2212): compare numbers, not their text.
 
 | Field | Type | Default | Required | Description |
 |---|---|---|---|---|
@@ -84,7 +84,7 @@ const data: TypedTable = {
 | Home / End | Move to the first or last category. |
 | Escape | Clears the active category. With none active it passes on, so a Dialog around the chart closes. |
 
-The plot is one tab stop, a group named "{label}. {keysLabel}". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. announce={false} leaves the live region out and onAnnounce takes each line, for an app with an announcer of its own; under a PsiProvider the provider speaks it (D180). The Chart/Table switch is a SegmentedControl in a TabsBar, named "{label}: view", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. New data under a chosen category changes the tooltip and is not spoken; the next key press reads it. The hidden view is not rendered until it is shown. Forced colours keep the zero line, the crosshair and the grid. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel and partialLabels, or once for every chart in PsiProvider words.charts, which also has otherLabel and viewLabel.
+The plot is one tab stop, a group named "{label}. {keysLabel}". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. announce={false} leaves the live region out and onAnnounce takes each line, for an app with an announcer of its own; under a PsiProvider the provider speaks it (D180). The Chart/Table switch is a SegmentedControl in a TabsBar, named "{label}: view", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. New data under a chosen category changes the tooltip and is not spoken; the next key press reads it. While the chart is shown the hidden table is left as it was, and it is brought up to date when it is shown. Forced colours keep the zero line, the crosshair and the grid. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel and partialLabels, or once for every chart in PsiProvider words.charts, which also has otherLabel and viewLabel.
 
 ## Theming
 

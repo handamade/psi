@@ -83,6 +83,8 @@ D187 was checked free on `main` and every remote branch at spec time.
   only when the step is under a minute.
 - **Where the day changes, the label is the date.** A chart that covers several days starts with one. A chart within one
   day has only times; the tooltip, the readout and the table carry the full date.
+- **A first day with too little room gives its date up.** A chart from 23:55 to 00:55 is labelled for the day most of it is
+  in; the same goes for a short day later on.
 - **Rows stay evenly spaced,** so a night without rows closes up. A continuous time scale is still out (D166).
 - Day, week, month and year axes are unchanged.
 
