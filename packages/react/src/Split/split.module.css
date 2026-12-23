@@ -92,12 +92,23 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
-.split[data-dragging] {
+/* D192: while a split is dragged, the page is: the pointer leaves the handle at
+   once, and the split before long. From the attribute, so nothing is left behind
+   when the split goes away in the middle of a drag. Important, over the cursors
+   of what the pointer passes. */
+:root:has(.split[data-dragging]) {
   user-select: none;
 }
 
-.split[data-orientation="horizontal"][data-dragging] { cursor: col-resize; }
-.split[data-orientation="vertical"][data-dragging] { cursor: row-resize; }
+:root:has(.split[data-orientation="horizontal"][data-dragging]),
+:root:has(.split[data-orientation="horizontal"][data-dragging]) * {
+  cursor: col-resize !important;
+}
+
+:root:has(.split[data-orientation="vertical"][data-dragging]),
+:root:has(.split[data-orientation="vertical"][data-dragging]) * {
+  cursor: row-resize !important;
+}
 
 @media (forced-colors: active) {
   .handle::before { background-color: CanvasText; }

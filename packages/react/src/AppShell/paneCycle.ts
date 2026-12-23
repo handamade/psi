@@ -1,20 +1,64 @@
-/** D171 — F6 stops in an AppShell, found in the DOM on each press, so a pane
- * needs no registration and a collapsed or nested pane needs no bookkeeping. */
+import { isNowhere } from "../internal/focus/focusReturn.js";
 
-/** The header, the sidebar when shown, then each leaf SplitPane in main that
- * is not inside a hidden ancestor, or main itself when it holds none. */
-export function f6Stops(header: HTMLElement | null, sidebar: HTMLElement | null, main: HTMLElement): HTMLElement[] {
-  const panes = [...main.querySelectorAll<HTMLElement>("[data-psi-split-pane]")].filter(
-    (pane) => !pane.querySelector("[data-psi-split-pane]") && !pane.closest("[hidden]"),
-  );
-  return [header, sidebar, ...(panes.length > 0 ? panes : [main])].filter((el): el is HTMLElement => el != null);
+/** D171 — F6 stops in an AppShell, found in the DOM on each press, so a pane
+ * needs no registration and a collapsed or nested pane needs no bookkeeping.
+ * D192: the page may be in shadow trees, or have some, so every question here is
+ * asked of an element and then of the host its tree hangs on. */
+
+const hostOf = (el: Element): Element | null => {
+  const root = el.getRootNode();
+  return "host" in root ? (root as ShadowRoot).host : null;
+};
+
+/** `el`, then the host of its shadow tree, and so on out. */
+function* outward(el: Element): Generator<Element> {
+  for (let at: Element | null = el; at; at = hostOf(at)) yield at;
 }
 
-/** The stop after (or before) the one holding `active`; the first (or last)
- * when no stop holds it. Wraps around. */
+/** The element that has focus, looked for in open shadow roots too; null when
+ * nothing has it. */
+export function activeIn(doc: Document): Element | null {
+  let active = doc.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return isNowhere(active) ? null : active;
+}
+
+/** Whether `el` is in something that matches, across shadow roots. */
+export const isWithin = (el: Element, selector: string): boolean => [...outward(el)].some((at) => at.closest(selector) !== null);
+
+/** Whether focus can land on a stop. A test's DOM has no layout to ask. */
+const canStop = (el: HTMLElement): boolean =>
+  !isWithin(el, "[inert]") && (el.checkVisibility?.({ visibilityProperty: true }) ?? el.closest("[hidden]") === null);
+
+/** The header, the sidebar when shown, then each leaf SplitPane in main, or main
+ * itself when it holds none that focus can land on. */
+export function f6Stops(header: HTMLElement | null, sidebar: HTMLElement | null, main: HTMLElement): HTMLElement[] {
+  const panes = [...main.querySelectorAll<HTMLElement>("[data-psi-split-pane]")].filter(
+    (pane) => !pane.querySelector("[data-psi-split-pane]") && canStop(pane),
+  );
+  return [header, sidebar, ...(panes.length > 0 ? panes : [main])].filter((el): el is HTMLElement => el !== null && canStop(el));
+}
+
+/** Whether `stop` begins after `active` does, seen from the tree they share. */
+function isAfter(stop: Element, active: Element): boolean {
+  for (const from of outward(active)) {
+    for (const to of outward(stop)) {
+      if (from.getRootNode() !== to.getRootNode()) continue;
+      return (from.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    }
+  }
+  return false;
+}
+
+/** The stop after (or before) the one holding `active`, or, when none does,
+ * after (or before) the place `active` has in the document (D192). With nothing
+ * focused, the first (or last). Wraps around. */
 export function nextStop(stops: HTMLElement[], active: Element | null, back: boolean): HTMLElement | undefined {
-  if (stops.length === 0) return undefined;
-  const i = active ? stops.findIndex((stop) => stop.contains(active)) : -1;
-  if (i < 0) return back ? stops[stops.length - 1] : stops[0];
-  return stops[(i + (back ? stops.length - 1 : 1)) % stops.length];
+  const count = stops.length;
+  if (count === 0) return undefined;
+  const holder = active ? stops.findIndex((stop) => [...outward(active)].some((at) => stop.contains(at))) : -1;
+  if (holder >= 0) return stops[(holder + (back ? count - 1 : 1)) % count];
+  const after = active ? stops.findIndex((stop) => isAfter(stop, active)) : 0;
+  const next = after < 0 ? count : after;
+  return stops[(back ? next - 1 + count : next) % count];
 }

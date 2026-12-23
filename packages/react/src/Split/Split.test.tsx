@@ -131,7 +131,7 @@ describe("Split (D171)", () => {
     const root = handle().parentElement!;
     vi.spyOn(root, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 1000, bottom: 500, width: 1000, height: 500, x: 0, y: 0, toJSON: () => ({}) });
     fireEvent(handle(), new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 500 }));
-    const send = (type: string, clientX = 0) => act(() => void handle().dispatchEvent(new MouseEvent(type, { clientX })));
+    const send = (type: string, clientX = 0) => act(() => void handle().dispatchEvent(new MouseEvent(type, { clientX, buttons: type === "pointermove" ? 1 : 0 })));
     send("pointermove", 300);
     send("pointermove", 150);
     send("pointermove", 90);
@@ -253,18 +253,18 @@ describe("Split (D171)", () => {
     expect(handle()).toHaveAttribute("aria-valuenow", "40");
   });
 
-  it("restores with Enter the last open size after a collapse by drag", () => {
+  it("restores with Enter the size from before a drag that collapsed the pane (D192)", () => {
     render(<Desk collapse="first" />);
     const root = handle().parentElement!;
     vi.spyOn(root, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 1000, bottom: 500, width: 1000, height: 500, x: 0, y: 0, toJSON: () => ({}) });
     fireEvent(handle(), new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 500 }));
-    const send = (type: string, clientX = 0) => act(() => void handle().dispatchEvent(new MouseEvent(type, { clientX })));
+    const send = (type: string, clientX = 0) => act(() => void handle().dispatchEvent(new MouseEvent(type, { clientX, buttons: type === "pointermove" ? 1 : 0 })));
     send("pointermove", 330);
     send("pointermove", 50);
     send("pointerup");
     expect(handle()).toHaveAttribute("aria-valuenow", "0");
     fireEvent.keyDown(handle(), { key: "Enter" });
-    expect(handle()).toHaveAttribute("aria-valuenow", "33");
+    expect(handle()).toHaveAttribute("aria-valuenow", "50");
   });
 
   it("restores with Enter the last open size after the app collapsed the pane", () => {
@@ -318,6 +318,112 @@ describe("Split (D171)", () => {
     expect(handle()).toHaveAttribute("aria-valuenow", "0");
     expect(handle()).not.toHaveFocus();
     expect(outside).toHaveFocus();
+  });
+
+  describe("a drag (D192)", () => {
+    const rect = { left: 0, top: 0, right: 1000, bottom: 500, width: 1000, height: 500, x: 0, y: 0, toJSON: () => ({}) };
+    const press = (init: MouseEventInit = {}) => {
+      vi.spyOn(handle().parentElement!, "getBoundingClientRect").mockReturnValue(rect);
+      fireEvent(handle(), new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 500, ...init }));
+    };
+    const send = (type: string, init: MouseEventInit = {}) => act(() => void handle().dispatchEvent(new MouseEvent(type, init)));
+    const drag = (clientX: number) => send("pointermove", { clientX, buttons: 1 });
+    const dragging = () => handle().parentElement!.hasAttribute("data-dragging");
+
+    it("restores the size from before the drag, through every step on the way down", () => {
+      render(<Desk collapse="first" />);
+      press();
+      for (const x of [450, 350, 210, 150, 60]) drag(x);
+      send("pointerup");
+      expect(handle()).toHaveAttribute("aria-valuenow", "0");
+      fireEvent.keyDown(handle(), { key: "Enter" });
+      expect(handle()).toHaveAttribute("aria-valuenow", "50");
+    });
+
+    it("counts a drag that ends open as the last open size", () => {
+      render(<Desk collapse="first" />);
+      press();
+      drag(50);
+      drag(330);
+      send("pointerup");
+      fireEvent.keyDown(handle(), { key: "Enter" });
+      fireEvent.keyDown(handle(), { key: "Enter" });
+      expect(handle()).toHaveAttribute("aria-valuenow", "33");
+    });
+
+    it("ends when capture is lost", () => {
+      render(<Desk />);
+      press();
+      drag(400);
+      send("lostpointercapture");
+      expect(dragging()).toBe(false);
+      drag(600);
+      expect(handle()).toHaveAttribute("aria-valuenow", "40");
+    });
+
+    it("ends at a move with the main button up, which resizes nothing", () => {
+      render(<Desk />);
+      press();
+      drag(400);
+      send("pointermove", { clientX: 600, buttons: 0 });
+      expect(dragging()).toBe(false);
+      expect(handle()).toHaveAttribute("aria-valuenow", "40");
+      drag(600);
+      expect(handle()).toHaveAttribute("aria-valuenow", "40");
+      press();
+      send("pointermove", { clientX: 600, buttons: 2 });
+      expect(dragging()).toBe(false);
+    });
+
+    it("tells an app that ignores it each value once", () => {
+      const onSizeChange = vi.fn();
+      render(<Desk size={50} onSizeChange={onSizeChange} />);
+      press();
+      for (const x of [501, 480, 480, 481, 460, 480, 500]) drag(x);
+      send("pointerup");
+      expect(onSizeChange.mock.calls.map(([s]) => s)).toEqual([48, 46, 48, 50]);
+    });
+
+    it("starts no text selection", () => {
+      render(<Desk />);
+      expect(fireEvent.mouseDown(handle())).toBe(false);
+    });
+  });
+
+  it("restores with Enter whichever pane is collapsed when both can be (D192)", () => {
+    render(
+      <Split orientation="horizontal" label="x" defaultSize={40}>
+        <SplitPane label="A" collapsible>a</SplitPane>
+        <SplitPane label="B" collapsible>b</SplitPane>
+      </Split>,
+    );
+    fireEvent.keyDown(handle(), { key: "End" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "100");
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "40");
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "0");
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(handle()).toHaveAttribute("aria-valuenow", "40");
+  });
+
+  it("keeps a pane that starts at 0 or 100 open unless it can collapse", () => {
+    const { unmount } = render(<Desk defaultSize={0} />);
+    expect(handle()).toHaveAttribute("aria-valuenow", "20");
+    unmount();
+    render(<Desk defaultSize={100} />);
+    expect(handle()).toHaveAttribute("aria-valuenow", "70");
+  });
+
+  it("says the size in the app's words, for each pane that is collapsed (D192)", () => {
+    const valueText = (size: number, collapsed: "first" | "second" | null) =>
+      collapsed ? `${collapsed === "first" ? "Orders" : "Detail"} hidden` : `${size} percent`;
+    const { rerender } = render(<Desk size={40} valueText={valueText} />);
+    expect(handle()).toHaveAttribute("aria-valuetext", "40 percent");
+    rerender(<Desk size={0} collapse="first" valueText={valueText} />);
+    expect(handle()).toHaveAttribute("aria-valuetext", "Orders hidden");
+    rerender(<Desk size={100} collapse="second" valueText={valueText} />);
+    expect(handle()).toHaveAttribute("aria-valuetext", "Detail hidden");
   });
 
   it("forwards refs and rest props", () => {

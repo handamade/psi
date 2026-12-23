@@ -5,6 +5,8 @@ const plain: SplitLimits = { firstMin: 20, secondMin: 30, firstCollapsible: fals
 const first: SplitLimits = { ...plain, firstCollapsible: true };
 const second: SplitLimits = { ...plain, secondCollapsible: true };
 
+const both: SplitLimits = { ...plain, firstCollapsible: true, secondCollapsible: true };
+
 describe("splitSize (D171)", () => {
   it("ranges from the first minimum to 100 minus the second, or to a collapsed end", () => {
     expect(sizeRange(plain)).toEqual([20, 70]);
@@ -52,6 +54,24 @@ describe("splitSize (D171)", () => {
     expect(stepSize(100, -2, second)).toBe(70);
     expect(stepSize(0, 10, { ...first, firstMin: 5 })).toBe(5);
     expect(stepSize(100, -10, { ...second, secondMin: 5 })).toBe(95);
+  });
+
+  it("holds at the minimums with both panes collapsible, and shuts at the ends (D192)", () => {
+    expect(sizeRange(both)).toEqual([0, 100]);
+    expect(resolveSize(20, both)).toBe(20);
+    expect(resolveSize(70, both)).toBe(70);
+    expect(resolveSize(0, both)).toBe(0);
+    expect(resolveSize(100, both)).toBe(100);
+    expect(stepSize(20, -2, both)).toBe(0);
+    expect(stepSize(70, 2, both)).toBe(100);
+  });
+
+  it("with Shift, stops at a minimum on the way to it, and shuts from it (D192)", () => {
+    expect(stepSize(25, -10, both)).toBe(20);
+    expect(stepSize(20, -10, both)).toBe(0);
+    expect(stepSize(65, 10, both)).toBe(70);
+    expect(stepSize(70, 10, both)).toBe(100);
+    expect(stepSize(25, -10, plain)).toBe(20);
   });
 
   it("names the collapsed pane and the pane Enter collapses", () => {
