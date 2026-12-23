@@ -34,8 +34,8 @@ export interface NavTreeProps extends Omit<HTMLAttributes<HTMLElement>, "aria-la
  * `--psi-nav-tree-item-fg-parent` for the entry the current screen sits under,
  * `--psi-nav-tree-item-bg-current-hover` and
  * `--psi-nav-tree-item-icon-fg-current` for the current entry,
- * `--psi-nav-tree-item-padding-inline`, `--psi-nav-tree-gap` between top-level
- * rows, and `--psi-nav-tree-chevron-fg`. Turn the current surface off with
+ * `--psi-nav-tree-item-padding-inline` (with a unit: `0px`, never `0` or
+ * `--psi-space-0`), `--psi-nav-tree-gap` between top-level rows, and `--psi-nav-tree-chevron-fg`. Turn the current surface off with
  * `--psi-nav-tree-item-bg-current: var(--psi-transparent)`.
  *
  * Changed in 0.47.0: `--psi-nav-tree-item-fg-current` set in CSS on an element

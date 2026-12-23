@@ -41,8 +41,8 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - Breakpoints (sm 560 / md 960) are build-time constants (D31), not CSS vars: `import { breakpoints } from "@handamade/psi-tokens/types"` for any @media-driven JS/CSS-in-JS.
 
 ## Radius, nested corners and "off" (D189)
-- --psi-radius-0 | 4 | 6 | 8 | 12 | 16 | full. 16 is for a surface around another: **outer radius = inner radius + padding** (the border counts as padding), so 8 inside 16 or 4 inside 12 at 8px. Pairs are in guidance.json, `geometry.nestedCorners`. With more padding than the outer radius, each surface keeps its own corner. A theme's --psi-control-radius stays 4 to 12.
-- To turn something off without a literal, use --psi-radius-0 (`0px`) for a radius and --psi-transparent for any `-bg`, `-fg` or `-border` token. The gates accept both; text set to --psi-transparent fails the contrast gate. A line goes away with its `-border-width: 0`, which also frees its pixel.
+- --psi-radius-0 | 4 | 6 | 8 | 12 | 16 | full. 16 is for a surface around another: **outer radius = inner radius + padding** (the border counts as padding), so 8 inside 16 or 4 inside 12 at 8px. Pairs are in guidance.json, `geometry.nestedCorners`. With more padding than the outer radius, each surface keeps its own corner. The theme generator gives --psi-control-radius 4 to 12; set --psi-radius-0 yourself for square controls.
+- To turn something off without a literal, use --psi-radius-0 (`0px`) for a radius and --psi-transparent for any `-bg`, `-fg` or `-border` token. The gates accept both; text set to --psi-transparent fails the contrast gate. Not for what must stay visible: a field's border, a menu's or a dialog's surface, a focus ring; the gates do not catch those. A line goes away with its `-border-width: 0`, which also frees its pixel.
 
 ## Focus ring (--psi-focus-ring-*)
 - One ring for every focusable part (D82): `outline: var(--psi-focus-ring-width) solid <colour>` on `:focus-visible`, never on `:focus`, never a literal width or offset.

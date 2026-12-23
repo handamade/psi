@@ -8,7 +8,7 @@ More of the sidebar menu's look is in tokens, "off" is a token, and nested corne
 - **`NavTree`** takes six more tokens, each at today's look until a theme sets it: `--psi-nav-tree-item-fg-parent` (the entry the current screen sits under), `--psi-nav-tree-item-bg-current-hover`, `--psi-nav-tree-item-icon-fg-current`, `--psi-nav-tree-item-padding-inline`, `--psi-nav-tree-gap` between top-level rows, and `--psi-nav-tree-chevron-fg`. The guide line and a `NavBar`'s `brandAlign="sidebar"` follow the padding. A theme's own parent and hover colours are checked for contrast.
 - **`--psi-radius-0` and `--psi-transparent`** turn a rounding or a paint off without a literal value. Psi's own defaults use them.
 - **`--psi-radius-16`**, and the rule for a surface inside a surface: outer radius = inner radius + padding. The pairs are on the Spacing tokens page and in `guidance.json`.
-- **`NavBar`** fits a window under 320px: its gap shrinks, its actions wrap and the bar grows.
+- **`NavBar`** in a window under 320px: the gap shrinks, the actions wrap and the bar grows with them. Its links do not wrap.
 - **`NavGroup`**'s `<li>` carries `data-psi-nav-group`.
 
 **Upgrade notes:**

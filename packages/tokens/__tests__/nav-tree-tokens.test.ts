@@ -141,7 +141,7 @@ describe("nav-tree tokens (D189)", () => {
     const failing = (overrides: Record<string, string>) =>
       checkComponentText(light, componentVars, overrides).failures.map((f) => `${f.fg} on ${f.bg}`);
 
-    it("asks nothing new of a theme that sets neither new colour, white text on a solid current surface included", () => {
+    it("asks nothing new of a theme that sets neither new colour and moves no frame colour, white text on a solid current surface included", () => {
       expect(failing({})).toEqual([]);
       expect(failing({ "nav-tree-item-bg-current": "var(--psi-fill-accent)", "nav-tree-item-fg-current": "var(--psi-fg-on-accent)" })).toEqual([]);
     });

@@ -82,7 +82,10 @@ const FRAME_PAIRS: readonly ComponentTextPair[] = [
  * defaults to an alias of a value that was never held on these surfaces, and a
  * theme that worked before must still build: white text on a solid current
  * surface is right on the page's own entry, and a brand-derived dark theme's
- * accent text is 4.37 on the hover surface. */
+ * accent text is 4.37 on the hover surface. A theme that moves
+ * app-shell-frame-bg is the exception: FRAME_PAIRS holds the parent there, set
+ * or not, so light text for a solid current surface needs its own
+ * nav-tree-item-fg-parent. */
 const OPT_IN_PAIRS: readonly (ComponentTextPair & { when: string })[] = [
   ...["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"]
     .map((surface) => ({ token: "nav-tree-item-fg-parent", surface, when: "nav-tree-item-fg-parent" })),

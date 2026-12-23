@@ -211,8 +211,8 @@ export const GuideLine: Story = {
 
 /** D189: the menu's own tokens, on the guided look. The parent of the current
  * screen keeps the text's colour while the page itself is accent, so the two
- * read apart with no surface; the current entry's icon stays quiet and shows a
- * surface on hover; rows pad 8px and stand 4px apart; the chevron is fainter
+ * read apart with no surface; the parent's icon stays quiet, as the page's own
+ * would, and the page shows a surface on hover; rows pad 8px and stand 4px apart; the chevron is fainter
  * than the label. */
 const menuTokens = {
   ...guidedLook,

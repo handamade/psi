@@ -108,4 +108,4 @@ inside a wider window still overflows.
 
 - Unit: tokens, scopes, both gates, the CSS rules, the `<li>`, every pair of the corner table against the scale.
 - Browser: the default story measured unchanged; the new tokens on hover, for the parent, the padding with the guide line and the
-  brand's column; the nested corners; the bar at 320, 319, 220 and 160px.
+  brand's column; the nested corners; the bar at 800, 321, 320, 319, 220, 160 and 120px.

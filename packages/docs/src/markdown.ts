@@ -162,7 +162,7 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
     case "color":
       out.push(
         "Every semantic colour is an OKLCH formula over the theme's anchors, so a theme is a few inputs, not a palette. Values below are each formula resolved in the four built-in themes.",
-        "`--psi-transparent` is no paint. Set a component's `-bg`, `-fg` or `-border` token to it to turn that surface, mark or line off without a literal value.",
+        "`--psi-transparent` is no paint. Set a component's `-bg`, `-fg` or `-border` token to it to turn that surface, mark or line off without a literal value. Not for what must stay visible: a field's border, a menu's or a dialog's surface, a focus ring; the gates do not catch those.",
         "## Semantic colours",
         table(
           ["Token", "Formula", ...THEMES],

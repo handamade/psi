@@ -170,6 +170,6 @@ export const guidance = {
       ],
     },
     // D189 — "off" as a token, for an app that forbids literal values.
-    off: "Turn a component token off with a token: --psi-radius-0 (0px) for a radius, --psi-transparent for any -bg, -fg or -border. nav-tree-item-bg-current: var(--psi-transparent) drops the current entry's surface. A line goes away with its width, not its colour: navbar-border-width: 0 also frees its pixel.",
+    off: "Turn a component token off with a token: --psi-radius-0 (0px) for a radius, --psi-transparent for any -bg, -fg or -border. nav-tree-item-bg-current: var(--psi-transparent) drops the current entry's surface. Not for what must stay visible: a field's border, a menu's or a dialog's surface, a focus ring; the gates do not catch those. A line goes away with its width, not its colour: navbar-border-width: 0 also frees its pixel.",
   },
 } as const;
