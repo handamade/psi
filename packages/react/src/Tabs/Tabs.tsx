@@ -1,8 +1,9 @@
-import { createContext, useContext, useId, useMemo } from "react";
+import { createContext, useContext, useId, useImperativeHandle, useMemo, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import styles from "./tabs.module.css";
 import { useRovingStop } from "./useRovingStop.js";
 import type { RovingEntry } from "./useRovingStop.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export type TabsOrientation = "horizontal" | "vertical";
 
@@ -44,6 +45,15 @@ export function useTabsContext(component: string): TabsContextValue {
   return ctx;
 }
 
+/** What `handleRef` gives an app (D182). */
+export interface TabsHandle {
+  /** Moves focus to the tab of this value, scrolls it into view and gives it
+   * the list's tab stop, as the arrow keys do. It does not select the tab: set
+   * `value` for that. Returns false when no tab has the value; one added in
+   * the same update exists only once an effect runs. */
+  focusTab: (value: string) => boolean;
+}
+
 export interface TabsProps {
   /** Controlled selected tab, matched against each `Tab`/`TabPanel` value. A
    * value that matches no tab selects nothing, and the first enabled
@@ -58,6 +68,10 @@ export interface TabsProps {
   className?: string;
   /** Forwarded ref to the wrapper `<div>`. */
   ref?: Ref<HTMLDivElement>;
+  /** Ref to a handle whose `focusTab(value)` moves focus to a tab (D182), for
+   * example to the first tab that holds an error. It does not select the tab;
+   * set `value` as well to do both. */
+  handleRef?: Ref<TabsHandle>;
 }
 
 /** Tab set root (D67) — holds no selection state of its own, following D50,
@@ -79,8 +93,11 @@ export function Tabs({
   children,
   className,
   ref,
+  handleRef,
 }: TabsProps) {
   const idPrefix = useId();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const setRef = useMergedRef(rootRef, ref);
   // D93: the tab-stop decision lives in the provider; useRovingStop (D132)
   // holds it so a standalone SegmentedControl shares it.
   const { tabStop, register: registerTab } = useRovingStop(value, "Tabs", "tab");
@@ -90,10 +107,29 @@ export function Tabs({
     [value, onValueChange, orientation, idPrefix, tabStop, registerTab],
   );
 
+  // By id, so a Tab and a Segment are both found and a nested tab set with the
+  // same values is not.
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      focusTab(target) {
+        const tabs = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []).filter(
+          (el) => el.id === tabId(idPrefix, el.dataset.value ?? ""),
+        );
+        const tab = tabs.find((el) => el.dataset.value === target);
+        if (!tab) return false;
+        for (const other of tabs) other.tabIndex = other === tab ? 0 : -1;
+        tab.focus();
+        return true;
+      },
+    }),
+    [idPrefix],
+  );
+
   return (
     <TabsContext.Provider value={ctx}>
       <div
-        ref={ref}
+        ref={setRef}
         className={[styles.tabs, className].filter(Boolean).join(" ")}
         data-orientation={orientation}
       >

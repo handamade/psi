@@ -22,12 +22,17 @@ export interface PsiWords {
     resultsLabel?: (count: number) => string;
   };
   CopyButton?: { label?: string };
-  CursorPagination?: { previousLabel?: string; nextLabel?: string; "aria-label"?: string };
+  CursorPagination?: { previousLabel?: string; nextLabel?: string; pageMessage?: (page: number) => string; "aria-label"?: string };
   Dialog?: { dismissLabel?: string };
   FileInput?: { chooseText?: string; changeText?: string; emptyText?: string };
   LongList?: { moreLabel?: (hidden: number) => string; lessLabel?: string };
   Meter?: { valueText?: (value: number, max: number) => string };
-  Pagination?: { previousLabel?: string; nextLabel?: string; "aria-label"?: string };
+  Pagination?: {
+    previousLabel?: string;
+    nextLabel?: string;
+    pageMessage?: (page: number, pageCount: number) => string;
+    "aria-label"?: string;
+  };
   Select?: { loadingMessage?: string; loadedMessage?: string };
   /** `collapsedText`: the divider's value while a pane is collapsed. It has no
    * prop. @default "Collapsed" */

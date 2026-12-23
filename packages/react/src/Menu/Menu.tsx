@@ -17,6 +17,7 @@ import { useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import type { PopupPlacement } from "../internal/popup/usePopupPlacement.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export type MenuPlacement = PopupPlacement;
 
@@ -149,11 +150,7 @@ export function Menu({
     onDismiss: onClose,
   });
 
-  const setRef = (node: HTMLDivElement | null) => {
-    popoverRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(popoverRef, ref);
 
   // Roving-tabindex keyboard navigation (D53): Up/Down, Home/End, typeahead,
   // and Esc. Esc's own preventDefault() (inside the hook) suppresses the

@@ -1,8 +1,9 @@
 // packages/react/src/internal/focus/useMessageFocus.ts
-import { useCallback, useInsertionEffect, useLayoutEffect, useRef } from "react";
+import { useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { Ref, RefCallback } from "react";
 import { handBackFocus, isNowhere, useLatestRef, wasDeclined } from "./focusReturn.js";
 import type { FocusReturnEvent } from "./focusReturn.js";
+import { useMergedRef } from "../useMergedRef.js";
 
 interface Options<R extends string> {
   /** The consumer's ref to the message's root. */
@@ -42,20 +43,7 @@ const usable = (el: HTMLElement) =>
 export function useMessageFocus<R extends string>({ ref, removed, onFocusReturn }: Options<R>): RefCallback<HTMLElement> {
   const rootRef = useRef<HTMLElement | null>(null);
   const latest = useLatestRef(onFocusReturn);
-
-  // Hands the consumer's callback its own cleanup (React 19), so that adding
-  // this hook changes nothing for it.
-  const setRef = useCallback<RefCallback<HTMLElement>>(
-    (node) => {
-      rootRef.current = node;
-      if (typeof ref !== "function") {
-        if (ref) ref.current = node;
-        return;
-      }
-      return ref(node);
-    },
-    [ref],
-  );
+  const setRef = useMergedRef(rootRef, ref);
 
   // A ref, `autoFocus` or an effect may focus the message as it mounts, before
   // the listeners below are there. This runs before all of them.

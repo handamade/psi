@@ -6,6 +6,7 @@ import { TabsContext } from "../Tabs/Tabs.js";
 import { useRovingStop } from "../Tabs/useRovingStop.js";
 import type { RovingEntry } from "../Tabs/useRovingStop.js";
 import { useTabsKeyboard } from "../Tabs/useTabsKeyboard.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./segmented.module.css";
 
 export type SegmentedControlSize = 24 | 32 | 40;
@@ -55,8 +56,8 @@ export interface SegmentedControlProps
    * comes back once the labels fit again; measured against the container,
    * not the screen. For the radio group only: inside `Tabs` it truncates, and
    * development builds warn. With `"select"` the control takes its
-   * container's width and draws the pill at its start; `className` and
-   * `style` go on that outer box, everything else (the ARIA props, `ref`) on
+   * container's width and draws the pill at its start; `className`,
+   * `style` and `hidden` go on that outer box, everything else (the ARIA props, `ref`) on
    * the group. Segment labels must be text, since an `<option>` holds only text.
    * @default "truncate" */
   overflow?: SegmentedControlOverflow;
@@ -95,6 +96,7 @@ export function SegmentedControl({
   children,
   className,
   style,
+  hidden,
   onKeyDown,
   ref,
   ...rest
@@ -108,6 +110,7 @@ export function SegmentedControl({
   const tabs = standalone ? null : ctxTabs;
   const inTabs = tabs !== null;
   const innerRef = useRef<HTMLDivElement | null>(null);
+  const setRef = useMergedRef(innerRef, ref);
   // D170: a Select stands in for a radio group only; a tab list keeps its role.
   const selectMode = overflow === "select" && !inTabs;
   const warnTabs = overflow === "select" && inTabs;
@@ -167,19 +170,13 @@ export function SegmentedControl({
     );
   }
 
-  const setRef = (node: HTMLDivElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
-
   const group = (
     <div
       {...rest}
       ref={setRef}
       role={inTabs ? "tablist" : "radiogroup"}
       aria-orientation={inTabs ? "horizontal" : undefined}
-      hidden={fit.collapsed || undefined}
+      hidden={selectMode ? fit.collapsed || undefined : hidden}
       data-size={size ?? "default"}
       data-fill={fill || undefined}
       data-measuring={fit.measuring || undefined}
@@ -205,6 +202,7 @@ export function SegmentedControl({
       data-psi-segmented-overflow
       className={[styles.overflowBox, fill && styles.fill, className].filter(Boolean).join(" ")}
       style={style}
+      hidden={hidden}
     >
       {group}
       {fit.collapsed && (
@@ -291,7 +289,10 @@ function useCollapse({
   const moveFocus = useRef(false);
 
   const refit = () => {
-    if (!widths.current || !box.current) return;
+    // Not laid out: `hidden`, or in a panel that is. Keep the form it has.
+    if (!box.current || width(box.current) === 0) return;
+    // Nothing could be measured while it was hidden, so measure now (D182).
+    if (!widths.current) return setMeasuring(true);
     const next = !segmentsFit(widths.current, width(box.current) - chrome.current, {
       fill: fillRef.current,
       collapsed: collapsedRef.current,
@@ -311,13 +312,13 @@ function useCollapse({
     if (!enabled || !measuring) return;
     const group = groupRef.current;
     const segs = Array.from(group?.querySelectorAll<HTMLElement>("[data-psi-segment]") ?? []);
-    widths.current = segs.map((el) => width(el));
+    widths.current = width(box.current) === 0 ? null : segs.map((el) => width(el));
     if (group) {
       const cs = getComputedStyle(group);
       chrome.current = px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
     }
     setMeasuring(false);
-    refit();
+    if (widths.current) refit();
     // refit reads refs only; groupRef is stable.
   }, [enabled, measuring, groupRef]);
 

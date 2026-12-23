@@ -1,8 +1,9 @@
-import { Children, Fragment, cloneElement, isValidElement, useCallback, useContext, useLayoutEffect, useRef } from "react";
+import { Children, Fragment, cloneElement, isValidElement, useContext, useLayoutEffect, useRef } from "react";
 import type { HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
 import { TableContainerContext, TableContext } from "./TableContext.js";
 import { TableSelectAllCell } from "./TableSelectionCell.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface TableHeadProps extends Omit<HTMLAttributes<HTMLTableSectionElement>, "children"> {
   /** The header `TableRow`, or several for a grouped header. In a selectable
@@ -64,14 +65,7 @@ export function TableHead({ children, className, ref, ...rest }: TableHeadProps)
   const container = useContext(TableContainerContext);
   const node = useRef<HTMLTableSectionElement | null>(null);
 
-  const setRef = useCallback(
-    (el: HTMLTableSectionElement | null) => {
-      node.current = el;
-      if (typeof ref === "function") ref(el);
-      else if (ref) (ref as { current: HTMLTableSectionElement | null }).current = el;
-    },
-    [ref],
-  );
+  const setRef = useMergedRef(node, ref);
 
   // Measured, not taken from the size ramp: a label may wrap (D128). (A
   // header also measured 43px against a 40px row token until D172 made the

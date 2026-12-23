@@ -63,7 +63,8 @@ test("NavBar's line follows the shared width, at the root it is declared on @int
 
 test("the selected tab's bar starts on the outer edge of the list's rule @interaction", async ({ page }) => {
   for (const [id, edge, offset] of [
-    ["components-tabs--horizontal", "borderBottomWidth", "bottom"],
+    // The rule is an inset shadow over this much padding (D182).
+    ["components-tabs--horizontal", "paddingBottom", "bottom"],
     ["components-tabs--vertical", "borderLeftWidth", "left"],
   ] as const) {
     await open(page, id);

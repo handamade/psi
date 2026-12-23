@@ -140,7 +140,7 @@ export type { CountProps } from "./Count/Count.js";
 export { Meter } from "./Meter/Meter.js";
 export type { MeterProps, MeterKind } from "./Meter/Meter.js";
 export { Tabs, TabsContext } from "./Tabs/Tabs.js";
-export type { TabsProps, TabsOrientation, TabsContextValue } from "./Tabs/Tabs.js";
+export type { TabsHandle, TabsProps, TabsOrientation, TabsContextValue } from "./Tabs/Tabs.js";
 export { TabList } from "./Tabs/TabList.js";
 export type { TabListProps } from "./Tabs/TabList.js";
 export { Tab } from "./Tabs/Tab.js";

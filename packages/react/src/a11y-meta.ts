@@ -151,7 +151,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   PageHeading: {
     keyboard: [{ keys: "Tab", behavior: "Not focusable." }],
     notes:
-      "Renders the page's one h1 (D118). Use one per screen, as the first thing in the page: inside an AppShell, the page's first child, after any banner. Sub-headings are Text as=\"h2\" or \"h3\". It has no as or size prop, because a page heading is always the h1.",
+      "Renders the page's one h1 (D118). Use one per screen, as the first thing in the page: inside an AppShell, the page's first child, after any banner. Sub-headings are Text as=\"h2\" or \"h3\". It has no as or size prop, because a page heading is always the h1. actions renders beside the h1, never inside it, so the heading's name stays the title alone; in the DOM and the tab order they come after it, in one row or under it (D182).",
   },
   Toolbar: {
     keyboard: [
@@ -208,7 +208,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Activates the focused button (native button behavior). If that disables it — Next on the last page — focus moves to the other direction (D127)." },
     ],
     notes:
-      "A <nav> named \"Pagination\" (override with aria-label) holding two ghost Buttons with visible words — Previous and Next, translatable through previousLabel/nextLabel — each with a chevron that only reinforces the word (D85). A direction that is unavailable is disabled, not hidden. It holds no state: the consumer holds the page tokens and answers hasPrevious/hasNext. Pair it with a TableCaption whose detail states the range, and move focus there after a page change.",
+      "A <nav> named \"Pagination\" (override with aria-label) holding two ghost Buttons with visible words — Previous and Next, translatable through previousLabel/nextLabel — each with a chevron that only reinforces the word (D85). A direction that is unavailable is disabled, not hidden. It holds no state: the consumer holds the page tokens and answers hasPrevious/hasNext. Pair it with a TableCaption whose detail states the range, and move focus there after a page change. When focus stays in the pager instead, pass page, the number you count: the page reached with Previous or Next is then said politely, once it has arrived (D182). pageMessage translates it. Without page nothing is said, so a caption that takes focus is not read on top of it. Under a PsiProvider the provider speaks instead and the pager has no live region; its own announce wins (D180).",
   },
   Pagination: {
     keyboard: [
@@ -216,7 +216,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Activates the focused button (native button behavior). If Previous or Next reaches an end and disables itself, focus moves to the current page's button (D127)." },
     ],
     notes:
-      "A <nav> named \"Pagination\" (override with aria-label). The arrows are icon-only IconButtons named \"Previous page\" and \"Next page\" — translatable through previousLabel/nextLabel. The current page's button carries aria-current=\"page\"; the ellipsis is aria-hidden. The slot count and slot width are fixed, so the arrows do not move under the pointer as the page changes (D127). At or below 560px of viewport the wide form's extra pages are display: none, so they leave the tab order and the accessibility tree too. After a page change focus stays in the pager: the current page's aria-current reports where the user is.",
+      "A <nav> named \"Pagination\" (override with aria-label). The arrows are icon-only IconButtons named \"Previous page\" and \"Next page\" — translatable through previousLabel/nextLabel. The current page's button carries aria-current=\"page\"; the ellipsis is aria-hidden. The slot count and slot width are fixed, so the arrows do not move under the pointer as the page changes (D127). At or below 560px of viewport the wide form's extra pages are display: none, so they leave the tab order and the accessibility tree too. After a page change focus stays in the pager. A page reached with Previous or Next is said politely, \"Page 3 of 12\", once page has changed (D182): the focused arrow keeps its name, so nothing else would report it. A page button says itself through aria-current. pageMessage translates the message; announce={false} silences it when the application announces the page or moves focus. Under a PsiProvider the provider speaks instead and the pager has no live region; its own announce wins (D180).",
   },
   Toast: {
     keyboard: [
@@ -248,7 +248,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   PsiProvider: {
     keyboard: [],
     notes:
-      "Renders no element around its children, only two visually hidden live regions after them, aria-live=\"polite\" and aria-live=\"assertive\", both aria-atomic=\"false\" (D180). Combobox, Select, Textarea, PointTooltip, the charts and the toasts speak there, and have no live region of their own; Field's error line stays its own live region, because it is on screen. While a Psi Dialog is open the two regions are inside the topmost one, because showModal() makes the rest of the page inert and inert live regions are dropped from the accessibility tree. A line is added 100ms after it was asked for, or after the last dialog opened or closed, and leaves after a second; a newer line of the same component replaces its last one. announce={false} renders no live region anywhere below it and onAnnounce gets every line, for an app with an announcer of its own; a component's own announce (liveRegion on PointTooltip) wins. A native modal that is not Psi's Dialog is not seen: put a <PsiProvider announce> inside it, which has live regions of its own. The regions carry data-react-aria-top-layer, so they stay exposed under a React Aria overlay.",
+      "Renders no element around its children, only two visually hidden live regions after them, aria-live=\"polite\" and aria-live=\"assertive\", both aria-atomic=\"false\" (D180). Combobox, Select, Textarea, Pagination, CursorPagination, PointTooltip, the charts and the toasts speak there, and have no live region of their own; Field's error line stays its own live region, because it is on screen. While a Psi Dialog is open the two regions are inside the topmost one, because showModal() makes the rest of the page inert and inert live regions are dropped from the accessibility tree. A line is added 100ms after it was asked for, or after the last dialog opened or closed, and leaves after a second; a newer line of the same component replaces its last one. announce={false} renders no live region anywhere below it and onAnnounce gets every line, for an app with an announcer of its own; a component's own announce (liveRegion on PointTooltip) wins. A native modal that is not Psi's Dialog is not seen: put a <PsiProvider announce> inside it, which has live regions of its own. The regions carry data-react-aria-top-layer, so they stay exposed under a React Aria overlay.",
   },
   Banner: {
     keyboard: [
@@ -293,7 +293,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Copies the value to the clipboard." },
     ],
     notes:
-      "Not a live region: it renders no role and no aria-live, announces nothing, and does not change its label or icon after a copy, so a screen reader hears the same button before and after. The application speaks the result: onCopy reports \"copied\" or \"failed\" (a rejected write, or no clipboard API), and the application routes that through its announcer or a Toast (D86). The label is visible text; the icon is aria-hidden and only reinforces it. Focus stays on the button.",
+      "Not a live region: it renders no role and no aria-live, announces nothing, and does not change its label or icon after a copy, so a screen reader hears the same button before and after. The application speaks the result: onCopy reports \"copied\" or \"failed\" (a rejected write, or no clipboard API), and the application routes that through its announcer or a Toast (D86). The label is visible text; the icon is aria-hidden and only reinforces it. In a table, where every row has one, name each with aria-label beginning with the visible label, \"Copy invoice number INV-204\" (D182): a name that does not begin so cannot be spoken by a person who says what they see, and development builds warn. Focus stays on the button.",
   },
   NumberInput: {
     keyboard: [
@@ -393,7 +393,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Enters the tab list at its selected tab (one stop for the whole list), then moves on to the active panel. When value matches no tab, the first enabled tab holds the stop (the first tab if all are disabled) and none is selected; a selected disabled tab keeps the stop (D93)." },
     ],
     notes:
-      "Controlled-only (D67): value and onValueChange are required and Tabs never selects itself. Tab and TabPanel pair by string value, not index, so their source order need not match. Every panel renders and unselected ones carry `hidden`, so aria-controls always resolves and panel DOM state survives a switch.",
+      "Controlled-only (D67): value and onValueChange are required and Tabs never selects itself. Tab and TabPanel pair by string value, not index, so their source order need not match. Every panel renders and unselected ones carry `hidden`, so aria-controls always resolves and panel DOM state survives a switch. handleRef gives focusTab(value), for an error summary that sends focus to the tab holding the field: it moves focus and the tab stop, scrolls the tab into view and selects nothing (D182). A set inside another set's panel follows its own orientation, for its keys and its looks.",
   },
   TabList: {
     keyboard: [
@@ -403,7 +403,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
     ],
     accessibleName: { oneOf: ["aria-label"] },
     notes:
-      "Renders role=\"tablist\" with aria-orientation. Requires an accessible name — pass aria-label, which is promoted onto its own props interface (D60) so the manifest shows it. Owns the roving tabindex: exactly one tab is in the page tab order at a time.",
+      "Renders role=\"tablist\" with aria-orientation. Requires an accessible name — pass aria-label, which is promoted onto its own props interface (D60) so the manifest shows it. Owns the roving tabindex: exactly one tab is in the page tab order at a time. A horizontal list that does not fit scrolls sideways in one row and never wraps (D182): the selected tab and the focused tab are scrolled into view, and an edge with more tabs behind it fades. An arrow at that edge scrolls to them: `>` while tabs are hidden at the end, `<`, back to the start, once the end is reached. It is a plain element beside the tablist with aria-hidden, for the pointer only; it takes no focus and changes no selection. The list then takes tabindex=\"-1\", so the scroll area is not a second tab stop; the arrow keys already reach every tab.",
   },
   Tab: {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates (native button behavior); arrow keys already select on focus." }],

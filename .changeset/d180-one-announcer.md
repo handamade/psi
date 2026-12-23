@@ -5,7 +5,7 @@
 
 New `PsiProvider` and `useAnnouncer()`: one announcer and one set of words for the app (D180).
 
-- `<PsiProvider>` gives every Psi component one announcer. `Combobox`, `Select`, `Textarea`, `PointTooltip`, the charts and the toasts speak through its two hidden live regions, and have none of their own. Put it outside `ToastProvider`. It is optional: without it each component speaks for itself, as before.
+- `<PsiProvider>` gives every Psi component one announcer. `Combobox`, `Select`, `Textarea`, `Pagination`, `CursorPagination`, `PointTooltip`, the charts and the toasts speak through its two hidden live regions, and have none of their own. Put it outside `ToastProvider`. It is optional: without it each component speaks for itself, as before.
 - For an app with an announcer of its own, `<PsiProvider announce={false} onAnnounce={(message, { politeness }) => …}>` turns every Psi live region off in one place and hands over each line. A component's own `announce` still wins.
 - `const { announce } = useAnnouncer()` says a line and shows nothing. It needs no `ToastProvider`.
 - `words` sets Psi's fixed words once: the word before struck text, the status words, dismiss and close names, counters, `LongList`'s "Show N more", and the words of `Combobox`, `Select`, `FileInput`, `Table` and others. A prop on the component wins, and the English defaults stay.

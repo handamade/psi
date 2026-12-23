@@ -9,6 +9,9 @@
  *
  * bar-gap (D165) spaces TabsBar's items; geometry, so outside both D46 gates.
  *
+ * arrow-width (D182) is the arrow over a list that scrolls, and what the list
+ * keeps clear for it. 24px, the smallest target WCAG 2.5.8 allows.
+ *
  * fg-disabled is deliberately NOT contrast-gated. Disabled text is exempt from
  * WCAG 1.4.3, and gating it would force a contrast that defeats the
  * affordance — the same reasoning behind Menu's item-fg-disabled, which binds
@@ -21,6 +24,7 @@ export const tabsVars: Record<string, string> = {
   indicator: "var(--psi-fill-accent)",
   "list-border": "var(--psi-border-faint)",
   "bar-gap": "var(--psi-space-12)",
+  "arrow-width": "var(--psi-space-24)",
   "focus-ring": "var(--psi-border-focus)",
   "24-height": "var(--psi-control-24-height)",
   "24-padding-x": "var(--psi-control-24-padding-inline)",

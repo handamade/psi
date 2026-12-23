@@ -86,13 +86,13 @@ D180 was checked free on `main` and every remote branch at spec time.
 
 | Component | Under a provider |
 | --- | --- |
-| `Combobox`, `Select`, `Textarea`, `PointTooltip` | No region of their own; the line goes to the provider |
+| `Combobox`, `Select`, `Textarea`, `PointTooltip`, `Pagination`, `CursorPagination` | No region of their own; the line goes to the provider |
 | `Field` | **Keeps its own.** The error line on screen is the live region (D175). Speaking it elsewhere would leave it in place as plain text and say it from another element, later. The provider switches it off, and `onAnnounce` gets it |
 | Toasts, `Announcement` | The toast region is a plain landmark. The provider says each one: the status word, the message and the action's text, without the dismiss button |
 
 A component joins through `useVoice(announce)`, its own `announce` prop left without a default: it renders its live
-region only when `ownRegion` is true, and passes each new line to `say`. `Pagination` and `CursorPagination` do so in
-D182, which makes them speak.
+region only when `ownRegion` is true, and passes each new line to `say`. `Pagination` and `CursorPagination`
+speak since D182 and join the same way.
 
 When a line is said does not change: the count after filtering, a loading `Select` that has focus, a `Textarea` near
 its limit once typing pauses, and so on.

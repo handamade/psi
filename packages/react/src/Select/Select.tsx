@@ -1,10 +1,11 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { SelectHTMLAttributes, Ref, ReactNode } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useLabelWarning } from "../internal/announcer/useLabelWarning.js";
 import { offersChoice, useLoadingOption } from "./useLoadingOption.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./select.module.css";
 
@@ -98,15 +99,7 @@ export function Select({
   const busy = loading === true;
   const { selectRef, optionRef, held, handlePick } = useLoadingOption(busy, rest.value, rest.defaultValue);
 
-  // Stable while the caller's ref is, so a callback ref isn't called per render.
-  const setRef = useCallback(
-    (node: HTMLSelectElement | null) => {
-      selectRef.current = node;
-      if (typeof ref === "function") return ref(node);
-      if (ref) ref.current = node;
-    },
-    [ref, selectRef],
-  );
+  const setRef = useMergedRef(selectRef, ref);
 
   // D156: said only to a user who is on the select when loading starts or
   // ends. Anyone arriving later hears its value, "Loading…" or the real one.

@@ -6,6 +6,7 @@ import { controlInPlace } from "../internal/focus/inPlace.js";
 import { handBackFocus, isNowhere, useLatestRef, wasDeclined } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { TagDismissTabIndexContext } from "./dismissTabIndex.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 /** Why Tag hands focus back (D153). */
 export type TagFocusReturnReason = "tag-removed";
@@ -130,11 +131,7 @@ export function Tag({
   const cameFrom = useRef<HTMLElement | null>(null);
   const onFocusReturnRef = useLatestRef(onFocusReturn);
 
-  const setRef = (node: HTMLSpanElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(innerRef, ref);
 
   const handleFocus = (event: FocusEvent<HTMLSpanElement>) => {
     onFocus?.(event);

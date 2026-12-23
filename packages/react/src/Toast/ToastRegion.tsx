@@ -6,6 +6,7 @@ import type { ToastPoliteness, ToastVariant } from "./Toast.js";
 import { handBackFocus, isFocusLost, isNowhere, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { controlInPlace } from "../internal/focus/inPlace.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { useSpokenToasts } from "./useSpokenToasts.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./toast.module.css";
@@ -142,11 +143,7 @@ export function ToastRegion({
   const words = useWords("ToastRegion");
   const spoken = useSpokenToasts(innerRef);
 
-  const setRef = (node: HTMLDivElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(innerRef, ref);
 
   useEffect(() => {
     const el = innerRef.current;

@@ -321,3 +321,15 @@ describe("SegmentedControl inside Tabs (D132)", () => {
     expect(group).toHaveAttribute("data-size", "default");
   });
 });
+
+describe("SegmentedControl hidden (D182)", () => {
+  it("passes hidden to its root", () => {
+    const { container } = render(
+      <SegmentedControl aria-label="Theme" value="a" onValueChange={() => {}} hidden>
+        <Segment value="a">A</Segment>
+        <Segment value="b">B</Segment>
+      </SegmentedControl>,
+    );
+    expect(container.firstChild).toHaveAttribute("hidden");
+  });
+});

@@ -1,9 +1,10 @@
-import { useCallback, useContext, useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, Ref, TextareaHTMLAttributes } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useFormReset } from "../internal/useFormReset.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./textarea.module.css";
 
@@ -89,16 +90,8 @@ export function Textarea({
 
   const wiring = useFieldWiring("Textarea", rest, { describedBy: counter ? counterId : undefined, error });
 
-  // Stable while the caller's ref is, so a callback ref isn't called per render.
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
-  const setRef = useCallback(
-    (node: HTMLTextAreaElement | null) => {
-      innerRef.current = node;
-      if (typeof ref === "function") return ref(node);
-      if (ref) ref.current = node;
-    },
-    [ref],
-  );
+  const setRef = useMergedRef(innerRef, ref);
 
   // D175: spoken only after the user has typed, so a page that loads with a
   // long text says nothing.

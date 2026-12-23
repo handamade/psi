@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./split.module.css";
 import { SplitPaneContext } from "./SplitContext.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
   /** Names the pane, which makes it a region landmark (D171). In `AppShell`
@@ -42,11 +43,7 @@ export function SplitPane({ label, minSize, collapsible = false, children, class
     }
   }, [inSplit, minSize, named]);
 
-  const setRef = (node: HTMLElement | null) => {
-    own.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(own, ref);
 
   return (
     <section

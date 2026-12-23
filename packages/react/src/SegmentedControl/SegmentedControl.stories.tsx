@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SegmentedControl } from "./SegmentedControl.js";
 import type { SegmentedControlSize } from "./SegmentedControl.js";
 import { Segment } from "./Segment.js";
+import { Button } from "../Button/Button.js";
 import { Tabs } from "../Tabs/Tabs.js";
 import { TabPanel } from "../Tabs/TabPanel.js";
 
@@ -135,4 +136,32 @@ export const OverflowSelect: Story = {
       </div>
     </div>
   ),
+};
+
+/** `hidden` takes the control away with the space it held, in every form
+ * (D182). The one that collapses measures its labels when it is shown. */
+export const Hidden: Story = {
+  render: function Render() {
+    const [hidden, setHidden] = useState(true);
+    const [value, setValue] = useState("7d");
+    const control = (overflow: "truncate" | "select", label: string) => (
+      <SegmentedControl aria-label={label} overflow={overflow} hidden={hidden} value={value} onValueChange={setValue}>
+        <Segment value="7d">Last 7 days</Segment>
+        <Segment value="30d">Last 30 days</Segment>
+        <Segment value="all">All time</Segment>
+      </SegmentedControl>
+    );
+    return (
+      <>
+        <Button size={32} onClick={() => setHidden((h) => !h)}>
+          {hidden ? "Show" : "Hide"}
+        </Button>
+        <div data-testid="truncate">{control("truncate", "Truncates")}</div>
+        <div data-testid="fits">{control("select", "Fits")}</div>
+        <div data-testid="collapses" style={{ inlineSize: 180 }}>
+          {control("select", "Collapses")}
+        </div>
+      </>
+    );
+  },
 };

@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import { SegmentedContext } from "./SegmentedControl.js";
 import { panelId, tabId } from "../Tabs/Tabs.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./segmented.module.css";
 
 export interface SegmentProps {
@@ -28,6 +29,7 @@ export interface SegmentProps {
 export function Segment({ value, children, disabled = false, className, ref }: SegmentProps) {
   const ctx = useContext(SegmentedContext);
   const innerRef = useRef<HTMLButtonElement | null>(null);
+  const setRef = useMergedRef(innerRef, ref);
   const register = ctx?.register;
 
   // Tell the container this segment exists, so it can pick the tab stop (D93).
@@ -53,12 +55,6 @@ export function Segment({ value, children, disabled = false, className, ref }: S
 
   const selected = ctx.value === value;
   const inTabs = ctx.mode === "tabs";
-
-  const setRef = (node: HTMLButtonElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
 
   return (
     <button

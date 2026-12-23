@@ -3,9 +3,11 @@ import type { ReactElement, ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Combobox } from "../Combobox/Combobox.js";
+import { CursorPagination } from "../CursorPagination/CursorPagination.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
+import { Pagination } from "../Pagination/Pagination.js";
 import { Select } from "../Select/Select.js";
 import { Textarea } from "../Textarea/Textarea.js";
 import { Announcement } from "../Toast/Announcement.js";
@@ -32,6 +34,13 @@ afterEach(() => {
 });
 
 type VoiceProps = { announce?: boolean };
+
+/** As a user does: the arrow has focus when it is pressed. */
+function turnPage(name: string) {
+  const arrow = screen.getByRole("button", { name });
+  arrow.focus();
+  fireEvent.click(arrow);
+}
 
 /** Each component, how to make it speak once, and what it then says. */
 const voices: [string, (props: VoiceProps) => ReactElement, () => void, string][] = [
@@ -80,6 +89,26 @@ const voices: [string, (props: VoiceProps) => ReactElement, () => void, string][
     } as (props: VoiceProps) => ReactElement,
     () => fireEvent.click(screen.getByText("Move")),
     "May: 12",
+  ],
+  [
+    "Pagination",
+    function Pages(props) {
+      const [page, setPage] = useState(1);
+      return <Pagination page={page} pageCount={12} onPageChange={setPage} {...props} />;
+    } as (props: VoiceProps) => ReactElement,
+    () => turnPage("Next page"),
+    "Page 2 of 12",
+  ],
+  [
+    "CursorPagination",
+    function Cursor(props) {
+      const [page, setPage] = useState(1);
+      return (
+        <CursorPagination page={page} hasPrevious={page > 1} hasNext onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} {...props} />
+      );
+    } as (props: VoiceProps) => ReactElement,
+    () => turnPage("Next"),
+    "Page 2",
   ],
 ];
 
@@ -476,5 +505,49 @@ describe("a <label> around the control (D180)", () => {
     render(<Field label="City"><Combobox options={[]} /></Field>);
     expect(warn).not.toHaveBeenCalled();
     expect(screen.getAllByRole("combobox", { name: "Plan" })).toHaveLength(2);
+  });
+});
+
+describe("the pagers under a provider (D182)", () => {
+  function Pages({ onAnnounce }: { onAnnounce: (line: ReactNode) => void }) {
+    const [page, setPage] = useState(1);
+    return (
+      <PsiProvider announce={false} onAnnounce={onAnnounce}>
+        <Pagination page={page} pageCount={3} onPageChange={setPage} />
+        <button>Elsewhere</button>
+      </PsiProvider>
+    );
+  }
+
+  it("say nothing when the page changed another way, or focus went elsewhere", async () => {
+    const onAnnounce = vi.fn();
+    render(<Pages onAnnounce={onAnnounce} />);
+    fireEvent.click(screen.getByRole("button", { name: "2" }));
+    await wait();
+    // The last page: Next is disabled and focus goes to "3", which speaks for itself.
+    turnPage("Next page");
+    await wait();
+    expect(screen.getByRole("button", { name: "3" })).toHaveFocus();
+    expect(onAnnounce).not.toHaveBeenCalled();
+  });
+
+  it("take a line back when focus leaves before it is said", async () => {
+    const at = (page: number) => (
+      <PsiProvider>
+        <Pagination page={page} pageCount={9} onPageChange={() => {}} />
+        <button>Elsewhere</button>
+      </PsiProvider>
+    );
+    const { rerender } = render(at(1));
+    turnPage("Next page");
+    rerender(at(2));
+    act(() => screen.getByText("Elsewhere").focus());
+    await wait();
+    expect(said()).toEqual([]);
+    // The same steps with focus left alone do say it.
+    turnPage("Next page");
+    rerender(at(3));
+    await wait();
+    expect(said()).toEqual(["Page 3 of 9"]);
   });
 });

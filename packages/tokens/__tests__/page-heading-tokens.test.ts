@@ -8,10 +8,12 @@ import { defaultPalette, defaultSlots } from "../src/palettes/default.js";
 import { guidance } from "../src/guidance.js";
 
 describe("page-heading tokens (D118)", () => {
-  it("bind the display text style and the gated primary foreground", () => {
+  it("bind the display text style and the gated primary foreground, and space the actions (D182)", () => {
     expect(componentVars["page-heading"]).toEqual({
       font: "var(--psi-text-display-24-32-medium)",
       fg: "var(--psi-fg-primary)",
+      gap: "var(--psi-space-16)",
+      "actions-gap": "var(--psi-space-8)",
     });
   });
 

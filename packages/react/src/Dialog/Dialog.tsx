@@ -25,6 +25,7 @@ import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/f
 import { initialFocusElement, useFocusRescue } from "./useFocusRescue.js";
 import { lockScroll } from "../internal/scrollLock.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./dialog.module.css";
 
@@ -252,11 +253,7 @@ export function Dialog({
   // D152: the element the close/submit listeners are attached to.
   const listenedOn = useRef<HTMLDialogElement | null>(null);
 
-  const setRef = (node: HTMLDialogElement | null) => {
-    innerRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(innerRef, ref);
 
   // D177: what the modal stack calls back when dialogs nest. Reads only refs,
   // so the copy a stack entry keeps is never stale.

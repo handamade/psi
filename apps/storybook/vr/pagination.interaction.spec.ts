@@ -15,7 +15,10 @@ const story = (args: string) =>
 interface Pager { prevLeft: number; nextLeft: number; width: number; arrows: number[]; slots: number }
 const measure = (page: Page): Promise<Pager> =>
   page.locator("#storybook-root nav").evaluate((nav) => {
-    const shown = [...nav.children].filter((el) => getComputedStyle(el).display !== "none");
+    // The live region (D182) is a child too, out of the flow and not drawn.
+    const shown = [...nav.children].filter(
+      (el) => getComputedStyle(el).display !== "none" && getComputedStyle(el).position !== "absolute",
+    );
     const prev = shown[0].getBoundingClientRect();
     const next = shown[shown.length - 1].getBoundingClientRect();
     return {

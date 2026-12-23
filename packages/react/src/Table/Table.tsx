@@ -1,10 +1,11 @@
-import { Children, Fragment, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Children, Fragment, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode, Ref, TableHTMLAttributes } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./table.module.css";
 import { EMPTY_SELECTION, TableContext, TableRowsContext, TableStoreContext, createTableStore } from "./TableContext.js";
 import type { TableStore } from "./TableContext.js";
 import { TableBody } from "./TableBody.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export type TableSize = 24 | 32 | 40 | 48;
 
@@ -167,14 +168,7 @@ export function Table({
   }
 
   const node = useRef<HTMLTableElement | null>(null);
-  const setRef = useCallback(
-    (el: HTMLTableElement | null) => {
-      node.current = el;
-      if (typeof ref === "function") return ref(el);
-      if (ref) ref.current = el;
-    },
-    [ref],
-  );
+  const setRef = useMergedRef(node, ref);
   const warned = useRef(false);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" || !selectable || warned.current || !node.current) return;

@@ -9,10 +9,12 @@ Not a live region: it renders no role and no `aria-live`, never changes its labe
 |---|---|---|---|---|
 | `value` | `string` | — | yes | The text written to the clipboard. |
 | `label` | `string` | "Copy" | no | Visible text of the button. |
+| `aria-label` | `string` | — | no | Accessible name, for a button whose visible label does not say what it copies: in a table every row's button would be named "Copy" (D182). It must begin with `label`, as "Copy invoice number INV-204" begins with "Copy", so that a person who says the word on the screen reaches the button. Translate it with `label`. Development builds warn when it does not begin so. |
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Button height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `variant` | `"accent" \| "accent-subtle" \| "neutral" \| "neutral-subtle" \| "ghost" \| "danger" \| "danger-subtle" \| "outline"` | ghost | no | Button variant. |
 | `onCopy` | `((result: "copied" \| "failed") => void)` | — | no | Called with the outcome once the clipboard write settles. `"failed"` covers a rejected write and an environment with no clipboard API. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
+| `ref` | `Ref<HTMLButtonElement>` | — | no | Forwarded ref to the `<button>` (D182). |
 
 ## Keyboard & assistive tech
 
@@ -20,7 +22,7 @@ Not a live region: it renders no role and no `aria-live`, never changes its labe
 |---|---|
 | Enter / Space | Copies the value to the clipboard. |
 
-Not a live region: it renders no role and no aria-live, announces nothing, and does not change its label or icon after a copy, so a screen reader hears the same button before and after. The application speaks the result: onCopy reports "copied" or "failed" (a rejected write, or no clipboard API), and the application routes that through its announcer or a Toast (D86). The label is visible text; the icon is aria-hidden and only reinforces it. Focus stays on the button.
+Not a live region: it renders no role and no aria-live, announces nothing, and does not change its label or icon after a copy, so a screen reader hears the same button before and after. The application speaks the result: onCopy reports "copied" or "failed" (a rejected write, or no clipboard API), and the application routes that through its announcer or a Toast (D86). The label is visible text; the icon is aria-hidden and only reinforces it. In a table, where every row has one, name each with aria-label beginning with the visible label, "Copy invoice number INV-204" (D182): a name that does not begin so cannot be spoken by a person who says what they see, and development builds warn. Focus stays on the button.
 
 ## Theming
 

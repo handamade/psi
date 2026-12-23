@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { createRef } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CopyButton } from "./CopyButton.js";
@@ -110,5 +111,29 @@ describe("CopyButton (D86)", () => {
   it("is a type=button", () => {
     render(<CopyButton value="abc" />);
     expect(screen.getByRole("button")).toHaveAttribute("type", "button");
+  });
+
+  it("forwards a ref to its button (D182)", () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(<CopyButton ref={ref} value="x" />);
+    expect(ref.current).toBe(screen.getByRole("button"));
+  });
+
+  it("takes an accessible name that begins with the visible label (D182)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<CopyButton value="INV-204" aria-label="Copy invoice number INV-204" />);
+    const button = screen.getByRole("button", { name: "Copy invoice number INV-204" });
+    expect(button).toHaveTextContent(/^Copy$/);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("warns once when the name does not begin with the label (D182)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<CopyButton value="x" label="Kopieren" aria-label="Copy the ID" />);
+    rerender(<CopyButton value="y" label="Kopieren" aria-label="Copy the ID" />);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/CopyButton.*"Copy the ID".*"Kopieren"/);
+    warn.mockRestore();
   });
 });

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactElement } from "react";
 import { fireEvent, act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -48,12 +49,12 @@ const words: PsiWords = {
     resultsLabel: (count) => `${count} Ergebnisse`,
   },
   CopyButton: { label: "Kopieren" },
-  CursorPagination: { previousLabel: "Zurück", nextLabel: "Weiter", "aria-label": "Seiten" },
+  CursorPagination: { previousLabel: "Zurück", nextLabel: "Weiter", pageMessage: (page) => `Seite ${page}`, "aria-label": "Seiten" },
   Dialog: { dismissLabel: "Dialog schließen" },
   FileInput: { chooseText: "Datei wählen", changeText: "Ändern", emptyText: "Keine Datei" },
   LongList: { moreLabel: (hidden) => `${hidden} weitere zeigen`, lessLabel: "Weniger zeigen" },
   Meter: { valueText: (value, max) => `${value} von ${max}` },
-  Pagination: { previousLabel: "Vorige Seite", nextLabel: "Nächste Seite", "aria-label": "Seiten" },
+  Pagination: { previousLabel: "Vorige Seite", nextLabel: "Nächste Seite", pageMessage: (page, count) => `Seite ${page} von ${count}`, "aria-label": "Seiten" },
   Select: { loadingMessage: "Lädt…", loadedMessage: "Geladen" },
   Split: { collapsedText: "Eingeklappt" },
   Table: { selectAllLabel: "Alle Zeilen wählen", selectRowLabel: "Zeile wählen" },
@@ -185,6 +186,30 @@ describe("words on PsiProvider (D180)", () => {
     expect(html()).not.toContain("No matches");
     rerender(at(true));
     expect(html()).not.toContain("Loading");
+  });
+
+  it.each([
+    ["the provider's word", {}, "Seite 2 von 9", "Seite 2"],
+    ["its own prop before it", { pageMessage: (page: number) => `Own ${page}` }, "Own 2", "Own 2"],
+  ])("the line a pager says: %s", (_name, props, numbered, cursor) => {
+    // `announce` gives each a region of its own to read.
+    function Pages() {
+      const [page, setPage] = useState(1);
+      const [at, setAt] = useState(1);
+      return (
+        <PsiProvider words={words}>
+          <Pagination announce page={page} pageCount={9} onPageChange={setPage} {...props} />
+          <CursorPagination announce page={at} hasPrevious={at > 1} hasNext onPrevious={noop} onNext={() => setAt(at + 1)} {...props} />
+        </PsiProvider>
+      );
+    }
+    render(<Pages />);
+    for (const [name, line] of [["Nächste Seite", numbered], ["Weiter", cursor]] as const) {
+      const arrow = screen.getByRole("button", { name });
+      act(() => arrow.focus());
+      fireEvent.click(arrow);
+      expect(arrow.closest("nav")!.querySelector("[aria-live]")).toHaveTextContent(line);
+    }
   });
 
   it("a collapsed Split", () => {

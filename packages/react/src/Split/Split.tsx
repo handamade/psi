@@ -6,6 +6,7 @@ import { SplitPane, type SplitPaneProps } from "./SplitPane.js";
 import { SplitPaneContext } from "./SplitContext.js";
 import { collapseTarget, collapsedPane, resolveSize, restoreSize, sizeRange, stepSize, type SplitLimits } from "./splitSize.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** `"horizontal"` puts the panes side by side, `"vertical"` one above the
@@ -169,11 +170,7 @@ export function Split({
     setDragging(true);
   };
 
-  const setRef = (node: HTMLDivElement | null) => {
-    rootRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setRef = useMergedRef(rootRef, ref);
 
   return (
     <div

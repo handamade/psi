@@ -1,7 +1,8 @@
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
 import { TableContainerContext } from "./TableContext.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface TableContainerProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Caps the height, so the table scrolls inside and a `stickyHeader` stays
@@ -42,14 +43,7 @@ export function TableContainer({
   const ownLabelledBy = ariaLabelledBy || undefined;
   const ownName = ownLabel !== undefined || ownLabelledBy !== undefined;
 
-  const setRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      node.current = el;
-      if (typeof ref === "function") ref(el);
-      else if (ref) (ref as { current: HTMLDivElement | null }).current = el;
-    },
-    [ref],
-  );
+  const setRef = useMergedRef(node, ref);
 
   // The caption registers its id (and withdraws it on unmount), so a caption
   // that arrives with data, changes its id or goes away is followed without

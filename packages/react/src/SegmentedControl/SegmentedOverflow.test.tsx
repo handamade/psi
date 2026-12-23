@@ -11,6 +11,7 @@ import { Tabs } from "../Tabs/Tabs.js";
 import { TabPanel } from "../Tabs/TabPanel.js";
 
 let boxWidth = 1000;
+let segmentWidth = 100;
 const observers: Array<() => void> = [];
 
 function rect(width: number) {
@@ -19,6 +20,7 @@ function rect(width: number) {
 
 beforeEach(() => {
   boxWidth = 1000;
+  segmentWidth = 100;
   observers.length = 0;
   vi.stubGlobal(
     "ResizeObserver",
@@ -33,7 +35,7 @@ beforeEach(() => {
   );
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     if (this.hasAttribute("data-psi-segmented-overflow")) return rect(boxWidth);
-    if (this.hasAttribute("data-psi-segment")) return rect(100);
+    if (this.hasAttribute("data-psi-segment")) return rect(segmentWidth);
     return rect(0);
   });
 });
@@ -48,12 +50,13 @@ function resize(width: number) {
   act(() => observers.forEach((o) => o()));
 }
 
-function Range({ initial = "7d", onChange }: { initial?: string; onChange?: (v: string) => void }) {
+function Range({ initial = "7d", onChange, hidden }: { initial?: string; onChange?: (v: string) => void; hidden?: boolean }) {
   const [value, setValue] = useState(initial);
   return (
     <SegmentedControl
       aria-label="Range"
       overflow="select"
+      hidden={hidden}
       value={value}
       onValueChange={(v) => {
         setValue(v);
@@ -148,5 +151,42 @@ describe("SegmentedControl overflow='select' (D170)", () => {
     );
     expect(container.firstElementChild).toHaveAttribute("role", "radiogroup");
     expect(container.querySelector("[data-psi-segmented-overflow]")).toBeNull();
+  });
+});
+
+// A hidden control has no layout, so in it the box and every segment measure 0.
+describe("SegmentedControl overflow='select' and hidden (D182)", () => {
+  const box = (c: HTMLElement) => c.querySelector("[data-psi-segmented-overflow]")!;
+  const show = (width: number) => {
+    segmentWidth = 100;
+    resize(width);
+  };
+
+  it("hides the whole control, whichever form it has", () => {
+    const { container, rerender } = render(<Range hidden />);
+    expect(box(container)).toHaveAttribute("hidden");
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    rerender(<Range />);
+    expect(box(container)).not.toHaveAttribute("hidden");
+    resize(200);
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
+    rerender(<Range hidden />);
+    expect(box(container)).toHaveAttribute("hidden");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("measures its labels when it is first shown, not while it has no width", () => {
+    boxWidth = 0;
+    segmentWidth = 0;
+    const { rerender } = render(<Range hidden />);
+    rerender(<Range />);
+    show(200);
+    expect(screen.getByRole("combobox")).toBeInTheDocument();
+  });
+
+  it("keeps its form while it is hidden", () => {
+    render(<Range />);
+    resize(0);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 });

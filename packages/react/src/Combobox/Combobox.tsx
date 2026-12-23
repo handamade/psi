@@ -11,6 +11,7 @@ import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
 import type { ComboboxOption } from "./types.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./combobox.module.css";
 
@@ -523,11 +524,7 @@ export function Combobox(props: ComboboxProps) {
     inputRef.current?.focus();
   };
 
-  const setInputRef = (node: HTMLInputElement | null) => {
-    inputRef.current = node;
-    if (typeof ref === "function") ref(node);
-    else if (ref) ref.current = node;
-  };
+  const setInputRef = useMergedRef(inputRef, ref);
 
   const count = visible.length;
   const empty = count === 0;

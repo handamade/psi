@@ -20,6 +20,7 @@ describe("tabs tokens", () => {
       "32-padding-x": "var(--psi-control-32-padding-inline)",
       "40-padding-x": "var(--psi-control-40-padding-inline)",
       "bar-gap": "var(--psi-space-12)",
+      "arrow-width": "var(--psi-space-24)",
     });
   });
 

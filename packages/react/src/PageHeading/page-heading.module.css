@@ -7,3 +7,26 @@
   font: var(--psi-page-heading-font);
   color: var(--psi-page-heading-fg);
 }
+
+/* D182: the heading and its actions. What fits in one row shares it; otherwise
+   the actions take the next line, at its start, where the eye already is. The
+   wrap is decided on the title's full width, so a title breaks onto two lines
+   only when it is alone on its row, and centring is always on one line. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--psi-page-heading-gap);
+}
+
+.row > .pageHeading {
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--psi-page-heading-actions-gap);
+}
