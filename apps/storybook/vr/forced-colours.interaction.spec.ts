@@ -84,22 +84,24 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`Select's chevron is drawn, and the rest of it stays as the browser forces it, in ${colorScheme} forced colours @interaction`, async ({ page }) => {
     const select = page.locator("select").first();
     // What it paints, against a select with no style but a border.
-    const paint = (state: "rest" | "hover" | "focus") => page.evaluate(async (wanted) => {
+    const paint = (focus: boolean) => page.evaluate(async (focused) => {
       const psi = document.querySelector("select")!;
       const plain = document.createElement("select");
       plain.disabled = psi.disabled;
       plain.style.cssText = "border:1px solid red;background:red;color:red";
       psi.style.background = "red"; // a consumer's colour is forced too
       psi.after(plain);
-      const read = (el: Element) => {
+      const read = async (el: HTMLElement) => {
+        if (focused) el.focus();
+        await new Promise((done) => requestAnimationFrame(done)); // a changed border starts its transition here
+        await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
         const s = getComputedStyle(el);
         return { color: s.color, background: s.backgroundColor, border: s.borderTopColor };
       };
-      if (wanted === "focus") { plain.focus({ focusVisible: true } as FocusOptions); const b = read(plain); psi.focus({ focusVisible: true } as FocusOptions); const a = read(psi); plain.remove(); return { psi: a, plain: b }; }
-      const both = { psi: read(psi), plain: read(plain) };
+      const both = { psi: await read(psi), plain: await read(plain) };
       plain.remove();
       return both;
-    }, state);
+    }, focus);
     const chevron = async (name: string, share: number) => {
       const at = await box(select);
       // The end 24px, clear of the border.
@@ -112,13 +114,13 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await open(page, "select--default");
     await chevron("FieldText", 0.6);
-    for (const state of ["rest", "focus"] as const) {
-      const { psi, plain } = await paint(state);
-      expect(psi, state).toEqual(plain);
+    for (const focus of [false, true]) {
+      const { psi, plain } = await paint(focus);
+      expect(psi, focus ? "focus" : "rest").toEqual(plain);
     }
     await open(page, "select--disabled");
     await chevron("GrayText", 0.15); // at the disabled opacity, as its text
-    const { psi, plain } = await paint("rest");
+    const { psi, plain } = await paint(false);
     expect(psi).toEqual(plain);
   });
 
