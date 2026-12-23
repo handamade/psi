@@ -18,13 +18,13 @@ export interface MeterProps {
   /** `limit`: reaching `max` is bad, as in a budget. `goal`: reaching it is
    * good, as in savings. @default "limit" */
   kind?: MeterKind;
-  /** `limit` only. The share of `max` where the warning starts, above 0 and at
-   * most 1. @default 0.9 */
+  /** The share of `max` where the warning starts, above 0 and at most 1. Only a
+   * `limit` reads it, and only there is a wrong one warned about. @default 0.9 */
   warnAt?: number;
-  /** Shown at the end of the label row, and read as the meter's value. Psi
-   * does not format money: pass the words, such as "€340 of €500". Say the
-   * limit, so an over-limit value reads as over without the colour
-   * (WCAG 1.4.1). @default `${value} of ${max}` */
+  /** Shown at the end of the label row, and read as the meter's value: "€340
+   * of €500". `useFormat` writes the money. Say the limit, so an over-limit
+   * value reads as over without the colour (WCAG 1.4.1). The default writes a
+   * number that is not finite as "–"; your own text is left as it is. @default `${value} of ${max}` */
   valueText?: string;
   className?: string;
   /** Forwarded ref to the root `<div>`. */
@@ -39,6 +39,11 @@ function levelOf(ratio: number, kind: MeterKind, warnAt: number): MeterLevel {
   if (kind === "goal") return ratio >= 1 ? "reached" : "filling";
   if (ratio > 1) return "over";
   return ratio >= warnAt ? "near" : "ok";
+}
+
+/** A number that is not one reads as "–", in our words and the provider's. */
+function readable(text: string, finite: boolean): string {
+  return finite ? text : text.replace(/[-\u2212]?(?:NaN|Infinity|∞)/g, "–");
 }
 
 /** A value against a limit or a goal (D165), such as €340 of a €500 budget.
@@ -79,14 +84,14 @@ export function Meter({
   }, [validValue, value]);
 
   useEffect(() => {
-    if (validWarnAt || process.env.NODE_ENV === "production") return;
+    if (validWarnAt || kind !== "limit" || process.env.NODE_ENV === "production") return;
     console.warn(`Psi Meter: warnAt must be above 0 and at most 1; got ${warnAt}. Using ${DEFAULT_WARN_AT}.`);
-  }, [validWarnAt, warnAt]);
+  }, [validWarnAt, warnAt, kind]);
 
   const ratio = validMax && validValue ? value / max : 0;
   const level = levelOf(ratio, kind, validWarnAt ? warnAt : DEFAULT_WARN_AT);
   const fill = Math.min(Math.max(ratio, 0), 1);
-  const text = valueText ?? words.valueText?.(value, max) ?? `${value} of ${max}`;
+  const text = valueText ?? readable(words.valueText?.(value, max) ?? `${value} of ${max}`, validValue && Number.isFinite(max));
 
   const meterAttrs: HTMLAttributes<HTMLDivElement> = validMax && validValue
     ? {

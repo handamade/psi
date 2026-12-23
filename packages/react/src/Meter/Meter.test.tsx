@@ -1,6 +1,7 @@
 import { createRef } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Meter } from "./Meter.js";
 
 const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
@@ -121,6 +122,30 @@ describe("Meter (D165): invalid input", () => {
     const { container } = render(<Meter label="Groceries" value={450} max={500} warnAt={warnAt} />);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Psi Meter: warnAt"));
     expect(root(container)).toHaveAttribute("data-level", "near");
+  });
+
+  it("warnAt is no business of a goal's: nothing warns (D187)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Meter label="Savings" kind="goal" value={450} max={500} warnAt={0} />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("the default text and the provider's never say NaN or Infinity; the app's own is left alone (D187)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container, rerender } = render(<Meter label="A" value={Number.NaN} max={500} />);
+    expect(container).toHaveTextContent("– of 500");
+    rerender(<Meter label="A" value={-Infinity} max={Infinity} />);
+    expect(container).toHaveTextContent("– of –");
+    rerender(
+      <PsiProvider words={{ Meter: { valueText: (value, max) => `${new Intl.NumberFormat("de").format(value)} von ${max}` } }}>
+        <Meter label="A" value={Infinity} max={500} />
+      </PsiProvider>,
+    );
+    expect(container).toHaveTextContent("– von 500");
+    rerender(<Meter label="A" value={Number.NaN} max={500} valueText="NaN bread" />);
+    expect(container).toHaveTextContent("NaN bread");
+    warn.mockRestore();
   });
 
   it("warnAt of exactly 1 is valid", () => {

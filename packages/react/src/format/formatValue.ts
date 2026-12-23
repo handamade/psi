@@ -1,0 +1,125 @@
+import { dateFormatter, numberFormatter } from "./formatters.js";
+import { parseTime } from "./parseTime.js";
+import type { PsiFormats, TimeGrain, ValueFormat } from "./types.js";
+
+export type { NumberNotation, PsiFormats, TimeGrain, ValueFormat, ValueKind } from "./types.js";
+
+const MISSING = "—";
+const UNREADABLE = "–";
+const MINUS = "\u2212";
+const NUMBER = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
+
+/** `n` with its decimal point moved, through its digits: 1.005 × 100 is 100.49999999999999 in floats. */
+function shift(n: number, places: number): number {
+  const [digits, exponent = "0"] = String(n).split("e");
+  return Number(`${digits}e${Number(exponent) + places}`);
+}
+
+/** A magnitude to `places` decimals, half up. */
+const round = (n: number, places: number) => shift(Math.round(shift(n, places)), -places);
+
+function currencyDigits(currency: string): number {
+  return numberFormatter("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+}
+
+type Places = readonly [number, number];
+const both = (decimals: number | Places): Places => (typeof decimals === "number" ? [decimals, decimals] : decimals);
+
+const UNITS = [
+  { places: 0 },
+  { places: 3, name: "thousand", text: "k", decimals: 0 },
+  { places: 6, name: "million", text: "m", decimals: 2 },
+  { places: 9, name: "billion", text: "bn", decimals: 2 },
+] as const;
+
+/** The largest unit it reaches once rounded there: 999,999 is 1.00m, not 1000k. */
+function shorten(size: number, set: Places | undefined, plain: Places) {
+  const placesOf = (i: number) => set ?? (i === 0 ? plain : both((UNITS[i] as { decimals: number }).decimals));
+  let i = UNITS.length - 1;
+  while (i > 0 && size < 10 ** UNITS[i]!.places) i--;
+  while (i < UNITS.length - 1 && round(shift(size, -UNITS[i]!.places), placesOf(i)[1]) >= 10 ** (UNITS[i + 1]!.places - UNITS[i]!.places)) i++;
+  return { unit: UNITS[i]!, places: placesOf(i) };
+}
+
+function formatNumber(value: number, format: ValueFormat, formats: PsiFormats): string {
+  const kind = format.kind as "money" | "count" | "rate" | "percent";
+  const given = formats[kind];
+  const notation = format.notation ?? given?.notation ?? "standard";
+  // The app's places go with the app's notation: whole euros in a table do not make €1bn of 1.2.
+  const shared = notation === (given?.notation ?? "standard") ? given?.decimals : undefined;
+  const chosen = format.decimals ?? shared;
+  const set = chosen === undefined ? undefined : both(chosen);
+
+  let own: Places;
+  let n = value;
+  const options: Intl.NumberFormatOptions = {};
+  if (kind === "money") {
+    if (!format.currency) throw new Error("Psi formatValue: money needs a currency");
+    const digits = currencyDigits(format.currency);
+    own = [digits, digits];
+    n = shift(value, -digits);
+    options.style = "currency";
+    options.currency = format.currency;
+  } else {
+    own = kind === "count" ? [0, 3] : kind === "rate" ? [4, 4] : [1, 1];
+    if (kind === "percent") options.style = "percent";
+  }
+
+  let places = set ?? own;
+  let suffix = "";
+  if (notation === "compact") {
+    options.notation = "compact";
+    places = set ?? [0, 1];
+  } else if (notation === "short") {
+    const short = shorten(Math.abs(n), set, own);
+    places = short.places;
+    if (short.unit.places > 0) {
+      const { name, text } = short.unit as Extract<(typeof UNITS)[number], { name: string }>;
+      suffix = formats.shortUnits?.[name] ?? text;
+      n = shift(n, -short.unit.places);
+    }
+  }
+  options.minimumFractionDigits = places[0];
+  options.maximumFractionDigits = places[1];
+  if (format.signed) options.signDisplay = "exceptZero";
+
+  // A small negative is zero, not "-0.0%".
+  if (round(Math.abs(n), places[1]) === 0) n = 0;
+  const formatter = numberFormatter(formats.locale, options);
+  const written = kind === "percent" ? shift(n, -2) : n;
+  if (n >= 0 && !suffix) return formatter.format(written);
+
+  const parts = formatter.formatToParts(written);
+  const last = parts.map((part) => part.type === "integer" || part.type === "fraction").lastIndexOf(true);
+  // Some locales keep a direction mark beside the minus; only the hyphen goes.
+  return parts.map((part, i) => (part.type === "minusSign" ? part.value.replace("-", MINUS) : part.value) + (i === last ? suffix : "")).join("");
+}
+
+const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+
+function timeOptions(grain: TimeGrain, locale: string | undefined): Intl.DateTimeFormatOptions {
+  if (grain === "year") return { year: "numeric" };
+  if (grain === "month") return { month: "short", year: "numeric" };
+  if (grain === "day" || grain === "week") return DAY;
+  // "09:05", but "9:05 AM". And midnight is 00:00, where some 24-hour locales would say 24:00.
+  const cycle = dateFormatter(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
+  const clock: Intl.DateTimeFormatOptions = cycle === "h11" || cycle === "h12" ? { hour: "numeric" } : { hour: "2-digit", hourCycle: "h23" };
+  return { ...DAY, ...clock, minute: "2-digit", ...(grain === "second" ? { second: "2-digit" } : {}) };
+}
+
+/** A value as text, from its format (D187): `formatValue(123450, { kind:
+ * "money", currency: "EUR" }, "en-GB")` is "€1,234.50". Missing is "—"; a number
+ * that is not finite, or a time that cannot be read, is "–". The minus is U+2212
+ * in every locale. `formats` is a locale or `PsiProvider`'s settings. In a
+ * component, `useFormat()` passes them for you. */
+export function formatValue(value: string | number | null | undefined, format: ValueFormat, formats?: string | PsiFormats): string {
+  if (value === null || value === undefined) return MISSING;
+  const all: PsiFormats = typeof formats === "string" ? { locale: formats } : (formats ?? {});
+  if (format.kind === "label") return typeof value === "number" && !Number.isFinite(value) ? UNREADABLE : String(value);
+  if (format.kind === "time") {
+    const time = parseTime(value, format, all);
+    return time ? dateFormatter(all.locale, { ...timeOptions(time.grain, all.locale), timeZone: "UTC" }).format(time.wall) : UNREADABLE;
+  }
+  const n = typeof value === "number" ? value : NUMBER.test(value) ? Number(value) : NaN;
+  return Number.isFinite(n) ? formatNumber(n, format, all) : UNREADABLE;
+}

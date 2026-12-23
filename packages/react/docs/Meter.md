@@ -11,8 +11,8 @@ A value against a limit or a goal (D165), such as €340 of a €500 budget. A l
 | `value` | `number` | — | yes | The amount. Must be finite; otherwise development builds warn, and the bar renders empty and is no meter. |
 | `max` | `number` | — | yes | The limit or the goal. Must be finite and above 0; otherwise development builds warn, and the bar renders empty and is no meter. |
 | `kind` | `"limit" \| "goal"` | limit | no | `limit`: reaching `max` is bad, as in a budget. `goal`: reaching it is good, as in savings. |
-| `warnAt` | `number` | 0.9 | no | `limit` only. The share of `max` where the warning starts, above 0 and at most 1. |
-| `valueText` | `string` | `${value} of ${max}` | no | Shown at the end of the label row, and read as the meter's value. Psi does not format money: pass the words, such as "€340 of €500". Say the limit, so an over-limit value reads as over without the colour (WCAG 1.4.1). |
+| `warnAt` | `number` | 0.9 | no | The share of `max` where the warning starts, above 0 and at most 1. Only a `limit` reads it, and only there is a wrong one warned about. |
+| `valueText` | `string` | `${value} of ${max}` | no | Shown at the end of the label row, and read as the meter's value: "€340 of €500". `useFormat` writes the money. Say the limit, so an over-limit value reads as over without the colour (WCAG 1.4.1). The default writes a number that is not finite as "–"; your own text is left as it is. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the root `<div>`. |
 

@@ -39,7 +39,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "page-heading", title: "PageHeading", members: ["PageHeading"] },
   { slug: "pagination", title: "Pagination", members: ["Pagination"] },
   { slug: "panel", title: "Panel", members: ["Panel"] },
-  { slug: "psi-provider", title: "PsiProvider", members: ["PsiProvider"], hooks: ["useAnnouncer"] },
+  { slug: "psi-provider", title: "PsiProvider", members: ["PsiProvider"], hooks: ["useAnnouncer", "useFormat", "usePsiWords"] },
   { slug: "radio-group", title: "RadioGroup", members: ["RadioGroup", "Radio"] },
   { slug: "scroll-region", title: "ScrollRegion", members: ["ScrollRegion"] },
   { slug: "long-list", title: "LongList", members: ["LongList"] },
