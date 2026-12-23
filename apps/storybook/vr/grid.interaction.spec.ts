@@ -46,12 +46,23 @@ test("in a box narrower than one column there is one, and nothing sticks out @in
   expect(grid.items.map((i) => i.width)).toEqual([200, 200]);
 });
 
-test("a long word does not widen its column @interaction", async ({ page }) => {
+test("in a parent that fits its content the columns keep their width @interaction", async ({ page }) => {
+  await open(page, "components-grid--cards");
+  for (const css of ["display: flex; flex-direction: column; align-items: flex-start", "display: flex", "display: grid; justify-items: start"]) {
+    await page.locator("[data-psi-grid]").evaluate((g, css) => { g.parentElement!.style.cssText = css; }, css);
+    const grid = await items(page);
+    expect(columns(grid), css).toBe(3);
+    expect(Math.min(...grid.items.map((i) => i.width)), css).toBeGreaterThanOrEqual(240);
+  }
+});
+
+test("a long word breaks inside its column @interaction", async ({ page }) => {
   await open(page, "components-grid--cards", 700);
   await page.locator("[data-psi-grid] h3").first().evaluate((h) => (h.textContent = "Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz"));
   const grid = await items(page);
   expect(columns(grid)).toBe(2);
   expect(Math.abs(grid.items[0].width - grid.items[1].width)).toBeLessThan(0.2);
+  expect(await page.locator("[data-psi-grid] h3").first().evaluate((h) => h.scrollWidth - h.clientWidth)).toBe(0);
 });
 
 test("two items leave the end of the row empty, and share it with stretch @interaction", async ({ page }) => {

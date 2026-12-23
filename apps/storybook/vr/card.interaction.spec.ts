@@ -68,6 +68,42 @@ test("a card lifts under the pointer and for the keyboard, when it holds a link 
   await expect.poll(() => lift(el)).toBe(-6);
 });
 
+test("a card inside a link lifts with it, and a busy button keeps its card up @interaction", async ({ page }) => {
+  await open(page, "components-card--hover-lift");
+  const el = card(page);
+  const button = el.locator("button");
+  await el.getByRole("link").evaluate((a) => a.outerHTML = "<button>Save</button>");
+  await button.focus();
+  await page.keyboard.press("Shift");
+  await el.hover();
+  await expect.poll(() => lift(el)).toBe(-6);
+  // What Button sets while it is busy.
+  await button.evaluate((b) => b.setAttribute("aria-disabled", "true"));
+  await page.waitForTimeout(400);
+  expect(await lift(el)).toBe(-6);
+
+  await button.evaluate((b) => b.replaceWith("Spring release"));
+  await page.mouse.move(0, 0);
+  await expect.poll(() => lift(el)).toBe(0);
+  await el.evaluate((c) => { const a = document.createElement("a"); a.href = "#release"; c.replaceWith(a); a.append(c); });
+  await el.hover();
+  await expect.poll(() => lift(el)).toBe(-6);
+  await page.mouse.move(0, 0);
+  await expect.poll(() => lift(el)).toBe(0);
+  await page.keyboard.press("Tab");
+  await expect.poll(() => lift(el)).toBe(-6);
+});
+
+test("a stacked featured card beside a taller one keeps its gap @interaction", async ({ page }) => {
+  await open(page, "components-card--featured-in-a-column");
+  await card(page).evaluate((c) => { c.parentElement!.style.cssText = "display: grid; grid-template-rows: 900px; inline-size: 360px"; });
+  const gap = await card(page).evaluate((c) => {
+    const [m, b] = [...c.firstElementChild!.children].map((k) => k.getBoundingClientRect());
+    return b.top - m.bottom;
+  });
+  expect(gap).toBeCloseTo(16, 0);
+});
+
 test("a card with nothing to press stays still @interaction", async ({ page }) => {
   await open(page, "components-card--hover-lift");
   const el = card(page);

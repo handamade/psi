@@ -31,6 +31,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
+  /* In a card taller than its content, the spare height stays below the body. */
+  align-content: flex-start;
   gap: var(--psi-card-gap);
 }
 
@@ -65,6 +67,9 @@
 
 .hoverLift { transition: transform var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease), box-shadow var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease); }
 
-/* D193: a lift says "press me", so there has to be something to press. */
-.hoverLift:hover:has(:is(a[href], button:not(:disabled, [aria-disabled="true"]))),
-.hoverLift:has(:is(a[href], button:not(:disabled, [aria-disabled="true"])):focus-visible) { transform: translateY(-6px); box-shadow: var(--psi-card-hover-shadow); }
+/* D193: a lift says "press me", so there has to be something to press: a link or
+   a button in the card, or a link around it. An aria-disabled button counts: it
+   takes the focus, and a busy Button is one for a moment. */
+.hoverLift:hover:has(:is(a[href], button:not(:disabled))),
+.hoverLift:has(:is(a[href], button:not(:disabled)):focus-visible),
+a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box-shadow: var(--psi-card-hover-shadow); }

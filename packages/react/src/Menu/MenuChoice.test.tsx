@@ -30,6 +30,15 @@ function modes(calls: string[], value = "light") {
 }
 
 describe("MenuRadioGroup (D193)", () => {
+  it("says in development that an item is outside a group", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(modes([]));
+    expect(warn).not.toHaveBeenCalled();
+    render(<Menu open onClose={() => {}} trigger={trigger}><MenuRadioItem value="a">A</MenuRadioItem></Menu>);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("goes inside a MenuRadioGroup"));
+    warn.mockRestore();
+  });
+
   it("is a named group of menuitemradio, one of them checked", () => {
     render(modes([]));
     const group = screen.getByRole("group", { name: "Colour mode", hidden: true });

@@ -73,3 +73,27 @@ test("on the screen the boxes still scroll @interaction", async ({ page }) => {
   const el = page.locator("[data-psi-scroll-region]");
   expect(await el.evaluate((e) => [e.getBoundingClientRect().height, getComputedStyle(e).overflowY])).toEqual([120, "auto"]);
 });
+
+/** The buttons after the content are the first thing a cut dialog loses. */
+for (const [name, story] of [["dialog", "components-dialog--form-dialog"], ["drawer", "components-dialog--drawer-inline-end"]] as const) {
+  test(`an open ${name} prints whole, down to its buttons @interaction`, async ({ page }) => {
+    await open(page, story);
+    const dialog = page.locator("dialog");
+    if (!(await dialog.evaluate((d: HTMLDialogElement) => d.open))) await page.getByRole("button").first().click();
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate((d) => {
+      const panel = d.firstElementChild!;
+      const rows = document.createElement("div");
+      rows.innerHTML = Array.from({ length: 200 }, (_, i) => `<p style="margin: 0; block-size: 20px">Line ${i + 1}</p>`).join("");
+      panel.insertBefore(rows, panel.lastElementChild);
+    });
+    // 200 lines of 20px, and an A4 sheet has room for about 1,045px.
+    expect(await sheets(page)).toBeGreaterThanOrEqual(4);
+    await page.emulateMedia({ media: "print" });
+    const cut = await dialog.evaluate((d) =>
+      [d, d.firstElementChild!].map((e) => ({ hidden: e.scrollHeight - e.clientHeight, position: getComputedStyle(d).position })),
+    );
+    expect(await dialog.evaluate((d) => d.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+    for (const c of cut) expect(c).toEqual({ hidden: 0, position: "absolute" });
+  });
+}

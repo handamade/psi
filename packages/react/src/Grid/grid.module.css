@@ -7,6 +7,12 @@
   display: grid;
   /* min(): a grid narrower than one column has one column of its own width. */
   grid-template-columns: repeat(auto-fill, minmax(min(var(--_psi-grid-min), 100%), 1fr));
+  /* The columns come from the grid's own width, so it takes all there is, in a
+     parent that would fit it to its content too. */
+  box-sizing: border-box;
+  inline-size: 100%;
+  /* A word longer than a column breaks. */
+  overflow-wrap: break-word;
   /* On a list. */
   margin: 0;
   padding: 0;
@@ -16,11 +22,6 @@
 /* auto-fit drops the columns that hold nothing, so the rest share the row. */
 .stretch {
   grid-template-columns: repeat(auto-fit, minmax(min(var(--_psi-grid-min), 100%), 1fr));
-}
-
-/* A long word stays in its column. */
-.grid > * {
-  min-inline-size: 0;
 }
 
 .gap4 { gap: var(--psi-space-4); }

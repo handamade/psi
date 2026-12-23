@@ -17,8 +17,8 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
    * (D193). It is not said to a screen reader: put the state in words too, in a
    * `Tag` for one. @default "solid" */
   edge?: "solid" | "dashed";
-  /** Lift the card when the pointer is over it, or the keyboard on the link or button in it: translateY(-6px) over the `emphasis` motion preset, --psi-motion-emphasis-duration (350ms) and -ease (D141). The card itself is not clickable.
-   * Changed in 0.47.0: a card with no working link or button in it no longer lifts. @default false */
+  /** Lift the card when the pointer is over it, or the keyboard on the link or button in it, or on the link around it: translateY(-6px) over the `emphasis` motion preset, --psi-motion-emphasis-duration (350ms) and -ease (D141). The card itself is not clickable.
+   * Changed in 0.47.0: a card with no link in it or around it, and no button that is not `disabled`, no longer lifts, even with an `onClick` of its own. @default false */
   hoverLift?: boolean;
   /** Forwarded ref to the root element. */
   ref?: Ref<HTMLDivElement>;

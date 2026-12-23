@@ -32,9 +32,10 @@ describe("Card by its own width, lift and edge (D193)", () => {
   });
 
   it("lifts only with a working link or button inside, by pointer and by keyboard", () => {
-    const press = String.raw`:is\(a\[href\], button:not\(:disabled, \[aria-disabled="true"\]\)\)`;
+    const press = String.raw`:is\(a\[href\], button:not\(:disabled\)\)`;
     expect(css()).toMatch(new RegExp(String.raw`\.hoverLift:hover:has\(${press}\)`));
     expect(css()).toMatch(new RegExp(String.raw`\.hoverLift:has\(${press}:focus-visible\)`));
+    expect(css()).toMatch(/a\[href\]:is\(:hover, :focus-visible\) \.hoverLift/);
     expect(css()).not.toMatch(/\.hoverLift:hover\s*[,{]/);
   });
 

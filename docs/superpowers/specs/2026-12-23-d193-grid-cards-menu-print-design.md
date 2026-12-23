@@ -28,7 +28,8 @@ The owner approved the scope. D193 was checked free on `main` and every remote b
 `<Grid minColumnWidth={240} gap={16} stretch={false} as="div">`
 
 - **As many equal columns as fit,** each at least `minColumnWidth` px, then the next row. Default 240. A container
-  narrower than one column gets one column of its own width, so the grid never overflows.
+  narrower than one column gets one column of its own width, so the grid never overflows. It takes all the width its
+  parent has, in a `Stack align="start"` too.
 - **`gap`** is `Stack`'s: 4, 8, 12, 16, 24 or 32, both ways. Default 16.
 - **With fewer items than columns, the items keep their width** and the end of the row stays empty: a filter that leaves
   one card does not blow it up to the page's width. **`stretch`** makes them share the whole row, for two columns of text.
@@ -62,9 +63,10 @@ The owner approved the scope. D193 was checked free on `main` and every remote b
   642px in a wide one, and never past a 400px window in a grid, a flex row, an inline block or an inline flex box. (A
   containment on the card itself with `contain-intrinsic-inline-size` was tried first: it is also the least the card
   asks for, so a plain grid on a phone overflowed.)
-- **`hoverLift` lifts a card that holds a link or a button** that works: `a[href]`, or a `button` that is not disabled or
-  `aria-disabled`. It lifts under the pointer, and when the keyboard is on that link or button. On any other card it
-  does nothing. The card itself is still not clickable.
+- **`hoverLift` lifts a card that holds a link or a button** in it, or that has a link around it: `a[href]`, or a
+  `button` that is not `disabled`. An `aria-disabled` one counts, because a busy `Button` is one for a moment and the
+  card would drop under the pointer. It lifts under the pointer, and when the keyboard is on that link or button. On any
+  other card it does nothing. The card itself is still not clickable.
 - **`edge="dashed"`** draws the edge as dashes, for something planned, missing or empty. It is one axis, the style of the
   line: `"solid"` is the default, a later `"none"` fits it, and a later selected or interactive card changes the
   colour and the width, which this leaves alone. Dashes in the hairline's colour cannot be told from a solid line, so
@@ -86,6 +88,8 @@ The owner approved the scope. D193 was checked free on `main` and every remote b
 #### 6. Printing
 
 - **A `ScrollRegion` prints all of its content,** with a `maxBlockSize` too. An open `LongList` the same.
+- **An open `Dialog` or drawer is as tall as its content** on paper. Without this a whole region inside it pushed the
+  buttons off the one sheet it had.
 - **An open list leaves out "Show less"** on paper, and the lines at its edges. **A closed list prints as it looks,** its
   "Show 17 more" included: the paper then says that something is missing.
 

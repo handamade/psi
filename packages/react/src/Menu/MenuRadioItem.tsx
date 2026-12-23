@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import { MenuChoice } from "./MenuChoice.js";
 import { MenuRadioGroupContext } from "./MenuRadioGroup.js";
@@ -17,6 +17,11 @@ export interface MenuRadioItemProps {
  * line. */
 export function MenuRadioItem({ children, value, disabled = false }: MenuRadioItemProps) {
   const group = useContext(MenuRadioGroupContext);
+  const inGroup = group !== null;
+  useEffect(() => {
+    if (inGroup || process.env.NODE_ENV === "production") return;
+    console.warn("Psi MenuRadioItem: a MenuRadioItem goes inside a MenuRadioGroup, which holds its value.");
+  }, [inGroup]);
   const checked = group?.value === value;
   return (
     <MenuChoice
