@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import type { ComponentProps, FormEvent } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -351,5 +351,26 @@ describe("Button busy (D184)", () => {
     await userEvent.click(link);
     await userEvent.keyboard("{Enter}");
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("with href, keeps it until the press that set busy is over, then drops it", async () => {
+    // The browser follows the link after React has rendered what onClick set.
+    function Report() {
+      const [busy, setBusy] = useState(false);
+      return <Button href="/report" busy={busy} onClick={(e) => { e.preventDefault(); setBusy(true); }}>Save</Button>;
+    }
+    render(<Report />);
+    const link = screen.getByRole("link", { name: "Save" });
+    fireEvent.click(link);
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).toHaveAttribute("href", "/report");
+    await waitFor(() => expect(link).not.toHaveAttribute("href"));
+  });
+
+  it("still takes dangerouslySetInnerHTML", () => {
+    const { rerender } = render(<Button dangerouslySetInnerHTML={{ __html: "<b>Save</b>" }} />);
+    expect(button()).toBeInTheDocument();
+    rerender(<Button busy dangerouslySetInnerHTML={{ __html: "<b>Save</b>" }} />);
+    expect(button()).toHaveAttribute("aria-disabled", "true");
   });
 });

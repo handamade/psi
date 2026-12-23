@@ -43,6 +43,16 @@ export const InPlace: Story = {
   ),
 };
 
+/** Its hidden texts stay inside a box that scrolls. */
+export const InScroller: Story = {
+  tags: ["no-vr"],
+  render: () => (
+    <div style={{ blockSize: 100, overflow: "auto" }}>
+      {Array.from({ length: 80 }, (_, i) => <div key={i}><Spinner announce={i === 79} label="Reading" /></div>)}
+    </div>
+  ),
+};
+
 function Announced() {
   const [step, setStep] = useState(0);
   return (

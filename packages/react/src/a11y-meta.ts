@@ -19,7 +19,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Focusable; visible focus ring via :focus-visible." },
     ],
     notes:
-      "With href it renders an <a>; disabled anchors get aria-disabled, lose the href attribute, and suppress activation (D33). aria-disabled=\"true\" is the disabled state that keeps focus (D179): the same look, and a press by pointer, Enter or Space does nothing, a form's submit included; with href the link stays in the tab order. Say why it is off in text that aria-describedby names. busy (D184) blocks the press the same way while the button's own action is in flight: focus, the name and the width stay, the description is \"In progress\" (words.busy on PsiProvider), and nothing is announced, so say the outcome yourself.",
+      "With href it renders an <a>; disabled anchors get aria-disabled, lose the href attribute, and suppress activation (D33). aria-disabled=\"true\" is the disabled state that keeps focus (D179): the same look, and a press by pointer, Enter or Space does nothing, a form's submit included; with href the link stays in the tab order. Say why it is off in text that aria-describedby names. busy (D184) blocks the press the same way while the button's own action is in flight: focus, the name and the width stay, the description is \"In progress\" (words.busy on PsiProvider), and nothing is announced, so say the outcome yourself. The press that sets busy on a link still opens it.",
   },
   IconButton: {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates." }],

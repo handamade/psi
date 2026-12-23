@@ -7,6 +7,7 @@ import type {
 } from "react";
 import { isValidElement } from "react";
 import { useBusy } from "../Spinner/useBusy.js";
+import { useLinkHref } from "../internal/useLinkHref.js";
 import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
 import styles from "./icon-button.module.css";
 
@@ -97,6 +98,7 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   const blocked = busy || isAriaDisabled(ariaDisabled);
+  const liveHref = useLinkHref(href, blocked);
   const { loader, describedBy } = useBusy(busy, ariaDescribedBy, iconSize(children));
   const cls = [
     styles.iconButton,
@@ -119,7 +121,7 @@ export function IconButton({
         // Blocked, it has no href either: a middle click or the context menu
         // would open one whatever `click` does. The role and the tab stop
         // give back what an anchor without an href loses (D179).
-        href={disabled || blocked ? undefined : href}
+        href={disabled ? undefined : liveHref}
         role={blocked && !disabled ? "link" : undefined}
         tabIndex={blocked && !disabled ? 0 : undefined}
         target={target}
@@ -137,7 +139,7 @@ export function IconButton({
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
         {...anchorRest}
-        onKeyDown={blocked && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
+        onKeyDown={liveHref === undefined && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       >
         {loader ?? children}
       </a>

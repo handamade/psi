@@ -10,7 +10,7 @@ A task is in progress and nobody knows how long it takes (D184): a loader that t
 | `children` | `ReactNode` | — | no | The visible text beside the loader. Say what is going on: "Reading the card…". A number that counts up is said at each change, so put it outside, or set `announce={false}`. |
 | `label` | `string` | "In progress" | no | The text for a screen reader when there are no children: a loader alone says nothing. |
 | `size` | `12 \| 16 \| 20 \| 24` | 16 | no | Width and height of the loader in px. The text keeps the font around it. |
-| `announce` | `boolean` | true, or what the PsiProvider says | no | False: the text is not announced, only there to be read, as for one of many rows. It wins over a `PsiProvider`, which otherwise speaks the line (D180). |
+| `announce` | `boolean` | true, or what the PsiProvider says | no | False: the text is not announced, only there to be read, as for one of many rows, or inside a live region of your own, which would say it twice. It wins over a `PsiProvider`, which otherwise speaks the line (D180). |
 | `ref` | `Ref<HTMLSpanElement>` | — | no | Forwarded ref to the `<span>`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 

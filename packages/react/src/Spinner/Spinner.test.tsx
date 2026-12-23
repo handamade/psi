@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { createRef, StrictMode } from "react";
+import { createRef, StrictMode, useState } from "react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
@@ -26,6 +26,27 @@ describe("Spinner (D184)", () => {
     expect(screen.getByText("In progress")).toHaveClass("psi-sr-only");
     rerender(<Spinner label="Reading the card…">{children}</Spinner>);
     expect(screen.getByText("Reading the card…")).toHaveClass("psi-sr-only");
+  });
+
+  it("has a hidden text when each of several children is empty", () => {
+    render(<Spinner>{undefined}{false}{""}</Spinner>);
+    expect(screen.getByText("In progress")).toHaveClass("psi-sr-only");
+  });
+
+  it("says a text that changes inside its children", async () => {
+    let next = () => {};
+    function Step() {
+      const [step, setStep] = useState("Reading");
+      next = () => setStep("Checking");
+      return <>{step}</>;
+    }
+    render(<Spinner><Step /></Spinner>);
+    wait(200);
+    expect(live()).toBe("Reading");
+    wait(2000);
+    await act(async () => next());
+    wait(200);
+    expect(live()).toBe("Checking");
   });
 
   it("takes a size, a class, native attributes and a ref", () => {

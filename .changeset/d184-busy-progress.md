@@ -11,4 +11,10 @@ Busy buttons and a progress indicator (D184).
 - **`words.busy`** on `PsiProvider` translates "In progress" for both.
 - Under reduced motion the loader stands still, and its shaded spokes still read as a turn.
 
-**Upgrade notes:** none
+- **A link that turns itself off with `aria-disabled` in its own `onClick` opens on that press.** It lost its `href` before the browser followed it, so the press did nothing.
+- The `export-menu` and `table-toolbar` patterns use `busy`.
+
+**Upgrade notes:**
+
+- `Button`, `IconButton`: each calls React's `useId`, so generated ids after them on the page shift. A DOM snapshot that holds one changes.
+- `Button`, `IconButton`: with `href`, a link that turns `aria-disabled` loses its `href` one task later than before. A link rendered `aria-disabled` has none from the start, as before.

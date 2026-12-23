@@ -6,6 +6,7 @@ import type {
   ReactNode,
 } from "react";
 import { useBusy } from "../Spinner/useBusy.js";
+import { useLinkHref } from "../internal/useLinkHref.js";
 import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
 import styles from "./button.module.css";
 
@@ -49,10 +50,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * or before the label when it has none, and a press does nothing, as with
    * `aria-disabled`: no `onClick`, no submit, by pointer, Enter or Space, with
    * any `type` and with `href`. The button keeps
-   * focus, its name, its width and its colours, and a screen reader finds
+   * focus, its name, its width (unless you set `padding-inline`
+   * yourself) and its colours, and a screen reader finds
    * "In progress" as its description (`words.busy` on `PsiProvider`). It
    * announces nothing: say the outcome yourself. Set it in the handler that
-   * starts the action, and do not set `disabled` with it, which drops focus.
+   * starts the action (a link still opens on that press), and do not set
+   * `disabled` with it, which drops focus.
    * @default false */
   busy?: boolean;
   /** The disabled state that keeps focus (D179), for a button that turns
@@ -111,6 +114,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const blocked = busy || isAriaDisabled(ariaDisabled);
+  const liveHref = useLinkHref(href, blocked);
   const { loader, describedBy } = useBusy(busy, ariaDescribedBy);
   const cls = [
     styles.button,
@@ -124,6 +128,14 @@ export function Button({
     .filter(Boolean)
     .join(" ");
 
+  // React refuses children, even empty ones, beside dangerouslySetInnerHTML.
+  const content = rest.dangerouslySetInnerHTML ? undefined : (
+    <>
+      {loader}
+      {children}
+    </>
+  );
+
   if (href !== undefined) {
     const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
@@ -134,7 +146,7 @@ export function Button({
         // Blocked, it has no href either: a middle click or the context menu
         // would open one whatever `click` does. The role and the tab stop
         // give back what an anchor without an href loses (D179).
-        href={disabled || blocked ? undefined : href}
+        href={disabled ? undefined : liveHref}
         role={blocked && !disabled ? "link" : undefined}
         tabIndex={blocked && !disabled ? 0 : undefined}
         target={target}
@@ -152,10 +164,9 @@ export function Button({
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
         {...anchorRest}
-        onKeyDown={blocked && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
+        onKeyDown={liveHref === undefined && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       >
-        {loader}
-        {children}
+        {content}
       </a>
     );
   }
@@ -171,8 +182,7 @@ export function Button({
       onClick={blocked ? blockPress : onClick}
       {...rest}
     >
-      {loader}
-      {children}
+      {content}
     </button>
   );
 }

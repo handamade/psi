@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Children, useEffect, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { spokenText } from "../internal/announcer/spokenText.js";
@@ -19,7 +19,8 @@ export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, "ari
    * @default 16 */
   size?: 12 | 16 | 20 | 24;
   /** False: the text is not announced, only there to be read, as for one of many
-   * rows. It wins over a `PsiProvider`, which otherwise speaks the line (D180).
+   * rows, or inside a live region of your own, which would say it twice. It
+   * wins over a `PsiProvider`, which otherwise speaks the line (D180).
    * @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Forwarded ref to the `<span>`. */
@@ -38,14 +39,21 @@ export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, "ari
  * `data-psi-spinner`, a stable hook. */
 export function Spinner({ children, label, size = 16, announce, className, style, ref, ...rest }: SpinnerProps) {
   const word = useBusyWord();
-  const alone = children == null || children === false || children === "";
+  const alone = Children.toArray(children).join("") === "";
   const textRef = useRef<HTMLSpanElement>(null);
   const voice = useVoice(announce);
   const [status, setStatus] = useState("");
   const [text, setText] = useState("");
 
-  // Read from the page after each render: the children may be any React node.
-  useEffect(() => setText(textRef.current ? spokenText(textRef.current) : ""));
+  // Read from the page after each render, because the children may be any React
+  // node, and when it changes without one: a child can hold its own state.
+  const read = () => setText(textRef.current ? spokenText(textRef.current) : "");
+  useEffect(read);
+  useEffect(() => {
+    const observer = new MutationObserver(read);
+    observer.observe(textRef.current!, { childList: true, subtree: true, characterData: true, attributeFilter: ["aria-label", "aria-hidden"] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!text) return;

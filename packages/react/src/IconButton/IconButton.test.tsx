@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import type { ComponentProps, FormEvent } from "react";
 import { IconClose } from "../icons/IconClose.js";
 import { IconButton } from "./IconButton.js";
@@ -304,5 +304,18 @@ describe("IconButton busy (D184)", () => {
     const link = screen.getByRole("link", { name: "Refresh" });
     expect(link).not.toHaveAttribute("href");
     expect(link).toHaveAttribute("tabindex", "0");
+  });
+
+  it("with href, keeps it until the press that set busy is over, then drops it", async () => {
+    function Report() {
+      const [busy, setBusy] = useState(false);
+      return <IconButton aria-label="Report" href="/report" busy={busy} onClick={(e) => { e.preventDefault(); setBusy(true); }}><svg /></IconButton>;
+    }
+    render(<Report />);
+    const link = screen.getByRole("link", { name: "Report" });
+    fireEvent.click(link);
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).toHaveAttribute("href", "/report");
+    await waitFor(() => expect(link).not.toHaveAttribute("href"));
   });
 });

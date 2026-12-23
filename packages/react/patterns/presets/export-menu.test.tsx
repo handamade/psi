@@ -38,11 +38,11 @@ describe("ExportMenuPattern (D169)", () => {
     const { trigger, choose, finish } = setup();
     await choose("CSV");
     expect(trigger()).toHaveAttribute("aria-disabled", "true");
-    expect(trigger()).toHaveAttribute("aria-busy", "true");
+    expect(trigger()).toHaveAccessibleDescription("In progress");
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
     await finish();
-    expect(trigger()).toHaveAttribute("aria-disabled", "false");
-    expect(trigger()).toHaveAttribute("aria-busy", "false");
+    expect(trigger()).not.toHaveAttribute("aria-disabled");
+    expect(trigger()).toHaveAccessibleDescription("");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -64,7 +64,7 @@ describe("ExportMenuPattern (D169)", () => {
     await choose("CSV");
     await refuse(new Error(REFUSED));
     expect(screen.getByRole("alert")).toHaveTextContent(REFUSED);
-    expect(trigger()).toHaveAttribute("aria-disabled", "false");
+    expect(trigger()).not.toHaveAttribute("aria-disabled");
   });
 
   it("dismisses the refusal and returns to the trigger", async () => {

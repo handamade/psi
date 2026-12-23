@@ -17,12 +17,12 @@ for (const [story, regions] of [["speaks", 1], ["speaks-through-provider", 2]] a
       await page.getByRole("button", { name: "Next step" }).click();
       await expect(live).toHaveCount(regions);
       expect(await spoken()).toBe("");
-      await expect.poll(async () => { await page.clock.runFor(20); return spoken(); }).toBe(text);
+      await expect.poll(async () => { await page.clock.runFor(20); return spoken(); }, { intervals: [50] }).toBe(text);
       const cdp = await page.context().newCDPSession(page);
       const { nodes } = await cdp.send("Accessibility.getFullAXTree");
       const politeness = nodes.filter((n) => !n.ignored).flatMap((n) => (n.properties ?? []).filter((p) => p.name === "live").map((p) => p.value.value));
       expect(politeness).toContain("polite");
-      await expect.poll(async () => { await page.clock.runFor(200); return spoken(); }).toBe("");
+      await expect.poll(async () => { await page.clock.runFor(200); return spoken(); }, { intervals: [50] }).toBe("");
     }
   });
 }
@@ -52,4 +52,10 @@ test("the loader sits on the middle of the first line, and takes its colour @int
     if (!row.alone) expect.soft(Math.abs(row.off)).toBeLessThanOrEqual(1);
     expect.soft([12, 16]).toContain(row.width);
   }
+});
+
+test("a list of them does not make the page taller than its scroller @interaction", async ({ page }) => {
+  await open(page, "in-scroller");
+  const [content, view] = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.clientHeight]);
+  expect(content).toBe(view);
 });

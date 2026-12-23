@@ -33,6 +33,9 @@
 }
 
 .spinner {
+  /* Its hidden texts are absolute: without this they leave a box that scrolls
+     and make the page taller, as in StatusTag. */
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: var(--psi-space-8);

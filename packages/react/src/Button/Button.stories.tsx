@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./Button.js";
+import { Count } from "../Count/Count.js";
 import { IconPlus } from "../icons/IconPlus.js";
 import { IconClose } from "../icons/IconClose.js";
 import { IconChevronDown } from "../icons/IconChevronDown.js";
@@ -232,6 +233,7 @@ export const BusyShapes: Story = {
             ["trailing", <React.Fragment key="t"><span>Next</span><IconChevronRight /></React.Fragment>],
             ["both", <React.Fragment key="b"><IconUser /><span>Account</span><IconChevronDown /></React.Fragment>],
             ["span", <span key="s">Save all</span>],
+            ["middle", <React.Fragment key="m"><span>Filters</span><IconChevronDown /><Count value={3} /></React.Fragment>],
           ].map(([shape, label]) => (
             <div key={shape as string} data-testid={`${shape}-${size ?? "compact"}`} style={{ display: "grid", gap: 4, justifyItems: "start" }}>
               <Button size={size}>{label}</Button>
@@ -263,6 +265,19 @@ export const BusyInMessages: Story = {
 
 /** D184: a form whose submit takes a second. Press twice, press Enter in the
  * field, or keep the focus on the button: it submits once. */
+export const BusyNamedByIcon: Story = {
+  tags: ["no-vr"],
+  render: () => (
+    <div style={{ display: "flex", gap: 12 }}>
+      {[false, true].map((busy) => (
+        <React.Fragment key={String(busy)}>
+          <Button busy={busy}><svg role="img" viewBox="0 0 24 24"><title>PDF</title></svg> invoice</Button>
+          <Button busy={busy}><span>Docs</span><svg role="img" viewBox="0 0 24 24"><title>new tab</title></svg></Button>
+        </React.Fragment>
+      ))}
+    </div>
+  ),
+};
 export const BusyOnPress: Story = {
   tags: ["no-vr"],
   render: function BusyOnPress() {

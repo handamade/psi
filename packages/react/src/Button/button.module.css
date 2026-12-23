@@ -211,26 +211,34 @@
    after it. The button is as wide busy as not:
    - a leading icon gives the loader its place, and the paddings must not take
      it for a trailing one;
-   - so does a trailing icon with none before it: `<span>Next</span><Icon/>`;
+   - so does the first icon after the label, last or not, and what follows it
+     stays behind it: `<span>Next</span><Icon/>`, `<span>Filters</span><Icon/><Count/>`;
    - with text only, a smaller loader (10/12/14/16px) stands in room taken from
      the two paddings, and what they have left is shared between the start, the
      gap and the end. The margin makes the loader's gap that share, and leaves
-     the gap between other children alone. */
-.button.busy > svg:first-child + svg {
-  display: none;
+     the gap between other children alone.
+   The icon it stands in for takes no room and is not drawn, but stays in the
+   accessibility tree: it may hold part of the button's name. */
+.button.busy {
+  position: relative;
+}
+.button.busy > svg:first-child + svg,
+.button.busy > svg:first-child + :not(svg) ~ svg:not(svg:first-child ~ svg ~ svg) {
+  position: absolute;
+  opacity: 0;
 }
 .button.busy:has(> svg:first-child + svg:last-child) {
   --_psi-button-end: var(--_psi-button-text-side);
 }
 
-.button.busy:has(> svg:first-child + :not(svg) ~ svg:last-child) {
+.button.busy:has(> svg:first-child + :not(svg) ~ svg) {
   --_psi-button-start: var(--_psi-button-text-side);
 }
-.button.busy > svg:first-child:has(+ :not(svg) ~ svg:last-child) {
+.button.busy > svg:first-child:has(+ :not(svg) ~ svg) {
   order: 1;
 }
-.button.busy > svg:first-child + :not(svg) ~ svg:last-child {
-  display: none;
+.button.busy > svg:first-child + :not(svg) ~ svg ~ * {
+  order: 2;
 }
 
 .button.busy:has(> svg:only-of-type) {

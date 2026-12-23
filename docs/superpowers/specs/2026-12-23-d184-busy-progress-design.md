@@ -29,6 +29,10 @@ D184 was checked free on `main` and every remote branch at spec time.
 - **A second press is blocked once React has rendered `busy`.** React renders a state change made in a click or submit
   handler before the browser's next event, so a double press runs the action once when the handler sets the state.
   `form.requestSubmit()` from script is not a press and is not blocked.
+- **The press that sets `busy` on a link still opens it.** The browser follows a link after React has rendered what `onClick`
+  set, so the link keeps its `href` one task longer, with the block already on. Dropped at once, as D179 did, the `href`
+  took the first press with it: measured in Chromium and WebKit, no navigation and no download. `aria-disabled` set in
+  `onClick` gets the same fix.
 - **`disabled` wins** over `busy`: native `disabled` drops focus. Do not set both.
 - **`busy` wins over `aria-disabled`,** its look included.
 
@@ -36,18 +40,21 @@ D184 was checked free on `main` and every remote branch at spec time.
 
 - **At full strength, not faded.** At 0.4 opacity the loader would be the faintest thing on the button, and it is the
   message. Hover and pressed colours are off, and the cursor is `progress`.
-- **The width does not change,** in four cases, all in CSS on the DOM as rendered:
+- **The width does not change,** in four cases, all in CSS on the DOM as rendered. A text-only button gets
+  wider when an app sets `padding-inline` on it, or a padding token under half the loader:
 
   | The button has | The loader |
   | --- | --- |
   | a leading icon, with or without a trailing one | takes the leading icon's place |
-  | a trailing icon only (a label in a `<span>`, then the icon, D55) | takes the trailing icon's place |
+  | no leading icon, but one after a label in a `<span>` (D55), last or not | takes that icon's place |
   | text only | stands before the label, in room taken from the padding |
   | an icon wrapped in an element of its own | stands before it, as with text only |
 
 - **Text only, in numbers.** The loader is a quarter of the height plus 4: 10, 12, 14 and 16px at 24, 32, 40 and 48. What the two
   paddings have left is shared equally between the start, the gap and the end: 2, 4, 6 and 8px. Tried in real renders
   against a button that grows by 12 to 24px. The growing one has more air, but moves what stands beside it, twice for each action.
+- **The icon it stands in for is not drawn and takes no room, but stays in the accessibility tree:** an icon with a `<title>` or
+  a label is part of the button's name.
 - **An IconButton's loader is as large as the icon it replaces,** read from the child's `size` or `width`, or 20, an
   icon's default.
 
@@ -86,7 +93,9 @@ D184 was checked free on `main` and every remote branch at spec time.
 - **It is a `<span>`** with the hook `data-psi-spinner`, so it fits in a sentence, a cell or a tag.
 - **The text is said once when it appears, politely, and again when it changes,** through the D180 announcer where there is a
   `PsiProvider`. Without one the Spinner has a live region of its own, as every speaking component does. `announce` is the same
-  prop too. The line waits 100ms, so a task that ends at once says nothing, and leaves after a second.
+  prop too. The live region's line waits 100ms, so a task that ends at once says nothing there, and leaves after
+  a second. `onAnnounce` gets the line at once, as every line (D180).
+- **A text that changes inside its children is said too,** when a child holds its own state: the text is watched on the page.
 - **The end is not announced.** A Spinner that goes away does not know whether the task worked. The app says so.
 - **No `role="progressbar"`.** That role hides its own text from a screen reader. The words carry the status.
 - A counter in the text ("12 of 240") would be said at each change: put it outside, or set `announce={false}`.
@@ -95,6 +104,12 @@ D184 was checked free on `main` and every remote branch at spec time.
 
 `PsiProvider`'s `words` gains one shared entry, **`busy`**, default "In progress": the description of a busy button and
 Spinner's text when it has none. `null` drops the description; a Spinner always keeps a text.
+
+#### 7. What an app may notice
+
+- `Button` and `IconButton` call `useId` whether busy or not, so ids that React generates after them shift. A DOM snapshot
+  that holds one changes.
+- The `export-menu` and `table-toolbar` patterns built the state by hand, with `aria-busy`. They use `busy` now.
 
 ## Out of scope
 

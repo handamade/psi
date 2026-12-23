@@ -14,13 +14,13 @@ for (const theme of ["light", "ember"]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "components-button--busy-shapes", theme);
     for (const size of ["24", "32", "40", "48", "compact"]) {
-      for (const shape of ["text", "leading", "trailing", "both", "span"]) {
+      for (const shape of ["text", "leading", "trailing", "both", "span", "middle"]) {
         const [rest, busy] = await page.getByTestId(`${shape}-${size}`).getByRole("button").all();
         const [a, b] = [await box(rest!), await box(busy!)];
         expect.soft(Math.abs(a.width - b.width), `${shape} ${size}`).toBeLessThan(0.05);
         expect.soft(b.height, `${shape} ${size}`).toBe(a.height);
         // One icon is drawn where one was, inside the button, clear of the label.
-        const shown = await busy!.locator("> svg").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ left: r.left, right: r.right })));
+        const shown = await busy!.locator("> svg").evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== "0").map((e) => e.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })));
         expect.soft(shown, `${shape} ${size}`).toHaveLength(shape === "both" ? 2 : 1);
         for (const r of shown) {
           expect.soft(r.left, `${shape} ${size}`).toBeGreaterThanOrEqual(b.left + 1);
@@ -44,7 +44,7 @@ test("an action in a message does not move when it turns busy @interaction", asy
 test("the loader stands where the icon stood @interaction", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "components-button--busy-shapes");
-  for (const shape of ["leading", "trailing", "both"]) {
+  for (const shape of ["leading", "trailing", "both", "middle"]) {
     const [rest, busy] = await page.getByTestId(`${shape}-32`).getByRole("button").all();
     const icon = await box(rest!.locator("> svg").first());
     const loader = await box(busy!.locator("> svg").first());
@@ -100,6 +100,28 @@ test("Enter in a field submits once while the submit button is busy @interaction
   await expect(field).toBeFocused();
 });
 
+test("an icon that names the button still does while the loader stands in for it @interaction", async ({ page }) => {
+  await open(page, "components-button--busy-named-by-icon");
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  const names = nodes.filter((n) => n.role?.value === "button").map((n) => String(n.name?.value).replace(/\s+/g, " "));
+  expect(names).toHaveLength(4);
+  expect(names[0]).toContain("PDF");
+  expect(names.slice(2)).toEqual(names.slice(0, 2));
+});
+
+for (const press of ["click", "Enter"]) {
+  test(`the ${press} that turns a link busy still opens it @interaction`, async ({ page }) => {
+    await open(page, "components-button--busy-on-press");
+    const link = page.getByRole("link", { name: "Open report" });
+    if (press === "click") await link.click();
+    else await link.press("Enter");
+    await expect(link).toHaveAttribute("aria-disabled", "true");
+    await expect(page).toHaveURL(/#report$/);
+    await expect(link).not.toHaveAttribute("href");
+  });
+}
+
 test("a link that turns busy keeps focus and goes nowhere @interaction", async ({ page }) => {
   await open(page, "components-button--busy-on-press");
   const link = page.getByRole("link", { name: "Open report" });
@@ -108,6 +130,7 @@ test("a link that turns busy keeps focus and goes nowhere @interaction", async (
   await expect(link).toHaveAttribute("aria-disabled", "true");
   await page.waitForTimeout(100); // a focus fix-up runs after the next frame
   await expect(link).toBeFocused();
+  await page.evaluate(() => history.replaceState(null, "", location.href.replace("#report", "")));
   const url = page.url();
   await page.keyboard.press("Enter");
   await link.click({ force: true }); // Playwright waits for "enabled" otherwise

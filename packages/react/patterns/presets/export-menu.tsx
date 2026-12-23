@@ -40,8 +40,7 @@ export function ExportMenu({ formats, exporting }: {
           ref={exporting.triggerRef}
           variant="neutral"
           // Not `disabled`: that would drop the focus the menu just gave back.
-          aria-disabled={exporting.busy}
-          aria-busy={exporting.busy}
+          busy={exporting.busy}
           onClick={() => setOpen(!open)}
         >
           <IconDownload />
