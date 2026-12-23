@@ -102,6 +102,40 @@ export const AllPlacements: Story = {
   },
 };
 
+const longHint =
+  "The exchange rate is the one of the booking day, so the amount in euros can differ from the card statement.";
+
+/** D186: a trigger in the window's corner. The hint wraps at 280px, opens
+ * below because there is no room above, and stays inside the window. */
+export const LongTextNearAnEdge: Story = {
+  render: () => (
+    <div style={{ position: "fixed", insetInlineStart: 8, insetBlockStart: 8 }}>
+      <Tooltip content={longHint}>
+        <button>Rate</button>
+      </Tooltip>
+    </div>
+  ),
+  play: showOnHover,
+};
+
+/** D186: a trigger at the top of a box that scrolls. The box does not cut the
+ * hint, which is in the top layer. */
+export const InAScrollingBox: Story = {
+  render: () => (
+    <div
+      data-testid="scroller"
+      style={{ inlineSize: 320, blockSize: 120, overflow: "auto", outline: "1px dashed currentColor" }}
+    >
+      <div style={{ blockSize: 400, paddingInlineStart: 16 }}>
+        <Tooltip content="Booked on 12 March">
+          <button>Hover me</button>
+        </Tooltip>
+      </div>
+    </div>
+  ),
+  play: showOnHover,
+};
+
 /** PointTooltip at three points of a 320px plot: centred, and clamped at
  * each edge. The dots mark the points. */
 export const AtAPoint: StoryObj = {
