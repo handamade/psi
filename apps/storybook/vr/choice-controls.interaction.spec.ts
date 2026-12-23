@@ -60,9 +60,10 @@ for (const [id, role, size] of WRAPPED) {
     const setOld = (on: boolean) => old.evaluate((el, value) => ((el as HTMLStyleElement).sheet!.disabled = !value), on);
     // In a column of its own height, centred in a row, and stretched in a taller one.
     for (const css of ["display: grid", "display: flex; align-items: center; block-size: 48px", "display: grid; block-size: 48px; align-items: stretch"]) {
-      await label.evaluate((el, style) => (el.parentElement!.style.cssText = style), css);
+      await label.evaluate((el, style) => (el.parentElement!.style.cssText = `${style}; white-space: nowrap`), css);
       await setOld(false);
       const now = await read();
+      expect(now.lines).toBe(1);
       await setOld(true);
       expect(now, css).toEqual(await read());
       expect(now.mark.height).toBe(size);
