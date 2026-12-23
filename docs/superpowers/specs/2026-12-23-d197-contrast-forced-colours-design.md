@@ -36,9 +36,9 @@ sampled are under. D175 left the pair out of the gate for this reason.
 
 **5. Captions on Storybook's token pages** use `fgTertiary`: 2.84 in light, 2.86 in acme.
 
-**6. Forced colours.** The browser replaces every background with the page's own and drops every shadow. So the selected tab's
-marker, a background, became a gap in the list's line; the edge of a `Tag` in a `Combobox`, a shadow, was gone; and `Select`'s
-chevron, a gradient, kept the theme's colour, dark grey on black in a dark contrast theme.
+**6. Forced colours.** The browser replaces every background with the page's own and drops every shadow and gradient. So the
+selected tab's marker, a background, became a gap in the list's line; the edge of a `Tag` in a `Combobox`, a shadow, was gone;
+and so was `Select`'s chevron, a gradient: the control looked like a text field.
 
 ## Decisions
 
@@ -52,12 +52,13 @@ the page, a Panel, a hovered row and a selected row.
 | Lightness, light | light, selected | acme, selected |
 | --- | --: | --: |
 | 0.48 (`fgAccent`) | 4.47 | 4.58 |
-| **0.47** | **4.65** | **4.78** |
+| **0.47** | **4.65** | **4.77** |
 | 0.45 (the status inks) | 5.05 | 5.19 |
 
 0.47 is the lightest whole hundredth that passes, so the label moves by one hundredth. In dark it is `fgAccent`'s own formula,
 which already passes. For a theme built from a brand, `withOnTintInks` keeps the theme's own `fgAccent` where it passes, and
-moves it by hundredths where it does not, as for the status inks.
+moves it by hundredths where it does not, as for the status inks. An accent can be any hue, so its chroma is also cut to
+what sRGB holds: no theme gets a new gamut warning.
 
 #### 2. `fillTintNeutral`
 
@@ -101,17 +102,22 @@ every theme generated before 0.47.0 under 4.5, because a generated file carries 
 
 #### 6. A theme that built on 0.46.0 still builds
 
-- `fgAccentOnTint` is solved, so no accent stops a build.
+- `fgAccentOnTint` is solved. Where a theme's own accent tint is so strong that no lightness passes, the build warns.
 - A theme on the light base that does not set `fgSecondary` gets 72%, raised by hundredths if its surfaces ask for more.
 - A theme that sets its own `fgSecondary` keeps it. If it is under 4.5 on the neutral tint, the tint is made lighter until it
   passes. If it is under on a status tint, the build warns and does not fail: no version held it there before.
 - One case can now fail: a theme whose `componentOverrides` set `menu-item-bg-hover` or `menu-item-fg-danger` to colours that
   do not read together. The note is on `buildThemeCss`.
 
+A sweep built random themes with the token code of `87cecb5b` and with this one: own accents, status colours, secondary text,
+panels, hover fills and tints, on both bases. All 676 that built before still build. It names no `componentOverrides`.
+
 #### 7. Forced colours
 
 - **`Tabs`:** the marker is `Highlight`, the system's selection colour, as on `SegmentedControl` (D170) and the rail (D188).
-- **`Select`:** the chevron is `ButtonText`, and `GrayText` when the control is disabled.
+- **`Select`:** a select has no `::after`, and an image by `url()` breaks a strict CSP (D81), so the gradient has to stay. The
+  control opts out of the forcing and sets the same system colours itself: text, background, border, focus ring, and `GrayText`
+  while disabled. A browser test holds each to what the browser gives a plain `<select>`. The chevron is the text's colour.
 - **`Combobox`:** a `Tag` in it has a 1px outline inside its edge. An outline takes no room, so no tag changes size.
 
 #### 8. Storybook

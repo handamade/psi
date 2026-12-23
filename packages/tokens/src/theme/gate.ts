@@ -80,10 +80,10 @@ export interface GateOptions {
    * "fail" (the default) holds Psi's shipped themes to it; "warn" is for a
    * consumer theme, which built before these colours existed. */
   direction?: "fail" | "warn";
-  /** D197 — what secondary text under 4.5:1 on a tint, or a neutral tint that
-   * cannot be told from its surface, does. "fail" (the default) holds Psi's
-   * shipped themes to it; "warn" is for a consumer theme, whose secondary text
-   * was never held there before. */
+  /** D197 — what secondary text or an accent label under 4.5:1 on a tint, or a
+   * neutral tint that cannot be told from its surface, does. "fail" (the
+   * default) holds Psi's shipped themes to it; "warn" is for a consumer theme,
+   * which was never held to it before. */
   tints?: "fail" | "warn";
   /** Chart failures found before gating, when the series could not be solved
    * at all. The theme's own series pairs are then left out of the contrast
@@ -110,7 +110,7 @@ export function gateTheme(
   const contrastFailures = checkContrast(resolved, [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs, ...tintSeparationPairs])
     .filter((r) => !r.pass && !(unsolved && seriesNames.has(r.fg)));
   if (options.tints === "warn") {
-    const onTint = (r: ContrastResult) => (r.fg === "fgSecondary" && r.bg.startsWith("fillTint")) || r.fg === "fillTintNeutral";
+    const onTint = (r: ContrastResult) => (r.fg === "fgSecondary" && r.bg.startsWith("fillTint")) || r.fg === "fgAccentOnTint" || r.fg === "fillTintNeutral";
     for (const r of contrastFailures.filter(onTint)) {
       warnings.push(`tints in "${name}": ${r.fg} on ${describeBackground(r)} is ${r.ratio} (need ${r.minRatio})`);
     }

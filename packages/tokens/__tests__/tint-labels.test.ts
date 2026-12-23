@@ -104,6 +104,20 @@ describe("a custom theme (D197)", () => {
     expect(accentMisses(own(0.48, { fgAccentOnTint: token({ from: slot.accent, l: set(l + 0.01), c: cap(0.15) }) }))).not.toEqual([]);
   });
 
+  it("still builds, with a warning, when its own accent tint is too strong for any accent label", () => {
+    // Found by a sweep of random themes that built on 0.46.0: white itself reads 4.49 on the selected row.
+    const { warnings } = buildThemeCss("strong", {
+      base: "dark",
+      palette: { ...defaultPalette, brand: { l: 0.548, c: 0.142, h: 341.6 }, night: { l: 0.187, c: 0, h: 59 } },
+      slots: { ...defaultSlots, accent: "brand", ink: "night" },
+      overrides: {
+        fgAccent: token({ from: slot.accent, l: set(0.883), c: cap(0.106) }),
+        fillTintAccent: token({ from: ref.fgAccent, alpha: 0.299 }),
+      },
+    });
+    expect(warnings.filter((w) => w.includes("fgAccentOnTint on fillTintAccent over fillTintAccent over bgSecondary"))).toHaveLength(1);
+  });
+
   it("raises secondary text by hundredths where its surfaces ask for more", () => {
     // A darker page than Psi's, with a paler ink: 72% reads under 4.5 on the danger tint.
     const c: CustomerTheme = { ...psi, overrides: { fgPrimary: token({ from: slot.ink, l: set(0.33), c: set(0.03) }) } };

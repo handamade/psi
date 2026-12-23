@@ -242,6 +242,15 @@
   height: auto;
 }
 
+/* The marker is a background, which forced colours paint as the page: it was a
+   gap in the list's rule (D197). */
+@media (forced-colors: active) {
+  .tab[aria-selected="true"]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
 /* ── Bar (D165) ───────────────────────────────────────────────── */
 
 /* A tab list beside a title, a legend or actions. Items keep source order and

@@ -79,7 +79,7 @@ function TokenTable({ tokens }: { tokens: DocToken[] }) {
               </code>
             </td>
             <td style={{ padding: "8px 12px" }}>
-              <span style={{ color: "var(--psi-fg-tertiary)" }}>
+              <span style={{ color: "var(--psi-fg-secondary)" }}>
                 {t.formula}
               </span>
             </td>

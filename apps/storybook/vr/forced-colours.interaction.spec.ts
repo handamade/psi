@@ -1,0 +1,141 @@
+import { test, expect } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+/** D197 — marks that are a background, a gradient or a shadow, in forced
+ * colours (a Windows contrast theme): the browser drops all three. Most of it is read from the
+ * pixels, since a computed style does not say what was drawn. */
+
+type Rgb = readonly [number, number, number];
+interface Clip { x: number; y: number; width: number; height: number }
+
+const pixels = async (page: Page, clip: Clip): Promise<Rgb[]> => {
+  const png = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, img.width, img.height).data;
+    return Array.from({ length: px.length / 4 }, (_, i) => [px[4 * i]!, px[4 * i + 1]!, px[4 * i + 2]!] as const);
+  }, png);
+};
+
+/** What the browser paints for a system colour. */
+const system = async (page: Page, name: string): Promise<Rgb> => {
+  await page.evaluate((colour) => {
+    const probe = document.createElement("div");
+    probe.id = "probe";
+    probe.style.cssText = `position:fixed;inset:0 auto auto 0;width:4px;height:4px;z-index:9999;forced-color-adjust:none;background:${colour}`;
+    document.body.append(probe);
+  }, name);
+  const [colour] = await pixels(page, { x: 1, y: 1, width: 1, height: 1 });
+  await page.evaluate(() => document.getElementById("probe")!.remove());
+  return colour!;
+};
+
+const luminance = (c: Rgb) => {
+  const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: Rgb, b: Rgb) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+const distinct = (px: Rgb[]) => [...new Set(px.map(String))];
+const box = async (mark: Locator) => (await mark.boundingBox())!;
+
+for (const colorScheme of ["light", "dark"] as const) {
+  // The page's own theme is the other one, so a colour of the theme's that
+  // stayed would be at its worst on the forced background.
+  const theme = colorScheme === "light" ? "dark" : "light";
+  const open = async (page: Page, id: string, forced = true) => {
+    await page.emulateMedia({ forcedColors: forced ? "active" : "none", colorScheme, reducedMotion: "reduce" });
+    await page.goto(`/iframe.html?id=components-${id}&globals=theme:${theme}`, { waitUntil: "networkidle" });
+  };
+
+  for (const orientation of ["horizontal", "vertical"] as const) {
+    test(`the selected tab's marker is drawn in ${colorScheme} forced colours, ${orientation} @interaction`, async ({ page }) => {
+      await open(page, `tabs--${orientation}`);
+      const highlight = await system(page, "Highlight");
+      expect(contrast(highlight, await system(page, "Canvas"))).toBeGreaterThan(1.5);
+      const at = await box(page.locator('[role="tab"][aria-selected="true"]'));
+      // It is 2px over the list's 1px rule, along the whole of its edge.
+      const marker = orientation === "horizontal"
+        ? { x: at.x + 1, y: at.y + at.height - 1, width: at.width - 2, height: 2 }
+        : { x: at.x - 1, y: at.y + 1, width: 2, height: at.height - 2 };
+      // The emulated Highlight is translucent, so over the rule it is a second shade.
+      const drawn = distinct(await pixels(page, marker));
+      expect(drawn).toContain(String(highlight));
+      expect(drawn).not.toContain(String(await system(page, "Canvas")));
+      expect(drawn).not.toContain(String(await system(page, "CanvasText")));
+      // An unselected tab has the rule alone.
+      const other = await box(page.locator('[role="tab"][aria-selected="false"]').first());
+      const rule = orientation === "horizontal"
+        ? { x: other.x + 1, y: other.y + other.height - 1, width: other.width - 2, height: 2 }
+        : { x: other.x - 1, y: other.y + 1, width: 2, height: other.height - 2 };
+      expect(distinct(await pixels(page, rule))).not.toContain(String(highlight));
+    });
+  }
+
+  test(`Select's chevron is drawn, and the rest of it stays as the browser forces it, in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    const select = page.locator("select").first();
+    // What it paints, against a select with no style but a border.
+    const paint = (state: "rest" | "hover" | "focus") => page.evaluate(async (wanted) => {
+      const psi = document.querySelector("select")!;
+      const plain = document.createElement("select");
+      plain.disabled = psi.disabled;
+      plain.style.cssText = "border:1px solid red;background:red;color:red";
+      psi.style.background = "red"; // a consumer's colour is forced too
+      psi.after(plain);
+      const read = (el: Element) => {
+        const s = getComputedStyle(el);
+        return { color: s.color, background: s.backgroundColor, border: s.borderTopColor };
+      };
+      if (wanted === "focus") { plain.focus({ focusVisible: true } as FocusOptions); const b = read(plain); psi.focus({ focusVisible: true } as FocusOptions); const a = read(psi); plain.remove(); return { psi: a, plain: b }; }
+      const both = { psi: read(psi), plain: read(plain) };
+      plain.remove();
+      return both;
+    }, state);
+    const chevron = async (name: string, share: number) => {
+      const at = await box(select);
+      // The end 24px, clear of the border.
+      const px = await pixels(page, { x: at.x + at.width - 26, y: at.y + 4, width: 22, height: at.height - 8 });
+      const ground = px[0]!;
+      const strongest = px.reduce((a, b) => (contrast(b, ground) > contrast(a, ground) ? b : a));
+      // The strokes are 1.5px at 45 degrees, so no pixel is quite the whole colour.
+      expect(contrast(strongest, ground), name).toBeGreaterThan(share * contrast(await system(page, name), ground));
+    };
+
+    await open(page, "select--default");
+    await chevron("FieldText", 0.6);
+    for (const state of ["rest", "focus"] as const) {
+      const { psi, plain } = await paint(state);
+      expect(psi, state).toEqual(plain);
+    }
+    await open(page, "select--disabled");
+    await chevron("GrayText", 0.15); // at the disabled opacity, as its text
+    const { psi, plain } = await paint("rest");
+    expect(psi).toEqual(plain);
+  });
+
+  test(`a Tag in a Combobox has an edge and keeps its size in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    await open(page, "combobox--multiple", false);
+    const sizes = () => page.locator("[data-psi-combobox] [data-psi-tag]").evaluateAll((tags) =>
+      tags.map((tag) => { const r = tag.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+    const plain = await sizes();
+    expect(plain.length).toBeGreaterThan(3);
+    await open(page, "combobox--multiple");
+    expect(await sizes()).toEqual(plain);
+    const [ink, canvas] = [await system(page, "CanvasText"), await system(page, "Canvas")];
+    for (const [x, y, width, height] of plain as [number, number, number, number][]) {
+      const middle = { x: Math.round(x + width / 3), width: Math.floor(width / 3), height: 1 };
+      expect(distinct(await pixels(page, { ...middle, y: Math.round(y) }))).toEqual([String(ink)]);
+      expect(distinct(await pixels(page, { ...middle, y: Math.round(y + height) - 1 }))).toEqual([String(ink)]);
+      expect(distinct(await pixels(page, { ...middle, y: Math.round(y) + 2 }))).toEqual([String(canvas)]);
+    }
+  });
+}

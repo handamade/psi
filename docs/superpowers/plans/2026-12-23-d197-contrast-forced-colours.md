@@ -4,7 +4,7 @@ Spec: `docs/superpowers/specs/2026-12-23-d197-contrast-forced-colours-design.md`
 
 1. **Tokens and gate.** `themes/light.ts`, `dark.ts` and `acme.ts` (`fgAccentOnTint`, `fillTintNeutral`, `fgSecondary` at 72%),
    `contrast-matrix.ts` (pairs, tint separation), `component-text.ts` (danger item on hover), `components/tag.ts`,
-   `status-tag.ts`, `menu.ts`. Tests: `on-tint-labels`, `component-text`, `status-tag-tokens`, `menu-tokens`.
+   `status-tag.ts`, `menu.ts`. Tests: `tint-labels`, `component-text`, `status-tag-tokens`, `menu-tokens`.
 2. **Generator.** `generate/on-tint.ts` solves the accent ink, the secondary text and the neutral tint; `theme/gate.ts` warns
    where a consumer's own colour misses. Tests: `on-tint-solve`, `generate-derive`. A sweep of random themes, old gate against new.
 3. **Forced colours.** `tabs.module.css`, `select.module.css`, `combobox.module.css`. Test: `forced-colours.interaction.spec.ts`.

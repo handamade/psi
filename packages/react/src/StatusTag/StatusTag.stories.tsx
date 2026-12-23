@@ -112,6 +112,7 @@ export const InTable: Story = {
             <TableCell>
               <span style={line}>
                 {STATUSES.map(([status, word]) => <Tag key={status} variant={status} subtle>{word}</Tag>)}
+                <Tag variant="accent" subtle>New</Tag>
               </span>
             </TableCell>
           </TableRow>

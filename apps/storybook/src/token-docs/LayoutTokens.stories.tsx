@@ -110,7 +110,7 @@ export const Specimens: Story = {
       <p
         style={{
           font: "var(--psi-text-12-16-regular)",
-          color: "var(--psi-fg-tertiary)",
+          color: "var(--psi-fg-secondary)",
           marginBottom: "var(--psi-space-12)",
         }}
       >
@@ -292,7 +292,7 @@ export const Specimens: Story = {
       <p
         style={{
           font: "var(--psi-text-12-16-regular)",
-          color: "var(--psi-fg-tertiary)",
+          color: "var(--psi-fg-secondary)",
         }}
       >
         D31: breakpoints/container/z-index tokens; D32: borderFaint hairline

@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
+import { Field } from "../Field/Field.js";
+import { Input } from "../Input/Input.js";
 import { LongList } from "../LongList/LongList.js";
 import { ScrollRegion } from "../ScrollRegion/ScrollRegion.js";
 import { InlineAlert } from "./InlineAlert.js";
@@ -142,4 +144,19 @@ export const WithParagraphs: Story = {
       </>
     ),
   },
+};
+
+/** D197: a Field's hint reads at 4.5:1 on every variant's background. */
+export const WithField: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-16)" }}>
+      {(["neutral", "success", "warning", "danger"] as const).map((variant) => (
+        <InlineAlert key={variant} variant={variant} title="Confirm the number">
+          <Field label="Phone" description="With the country code, such as +44.">
+            <Input size={32} defaultValue="+44 20 7946 0000" />
+          </Field>
+        </InlineAlert>
+      ))}
+    </div>
+  ),
 };
