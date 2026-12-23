@@ -50,6 +50,11 @@ and D187 are being built at the same time by other sessions.
   every side; the bubble is the box inside. That edge is the gap to the trigger,
   the margin to the window, and D105's hover bridge, on whichever side the hint
   ends up. A pseudo-element per side could not know that it flipped.
+- A press outside hides it, as `Menu`'s and `Combobox`'s popups do. On a touch
+  screen that is the only way out while focus stays on the trigger.
+- Where the Popover API is missing the `popover` attribute is left out. That is
+  jsdom, whose own stylesheet hides every `[popover]`: an app's test that finds
+  the tooltip by its role keeps working.
 - Taller than the room on both sides, as at 400% zoom, it fills the larger side
   and scrolls: the shared fit rule. The scrolling box has `tabindex="-1"`, because
   browsers make a box that scrolls a tab stop, which would swallow a Tab.
@@ -143,6 +148,11 @@ Chromium 149 and WebKit 26.5, a 700×400 window, a 60×24 trigger, unless said:
 | `start` in a right-to-left element, page left-to-right | right |
 | `start`, 260px window, no room on either side | above, 252px wide |
 | 428 characters, 320×256 window (400% zoom) | fills the larger side and scrolls |
+
+`Menu` and `Combobox`: every story, in a window 800px and one 180px tall (where
+the fit rule runs), is the same picture from the old build and the new one. A
+short tooltip is in the same place to a sixtieth of a pixel; its edges are
+smoothed differently, so its `vr` baselines change.
 
 Firefox did not start on the machine this was built on. It takes the CSS path
 from 147 and the script below that.

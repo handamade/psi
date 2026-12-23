@@ -30,6 +30,11 @@ const NOT_PSI: { story: RegExp; selector: string; reason: string }[] = [
     selector: "button:not([class])",
     reason: "Tooltip clones handlers onto the consumer's own trigger; the stories use a raw <button> to stand for it.",
   },
+  {
+    story: /^components-tooltip--in-a-dialog/,
+    selector: '[aria-label="Plot"]',
+    reason: "PointTooltip has no plot of its own; the story's stands for the consumer's.",
+  },
 ];
 
 /** A story with more tab stops than this is walked only this far. The longest
