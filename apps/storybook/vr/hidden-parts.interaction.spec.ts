@@ -26,7 +26,7 @@ for (const [name, id, hidden] of [
   ["Menu, closed", "components-menu--switching-between-menus", "[role=menu]:not(:popover-open)"],
   ["Dialog, closed", "components-dialog--closing-harness", "dialog:not([open])"],
   ["SegmentedControl, hidden", "components-segmentedcontrol--hidden", "#storybook-root [hidden]"],
-  ["Pagination, its form for a phone", "components-pagination--seven-pages", '[data-only="compact"]'],
+  ["Pagination, its form for a phone", "data-pagination--hundred-pages", '[data-only="compact"]'],
   ["TabList, the arrow of one that fits", "components-tabs--horizontal", "[data-psi-tablist-arrow]"],
   ["FileTrigger, its file input", "components-filetrigger--default", "input[type=file][hidden]"],
   ["NumberInput, the name of its unit", "components-numberinput--all-sizes", "span[hidden]"],

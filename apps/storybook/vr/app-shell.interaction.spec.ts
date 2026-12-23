@@ -614,10 +614,15 @@ test("the sliding sidebar mirrors in right-to-left: its edge runs right and the 
 test("under reduced motion the sliding sidebar closes at once @interaction", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(story(SLIDING), { waitUntil: "networkidle" });
-  const menu = page.getByRole("button", { name: "Menu" });
-  await menu.click();
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // The slide is there and lasts 0.01ms: its length is read, not raced.
+  const lengths = await page.getByRole("button", { name: "Menu" }).evaluate(async (menu) => {
+    menu.click();
+    await new Promise((done) => setTimeout(done));
+    return document.getAnimations().map((animation) => Number(animation.effect!.getTiming().duration));
+  });
+  expect(Math.max(0, ...lengths)).toBeLessThan(1);
+  await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+  await settled(page);
   const closed = await slideState(page);
   expect(closed.first).toBe(0);
   expect(closed.visibility).toBe("hidden");
