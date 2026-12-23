@@ -47,7 +47,19 @@
  * under `sidebarMotion="slide"`: the column, the fade, main's corner. They alias
  * D141's `move` preset (200ms, --psi-ease-soft), so prefers-reduced-motion
  * zeroes them, and the theme gate holds a theme's duration to a step or a
- * preset. Page-scoped: a sidebar sub-theme keeps the page's timing. */
+ * preset. Page-scoped: a sidebar sub-theme keeps the page's timing.
+ *
+ * D185 — frame-bg, frame-main-bg and frame-main-radius are what the shell
+ * paints under `frameTheme`, in place of sidebar-bg, bg, main-bg and
+ * main-radius. frame-bg is one colour for the header, the sidebar and the
+ * surface behind main's corner, all three under the frame's theme, so nothing
+ * can drift apart. It is bg-secondary, not bg-primary: with one theme on the
+ * page and the frame, bg-primary would be main's own colour and no frame would
+ * show. frame-main-bg and frame-main-radius are read from the page's theme.
+ * component-text.ts holds text and the focus ring on both surfaces.
+ *
+ * banner-gap spaces the banners in the banner slot. 0px, not 0: it is used
+ * inside calc(). */
 export const appShellVars: Record<string, string> = {
   "sidebar-width": "16rem",
   "sidebar-padding": "var(--psi-space-8)",
@@ -61,6 +73,10 @@ export const appShellVars: Record<string, string> = {
   bg: "transparent",
   "main-bg": "transparent",
   "main-radius": "0",
+  "frame-bg": "var(--psi-bg-secondary)",
+  "frame-main-bg": "var(--psi-bg-primary)",
+  "frame-main-radius": "var(--psi-radius-12)",
   "main-padding-inline": "var(--psi-space-24)",
   "main-padding-block": "var(--psi-space-24)",
+  "banner-gap": "0px",
 };

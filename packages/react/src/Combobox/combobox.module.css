@@ -193,8 +193,8 @@
   max-block-size: var(--psi-combobox-popup-max-height);
   overflow: auto;
   /* Two block margins, two paddings, two borders. Read by
-     --psi-combobox-fit. */
-  --_psi-combobox-chrome: calc(2 * var(--psi-space-4) + 2 * var(--psi-combobox-popup-padding) + 2 * var(--psi-border-width));
+     --psi-popup-fit (internal/popup/popup.module.css). */
+  --_psi-popup-chrome: calc(2 * var(--psi-space-4) + 2 * var(--psi-combobox-popup-padding) + 2 * var(--psi-border-width));
 }
 
 .popup:not([data-open]):not(:popover-open) {
@@ -263,26 +263,11 @@
 /* ── Placement ────────────────────────────────────────────────────
    Above the anchor floor CSS places the popup under the control, flipping
    above it when there's no room; usePopupPlacement handles the floor. The
-   last two fallbacks are Menu's fit try (D131), copied: a popup taller than
-   the room on both sides fills the side with more of it. */
+   fallbacks are the shared popup.module.css's (D186). */
 
 @supports (anchor-name: --x) {
   .popup {
-    position: fixed;
     margin: var(--psi-space-4) 0;
     position-area: block-end span-inline-end;
-    position-try-fallbacks:
-      flip-block,
-      flip-inline,
-      flip-block flip-inline,
-      --psi-combobox-fit,
-      --psi-combobox-fit flip-block;
   }
-}
-
-/* `height`, not `max-height`: Chromium ignores max-height in a
-   @position-try (D131, measured in Chromium 149). */
-@position-try --psi-combobox-fit {
-  height: calc(100% - var(--_psi-combobox-chrome));
-  min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_psi-combobox-chrome) - 1px);
 }

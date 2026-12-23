@@ -15,7 +15,13 @@ export interface CapOp {
   readonly value: number;
 }
 
-export type ChannelOp = SetOp | DeltaOp | CapOp;
+/** D185 — the source channel times a number, such as a share of an anchor's chroma. */
+export interface ScaleOp {
+  readonly op: "scale";
+  readonly value: number;
+}
+
+export type ChannelOp = SetOp | DeltaOp | CapOp | ScaleOp;
 
 // ── Token sources ───────────────────────────────────────────────────
 

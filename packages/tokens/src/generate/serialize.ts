@@ -44,7 +44,7 @@ function opLiteral(op: ChannelOp): string {
  * `@typescript-eslint/no-unused-vars` error under this repo's lint config,
  * which is one of the five required gates. */
 function usedBuilders(overridesBody: string): string[] {
-  const builders = ["cap", "delta", "ref", "set", "slot", "token"] as const;
+  const builders = ["cap", "delta", "ref", "scale", "set", "slot", "token"] as const;
   return builders.filter((b) => new RegExp(`\\b${b}[.(]`).test(overridesBody));
 }
 

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { belowAnchorFloor } from "./below-anchor-floor.js";
 
 /** Interaction coverage for Menu's dismissal ordering (D58).
  *
@@ -220,4 +221,21 @@ test("Arrow Down reaches a disabled item, and Enter there does nothing @interact
   await expect(menu).toBeVisible();
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
+});
+
+test("without CSS anchors, stylesheet included, the menu sits under its trigger, inside the window @interaction", async ({ page }) => {
+  const switchedOff = await belowAnchorFloor(page);
+  await page.setViewportSize({ width: 1000, height: 300 });
+  await page.goto("/iframe.html?id=components-menu--long-menu&globals=theme:light", { waitUntil: "networkidle" });
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  const trigger = (await page.getByRole("button", { name: "Move to" }).boundingBox())!;
+  const box = (await menu.boundingBox())!;
+  // Its start edge plus the menu's 4px margin, and 4px below.
+  expect(box.x).toBeCloseTo(trigger.x + 4, 0);
+  expect(box.y).toBeCloseTo(trigger.y + trigger.height + 4, 0);
+  // D131: capped at the room below, less the margin.
+  expect(box.y + box.height).toBeLessThanOrEqual(300);
+  expect(switchedOff()).toBeGreaterThan(0);
+  expect(await menu.evaluate((el) => el.style.top)).toMatch(/px$/);
 });

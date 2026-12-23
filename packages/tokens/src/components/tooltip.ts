@@ -7,4 +7,8 @@ export const tooltipVars: Record<string, string> = {
   radius: "min(var(--psi-control-radius), var(--psi-radius-6))",
   // D161: floats over content.
   shadow: "var(--psi-shadow-overlay)",
+  // D186: past this a hint wraps; its padding is inside it. A length, not a
+  // colour, so it enters no contrast gate and, like --psi-popup-max-height, no
+  // scope. PointTooltip does not wrap and does not read it.
+  "max-width": "280px",
 };

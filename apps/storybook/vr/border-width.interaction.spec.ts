@@ -92,8 +92,8 @@ test("Table's corner cells take the radius less the 2px line @interaction", asyn
 
 test("an open Menu and an open Combobox list draw a 2px line and allow for it @interaction", async ({ page }) => {
   for (const [id, popup, chrome] of [
-    ["components-menu--long-menu", "[role=menu]", "--_psi-menu-chrome"],
-    ["components-combobox--default", "[data-psi-combobox-popup]", "--_psi-combobox-chrome"],
+    ["components-menu--long-menu", "[role=menu]", "--_psi-popup-chrome"],
+    ["components-combobox--default", "[data-psi-combobox-popup]", "--_psi-popup-chrome"],
   ] as const) {
     await open(page, id);
     await widen(page);

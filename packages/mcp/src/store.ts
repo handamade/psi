@@ -90,8 +90,7 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   tags: "Tag, StatusTag and badge rules incl. the accent exemption",
   "getting-started": "Install, the five required CSS imports, theme attribute, core rules",
   themes: "Theme list (light|dark|acme|ember), data-psi-theme mechanics, customer themes",
-  scales:
-    "Pixel scales: space, size, radius, motion, layout (--psi-space-*, --psi-radius-*, --psi-duration-*)",
+  scales: "Space, size, radius, motion and layout scales in px",
   charts: "Chart colours. The data is type:TypedTable",
 };
 
