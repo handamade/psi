@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { monthlySpend, singleWithCompare } from "../fixtures";
+import { hourlyPrices, intradayRate, monthlySpend, singleWithCompare } from "../fixtures";
 import { LineChart } from "./LineChart";
 
 const meta: Meta<typeof LineChart> = {
@@ -29,4 +29,14 @@ export const Compare: Story = {
     series: ["spend"],
     compare: "previous",
   },
+};
+
+/** An exchange rate by the minute: round times, and an axis that fits the rate (D187). */
+export const Intraday: Story = {
+  args: { data: intradayRate, label: "EUR/USD, 2 March (London)", x: "at", series: ["eurusd"], labels: { eurusd: "EUR/USD" }, width: 640 },
+};
+
+/** Four days by the hour: the date where the day changes. Money fits its data only when asked (D187). */
+export const SeveralDays: Story = {
+  args: { data: hourlyPrices, label: "Share price", x: "at", series: ["bid", "ask"], valueRange: "data", width: 640 },
 };

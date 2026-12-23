@@ -1,0 +1,94 @@
+---
+title: Numbers and dates
+description: How to write amounts, rates, percentages and times the same way in a table, in your own text and in a chart, in the reader's language.
+order: 10
+---
+
+`useFormat` turns a value into text. The charts use the same formats, so a price reads the same in your table, in a chart's tooltip and in a chart's own table. An axis writes round numbers and shortens large ones.
+
+```tsx
+const { format } = useFormat();
+
+<TableCell numeric>{format(1.0845, { kind: "rate", decimals: 5 })}</TableCell>
+```
+
+`formatValue(value, format, locale)` does the same outside a component. Both keep the formatters they make, so a table that updates four times a second can call them for every cell.
+
+## What each kind writes
+
+| Value | Format | British English | German |
+| --- | --- | --- | --- |
+| `123450` | `{ kind: "money", currency: "EUR" }` | €1,234.50 | 1.234,50 € |
+| `123450` | `{ kind: "money", currency: "EUR", decimals: 0 }` | €1,235 | 1.235 € |
+| `130000000` | `{ kind: "money", currency: "EUR", notation: "compact" }` | €1.3m | 1,3 Mio. € |
+| `1.0845` | `{ kind: "rate", decimals: 5 }` | 1.08450 | 1,08450 |
+| `5000000` | `{ kind: "count", notation: "short", signed: true }` | +5.00m | +5,00m |
+| `-250000` | `{ kind: "count", notation: "short" }` | −250k | −250k |
+| `12.5` | `{ kind: "percent" }` | 12.5% | 12,5 % |
+| `"2026-03-02T14:05:09Z"` | `{ kind: "time", grain: "minute" }` | 2 Mar 2026, 14:05 | 2. März 2026, 14:05 |
+
+- **Money is in integer minor units:** cents or pence, so `123450` is 1,234.50. `currency` is required, because Psi does not guess one.
+- **A percentage is in points:** `12.5` is 12.5%, not `0.125`.
+- **`compact` is the locale's own shorthand. `short` is the one traders write,** the same in every language, with no decimals for thousands and two above. Change its letters with `shortUnits`.
+- **`signed` is for a change.** It always shows + or −, and neither on zero.
+- **A missing value is "—"** (`null` or `undefined`). One that is there but is no number or date, such as `NaN`, is "–".
+- **A negative number has a true minus,** "−".
+
+Changed in 0.47.0: a chart and `formatCell` wrote "12,5%" in German and a hyphen for a minus. Compare numbers, not their text.
+
+## Set them once
+
+`PsiProvider` holds the language, the time zone and your own defaults. Everything below it follows, the charts too:
+
+```tsx
+const formats = {
+  locale: "en-GB",
+  timeZone: "Europe/London",
+  rate: { decimals: 5 },
+  shortUnits: { million: "mio" },
+} satisfies PsiFormats;
+
+<PsiProvider formats={formats}>
+  <App />
+</PsiProvider>;
+```
+
+A format on the value wins over the provider. Keep the object outside the component: a new one on every render makes everything that formats render again.
+
+## Times and time zones
+
+A time can be written to the year, month, day, minute or second. Without a `grain`, it is shown as precisely as the value is written. A `grain` of `hour` still shows the minutes, as in 14:00.
+
+A value that names an instant moves with `timeZone`: one with `Z` or an offset, or milliseconds since 1970. With no `timeZone` set it is shown in UTC, never in the reader's own zone. A value without an offset, such as `"2026-03-02T09:30"`, is a time on a clock somewhere. It is shown as written.
+
+Say which zone a screen uses where the reader could be wrong about it, in the title or the column's heading: "Time (London)".
+
+## Rendering on a server
+
+A server does not know the reader's language. With no `locale`, it formats in its own, the browser formats in the reader's, and React reports a hydration mismatch. Pass the locale you used for the page:
+
+```tsx
+const formats = useMemo(() => ({ locale: page.locale, timeZone: "Europe/London" }), [page.locale]);
+
+<PsiProvider formats={formats}>
+```
+
+The time zone needs no such care: it is UTC on both sides until you set one.
+
+## In a chart
+
+A chart's column is one of these formats with a `key`. Give a time column a `grain` of `hour`, `minute` or `second` for prices within a day:
+
+```tsx
+const data: TypedTable = {
+  columns: [
+    { key: "at", kind: "time", grain: "minute", timeZone: "Europe/London" },
+    { key: "eurusd", kind: "rate", decimals: 5 },
+  ],
+  rows: quotes,
+};
+
+<LineChart data={data} label="EUR/USD" x="at" series={["eurusd"]} labels={{ eurusd: "EUR/USD" }} />;
+```
+
+The axis then marks round times, and the date where the day changes. A line of a rate has an axis that fits its values; `valueRange` sets that for any line. A bar always starts at zero. Rows are evenly spaced, so a night with no rows takes no room. See [LineChart](/docs/components/line-chart/).

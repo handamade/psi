@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PsiProvider } from "@handamade/psi-react";
 import type { TypedTable } from "../types";
 import { Stat } from "./Stat";
 
@@ -87,5 +88,35 @@ describe("Stat", () => {
     render(<Stat {...props} data={table(234000, 222000)} />);
     expect(document.querySelector("[data-tone]")).toBeNull();
     expect(screen.queryByText(/vs previous period/)).toBeNull();
+  });
+
+  it("is a group named by its label (D187)", () => {
+    render(<Stat {...props} data={table(234000, 222000)} />);
+    expect(screen.getByRole("group", { name: "Spending" })).toHaveTextContent("€2,340.00");
+  });
+
+  it("a change its column cannot show is neutral, to the column's own places (D187)", () => {
+    const rate = (now: number, decimals: number): TypedTable => ({
+      columns: [{ key: "now", kind: "rate", decimals }, { key: "before", kind: "rate", decimals }],
+      rows: [{ now, before: 1.0845 }],
+    });
+    const { rerender } = render(<Stat {...props} field="now" data={rate(1.08452, 4)} compare="before" />);
+    expect(screen.getByText(/vs previous period/)).toHaveTextContent("= 0.0000 (0.0%)");
+    rerender(<Stat {...props} field="now" data={rate(1.08452, 5)} compare="before" />);
+    expect(screen.getByText(/vs previous period/)).toHaveAttribute("data-tone", "good");
+    expect(screen.getByText(/vs previous period/)).toHaveTextContent("▲ +0.00002 (0.0%)");
+  });
+
+  it("a figure that is not finite is an en dash, with no change (D187)", () => {
+    render(<Stat {...props} data={table(NaN, 100)} compare="previous" />);
+    expect(screen.getByRole("group")).toHaveTextContent(/^Spending–$/);
+  });
+
+  it("takes the provider's compareLabel, and its own prop wins (D187)", () => {
+    const app = (compareLabel?: string) => <PsiProvider words={{ charts: { compareLabel: "ggü. Vorperiode" } }}><Stat {...props} data={table(2, 1)} compare="previous" compareLabel={compareLabel} /></PsiProvider>;
+    const { rerender } = render(app());
+    expect(screen.getByText(/ggü. Vorperiode/)).toBeInTheDocument();
+    rerender(app("vs May"));
+    expect(screen.getByText(/vs May/)).toBeInTheDocument();
   });
 });

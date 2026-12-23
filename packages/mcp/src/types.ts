@@ -98,6 +98,8 @@ export interface DocsPages {
   overview: string;
   /** By page slug. */
   components: Record<string, { title: string; members: string[]; hooks: string[]; markdown: string }>;
+  /** D187: by type name, e.g. "TypedTable". */
+  types: Record<string, { aliases: string[]; markdown: string }>;
   /** By token page slug; title is e.g. "Color tokens". */
   tokenPages: Record<string, { title: string; markdown: string }>;
   /** By guide id. */
@@ -138,6 +140,13 @@ export interface HookEntry {
   }>;
 }
 
+/** D187: the types of a chart's data, from the charts manifest's `types`. */
+export interface DataTypeEntry {
+  name: string;
+  description: string;
+  fields: HookEntry["members"];
+}
+
 /** D183: one release's upgrade notes, from the changelogs. `notes` is empty
  * when its changesets said there is nothing an app can notice, and null for a
  * release from before the notes. */
@@ -167,6 +176,8 @@ export interface PsiIndex {
   icons: IconsEntry;
   /** D145. */
   hooks: HookEntry[];
+  /** D187. */
+  types: DataTypeEntry[];
   /** D183: every release, newest first, with what an app can notice after it. */
   upgrades: UpgradeEntry[];
   /** Every docs page and every single-token, pattern and topic page, as

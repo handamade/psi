@@ -1,9 +1,10 @@
 import { Segment, SegmentedControl, TabPanel, Tabs, TabsBar, Text } from "@handamade/psi-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cx } from "./cx";
 import { Legend, type LegendItem } from "./Legend";
 import { checkStyles } from "./stylesCheck";
 import type { ChartView } from "../types";
+import type { ChartWords } from "./useChartSettings";
 import styles from "./chart.module.css";
 
 export interface ChartFrameProps {
@@ -14,17 +15,23 @@ export interface ChartFrameProps {
   onViewChange?: (view: ChartView) => void;
   legend?: LegendItem[];
   empty: boolean;
-  emptyLabel: string;
-  chartTabLabel: string;
-  tableTabLabel: string;
+  words: Pick<ChartWords, "emptyLabel" | "chartTabLabel" | "tableTabLabel" | "viewLabel">;
   table: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
+/** Keeps what it last drew while it is hidden, and is brought up to date as it is shown (D187). The table is most of a chart's work, and it stays in the page for both views. */
+const WhileShown = memo(
+  function WhileShown({ children }: { shown: boolean; children: ReactNode }) {
+    return children;
+  },
+  (before, after) => !before.shown && !after.shown,
+);
+
 /** A chart's frame (D166): a figure named by its title, with D165's TabsBar holding the title, the legend and the Chart/Table switch. */
 export function ChartFrame(props: ChartFrameProps) {
-  const { label, titleAs, view, defaultView, onViewChange, legend, empty, emptyLabel, chartTabLabel, tableTabLabel, table, className, children } = props;
+  const { label, titleAs, view, defaultView, onViewChange, legend, empty, words, table, className, children } = props;
   const titleId = useId();
   const figureRef = useRef<HTMLElement>(null);
   const [own, setOwn] = useState<ChartView>(defaultView ?? "chart");
@@ -47,20 +54,22 @@ export function ChartFrame(props: ChartFrameProps) {
       {empty ? (
         <>
           {title}
-          <p className={styles.empty}>{emptyLabel}</p>
+          <p className={styles.empty}>{words.emptyLabel}</p>
         </>
       ) : (
         <Tabs value={current} onValueChange={change}>
           <TabsBar>
             {title}
             {legend && legend.length > 0 ? <Legend items={legend} /> : null}
-            <SegmentedControl aria-label={`${label}: view`} size={24}>
-              <Segment value="chart">{chartTabLabel}</Segment>
-              <Segment value="table">{tableTabLabel}</Segment>
+            <SegmentedControl aria-label={words.viewLabel(label)} size={24}>
+              <Segment value="chart">{words.chartTabLabel}</Segment>
+              <Segment value="table">{words.tableTabLabel}</Segment>
             </SegmentedControl>
           </TabsBar>
           <TabPanel value="chart">{children}</TabPanel>
-          <TabPanel value="table">{table}</TabPanel>
+          <TabPanel value="table">
+            <WhileShown shown={current === "table"}>{table}</WhileShown>
+          </TabPanel>
         </Tabs>
       )}
     </figure>

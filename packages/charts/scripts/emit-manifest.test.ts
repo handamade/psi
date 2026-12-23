@@ -51,6 +51,25 @@ describe("charts manifest", () => {
     expect(at("ChartTable", "keys")).toBe("data.columns.map((c) => c.key)");
   });
 
+  it("spells out the data's types, a column's inherited fields included (D187)", () => {
+    const { types } = JSON.parse(readFileSync(path, "utf8")) as { types: Array<{ name: string; description: string; fields: Entry["props"] }> };
+    expect(types.map((t) => t.name)).toEqual(["TypedTable", "Column"]);
+    const fields = Object.fromEntries(types.flatMap((t) => t.fields.map((f) => [`${t.name}.${f.name}`, f])));
+    expect(fields["TypedTable.rows"]!.type).toBe("Row[]");
+    expect(fields["Column.kind"]).toMatchObject({ type: '"label" | "time" | "money" | "count" | "rate" | "percent"', required: true });
+    expect(fields["Column.grain"]!.type).toBe('"second" | "minute" | "hour" | "day" | "week" | "month" | "year"');
+    expect(fields["Column.notation"]).toMatchObject({ type: '"standard" | "compact" | "short"', required: false, default: '"standard"' });
+    for (const t of types) for (const f of t.fields) expect(f.description, `${t.name}.${f.name}`).not.toBe("");
+  });
+
+  it("puts them on every chart's page, and on one of their own (D187)", () => {
+    for (const name of [...manifest.components.map((c) => c.name), "TypedTable"]) {
+      const doc = readFileSync(join(root, "docs", `${name}.md`), "utf8");
+      expect(doc, name).toMatch(/^##+ Column$/m);
+      expect(doc, name).toContain("| `decimals` |");
+    }
+  });
+
   it("describes every prop", () => {
     for (const c of manifest.components) {
       for (const p of c.props) expect(p.description, `${c.name}.${p.name}`).not.toBe("");

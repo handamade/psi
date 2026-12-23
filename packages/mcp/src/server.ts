@@ -32,7 +32,7 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
       title: "Search the Psi design system",
       description:
         "Keyword search over Psi components, icons (by name or by what they show), hooks, " +
-        "composition patterns, semantic tokens, and guidance topics. Returns compact briefs " +
+        "composition patterns, semantic tokens, the charts' data format, and guidance topics. Returns compact briefs " +
         "with ids for the get tool. Empty query returns an overview: topics, every " +
         "component by name, the icon count, and the patterns.",
       inputSchema: z.object({ query: z.string().max(500).describe("Keywords, e.g. 'button variants' or 'bg token'") }),
@@ -52,8 +52,9 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "psi.kurkin.de/docs/components/<page>.md), a token page ('tokens:color'), a guide " +
         "('guide:theming'), one token ('token:bgPrimary': formula and value in every theme), " +
         "a pattern ('pattern:destructive-confirm': recipe and preset), a topic " +
-        "('topic:variants'), an icon ('icon:IconTrash'; 'icons:all' lists all of them), or " +
-        "a hook ('hook:useToast': the page that tables its API). A bare name also works. " +
+        "('topic:variants'), an icon ('icon:IconTrash'; 'icons:all' lists all of them), " +
+        "a hook ('hook:useToast': the page that tables its API), or the data every chart " +
+        "takes ('type:TypedTable': column kinds, time grains and number formats). A bare name also works. " +
         "Before or after upgrading Psi, get 'upgrade:<the version the app has>' " +
         "('upgrade:0.46.0', or 'upgrade:0.46.0..0.47.0' for a range): what an app can notice " +
         "in each later release with none of its own code changed.",
