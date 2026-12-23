@@ -60,12 +60,14 @@ A theme never paints the page or sets its font, so your app root does. Put these
     background: var(--psi-bg-primary);
     color: var(--psi-fg-primary);
   }
-  body { font: var(--psi-text-14-20-regular); }
+  body { margin: 0; font: var(--psi-text-14-20-regular); }
   button, input, select, textarea { font: inherit; }
 }
 ```
 
 Set the font on `body`, never on `html`. Psi's scales are in `rem`, so a font size on the root element resizes every control, gap and radius.
+
+`margin: 0` removes the 8px the browser puts around `<body>`. Without it an [AppShell](/docs/components/app-shell/), which is as tall as the window, makes the page scroll by 16px.
 
 ## Render a component
 

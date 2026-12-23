@@ -75,18 +75,48 @@
    margin of the page's first child and set the page closer under a banner than
    under the header. overflow on main clips the banner to D110's corner. A token
    set to a unitless 0 works: calc(0 * -1) is a number, not a length, so the
-   margin is invalid at computed-value time and falls back to its initial 0. */
+   margin is invalid at computed-value time and falls back to its initial 0.
+   D185: a column, so several banners stack with the gap token between them. */
 .banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psi-app-shell-banner-gap);
   margin-block-start: calc(var(--psi-app-shell-main-padding-block) * -1);
   margin-inline: calc(var(--psi-app-shell-main-padding-inline) * -1);
   padding-block-end: var(--psi-app-shell-main-padding-block);
 }
 
-/* `banner={stale && <Banner/>}` renders nothing when false. An empty wrapper's
+/* A component in `banner` that returns null leaves the wrapper empty. Its
    negative margin and its padding cancel, so it would add nothing; this keeps
    that from resting on the arithmetic. */
 .banner:empty {
   display: none;
+}
+
+/* D185: where each AppShellBanner puts its content. No box of its own, so the
+   parts are items of the column beside the banner prop's. */
+.bannerParts {
+  display: contents;
+}
+
+/* D185: an AppShellBanner in server-rendered HTML, which stands where the page
+   renders it. As the page's first element it looks as it will in the slot, so
+   nothing moves when React takes over; a second one right after it sits the gap
+   below the first, over that one's padding. */
+.bannerInPlace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psi-app-shell-banner-gap);
+  margin-inline: calc(var(--psi-app-shell-main-padding-inline) * -1);
+  padding-block-end: var(--psi-app-shell-main-padding-block);
+}
+
+.bannerInPlace:first-child {
+  margin-block-start: calc(var(--psi-app-shell-main-padding-block) * -1);
+}
+
+.bannerInPlace + .bannerInPlace {
+  margin-block-start: calc(var(--psi-app-shell-banner-gap) - var(--psi-app-shell-main-padding-block));
 }
 
 /* Focused by the skip link or by F6 (D171), main, the header and the sidebar
@@ -174,4 +204,41 @@
 /* D110's corner arrives and leaves with the column. */
 .slide .main {
   transition: border-start-start-radius var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease);
+}
+
+/* D185 — frameTheme. One theme on the header, the sidebar and .frame, and one
+   colour under all three, so nothing can drift apart. .frame is the root's
+   first child and fills it: every part is painted over it, and only main's
+   rounded corner lets it through. It takes every cell, so the parts beside it
+   name their columns; main's is the last one, which holds with the sidebar
+   open, closed and sliding. */
+.frame {
+  grid-row: 1 / -1;
+  grid-column: 1 / -1;
+  background: var(--psi-app-shell-frame-bg);
+}
+
+/* The two NavBar tokens are set here, on the element that carries the theme,
+   so a NavBar's own background in that theme does not split the frame. Set on
+   the NavBar itself they still win. */
+.framed .header {
+  --psi-navbar-bg: var(--psi-app-shell-frame-bg);
+  --psi-navbar-border-width: 0;
+  background: var(--psi-app-shell-frame-bg);
+  color: var(--psi-app-shell-sidebar-fg);
+}
+
+.framed .sidebar {
+  grid-column: 1;
+  background: var(--psi-app-shell-frame-bg);
+}
+
+.framed .main {
+  grid-column: -2 / -1;
+  background: var(--psi-app-shell-frame-main-bg);
+  border-start-start-radius: var(--psi-app-shell-frame-main-radius);
+}
+
+.framed .mainSquare {
+  border-start-start-radius: 0;
 }

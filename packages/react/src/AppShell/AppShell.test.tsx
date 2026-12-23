@@ -180,11 +180,17 @@ describe("AppShell's padded main and banner (D113)", () => {
     expect([...wrapper.children].map((el) => el.textContent)).toEqual(["First", "Second"]);
   });
 
-  it("a banner that renders nothing leaves an empty wrapper, which the :empty rule removes", () => {
-    render(<Shell banner={false} />);
-    const wrapper = screen.getByRole("main").firstElementChild as HTMLElement;
-    expect(wrapper.className).toMatch(/banner/);
-    expect(wrapper.childNodes).toHaveLength(0);
+  it("a banner that is nothing leaves no wrapper (D185)", () => {
+    for (const banner of [false, true, null, undefined, "", [], [null, false]]) {
+      const { unmount } = render(<Shell banner={banner} />);
+      expect(screen.getByRole("main").firstElementChild?.tagName).toBe("P");
+      unmount();
+    }
+  });
+
+  it("keeps a wrapper for 0, which React renders", () => {
+    render(<Shell banner={0} />);
+    expect(screen.getByRole("main").firstElementChild).toHaveTextContent("0");
   });
 });
 
@@ -281,5 +287,51 @@ describe("AppShell: focus inside a closing sidebar (D142)", () => {
     screen.getByText("Outside").focus();
     rerender(<Toggled open={false} motion="slide" />);
     expect(screen.getByText("Outside")).toHaveFocus();
+  });
+});
+
+describe("AppShell's frameTheme (D185)", () => {
+  it("puts the theme on the frame, the header and the sidebar, and not on main or the root", () => {
+    const { container } = render(<Shell frameTheme="dark" />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).not.toHaveAttribute("data-psi-theme");
+    expect(root.className).toMatch(/framed/);
+    const themed = [...container.querySelectorAll("[data-psi-theme]")];
+    expect(themed.every((el) => el.getAttribute("data-psi-theme") === "dark")).toBe(true);
+    expect(themed).toEqual([
+      root.firstElementChild,
+      screen.getByRole("banner").parentElement,
+      document.getElementById("sidebar"),
+    ]);
+    expect(screen.getByRole("main")).not.toHaveAttribute("data-psi-theme");
+  });
+
+  it("keeps the skip link first, inside the frame, so its ring is the frame's", () => {
+    const { container } = render(<Shell frameTheme="dark" />);
+    const frame = container.firstElementChild!.firstElementChild as HTMLElement;
+    expect(frame.className).toMatch(/frame/);
+    expect(frame).toContainElement(screen.getByRole("link", { name: "Skip to content" }));
+  });
+
+  it("sidebarTheme wins for the sidebar only", () => {
+    render(<Shell frameTheme="dark" sidebarTheme="ember" />);
+    expect(document.getElementById("sidebar")).toHaveAttribute("data-psi-theme", "ember");
+    expect(screen.getByRole("banner").parentElement).toHaveAttribute("data-psi-theme", "dark");
+  });
+
+  it("changes no DOM without it", () => {
+    const { container } = render(<Shell />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).not.toMatch(/framed/);
+    expect(root.firstElementChild).toBe(screen.getByRole("link", { name: "Skip to content" }));
+    expect(root.children).toHaveLength(4);
+  });
+
+  it("reads the frame's own tokens, and takes the NavBar's background and line", () => {
+    expect(rule(".frame")).toContain("background: var(--psi-app-shell-frame-bg);");
+    const header = rule(".framed .header");
+    expect(header).toContain("--psi-navbar-bg: var(--psi-app-shell-frame-bg);");
+    expect(header).toContain("--psi-navbar-border-width: 0;");
+    expect(rule(".framed .main")).toContain("background: var(--psi-app-shell-frame-main-bg);");
   });
 });

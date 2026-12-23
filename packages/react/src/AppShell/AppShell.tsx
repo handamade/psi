@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./app-shell.module.css";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { f6Stops, nextStop } from "./paneCycle.js";
+import { AppShellBannerContext, isNothing } from "./AppShellBannerContext.js";
 
 /** Why AppShell hands focus back (D147). */
 export type AppShellFocusReturnReason = "sidebar-close";
@@ -21,8 +22,14 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   /** One page-level `Banner`, or several, rendered inside `<main>` before the
    * page (D113). It sits edge to edge: its wrapper cancels main's padding on
    * three sides, and the page starts one block padding below it. It scrolls
-   * with the page. A value that renders nothing, such as
-   * `stale && <Banner …/>`, takes no space. */
+   * with the page. Several stack in a column, `--psi-app-shell-banner-gap`
+   * apart (0 by default). `null`, `undefined` or a boolean, such as
+   * `stale && <Banner …/>`, takes no space. A page raises its own banner with
+   * `AppShellBanner`.
+   *
+   * Changed in 0.47.0: the wrapper is a flex column, so vertical margins on
+   * the banners no longer collapse; space them with the token. `banner={false}`
+   * renders no wrapper; it used to leave an empty one. */
   banner?: ReactNode;
   /** The page, rendered inside `<main>` (D88). */
   children?: ReactNode;
@@ -49,11 +56,20 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * wrapper, not the element with `sidebarId`. With no `sidebar` content it is
    * the instant frame. @default "instant" */
   sidebarMotion?: "instant" | "slide";
+  /** A theme name for the whole frame, such as `"dark"` (D185): the header, the
+   * sidebar and the surface behind `main`'s corner take that theme and one
+   * opaque colour, its `--psi-bg-secondary`, with no line under the header, and
+   * `main` becomes a surface in the page's own theme with a rounded top-start
+   * corner. The `NavBar` in `header` needs no theme and no tokens of its own.
+   * It works with any page theme, the frame's own included. With `sidebarTheme`
+   * as well, that one wins for the sidebar. */
+  frameTheme?: string;
   /** A theme name for the sidebar alone, such as `"dark"`: sets
    * `data-psi-theme` on the sidebar element, so every token inside re-resolves
    * under that theme while the rest of the page keeps its own (D88). The
    * sidebar paints `--psi-bg-primary` itself; a theme paints no background.
-   * Its `color-scheme` follows the theme, so its scrollbars do too (D116). */
+   * Its `color-scheme` follows the theme, so its scrollbars do too (D116).
+   * For the header as well, use `frameTheme`. */
   sidebarTheme?: string;
   /** `id` of the sidebar element, which a toggle names with `aria-controls`
    * (D88). @default "sidebar" */
@@ -94,14 +110,21 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * Do not place a `ToastRegion` at `top-start` in an app with a skip link: the
  * native top layer paints over the focused link.
  *
- * A theme can make `main` a surface beside a one-colour header and sidebar, with
- * no CSS of the consumer's (D110): `--psi-app-shell-bg`, which must equal the
- * canvas of the theme on the header and the sidebar, `--psi-app-shell-main-bg`
- * and `--psi-app-shell-main-radius`. All three paint nothing by default. The
- * corner is square unless a header and a sidebar both meet `main`. Put the
- * header under that theme with `data-psi-theme` on the `NavBar`, whose rest
- * props land on its `<header>`, and remove its line with
- * `--psi-navbar-border-width: 0`.
+ * `frameTheme="dark"` puts the header, the sidebar and the surface around
+ * `main` in one theme and one colour, with `main` a rounded surface beside them
+ * (D185). Its colour is `--psi-app-shell-frame-bg`, set in that theme;
+ * `--psi-app-shell-frame-main-bg` and `--psi-app-shell-frame-main-radius`, set in
+ * the page's theme, are `main`'s. The corner is square unless a header and a
+ * sidebar both meet `main`. The focus rings on the frame, the skip link's
+ * included, are the frame theme's, so they show on it. Without the prop the frame
+ * paints nothing: `--psi-app-shell-bg`, `--psi-app-shell-main-bg` and
+ * `--psi-app-shell-main-radius` (D110) still draw one by hand, but the ring
+ * F6 draws around the header then keeps the page's colour.
+ *
+ * The browser gives `<body>` an 8px margin, which makes the page scroll by
+ * 16px around the shell. Set `margin: 0` on it, with the root rules on the
+ * Installation page. The shell's CSS is in a cascade layer, so a background your
+ * own unlayered CSS sets on it wins.
  *
  * `main` pads the page from `--psi-app-shell-main-padding-inline` and
  * `--psi-app-shell-main-padding-block`, 24px by default (D113); set both to `0`
@@ -126,6 +149,7 @@ export function AppShell({
   children,
   sidebarOpen = true,
   sidebarMotion = "instant",
+  frameTheme,
   sidebarTheme,
   sidebarId = "sidebar",
   mainId = "main",
@@ -138,7 +162,8 @@ export function AppShell({
   const showSidebar = sidebarOpen && sidebar != null;
   // D142: sliding needs a column to slide; with no content it is the instant frame.
   const slide = sidebarMotion === "slide" && sidebar != null;
-  const cls = [styles.appShell, slide && styles.slide, !showSidebar && styles.sidebarClosed, className]
+  const framed = !!frameTheme;
+  const cls = [styles.appShell, framed && styles.framed, slide && styles.slide, !showSidebar && styles.sidebarClosed, className]
     .filter(Boolean)
     .join(" ");
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -195,26 +220,50 @@ export function AppShell({
     doc.addEventListener("keydown", onKeyDown);
     return () => doc.removeEventListener("keydown", onKeyDown);
   }, [showSidebarRef]);
+  // D185: the wrapper is there while something is in it. The banner prop is
+  // known here; an AppShellBanner below asks for it in a layout effect, so its
+  // content is in place before the browser paints.
+  const [parts, setParts] = useState(0);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const register = useCallback(() => {
+    setParts((n) => n + 1);
+    return () => setParts((n) => n - 1);
+  }, []);
+  const bannerSlot = useMemo(() => ({ target, register }), [target, register]);
+  const showBanner = !isNothing(banner) || parts > 0;
   // The rounded corner needs both a header and a sidebar beside it (D110).
   const mainCls = [styles.main, (!showSidebar || header == null) && styles.mainSquare].filter(Boolean).join(" ");
   return (
-    <div ref={ref} className={cls} {...rest}>
-      {skipLink}
-      {header != null && <div ref={headerRef} className={styles.header} tabIndex={-1}>{header}</div>}
-      <div
-        ref={sidebarRef}
-        id={sidebarId}
-        className={styles.sidebar}
-        tabIndex={-1}
-        hidden={slide ? undefined : !showSidebar}
-        data-psi-theme={sidebarTheme}
-      >
-        {slide ? <div className={styles.sidebarInner}>{sidebar}</div> : sidebar}
+    <AppShellBannerContext.Provider value={bannerSlot}>
+      <div ref={ref} className={cls} {...rest}>
+        {/* D185: under every part, so it shows only behind main's corner. The
+            skip link is inside it for the frame's theme, and stays first. */}
+        {framed ? <div className={styles.frame} data-psi-theme={frameTheme}>{skipLink}</div> : skipLink}
+        {header != null && (
+          <div ref={headerRef} className={styles.header} tabIndex={-1} data-psi-theme={frameTheme || undefined}>
+            {header}
+          </div>
+        )}
+        <div
+          ref={sidebarRef}
+          id={sidebarId}
+          className={styles.sidebar}
+          tabIndex={-1}
+          hidden={slide ? undefined : !showSidebar}
+          data-psi-theme={sidebarTheme || frameTheme || undefined}
+        >
+          {slide ? <div className={styles.sidebarInner}>{sidebar}</div> : sidebar}
+        </div>
+        <main ref={mainRef} id={mainId} className={mainCls} tabIndex={-1}>
+          {showBanner && (
+            <div className={styles.banner}>
+              {banner}
+              {parts > 0 && <div ref={setTarget} className={styles.bannerParts} />}
+            </div>
+          )}
+          {children}
+        </main>
       </div>
-      <main ref={mainRef} id={mainId} className={mainCls} tabIndex={-1}>
-        {banner != null && <div className={styles.banner}>{banner}</div>}
-        {children}
-      </main>
-    </div>
+    </AppShellBannerContext.Provider>
   );
 }

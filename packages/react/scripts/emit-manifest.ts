@@ -41,6 +41,7 @@ const COMPONENTS = [
   "NavGroup",
   "NavItem",
   "AppShell",
+  "AppShellBanner",
   "Split",
   "SplitPane",
   "AspectRatio",
@@ -158,6 +159,7 @@ const COMPONENT_DIR: Record<string, string> = {
   NavGroup: "NavTree",
   NavItem: "NavTree",
   SplitPane: "Split",
+  AppShellBanner: "AppShell",
 };
 
 // Components with zero props by design (documented as such in their own

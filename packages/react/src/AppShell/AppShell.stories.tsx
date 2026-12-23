@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { AppShell } from "./AppShell.js";
+import { AppShellBanner } from "./AppShellBanner.js";
 import { SkipLink } from "../SkipLink/SkipLink.js";
 import { NavBar } from "../NavBar/NavBar.js";
 import { Button } from "../Button/Button.js";
@@ -47,8 +50,14 @@ function Demo({
   plainSidebar,
   brandAligned,
   sidebarMotion,
+  frameTheme,
+  pageBanners,
 }: {
   initialOpen: boolean;
+  /** D185: one theme for the header, the sidebar and the frame. */
+  frameTheme?: string;
+  /** D185: what the page raises from inside itself. */
+  pageBanners?: ReactNode;
   /** D142: the sidebar's open and close. */
   sidebarMotion?: "instant" | "slide";
   shellStyle?: CSSProperties;
@@ -68,7 +77,8 @@ function Demo({
     <AppShell
       sidebarOpen={open}
       sidebarMotion={sidebarMotion}
-      sidebarTheme={plainSidebar ? undefined : "dark"}
+      frameTheme={frameTheme}
+      sidebarTheme={plainSidebar || frameTheme ? undefined : "dark"}
       style={shellStyle}
       banner={banner}
       skipLink={<SkipLink href="#main">Skip to content</SkipLink>}
@@ -153,6 +163,7 @@ function Demo({
         </NavTree>
       }
     >
+      {pageBanners}
       <PageHeading>Sales</PageHeading>
       {Array.from({ length: 40 }, (_, i) => (
         <p key={i}>
@@ -259,3 +270,147 @@ export const Sliding: Story = { render: () => <Demo initialOpen sidebarMotion="s
 /** D142 — the same frame closed: the sidebar's column is 0px and the sidebar
  * `visibility: hidden`, out of the tab order; `main` takes the width. */
 export const SlidingClosed: Story = { render: () => <Demo initialOpen={false} sidebarMotion="slide" /> };
+
+/** D185 — `frameTheme="dark"` alone: the header, the sidebar and the surface
+ * around `main` in one theme and one opaque colour, no line, and `main` a
+ * rounded surface. Switch the page's theme: a dark page still shows its frame. */
+export const FrameTheme: Story = {
+  render: () => <Demo initialOpen brandAligned frameTheme="dark" headerText="Signed in as Ada" />,
+};
+
+/** D185 — the same frame with the sidebar closed: the corner is square. */
+export const FrameThemeClosed: Story = {
+  render: () => <Demo initialOpen={false} brandAligned frameTheme="dark" headerText="Signed in as Ada" />,
+};
+
+/** D185 with D142 — the same frame with a sliding sidebar. Open, it looks
+ * exactly like FrameTheme; app-frame.interaction.spec.ts drives it. */
+export const FrameThemeSliding: Story = {
+  tags: ["no-vr"],
+  render: () => <Demo initialOpen brandAligned frameTheme="dark" sidebarMotion="slide" />,
+};
+
+const stale = (
+  <Banner
+    variant="warning"
+    title="Sales data is two hours old"
+    action={
+      <Button variant="ghost" size={32}>
+        Refresh
+      </Button>
+    }
+  >
+    The last sync failed, so figures may be out of date.
+  </Banner>
+);
+
+/** D185 — two banners the page raises with `AppShellBanner`, stacked in the
+ * shell's slot, edge to edge. */
+export const PageBanners: Story = {
+  render: () => (
+    <Demo
+      initialOpen
+      brandAligned
+      frameTheme="dark"
+      headerText="Signed in as Ada"
+      pageBanners={
+        <>
+          <AppShellBanner>{stale}</AppShellBanner>
+          <AppShellBanner>
+            <Banner variant="neutral" title="Reports move to a new address on 1 March" />
+          </AppShellBanner>
+        </>
+      }
+    />
+  ),
+};
+
+const PAGES = {
+  orders: { title: "Orders", banner: "Orders are an hour old" },
+  users: { title: "Users", banner: "Two users wait for approval" },
+  billing: { title: "Billing", banner: null },
+} as const;
+
+/** One page of an app: it raises its own banner and heading. */
+function Page({ name, extra }: { name: keyof typeof PAGES; extra: boolean }) {
+  const { title, banner } = PAGES[name];
+  return (
+    <>
+      <AppShellBanner>{banner && <Banner variant="warning" title={banner} />}</AppShellBanner>
+      <AppShellBanner>{extra && <Banner variant="neutral" title="Raised by a click" />}</AppShellBanner>
+      <PageHeading>{title}</PageHeading>
+      <p>The page starts here.</p>
+    </>
+  );
+}
+
+/** D185 — each page brings its own banner and takes it away: Orders and Users
+ * have one, Billing has none. app-frame.interaction.spec.ts drives it. */
+export const PageChange: Story = {
+  tags: ["no-vr"],
+  render: function PageChangeStory() {
+    const [name, setName] = useState<keyof typeof PAGES>("billing");
+    const [extra, setExtra] = useState(false);
+    return (
+      <AppShell
+        frameTheme="dark"
+        header={
+          <NavBar
+            fluid
+            brand={<a href="#orders">Acme</a>}
+            actions={
+              <>
+                {(Object.keys(PAGES) as (keyof typeof PAGES)[]).map((key) => (
+                  <Button key={key} variant="ghost" size={32} onClick={() => setName(key)}>
+                    {PAGES[key].title}
+                  </Button>
+                ))}
+                <Button variant="neutral" size={32} onClick={() => setExtra((on) => !on)}>
+                  Raise another
+                </Button>
+              </>
+            }
+          />
+        }
+      >
+        <Page key={name} name={name} extra={extra} />
+      </AppShell>
+    );
+  },
+};
+
+const serverApp = (
+  <AppShell>
+    <AppShellBanner>
+      <Banner variant="warning" title="Orders are an hour old" />
+    </AppShellBanner>
+    <AppShellBanner>
+      <Banner variant="neutral" title="Reports move to a new address" />
+    </AppShellBanner>
+    <PageHeading>Orders</PageHeading>
+    <p>The page starts here.</p>
+  </AppShell>
+);
+
+/** D185 — the HTML a server sends, until a `psi-hydrate` event on the window
+ * lets React take it over: the banners move to the slot and nothing on the
+ * screen does. */
+export const ServerRendered: Story = {
+  tags: ["no-vr"],
+  render: function ServerRenderedStory() {
+    const box = useRef<HTMLDivElement>(null);
+    const [html] = useState(() => renderToString(serverApp));
+    useEffect(() => {
+      let root: ReturnType<typeof hydrateRoot> | undefined;
+      const start = () => {
+        root ??= hydrateRoot(box.current!, serverApp);
+      };
+      window.addEventListener("psi-hydrate", start);
+      return () => {
+        window.removeEventListener("psi-hydrate", start);
+        setTimeout(() => root?.unmount());
+      };
+    }, []);
+    return <div ref={box} dangerouslySetInnerHTML={{ __html: html }} />;
+  },
+};
