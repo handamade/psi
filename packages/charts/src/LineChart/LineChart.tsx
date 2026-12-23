@@ -1,25 +1,32 @@
 import { scaleLinear, scalePoint } from "@visx/scale";
 import { LinePath } from "@visx/shape";
 import type { ReactElement } from "react";
-import { ChartTable } from "../ChartTable/ChartTable";
 import { ChartFrame } from "../internal/ChartFrame";
-import { categoryTitle, tableKeys, tableLabels, valueAxis, valueDomain } from "../internal/chartData";
-import { column, isMissing, isPartialRow, numberAt } from "../internal/columns";
+import { categoryTitle, tableKeys, tableLabels } from "../internal/chartData";
+import { checkData } from "../internal/checkData";
+import { cellAt, column, isMissing, isPartialRow, numberAt } from "../internal/columns";
 import { cx } from "../internal/cx";
-import { formatAxisLabel, formatCell, formatTick } from "../internal/format";
-import { labelEvery } from "../internal/geometry";
+import { formatCell } from "../internal/format";
 import { spreadLabels } from "../internal/labels";
 import { TipContent, type LegendItem } from "../internal/Legend";
 import { markerPath } from "../internal/markers";
 import { Plot } from "../internal/Plot";
 import { buildSeries, readoutText, slotName, type SeriesSpec } from "../internal/series";
+import { TableView } from "../internal/TableView";
+import { textWidth } from "../internal/textWidth";
+import { axisLabels } from "../internal/timeAxis";
 import { useActivePoint } from "../internal/useActivePoint";
+import { useChartFormats, useChartWords } from "../internal/useChartSettings";
 import { useChartWidth } from "../internal/useChartWidth";
 import { useDevWarnings } from "../internal/useDevWarnings";
-import { DEFAULT_PARTIAL_LABELS, type ChartProps } from "../types";
+import { valueAxis, valueDomain } from "../internal/valueAxis";
+import type { ChartProps } from "../types";
 import styles from "../internal/chart.module.css";
 
-export type LineChartProps = ChartProps;
+export interface LineChartProps extends ChartProps {
+  /** Where the value axis starts (D187). `"zero"` keeps heights in proportion. `"data"` runs from the lowest to the highest value, so a small move shows: for a price or an exchange rate, where zero says nothing. @default "data" when the first series is a `rate`, otherwise "zero" */
+  valueRange?: "zero" | "data";
+}
 
 const MARGIN = { top: 8, right: 16, bottom: 24, left: 56 };
 const LABEL_GAP = 16;
@@ -32,46 +39,54 @@ const MIN_PLOT = 160;
 /** Lines by category (D166): series 1 to 6, each with its own marker shape and a direct label at its end when there is room (otherwise a legend); Other muted; a comparison dashed. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable. */
 export function LineChart(props: LineChartProps) {
   const {
-    data, label, x, locale, titleAs = "span", chartTabLabel = "Chart", tableTabLabel = "Table", emptyLabel = "No data",
-    keysLabel = "Use the arrow keys to read values.", partialLabels = DEFAULT_PARTIAL_LABELS,
+    data, label, x, titleAs = "span",
   } = props;
+  const formats = useChartFormats(props.locale);
+  const words = useChartWords({
+    chartTabLabel: props.chartTabLabel, tableTabLabel: props.tableTabLabel, emptyLabel: props.emptyLabel,
+    keysLabel: props.keysLabel, partialLabels: props.partialLabels,
+  });
   const height = props.height ?? 240;
   const [measureRef, width] = useChartWidth(props.width);
   const rows = data.rows;
   const active = useActivePoint(rows.length);
   const xCol = column(data, x);
   const { specs, warnings } = buildSeries(data, {
-    series: props.series, other: props.other, compare: props.compare, labels: props.labels,
+    series: props.series, other: props.other, compare: props.compare, labels: props.labels, otherLabel: words.otherLabel,
     allowCompare: true, compareRule: "needs exactly one series",
   });
-  useDevWarnings(warnings);
+  useDevWarnings([...warnings, ...checkData(data, [x])]);
   const valueCol = specs[0]!.column;
 
+  const fitted = (props.valueRange ?? (valueCol.kind === "rate" ? "data" : "zero")) === "data";
   const plotH = Math.max(0, height - MARGIN.top - MARGIN.bottom);
   const values = rows.flatMap((r) => specs.filter((s) => !isMissing(r, s.key)).map((s) => numberAt(r, s.key)));
-  const py = scaleLinear<number>({ domain: valueDomain(values, valueCol, locale), range: [plotH, 0], nice: true });
+  const py = scaleLinear<number>({ domain: valueDomain(values, valueCol, formats, fitted), range: [plotH, 0], nice: true });
+  const axis = valueAxis(py, valueCol, formats, fitted);
+  const left = Math.max(MARGIN.left, axis.room);
 
   const lastIndex = (s: SeriesSpec) => {
     for (let i = rows.length - 1; i >= 0; i--) if (!isMissing(rows[i]!, s.key)) return i;
     return -1;
   };
   const ends = specs.map((spec) => ({ spec, i: lastIndex(spec) })).filter((e) => e.i >= 0);
-  const wantedLabelW = Math.max(0, ...ends.map((e) => e.spec.label.length)) * CHAR_W + LABEL_PAD;
+  const wantedLabelW = Math.max(0, ...ends.map((e) => Math.max(e.spec.label.length * CHAR_W, textWidth(e.spec.label)))) + LABEL_PAD;
   const labelW = Math.min(LABEL_MAX, wantedLabelW);
   const spread = ends.length > 1 ? spreadLabels(ends.map((e) => py(numberAt(rows[e.i]!, e.spec.key))), LABEL_GAP, 0, plotH) : null;
-  const direct = spread !== null && wantedLabelW <= LABEL_MAX && width - MARGIN.left - MARGIN.right - labelW >= MIN_PLOT;
+  // At the edge a label stands beside its line's end only when the lines end there together.
+  const together = ends.every((e) => e.i === ends[0]!.i);
+  const direct = spread !== null && together && wantedLabelW <= LABEL_MAX && width - left - MARGIN.right - labelW >= MIN_PLOT;
   const right = MARGIN.right + (direct ? labelW : 0);
-  const plotW = Math.max(0, width - MARGIN.left - right);
+  const plotW = Math.max(0, width - left - right);
   const legend: LegendItem[] | undefined = specs.length > 1 && !direct ? specs.map((spec) => ({ spec, mark: "line" })) : undefined;
 
   const keys = rows.map((_, i) => String(i));
   const px = scalePoint<string>({ domain: keys, range: [0, plotW], padding: 0.5 });
   const at = (i: number) => px(String(i)) ?? 0;
   const step = px.step();
-  const { ticks, domainMax } = valueAxis(py, valueCol, locale);
-  const every = labelEvery(rows.length, plotW);
+  const categories = axisLabels(data, x, xCol, formats, { at, length: plotW, right: MARGIN.right });
 
-  const titleAt = (i: number) => categoryTitle(data, x, xCol, i, locale, partialLabels);
+  const titleAt = (i: number) => categoryTitle(data, x, xCol, i, formats, words.partialLabels);
   const present = (i: number) => specs.filter((s) => !isMissing(rows[i]!, s.key));
   const a = active.active;
   let tooltip: { x: number; y: number; content: ReactElement } | null = null;
@@ -79,21 +94,23 @@ export function LineChart(props: LineChartProps) {
   if (a !== null) {
     const here = present(a);
     const peak = here.length ? Math.max(...here.map((s) => numberAt(rows[a]!, s.key))) : 0;
+    // With no value here it points at zero, or at the nearest edge when zero is out of range.
+    const y = Math.min(plotH, Math.max(0, py(peak)));
     tooltip = {
-      x: MARGIN.left + at(a),
-      y: MARGIN.top + py(peak),
-      content: <TipContent title={titleAt(a)} rows={here.map((spec) => ({ spec, value: formatCell(rows[a]![spec.key], spec.column, locale) }))} mark="line" />,
+      x: left + at(a),
+      y: MARGIN.top + y,
+      content: <TipContent title={titleAt(a)} rows={here.map((spec) => ({ spec, value: formatCell(cellAt(rows[a]!, spec.key), spec.column, formats) }))} mark="line" />,
     };
-    readout = readoutText(titleAt(a), here.map((s) => ({ label: s.label, value: formatCell(rows[a]![s.key], s.column, locale) })));
+    readout = readoutText(titleAt(a), here.map((s) => ({ label: s.label, value: formatCell(cellAt(rows[a]!, s.key), s.column, formats) })));
   }
 
-  const strokeClass = (spec: SeriesSpec, dashed: boolean) => cx(styles.line, styles.stroke, styles[slotName(spec.slot)], dashed && styles.dashed);
+  const strokeClass = (spec: SeriesSpec, broken?: "dashed" | "dotted" | false) => cx(styles.line, styles.stroke, styles[slotName(spec.slot)], broken && styles[broken]);
   const marker = (spec: SeriesSpec, i: number, hollow: boolean) => (
     <path key={`${spec.key}-${i}`} data-shape={spec.shape} d={markerPath(spec.shape, at(i), py(numberAt(rows[i]!, spec.key)), 4)}
       className={hollow || spec.hollow ? cx(styles.hollow, styles.stroke, styles[slotName(spec.slot)]) : cx(styles.marker, styles.fill, styles[slotName(spec.slot)])} />
   );
 
-  /** Dashed connectors into and out of each partial point, so an incomplete bucket never reads as a full one. */
+  /** Dashed connectors into and out of each partial point, so an incomplete bucket never reads as a full one. A comparison is dashed all along, so there they are dotted. */
   const partialSegments = (spec: SeriesSpec) => {
     const seen = new Set<string>();
     const out: ReactElement[] = [];
@@ -105,7 +122,7 @@ export function LineChart(props: LineChartProps) {
         if (seen.has(id)) continue;
         seen.add(id);
         const [from, to] = j < i ? [j, i] : [i, j];
-        out.push(<line key={id} className={strokeClass(spec, true)} x1={at(from)} y1={py(numberAt(rows[from]!, spec.key))} x2={at(to)} y2={py(numberAt(rows[to]!, spec.key))} />);
+        out.push(<line key={id} className={strokeClass(spec, spec.kind === "compare" ? "dotted" : "dashed")} x1={at(from)} y1={py(numberAt(rows[from]!, spec.key))} x2={at(to)} y2={py(numberAt(rows[to]!, spec.key))} />);
       }
     }
     return out;
@@ -123,36 +140,33 @@ export function LineChart(props: LineChartProps) {
   };
 
   const table = (
-    <ChartTable data={data} label={label} locale={locale} partialLabels={partialLabels}
-      keys={tableKeys(props)} labels={tableLabels(specs)} />
+    <TableView data={data} label={label} formats={formats} partialLabels={words.partialLabels} keys={tableKeys(props)} labels={tableLabels(specs)} />
   );
 
   return (
     <ChartFrame label={label} titleAs={titleAs} view={props.view} defaultView={props.defaultView} onViewChange={props.onViewChange}
-      legend={legend} empty={rows.length === 0} emptyLabel={emptyLabel} chartTabLabel={chartTabLabel} tableTabLabel={tableTabLabel}
+      legend={legend} empty={rows.length === 0} words={words}
       table={table} className={props.className}>
-      <Plot label={label} keysLabel={keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} announce={props.announce} onAnnounce={props.onAnnounce}>
+      <Plot label={label} keysLabel={words.keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} announce={props.announce} onAnnounce={props.onAnnounce}>
         {width > 0 && rows.length > 0 ? (
           <svg className={styles.svg} width={width} height={height} aria-hidden="true">
-            <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-              {ticks.map((t) => (
+            <g transform={`translate(${left},${MARGIN.top})`}>
+              {axis.ticks.map((t) => (
                 <g key={t}>
                   <line className={styles.grid} x1={0} x2={plotW} y1={py(t)} y2={py(t)} />
-                  <text className={styles.tick} x={-8} y={py(t)} dy="0.32em" textAnchor="end">{formatTick(t, valueCol, domainMax, locale)}</text>
+                  <text className={styles.tick} x={-8} y={py(t)} dy="0.32em" textAnchor="end">{axis.label(t)}</text>
                 </g>
               ))}
-              <line className={styles.baseline} x1={0} x2={plotW} y1={py(0)} y2={py(0)} />
-              {rows.map((row, i) =>
-                i % every === 0 ? (
-                  <text key={i} className={styles.tick} x={at(i)} y={plotH + 16} textAnchor="middle">{formatAxisLabel(row[x], xCol, locale)}</text>
-                ) : null,
-              )}
+              {py(0) >= 0 && py(0) <= plotH ? <line className={styles.baseline} x1={0} x2={plotW} y1={py(0)} y2={py(0)} /> : null}
+              {categories.map(({ i, text }) => (
+                <text key={i} className={styles.tick} x={at(i)} y={plotH + 16} textAnchor="middle">{text}</text>
+              ))}
               {a !== null ? <line className={styles.crosshair} x1={at(a)} x2={at(a)} y1={0} y2={plotH} /> : null}
               {specs.map((spec) => (
                 <g key={spec.key}>
                   <LinePath data={rows} x={(_, i) => at(i)} y={(r) => py(numberAt(r, spec.key))}
                     defined={(r, i) => !isMissing(r, spec.key) && !isPartialRow(data, i)}
-                    className={strokeClass(spec, spec.kind === "compare")} />
+                    className={strokeClass(spec, spec.kind === "compare" && "dashed")} />
                   {partialSegments(spec)}
                 </g>
               ))}
@@ -160,8 +174,8 @@ export function LineChart(props: LineChartProps) {
                 ? present(a).map((spec) => marker(spec, a, isPartialRow(data, a)))
                 : ends.flatMap(({ spec, i }) => [...isolated(spec, i), marker(spec, i, isPartialRow(data, i))])}
               {direct && spread
-                ? ends.map(({ spec }, k) => (
-                    <text key={spec.key} className={styles.directLabel} x={plotW + 8} y={spread[k]} dy="0.32em">{spec.label}</text>
+                ? ends.map(({ spec, i }, k) => (
+                    <text key={spec.key} className={styles.directLabel} x={at(i) + step / 2 + 8} y={spread[k]} dy="0.32em">{spec.label}</text>
                   ))
                 : null}
               {rows.map((_, i) => (

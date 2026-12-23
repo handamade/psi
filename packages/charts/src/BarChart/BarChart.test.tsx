@@ -1,8 +1,10 @@
+import { StrictMode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PsiProvider } from "@handamade/psi-react";
-import { monthlySpend, negativeFlows, sevenSeries, singleWithCompare } from "../fixtures";
+import { monthlySpend, negativeFlows, pathBox, sevenSeries, singleWithCompare } from "../fixtures";
+
 import { BarChart, type BarChartProps } from "./BarChart";
 
 afterEach(() => vi.restoreAllMocks());
@@ -38,8 +40,8 @@ describe("BarChart", () => {
     expect(segs.map(degenerate)).toEqual([true, true, false]);
     const [rent, food, other] = segs;
     // vertical: later segments sit higher
-    expect(num(food!, "data-y") + num(food!, "data-h")).toBeCloseTo(num(rent!, "data-y") - 2);
-    expect(num(other!, "data-y") + num(other!, "data-h")).toBeCloseTo(num(food!, "data-y") - 2);
+    expect(pathBox(food!).bottom).toBeCloseTo(pathBox(rent!).top - 2);
+    expect(pathBox(other!).bottom).toBeCloseTo(pathBox(food!).top - 2);
   });
 
   it("stacked: negative segments sit below the baseline, positive ones above", () => {
@@ -47,10 +49,10 @@ describe("BarChart", () => {
     const baseline = num(document.querySelector("line.baseline")!, "y1");
     const row = hits()[0]!.parentElement!;
     const get = (k: string) => row.querySelector(`path[data-series="${k}"]`)!;
-    expect(num(get("income"), "data-y") + num(get("income"), "data-h")).toBeLessThanOrEqual(baseline);
-    expect(num(get("refunds"), "data-y")).toBeGreaterThanOrEqual(baseline);
+    expect(pathBox(get("income")).bottom).toBeLessThanOrEqual(baseline);
+    expect(pathBox(get("refunds")).top).toBeGreaterThanOrEqual(baseline);
     // fees stack below refunds, with a 2px gap
-    expect(num(get("fees"), "data-y")).toBeCloseTo(num(get("refunds"), "data-y") + num(get("refunds"), "data-h") + 2);
+    expect(pathBox(get("fees")).top).toBeCloseTo(pathBox(get("refunds")).bottom + 2);
     // the outermost negative segment rounds its lower end (a top-rounded bar starts "M x,y V")
     expect(get("fees").getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+H[\d.]+V[\d.]+Q/);
     expect(get("income").getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+V[\d.]+Q/);
@@ -60,12 +62,12 @@ describe("BarChart", () => {
     render(<BarChart data={negativeFlows} label="Spending" x="month" series={["income", "refunds"]} locale="en" width={480} />);
     const baseline = num(document.querySelector("line.baseline")!, "y1");
     const refund = document.querySelector('path[data-series="refunds"]')!;
-    expect(num(refund, "data-y")).toBeCloseTo(baseline);
-    expect(num(refund, "data-h")).toBeGreaterThan(0);
+    expect(pathBox(refund).top).toBeCloseTo(baseline);
+    expect(pathBox(refund).bottom).toBeGreaterThan(baseline);
     // rounded at the lower end: the path starts on the baseline edge and curves back at the bottom
     expect(refund.getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+H[\d.]+V[\d.]+Q/);
     const income = document.querySelector('path[data-series="income"]')!;
-    expect(num(income, "data-y") + num(income, "data-h")).toBeCloseTo(baseline);
+    expect(pathBox(income).bottom).toBeCloseTo(baseline);
   });
 
   it("reads each category on a key move, in the live region", async () => {
@@ -215,9 +217,9 @@ describe("BarChart", () => {
     const segs = Array.from(hits()[5]!.parentElement!.querySelectorAll("path"));
     segs.forEach((p) => expect(p).toHaveClass("hollow"));
     expect(segs.map((p) => p.getAttribute("data-series"))).toEqual(["rent", "food", "travel", "other"]);
-    // outer edge of the stroke: 1px beyond data-y and data-h
-    const top = (p: Element) => num(p, "data-y") - 1;
-    const bottom = (p: Element) => num(p, "data-y") + num(p, "data-h") + 1;
+    // outer edge of the stroke: 1px beyond the path
+    const top = (p: Element) => pathBox(p).top - 1;
+    const bottom = (p: Element) => pathBox(p).bottom + 1;
     const [rent, food, travel, other] = segs as [Element, Element, Element, Element];
     expect(top(rent) - bottom(food)).toBeCloseTo(2);
     expect(top(food) - bottom(travel)).toBeCloseTo(2);
@@ -229,14 +231,9 @@ describe("BarChart", () => {
     render(<BarChart {...spend} />);
     const baseline = num(document.querySelector("line.baseline")!, "y1");
     const paths5 = Array.from(hits()[5]!.parentElement!.querySelectorAll("path"));
-    paths5.forEach((p) => expect(num(p, "data-y") + num(p, "data-h") + 1).toBeCloseTo(baseline));
-    // the x extent of each path, from the "x,y" points in its d
-    const extent = (p: Element) => {
-      const xs = Array.from(p.getAttribute("d")!.matchAll(/([\d.]+),[\d.]+/g)).map((m) => Number(m[1]));
-      return [Math.min(...xs), Math.max(...xs)] as const;
-    };
+    paths5.forEach((p) => expect(pathBox(p).bottom + 1).toBeCloseTo(baseline));
     for (let k = 0; k < paths5.length - 1; k++) {
-      expect(extent(paths5[k + 1]!)[0] - 1 - (extent(paths5[k]!)[1] + 1)).toBeCloseTo(2);
+      expect(pathBox(paths5[k + 1]!).left - 1 - (pathBox(paths5[k]!).right + 1)).toBeCloseTo(2);
     }
   });
 
@@ -259,9 +256,9 @@ describe("BarChart", () => {
 
   it("horizontal: the tooltip sits at the middle of the bar's row", () => {
     render(<BarChart {...spend} orientation="horizontal" />);
-    fireEvent.pointerEnter(hits()[0]!);
+    fireEvent.pointerEnter(hits()[1]!);
     const tip = document.querySelector<HTMLElement>('[data-placement="top"]')!;
-    const rowY = num(hits()[0]!, "y") + num(hits()[0]!, "height") / 2;
+    const rowY = num(hits()[1]!, "y") + num(hits()[1]!, "height") / 2;
     expect(parseFloat(tip.style.top)).toBeCloseTo(8 + rowY);
   });
 
@@ -278,5 +275,106 @@ describe("BarChart", () => {
     render(<BarChart {...spend} data={{ ...monthlySpend, rows: [], partial: undefined }} />);
     expect(screen.getByText("No data")).toBeInTheDocument();
     expect(screen.queryByRole("group")).toBeNull();
+  });
+
+  it("the first and last bar answer the pointer from the plot's edge, and no two hit areas overlap (D187)", () => {
+    for (const orientation of ["vertical", "horizontal"] as const) {
+      const { unmount } = render(<BarChart {...spend} orientation={orientation} />);
+      const [start, size] = orientation === "vertical" ? ["x", "width"] as const : ["y", "height"] as const;
+      const boxes = hits().map((h) => ({ from: num(h, start), to: num(h, start) + num(h, size) }));
+      expect(boxes[0]!.from).toBe(0);
+      expect(boxes.at(-1)!.to).toBeCloseTo(num(document.querySelector("line.grid")!, orientation === "vertical" ? "x2" : "y2"));
+      for (let k = 1; k < boxes.length; k++) expect(boxes[k]!.from).toBeCloseTo(boxes[k - 1]!.to);
+      unmount();
+    }
+  });
+
+  it("horizontal: bars run right from the baseline and round that end; negative ones run left", () => {
+    render(<BarChart data={negativeFlows} label="Spending" x="month" series={["income", "refunds"]} orientation="horizontal" locale="en" width={480} />);
+    const baseline = num(document.querySelector("line.baseline")!, "x1");
+    const income = document.querySelector('path[data-series="income"]')!;
+    const refund = document.querySelector('path[data-series="refunds"]')!;
+    expect(pathBox(income).left).toBeCloseTo(baseline);
+    expect(income.getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+H[\d.]+Q/);
+    expect(pathBox(refund).right).toBeCloseTo(baseline);
+    expect(refund.getAttribute("d")).toMatch(/^M[\d.]+,[\d.]+V[\d.]+H[\d.]+Q/);
+    // grouped: the second series sits below the first
+    expect(pathBox(refund).top).toBeCloseTo(pathBox(income).bottom + 2);
+  });
+
+  const counts = (rows: Record<string, number | string | null>[], keys: string[], partial?: number[]) => ({
+    columns: [{ key: "k", kind: "label" as const }, ...keys.map((key) => ({ key, kind: "count" as const }))],
+    rows: rows.map((r, i) => ({ k: `r${i}`, ...r })),
+    ...(partial ? { partial: { rows: partial } } : {}),
+  });
+
+  it("an all-negative stack hangs from zero, its lowest segment rounded", () => {
+    render(<BarChart data={counts([{ a: -4, b: -6 }], ["a", "b"])} label="Spending" x="k" series={["a", "b"]} layout="stacked" locale="en" width={480} />);
+    const baseline = num(document.querySelector("line.baseline")!, "y1");
+    const [a, b] = ["a", "b"].map((key) => document.querySelector(`path[data-series="${key}"]`)!);
+    expect(baseline).toBe(0);
+    expect(pathBox(a!).top).toBeCloseTo(baseline);
+    expect(pathBox(b!).top).toBeCloseTo(pathBox(a!).bottom + 2);
+    expect(b!.getAttribute("data-outermost")).toBe("true");
+  });
+
+  it("all zero: no bars, and an axis from 0 to 1", () => {
+    render(<BarChart data={counts([{ a: 0 }, { a: 0 }], ["a"])} label="Spending" x="k" series={["a"]} locale="en" width={480} />);
+    expect(document.querySelectorAll("path[data-series]")).toHaveLength(0);
+    expect(Array.from(document.querySelectorAll("text.tick")).map((t) => t.textContent)).toEqual(["0", "1", "r0", "r1"]);
+  });
+
+  it("a thin stacked segment and a thin outline are still drawn (D187)", () => {
+    const { unmount } = render(<BarChart data={counts([{ a: 1000, b: 2, c: 1000 }], ["a", "b", "c"])} label="Spending" x="k" series={["a", "b", "c"]} layout="stacked" locale="en" width={480} />);
+    const thin = pathBox(document.querySelector('path[data-series="b"]')!);
+    expect(thin.bottom - thin.top).toBeGreaterThan(0);
+    expect(thin.bottom - thin.top).toBeLessThanOrEqual(1);
+    unmount();
+    render(<BarChart data={counts([{ a: 1000 }, { a: 5 }], ["a"], [1])} label="Spending" x="k" series={["a"]} locale="en" width={480} />);
+    const outline = hits()[1]!.parentElement!.querySelector("path")!;
+    expect(outline).toHaveClass("fill", "s1");
+    expect(outline).not.toHaveClass("hollow");
+  });
+
+  it("many bars in a narrow band stay inside it (D187)", () => {
+    const keys = ["a", "b", "c", "d", "e", "f"];
+    const rows = Array.from({ length: 80 }, () => Object.fromEntries(keys.map((key) => [key, 5])));
+    render(<BarChart data={counts(rows, keys)} label="Spending" x="k" series={keys} locale="en" width={480} />);
+    const groups = hits().map((h) => Array.from(h.parentElement!.querySelectorAll("path")).map(pathBox));
+    for (let k = 1; k < groups.length; k++) expect(groups[k]![0]!.left).toBeGreaterThanOrEqual(groups[k - 1]!.at(-1)!.right);
+  });
+
+  it("a rate still starts at zero", () => {
+    const rates = { columns: [{ key: "k", kind: "label" as const }, { key: "eurusd", kind: "rate" as const }], rows: [{ k: "a", eurusd: 1.08 }, { k: "b", eurusd: 1.09 }] };
+    render(<BarChart data={rates} label="Spending" x="k" series={["eurusd"]} locale="en" width={480} />);
+    expect(Array.from(document.querySelectorAll("text.tick")).map((t) => t.textContent)).toContain("0.0");
+  });
+
+  it("several grouped series with a comparison: it is left out, warned about, and kept in the table", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<BarChart data={singleWithCompare} label="Spending" x="month" series={["spend", "spend"]} compare="previous" locale="en" width={480} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("needs exactly one series"));
+    expect(document.querySelectorAll('path[data-series="previous"]')).toHaveLength(0);
+    expect(screen.getAllByText("Previous").length).toBeGreaterThan(0);
+  });
+
+  it("a value that is not finite is a gap, out of the total, and an en dash in the table (D187)", async () => {
+    render(<BarChart data={counts([{ a: NaN, b: 3 }, { a: Infinity, b: "4" }], ["a", "b"])} label="Spending" x="k" series={["a", "b"]} layout="stacked" locale="en" width={480} />);
+    plotOf().focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(region().textContent).toBe("r0: B 3, total 3");
+    expect(document.querySelectorAll('path[data-series="a"]')).toHaveLength(0);
+    expect(document.querySelectorAll('path[data-series="b"]')).toHaveLength(2);
+    expect(document.body.innerHTML).not.toMatch(/NaN|Infinity/);
+    expect(screen.getAllByText("–")).toHaveLength(2);
+  });
+
+  it("names two currencies on one axis, once, in StrictMode too (D187)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const data = { columns: [{ key: "k", kind: "label" as const }, { key: "a", kind: "money" as const, currency: "EUR" }, { key: "b", kind: "money" as const, currency: "USD" }], rows: [{ k: "x", a: 100, b: 200 }] };
+    const chart = (rows = data.rows) => <StrictMode><BarChart data={{ ...data, rows }} label="Spending" x="k" series={["a", "b"]} locale="en" width={480} /></StrictMode>;
+    const { rerender } = render(chart());
+    rerender(chart([{ k: "x", a: 101, b: 200 }]));
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([expect.stringContaining('"a" (EUR) and "b" (USD) share one value axis')]);
   });
 });

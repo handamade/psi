@@ -65,3 +65,15 @@ export const sevenSeries: TypedTable = {
     { week: "2026-03-16", a: 11, b: 10, c: 6, d: 7, e: 4, f: 2, g: 3 },
   ],
 };
+/** For tests: the box a bar's path covers, read from its M, H, V and Q commands. */
+export function pathBox(path: Element): { left: number; right: number; top: number; bottom: number } {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [, command, args] of path.getAttribute("d")!.matchAll(/([MHVQ])([^MHVQZ]*)/g)) {
+    const n = args!.trim().split(/[ ,]+/).map(Number);
+    if (command === "H") xs.push(n[0]!);
+    else if (command === "V") ys.push(n[0]!);
+    else n.forEach((value, i) => (i % 2 ? ys : xs).push(value));
+  }
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+}

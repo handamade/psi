@@ -26,9 +26,10 @@ export function MarkKey({ spec, mark }: LegendItem) {
   );
 }
 
+/** `role="list"`: Safari drops the role of a list drawn without bullets. */
 export function Legend({ items }: { items: LegendItem[] }) {
   return (
-    <ul className={styles.legend}>
+    <ul role="list" className={styles.legend}>
       {items.map((item) => (
         <li key={item.spec.key}>
           <MarkKey {...item} />

@@ -85,4 +85,16 @@ describe("useActivePoint", () => {
     expect(el).toHaveAttribute("data-active", "1");
     expect(el).toHaveAttribute("data-bykey", "false");
   });
+  it("a point past the last row is gone for good, not only while the rows are (D187)", async () => {
+    const { rerender } = render(<Harness count={4} />);
+    const el = screen.getByTestId("p");
+    el.focus();
+    await userEvent.keyboard("{End}");
+    expect(el).toHaveAttribute("data-active", "3");
+    rerender(<Harness count={2} />);
+    expect(el).toHaveAttribute("data-active", "");
+    expect(el).toHaveAttribute("data-bykey", "false");
+    rerender(<Harness count={4} />);
+    expect(el).toHaveAttribute("data-active", "");
+  });
 });
