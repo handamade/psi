@@ -20,7 +20,6 @@
   background: var(--psi-textarea-bg);
   color: var(--psi-textarea-fg);
   font: var(--psi-textarea-font);
-  font-family: var(--psi-font-sans);
   resize: vertical;
   transition:
     border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),

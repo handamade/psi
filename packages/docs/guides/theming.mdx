@@ -43,11 +43,51 @@ import "@handamade/psi-tokens/ember.css";
 }
 ```
 
-Without the paint rule the aside keeps the page's background with ember's foreground colors. Brand fonts apply only when the attribute is on `<html>`: in a subtree the text style combos keep the default font stacks.
+Without the paint rule the aside keeps the page's background with ember's foreground colors. Font roles do not change inside it: see [Fonts](#fonts).
 
 Color tokens you set on the page's theme do not cross into a sub-themed element. Set them on that element or inside its theme.
 
 For an app whose header and sidebar share a theme of their own, do not build this by hand: `<AppShell frameTheme="dark">` themes and paints both, and the frame around the page. `--psi-app-shell-frame-bg` is the frame's color, set in the frame's theme. `--psi-app-shell-frame-main-bg` and `--psi-app-shell-frame-main-radius` are the page's surface and its corner, set in the page's theme. See [AppShell](/docs/components/app-shell/).
+
+## Fonts
+
+Psi has five font roles. It ships no font files: load the fonts yourself, then name them.
+
+| Role | Used by | Default |
+| --- | --- | --- |
+| `--psi-font-sans` | Body text, controls, labels and table cells | The system's sans |
+| `--psi-font-display` | The page title (`PageHeading`) and the large display styles | The sans font |
+| `--psi-font-heading` | Every title below the page title | The sans font |
+| `--psi-font-mono` | The `mono` text styles | The system's monospace |
+| `--psi-font-serif` | The `serif` text styles | Georgia |
+
+The titles in the heading font are `Text` as `h2`, `h3` or `h4`, `TableCaption`, `TableHeaderCell`, and the titles of `Dialog`, `InlineAlert`, `Banner` and the charts. A table's row headers, field labels and navigation stay in the body font. For a title of your own that is a `<p>` or a `<span>`, use a class such as `.psi-text-heading-14-20-medium`.
+
+A theme you build sets the roles in `fonts`:
+
+```ts
+fonts: { sans: '"Inter", sans-serif', heading: '"Fraunces", serif' },
+```
+
+An app can set them itself, for example to let people choose a font. Do it on `:root`:
+
+```css
+:root {
+  --psi-font-heading: "Fraunces", serif;
+}
+```
+
+```ts
+document.documentElement.style.setProperty("--psi-font-heading", '"Fraunces", serif');
+```
+
+- **Cascade layers.** A theme writes its fonts in `@layer psi.theme`. Your rule wins when it is unlayered, inline, or in a layer declared after `psi.theme`. In an earlier layer, such as `psi.base`, the theme wins.
+- **Only on `<html>`.** A text style takes its font at `:root`. A role set on an element further down changes nothing that Psi draws there.
+- **Fonts belong to the page theme.** The font roles a nested `data-psi-theme` names have no effect inside it. A component's own token does, and can point at another text style: `ember` sets `--psi-button-font` to a mono one, so its buttons use the page's mono font there.
+
+Changed in 0.47.0: a `Textarea` in a nested theme keeps the page's font too. It used to take the nested theme's.
+
+A library that takes font size and weight apart, such as a data grid, can use the parts of a text style: `--psi-text-14-20-medium-size`, `-line` and `-weight`. Every text style has them.
 
 ## Up and down in other colours
 

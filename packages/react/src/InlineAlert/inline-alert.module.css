@@ -6,6 +6,7 @@
 
 .inlineAlert {
   --_psi-message-border: calc(2 * var(--psi-border-width)); /* both sides */
+  --_psi-message-title-font: var(--psi-inline-alert-title-font);
   border-radius: var(--psi-inline-alert-radius);
 
   color: var(--psi-inline-alert-fg);

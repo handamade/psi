@@ -32,7 +32,7 @@ describe("D174 default-size aliases", () => {
     expect(t["24-row-height"]).toBe("var(--psi-control-24-height)");
     expect(t["24-cell-padding-x"]).toBe("var(--psi-control-24-padding-inline)");
     expect(t["24-font"]).toBe("var(--psi-text-12-16-regular)");
-    expect(t["24-header-font"]).toBe("var(--psi-text-12-16-medium)");
+    expect(t["24-header-font"]).toBe("var(--psi-text-heading-12-16-medium)");
     // The 24 row's checkbox label is the row's height: (24 - 16) / 2 - 1 = 3.
     expect(t["24-select-hit-inset"]).toBe(
       "calc((var(--psi-table-24-row-height) - var(--psi-space-16)) / 2 - var(--psi-border-width))",
@@ -42,7 +42,7 @@ describe("D174 default-size aliases", () => {
       expect(t[`${size}-select-hit-inset`]).toBe("0px");
       expect(t[`${size}-select-align`]).toBe("baseline");
       expect(t[`${size}-font`]).toBe("var(--psi-text-14-20-regular)");
-      expect(t[`${size}-header-font`]).toBe("var(--psi-text-14-20-medium)");
+      expect(t[`${size}-header-font`]).toBe("var(--psi-text-heading-14-20-medium)");
     }
   });
 

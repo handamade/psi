@@ -41,8 +41,8 @@ describe("page-heading tokens (D118)", () => {
     });
   });
 
-  it("guidance names the page heading's style, and leaves the section heading's alone", () => {
+  it("guidance names the page heading's style, and a heading's in its own face (D195)", () => {
     expect(guidance.typographyDefaults.pageHeading).toBe("display-24-32-medium");
-    expect(guidance.typographyDefaults.heading).toBe("24-32-medium");
+    expect(guidance.typographyDefaults.heading).toBe("heading-24-32-medium");
   });
 });

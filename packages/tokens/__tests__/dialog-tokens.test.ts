@@ -11,6 +11,7 @@ describe("dialog tokens", () => {
       backdrop: "var(--psi-scrim-heavy)",
       fg: "var(--psi-fg-primary)",
       "title-fg": "var(--psi-fg-primary)",
+      "title-font": "var(--psi-text-heading-18-28-medium)", // D195
       "description-fg": "var(--psi-fg-secondary)",
       "focus-ring": "var(--psi-border-focus)",
       // D161: a modal, drawers included.

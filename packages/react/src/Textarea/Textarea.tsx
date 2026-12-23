@@ -63,7 +63,9 @@ const SPEAK_AFTER_MS = 1000;
  * `maxLength`, a counter under the control shows the length; it is not a
  * live region (a count spoken on every keystroke is noise) and joins
  * aria-describedby, so it is read with the field on focus. It follows the text
- * back when the form resets. `softLimit` lets the text run over the limit. */
+ * back when the form resets. `softLimit` lets the text run over the limit.
+ * Changed in 0.47.0: in a nested theme it keeps the page's font, as every other
+ * field does, and `--psi-textarea-font` may name another family (D195). */
 export function Textarea({
   rows = 3,
   error = false,

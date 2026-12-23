@@ -40,6 +40,25 @@ describe("Text (D109)", () => {
     }
   });
 
+  it("draws h2 to h4 in the heading face, at every size and weight, and nothing else (D195)", () => {
+    for (const [size, line] of [[12, 16], [14, 20], [16, 24], [18, 28]] as const) {
+      for (const weight of ["regular", "medium"] as const) {
+        const suffix = `${size}${weight === "medium" ? "Medium" : "Regular"}`;
+        for (const as of ["h2", "h3", "h4"] as const) {
+          const { container, unmount } = render(<Text as={as} size={size} weight={weight}>x</Text>);
+          expect((container.firstElementChild as HTMLElement).className).toMatch(new RegExp(`h${suffix}`));
+          unmount();
+        }
+        for (const as of ["p", "span", "div"] as const) {
+          const { container, unmount } = render(<Text as={as} size={size} weight={weight}>x</Text>);
+          expect((container.firstElementChild as HTMLElement).className).not.toMatch(new RegExp(`h${suffix}`));
+          unmount();
+        }
+        expect(rule(`h${suffix}`)).toMatch(new RegExp(`font:\\s*var\\(--psi-text-heading-${size}-${line}-${weight}\\)`));
+      }
+    }
+  });
+
   it("defaults to 14 regular, primary tone", () => {
     const { container } = render(<Text>x</Text>);
     const cls = (container.firstElementChild as HTMLElement).className;

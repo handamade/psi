@@ -9,7 +9,9 @@ export interface TextProps extends HTMLAttributes<HTMLElement> {
   /** The text. */
   children?: ReactNode;
   /** The element. A heading's level follows the document outline, its size
-   * the design, so `as` and `size` are separate. @default "p" */
+   * the design, so `as` and `size` are separate. An `h2` to `h4` is in the
+   * heading font, `--psi-font-heading`, which is the body's until a theme or
+   * your app sets it (D195). @default "p" */
   as?: "p" | "span" | "div" | "h2" | "h3" | "h4";
   /** Font size in px; each size carries its own line height. 24 is for a
    * headline figure (D193): add `className="psi-tabular"` when it changes. The
@@ -43,6 +45,15 @@ const styleClass: Record<`${Size}${Weight}`, string> = {
   "24regular": styles.s24Regular, "24medium": styles.s24Medium,
 };
 
+/** D195: the same sizes in the heading face, for h2 to h4. */
+const headingClass: typeof styleClass = {
+  "12regular": styles.h12Regular, "12medium": styles.h12Medium,
+  "14regular": styles.h14Regular, "14medium": styles.h14Medium,
+  "16regular": styles.h16Regular, "16medium": styles.h16Medium,
+  "18regular": styles.h18Regular, "18medium": styles.h18Medium,
+};
+const HEADINGS: ReadonlySet<string> = new Set(["h2", "h3", "h4"]);
+
 /** A line or paragraph of text at one of Psi's text styles (D109). It gives a
  * pattern tree an element per line, so a headline and its explanation do not
  * run together. Margin 0: a Stack's gap does the spacing. */
@@ -59,7 +70,8 @@ export function Text({
   ...rest
 }: TextProps) {
   const struckWord = useStruckWord(struckLabel);
-  const cls = [styles.text, styleClass[`${size}${weight}`], tone === "secondary" && styles.secondary, struck && "psi-struck", className]
+  const face = HEADINGS.has(Tag) ? headingClass : styleClass;
+  const cls = [styles.text, face[`${size}${weight}`], tone === "secondary" && styles.secondary, struck && "psi-struck", className]
     .filter(Boolean)
     .join(" ");
   return (

@@ -10,7 +10,9 @@
   margin: 0;
 }
 
-.title { margin: 0; }
+/* Two classes, so the font outranks Text's own whatever order the stylesheets
+   load in. D195: a chart's title is in the heading face as a span too. */
+.chart .title { margin: 0; font: var(--psi-chart-title-font); }
 
 .empty {
   margin: 0;

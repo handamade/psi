@@ -48,9 +48,13 @@ export function emitScaleVarsCSS(): string {
 
   lines.push("");
 
-  // Typography
+  // Typography: the shorthand, then its parts (D195) for what takes them apart,
+  // such as a data grid's theme. The face is the fourth part: the font role.
   for (const c of typographyCombos) {
-    lines.push(`    --psi-text-${comboName(c)}: ${WEIGHT_VALUES[c.weight]} ${pxToRem(c.fontSize)}/${pxToRem(c.lineHeight)} var(${comboFontVar(c)});`);
+    const name = `--psi-text-${comboName(c)}`;
+    const [size, line, weight] = [pxToRem(c.fontSize), pxToRem(c.lineHeight), WEIGHT_VALUES[c.weight]];
+    lines.push(`    ${name}: ${weight} ${size}/${line} var(${comboFontVar(c)});`);
+    lines.push(`    ${name}-size: ${size};`, `    ${name}-line: ${line};`, `    ${name}-weight: ${weight};`);
   }
 
   lines.push("");
@@ -100,6 +104,7 @@ export function emitScaleVarsCSS(): string {
   );
   lines.push(`    --psi-font-serif: Georgia, "Times New Roman", Times, serif;`);
   lines.push(`    --psi-font-display: var(--psi-font-sans);`);
+  lines.push(`    --psi-font-heading: var(--psi-font-sans);`);
 
   lines.push("");
 

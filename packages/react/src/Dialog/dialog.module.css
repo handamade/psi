@@ -128,7 +128,7 @@
 
 .title {
   margin: 0;
-  font: var(--psi-text-18-28-medium);
+  font: var(--psi-dialog-title-font);
   color: var(--psi-dialog-title-fg);
 }
 

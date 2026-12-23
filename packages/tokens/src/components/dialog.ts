@@ -10,6 +10,8 @@ export const dialogVars: Record<string, string> = {
   backdrop: "var(--psi-scrim-heavy)",
   fg: "var(--psi-fg-primary)",
   "title-fg": "var(--psi-fg-primary)",
+  // D195: the title is in the heading face, as every title below the page's.
+  "title-font": "var(--psi-text-heading-18-28-medium)",
   // D149 — the description under the title, in the secondary text colour.
   "description-fg": "var(--psi-fg-secondary)",
   // D82 — the ring on the <dialog> and on a drawer's scrolling panel, which
