@@ -19,7 +19,6 @@
 - The `reveal-once` pattern shows a secret one time, with a warning, a copy button and one way out.
 - The `destructive-confirm` pattern starts focus on Cancel, links the consequence to the dialog so a screen reader hears it on opening, and has optional parts: a reason, an acknowledgement and a refusal from the server. Its page in the docs MCP has a second preset with all of them.
 - A `DescriptionItem` you make focusable draws Psi's focus ring, through the new `--psi-description-list-focus-ring`.
-- The docs no longer say that a toast raised while a `Dialog` is open is announced: the open dialog makes everything outside it inert, live regions included. Put a `role="status"` or `role="alert"` element inside the dialog instead.
 - The docs show how a footer button submits a form in the dialog's body, and how focus moves when a menu item opens a dialog.
 
 **Upgrade notes:**
