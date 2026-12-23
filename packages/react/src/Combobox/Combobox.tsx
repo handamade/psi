@@ -55,7 +55,9 @@ interface ComboboxBaseProps extends InputAttributes {
    * error does both. Changed in 0.46.0: an explicit `aria-invalid` is kept while
    * the Field is valid; it was dropped. @default false */
   error?: boolean;
-  /** @default false */
+  /** Disabling an open Combobox closes its list. Changed in 0.47.0: it stays
+   * closed when enabled again and `onOpenChange(false)` is called; before, the
+   * list came back by itself and nothing was reported. @default false */
   disabled?: boolean;
   placeholder?: string;
   /** Writes hidden inputs, one per value, so a native form submits the
@@ -107,7 +109,8 @@ interface ComboboxBaseProps extends InputAttributes {
    * list by itself the moment the hold ends. */
   open?: boolean;
   /** Called when the list opens or closes, or, with `open` set, when it asks
-   * to. Never called for a change made through `open`. */
+   * to, and with `false` when it is disabled while open (D191). Never called
+   * for a change made through `open`. */
   onOpenChange?: (open: boolean) => void;
   /** Goes on the root element. */
   className?: string;
@@ -128,8 +131,10 @@ export interface ComboboxSingleProps extends ComboboxBaseProps {
    * value past the first page of a server-read list, or a list not loaded
    * yet (D134). The options win when they hold the value. A new valueLabel
    * belongs to the value picked when it arrives, and the text follows it
-   * unless the user is editing. */
+   * unless the user is editing. With `multiple`, use `valueLabels`. */
   valueLabel?: string;
+  /** Multi-select only (D191). */
+  valueLabels?: never;
   /** Height in px. @default 32 */
   size?: 24 | 32 | 40 | 48;
 }
@@ -142,8 +147,13 @@ export interface ComboboxMultipleProps extends ComboboxBaseProps {
   defaultValue?: string[];
   /** Called with every picked value after each change. */
   onChange?: (values: string[]) => void;
-  /** Single-select only (D134). */
+  /** Single-select only (D134); here it is `valueLabels`. */
   valueLabel?: never;
+  /** The picked values' labels, by value, for values the options don't hold:
+   * preset values past the first page of a server-read list, or a list not
+   * loaded yet (D191). The options win when they hold a value, and a value
+   * that neither names shows as itself. A label may arrive or change later. */
+  valueLabels?: Record<string, string>;
   /** Height in px; the control grows from it as Tags wrap. 24 is excluded: a
    * 24px Tag doesn't fit inside a 24px control. @default 32 */
   size?: 32 | 40 | 48;
@@ -223,6 +233,7 @@ export function Combobox(props: ComboboxProps) {
     open: openProp,
     onOpenChange,
     valueLabel,
+    valueLabels,
     className,
     style,
     ref,
@@ -290,6 +301,17 @@ export function Combobox(props: ComboboxProps) {
     lastValueLabel.current = valueLabel;
     if (valueLabel !== undefined && values[0] !== undefined) labelCache.current.set(values[0], valueLabel);
   }
+  // D191: the same for a map, entry by entry. Only a string that is new for its
+  // value is stored, so a map rebuilt on every render never undoes a label the
+  // options gave.
+  const lastValueLabels = useRef(new Map<string, string>());
+  if (multiple && valueLabels) {
+    for (const [value, label] of Object.entries(valueLabels)) {
+      if (lastValueLabels.current.get(value) === label) continue;
+      lastValueLabels.current.set(value, label);
+      labelCache.current.set(value, label);
+    }
+  }
   for (const option of options) labelCache.current.set(option.value, option.label);
   const labelOf = (value: string) => labelCache.current.get(value) ?? value;
 
@@ -327,14 +349,37 @@ export function Combobox(props: ComboboxProps) {
   // D134: controlled by `open` when it's set; otherwise our own state. Every
   // open and close goes through requestOpen, which reports it.
   const [openState, setOpenState] = useState(false);
-  const open = (openProp ?? openState) && !disabled;
+  const asked = openProp ?? openState;
+  const open = asked && !disabled;
   const requestOpen = (next: boolean) => {
     if (next === open) return;
     if (openProp === undefined) setOpenState(next);
     onOpenChange?.(next);
   };
+  // D191: disabling an open list closes it for good and says so, once. A
+  // caller that holds `open` is asked to close it.
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    const showed = wasOpen.current;
+    wasOpen.current = open;
+    if (!showed || !disabled || !asked) return;
+    setOpenState(false);
+    onOpenChange?.(false);
+    // `open` going false is the trigger; the rest is read as it stands then.
+  }, [open, disabled]);
   // Opening by key or chevron shows the whole list; typing filters (plan).
   const [filtering, setFiltering] = useState(false);
+  // D191: a disabled input gets no blur, so an unfinished single-select edit is
+  // cancelled here: the shown label comes back, and the value stands.
+  const wasDisabled = useRef(disabled);
+  useEffect(() => {
+    const turnedOff = disabled && !wasDisabled.current;
+    wasDisabled.current = disabled;
+    if (!turnedOff || !edited) return;
+    writeText(singleLabel);
+    setFiltering(false);
+    // `disabled` is the trigger; the rest is read as it stands then.
+  }, [disabled]);
   const visible = useMemo(() => {
     if (filter === false || !filtering) return options;
     const fn = filter ?? defaultFilter;

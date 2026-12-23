@@ -302,6 +302,20 @@ describe("check: accessible names", () => {
     expect(lines(md, "accessible-name")).toHaveLength(0);
   });
 
+  it("lets a Field's label name a SegmentedControl, unless it is a group Field or a tab list (D191)", () => {
+    const imp = 'import { Field, Segment, SegmentedControl, Tabs } from "@handamade/psi-react";\n';
+    const segments = '<Segment value="a">A</Segment><Segment value="b">B</Segment>';
+    const setting = `<SegmentedControl value={v} onValueChange={set}>${segments}</SegmentedControl>`;
+    const names = (jsx: string) => lines(run(imp + jsx), "accessible-name").length;
+    expect(names(`<Field label="Range"><div>${setting}</div></Field>`)).toBe(0);
+    expect(names(`<Field label="Range" group={false}>${setting}</Field>`)).toBe(0);
+    expect(names(setting)).toBe(1);
+    expect(names(`<Field>${setting}</Field>`)).toBe(1);
+    expect(names(`<Field group label="Report">${setting}</Field>`)).toBe(1);
+    expect(names(`<Field label="Outer"><Field group label="Inner">${setting}</Field></Field>`)).toBe(1);
+    expect(names(`<Tabs value={v} onValueChange={set}><Field label="Range"><SegmentedControl>${segments}</SegmentedControl></Field></Tabs>`)).toBe(1);
+  });
+
   it("does not repeat what missing-required already says", () => {
     // IconButton's aria-label is a required prop, so missing-required reports it.
     const md = run(IMPORT + "<IconButton><IconPlus /></IconButton>");

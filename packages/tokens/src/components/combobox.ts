@@ -14,6 +14,8 @@ export const comboboxVars: Record<string, string> = {
   "focus-ring": "var(--psi-border-focus)",
   "chevron-fg": "var(--psi-fg-secondary)",
   radius: "var(--psi-control-radius)",
+  // D191: a Tag's fill is this control's own colour in light (1.00:1).
+  "tag-border": "var(--psi-border-neutral)",
 
   "24-height": "var(--psi-control-24-height)",
   "32-height": "var(--psi-control-32-height)",
@@ -41,7 +43,7 @@ export const comboboxVars: Record<string, string> = {
 
   // ── An option: Menu's item values. Hover moves the highlight, so the two
   // share one background. ──
-  "option-bg": "transparent",
+  "option-bg": "var(--psi-transparent)",
   "option-bg-highlight": "var(--psi-fill-neutral3)",
   "option-fg": "var(--psi-popup-fg)",
   "option-fg-disabled": "var(--psi-fg-quaternary)",

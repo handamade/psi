@@ -1,6 +1,7 @@
 import { spacingScale } from "../src/scales/spacing.js";
 import { sizeScale } from "../src/scales/sizes.js";
 import { radiusScale } from "../src/scales/radius.js";
+import { transparentPaint } from "../src/scales/paint.js";
 import { typographyCombos, comboName, comboFontVar, WEIGHT_VALUES, displayCombos, displayName } from "../src/scales/typography.js";
 import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
 import { breakpoints, container, zIndex } from "../src/scales/layout.js";
@@ -39,9 +40,9 @@ export function emitScaleVarsCSS(): string {
 
   lines.push("");
 
-  // Radius
+  // Radius. 0 keeps its unit (D189): see scales/radius.ts.
   for (const px of radiusScale) {
-    lines.push(`    --psi-radius-${px}: ${pxToRem(px)};`);
+    lines.push(`    --psi-radius-${px}: ${px === 0 ? "0px" : pxToRem(px)};`);
   }
   lines.push(`    --psi-radius-full: 9999px;`);
 
@@ -82,6 +83,8 @@ export function emitScaleVarsCSS(): string {
   lines.push(`    --psi-focus-ring-offset-inset: ${focusRing.offsetInset}px;`);
   // Border width (D157) — see scales/border.ts.
   lines.push(`    --psi-border-width: ${borderWidth}px;`);
+  // No paint (D189) — see scales/paint.ts.
+  lines.push(`    --psi-transparent: ${transparentPaint};`);
   // Light direction (D161) — unitless, page-wide; see scales/elevation.ts.
   lines.push(`    --psi-light-x: ${lightDirection.x};`);
   lines.push(`    --psi-light-y: ${lightDirection.y};`);
@@ -237,6 +240,9 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-control:is([aria-invalid="true"], :has(.psi-control-input[aria-invalid="true"])) { border-color: var(--psi-fg-danger); }`);
   lines.push(`  .psi-control:is(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"]))) { opacity: 0.4; cursor: not-allowed; }`);
   lines.push(`  .psi-control:is(:focus-visible, :has(.psi-control-input:focus-visible)) { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); border-color: transparent; }`);
+  lines.push("  /* opacity fades the ring with the box. An aria-disabled box keeps focus, and");
+  lines.push("     at 0.7 its ring clears 3:1, as Button's does (D179, D191). */");
+  lines.push(`  .psi-control:is([aria-disabled="true"], :has(.psi-control-input[aria-disabled="true"])):is(:focus-visible, :has(.psi-control-input:focus-visible)) { opacity: 0.7; }`);
   lines.push(`  .psi-control-input { outline-offset: var(--psi-focus-ring-offset-inset); }`);
   lines.push(`  .psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }`);
   lines.push(`  .psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }`);

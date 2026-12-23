@@ -4,7 +4,7 @@ export const cardVars: Record<string, string> = {
   // D193: edge="dashed". Dashes in borderFaint look like a solid line, so they
   // take the border that is held to 3:1.
   "border-dashed": "var(--psi-border-control)",
-  bg: "transparent",
+  bg: "var(--psi-transparent)",
   gap: "var(--psi-space-16)",
   radius: "var(--psi-radius-8)",
   // D161 — hoverLift's height; a Card at rest is flat.

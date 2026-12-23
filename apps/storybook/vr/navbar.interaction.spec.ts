@@ -1,0 +1,61 @@
+import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+/** D189 — a NavBar in a window under 320px. A brand and two 32px buttons need
+ * 237px at the 24px gap, so below that they ran past the edge. From 320px up
+ * the bar is what it was. jsdom lays nothing out, so this measures it. */
+const measure = async (page: Page, width: number, buttons = 2) => {
+  await page.setViewportSize({ width, height: 400 });
+  await page.goto("/iframe.html?id=components-navbar--no-links&globals=theme:light", { waitUntil: "networkidle" });
+  return page.locator("header").evaluate((header, count) => {
+    // Out of the padding Storybook puts around a story, so the bar is as wide
+    // as the window.
+    document.body.style.cssText = "padding:0;margin:0";
+    document.body.prepend(header);
+    const inner = header.firstElementChild!;
+    const actions = inner.lastElementChild!;
+    // The story's one text button, replaced by square 32px ones.
+    actions.replaceChildren(
+      ...Array.from({ length: count }, () => {
+        const b = document.createElement("button");
+        b.style.cssText = "inline-size:32px;block-size:32px;padding:0;border:0;flex:none";
+        return b;
+      }),
+    );
+    const bar = header.getBoundingClientRect();
+    const boxes = [...actions.children].map((b) => b.getBoundingClientRect());
+    const pad = parseFloat(getComputedStyle(inner).paddingInlineEnd);
+    return {
+      width: bar.width,
+      gap: getComputedStyle(inner).columnGap,
+      height: inner.getBoundingClientRect().height,
+      rows: new Set(boxes.map((b) => b.top)).size,
+      past: Math.max(...boxes.map((b) => b.right)) - (bar.right - pad),
+      above: Math.min(...boxes.map((b) => b.top)) - bar.top,
+      below: bar.bottom - Math.max(...boxes.map((b) => b.bottom)),
+    };
+  }, buttons);
+};
+
+test("from 320px up the bar is one row at its own height @interaction", async ({ page }) => {
+  // Six buttons do not fit at 320: they still do not wrap there.
+  for (const [width, buttons] of [[320, 2], [321, 2], [800, 2], [320, 6]]) {
+    const m = await measure(page, width, buttons);
+    expect(m.width).toBe(width);
+    expect(m.gap, `${width}`).toBe("24px");
+    expect(m.height, `${width}`).toBe(64);
+    expect(m.rows, `${width}`).toBe(1);
+  }
+});
+
+test("under 320px the gap shrinks, and the actions wrap and stay inside the bar @interaction", async ({ page }) => {
+  const near = await measure(page, 319);
+  expect([near.gap, near.height, near.rows]).toEqual(["8px", 64, 1]);
+  for (const width of [220, 160, 120]) {
+    const m = await measure(page, width);
+    expect(m.past, `${width}: past the padding`).toBeLessThanOrEqual(0);
+    expect(m.above, `${width}: above`).toBeGreaterThanOrEqual(0);
+    expect(m.below, `${width}: below`).toBeGreaterThanOrEqual(0);
+  }
+  expect((await measure(page, 120)).rows).toBe(2);
+});

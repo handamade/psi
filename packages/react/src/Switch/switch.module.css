@@ -1,8 +1,14 @@
 /* ── Label wrapper ────────────────────────────────────────────── */
 
+/* A label that wraps keeps its track beside the first line (D191). A grid, so
+   the pair is still centred in a taller label; the margins centre the track in
+   a first line that is taller than it, and the line in a track that is taller. */
 .label {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-content: center;
+  align-items: start;
   gap: var(--psi-space-8);
   cursor: pointer;
   user-select: none;
@@ -29,10 +35,22 @@
   align-items: center;
   width: 36px;
   height: 20px;
-  flex-shrink: 0;
+  margin-block-start: max(0px, calc((1lh - 20px) / 2));
   border-radius: var(--psi-radius-full);
   background: var(--psi-switch-track-bg);
   transition: background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+/* The track's baseline is that of a line of the label's own text, centred on it
+   (D191). It was the bottom edge, so a Switch in a line of text or a table cell
+   sat above its middle. A zero-width space, so it takes no room. */
+.track::before {
+  content: "\200b";
+}
+
+/* With no label text the control is the track alone, at its own height. */
+.track:last-child {
+  margin-block-start: 0;
 }
 
 .input:checked + .track {
@@ -43,6 +61,17 @@
    thumb do not change under the pointer. */
 .label:hover .input:not(:checked):not(:disabled) + .track {
   background: var(--psi-switch-track-bg-hover);
+}
+
+/* In error (D191): a danger outline around the track, on or off. It stands 2px
+   off, because danger on either track colour is under 3:1. Focus takes its
+   place, as the ring sits there too. */
+.input[aria-invalid="true"]:not(:focus-visible) + .track::after {
+  content: "";
+  position: absolute;
+  inset: calc(-2px - var(--psi-border-width));
+  border: var(--psi-border-width) solid var(--psi-switch-track-border-error);
+  border-radius: inherit;
 }
 
 /* Focus visible */
@@ -59,17 +88,58 @@
   height: 16px;
   border-radius: var(--psi-radius-full);
   background: var(--psi-switch-thumb-bg);
-  left: 2px;
-  transition: left var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+  inset-inline-start: 2px;
+  transition:
+    inset-inline-start var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
   box-shadow: var(--psi-switch-thumb-shadow);
 }
 
+/* On, the thumb is the colour that reads on the accent: white on most themes,
+   dark where the accent is light (D191). The token is text-scoped
+   (psi/token-scopes), so it binds `color`, as Checkbox's check does. */
 .input:checked + .track .thumb {
-  left: 18px;
+  inset-inline-start: 18px;
+  color: var(--psi-switch-thumb-fg-checked);
+  background: currentColor;
 }
 
 /* ── Label text ──────────────────────────────────────────────── */
 
 .text {
+  margin-block-start: max(0px, calc((20px - 1lh) / 2));
   color: var(--psi-switch-fg);
+}
+
+/* ── Forced colours ──────────────────────────────────────────────
+   Every background becomes the page's own, which left a Switch with nothing to
+   see (D191). The track takes an edge, and a fill while it is on; the thumb
+   keeps a colour of its own. The track itself stays adjusted, so its focus ring
+   is still a system colour. */
+
+@media (forced-colors: active) {
+  .track::before {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    border: var(--psi-border-width) solid CanvasText;
+    border-radius: inherit;
+    line-height: calc(20px - 2 * var(--psi-border-width)); /* the same baseline inside the edge */
+  }
+
+  .input:checked + .track::before {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .thumb {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: none;
+  }
+
+  .input:checked + .track .thumb {
+    background: HighlightText;
+  }
 }

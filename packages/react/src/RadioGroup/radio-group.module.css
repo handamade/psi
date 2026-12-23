@@ -15,9 +15,15 @@
   gap: var(--psi-space-16);
 }
 
+/* A label that wraps keeps its circle beside the first line (D191). A grid, so
+   the pair is still centred in a taller label; the margins centre the circle in
+   a first line that is taller than it, and the line in a circle that is taller. */
 .label {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-content: center;
+  align-items: start;
   gap: var(--psi-space-8);
   cursor: pointer;
   user-select: none;
@@ -39,13 +45,26 @@
   box-sizing: border-box;
   width: 16px;
   height: 16px;
-  flex-shrink: 0;
+  margin-block-start: max(0px, calc((1lh - 16px) / 2));
   border: var(--psi-border-width) solid var(--psi-radio-group-circle-border);
   border-radius: var(--psi-radius-full);
   background: var(--psi-radio-group-circle-bg);
   transition:
     background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
     border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+/* The circle's baseline is that of a line of the label's own text, centred on it,
+   whatever is drawn inside (D191). It was the bottom edge while empty and the
+   mark's once there was one, so a control in a line of text or a table cell
+   moved when it was ticked. A zero-width space, so it takes no room. */
+.circle::before {
+  content: "\200b";
+}
+
+/* With no label text the control is the circle alone, at its own height. */
+.circle:last-child {
+  margin-block-start: 0;
 }
 
 .input:checked + .circle {
@@ -77,5 +96,15 @@
 }
 
 .text {
+  margin-block-start: max(0px, calc((16px - 1lh) / 2));
   color: var(--psi-radio-group-fg);
+}
+
+/* Forced colours paint every background in the page's own, which erased the
+   dot (D191). */
+@media (forced-colors: active) {
+  .input:checked + .circle::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }

@@ -38,7 +38,7 @@ describe("ember brand (WS1)", () => {
   });
 
   it("ember squares off card corners via component override (WS5): portfolio cards are square", () => {
-    expect(customerThemes.ember.componentOverrides?.["card-radius"]).toBe("0");
+    expect(customerThemes.ember.componentOverrides?.["card-radius"]).toBe("var(--psi-radius-0)");
   });
 
   it("ember defines the sepia media tint (D35)", () => {

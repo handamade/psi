@@ -24,7 +24,7 @@ describe("emitComponentVarsCSS", () => {
     expect(page).toContain("--psi-app-shell-sidebar-border-width: 0;");
     expect(page).not.toContain("--psi-app-shell-sidebar-bg");
     expect(theme).toContain("--psi-app-shell-sidebar-bg: var(--psi-bg-primary);");
-    expect(theme).toContain("--psi-app-shell-bg: transparent;");
+    expect(theme).toContain("--psi-app-shell-bg: var(--psi-transparent);");
     expect(theme).not.toContain("sidebar-width");
   });
 

@@ -17,7 +17,12 @@ export interface RadioProps {
 
 /** One choice in a RadioGroup (D104): a native radio with a built-in label,
  * drawn like Checkbox on a circle. Takes its name, checked state, required
- * and aria-invalid from the group. */
+ * and aria-invalid from the group.
+ *
+ * Changed in 0.47.0: the label is an inline grid, no longer an inline flex row, and the circle is
+ * beside the first line of a label that wraps. A `className` that sets
+ * `display: flex` on the label also needs `align-items: center`, and
+ * `flex-direction` alone does nothing. */
 export function Radio({ value, children, disabled, className, ref }: RadioProps) {
   const group = useContext(RadioGroupContext);
   const isDisabled = disabled || group?.disabled || false;

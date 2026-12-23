@@ -132,10 +132,10 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
-.region[data-placement="top-start"]    { top: 0; left: 0; align-items: flex-start; }
-.region[data-placement="top-end"]      { top: 0; right: 0; align-items: flex-end; }
-.region[data-placement="bottom-start"] { bottom: 0; left: 0; align-items: flex-start; }
-.region[data-placement="bottom-end"]   { bottom: 0; right: 0; align-items: flex-end; }
+.region[data-placement="top-start"]    { inset-block-start: 0; inset-inline-start: 0; align-items: flex-start; }
+.region[data-placement="top-end"]      { inset-block-start: 0; inset-inline-end: 0; align-items: flex-end; }
+.region[data-placement="bottom-start"] { inset-block-end: 0; inset-inline-start: 0; align-items: flex-start; }
+.region[data-placement="bottom-end"]   { inset-block-end: 0; inset-inline-end: 0; align-items: flex-end; }
 
 /* Bottom placements stack newest-nearest-the-edge. */
 .region[data-placement^="bottom"] .live {

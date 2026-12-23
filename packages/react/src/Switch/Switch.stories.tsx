@@ -49,3 +49,26 @@ export const InAField: Story = {
     </div>
   ),
 };
+
+/** D191: a label that wraps keeps its track beside the first line. */
+export const WrappedLabel: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-12)", inlineSize: 240 }}>
+      <Switch>One line</Switch>
+      <Switch defaultChecked>Send me a message when a shipment is late by more than one day</Switch>
+    </div>
+  ),
+};
+
+/** D191: marked aria-invalid, by a Field or by you, the track takes an outline
+ * in the error colour, on or off. */
+export const InError: Story = {
+  render: () => (
+    <Field group label="Alerts" error="Turn on at least one that works.">
+      <div style={{ display: "grid", gap: "var(--psi-space-12)" }}>
+        <Switch>Email</Switch>
+        <Switch defaultChecked>SMS</Switch>
+      </div>
+    </Field>
+  ),
+};

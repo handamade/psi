@@ -59,6 +59,8 @@ export interface Attr {
 
 export interface Element {
   component: ComponentEntry;
+  /** The nearest Field around it has a label and is not a group (D191). */
+  inNamedField: boolean;
   node: AnyNode;
   attrs: Attr[];
   spread: boolean;
@@ -181,10 +183,22 @@ export function checkSlots(el: Element, index: CheckIndex, ctx: RuleContext): vo
   }
 }
 
+/** Whether a Field names the group of choices inside it (D191): it has a label
+ * and is not a group. A spread or a computed `group` gets the benefit of the
+ * doubt. */
+function namesItsControl(attrs: Attr[], spread: boolean): boolean {
+  const group = attrs.find((a) => a.name === "group")?.value;
+  if (group?.kind === "literal" && group.value !== false) return false;
+  return spread || attrs.some((a) => a.name === "label");
+}
+
 export function checkAccessibleName(el: Element, ctx: RuleContext): void {
   const rule = el.component.accessibleName;
   if (!rule || el.spread) return;
   const given = new Set(el.attrs.map((a) => a.name));
+  // D191: with a value it is a radio group, which a Field names. As a Tabs' tab
+  // list it takes nothing from one.
+  if (el.component.name === "SegmentedControl" && el.inNamedField && given.has("value")) return;
   if (rule.oneOf.some((a) => given.has(a))) return;
   // A required naming prop is already reported by missing-required.
   if (el.component.props.some((p) => p.required && rule.oneOf.includes(p.name))) return;
@@ -303,6 +317,9 @@ export function runCheck(code: string, index: CheckIndex): Report {
   };
 
   const elements: Element[] = [];
+  // Opening tags inside a Field's children, and whether that Field names a
+  // group. Outer Fields are walked first, so the nearest one has the last word.
+  const inField = new Map<AnyNode, boolean>();
   walk(ast, (n) => {
     if (n.type !== "JSXElement") return;
     const opening = n.openingElement as AnyNode;
@@ -321,7 +338,13 @@ export function runCheck(code: string, index: CheckIndex): Report {
       if (nameNode.type !== "JSXIdentifier") continue; // namespaced, e.g. xlink:href
       attrs.push({ name: nameNode.name as string, value: valueOf(a.value as AnyNode | null), node: a });
     }
-    elements.push({ component, node: opening, attrs, spread, children: n.children as AnyNode[] });
+    if (component.name === "Field") {
+      const names = namesItsControl(attrs, spread);
+      walk(n.children, (inner) => {
+        if (inner.type === "JSXElement") inField.set(inner.openingElement as AnyNode, names);
+      });
+    }
+    elements.push({ component, inNamedField: inField.get(opening) ?? false, node: opening, attrs, spread, children: n.children as AnyNode[] });
     report.checked.set(component.name, (report.checked.get(component.name) ?? 0) + 1);
   });
 
