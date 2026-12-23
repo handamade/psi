@@ -111,7 +111,8 @@ export const InTable: Story = {
             </TableCell>
             <TableCell>
               <span style={line}>
-                {STATUSES.map(([status, word]) => <Tag key={status} variant={status} subtle>{word}</Tag>)}
+                {/* A shorter word, so that five tags stay on one line in CI's wider font. */}
+                {STATUSES.map(([status, word]) => <Tag key={status} variant={status} subtle>{status === "warning" ? "Watch" : word}</Tag>)}
                 <Tag variant="accent" subtle>New</Tag>
               </span>
             </TableCell>
