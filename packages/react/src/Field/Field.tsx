@@ -9,7 +9,8 @@ import styles from "./field.module.css";
 
 /** Wiring a Field provides to its control (D49): Input, NumberInput, Select, Textarea,
  * FileInput, Combobox, Checkbox and Switch consume it through useFieldWiring, where the
- * Field's values win over the caller's (D135). */
+ * Field's values win over the caller's (D135). RadioGroup and SegmentedControl
+ * consume it through useGroupWiring (D191). */
 export interface FieldContextValue {
   /** Generated (or htmlFor-overridden) id the label points at. */
   id: string;
@@ -108,7 +109,8 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
  * `announce={false}`; the description is not one, D175).
  * Auto-wires id/aria-describedby/aria-invalid/required into Input, NumberInput, Select,
  * Textarea, FileInput, Combobox, Checkbox and Switch (D49, D135); the Field's values win over the
- * control's own props (D135).
+ * control's own props (D135). A RadioGroup or a SegmentedControl takes the
+ * label and the message, and keeps its own id (D191).
  * Overriding `--psi-field-gap` or `--psi-field-label-height` on a narrower
  * scope than the theme root, inside a `Toolbar align="start"` row, also needs
  * `--psi-toolbar-action-offset` set on that same scope, or the row's button

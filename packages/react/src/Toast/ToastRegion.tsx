@@ -19,7 +19,9 @@ export type ToastFocusReturnReason = "toast-removed";
 /** The region is a `region` landmark (D90), named by `aria-label` — a name on a
  * role-less `div` is prohibited by ARIA — and `role` is not overridable. */
 export interface ToastRegionProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-  /** Corner the stack occupies. @default "bottom-end" */
+  /** Corner the stack occupies. `start` is the left edge, and the right edge in
+   * a right-to-left page. Changed in 0.47.0: `start` was the left edge there
+   * too. @default "bottom-end" */
   placement?: ToastPlacement;
   /** Called when the toast that held focus is removed and Psi is about to hand
    * focus on (D147): `event.target` is where it is going. Focus your own

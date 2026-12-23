@@ -43,3 +43,25 @@ export const Horizontal: Story = {
     </RadioGroup>
   ),
 };
+
+/** D191: a label that wraps keeps its circle beside the first line. */
+export const WrappedLabel: Story = {
+  render: () => (
+    <div style={{ inlineSize: 240 }}>
+      <RadioGroup aria-label="Delivery" defaultValue="slow">
+        <Radio value="pickup">Pick up</Radio>
+        <Radio value="slow">Standard delivery, which arrives in three to five working days</Radio>
+        <Radio value="fast">Express delivery, which arrives on the next working day</Radio>
+      </RadioGroup>
+    </div>
+  ),
+};
+
+/** D191: in a Field that is not a group, the group takes the Field's id, label and message. */
+export const InAField: Story = {
+  render: () => (
+    <Field label="Category" description="Pick the closest one.">
+      <RadioGroup defaultValue="idea">{options}</RadioGroup>
+    </Field>
+  ),
+};

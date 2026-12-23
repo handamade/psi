@@ -16,6 +16,11 @@
   flex-shrink: 0;
 }
 
+/* Previous and Next point the way the text runs (D191). */
+.nav:dir(rtl) svg {
+  scale: -1 1;
+}
+
 /* D127: every page button and every ellipsis is one slot of one width, as
    wide as the widest page number, so the arrows hold still as the page
    changes. 1ch (the advance of "0") is at least a tabular digit's width.

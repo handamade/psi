@@ -34,6 +34,10 @@ describe("combobox tokens (D130)", () => {
     expect(comboboxVars["status-fg"]).toBe(menuVars["text-fg"]);
   });
 
+  it("gives its Tags the neutral hairline: their fill is the control's own (D191)", () => {
+    expect(comboboxVars["tag-border"]).toBe("var(--psi-border-neutral)");
+  });
+
   it("aliases the shared popup cap rather than holding a literal (D131 amends D130)", () => {
     expect(comboboxVars["popup-max-height"]).toBe("var(--psi-popup-max-height)");
     expect(emitComponentVarsCSS("combobox", comboboxVars)).toContain(

@@ -10,6 +10,8 @@ import { customerThemes, assembleCustomerTheme } from "../src/themes/customers/i
 import * as matrix from "../src/contrast-matrix.js";
 import { gateTheme, ThemeGateError } from "../src/theme/gate.js";
 import type { ContrastPair } from "../src/contrast-matrix.js";
+import { checkComponentText, componentTextPairs } from "../src/component-text.js";
+import { componentVars } from "../src/components/registry.js";
 
 /** D122 — an unchecked Switch is identified by its track alone and its state
  * by where the white thumb sits on it, so WCAG 1.4.11 asks 3:1 for the track
@@ -83,9 +85,65 @@ describe("the Switch binds the control fill (D122)", () => {
   it("rests on fill-control and hovers on fill-control-hover", () => {
     expect(switchVars["track-bg"]).toBe("var(--psi-fill-control)");
     expect(switchVars["track-bg-hover"]).toBe("var(--psi-fill-control-hover)");
-    // Unchanged by D122: the checked track, the thumb, the focus ring.
+    // Unchanged by D122: the checked track, the resting thumb, the focus ring.
     expect(switchVars["track-bg-checked"]).toBe("var(--psi-fill-accent)");
     expect(switchVars["thumb-bg"]).toBe("var(--psi-fill-static-white)");
     expect(switchVars["focus-ring"]).toBe("var(--psi-border-focus)");
+  });
+});
+
+/** D191 — the checked Switch: its track on both surfaces, and the thumb on it.
+ * Ember's white thumb measured 2.62. */
+const CHECKED_TRACK: ContrastPair[] = [
+  { fg: "fillAccent", bg: "bgPrimary", minRatio: 3 },
+  { fg: "fillAccent", bg: "bgSecondary", minRatio: 3 },
+];
+
+describe("the checked Switch (D191)", () => {
+  it("paints its thumb in the on-accent colour, and its error ring in the field error colour", () => {
+    expect(switchVars["thumb-fg-checked"]).toBe("var(--psi-fg-on-accent)");
+    expect(switchVars["track-border-error"]).toBe("var(--psi-fg-danger)");
+  });
+
+  it("holds the track at 3:1 on both surfaces, and the thumb at 3:1 on the track: it is a mark, not text", () => {
+    expect(nonTextPairs()).toEqual(expect.arrayContaining(CHECKED_TRACK));
+    expect(componentTextPairs(componentVars)).toContainEqual({
+      token: "switch-thumb-fg-checked",
+      surface: "switch-track-bg-checked",
+      minRatio: 3,
+    });
+  });
+
+  it("the gate refuses an accent the page hides, naming both pairs", () => {
+    // A yellow accent with dark ink on it: the label passes, the track does not.
+    const palette = { ...defaultPalette, pale: { l: 0.9, c: 0.15, h: 100 } };
+    const slots = { ...defaultSlots, accent: "pale" };
+    const theme = { ...lightTheme, fgOnAccent: token({ from: ref.fgStaticBlack, scopes: ["text"] }) };
+    let caught: unknown;
+    try {
+      gateTheme("pale", theme, palette, slots, {}, { chartDeltaE: "warn" });
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(ThemeGateError);
+    const failing = (caught as ThemeGateError).contrastFailures.map((f) => `${f.fg}/${f.bg}`);
+    expect(failing).toEqual(["fillAccent/bgPrimary", "fillAccent/bgSecondary"]);
+  });
+
+  it("the gate refuses a theme that puts a white thumb back on a light accent", () => {
+    const go = () =>
+      gateTheme("ember", assembleCustomerTheme(ember), ember.palette, ember.slots, {
+        "switch-thumb-fg-checked": "var(--psi-fill-static-white)",
+      });
+    expect(go).toThrow(/switch-thumb-fg-checked/);
+  });
+
+  it("the gate accepts a white thumb at 3:1, under the 4.5 a label needs", () => {
+    const resolved = resolve(lightTheme, defaultPalette, defaultSlots);
+    // White on this green is 3.06.
+    const green = { ...resolved, fillAccent: { ...resolved.fillAccent!, hex: "#34a853" } };
+    const { failures } = checkComponentText(green, componentVars, { "switch-thumb-fg-checked": "#ffffff" });
+    expect(failures.map((f) => f.fg)).toContain("--psi-button-accent-fg");
+    expect(failures.map((f) => f.fg)).not.toContain("--psi-switch-thumb-fg-checked");
   });
 });

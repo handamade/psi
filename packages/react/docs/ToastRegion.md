@@ -7,7 +7,7 @@ The positioned live region that holds the toast stack (D64). Two things here are
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `placement` | `"top-start" \| "top-end" \| "bottom-start" \| "bottom-end"` | bottom-end | no | Corner the stack occupies. |
+| `placement` | `"top-start" \| "top-end" \| "bottom-start" \| "bottom-end"` | bottom-end | no | Corner the stack occupies. `start` is the left edge, and the right edge in a right-to-left page. Changed in 0.47.0: `start` was the left edge there too. |
 | `onFocusReturn` | `((event: FocusReturnEvent<"toast-removed">) => void)` | — | no | Called when the toast that held focus is removed and Psi is about to hand focus on (D147): `event.target` is where it is going. Focus your own element in the handler to take over, or call `preventDefault()` to leave focus where it is. Not called when focus had already gone elsewhere. See the Focus guide. |
 | `aria-label` | `string` | "Notifications" | no | Accessible name for the region landmark. |
 | `children` | `ReactNode` | — | yes | The stack — `Toast` and `Announcement` elements, each routed to a live wrapper by its `politeness`, or by a Toast's variant when it names none. |
