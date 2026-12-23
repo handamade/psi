@@ -87,7 +87,7 @@ export function useStruckWord(struckLabel: string | null | undefined): string | 
   return struck === undefined ? "No longer current:" : struck;
 }
 
-/** `inner` over `outer`, one component at a time; undefined replaces nothing. `formats` merge the same way, one kind at a time. */
+/** `inner` over `outer`, one component at a time; undefined replaces nothing. */
 export function mergeWords<W extends object>(outer: W, inner: W): W {
   const lay = <T extends object>(under: T, over: T): T =>
     ({ ...under, ...Object.fromEntries(Object.entries(over).filter(([, word]) => word !== undefined)) });

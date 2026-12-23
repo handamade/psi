@@ -239,7 +239,7 @@ describe("search", () => {
     const [first] = store.search("TypedTable");
     expect(first).toMatchObject({ id: "type:TypedTable", kind: "type" });
     for (const word of ["label", "time", "money", "count", "rate", "percent", "second", "minute", "hour", "year"]) expect(first.summary).toContain(word);
-    expect(store.search("column kinds grain").some((b) => b.id === "type:TypedTable")).toBe(true);
+    for (const q of ["column kinds grain", "currency"]) expect(store.search(q).some((b) => b.id === "type:TypedTable"), q).toBe(true);
     expect(store.search("").some((b) => b.kind === "type")).toBe(false);
   });
 
@@ -311,7 +311,13 @@ describe("get", () => {
     expect(page.markdown).toContain('"second" \\| "minute" \\| "hour"');
     for (const id of ["TypedTable", "typedtable", "Column", "ColumnKind", "type:Cell", "Row"]) expect(store.get(id)).toEqual(page);
     // An interface a hook takes leads to the hook.
-    expect(store.get("ValueFormat")).toEqual(store.get("hook:useFormat"));
+    const format = store.get("hook:useFormat")!;
+    expect(format.markdown).toContain('"money" \\| "count" \\| "rate" \\| "percent"');
+    expect(format.markdown).toContain('"standard" \\| "compact" \\| "short"');
+    for (const id of ["ValueFormat", "ValueKind", "NumberNotation", "TimeGrain", "PsiFormats", "formatValue", "parseTime"]) {
+      expect(index.exports).toContain(id);
+      expect(store.get(id), id).toEqual(format);
+    }
     expect(store.suggest("TypedTabel")).toContain("type:TypedTable");
   });
 

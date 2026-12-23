@@ -4,7 +4,7 @@ description: How to write amounts, rates, percentages and times the same way in 
 order: 10
 ---
 
-`useFormat` turns a value into text. The charts use the same formats, so a price reads the same in a table cell, in a tooltip and on an axis.
+`useFormat` turns a value into text. The charts use the same formats, so a price reads the same in your table, in a chart's tooltip and in a chart's own table. An axis writes round numbers and shortens large ones.
 
 ```tsx
 const { format } = useFormat();
@@ -32,7 +32,9 @@ const { format } = useFormat();
 - **`compact` is the locale's own shorthand. `short` is the one traders write,** the same in every language, with no decimals for thousands and two above. Change its letters with `shortUnits`.
 - **`signed` is for a change.** It always shows + or −, and neither on zero.
 - **A missing value is "—"** (`null` or `undefined`). One that is there but is no number or date, such as `NaN`, is "–".
-- **A negative number has a true minus,** "−", in every kind.
+- **A negative number has a true minus,** "−".
+
+Changed in 0.47.0: a chart and `formatCell` wrote "12,5%" in German and a hyphen for a minus. Compare numbers, not their text.
 
 ## Set them once
 
@@ -55,7 +57,7 @@ A format on the value wins over the provider. Keep the object outside the compon
 
 ## Times and time zones
 
-A time can be written to the year, month, day, hour, minute or second. Without a `grain`, it is shown as precisely as the value is written.
+A time can be written to the year, month, day, minute or second. Without a `grain`, it is shown as precisely as the value is written. A `grain` of `hour` still shows the minutes, as in 14:00.
 
 A value that names an instant moves with `timeZone`: one with `Z` or an offset, or milliseconds since 1970. With no `timeZone` set it is shown in UTC, never in the reader's own zone. A value without an offset, such as `"2026-03-02T09:30"`, is a time on a clock somewhere. It is shown as written.
 
@@ -66,7 +68,9 @@ Say which zone a screen uses where the reader could be wrong about it, in the ti
 A server does not know the reader's language. With no `locale`, it formats in its own, the browser formats in the reader's, and React reports a hydration mismatch. Pass the locale you used for the page:
 
 ```tsx
-<PsiProvider formats={{ locale: params.locale, timeZone: "Europe/London" }}>
+const formats = useMemo(() => ({ locale: page.locale, timeZone: "Europe/London" }), [page.locale]);
+
+<PsiProvider formats={formats}>
 ```
 
 The time zone needs no such care: it is UTC on both sides until you set one.

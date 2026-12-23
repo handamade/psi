@@ -12,18 +12,26 @@ export interface ParsedTime {
 const DATE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
 const MOMENT = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?\s?(?:(Z)|([+-])(\d{2}):?(\d{2})?)?$/i;
 
+/** `Date.UTC`, which reads the years 0 to 99 as 1900 to 1999. */
+function utc(year: number, month: number, day: number, hour: number, minute: number, second: number, ms = 0): number {
+  return new Date(Date.UTC(2000, 0, 1, hour, minute, second, ms)).setUTCFullYear(year, month - 1, day);
+}
+
+/** The first of January of year 1. Before it a formatter prints years BC without saying so. */
+const FIRST = utc(1, 1, 1, 0, 0, 0);
+
 /** The clock's reading, or null when there is no such date or time. */
 function clock(year: number, month: number, day: number, hour = 0, minute = 0, second = 0, ms = 0): number | null {
   if (hour > 23 || minute > 59 || second > 59) return null;
-  const at = Date.UTC(year, month - 1, day, hour, minute, second, ms);
+  const at = utc(year, month, day, hour, minute, second, ms);
   const read = new Date(at);
-  return read.getUTCFullYear() === year && read.getUTCMonth() === month - 1 && read.getUTCDate() === day ? at : null;
+  return at >= FIRST && read.getUTCFullYear() === year && read.getUTCMonth() === month - 1 && read.getUTCDate() === day ? at : null;
 }
 
 const QUARTER = 15 * 60_000;
 const offsets = new Map<string, number>();
 
-/** How far a zone's clock is ahead of UTC. Every zone changes its clock on a quarter of an hour, so one answer serves 15 minutes. */
+/** How far a zone's clock is ahead of UTC. Since the 1970s every zone changes its clock on a quarter of an hour, so one answer serves 15 minutes. */
 function offsetAt(instant: number, timeZone: string): number {
   if (timeZone === "UTC") return 0;
   const start = Math.floor(instant / QUARTER) * QUARTER;
@@ -35,7 +43,9 @@ function offsetAt(instant: number, timeZone: string): number {
     timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
   }).formatToParts(start);
   for (const { type, value } of fields) parts[type] = Number(value);
-  const offset = Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour!, parts.minute!, parts.second!) - start;
+  const ahead = utc(parts.year!, parts.month!, parts.day!, parts.hour!, parts.minute!, parts.second!) - start;
+  // The formatter says "1" for the year before year 1 too: no clock is a year ahead.
+  const offset = Math.abs(ahead) > 96 * QUARTER ? NaN : ahead;
   if (offsets.size >= 10_000) offsets.clear();
   offsets.set(key, offset);
   return offset;
@@ -51,10 +61,11 @@ export function parseTime(
 ): ParsedTime | null {
   if (value === null || value === undefined) return null;
   const at = (instant: number, grain: TimeGrain): ParsedTime | null => {
-    // Past what a Date can hold there is no clock to read.
-    if (Number.isNaN(new Date(instant).getTime())) return null;
-    const timeZone = format.timeZone ?? formats?.timeZone ?? "UTC";
-    return { grain: format.grain ?? grain, wall: instant + offsetAt(instant, timeZone) };
+    // Past what a Date can hold there is no clock to read, nor before year 1.
+    const readable = (ms: number) => ms >= FIRST && !Number.isNaN(new Date(ms).getTime());
+    if (!readable(instant)) return null;
+    const wall = instant + offsetAt(instant, format.timeZone ?? formats?.timeZone ?? "UTC");
+    return readable(wall) ? { grain: format.grain ?? grain, wall } : null;
   };
   // A year may be a number. The same number as milliseconds would be two seconds past 1970.
   const isYear = typeof value === "number" && Number.isInteger(value) && value >= 1000 && value <= 9999 && (format.grain ?? "year") === "year";
@@ -72,6 +83,7 @@ export function parseTime(
   if (wall === null) return null;
   const grain: TimeGrain = second === undefined ? "minute" : "second";
   if (!z && !sign) return { grain: format.grain ?? grain, wall };
+  if (Number(offsetHours ?? 0) > 23 || Number(offsetMinutes ?? 0) > 59) return null;
   const ahead = z ? 0 : (Number(offsetHours) * 60 + Number(offsetMinutes ?? 0)) * 60_000 * (sign === "-" ? -1 : 1);
   return at(wall - ahead, grain);
 }

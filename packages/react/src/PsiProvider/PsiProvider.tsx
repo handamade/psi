@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
-import { FormatsContext } from "./useFormat.js";
+import { FormatsContext, mergeFormats } from "./useFormat.js";
 import { mergeWords, WordsContext } from "./words.js";
 import type { PsiWords } from "./words.js";
 import type { PsiFormats } from "../format/formatValue.js";
@@ -32,9 +32,9 @@ export interface PsiProviderProps {
   /** How numbers and dates are written, set once (D187): `{ locale: "en-GB",
    * timeZone: "Europe/London", rate: { decimals: 5 } }`. It serves `useFormat`,
    * the charts and `NumberInput`'s locale; a component's own prop wins. When you
-   * render on a server, set `locale`, and `timeZone` if you show times: what the
-   * server would pick is not the reader's. Keep the object the same between
-   * renders. */
+   * render on a server, set `locale`: the one it would pick is not the reader's.
+   * Times are in UTC until you set a `timeZone`. Keep the object the same
+   * between renders. */
   formats?: PsiFormats;
   /** The app, or the part of it that this provider answers for. */
   children?: ReactNode;
@@ -63,7 +63,7 @@ export function PsiProvider({ announce, onAnnounce, words, formats, children }: 
   const outerWords = useContext(WordsContext);
   const allWords = useMemo(() => (words ? mergeWords(outerWords, words) : outerWords), [outerWords, words]);
   const outerFormats = useContext(FormatsContext);
-  const allFormats = useMemo(() => (formats ? mergeWords(outerFormats, formats) : outerFormats), [outerFormats, formats]);
+  const allFormats = useMemo(() => (formats ? mergeFormats(outerFormats, formats) : outerFormats), [outerFormats, formats]);
 
   const { write, hush } = outer && !ownRegions ? outer : own;
   const handle = useMemo<AnnouncerHandle>(() => {

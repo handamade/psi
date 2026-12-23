@@ -54,6 +54,18 @@ describe("a time", () => {
     expect(time(at, { grain: "minute", timeZone: "Europe/Helsinki" })).toBe("3 Mar 2026, 01:30");
     expect(time(at, { grain: "day", timeZone: "Europe/Helsinki" })).toBe("3 Mar 2026");
   });
+  it("reads the first years as themselves, and nothing before them", () => {
+    const first = -62135596800000;
+    expect(time(first)).toBe("1 Jan 1, 00:00:00");
+    expect(time("0001-01-01T00:00:00Z")).toBe("1 Jan 1, 00:00:00");
+    expect(time(first, { timeZone: "America/New_York" })).toBe("–");
+    expect(time(first, { timeZone: "Asia/Tokyo", grain: "day" })).toBe("1 Jan 1");
+    expect(time("0000-01-01")).toBe("–");
+  });
+  it("cannot read an offset no clock has, or an instant past the last one", () => {
+    for (const bad of ["2026-03-02T14:05+99:99", "2026-03-02T14:05+25:00", "2026-03-02T14:05+02:60"]) expect(time(bad)).toBe("–");
+    expect(time(8.64e15, { timeZone: "Asia/Tokyo" })).toBe("–");
+  });
   it("follows a clock change", () => {
     const berlin = { grain: "minute", timeZone: "Europe/Berlin" } as const;
     expect(time("2026-03-29T00:59Z", berlin)).toBe("29 Mar 2026, 01:59");

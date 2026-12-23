@@ -70,7 +70,7 @@ D187 was checked free on `main` and every remote branch at spec time.
   charts have, and four that had none ("Other", the switch's name, a sparkline's name, and what it says without data).
 - **`usePsiWords()`** is how a package outside `psi-react` reads them.
 - **Rendering on a server:** without a locale the text is in the server's language and then in the reader's, which is a
-  hydration mismatch. The docs say to set `formats={{ locale, timeZone }}`.
+  hydration mismatch. The docs say to set `formats.locale`. The time zone is UTC on both sides.
 
 #### 4. Time
 
@@ -168,7 +168,7 @@ another 3 to 7 times.
 
 ## Verification
 
-- Unit: each kind in nine locales, the shorthand's edges, time zones over a clock change, axis labels in one day and
+- Unit: each kind in five locales and its minus in nine, the shorthand's edges, time zones over a clock change, axis labels in one day and
   over several, the fitted range, and every fix above with the test the earlier review found missing.
 - In a browser (`charts.interaction.spec.ts`): the pointer at both ends of a bar chart, the keyboard over a chart by the
   minute, a redraw that stays silent, the table after new data, and forced colours.

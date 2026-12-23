@@ -119,7 +119,7 @@ function hookSummary(h: HookEntry): string {
 function typeSummary(name: string, types: DataTypeEntry[]): string {
   const column = types.find((t) => t.name === "Column")?.fields ?? [];
   const values = (field: string) => (column.find((f) => f.name === field)?.type ?? "").replaceAll('"', "").replaceAll(" | ", ", ");
-  return `The data of every chart: { columns, rows, partial? }. A column is { key, kind }. Kinds: ${values("kind")}. Time grains: ${values("grain")}. Type ${name}, from @handamade/psi-charts.`;
+  return `The data of every chart: { columns, rows, partial? }. A column is { key, kind, currency?, decimals?, notation?, signed?, grain?, timeZone? }. Kinds: ${values("kind")}. Time grains: ${values("grain")}. Type ${name}, from @handamade/psi-charts.`;
 }
 
 function patternSummary(p: PatternEntry): string {
@@ -160,6 +160,9 @@ function overviewPatternSummary(p: PatternEntry, limit: number): string {
   );
   return p.blocked ? `${intro}, blocked (gaps: ${p.gaps.join(", ")})` : intro;
 }
+
+/** D187: psi-react's other exports for formatting, all told on useFormat's page. */
+const FORMAT_NAMES = new Set(["formatValue", "parseTime", "ParsedTime", "PsiFormats", "ValueKind", "NumberNotation", "TimeGrain"].map((n) => n.toLowerCase()));
 
 const PATTERN_PREFIX = "pattern:";
 const UPGRADE_ALL = "upgrade:all";
@@ -416,8 +419,8 @@ export function createStore(index: PsiIndex): Store {
       const found = Object.entries(index.docs.types).find(([type, t]) => [type, ...t.aliases].some((n) => n.toLowerCase() === name));
       if (found) return { id: `type:${found[0]}`, kind: "type", title: found[0], markdown: found[1].markdown };
       // An interface a hook takes (ValueFormat, ToastOptions) is tabled on the hook's page.
-      const hook = index.hooks.find((h) => [h.returns, ...h.types.map((t) => t.name)].some((n) => n.toLowerCase() === name));
-      if (hook) return get(`hook:${hook.name}`);
+      const hook = index.hooks.find((h) => [h.returns, ...h.types.map((t) => t.name)].some((n) => n.toLowerCase() === name))?.name ?? (FORMAT_NAMES.has(name) ? "useFormat" : null);
+      if (hook) return get(`hook:${hook}`);
     }
     // D183: not in the overview, which has no room for a row; the get tool's
     // description names it, and a search for "upgrade" finds it.

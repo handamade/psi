@@ -143,6 +143,12 @@ describe("Meter (D165): invalid input", () => {
       </PsiProvider>,
     );
     expect(container).toHaveTextContent("– von 500");
+    rerender(
+      <PsiProvider formats={{ locale: "ru" }} words={{ Meter: { valueText: (value, max) => `${new Intl.NumberFormat("ru").format(value)} из ${max}` } }}>
+        <Meter label="A" value={Number.NaN} max={500} />
+      </PsiProvider>,
+    );
+    expect(container).toHaveTextContent("– из 500");
     rerender(<Meter label="A" value={Number.NaN} max={500} valueText="NaN bread" />);
     expect(container).toHaveTextContent("NaN bread");
     warn.mockRestore();

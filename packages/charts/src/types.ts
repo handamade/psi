@@ -6,7 +6,12 @@ export type ColumnKind = ValueKind;
 /** A column: its key, and how its cells are written (D187). The rest of it is
  * `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the
  * same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first
- * day), an ISO date and time, or milliseconds since 1970. */
+ * day), an ISO date and time, or milliseconds since 1970.
+ *
+ * Changed in 0.47.0: `kind` can be `rate`, and `grain` can be `hour`, `minute` or
+ * `second`: give a `switch` or a `Record` over all of them the new ones. A percent
+ * is written the locale's own way ("12,5 %" in German), and a negative number has
+ * a true minus (U+2212): compare numbers, not their text. */
 export interface Column extends ValueFormat {
   /** The cells' key in each row. */
   key: string;

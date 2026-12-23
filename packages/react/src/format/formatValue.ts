@@ -69,7 +69,10 @@ function formatNumber(value: number, format: ValueFormat, formats: PsiFormats): 
   let suffix = "";
   if (notation === "compact") {
     options.notation = "compact";
-    places = set ?? [0, 1];
+    // Each locale starts to shorten at its own size (German at a million). An amount it leaves whole keeps its own places: "€12.34", never "€12.3".
+    const written = kind === "percent" ? shift(n, -2) : n;
+    const shortened = () => numberFormatter(formats.locale, { ...options, maximumFractionDigits: 1 }).formatToParts(written).some((p) => p.type === "compact");
+    places = set ?? (shortened() ? [0, 1] : own);
   } else if (notation === "short") {
     const short = shorten(Math.abs(n), set, own);
     places = short.places;

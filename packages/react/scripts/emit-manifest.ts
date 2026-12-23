@@ -233,12 +233,18 @@ function hookDoc(name: string, file: string) {
   });
   if (!hook?.name || !hook.type) throw new Error(`emit-manifest: no exported function ${name} with a return type in ${file}`);
   const returns = hook.type.getText(source);
+  // A field typed by the name of a union of words shows the words: `ValueKind` alone tells a reader nothing (D187).
+  const written = (node: ts.TypeNode): string => {
+    const type = checker.getTypeFromTypeNode(node);
+    const words = ts.isTypeReferenceNode(node) && type.isUnion() && type.types.every((t) => t.isStringLiteral());
+    return words ? checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias) : node.getText().replace(/\s+/g, " ");
+  };
   const membersOf = (decl: ts.InterfaceDeclaration): HookMember[] =>
     decl.members.map((m) => {
       const symbol = checker.getSymbolAtLocation(m.name!)!;
       return {
         name: symbol.name,
-        type: ts.isPropertySignature(m) && m.type ? m.type.getText().replace(/\s+/g, " ") : checker.typeToString(checker.getTypeAtLocation(m)),
+        type: ts.isPropertySignature(m) && m.type ? written(m.type) : checker.typeToString(checker.getTypeAtLocation(m)),
         required: !m.questionToken,
         default: defaultOf(symbol),
         description: text(symbol),

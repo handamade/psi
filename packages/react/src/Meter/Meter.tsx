@@ -1,5 +1,7 @@
-import { useEffect, useId } from "react";
+import { useContext, useEffect, useId } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
+import { numberFormatter } from "../format/formatters.js";
+import { FormatsContext } from "../PsiProvider/useFormat.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./meter.module.css";
 
@@ -41,9 +43,10 @@ function levelOf(ratio: number, kind: MeterKind, warnAt: number): MeterLevel {
   return ratio >= warnAt ? "near" : "ok";
 }
 
-/** A number that is not one reads as "–", in our words and the provider's. */
-function readable(text: string, finite: boolean): string {
-  return finite ? text : text.replace(/[-\u2212]?(?:NaN|Infinity|∞)/g, "–");
+/** A number that is not one reads as "–", in our words and the provider's. Intl writes it in words in some languages ("не число"). */
+function readable(text: string, finite: boolean, locale: string | undefined): string {
+  if (finite) return text;
+  return text.replaceAll(numberFormatter(locale, {}).format(NaN), "–").replace(/[-\u2212]?(?:NaN|Infinity|∞)/g, "–");
 }
 
 /** A value against a limit or a goal (D165), such as €340 of a €500 budget.
@@ -62,6 +65,7 @@ export function Meter({
   ref,
 }: MeterProps) {
   const words = useWords("Meter");
+  const { locale } = useContext(FormatsContext);
   const labelId = useId();
   const validMax = Number.isFinite(max) && max > 0;
   const validValue = Number.isFinite(value);
@@ -91,7 +95,7 @@ export function Meter({
   const ratio = validMax && validValue ? value / max : 0;
   const level = levelOf(ratio, kind, validWarnAt ? warnAt : DEFAULT_WARN_AT);
   const fill = Math.min(Math.max(ratio, 0), 1);
-  const text = valueText ?? readable(words.valueText?.(value, max) ?? `${value} of ${max}`, validValue && Number.isFinite(max));
+  const text = valueText ?? readable(words.valueText?.(value, max) ?? `${value} of ${max}`, validValue && Number.isFinite(max), locale);
 
   const meterAttrs: HTMLAttributes<HTMLDivElement> = validMax && validValue
     ? {

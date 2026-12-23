@@ -20,7 +20,7 @@ describe("each kind", () => {
   it("money in whole units: decimals 0", () => {
     expect(formatValue(123450, { ...eur, decimals: 0 }, L)).toBe("€1,235");
   });
-  it("money without a currency throws, even for a missing value's neighbour", () => {
+  it("money without a currency throws", () => {
     expect(() => formatValue(1, { kind: "money" }, L)).toThrow(/currency/);
   });
   it("count: up to three places; rate: four, or what it is given", () => {
@@ -55,6 +55,16 @@ describe("a minus, in every kind and locale", () => {
   it.each([["en-GB", "12.5%", "+12.5%"], ["de", "12,5 %", "+12,5 %"], ["tr", "%12,5", "+%12,5"], ["fr", "12,5 %", "+12,5 %"]])("percent as %s writes it", (locale, unsigned, signed) => {
     expect(plain(formatValue(12.5, percent, locale))).toBe(unsigned);
     expect(plain(formatValue(12.5, { ...percent, signed: true }, locale))).toBe(signed);
+  });
+  it.each([
+    ["en-GB", "€1,234.50", "1,234.5", "1.0845", "2 Mar 2026, 14:05"],
+    ["de", "1.234,50 €", "1.234,5", "1,0845", "2. März 2026, 14:05"],
+    ["fr", "1 234,50 €", "1 234,5", "1,0845", "2 mars 2026, 14:05"],
+    ["sv", "1 234,50 €", "1 234,5", "1,0845", "2 mars 2026 14:05"],
+    ["ja", "€1,234.50", "1,234.5", "1.0845", "2026年3月2日 14:05"],
+  ])("money, a count, a rate and a time in %s", (locale, money, n, rate, at) => {
+    const all = [formatValue(123450, eur, locale), formatValue(1234.5, count, locale), formatValue(1.0845, { kind: "rate" }, locale), formatValue("2026-03-02T14:05Z", { kind: "time" }, locale)];
+    expect(all.map(plain)).toEqual([money, n, rate, at]);
   });
   it("signs a change with + or \u2212, and zero with neither", () => {
     const s: ValueFormat = { ...eur, signed: true };
@@ -109,6 +119,17 @@ describe("shortened amounts", () => {
   it("compact is the locale's own", () => {
     expect(formatValue(130_000_000, { ...eur, notation: "compact" }, L)).toBe("€1.3m");
     expect(plain(formatValue(130_000_000, { ...eur, notation: "compact" }, "de"))).toBe("1,3 Mio. €");
+  });
+  it("compact leaves a small amount its own places, wherever the locale starts to shorten", () => {
+    const compact = (value: number, format: ValueFormat, locale = L) => plain(formatValue(value, { ...format, notation: "compact" }, locale));
+    expect(compact(50, eur)).toBe("€0.50");
+    expect(compact(-1234, eur)).toBe(`${MINUS}€12.34`);
+    expect(compact(99_999, eur)).toBe("€1k");
+    expect(compact(123_456, eur)).toBe("€1.2k");
+    expect(compact(123_456, eur, "de")).toBe("1234,56 €");
+    expect(compact(1.0845, { kind: "rate" })).toBe("1.0845");
+    expect(compact(12.5, percent)).toBe("12.5%");
+    expect(compact(50, { ...eur, decimals: 0 })).toBe("€1");
   });
 });
 

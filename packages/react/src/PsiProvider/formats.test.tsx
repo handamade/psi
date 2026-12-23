@@ -36,6 +36,18 @@ describe("PsiProvider formats (D187)", () => {
     expect(seen.at(-1)!.formats).toMatchObject({ locale: "de", timeZone: "Asia/Tokyo" });
   });
 
+  it("an inner notation leaves the outer's decimals behind: they were not set for it", () => {
+    render(
+      <PsiProvider formats={{ locale: "en-GB", money: { decimals: 0 }, count: { decimals: 1 } }}>
+        <PsiProvider formats={{ money: { notation: "short" } }}>
+          <Cell value={120_000_000_000} as={{ kind: "money", currency: "EUR" }} />
+        </PsiProvider>
+      </PsiProvider>,
+    );
+    expect(text()).toBe("€1.20bn");
+    expect(seen.at(-1)!.formats.count).toEqual({ decimals: 1 });
+  });
+
   it("the function stays the same while the settings do", () => {
     const formats = { locale: "de" };
     const app = (value: number) => <PsiProvider formats={formats}><Cell value={value} as={{ kind: "count" }} /></PsiProvider>;
