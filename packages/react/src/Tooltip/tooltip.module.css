@@ -5,11 +5,10 @@
   display: inline-flex;
 }
 
-/* ── Tooltip popup ───────────────────────────────────────────── */
+/* ── The bubble ───────────────────────────────────────────────── */
 
-.tooltip {
-  position: absolute;
-  z-index: var(--psi-z-tooltip);
+/* What Tooltip and PointTooltip both look like. */
+.bubble {
   padding: var(--psi-space-4) var(--psi-space-8);
   border-radius: var(--psi-tooltip-radius);
   background: var(--psi-tooltip-bg);
@@ -19,67 +18,72 @@
   white-space: nowrap;
 }
 
-/* The bridge (D105): a transparent box over the gap between trigger and
-   bubble, so the pointer crossing it stays inside the wrapper and the bubble
-   stays open (WCAG 1.4.13 hoverable). Each placement stretches it across the
-   gap with insets (space tokens may bind insets, not width or height). */
-.tooltip::before {
-  content: "";
-  position: absolute;
+/* ── Tooltip's popover (D186) ─────────────────────────────────── */
+
+/* The top-layer box, transparent and 4px larger than the bubble on every
+   side. That edge is three things: the gap to the trigger, the space to the
+   window's edge, and the bridge of D105, over which the pointer crosses to the
+   bubble without leaving the wrapper (WCAG 1.4.13 hoverable). On every side,
+   because the box may flip. */
+.tooltip {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100vw;
+  max-block-size: 100dvh;
+  margin: 0;
+  padding: var(--psi-space-4);
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  /* Nothing between this box and the room it is placed in: the edge is
+     padding, and the box is border-box. */
+  --_psi-popup-chrome: 0px;
 }
 
-/* ── Placements ──────────────────────────────────────────────── */
-
-.top {
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: var(--psi-space-4);
+/* On :popover-open, not on .tooltip, or it would show a closed popover. The
+   bubble may then be shorter than its text, and scroll. */
+.tooltip:popover-open {
+  display: flex;
 }
 
-.top::before {
-  inset-inline: 0;
-  top: 100%;
-  bottom: calc(var(--psi-space-4) * -1);
+/* A hint wraps here, and reads as text whatever it sits in: a table cell or a
+   button around the trigger may set nowrap or another alignment. */
+.tooltip > .bubble {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: var(--psi-tooltip-max-width);
+  overflow: auto;
+  overflow-wrap: break-word;
+  text-align: start;
+  white-space: normal;
 }
 
-.bottom {
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: var(--psi-space-4);
-}
+/* ── Placement ────────────────────────────────────────────────── */
 
-.bottom::before {
-  inset-inline: 0;
-  bottom: 100%;
-  top: calc(var(--psi-space-4) * -1);
-}
+/* One keyword of position-area centres the box on that side of the trigger,
+   and the browser slides it to stay in the window. "self-" reads the direction
+   of the tooltip, not of the page, so `start` mirrors in a right-to-left part
+   of a page too. Below the anchor floor, usePopupPlacement.ts does the same. */
 
-.left {
-  right: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin-right: var(--psi-space-4);
-}
+@supports (anchor-name: --x) {
+  .tooltip {
+    /* A trigger scrolled out of its box takes the hint with it. */
+    position-visibility: anchors-visible;
+  }
 
-.left::before {
-  inset-block: 0;
-  left: 100%;
-  right: calc(var(--psi-space-4) * -1);
-}
+  .top { position-area: top; }
+  .bottom { position-area: bottom; }
+  .left { position-area: left; }
+  .right { position-area: right; }
+  .start { position-area: self-inline-start; }
+  .end { position-area: self-inline-end; }
 
-.right {
-  left: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin-left: var(--psi-space-4);
-}
-
-.right::before {
-  inset-block: 0;
-  right: 100%;
-  left: calc(var(--psi-space-4) * -1);
+  /* Beside the trigger the box cannot be capped to fit, so it leaves the row. */
+  .tooltip:is(.left, .right, .start, .end) {
+    position-try-fallbacks: flip-inline, top, bottom;
+  }
 }
 
 /* ── PointTooltip (D165) ─────────────────────────────────────── */
@@ -89,15 +93,12 @@
    puts it 8px above the point, or below it. Hidden from assistive tech and
    from the pointer, so it never covers the mark it describes. */
 .point {
+  position: absolute;
+  z-index: var(--psi-z-tooltip);
   display: grid;
   gap: var(--psi-space-2);
   pointer-events: none;
   translate: -50% calc(-100% - var(--psi-space-8));
-}
-
-/* No hover bridge: nothing hovers the bubble. */
-.point::before {
-  content: none;
 }
 
 .pointBottom {

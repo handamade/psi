@@ -14,6 +14,7 @@ import type { ComboboxOption } from "./types.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./combobox.module.css";
+import popup from "../internal/popup/popup.module.css";
 
 export type { ComboboxOption } from "./types.js";
 
@@ -675,7 +676,7 @@ export function Combobox(props: ComboboxProps) {
       <div
         ref={popupRef}
         {...popupProps}
-        className={styles.popup}
+        className={`${popup.popup} ${styles.popup}`}
         data-psi-combobox-popup
         onMouseDown={keepFocus}
       >

@@ -1,9 +1,16 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
+import { placeBeside } from "./placeBeside.js";
 
 /** Where a popup sits against its anchor. "-start" and "-end" are logical:
  * "-start" lines the popup up with the anchor's inline-start edge. */
 export type PopupPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
+
+/** One side of the anchor, centred on it (D186). "start" and "end" follow the
+ * anchor's reading direction; "left" and "right" never do. */
+export type PopupSide = "top" | "bottom" | "left" | "right" | "start" | "end";
+
+const isSide = (placement: PopupPlacement | PopupSide): placement is PopupSide => !placement.includes("-");
 
 /** True when the browser can place the popover declaratively. Above this
  * floor the placement is CSS's and the fallback branch below is inert. */
@@ -20,7 +27,7 @@ interface Options {
   popoverRef: RefObject<HTMLElement | null>;
   anchorRef: RefObject<HTMLElement | null>;
   open: boolean;
-  placement: PopupPlacement;
+  placement: PopupPlacement | PopupSide;
   anchorName: string;
   /** Make the popup at least as wide as its anchor (D130). */
   matchWidth?: boolean;
@@ -38,6 +45,33 @@ function blockChrome(el: HTMLElement): number {
   );
 }
 
+/** The fallback for a side (D186). The popup must be showing: a hidden one
+ * measures 0. */
+function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSide) {
+  // Cleared first, so a cap from a previous pass is not measured.
+  popover.style.maxBlockSize = "";
+  const { width, height } = popover.getBoundingClientRect();
+  const doc = anchor.ownerDocument;
+  const rtl = getComputedStyle(anchor).direction === "rtl";
+  const side =
+    placement === "start" ? (rtl ? "right" : "left") : placement === "end" ? (rtl ? "left" : "right") : placement;
+  const placed = placeBeside({
+    anchor: anchor.getBoundingClientRect(),
+    side,
+    width,
+    height,
+    // The window less its scrollbars, which is what `fixed` is placed in.
+    view: {
+      width: doc.documentElement.clientWidth || window.innerWidth,
+      height: doc.documentElement.clientHeight || window.innerHeight,
+    },
+  });
+  popover.style.position = "fixed";
+  popover.style.left = `${placed.left}px`;
+  popover.style.top = `${placed.top}px`;
+  if (placed.maxHeight !== undefined) popover.style.maxBlockSize = `${placed.maxHeight}px`;
+}
+
 /** Placement for an anchored popup (D53; moved out of Menu by D130).
  *
  * Above the anchor floor this hook only declares anchor-name /
@@ -47,9 +81,11 @@ function blockChrome(el: HTMLElement): number {
  * keeps it current. That branch is dead code above the anchor floor and is
  * deletable outright once the floor rises.
  *
- * The fallback doesn't flip. It does keep the popup inside the window on its
- * own side (D131): when the room there is less than the popup's CSS
- * `max-block-size`, it caps the popup at the room.
+ * For a corner the fallback doesn't flip. It does keep the popup inside the
+ * window on its own side (D131): when the room there is less than the popup's
+ * CSS `max-block-size`, it caps the popup at the room. For a side it flips and
+ * slides too (D186, placeBeside.ts), and measures again when the popup or its
+ * anchor changes size.
  *
  * `matchWidth` (D130): `min-inline-size: anchor-size(width)` where
  * `anchor-size()` is supported, the anchor's measured width elsewhere. */
@@ -91,6 +127,10 @@ export function usePopupPlacement({
     if (!anchor || !popover) return;
 
     const place = () => {
+      if (isSide(placement)) {
+        if (placeByScript) placeSide(popover, anchor, placement);
+        return;
+      }
       const rect = anchor.getBoundingClientRect();
       if (sizeByScript) popover.style.minInlineSize = `${rect.width}px`;
       if (!placeByScript) return;
@@ -123,7 +163,12 @@ export function usePopupPlacement({
     place();
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
+    // A side is centred on its anchor, so its place depends on both sizes.
+    const observer = isSide(placement) && typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    observer?.observe(popover);
+    observer?.observe(anchor);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };

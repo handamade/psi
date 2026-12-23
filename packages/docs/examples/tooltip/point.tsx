@@ -28,8 +28,10 @@ export default function TooltipPoint() {
         onFocus={() => setActive(0)}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          e.preventDefault(); // or the page scrolls sideways under the plot
           if (e.key === "ArrowRight") setActive((i) => Math.min((i ?? -1) + 1, points.length - 1));
-          if (e.key === "ArrowLeft") setActive((i) => Math.max((i ?? 1) - 1, 0));
+          else setActive((i) => Math.max((i ?? 1) - 1, 0));
         }}
       />
       <span id={hintId} className="psi-sr-only">
