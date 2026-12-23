@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { HTMLAttributes, ReactNode, Ref } from "react";
+import type { HTMLAttributes, PointerEvent as ReactPointerEvent, ReactNode, Ref } from "react";
 import { Announcement } from "./Announcement.js";
 import { Toast } from "./Toast.js";
 import type { ToastPoliteness, ToastVariant } from "./Toast.js";
 import { ToastRegion } from "./ToastRegion.js";
 import type { ToastFocusReturnReason, ToastPlacement } from "./ToastRegion.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { rendersNothing } from "../internal/rendersNothing.js";
 import { ToastContext } from "./useToast.js";
 import type { AnnounceOptions, ToastHandle, ToastOptions } from "./useToast.js";
 
@@ -15,17 +16,43 @@ import type { AnnounceOptions, ToastHandle, ToastOptions } from "./useToast.js";
  * same value before Psi owned it. */
 const ANNOUNCEMENT_DWELL = 1000;
 
+/** The longest wait setTimeout can count, in ms. Anything longer fires at once. */
+const LONGEST_TIMER = 2 ** 31 - 1;
+
+/** What stays free above and below a toast that is scrolled to: the region's padding. */
+const ROOM = 16;
+
+/** What the browser would draw a focus ring for: focus from the keyboard, or in
+ * a text field. A click on a toast's text focuses the region (D136), and is not. */
+function showsRing(el: Element): boolean {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return true; // a test DOM without the selector
+  }
+}
+
 /** Everything but the provider's own props is forwarded to its ToastRegion
  * (D91) — the same surface ToastRegion takes, so `aria-label`, `ref`,
  * `className` and `data-*` attributes land on the region element. */
 export interface ToastProviderProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-  /** Max simultaneous toasts; the oldest is evicted first. @default 3 */
+  /** Toasts on screen at once; past it the oldest one with a timer leaves.
+   * Changed in 0.47.0: a toast with no timer is never pushed out, and such
+   * toasts can take the stack past the limit (D190). Merge repeats with
+   * `show({ key })`. @default 3 */
   limit?: number;
-  /** Auto-dismiss for toasts with no action, in ms. @default 5000 */
-  duration?: number;
-  /** Auto-dismiss for toasts carrying an action, in ms. An affordance that
-   * vanishes before it can be reached is not an affordance. @default 10000 */
-  actionDuration?: number;
+  /** How long a toast stays, in ms; `null` for no timer. For toasts that are
+   * not `danger` and have no action. @default 5000 */
+  duration?: number | null;
+  /** How long a toast with an action stays, in ms; `null` for no timer.
+   * Changed in 0.47.0: it stays until it is dismissed (D190). Pass 10000 for
+   * the old time. @default null */
+  actionDuration?: number | null;
+  /** How long a `danger` toast stays, in ms; `null` for no timer (D190). One
+   * that also has an action takes the longer of the two times. Changed in
+   * 0.47.0: it stays until it is dismissed. Pass 5000 for the old time.
+   * @default null */
+  dangerDuration?: number | null;
   /** Corner the stack occupies. @default "bottom-end" */
   placement?: ToastPlacement;
   /** Forwarded to ToastRegion: called when the toast that held focus is
@@ -49,6 +76,7 @@ export interface ToastProviderProps extends Omit<HTMLAttributes<HTMLDivElement>,
 
 interface QueuedToast {
   id: string;
+  key?: string;
   variant: ToastVariant;
   message: ReactNode;
   action?: ReactNode;
@@ -57,8 +85,8 @@ interface QueuedToast {
   statusLabel?: string | null;
   /** Left undefined when show() did not pass one, so the provider's applies. */
   dismissLabel?: string;
-  /** Total lifetime for this toast, chosen at show() time. */
-  duration: number;
+  /** Whether it leaves by itself, decided at show() time. */
+  timed: boolean;
 }
 
 /** Speech only: rendered as an Announcement, never counted against `limit`. */
@@ -89,10 +117,21 @@ interface TimerState {
  * nothing), a stateful container may exist when the state has no natural
  * owner, and it must be opt-in.
  *
- * Timers pause while the pointer or focus is inside the region (WCAG 2.2.1),
- * and resume with the time *remaining* rather than a fresh full duration —
- * restarting would let a user hold a toast open indefinitely by jiggling the
- * mouse.
+ * **What needs an answer waits for it.** Changed in 0.47.0: a `danger` toast,
+ * and one with an action, stays until it is dismissed (D190). They left after 5
+ * and 10 seconds: `actionDuration={10000} dangerDuration={5000}` brings that
+ * back. Every toast has a dismiss button.
+ *
+ * The other timers pause while the pointer is over a toast and while keyboard
+ * focus is in the stack, each by itself (WCAG 2.2.1, D190), and resume with the
+ * time *remaining* rather than a fresh full duration: restarting would let a
+ * user hold a toast open indefinitely by jiggling the mouse.
+ *
+ * **A burst** (D190): `show({ key })` replaces the toast with that key in place.
+ * Past `limit` the oldest toasts with a timer leave. Those that stay do not,
+ * because nobody may have read them. A stack of four or more scrolls when the
+ * window cannot hold it, and a new toast is brought into view unless the pointer
+ * or keyboard focus is in the stack.
  *
  * **Announcements share the queue, not the limit (D91).** `announce()` adds a
  * speech-only Announcement to the same region — never a live region of its
@@ -109,7 +148,8 @@ interface TimerState {
 export function ToastProvider({
   limit = 3,
   duration = 5000,
-  actionDuration = 10000,
+  actionDuration = null,
+  dangerDuration = null,
   placement = "bottom-end",
   dismissLabel,
   children,
@@ -118,20 +158,38 @@ export function ToastProvider({
   const [toasts, setToasts] = useState<QueuedToast[]>([]);
   const [announcements, setAnnouncements] = useState<QueuedAnnouncement[]>([]);
   const timers = useRef(new Map<string, TimerState>());
+  /** The toasts as of the last call, so that two calls in one tick see each
+   * other; `toasts` is what is rendered. */
+  const queue = useRef<QueuedToast[]>([]);
+  /** The toast last shown, until it has been drawn. */
+  const latest = useRef<string>(undefined);
+  const stack = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
   const seq = useRef(0);
   const idPrefix = useId();
 
-  const remove = useCallback((id: string) => {
+  const commit = useCallback((next: QueuedToast[]) => {
+    queue.current = next;
+    setToasts(next);
+  }, []);
+
+  const disarm = useCallback((id: string) => {
     const timer = timers.current.get(id);
     if (timer?.handle !== undefined) clearTimeout(timer.handle);
     timers.current.delete(id);
-    // Ids come from one sequence, so the id names one item in one list. The
-    // other list keeps its identity, so a removal that matches nothing (an
-    // id already gone) lets React bail out of the re-render.
-    setToasts((prev) => (prev.some((t) => t.id === id) ? prev.filter((t) => t.id !== id) : prev));
-    setAnnouncements((prev) => (prev.some((a) => a.id === id) ? prev.filter((a) => a.id !== id) : prev));
   }, []);
+
+  const remove = useCallback(
+    (id: string) => {
+      disarm(id);
+      // Ids come from one sequence, so the id names one item in one list. The
+      // other list keeps its identity, so a removal that matches nothing (an
+      // id already gone) lets React bail out of the re-render.
+      if (queue.current.some((t) => t.id === id)) commit(queue.current.filter((t) => t.id !== id));
+      setAnnouncements((prev) => (prev.some((a) => a.id === id) ? prev.filter((a) => a.id !== id) : prev));
+    },
+    [commit, disarm],
+  );
 
   /** Arm (or re-arm) one toast's timer for `ms`. Paused timers are recorded
    * but not scheduled, so a toast raised while the pointer is already inside
@@ -147,29 +205,33 @@ export function ToastProvider({
   );
 
   const show = useCallback(
-    ({ variant = "neutral", message, action, politeness, statusLabel, dismissLabel: own }: ToastOptions): string => {
-      const id = `${idPrefix}-${seq.current++}`;
-      const lifetime = action != null ? actionDuration : duration;
+    ({ key, duration: own, variant = "neutral", action, ...rest }: ToastOptions): string => {
+      const known = key === undefined ? undefined : queue.current.find((t) => t.key === key);
+      const id = known?.id ?? `${idPrefix}-${seq.current++}`;
 
-      setToasts((prev) => {
-        const next = [
-          ...prev,
-          { id, variant, message, action, politeness, statusLabel, dismissLabel: own, duration: lifetime },
-        ];
-        // Evict oldest-first past the limit, disposing their timers as we go.
-        while (next.length > limit) {
-          const evicted = next.shift()!;
-          const timer = timers.current.get(evicted.id);
-          if (timer?.handle !== undefined) clearTimeout(timer.handle);
-          timers.current.delete(evicted.id);
-        }
-        return next;
-      });
+      // Those that apply; no timer is the longest.
+      const times = [variant === "danger" && dangerDuration, !rendersNothing(action) && actionDuration].filter((t) => t !== false);
+      const longest = times.length === 0 ? duration : Math.max(...times.map((t) => t ?? Infinity));
+      const lifetime = (own === undefined ? longest : own) ?? Infinity;
+      const timed = lifetime <= LONGEST_TIMER;
 
-      arm(id, lifetime);
+      const toast: QueuedToast = { ...rest, id, key, variant, action, timed };
+      let next = known ? queue.current.map((t) => (t === known ? toast : t)) : [...queue.current, toast];
+      // D190: only what would leave anyway is pushed out, and never the new one.
+      while (next.length > limit) {
+        const evicted = next.find((t) => t.timed && (t !== toast || limit < 1));
+        if (!evicted) break;
+        disarm(evicted.id);
+        next = next.filter((t) => t !== evicted);
+      }
+      latest.current = id;
+      commit(next);
+
+      disarm(id);
+      if (timed && next.includes(toast)) arm(id, lifetime);
       return id;
     },
-    [actionDuration, arm, duration, idPrefix, limit],
+    [actionDuration, arm, commit, dangerDuration, disarm, duration, idPrefix, limit],
   );
 
   const announce = useCallback(
@@ -188,9 +250,9 @@ export function ToastProvider({
       if (timer.handle !== undefined) clearTimeout(timer.handle);
     }
     timers.current.clear();
-    setToasts([]);
+    commit([]);
     setAnnouncements([]);
-  }, []);
+  }, [commit]);
 
   const pause = useCallback(() => {
     if (pausedRef.current) return;
@@ -220,16 +282,83 @@ export function ToastProvider({
     }
   }, [remove]);
 
-  // A provider torn down with toasts in flight must not fire into a dead tree.
-  useEffect(() => {
-    const pending = timers.current;
-    return () => {
-      for (const timer of pending.values()) {
-        if (timer.handle !== undefined) clearTimeout(timer.handle);
-      }
-      pending.clear();
+  // D190: two reasons to pause, each with an end of its own.
+  /** The pointers over the stack: a finger elsewhere does not end the mouse's hover. */
+  const pointers = useRef(new Set<number>());
+  /** What holds the keyboard's focus. It can stand outside the stack in the
+   * page: React sends the events of a portal, such as a toast's menu, here. */
+  const focused = useRef<Element | null>(null);
+  const settle = useCallback(() => {
+    if (pointers.current.size > 0 || focused.current) pause();
+    else resume();
+  }, [pause, resume]);
+
+  const unfollow = useRef(() => {});
+  /** The pointer is over a toast. Followed on the page from here: a toast
+   * removed from under it need not report that it left. */
+  const onPointerOver = ({ pointerId }: ReactPointerEvent) => {
+    unfollow.current();
+    const el = stack.current;
+    if (!el) return;
+    const onMove = (event: PointerEvent) => {
+      // An `out` to nowhere: the pointer left the window, or the finger lifted.
+      if (event.type === "pointerout" ? event.relatedTarget !== null : event.composedPath().includes(el)) return;
+      if (!pointers.current.delete(event.pointerId)) return;
+      if (pointers.current.size === 0) unfollow.current();
+      settle();
     };
-  }, []);
+    // Each shadow root on the way up as well: a move inside one stays there.
+    const roots: Node[] = [el.getRootNode()];
+    for (let root = roots[0]; root instanceof ShadowRoot; roots.push(root)) root = root.host.getRootNode();
+    for (const root of roots) {
+      root.addEventListener("pointerover", onMove as EventListener, true);
+      root.addEventListener("pointerout", onMove as EventListener, true);
+    }
+    unfollow.current = () => {
+      for (const root of roots) {
+        root.removeEventListener("pointerover", onMove as EventListener, true);
+        root.removeEventListener("pointerout", onMove as EventListener, true);
+      }
+    };
+    pointers.current.add(pointerId);
+    settle();
+  };
+
+  /** Whether focus has gone. When only the window lost it, it is still there. */
+  const checkFocus = useCallback(() => {
+    const el = focused.current;
+    if (!el || (el.isConnected && (el.getRootNode() as Document | ShadowRoot).activeElement === el)) return;
+    focused.current = null;
+    settle();
+  }, [settle]);
+
+  const elements = useRef(new Map<string, HTMLElement>());
+  useEffect(() => {
+    // Firefox reports no blur when the focused toast is removed.
+    checkFocus();
+    // In a stack taller than the window, bring in the toast just shown, unless
+    // someone is reading the stack. By hand: scrollIntoView can move the page.
+    const el = latest.current === undefined ? undefined : elements.current.get(latest.current);
+    latest.current = undefined;
+    const region = el?.offsetParent;
+    if (!el || !region || pausedRef.current) return;
+    const top = el.offsetTop - ROOM;
+    const bottom = el.offsetTop + el.offsetHeight + ROOM;
+    if (top < region.scrollTop) region.scrollTop = top;
+    else if (bottom > region.scrollTop + region.clientHeight) region.scrollTop = bottom - region.clientHeight;
+  }, [toasts, checkFocus]);
+
+  // A provider torn down with toasts in flight must not fire into a dead tree.
+  // Paused, not dropped: StrictMode and Activity bring the same toasts back.
+  useEffect(() => {
+    settle();
+    return () => {
+      unfollow.current();
+      pointers.current.clear();
+      focused.current = null;
+      pause();
+    };
+  }, [pause, settle]);
 
   const handle = useMemo<ToastHandle>(
     () => ({ show, announce, dismiss: remove, clear }),
@@ -240,15 +369,27 @@ export function ToastProvider({
     <ToastContext.Provider value={handle}>
       {children}
       <div
-        onPointerEnter={pause}
-        onPointerLeave={resume}
-        onFocusCapture={pause}
-        onBlurCapture={resume}
+        ref={stack}
+        onPointerOver={onPointerOver}
+        onFocusCapture={(event) => {
+          focused.current = showsRing(event.target) ? event.target : null;
+          settle();
+        }}
+        onKeyDownCapture={(event) => {
+          // Focus a click put here is the keyboard's from now on.
+          focused.current = event.target as Element;
+          settle();
+        }}
+        onBlurCapture={checkFocus}
       >
         <ToastRegion {...regionProps} placement={placement}>
           {toasts.map((t) => (
             <Toast
               key={t.id}
+              ref={(el) => {
+                if (el) elements.current.set(t.id, el);
+                return () => void elements.current.delete(t.id);
+              }}
               variant={t.variant}
               action={t.action}
               politeness={t.politeness}

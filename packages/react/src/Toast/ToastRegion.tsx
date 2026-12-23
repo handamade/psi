@@ -116,8 +116,8 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  *
  * **It is heard under an open dialog.** Changed in 0.46.0: a toast or an
  * announcement added while a Psi `Dialog` is open is spoken, through hidden
- * live regions inside the topmost one (D180). It used to be silent until the
- * dialog closed. Remove a `role="status"` you put in the dialog for the same
+ * live regions inside the topmost one (D180), or inside another library's
+ * native modal over it (D190). It used to be silent until the dialog closed. Remove a `role="status"` you put in the dialog for the same
  * text. Under a `PsiProvider` the wrappers are not live, and the provider says
  * each item.
  *
@@ -126,8 +126,7 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * if it was last), then, once the stack is empty, back to the element focused
  * before focus entered the region, then to the region itself
  * (`tabindex="-1"`). A pointer dismissal goes back first: a mouse user who
- * clicked an X is leaving the stack, and focus left in it would hold the
- * provider's timers paused. Focus the user moved elsewhere is left alone.
+ * clicked an X is leaving the stack. Focus the user moved elsewhere is left alone.
  * `onFocusReturn` sees the move, and can take it over or decline it (D147). */
 export function ToastRegion({
   placement = "bottom-end",

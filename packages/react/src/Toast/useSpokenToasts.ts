@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect } from "react";
 import type { ReactNode, RefObject } from "react";
-import { topmostOpenModal } from "../Dialog/modalStack.js";
+import { topmostModal } from "../Dialog/modalStack.js";
 import { AnnouncerContext } from "../internal/announcer/AnnouncerContext.js";
 import { spokenText } from "../internal/announcer/spokenText.js";
 import { useLiveRegions } from "../internal/announcer/useLiveRegions.js";
@@ -38,7 +38,7 @@ export function useSpokenToasts(regionRef: RefObject<HTMLElement | null>): { liv
   const voice = useLatestRef({
     say: (text: string, options: LineOptions) => {
       if (announcer) return announcer.say(text, options);
-      const modal = topmostOpenModal();
+      const modal = topmostModal();
       if (modal && !modal.contains(regionRef.current)) inDialog.write(text, options);
     },
     hush: (item: Node) => (announcer ?? inDialog).hush(item),
