@@ -17,6 +17,7 @@ On/off toggle (`role="switch"`) with a built-in label; for settings that take ef
 |---|---|
 | Space | Toggles. Native checkbox input with role="switch"; announced as a switch, not a checkbox. |
 
+aria-invalid, from a Field or from you, draws a danger outline around the track, on or off; the outline gives way to the focus ring (D191). Pair it with a message, since an outline alone says nothing. In forced colours the track keeps an edge, and a Highlight fill while on.
 
 ## Theming
 

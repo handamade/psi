@@ -16,7 +16,7 @@ The `role="tablist"` container (D67). Owns the roving tabindex: the whole list i
 
 | Keys | Behavior |
 |---|---|
-| Arrow Left / Arrow Right | Horizontal orientation: moves to the previous/next tab, wrapping at both ends. Selection follows focus (automatic activation), except onto a disabled tab, which takes focus and the tab stop but not the selection (D131). |
+| Arrow Left / Arrow Right | Horizontal orientation: moves to the previous/next tab, wrapping at both ends; right to left, Left is next (D191). Selection follows focus (automatic activation), except onto a disabled tab, which takes focus and the tab stop but not the selection (D131). |
 | Arrow Up / Arrow Down | Vertical orientation: the same, on the block axis. The cross-axis arrows are ignored rather than swallowed. |
 | Home / End | Jumps to the first or last tab, disabled or not. |
 

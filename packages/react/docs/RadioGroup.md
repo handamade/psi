@@ -25,7 +25,7 @@ A set of native radios sharing one name (D104). The browser supplies the keyboar
 | Tab | Enters the group on the checked radio, or the first one; one tab stop for the group. |
 | Arrow keys | Move to the next or previous radio and select it (native radios sharing one name). |
 
-Native radios sharing one name (D104). Inside Field group the fieldset and legend form and name the group, so RadioGroup adds no role; standalone it is role="radiogroup" and needs aria-label or aria-labelledby. A required or invalid Field makes every radio required and aria-invalid.
+Native radios sharing one name (D104). Inside Field group the fieldset and legend form and name the group, so RadioGroup adds no role; standalone it is role="radiogroup" and needs aria-label or aria-labelledby. In a Field that is not a group it is a radiogroup with the Field's id, label and message, and the Field's label wins over its aria-label (D191). A required or invalid Field makes every radio required and aria-invalid.
 
 ## Theming
 

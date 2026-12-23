@@ -2,7 +2,7 @@
 
 Date: 2026-12-23. Status: **Implemented** on branch `claude/d191-choice-controls-8538a2`.
 
-Fourteen small requests about `Combobox`, `Select`, `Checkbox`, `Radio`, `Switch`,
+Small requests about `Combobox`, `Select`, `Checkbox`, `Radio`, `Switch`,
 `SegmentedControl`, `Tabs`, the two pagers and `.psi-control`, from limits
 discussions, a consumer app's gap ledger and earlier decisions' follow-ups. The
 owner approved the scope; the defaults below are this spec's.
@@ -38,6 +38,13 @@ D191 was checked free on `main` and every remote branch at spec time.
     in `Tabs` and `SegmentedControl` went against their direction.
 12. **`.psi-control` with `aria-disabled`** faded its focus ring with the box, to
     1.91:1 in light.
+13. **A box moved when it was ticked**, found during the build. The control's baseline
+    was its bottom edge while empty and the mark inside it once there was one. In a
+    `Table`'s selection cell at 32, 40 and 48 the empty box sat 2.5 to 3px above the
+    middle and the mixed one 2px below. `Radio` did the same in a line of text, and
+    `Switch` sat above it in both states.
+14. **The toast region** was placed by left and right, so `top-end` was the right edge
+    in a right-to-left page too.
 
 ## Decisions
 
@@ -135,12 +142,21 @@ Both limits of D156 are gone, for an uncontrolled select:
 - `Pagination`'s and `CursorPagination`'s chevrons mirror under `:dir(rtl)`.
 - `useTabsKeyboard` swaps Left and Right when the list computes to right-to-left. Up,
   Down, Home and End do not change.
+- The toast region is placed by its logical edges.
 - **Left-to-right pixels do not change.**
 
 #### 8. `.psi-control` with `aria-disabled`
 
 At 0.7 opacity while it shows its focus ring, not 0.4: `Button`'s rule from D179. The
 ring then measures 3.36 (light) or more on the page and 3.53 or more on a panel.
+
+#### 9. One baseline in every state
+
+The mark holds a zero-width space, so its baseline is that of a line of the label's own
+text, centred on it, whatever is drawn inside. A box, circle or track is then level with
+the text beside it and in the middle of a table cell, empty, ticked or mixed, and without
+a rule in `Table`. In a side-label `FieldStack` a `RadioGroup` moves up 2px, level with
+its label. Labels that are flex or grid items do not move: a baseline is not read there.
 
 ## Measured
 
@@ -175,4 +191,5 @@ From the resolved tokens, with the gate's own functions:
   one-line labels against the old layout, forced colours by pixel, right-to-left
   positions, the ring's contrast.
 - `vr`: the stories whose pixels must change are a Combobox with Tags, `Switch` in
-  Ember and `Switch` in error. Any other changed baseline is a defect.
+  Ember and in error, a selectable `Table`, and a `RadioGroup` in a side-label
+  `FieldStack`. Any other changed baseline is a defect.

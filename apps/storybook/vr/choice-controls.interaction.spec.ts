@@ -45,7 +45,7 @@ for (const [id, role, size] of WRAPPED) {
     expect(two.text.top).toBe(two.label.top);
   });
 
-  test(`${role}: a one-line label sits where a centred flex row put it @interaction`, async ({ page }) => {
+  test(`${role}: a one-line label sits where a centred flex row puts it @interaction`, async ({ page }) => {
     await open(page, id);
     const input = page.getByRole(role).nth(0);
     const label = input.locator("xpath=ancestor::label");
@@ -97,12 +97,14 @@ for (const size of ["24", "32", "40", "48", "two-row-header"]) {
         }),
       );
     const boxes = page.getByRole("checkbox");
+    // The input is visually hidden, so a pointer lands on its label.
+    const press = (i: number) => boxes.nth(i).evaluate((el) => (el as HTMLInputElement).click());
     const seen: Awaited<ReturnType<typeof offsets>> = [];
-    for (let i = 0; i < (await boxes.count()); i++) if (await boxes.nth(i).isChecked()) await boxes.nth(i).uncheck();
+    for (let i = 0; i < (await boxes.count()); i++) if (await boxes.nth(i).isChecked()) await press(i);
     seen.push(...(await offsets()));
-    await boxes.nth(1).check();
+    await press(1);
     seen.push(...(await offsets()));
-    await boxes.nth(0).check();
+    await press(0);
     seen.push(...(await offsets()));
     expect(new Set(seen.map((s) => s.state))).toEqual(new Set(["empty", "ticked", "mixed"]));
     for (const s of seen) expect(Math.abs(s.off), JSON.stringify(s)).toBeLessThanOrEqual(0.5);
@@ -154,8 +156,9 @@ for (const dir of ["ltr", "rtl"] as const) {
       const areas: Record<string, { xs: number[]; ys: number[] }> = {};
       const input = root.querySelector("input")!;
       let text = 0;
-      for (let y = box.top + 0.5; y < box.bottom; y++)
-        for (let x = box.left + 0.5; x < box.right; x++) {
+      // Whole pixels: elementFromPoint rounds a half to the next one.
+      for (let y = box.top; y < box.bottom; y++)
+        for (let x = box.left; x < box.right; x++) {
           const el = document.elementFromPoint(x, y);
           if (el === input) text++;
           const button = el?.closest("button");
