@@ -36,12 +36,11 @@ describe("the heading role (D195)", () => {
   });
 
   it("has a style for each size and weight of Text, drawn as the sans one but for the face", () => {
-    for (const s of ["12-16", "14-20", "16-24", "18-28"]) {
+    for (const s of ["12-16", "14-20", "16-24", "18-28", "24-32"]) {
       for (const w of ["regular", "medium"]) {
         expect(value(`--psi-text-heading-${s}-${w}`)).toBe(value(`--psi-text-${s}-${w}`)!.replace("sans", "heading"));
       }
     }
-    expect(value("--psi-text-heading-24-32-medium")).toBe("500 1.5rem/2rem var(--psi-font-heading)");
     expect(emitUtilitiesCSS()).toContain(".psi-text-heading-18-28-medium { font: var(--psi-text-heading-18-28-medium); }");
   });
 

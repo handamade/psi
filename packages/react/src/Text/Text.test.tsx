@@ -41,7 +41,7 @@ describe("Text (D109)", () => {
   });
 
   it("draws h2 to h4 in the heading face, at every size and weight, and nothing else (D195)", () => {
-    for (const [size, line] of [[12, 16], [14, 20], [16, 24], [18, 28]] as const) {
+    for (const [size, line] of [[12, 16], [14, 20], [16, 24], [18, 28], [24, 32]] as const) {
       for (const weight of ["regular", "medium"] as const) {
         const suffix = `${size}${weight === "medium" ? "Medium" : "Regular"}`;
         for (const as of ["h2", "h3", "h4"] as const) {

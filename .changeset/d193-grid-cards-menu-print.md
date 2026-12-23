@@ -8,7 +8,7 @@ A grid, cards that read their own width, menus that tick a value, and long lists
 
 - **`Grid`**: equal columns that wrap, for cards, tiles and short columns of text. Give it the least width of a column (`minColumnWidth`, 240px by default) and a gap from the space scale. The columns share the width, the items of a row share a height, and a grid narrower than one column has one column as wide as itself. `as="ul"` or `"ol"` makes it a list.
 - **`Stack direction="row"`**: a row of tags or buttons that wraps, in place of a flex `div` of your own.
-- **`Text size={24}`**, for a headline figure, with the text style `--psi-text-24-32-regular` beside the medium one.
+- **`Text size={24}`**, for a headline figure, with the text style `--psi-text-24-32-regular` beside the medium one. An `h2` to `h4` at this size is in the heading font, as at the others (`--psi-text-heading-24-32-regular` and `-medium`).
 - **`Card edge="dashed"`**, for something planned, missing or empty. Say the state in words too: a screen reader is not told.
 - **A `featured` card stacks by its own width**, so it no longer squeezes in a narrow column of a wide window.
 - **`hoverLift` lifts only a card with something to press**, a link or a button in it or a link around it, and lifts it for the keyboard focus as well as the pointer.

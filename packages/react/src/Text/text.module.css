@@ -26,5 +26,7 @@
 .h16Medium { font: var(--psi-text-heading-16-24-medium); }
 .h18Regular { font: var(--psi-text-heading-18-28-regular); }
 .h18Medium { font: var(--psi-text-heading-18-28-medium); }
+.h24Regular { font: var(--psi-text-heading-24-32-regular); }
+.h24Medium { font: var(--psi-text-heading-24-32-medium); }
 
 .secondary { color: var(--psi-text-fg-secondary); }

@@ -51,6 +51,7 @@ const headingClass: typeof styleClass = {
   "14regular": styles.h14Regular, "14medium": styles.h14Medium,
   "16regular": styles.h16Regular, "16medium": styles.h16Medium,
   "18regular": styles.h18Regular, "18medium": styles.h18Medium,
+  "24regular": styles.h24Regular, "24medium": styles.h24Medium,
 };
 const HEADINGS: ReadonlySet<string> = new Set(["h2", "h3", "h4"]);
 
