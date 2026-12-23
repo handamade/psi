@@ -172,6 +172,15 @@ const layoutSections = [
             <li><code>{role}</code>: <code>--psi-text-{combo}</code></li>
           ))}
         </ul>
+        <p>
+          Every style also has its parts, for a library that takes them apart: add <code>-size</code>,{" "}
+          <code>-line</code> or <code>-weight</code> to its name, as in <code>--psi-text-14-20-medium-size</code>.
+        </p>
+        <p>
+          A name that starts with <code>heading</code>, <code>display</code>, <code>serif</code> or <code>mono</code> is
+          in that font, and the rest are in the sans font. A page or a theme sets the fonts: see{" "}
+          <a class="psi-link" href="/docs/get-started/theming/#fonts">Fonts</a>.
+        </p>
         <HeadingAnchor level={2} id="text-styles">Text styles</HeadingAnchor>
         <ScrollRegion label="Text styles">
           <Table size={48}>

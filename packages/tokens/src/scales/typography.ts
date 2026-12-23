@@ -2,7 +2,11 @@ export type Weight = "regular" | "medium" | "semibold" | "bold" | "extrabold" | 
 export const WEIGHT_VALUES: Record<Weight, number> = {
   regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800, black: 900,
 };
-export type ComboRole = "sans" | "serif" | "mono" | "display";
+/** `heading` is the face of titles below the page title, `display` of the page
+ * title (D195). It has text styles of its own rather than being read by a
+ * component's rule: a style takes its face at :root, so a nested theme's fonts
+ * cannot reach it (D139). */
+export type ComboRole = "sans" | "serif" | "mono" | "display" | "heading";
 export interface TypographyCombo { fontSize: number; lineHeight: number; weight: Weight; role?: ComboRole; }
 export const comboName = (c: TypographyCombo) =>
   `${c.role && c.role !== "sans" ? `${c.role}-` : ""}${c.fontSize}-${c.lineHeight}-${c.weight}`;
@@ -48,4 +52,15 @@ export const typographyCombos: TypographyCombo[] = [
   // Fixed px and a px line height like every --psi-text-* style; the fluid
   // --psi-display-* tier above is a separate thing with its own utilities.
   { fontSize: 24, lineHeight: 32, weight: "medium", role: "display" },
+  // Heading tier (D195): one for each size and weight `Text` has, which draws
+  // them as an h2 to h4, and 24/32 for a heading an app writes itself.
+  { fontSize: 12, lineHeight: 16, weight: "regular", role: "heading" },
+  { fontSize: 12, lineHeight: 16, weight: "medium", role: "heading" },
+  { fontSize: 14, lineHeight: 20, weight: "regular", role: "heading" },
+  { fontSize: 14, lineHeight: 20, weight: "medium", role: "heading" },
+  { fontSize: 16, lineHeight: 24, weight: "regular", role: "heading" },
+  { fontSize: 16, lineHeight: 24, weight: "medium", role: "heading" },
+  { fontSize: 18, lineHeight: 28, weight: "regular", role: "heading" },
+  { fontSize: 18, lineHeight: 28, weight: "medium", role: "heading" },
+  { fontSize: 24, lineHeight: 32, weight: "medium", role: "heading" },
 ];

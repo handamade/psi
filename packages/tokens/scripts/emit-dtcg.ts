@@ -89,6 +89,7 @@ export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
       serif: { $type: "fontFamily", $value: ["Georgia", "Times New Roman", "serif"] },
       mono: { $type: "fontFamily", $value: ["ui-monospace", "SFMono-Regular", "monospace"] },
       display: { $type: "fontFamily", $value: ["ui-sans-serif", "system-ui", "sans-serif"] },
+      heading: { $type: "fontFamily", $value: ["ui-sans-serif", "system-ui", "sans-serif"] },
     },
   }, null, 2);
 }

@@ -49,6 +49,8 @@ describe("scopeRoot", () => {
     const base = scopeRoot(readFileSync(join(tokensRoot, "dist", "base.css"), "utf8"));
     expect(base).toContain("--psi-text-14-20-regular:");
     expect(base).not.toContain("--psi-font-sans:");
+    // D195: follows the scope's own sans, so a frame's titles match its text.
+    expect(base).toContain("--psi-font-heading: var(--psi-font-sans)");
     expect(base).toContain("--psi-font-variant-numeric:");
     for (const role of ["sans", "serif", "mono", "display"]) expect(base).not.toContain(`--psi-font-${role}:`);
     expect(scopeRoot(readFileSync(join(tokensRoot, "dist", "components.css"), "utf8"))).toContain("--psi-button-radius:");

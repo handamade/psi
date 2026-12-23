@@ -8,8 +8,10 @@ import { acmePalette, acmeSlots, acmeOverrides } from "./acme.js";
 import { emberPalette, emberSlots, emberOverrides, emberFonts, emberComponentOverrides } from "./ember.js";
 
 /** Brand-level font role assignment (D29). Emitted inside the brand's theme
- * block; the DS never ships font files — consumers load the webfonts. */
-export interface BrandFonts { sans?: string; serif?: string; mono?: string; display?: string; }
+ * block; the DS never ships font files — consumers load the webfonts.
+ * `display` is the page title's face and `heading` that of every title below
+ * it (D195); each is the sans face when it is not set. */
+export interface BrandFonts { sans?: string; serif?: string; mono?: string; display?: string; heading?: string; }
 
 export interface CustomerTheme {
   palette: Palette;

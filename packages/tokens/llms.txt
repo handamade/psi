@@ -57,8 +57,9 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 
 - On an element Psi did not write that is not a field, use a class (D179): .psi-focus-ring draws the ring outside, .psi-focus-ring-inset inside (a row, a pane that fills its box). Each works alone, shows on :focus-visible only, and sets nothing else.
 
-## Typography: display, serif, mono, page heading
+## Typography: parts, display, serif, mono, page heading
 - Fluid display tier: --psi-display-{min}-{max}-{weight} (e.g. --psi-display-56-128-black), clamp-based and pixel-true at both endpoints; pair with the matching .psi-display-* utility class for tracking/uppercase.
+- Every --psi-text-* style is a `font` shorthand and also has its parts: --psi-text-14-20-medium-size, -line (both rem) and -weight (D195), for a data grid or another library that takes them apart. The face is the role, `var(--psi-font-sans)`.
 - Serif and mono are first-class combo roles alongside sans: --psi-text-serif-{size}-{lh}-{weight} and --psi-text-mono-{size}-{lh}-{weight}, same naming shape as the sans scale.
 - The display face also has a fixed text style: --psi-text-display-24-32-medium (D118), 24/32 medium in --psi-font-display. It is PageHeading's style. Unlike the fluid --psi-display-* tier, it has fixed px, no tracking and no uppercase. Its utility is .psi-text-display-24-32-medium; on a hand-written h1, also set margin 0.
 
@@ -100,9 +101,11 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 ## Dark-first brands
 - A brand theme can declare `base: "dark"` (see ember) so its formulas derive from the dark palette instead of light — use this for brands whose primary surface is a dark canvas rather than treating dark as an inverted afterthought. `base` also sets the theme's `color-scheme` (D116).
 
-## Brand fonts (D29)
-- Font roles (sans/serif/mono/display) are brand-level. The DS ships no font files — consumers load each brand's webfonts themselves (e.g. ember: Archivo for display/sans, IBM Plex Serif/Mono).
-- Brand font stacks fully apply when data-psi-theme is set on the root <html> element. In nested subtree theming, --psi-text-*/--psi-display-* combos keep the default stacks, since unregistered custom properties only substitute at :root.
+## Fonts (D29, D195)
+- Five roles: --psi-font-sans, -display (the page title and the --psi-display-* styles), -heading (every title below the page title), -mono, -serif. `display` and `heading` are the sans face until something sets them. The DS ships no font files: consumers load the webfonts (ember: Archivo for display/sans, IBM Plex Serif/Mono).
+- In the heading face: Text as h2 to h4, TableCaption, TableHeaderCell, and the titles of Dialog, InlineAlert, Banner and a chart. Row headers, field labels and navigation stay in the sans face. A title drawn as a p or a span takes .psi-text-heading-{size}-{line}-{weight}.
+- Set them in a theme's `fonts`, or in the app, on <html> only: `:root { --psi-font-heading: "Fraunces", serif; }`, or inline with `document.documentElement.style.setProperty`. A theme writes its roles in `@layer psi.theme`, so an app's rule wins when it is unlayered, inline, or in a layer declared after that one.
+- Fonts belong to the page theme. A text style takes its face at :root, so the roles a nested theme names have no effect inside it, and a role set lower in the page changes nothing Psi draws. A component token still applies there: ember's --psi-button-font names a mono style, in the page's mono face. In a rule of your own, use a text style (`font: var(--psi-text-heading-18-28-medium)`), not the role, or the text will differ from Psi's in a nested theme.
 
 ## Component overrides (D34)
 - A brand's theme file may declare `componentOverrides: Record<string, string>` (e.g. ember: button-font → mono, card-radius → --psi-radius-0, media-tint → its filter chain), emitted in the brand's own theme file (e.g. dist/ember.css) inside `@layer psi.components`. Prefer this over forking a component's CSS Module for brand-specific token values.

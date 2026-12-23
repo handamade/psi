@@ -28,10 +28,14 @@ export const tableVars: Record<string, string> = {
   "32-font": "var(--psi-text-14-20-regular)",
   "40-font": "var(--psi-text-14-20-regular)",
   "48-font": "var(--psi-text-14-20-regular)",
-  "24-header-font": "var(--psi-text-12-16-medium)",
-  "32-header-font": "var(--psi-text-14-20-medium)",
-  "40-header-font": "var(--psi-text-14-20-medium)",
-  "48-header-font": "var(--psi-text-14-20-medium)",
+  // D195: the caption and the column headers are titles, so they are in the
+  // heading face. A row header takes the header's size and weight and keeps the
+  // table's face (table.module.css): it is a name among the row's values.
+  "caption-font": "var(--psi-text-heading-14-20-medium)",
+  "24-header-font": "var(--psi-text-heading-12-16-medium)",
+  "32-header-font": "var(--psi-text-heading-14-20-medium)",
+  "40-header-font": "var(--psi-text-heading-14-20-medium)",
+  "48-header-font": "var(--psi-text-heading-14-20-medium)",
   // D174: how far the selection checkbox's label reaches past its 18px box
   // (16px plus its line on each side) on every side, given back as a negative
   // margin so the box does not move. At 24 the label is then exactly the row's

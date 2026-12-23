@@ -23,7 +23,10 @@ const isRoot = (selectors: string[]) =>
 
 /** Declares again, inside `[data-explore-scope]`, the custom properties a sheet
  * puts on `:root`, so text styles and geometry substitute as they would on a
- * page in that theme (D154). Font roles are left to inherit. */
+ * page in that theme (D154). The base value of a font role would replace
+ * the site's own font, so the roles are left to inherit. `heading` is the
+ * exception: the site sets none, and its base value is `sans`, which must be
+ * the scope's `sans` for a theme's titles to match its text (D195). */
 export function scopeRoot(css: string): string {
   const root = postcss.parse(css);
   root.walkComments((c) => void c.remove());

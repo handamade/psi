@@ -1,7 +1,7 @@
 /** Chart tokens (--psi-chart-*), D162: the contract the charts package draws
  * with. The series alias the six per-theme dataSeries tokens; the roles alias
- * tokens Psi already gates. Every value names a theme colour, so D139 declares
- * the family again on every [data-psi-theme] element. */
+ * tokens Psi already gates. Every value but title-font names a theme colour, so
+ * D139 declares the family again on every [data-psi-theme] element. */
 export const chartVars: Record<string, string> = {
   "series-1": "var(--psi-data-series1)",
   "series-2": "var(--psi-data-series2)",
@@ -28,4 +28,6 @@ export const chartVars: Record<string, string> = {
   up: "var(--psi-data-up)",
   down: "var(--psi-data-down)",
   warning: "var(--psi-fg-warning)",
+  // D195: the chart's title, in the heading face whatever titleAs is.
+  "title-font": "var(--psi-text-heading-14-20-medium)",
 };

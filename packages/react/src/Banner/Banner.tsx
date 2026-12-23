@@ -18,7 +18,8 @@ export type BannerFocusReturnReason = "banner-removed" | "control-removed";
 export interface BannerProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   /** Status variant. @default "neutral" */
   variant?: BannerVariant;
-  /** A short heading, rendered before the body in the medium weight. */
+  /** A short heading, rendered before the body in the medium weight and the
+   * heading font (D195). */
   title?: ReactNode;
   /** The message: bare text, or blocks such as `<p>`, a list or a
    * `LongList`. Blocks that are direct children are 8px apart and their own
