@@ -79,7 +79,7 @@ const RESPONSE_BUDGET = 6000;
 
 const TOPIC_SUMMARIES: Record<string, string> = {
   variants: "Variant intent and typical use for all 8 flat variants",
-  statusVariants: "What neutral, success, warning and danger mean on a component that shows a status",
+  statusVariants: "What neutral, success, warning and danger mean on a status component",
   rules: "House rules: accent budget, sizing, color binding",
   states: "hover/active/disabled/focus derivation formulas",
   typographyDefaults: "Default type combos per role",

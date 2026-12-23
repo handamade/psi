@@ -1,0 +1,60 @@
+/* No token family: the loader takes the colour of the text beside it, and its
+   size is a prop (D184). */
+
+@keyframes loader-turn {
+  to { transform: rotate(1turn); }
+}
+
+/* IconLoader has eight equal spokes. Each fades behind the leading one, the
+   first <line>, so the mark reads as a turn when it stands still too. The
+   leading three clear 3:1 wherever text does; the rest only shade the turn.
+   The other infinite motion on the raw scale is Skeleton's (D86): a motion that
+   does not end is none of D141's presets. */
+.loader {
+  flex: none;
+  /* stylelint-disable-next-line psi/motion-presets -- D184: an endless turn, not a preset's transition */
+  animation: loader-turn calc(var(--psi-duration-600) * 1.5) steps(8) infinite;
+}
+/* The icon draws its spokes as opposite pairs; this is their order around it,
+   anticlockwise from the top. */
+.loader line:nth-child(3) { opacity: 0.9; }
+.loader line:nth-child(5) { opacity: 0.8; }
+.loader line:nth-child(7) { opacity: 0.65; }
+.loader line:nth-child(2) { opacity: 0.5; }
+.loader line:nth-child(4) { opacity: 0.35; }
+.loader line:nth-child(6),
+.loader line:nth-child(8) { opacity: 0.25; }
+
+/* Removed, not shortened: a zeroed period (D30) would flicker (D86). */
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    animation: none;
+  }
+}
+
+.spinner {
+  /* Its hidden texts are absolute: without this they leave a box that scrolls
+     and make the page taller, as in StatusTag. */
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--psi-space-8);
+}
+
+/* The gap a 12px glyph has in a StatusTag. */
+.size12 {
+  gap: var(--psi-space-4);
+}
+
+/* As tall as a line of the text and at its top, so the drawing, which centres
+   itself in its box, sits on the middle of the first line when the text wraps. */
+.spinner > .loader {
+  align-self: flex-start;
+  block-size: 1lh;
+  min-block-size: var(--_psi-spinner-size);
+}
+
+/* With no text beside it there is no baseline to sit on. */
+.alone {
+  vertical-align: middle;
+}

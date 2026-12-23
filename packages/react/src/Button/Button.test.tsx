@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import type { ComponentProps, FormEvent } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -259,5 +259,138 @@ describe("Button aria-disabled (D179)", () => {
     expect(link).not.toHaveAttribute("tabindex");
     expect(link).not.toHaveAttribute("role");
     expect(link.className).toMatch(/inert/);
+  });
+});
+
+describe("Button busy (D184)", () => {
+  const button = () => screen.getByRole("button", { name: "Save" });
+
+  it("is off to a press but keeps its name, and says why it is off", () => {
+    render(<Button busy>Save</Button>);
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(button()).not.toBeDisabled();
+    expect(button()).toHaveAccessibleDescription("In progress");
+    expect(button()).not.toHaveAttribute("aria-busy");
+  });
+
+  it("is an ordinary button without it", () => {
+    const { container } = render(<Button busy={false}>Save</Button>);
+    expect(button()).not.toHaveAttribute("aria-disabled");
+    expect(button()).not.toHaveAttribute("aria-describedby");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("draws the loader first, hidden, and does not fade", () => {
+    render(<Button busy>Save</Button>);
+    const loader = button().firstElementChild!;
+    expect(loader.tagName).toBe("svg");
+    expect(loader).toHaveAttribute("aria-hidden", "true");
+    expect(button().className).toMatch(/busy/);
+    expect(button().className).not.toMatch(/disabled/);
+  });
+
+  it("keeps the app's own description, and puts its own first", () => {
+    render(
+      <>
+        <Button busy aria-describedby="note">Save</Button>
+        <p id="note">Saves to the server.</p>
+      </>,
+    );
+    expect(button()).toHaveAccessibleDescription("In progress Saves to the server.");
+  });
+
+  it.each(["button", "submit", "reset"] as const)("blocks pointer, Enter and Space with type=%s", async (type) => {
+    const onClick = vi.fn();
+    const onSubmit = vi.fn((e: FormEvent) => e.preventDefault());
+    const onReset = vi.fn();
+    render(
+      <form onSubmit={onSubmit} onReset={onReset}>
+        <input aria-label="Amount" />
+        <Button busy type={type} onClick={onClick}>Save</Button>
+      </form>,
+    );
+    await userEvent.click(button());
+    await userEvent.keyboard("{Enter} ");
+    expect(button()).toHaveFocus();
+    if (type === "submit") await userEvent.type(screen.getByLabelText("Amount"), "5{Enter}");
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onReset).not.toHaveBeenCalled();
+  });
+
+  it("turns busy on the element that has focus, and back", () => {
+    const { rerender } = render(<Button>Save</Button>);
+    const before = button();
+    before.focus();
+    rerender(<Button busy>Save</Button>);
+    expect(button()).toBe(before);
+    expect(before).toHaveFocus();
+    rerender(<Button>Save</Button>);
+    expect(before).toHaveFocus();
+    expect(before).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("wins over aria-disabled, and disabled wins over it", () => {
+    const { rerender } = render(<Button busy aria-disabled="false">Save</Button>);
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    rerender(<Button busy aria-disabled>Save</Button>);
+    expect(button().className).not.toMatch(/disabled/);
+    rerender(<Button busy disabled>Save</Button>);
+    expect(button()).toBeDisabled();
+  });
+
+  it("with href, is a link in the tab order that goes nowhere", async () => {
+    const onClick = vi.fn();
+    render(<Button busy href="/report" onClick={onClick}>Save</Button>);
+    const link = screen.getByRole("link", { name: "Save" });
+    expect(link).not.toHaveAttribute("href");
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).toHaveAccessibleDescription("In progress");
+    await userEvent.tab();
+    expect(link).toHaveFocus();
+    await userEvent.click(link);
+    await userEvent.keyboard("{Enter}");
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("with href, keeps it until the press that set busy is over, then drops it", async () => {
+    // The browser follows the link after React has rendered what onClick set.
+    function Report() {
+      const [busy, setBusy] = useState(false);
+      return <Button href="/report" busy={busy} onClick={(e) => { e.preventDefault(); setBusy(true); }}>Save</Button>;
+    }
+    render(<Report />);
+    const link = screen.getByRole("link", { name: "Save" });
+    fireEvent.click(link);
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).toHaveAttribute("href", "/report");
+    await waitFor(() => expect(link).not.toHaveAttribute("href"));
+  });
+
+  it("opens on each press that sets busy, not only the first", async () => {
+    const { rerender } = render(<Button href="/report">Save</Button>);
+    const link = screen.getByRole("link", { name: "Save" });
+    for (let i = 0; i < 2; i++) {
+      rerender(<Button href="/report" busy>Save</Button>);
+      expect(link).toHaveAttribute("href", "/report");
+      await waitFor(() => expect(link).not.toHaveAttribute("href"));
+      rerender(<Button href="/report">Save</Button>);
+      expect(link).toHaveAttribute("href", "/report");
+    }
+  });
+
+  it("starts no timer when it is not a link", () => {
+    vi.useFakeTimers();
+    render(<Button busy>Save</Button>);
+    render(<Button>Save</Button>);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it("still takes dangerouslySetInnerHTML", () => {
+    const { rerender } = render(<Button dangerouslySetInnerHTML={{ __html: "<b>Save</b>" }} />);
+    expect(button()).toBeInTheDocument();
+    rerender(<Button busy dangerouslySetInnerHTML={{ __html: "<b>Save</b>" }} />);
+    expect(button()).toHaveAttribute("aria-disabled", "true");
   });
 });

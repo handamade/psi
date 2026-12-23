@@ -123,6 +123,8 @@ export { LongList } from "./LongList/LongList.js";
 export type { LongListProps } from "./LongList/LongList.js";
 export { ScrollRegion } from "./ScrollRegion/ScrollRegion.js";
 export type { ScrollRegionProps } from "./ScrollRegion/ScrollRegion.js";
+export { Spinner } from "./Spinner/Spinner.js";
+export type { SpinnerProps } from "./Spinner/Spinner.js";
 export { Skeleton } from "./Skeleton/Skeleton.js";
 export type { SkeletonProps } from "./Skeleton/Skeleton.js";
 export { FileInput } from "./FileInput/FileInput.js";

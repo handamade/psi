@@ -39,6 +39,12 @@
   opacity: 0.7;
 }
 
+/* In flight (D184): off to a press, but at full strength, because the loader
+   is the message and a fade would hide it. */
+.iconButton.busy {
+  cursor: progress;
+}
+
 /* Disabled-as-anchor (D33): no href (non-focusable) + no pointer events. */
 .iconButton.inert {
   pointer-events: none;
@@ -79,10 +85,10 @@
   background: var(--psi-button-accent-bg);
   color: var(--psi-button-accent-fg);
 }
-.accent:hover:not(:disabled):not(.disabled) {
+.accent:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-bg-hover);
 }
-.accent:active:not(:disabled):not(.disabled) {
+.accent:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-bg-active);
 }
 
@@ -91,10 +97,10 @@
   background: var(--psi-button-neutral-bg);
   color: var(--psi-button-neutral-fg);
 }
-.neutral:hover:not(:disabled):not(.disabled) {
+.neutral:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-neutral-bg-hover);
 }
-.neutral:active:not(:disabled):not(.disabled) {
+.neutral:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-neutral-bg-active);
 }
 
@@ -103,10 +109,10 @@
   background: var(--psi-button-ghost-bg);
   color: var(--psi-button-ghost-fg);
 }
-.ghost:hover:not(:disabled):not(.disabled) {
+.ghost:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-ghost-bg-hover);
 }
-.ghost:active:not(:disabled):not(.disabled) {
+.ghost:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-ghost-bg-active);
 }
 
@@ -115,10 +121,10 @@
   background: var(--psi-button-danger-bg);
   color: var(--psi-button-danger-fg);
 }
-.danger:hover:not(:disabled):not(.disabled) {
+.danger:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-bg-hover);
 }
-.danger:active:not(:disabled):not(.disabled) {
+.danger:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-bg-active);
 }
 

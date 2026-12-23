@@ -4,6 +4,9 @@ import { fireEvent, act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Banner } from "../Banner/Banner.js";
+import { Button } from "../Button/Button.js";
+import { IconButton } from "../IconButton/IconButton.js";
+import { Spinner } from "../Spinner/Spinner.js";
 import { Combobox } from "../Combobox/Combobox.js";
 import { CopyButton } from "../CopyButton/CopyButton.js";
 import { CursorPagination } from "../CursorPagination/CursorPagination.js";
@@ -233,5 +236,27 @@ describe("words on PsiProvider (D180)", () => {
     expect(html()).toContain("Meldung schließen");
     rerender(<PsiProvider words={words}><ToastProvider dismissLabel="Own"><Grab /></ToastProvider></PsiProvider>);
     expect(html()).toContain('aria-label="Own"');
+  });
+});
+
+describe("the word for work in progress (D184)", () => {
+  const all = (busy?: string | null) => (
+    <PsiProvider words={{ busy }}>
+      <Button busy>Save</Button>
+      <IconButton busy aria-label="Refresh"><svg /></IconButton>
+      <Spinner announce={false} />
+    </PsiProvider>
+  );
+
+  it("serves a busy Button and IconButton and a Spinner", () => {
+    render(all("Läuft"));
+    for (const name of ["Save", "Refresh"]) expect(screen.getByRole("button", { name })).toHaveAccessibleDescription("Läuft");
+    expect(document.querySelector("[data-psi-spinner]")).toHaveTextContent("Läuft");
+  });
+
+  it("null drops the description; a Spinner keeps a text", () => {
+    render(all(null));
+    expect(screen.getByRole("button", { name: "Save" })).not.toHaveAttribute("aria-describedby");
+    expect(document.querySelector("[data-psi-spinner]")).toHaveTextContent("In progress");
   });
 });

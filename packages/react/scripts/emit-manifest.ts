@@ -70,6 +70,7 @@ const COMPONENTS = [
   "ScrollRegion",
   "LongList",
   "Skeleton",
+  "Spinner",
   "CopyButton",
   "FileInput",
   "NumberInput",

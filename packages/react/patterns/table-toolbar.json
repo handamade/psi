@@ -66,8 +66,7 @@
                             "component": "Button",
                             "props": {
                               "variant": "neutral",
-                              "aria-disabled": "{state:busy}",
-                              "aria-busy": "{state:busy}",
+                              "busy": "{state:busy}",
                               "onClick": "{toggle:open}"
                             },
                             "slots": {
