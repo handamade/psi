@@ -3,6 +3,7 @@ import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { Button } from "../Button/Button.js";
 import { IconChevronDown } from "../icons/index.js";
 import scroll from "../ScrollRegion/scroll-region.module.css";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./long-list.module.css";
 
 interface LongListOwnProps extends Omit<HTMLAttributes<HTMLDivElement>, "role" | "aria-label" | "aria-labelledby"> {
@@ -65,14 +66,17 @@ function itemsOf(node: ReactNode): ReactNode[] {
  * always seen. For a log or other text that scrolls, use `ScrollRegion`. */
 export function LongList({
   children,
-  moreLabel = defaultMoreLabel,
-  lessLabel = "Show less",
+  moreLabel,
+  lessLabel,
   className,
   ref,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   ...rest
 }: LongListProps) {
+  const words = useWords("LongList");
+  const more = moreLabel ?? words.moreLabel ?? defaultMoreLabel;
+  const less = lessLabel ?? words.lessLabel ?? "Show less";
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [scrolls, setScrolls] = useState(false);
@@ -158,7 +162,7 @@ export function LongList({
           onClick={() => setOpen(!open)}
         >
           {/* An element, so that Button takes the icon for a trailing one. */}
-          <span>{open ? lessLabel : moreLabel(items.length - 1)}</span>
+          <span>{open ? less : more(items.length - 1)}</span>
           <IconChevronDown aria-hidden="true" />
         </Button>
       )}

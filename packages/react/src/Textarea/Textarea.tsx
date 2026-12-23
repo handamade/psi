@@ -2,8 +2,10 @@ import { useContext, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, Ref, TextareaHTMLAttributes } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useFormReset } from "../internal/useFormReset.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./textarea.module.css";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -36,7 +38,8 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   counterLabel?: (length: number, maxLength: number) => string;
   /** When false, `softLimit` has no live region of its own, for an application
    * that routes every announcement through one announcer, as with Field's
-   * `announce`. @default true */
+   * `announce`. It wins over a `PsiProvider`, which otherwise speaks the line
+   * (D180). @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Forwarded ref to the underlying `<textarea>` element. */
   ref?: Ref<HTMLTextAreaElement>;
@@ -67,14 +70,15 @@ export function Textarea({
   showCounter = true,
   maxLength,
   softLimit = false,
-  counterLabel = defaultCounterLabel,
-  announce = true,
+  counterLabel,
+  announce,
   className,
   onChange,
   ref,
   ...rest
 }: TextareaProps) {
   const field = useContext(FieldContext);
+  const words = useWords("Textarea");
   const counterId = `${useId()}-counter`;
   const invalid = error || (field?.invalid ?? false);
   const controlled = rest.value !== undefined;
@@ -82,7 +86,7 @@ export function Textarea({
   const length = controlled ? String(rest.value ?? "").length : typed;
   const counter = maxLength !== undefined && showCounter;
   const over = counter && length > maxLength;
-  const label = counter ? counterLabel(length, maxLength) : "";
+  const label = counter ? (counterLabel ?? words.counterLabel ?? defaultCounterLabel)(length, maxLength) : "";
 
   const wiring = useFieldWiring("Textarea", rest, { describedBy: counter ? counterId : undefined, error });
 
@@ -91,19 +95,24 @@ export function Textarea({
 
   // D175: spoken only after the user has typed, so a page that loads with a
   // long text says nothing.
-  const speaks = counter && softLimit && announce;
+  const voice = useVoice(announce);
+  const speaks = counter && softLimit && voice.speaks;
   const edited = useRef(false);
   const [spoken, setSpoken] = useState("");
   const next = speaks && length >= maxLength * SPEAK_FROM ? label : "";
   useEffect(() => {
     if (!edited.current) return;
-    const timer = setTimeout(() => setSpoken(next), SPEAK_AFTER_MS);
+    const timer = setTimeout(() => {
+      setSpoken(next);
+      if (next !== spoken) voice.say(next);
+    }, SPEAK_AFTER_MS);
     return () => clearTimeout(timer);
   }, [next]);
 
   useFormReset(innerRef, () => {
     edited.current = false;
     setSpoken("");
+    voice.say("");
     setTyped(innerRef.current?.value.length ?? 0);
   });
 
@@ -142,7 +151,7 @@ export function Textarea({
         </span>
         <span className="psi-sr-only">{label}</span>
       </div>
-      {speaks && (
+      {speaks && voice.ownRegion && (
         <div className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-textarea-status>
           {spoken}
         </div>

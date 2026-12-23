@@ -1,26 +1,28 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-/** Kept clear beside the selected tab, so the next one peeks out and can be
- * clicked. The stylesheet's scroll-padding is the same 32px, for the
- * browser's own scroll when a tab takes focus. */
-const CLEAR_PX = 32;
-
-const tabsIn = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>("[data-psi-tab]"));
+export const tabsIn = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>("[data-psi-tab]"));
 const selectedTab = (list: HTMLElement) => tabsIn(list).find((t) => t.getAttribute("aria-selected") === "true");
 
 /** Scrolls the list, and only the list: `scrollIntoView` would move the page
  * too when a tab set mounts below the fold. */
-function reveal(list: HTMLElement) {
-  const tab = selectedTab(list);
+function reveal(list: HTMLElement, tab = selectedTab(list)) {
   if (!tab || list.scrollWidth <= list.clientWidth) return;
   const box = list.getBoundingClientRect();
   const { left, right, width } = tab.getBoundingClientRect();
-  // Less room than that on each side of a tab nearly as wide as the list.
-  const clear = Math.min(CLEAR_PX, Math.max(0, (box.width - width) / 2));
-  let by = Math.max(0, right - (box.right - clear));
+  // The stylesheet's scroll-padding, which the browser keeps clear too when a
+  // tab takes focus: the arrow, and room for the next tab to peek out and be
+  // clicked. A wide tab leaves less. Then half of it goes to each side, but the
+  // end side, where the arrow is, keeps up to half the padding.
+  const clear = Number.parseFloat(getComputedStyle(list).scrollPaddingInlineStart) || 0;
+  const room = box.width - width;
+  const atEnd = Math.min(clear, Math.max(room / 2, Math.min(room, clear / 2)));
+  const atStart = Math.max(0, Math.min(clear, room - atEnd));
+  const rtl = getComputedStyle(list).direction === "rtl";
+  const [clearLeft, clearRight] = rtl ? [atEnd, atStart] : [atStart, atEnd];
+  let by = Math.max(0, right - (box.right - clearRight));
   // Measured after the move above: a tab wider than the list shows its start.
-  if (left - by < box.left + clear) by = left - (box.left + clear);
+  if (left - by < box.left + clearLeft) by = left - (box.left + clearLeft);
   // The same sign in both directions of writing: scrollLeft falls to the left.
   if (by !== 0) list.scrollLeft += by;
 }
@@ -85,6 +87,37 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
     };
     list.addEventListener("scroll", onScroll, { passive: true });
 
+    // A tab can take focus without being selected: a disabled one, or
+    // focusTab(). The browser's own scroll is not enough, since Chromium leaves
+    // a tab where it is once most of it shows, though the arrow covers the rest.
+    const show = (event: Event) => {
+      const tab = (event.target as Element).closest<HTMLElement>("[data-psi-tab]");
+      if (!tab) return;
+      reveal(list, tab);
+      held = inView(list);
+      own = list.scrollLeft;
+      mark(list);
+    };
+    let byPointer = false;
+    let away: EventTarget | null = null; // the focused tab, while the window is not
+    const onMouseDown = () => {
+      // The tabs must not move between the press and the click.
+      byPointer = true;
+      setTimeout(() => (byPointer = false));
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      away = document.activeElement === event.target ? event.target : null;
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const back = away === event.target;
+      away = null;
+      if (!back && !byPointer) show(event);
+    };
+    list.addEventListener("mousedown", onMouseDown);
+    list.addEventListener("focusout", onFocusOut);
+    list.addEventListener("focusin", onFocusIn);
+    list.addEventListener("click", show); // the selected tab too, whose click changes nothing
+
     // Each tab is watched too: a late web font or a longer label changes what
     // fits, and the list's own box stays the same.
     const sizes =
@@ -124,6 +157,10 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
 
     return () => {
       list.removeEventListener("scroll", onScroll);
+      list.removeEventListener("mousedown", onMouseDown);
+      list.removeEventListener("focusout", onFocusOut);
+      list.removeEventListener("focusin", onFocusIn);
+      list.removeEventListener("click", show);
       sizes?.disconnect();
       children.disconnect();
       sync.current = null;

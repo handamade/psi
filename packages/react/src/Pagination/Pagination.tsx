@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, MouseEvent } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./pagination.module.css";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { isFocusLost } from "../internal/focus/focusReturn.js";
+import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 
 function range(start: number, end: number): number[] {
@@ -143,12 +145,16 @@ export interface PaginationProps {
    * routes every announcement through one announcer, as with Select's
    * `announce`. The region stays silent when the app moves focus after a page
    * change, for example to a caption. Changed in 0.46.0: the region is new, so
-   * an app that announces the page itself passes false. @default true */
+   * an app that announces the page itself passes false. It wins over a
+   * `PsiProvider`, which otherwise speaks the line (D180).
+   * @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Accessible name for the nav landmark. @default "Pagination" */
   "aria-label"?: string;
   className?: string;
 }
+
+const defaultPageMessage = (page: number, pageCount: number) => `Page ${page} of ${pageCount}`;
 
 /** Numbered pager with ellipsis truncation (D63). Its arrows hold still: a
  * fixed slot count of one width (D127). Below 560px of viewport it shows its
@@ -160,13 +166,15 @@ export function Pagination({
   pageCount,
   onPageChange,
   siblingCount = 1,
-  previousLabel = "Previous page",
-  nextLabel = "Next page",
-  pageMessage = (n, count) => `Page ${n} of ${count}`,
-  announce = true,
-  "aria-label": ariaLabel = "Pagination",
+  previousLabel,
+  nextLabel,
+  pageMessage,
+  announce,
+  "aria-label": ariaLabel,
   className,
 }: PaginationProps) {
+  const words = useWords("Pagination");
+  const voice = useVoice(announce);
   // D78: a controlled component that renders a page its `page` prop does not
   // name — a bounded exception to controlled-only, on the D65 precedent. An
   // out-of-range `page` otherwise matches no button, so `aria-current="page"`
@@ -190,9 +198,10 @@ export function Pagination({
   // focuses nothing), and only while focus is still on it or on the body (a
   // user who has moved on, or a consumer that sent focus to a caption, is
   // left alone; the consumer's effect runs after this one).
-  const { status, press, onBlur } = usePageAnnouncement(
+  const { status, press, release, onBlur } = usePageAnnouncement(
+    voice,
     hasPages ? effectivePage : undefined,
-    announce && hasPages ? pageMessage(effectivePage, pageCount) : "",
+    voice.speaks && hasPages ? (pageMessage ?? words.pageMessage ?? defaultPageMessage)(effectivePage, pageCount) : "",
   );
   const navRef = useRef<HTMLElement>(null);
   const pressedArrow = useRef<HTMLElement | null>(null);
@@ -218,13 +227,13 @@ export function Pagination({
   return (
     <nav
       ref={navRef}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
       className={[styles.nav, className].filter(Boolean).join(" ")}
       style={navStyle}
       onBlur={onBlur}
     >
       <IconButton
-        aria-label={previousLabel}
+        aria-label={previousLabel ?? words.previousLabel ?? "Previous page"}
         size={32}
         variant="ghost"
         disabled={!hasPages || effectivePage <= 1}
@@ -253,7 +262,10 @@ export function Pagination({
             className={styles.slot}
             data-only={item.only}
             aria-current={item.page === effectivePage ? "page" : undefined}
-            onClick={() => onPageChange(item.page)}
+            onClick={() => {
+              release();
+              onPageChange(item.page);
+            }}
           >
             {String(item.page)}
           </Button>
@@ -261,7 +273,7 @@ export function Pagination({
       )}
 
       <IconButton
-        aria-label={nextLabel}
+        aria-label={nextLabel ?? words.nextLabel ?? "Next page"}
         size={32}
         variant="ghost"
         disabled={!hasPages || effectivePage >= pageCount}
@@ -272,7 +284,7 @@ export function Pagination({
         </svg>
       </IconButton>
 
-      {announce && (
+      {voice.ownRegion && (
         <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-pagination-status>
           {status}
         </span>

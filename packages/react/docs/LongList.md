@@ -8,8 +8,8 @@ A list that starts as its first item and a button, "Show 17 more" (D176): the ro
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | yes | The items, each an `<li>`. All of them: the list hides and counts them itself. A component that renders several `<li>`s counts as one item. |
-| `moreLabel` | `((hidden: number) => string)` | (hidden: number) => `Show ${english.format(hidden)} more` | no | The button's words while items are hidden, given how many are. Return the translated words with their plural, and the number in the reader's notation. |
-| `lessLabel` | `string` | Show less | no | The button's words while every item shows. |
+| `moreLabel` | `((hidden: number) => string)` | "Show 17 more" | no | The button's words while items are hidden, given how many are. Return the translated words with their plural, and the number in the reader's notation. |
+| `lessLabel` | `string` | "Show less" | no | The button's words while every item shows. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the root `<div>`. |
 | `aria-label` | `string` | — | no | The accessible name: what the list holds ("Refused rows"). Pass this or `aria-labelledby`; one of the two is required. |

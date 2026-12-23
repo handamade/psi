@@ -158,7 +158,7 @@ export function BarChart(props: BarChartProps) {
       legend={legend} empty={rows.length === 0} emptyLabel={emptyLabel} chartTabLabel={chartTabLabel} tableTabLabel={tableTabLabel}
       table={table} className={props.className}
     >
-      <Plot label={label} keysLabel={keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef}>
+      <Plot label={label} keysLabel={keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} announce={props.announce} onAnnounce={props.onAnnounce}>
         {width > 0 ? (
           <svg className={styles.svg} width={width} height={height} aria-hidden="true">
             <g transform={`translate(${m.left},${m.top})`}>

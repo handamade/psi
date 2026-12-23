@@ -1,5 +1,6 @@
 import { useContext, useId, useLayoutEffect, useRef } from "react";
 import type { FocusEvent, HTMLAttributes, Ref } from "react";
+import { useStruckWord, useWords } from "../PsiProvider/words.js";
 import styles from "./tag.module.css";
 import { controlInPlace } from "../internal/focus/inPlace.js";
 import { handBackFocus, isNowhere, useLatestRef, wasDeclined } from "../internal/focus/focusReturn.js";
@@ -104,7 +105,7 @@ export function Tag({
   variant = "neutral",
   subtle = false,
   struck = false,
-  struckLabel = "No longer current:",
+  struckLabel,
   onDismiss,
   dismissLabel,
   onFocusReturn,
@@ -115,6 +116,8 @@ export function Tag({
   ref,
   ...rest
 }: TagProps) {
+  const struckWord = useStruckWord(struckLabel);
+  const words = useWords("Tag");
   const id = useId();
   const labelId = `${id}-label`;
   const buttonId = `${id}-dismiss`;
@@ -200,8 +203,8 @@ export function Tag({
       data-subtle={subtle ? "" : undefined}
       data-struck={struck ? "" : undefined}
     >
-      {struck && struckLabel != null && (
-        <span className="psi-sr-only">{struckLabel}</span>
+      {struck && struckWord != null && (
+        <span className="psi-sr-only">{struckWord}</span>
       )}
       <span
         // Only the dismiss button reads it, and a generated id makes two equal
@@ -224,7 +227,7 @@ export function Tag({
           {...(dismissLabel !== undefined
             ? { "aria-label": dismissLabel }
             : {
-                "aria-label": "Remove",
+                "aria-label": words.removeLabel ?? "Remove",
                 "aria-labelledby": `${buttonId} ${labelId}`,
               })}
         >

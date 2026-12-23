@@ -71,6 +71,14 @@ export interface ChartProps {
   emptyLabel?: string;
   /** Ends the plot's accessible name. @default "Use the arrow keys to read values." */
   keysLabel?: string;
+  /** False: the plot has no live region, for an app with an announcer of its
+   * own (D180). It wins over a `PsiProvider`, which otherwise speaks the
+   * readout. @default true, or what the PsiProvider says */
+  announce?: boolean;
+  /** Called with each readout as the arrow keys move, in the words the live
+   * region speaks (D180). Pair it with `announce={false}`, or each line is said
+   * twice. */
+  onAnnounce?: (message: string) => void;
   /** The words after an incomplete row's label. @default { current: "so far", other: "part" } */
   partialLabels?: PartialLabels;
   /** On the `<figure>`. */

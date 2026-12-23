@@ -11,13 +11,13 @@ A pager for a list that pages by cursor (D85): a backend that returns a `nextPag
 | `hasNext` | `boolean` | — | yes | Whether a next page exists. |
 | `onPrevious` | `() => void` | — | yes | Called when the user asks for the previous page. |
 | `onNext` | `() => void` | — | yes | Called when the user asks for the next page. |
-| `previousLabel` | `string` | Previous | no | Visible text of the previous button. |
-| `nextLabel` | `string` | Next | no | Visible text of the next button. |
+| `previousLabel` | `string` | "Previous" | no | Visible text of the previous button. |
+| `nextLabel` | `string` | "Next" | no | Visible text of the next button. |
 | `page` | `number` | — | no | Which page is showing, counted by the app from 1 (D182). With it, a polite live region says `pageMessage` once the page has changed after a press, while focus stays in the pager. Without it nothing is said: the pager cannot know that the page arrived. Leave it out when the app moves focus to the table's caption instead, as the `cursor-pagination` pattern does. |
-| `pageMessage` | `((page: number) => string)` | (n) => `Page ${n}` | no | What the live region says. Translate it here. |
-| `announce` | `boolean` | true | no | False leaves out the live region, for an app that routes every announcement through one announcer, as with Pagination's `announce`. |
+| `pageMessage` | `((page: number) => string)` | (page) => `Page ${page}` | no | What the live region says. Translate it here. |
+| `announce` | `boolean` | true, or what the PsiProvider says | no | False leaves out the live region, for an app that routes every announcement through one announcer, as with Pagination's `announce`. It wins over a `PsiProvider`, which otherwise speaks the line (D180). |
 | `size` | `32 \| 40` | 32 | no | Button height in px. |
-| `aria-label` | `string` | Pagination | no | Accessible name for the nav landmark. |
+| `aria-label` | `string` | "Pagination" | no | Accessible name for the nav landmark. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
 ## Keyboard & assistive tech
@@ -27,7 +27,7 @@ A pager for a list that pages by cursor (D85): a backend that returns a `nextPag
 | Tab | Reaches the Previous and Next buttons in order; a disabled direction is skipped. |
 | Enter / Space | Activates the focused button (native button behavior). If that disables it — Next on the last page — focus moves to the other direction (D127). |
 
-A <nav> named "Pagination" (override with aria-label) holding two ghost Buttons with visible words — Previous and Next, translatable through previousLabel/nextLabel — each with a chevron that only reinforces the word (D85). A direction that is unavailable is disabled, not hidden. It holds no state: the consumer holds the page tokens and answers hasPrevious/hasNext. Pair it with a TableCaption whose detail states the range, and move focus there after a page change. When focus stays in the pager instead, pass page, the number you count: the page reached with Previous or Next is then said politely, once it has arrived (D182). pageMessage translates it. Without page nothing is said, so a caption that takes focus is not read on top of it.
+A <nav> named "Pagination" (override with aria-label) holding two ghost Buttons with visible words — Previous and Next, translatable through previousLabel/nextLabel — each with a chevron that only reinforces the word (D85). A direction that is unavailable is disabled, not hidden. It holds no state: the consumer holds the page tokens and answers hasPrevious/hasNext. Pair it with a TableCaption whose detail states the range, and move focus there after a page change. When focus stays in the pager instead, pass page, the number you count: the page reached with Previous or Next is then said politely, once it has arrived (D182). pageMessage translates it. Without page nothing is said, so a caption that takes focus is not read on top of it. Under a PsiProvider the provider speaks instead and the pager has no live region; its own announce wins (D180).
 
 ## Theming
 

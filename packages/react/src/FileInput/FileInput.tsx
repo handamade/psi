@@ -3,6 +3,7 @@ import type { ChangeEvent, InputHTMLAttributes, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useFormReset } from "../internal/useFormReset.js";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./file-input.module.css";
 
 type Size = 24 | 32 | 40 | 48;
@@ -58,9 +59,9 @@ export function FileInput({
   error = false,
   file,
   onFileChange,
-  chooseText = "Choose a file",
-  changeText = "Change",
-  emptyText = "No file chosen",
+  chooseText: chooseProp,
+  changeText: changeProp,
+  emptyText: emptyProp,
   className,
   style,
   id,
@@ -69,6 +70,10 @@ export function FileInput({
   ref,
   ...rest
 }: FileInputProps) {
+  const words = useWords("FileInput");
+  const chooseText = chooseProp ?? words.chooseText ?? "Choose a file";
+  const changeText = changeProp ?? words.changeText ?? "Change";
+  const emptyText = emptyProp ?? words.emptyText ?? "No file chosen";
   const field = useContext(FieldContext);
   const autoId = useId();
   const nameId = `${autoId}name`;

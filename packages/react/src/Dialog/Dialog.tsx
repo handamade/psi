@@ -26,6 +26,7 @@ import { initialFocusElement, useFocusRescue } from "./useFocusRescue.js";
 import { lockScroll } from "../internal/scrollLock.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./dialog.module.css";
 
 type Width = 400 | 560 | 720;
@@ -219,7 +220,7 @@ export function Dialog({
   initialFocus,
   onFocusReturn,
   closeLabel,
-  dismissLabel = "Close dialog",
+  dismissLabel,
   onKeyDown,
   onClick,
   onCancel,
@@ -230,6 +231,7 @@ export function Dialog({
   ...rest
 }: DialogProps) {
   const innerRef = useRef<HTMLDialogElement | null>(null);
+  const words = useWords("Dialog");
   const titleId = useId();
   const descriptionId = useId();
   const onFocusReturnRef = useLatestRef(onFocusReturn);
@@ -501,7 +503,7 @@ export function Dialog({
                 </Button>
               ) : (
                 <CloseButton
-                  label={dismissLabel}
+                  label={dismissLabel ?? words.dismissLabel ?? "Close dialog"}
                   className={styles.close}
                   onClick={() => onClose("close-button")}
                 />

@@ -31,7 +31,7 @@
         },
         {
           "component": "InlineAlert",
-          "optional": "When the server can refuse the action for a reason that belongs to no field. The dialog stays open. The open dialog makes an announcer outside it silent, so this alert takes role=\"alert\" and speaks for itself. Set `refused` back to false when the person tries again, or a second refusal is not announced.",
+          "optional": "When the server can refuse the action for a reason that belongs to no field. The dialog stays open. The alert takes role=\"alert\" and speaks for itself, so do not announce the refusal as well. Set `refused` back to false when the person tries again, or a second refusal is not announced.",
           "when": "refused",
           "props": {
             "variant": "danger",

@@ -11,9 +11,9 @@ A file field: a bordered box with the caller's words and the chosen file's name,
 | `error` | `boolean` | false | no | Show error styling and set `aria-invalid`. Inside a Field, the Field's error does both. Changed in 0.46.0: it was styling only; to keep the border without the state, pass `aria-invalid={false}`. |
 | `file` | `{ name: string; } \| null` | — | no | The chosen file, for controlled use: anything with a `name`, or `null` for none. It is what the box shows, and it never puts a file into the native input. `null` clears the native input. Leave it out for uncontrolled use. `required` asks for a file in the native input, so leave `required` out when a saved file is enough. |
 | `onFileChange` | `((file: File \| null) => void)` | — | no | Called with the chosen `File`, or with `null` when the file is gone: the browser emptied the input, or the form was reset. `accept` is only a hint to the picker, and a dropped file can be of any type, so check the file here. With `file`, set it before this returns: a choice that leaves `file` at `null` is refused and the native input emptied. For a check that takes time, set `file` at once, and `null` if the check fails. |
-| `chooseText` | `string` | Choose a file | no | Visible text of the segment with no file. Part of the control's name; an `aria-label` replaces it, so include these words there. |
-| `changeText` | `string` | Change | no | Visible text of the segment with a file. Part of the control's name, as `chooseText` is. |
-| `emptyText` | `string` | No file chosen | no | Shown beside the segment with no file. |
+| `chooseText` | `string` | "Choose a file" | no | Visible text of the segment with no file. Part of the control's name; an `aria-label` replaces it, so include these words there. |
+| `changeText` | `string` | "Change" | no | Visible text of the segment with a file. Part of the control's name, as `chooseText` is. |
+| `emptyText` | `string` | "No file chosen" | no | Shown beside the segment with no file. |
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the native `<input type="file">`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
