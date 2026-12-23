@@ -1,6 +1,7 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { IconButton } from "./IconButton.js";
+import { IconSettings } from "../icons/IconSettings.js";
 
 const StarIcon = () => (
   <svg
@@ -156,6 +157,24 @@ export const AriaDisabled: Story = {
             <IconButton key={variant} variant={variant} aria-label={`${variant} ${attribute}`} {...{ [attribute]: true }}>
               <StarIcon />
             </IconButton>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** D184: `busy` (second row) swaps the icon for a loader of the same size. */
+export const Busy: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 16 }}>
+      {[false, true].map((busy) => (
+        <div key={String(busy)} data-testid={busy ? "busy" : "rest"} style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          {(["accent", "neutral", "ghost", "danger"] as const).map((variant) => (
+            <IconButton key={variant} variant={variant} busy={busy} aria-label={`Refresh, ${variant}`}><IconSettings /></IconButton>
+          ))}
+          {([24, 32, 40, 48] as const).map((size) => (
+            <IconButton key={size} size={size} busy={busy} aria-label={`Refresh, ${size}`}><IconSettings size={size / 2} /></IconButton>
           ))}
         </div>
       ))}

@@ -6,7 +6,7 @@ import {
   Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AppShellBanner, Split, SplitPane,
+  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AppShellBanner, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -31,6 +31,7 @@ function OwnFileTrigger() {
 const cases: Array<[string, React.ReactElement]> = [
   ["Button", <Button>Save</Button>],
   ["Compact density (D174)", <div data-psi-density="compact"><Button>Go</Button><Field label="Amount"><Input /></Field><Table aria-label="Deals" size={24}><TableBody><TableRow><TableCell>EUR/USD</TableCell></TableRow></TableBody></Table></div>],
+  ["Button busy (D184)", <><Button busy>Save</Button><Button busy href="/x">Open</Button><IconButton busy aria-label="Refresh"><svg aria-hidden="true" /></IconButton></>],
   ["Button as disabled anchor", <Button href="/x" disabled>Link</Button>],
   ["IconButton", <IconButton aria-label="Close"><svg aria-hidden="true" /></IconButton>],
   ["Card", <Card variant="stacked" media={<img alt="" src="x.png" />}>Body</Card>],
@@ -175,6 +176,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["PsiProvider (D180)", <PsiProvider><Select aria-label="Country" loading /></PsiProvider>],
   ["ScrollRegion as a group (D176)", <ScrollRegion role="group" aria-label="Log">Copied.</ScrollRegion>],
   ["InlineAlert danger with action", <InlineAlert variant="danger" title="Payment failed" action={<Button variant="ghost" size={32}>Retry</Button>}>Your card was declined.</InlineAlert>],
+  ["Spinner (D184)", <><Spinner>Reading the card…</Spinner><Spinner /><StatusTag status="neutral" glyph={false}><Spinner size={12}>Reading</Spinner></StatusTag></>],
   ["Skeleton text", <div aria-busy="true"><Skeleton lines={3} /></div>],
   ["Skeleton block", <div aria-busy="true"><Skeleton variant="block" size={48} /></div>],
   ["CopyButton", <CopyButton value="ORD-1042" />],
