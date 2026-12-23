@@ -10,7 +10,7 @@ import { customerThemes, assembleCustomerTheme } from "../src/themes/customers/i
 import * as matrix from "../src/contrast-matrix.js";
 import { gateTheme, ThemeGateError } from "../src/theme/gate.js";
 import type { ContrastPair } from "../src/contrast-matrix.js";
-import { componentTextPairs } from "../src/component-text.js";
+import { checkComponentText, componentTextPairs } from "../src/component-text.js";
 import { componentVars } from "../src/components/registry.js";
 
 /** D122 — an unchecked Switch is identified by its track alone and its state
@@ -105,11 +105,12 @@ describe("the checked Switch (D191)", () => {
     expect(switchVars["track-border-error"]).toBe("var(--psi-fg-danger)");
   });
 
-  it("holds the track at 3:1 on both surfaces, and the thumb on the track as Checkbox's tick is held", () => {
+  it("holds the track at 3:1 on both surfaces, and the thumb at 3:1 on the track: it is a mark, not text", () => {
     expect(nonTextPairs()).toEqual(expect.arrayContaining(CHECKED_TRACK));
     expect(componentTextPairs(componentVars)).toContainEqual({
       token: "switch-thumb-fg-checked",
       surface: "switch-track-bg-checked",
+      minRatio: 3,
     });
   });
 
@@ -135,5 +136,14 @@ describe("the checked Switch (D191)", () => {
         "switch-thumb-fg-checked": "var(--psi-fill-static-white)",
       });
     expect(go).toThrow(/switch-thumb-fg-checked/);
+  });
+
+  it("the gate accepts a white thumb at 3:1, under the 4.5 a label needs", () => {
+    const resolved = resolve(lightTheme, defaultPalette, defaultSlots);
+    // White on this green is 3.06.
+    const green = { ...resolved, fillAccent: { ...resolved.fillAccent!, hex: "#34a853" } };
+    const { failures } = checkComponentText(green, componentVars, { "switch-thumb-fg-checked": "#ffffff" });
+    expect(failures.map((f) => f.fg)).toContain("--psi-button-accent-fg");
+    expect(failures.map((f) => f.fg)).not.toContain("--psi-switch-thumb-fg-checked");
   });
 });

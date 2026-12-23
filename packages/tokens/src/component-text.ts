@@ -63,6 +63,10 @@ const SURFACES: Record<string, readonly string[]> = {
   "toast-icon-fg-danger": ["toast-bg"],
 };
 
+/** Marks, not text, though they paint in `currentColor` and so carry an `fg`
+ * key: WCAG 1.4.11 asks 3:1 of them (D191). */
+const GRAPHICS: ReadonlySet<string> = new Set(["switch-thumb-fg-checked"]);
+
 /** D185: what is drawn on the two surfaces of an AppShell's frameTheme. Held
  * only when a theme moves that surface: the defaults are bg-secondary and
  * bg-primary, already gated, and a theme that recolours its bar for a shell
@@ -99,7 +103,7 @@ export function componentTextPairs(vars: ComponentVars): ComponentTextPair[] {
       const sibling = key.replace(/(^|-)(?:fg|placeholder)(?=-|$)/, "$1bg");
       const paints = tokens[sibling] !== undefined && tokens[sibling] !== "transparent";
       const surfaces = SURFACES[token] ?? (paints ? [`${component}-${sibling}`] : PAGE);
-      for (const surface of surfaces) pairs.push({ token, surface });
+      for (const surface of surfaces) pairs.push({ token, surface, ...(GRAPHICS.has(token) && { minRatio: 3 }) });
     }
   }
   return pairs;
@@ -113,7 +117,7 @@ interface Colour {
 const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 const ALIAS = /^var\(--psi-([a-z0-9-]+)\)$/;
 
-/** Hold every component text token to 4.5:1 on its surfaces, with a theme's
+/** Hold every component text token to 4.5:1 on its surfaces (a mark to 3:1), with a theme's
  * componentOverrides applied. `unchecked` names each override whose value has
  * no colour to compute here (`color-mix()`, a `var()` outside the theme); Psi's
  * own such values are mixes of two gated colours and are not named. */

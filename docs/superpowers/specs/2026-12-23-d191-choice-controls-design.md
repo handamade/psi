@@ -62,7 +62,8 @@ D191 was checked free on `main` and every remote branch at spec time.
 - **Disabled closes it for good.** When `disabled` turns on while the list shows, the
   stored open state is reset and `onOpenChange(false)` is called. With `open` set the
   call is a request, as every other close is: a caller that keeps `open` true gets the
-  list back when it enables the Combobox.
+  list back when it enables the Combobox. An unfinished single-select edit is
+  cancelled: a disabled input gets no blur, which is what settles it otherwise.
 - **At size 24 each button has a 24 × 24 hit area** and the two do not overlap. The
   glyphs do not move. The input gives up 3px at its end, or 7px while the clear button
   shows, so that neither area lies over the text.
@@ -85,7 +86,8 @@ Both limits of D156 are gone, for an uncontrolled select:
   its start would also move a one-line label to the top of a taller row, such as one
   beside a 32px button, where it is centred today. A grid centres its one row in the
   height it is given and aligns to the start inside that row.
-- **One-line labels do not move**, on their own, in running text or in a taller row.
+- **One-line labels do not move** where the label is a flex or grid item, in a row of
+  any height. In a line of text they do, because of the baseline (section 9).
   A label whose first line is taller than its own line height (a `Tag` in the label)
   is the exception: the box centres on the label's line height.
 
@@ -95,8 +97,8 @@ Both limits of D156 are gone, for an uncontrolled select:
   track. White in light, dark and acme, so nothing changes there; near-black in Ember.
   It is a text-scoped token, so its key says `fg` and the thumb paints in
   `currentColor`, as Checkbox's tick does.
-- **Gated.** The thumb on the track with Checkbox's tick, at 4.5, a theme's
-  `componentOverrides` included. The track, `fillAccent`, on `bgPrimary` and
+- **Gated.** The thumb on the track at 3, a theme's `componentOverrides` included: it
+  is a mark and not text. The track, `fillAccent`, on `bgPrimary` and
   `bgSecondary` at 3. **An app's own theme whose accent is under 3:1 on its page now
   fails its build**, naming the pair: there the checked track cannot be told from the
   page.
@@ -111,8 +113,12 @@ Both limits of D156 are gone, for an uncontrolled select:
 #### 5. A name from the `Field`
 
 - One internal helper, `useGroupWiring`, for a control that is a group and not one
-  native element. It puts the Field's `id` on the group, names it with
-  `aria-labelledby`, and joins the Field's message to its `aria-describedby`.
+  native element. It names the group with `aria-labelledby`, and joins the Field's
+  message to its `aria-describedby`.
+- **The group keeps its own `id`.** The Field's `id` belongs to the element its
+  `<label for>` names. A `RadioGroup` can share a Field with an `Input` ("Last 7 days",
+  "Since" and a date), and with the `id` on the group the first of the two would take
+  the label from the Input.
 - **The Field wins** (D135): its label replaces the control's own `aria-label` or
   `aria-labelledby`. With no label on the Field, the control keeps its own.
 - `RadioGroup` in `Field group` is as it was: the fieldset holds the label and the
@@ -120,13 +126,16 @@ Both limits of D156 are gone, for an uncontrolled select:
   the legend names the group and not one control in it.
 - `SegmentedControl` also takes `aria-invalid` and `aria-required` on its radio group.
   `RadioGroup`'s radios already carry both, so its group does not repeat them.
-- **Collapsed, the `Select` is the Field's control** and the hidden pill gives up the
-  `id`. The Select is a native element, so the Field's `<label for>` names it, alone:
+- **Collapsed, the `Select` is the Field's control** and takes its `id`. The Select is a native element, so the Field's `<label for>` names it, alone:
   the control's `aria-label` or `aria-labelledby` is passed on only when the Field gives
-  no name. It takes `aria-describedby` in every case; that was dropped before.
+  no name. It takes the control's `aria-describedby`, `aria-invalid` and
+  `aria-required` in every case; they were dropped before. In `Field group` it takes
+  only the error, as the pill does.
 - `SegmentedControl` may now sit in a `Field`. This changes D132's "never sits in a
   Field". It still submits nothing: a value the browser submits is a `RadioGroup`.
 - As the tab list of a `Tabs` it takes nothing from a Field.
+- `psi check` no longer asks for an `aria-label` on a `SegmentedControl` that a Field
+  names.
 
 #### 6. Forced colours
 
@@ -155,8 +164,9 @@ ring then measures 3.36 (light) or more on the page and 3.53 or more on a panel.
 The mark holds a zero-width space, so its baseline is that of a line of the label's own
 text, centred on it, whatever is drawn inside. A box, circle or track is then level with
 the text beside it and in the middle of a table cell, empty, ticked or mixed, and without
-a rule in `Table`. In a side-label `FieldStack` a `RadioGroup` moves up 2px, level with
-its label. Labels that are flex or grid items do not move: a baseline is not read there.
+a rule in `Table`. **A line that holds one gets shorter:** a 20px line was 24 with an empty
+Checkbox and 25 with a Switch, and is 20. A Field with its label beside the control
+aligns by baseline too, so there the row is 20 as well and the label moves up 3 to 5px. Labels that are flex or grid items do not move: a baseline is not read there.
 
 ## Measured
 
@@ -191,5 +201,5 @@ From the resolved tokens, with the gate's own functions:
   one-line labels against the old layout, forced colours by pixel, right-to-left
   positions, the ring's contrast.
 - `vr`: the stories whose pixels must change are a Combobox with Tags, `Switch` in
-  Ember and in error, a selectable `Table`, and a `RadioGroup` in a side-label
-  `FieldStack`. Any other changed baseline is a defect.
+  Ember and in error, a selectable `Table`, and a `RadioGroup`, `Checkbox` or
+  `Switch` in a line of text or beside its label in a `Field`. Any other changed baseline is a defect.

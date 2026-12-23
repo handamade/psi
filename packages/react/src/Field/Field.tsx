@@ -109,8 +109,8 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
  * `announce={false}`; the description is not one, D175).
  * Auto-wires id/aria-describedby/aria-invalid/required into Input, NumberInput, Select,
  * Textarea, FileInput, Combobox, Checkbox and Switch (D49, D135); the Field's values win over the
- * control's own props (D135). A RadioGroup or a SegmentedControl takes the id,
- * the label and the message (D191).
+ * control's own props (D135). A RadioGroup or a SegmentedControl takes the
+ * label and the message, and keeps its own id (D191).
  * Overriding `--psi-field-gap` or `--psi-field-label-height` on a narrower
  * scope than the theme root, inside a `Toolbar align="start"` row, also needs
  * `--psi-toolbar-action-offset` set on that same scope, or the row's button

@@ -18,7 +18,10 @@ export interface SwitchProps
  *
  * Changed in 0.47.0: while on, the thumb is `--psi-switch-thumb-fg-checked`,
  * the colour that reads on the accent. A theme that sets
- * `--psi-switch-thumb-bg` now changes the thumb only while the Switch is off. */
+ * `--psi-switch-thumb-bg` now changes the thumb only while the Switch is off. The label
+ * is an inline grid, no longer an inline flex row, and the track is beside the first line of a label
+ * that wraps. A `className` that sets `display: flex` on the label also needs
+ * `align-items: center`, and `flex-direction` alone does nothing. */
 export function Switch({
   children,
   className,

@@ -369,6 +369,17 @@ export function Combobox(props: ComboboxProps) {
   }, [open, disabled]);
   // Opening by key or chevron shows the whole list; typing filters (plan).
   const [filtering, setFiltering] = useState(false);
+  // D191: a disabled input gets no blur, so an unfinished single-select edit is
+  // cancelled here: the shown label comes back, and the value stands.
+  const wasDisabled = useRef(disabled);
+  useEffect(() => {
+    const turnedOff = disabled && !wasDisabled.current;
+    wasDisabled.current = disabled;
+    if (!turnedOff || !edited) return;
+    writeText(singleLabel);
+    setFiltering(false);
+    // `disabled` is the trigger; the rest is read as it stands then.
+  }, [disabled]);
   const visible = useMemo(() => {
     if (filter === false || !filtering) return options;
     const fn = filter ?? defaultFilter;

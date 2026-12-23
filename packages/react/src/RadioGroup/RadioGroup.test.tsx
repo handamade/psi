@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { RadioGroup } from "./RadioGroup.js";
 import { Radio } from "./Radio.js";
 import { Field } from "../Field/Field.js";
+import { Input } from "../Input/Input.js";
 
 const options = (
   <>
@@ -84,15 +85,30 @@ describe("RadioGroup (D104)", () => {
 });
 
 describe("RadioGroup in a Field that is not a group (D191)", () => {
-  it("takes the Field's id, label and message, and stays a radiogroup", () => {
+  it("takes the Field's label and message, and stays a radiogroup", () => {
     render(
       <Field label="Category" description="Pick the closest." htmlFor="category">
         <RadioGroup>{options}</RadioGroup>
       </Field>,
     );
     const group = screen.getByRole("radiogroup", { name: "Category" });
-    expect(group).toHaveAttribute("id", "category");
+    expect(group).not.toHaveAttribute("id");
     expect(group).toHaveAccessibleDescription("Pick the closest.");
+  });
+
+  it("keeps its own id and leaves the Field's to an Input beside it, without a warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Field label="Range" htmlFor="range">
+        <RadioGroup id="mine">{options}</RadioGroup>
+        <Input data-testid="from" />
+      </Field>,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Range" })).toHaveAttribute("id", "mine");
+    expect(document.querySelector('label[for="range"]')).toHaveProperty("control", screen.getByTestId("from"));
+    expect(document.querySelectorAll('[id="range"]')).toHaveLength(1);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("lets the Field's label win, joins the caller's description, and leaves the state on the radios", () => {
@@ -119,7 +135,7 @@ describe("RadioGroup in a Field that is not a group (D191)", () => {
     expect(screen.getByRole("radiogroup", { name: "Kind" })).toBeInTheDocument();
   });
 
-  it("takes neither id nor message in a group Field: the fieldset holds them", () => {
+  it("takes no message in a group Field: the fieldset holds them", () => {
     render(
       <Field group label="Category" description="Pick the closest." htmlFor="category">
         <RadioGroup data-testid="g">{options}</RadioGroup>

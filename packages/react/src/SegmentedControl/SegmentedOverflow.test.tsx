@@ -272,10 +272,10 @@ describe("SegmentedControl in a Field (D191)", () => {
     );
   }
 
-  it("takes the Field's id, name, message and state as a radio group", () => {
+  it("takes the Field's name, message and state as a radio group, and not its id", () => {
     render(<InField label="Range" htmlFor="range" error="Pick one." required requiredText="(Required)" own={{ "aria-label": "Mine" }} />);
     const group = screen.getByRole("radiogroup", { name: "Range" });
-    expect(group).toHaveAttribute("id", "range");
+    expect(group).not.toHaveAttribute("id");
     expect(group).not.toHaveAttribute("aria-label");
     expect(group).toHaveAccessibleDescription("Pick one.");
     expect(group).toHaveAttribute("aria-invalid", "true");
@@ -292,7 +292,30 @@ describe("SegmentedControl in a Field (D191)", () => {
     expect(select.getAttribute("aria-describedby")).toBe("range-message more");
     expect(document.querySelectorAll('[id="range"]')).toHaveLength(1);
     resize(1000);
-    expect(screen.getByRole("radiogroup", { name: "Range" })).toHaveAttribute("id", "range");
+    expect(screen.getByRole("radiogroup", { name: "Range" })).not.toHaveAttribute("id");
+  });
+
+  it("collapsed in a group Field, its Select takes the error and nothing else of the fieldset's", () => {
+    render(<InField group label="Report" htmlFor="report" error="Pick one." required requiredText="(Required)" own={{ "aria-label": "Range" }} />);
+    resize(120);
+    const select = screen.getByRole("combobox", { name: "Range" });
+    expect(select).toHaveAttribute("aria-invalid", "true");
+    expect(select).not.toHaveAttribute("id");
+    expect(select).not.toHaveAttribute("aria-describedby");
+    expect(select).not.toBeRequired();
+  });
+
+  it("passes the caller's own state to its Select, outside a Field too", () => {
+    render(
+      <SegmentedControl overflow="select" value="a" onValueChange={() => {}} aria-label="Range" aria-invalid="true" aria-required="true">
+        <Segment value="a">Day</Segment>
+        <Segment value="b">Week</Segment>
+      </SegmentedControl>,
+    );
+    resize(120);
+    const select = screen.getByRole("combobox", { name: "Range" });
+    expect(select).toHaveAttribute("aria-invalid", "true");
+    expect(select).toHaveAttribute("aria-required", "true");
   });
 
   it("keeps its own name in a group Field, in either form", () => {

@@ -6,6 +6,7 @@ import { TabsContext } from "../Tabs/Tabs.js";
 import { useRovingStop } from "../Tabs/useRovingStop.js";
 import type { RovingEntry } from "../Tabs/useRovingStop.js";
 import { useTabsKeyboard } from "../Tabs/useTabsKeyboard.js";
+import { FieldContext } from "../Field/Field.js";
 import { useGroupWiring } from "../Field/useGroupWiring.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./segmented.module.css";
@@ -90,12 +91,13 @@ export interface SegmentedControlProps
  * Controlled only. A form value is a `RadioGroup`, not this: it submits
  * nothing.
  *
- * As a radio group it can sit in a `Field` (D191), which gives it its id, name,
- * message, `aria-invalid` and `aria-required`, also while it is a `Select`. A
- * tab list takes nothing from a Field.
+ * As a radio group it can sit in a `Field` (D191), which gives it its name,
+ * message, `aria-invalid` and `aria-required`, also while it is a `Select`. Its
+ * `id` stays yours. A tab list takes nothing from a Field.
  *
  * Changed in 0.47.0: in a Field with a label, that label names it and wins over
- * your `aria-label`; set a known id with the Field's `htmlFor`. */
+ * your `aria-label`. In a right-to-left page Arrow Left moves to the next
+ * segment and Arrow Right to the previous one. */
 export function SegmentedControl({
   value,
   onValueChange,
@@ -140,12 +142,12 @@ export function SegmentedControl({
   });
 
   // D191: a setting in a form row. A tab list is not a Field's control.
+  const fieldContext = useContext(FieldContext);
   const wiring = useGroupWiring("SegmentedControl", inTabs ? {} : rest);
+  const invalid = wiring["aria-invalid"];
   const field = inTabs
     ? undefined
     : {
-        // Collapsed, the Select is the Field's control and takes the id.
-        id: wiring.wired && fit.collapsed ? undefined : wiring.id,
         "aria-label": wiring["aria-label"],
         "aria-labelledby": wiring["aria-labelledby"],
         "aria-describedby": wiring["aria-describedby"],
@@ -230,27 +232,35 @@ export function SegmentedControl({
     >
       {group}
       {fit.collapsed && (
-        <Select
-          ref={fit.selectRef}
-          size={size}
-          // Named once (D191): in a Field its <label for> does it, so only a
-          // name of the caller's is passed on. The Select joins the message.
-          aria-label={wiring.named ? undefined : rest["aria-label"]}
-          aria-labelledby={wiring.named ? undefined : rest["aria-labelledby"]}
-          aria-describedby={rest["aria-describedby"]}
-          value={ctx.value}
-          onChange={(e) => ctx.onValueChange(e.target.value)}
-          className={styles.collapsed}
-          data-psi-segmented-select
-        >
-          {/* A value that matches no segment selects nothing, as the radio group does. */}
-          {!matched && <option value={ctx.value} disabled hidden />}
-          {segments.map((s) => (
-            <option key={s.value} value={s.value} disabled={s.disabled}>
-              {s.text || s.value}
-            </option>
-          ))}
-        </Select>
+        // In a Field the Select is its control: it takes the id, the message and
+        // the state. In a group Field those are the fieldset's, so it is given
+        // only the state (D191).
+        <FieldContext.Provider value={fieldContext?.group ? null : fieldContext}>
+          <Select
+            ref={fit.selectRef}
+            size={size}
+            error={invalid !== undefined && invalid !== false && invalid !== "false"}
+            aria-invalid={invalid}
+            aria-required={rest["aria-required"]}
+            // Named once (D191): in a Field its <label for> does it, so only a
+            // name of the caller's is passed on. The Select joins the message.
+            aria-label={wiring.named ? undefined : rest["aria-label"]}
+            aria-labelledby={wiring.named ? undefined : rest["aria-labelledby"]}
+            aria-describedby={rest["aria-describedby"]}
+            value={ctx.value}
+            onChange={(e) => ctx.onValueChange(e.target.value)}
+            className={styles.collapsed}
+            data-psi-segmented-select
+          >
+            {/* A value that matches no segment selects nothing, as the radio group does. */}
+            {!matched && <option value={ctx.value} disabled hidden />}
+            {segments.map((s) => (
+              <option key={s.value} value={s.value} disabled={s.disabled}>
+                {s.text || s.value}
+              </option>
+            ))}
+          </Select>
+        </FieldContext.Provider>
       )}
     </div>
   );

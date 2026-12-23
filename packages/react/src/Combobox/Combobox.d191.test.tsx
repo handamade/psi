@@ -66,6 +66,24 @@ describe.each([false, true])("disabled while open (D191, StrictMode %s)", (stric
     expect(isOpen()).toBe(true);
   });
 
+  it("cancels an unfinished edit: the picked label comes back and the value stands", async () => {
+    const onChange = vi.fn();
+    const ui = (disabled: boolean) =>
+      show(<Combobox aria-label="City" options={page} defaultValue="ams" disabled={disabled} onChange={onChange} />);
+    const { rerender } = render(ui(false));
+    const input = screen.getByRole("combobox");
+    for (const typed of ["xy", ""]) {
+      await userEvent.clear(input);
+      if (typed) await userEvent.type(input, typed);
+      expect(input).toHaveValue(typed);
+      rerender(ui(true));
+      expect(input).toHaveValue("Amsterdam");
+      rerender(ui(false));
+      expect(input).toHaveValue("Amsterdam");
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("asks a caller that holds `open` to close it", async () => {
     function Held({ disabled }: { disabled: boolean }) {
       const [open, setOpen] = useState(false);

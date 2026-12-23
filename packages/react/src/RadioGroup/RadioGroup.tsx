@@ -44,12 +44,12 @@ export interface RadioGroupProps
  * Inside `Field group` the fieldset and legend form and name the group, so
  * this adds no role; standalone it is `role="radiogroup"` and needs
  * `aria-label` or `aria-labelledby`. Inside a Field that is not a group it is a
- * `radiogroup` with the Field's id, label and message. A required or invalid
- * Field makes every radio `required` and `aria-invalid`.
+ * `radiogroup` with the Field's label and message; its `id` stays yours. A
+ * required or invalid Field makes every radio `required` and `aria-invalid`.
  *
  * Changed in 0.47.0: a Field that is not a group names and describes it (D191),
  * and its label wins over your `aria-label`. Before, the Field's label named
- * nothing. Set a known id with the Field's `htmlFor`. */
+ * nothing. */
 export function RadioGroup({
   children,
   name,
@@ -82,7 +82,6 @@ export function RadioGroup({
   return (
     <div
       {...rest}
-      id={wiring.id}
       aria-label={wiring["aria-label"]}
       aria-labelledby={wiring["aria-labelledby"]}
       aria-describedby={wiring["aria-describedby"]}

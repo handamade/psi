@@ -45,23 +45,26 @@ for (const [id, role, size] of WRAPPED) {
     expect(two.text.top).toBe(two.label.top);
   });
 
-  test(`${role}: a one-line label sits where a centred flex row puts it @interaction`, async ({ page }) => {
+  // As a flex or grid item. In a line of text the baseline decides, and that
+  // did change: see "in a line of text" below.
+  test(`${role}: a one-line label sits where the old centred flex row put it @interaction`, async ({ page }) => {
     await open(page, id);
     const input = page.getByRole(role).nth(0);
     const label = input.locator("xpath=ancestor::label");
-    // On its own, beside text on one line, and stretched in a taller row.
-    for (const css of ["", "display: block", "display: grid; block-size: 48px; align-items: stretch"]) {
-      await label.evaluate((el, style) => {
-        el.parentElement!.style.cssText = style;
-        if (style === "display: block") el.before("Beside ");
-      }, css);
-      const now = await parts(input);
-      await label.evaluate((el) => (el.style.cssText = "display: inline-flex; align-items: center"));
-      await label.locator("> span").evaluateAll((els) => els.forEach((el) => ((el as HTMLElement).style.margin = "0")));
-      const before = await parts(input);
-      await label.evaluate((el) => (el.style.cssText = ""));
-      await label.locator("> span").evaluateAll((els) => els.forEach((el) => ((el as HTMLElement).style.margin = "")));
-      expect(now, css || "as it is").toEqual(before);
+    const read = async () => ({ ...(await parts(input)), row: await label.evaluate((el) => el.parentElement!.getBoundingClientRect().height) });
+    // The label as it was: a centred flex row, and a mark with no strut in it.
+    const old = await page.addStyleTag({
+      content: `label { display: inline-flex !important; align-items: center !important; }
+        label > span { margin: 0 !important; } label > span::before { content: none !important; }`,
+    });
+    const setOld = (on: boolean) => old.evaluate((el, value) => ((el as HTMLStyleElement).sheet!.disabled = !value), on);
+    // In a column of its own height, centred in a row, and stretched in a taller one.
+    for (const css of ["display: grid", "display: flex; align-items: center; block-size: 48px", "display: grid; block-size: 48px; align-items: stretch"]) {
+      await label.evaluate((el, style) => (el.parentElement!.style.cssText = style), css);
+      await setOld(false);
+      const now = await read();
+      await setOld(true);
+      expect(now, css).toEqual(await read());
       expect(now.mark.height).toBe(size);
     }
   });
