@@ -15,8 +15,9 @@ export interface StatusTagProps extends HTMLAttributes<HTMLSpanElement> {
   /** Tinted, for tables and lists. `false` is the solid fill, for one
    * prominent status. @default true */
   subtle?: boolean;
-  /** Height in px: 20 for dense tables, and in a `data-psi-density="compact"`
-   * region, which a tag does not follow by itself. @default 24 */
+  /** Height in px. Without it, 24, or 20 under data-psi-density="compact".
+   * Changed in 0.47.0: it was 24 there too; drop a `size={20}` passed for
+   * compact, or pass `size={24}` to keep 24 (D196). @default 24 */
   size?: 20 | 24;
   /** Draw the status's shape before the word. @default true */
   glyph?: boolean;
@@ -47,7 +48,7 @@ export interface StatusTagProps extends HTMLAttributes<HTMLSpanElement> {
 export function StatusTag({
   status,
   subtle = true,
-  size = 24,
+  size,
   glyph = true,
   statusLabel = null,
   struck = false,
@@ -58,7 +59,7 @@ export function StatusTag({
   ...rest
 }: StatusTagProps) {
   const struckWord = useStruckWord(struckLabel);
-  const cls = [styles.tag, styles[`size${size}`], styles[subtle ? `${status}Subtle` : status], className]
+  const cls = [styles.tag, styles[size === undefined ? "sizeDefault" : `size${size}`], styles[subtle ? `${status}Subtle` : status], className]
     .filter(Boolean)
     .join(" ");
   return (

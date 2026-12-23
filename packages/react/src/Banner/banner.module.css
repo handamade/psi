@@ -8,6 +8,9 @@
   width: 100%;
   --_psi-message-border: 0px; /* not an alert's around it */
   --_psi-message-title-font: var(--psi-banner-title-font);
+  --_psi-message-padding-block: var(--psi-banner-padding-block);
+  --_psi-message-padding-inline: var(--psi-banner-padding-inline);
+  --_psi-message-gap: var(--psi-banner-gap);
 
   color: var(--psi-banner-fg);
   font: var(--psi-text-14-20-regular);

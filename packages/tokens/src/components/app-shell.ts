@@ -64,7 +64,7 @@
  * D188 — the closed sidebar as a rail, and the sidebar over the page.
  * rail-width is what a NavTree entry needs to show its icon alone: the
  * sidebar's padding, the entry's (--psi-nav-tree-item-padding-inline, D189) and
- * the icon, so an icon keeps its place when the sidebar closes. 56px, 52px under
+ * the icon, so an icon keeps its place when the sidebar closes. 56px, 44px under
  * compact. rail-current-bg, rail-indicator and rail-indicator-width mark the
  * group that holds the current page, whose own entry a rail does not draw; they
  * alias NavTree's. overlay-margin is what the overlay always leaves of the page, to

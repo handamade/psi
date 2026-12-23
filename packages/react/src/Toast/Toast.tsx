@@ -58,7 +58,12 @@ const variantIconClass: Record<ToastVariant, string> = {
  * `politeness` (D83) only tells the region which wrapper to use.
  *
  * Composed by hand with ToastRegion for full control, or driven by
- * ToastProvider's queue. */
+ * ToastProvider's queue.
+ *
+ * Changed in 0.47.0: under `data-psi-density="compact"` its padding is 8 by 12px,
+ * not 12 by 16, and its dismiss button 24px. A region follows the density where
+ * the `ToastProvider` or `ToastRegion` stands, so set the density on `<html>` for
+ * a whole app (D196). */
 export function Toast({
   variant = "neutral",
   children,

@@ -18,6 +18,10 @@ describe("toast tokens", () => {
       "focus-ring": "var(--psi-border-focus)",
       // D161
       shadow: "var(--psi-shadow-overlay)",
+      // D196
+      "padding-block": "var(--psi-space-12)",
+      "padding-inline": "var(--psi-space-16)",
+      gap: "var(--psi-space-12)",
     });
   });
 

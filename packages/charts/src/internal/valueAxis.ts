@@ -104,15 +104,15 @@ export function tickLabels(ticks: number[], domain: [number, number], column: Co
 export interface ValueAxis {
   ticks: number[];
   label(value: number): string;
-  /** The room its labels take beside the plot, the gap included. */
+  /** The room its labels take beside the plot, the gap to it included. */
   room: number;
 }
 
-export function valueAxis(scale: { domain(): number[]; ticks(count: number): number[] }, column: Column, formats?: Formats, fitted = false): ValueAxis {
+export function valueAxis(scale: { domain(): number[]; ticks(count: number): number[] }, column: Column, formats?: Formats, fitted = false, gap = 8): ValueAxis {
   const domain = scale.domain() as [number, number];
   // From zero, about four. A fitted range need not start on a round number, so four can come out as two.
   let ticks = axisTicks(domain, scale.ticks(4), column, formats, fitted);
   for (let count = 5; fitted && ticks.length < 3 && count <= 6; count++) ticks = axisTicks(domain, scale.ticks(count), column, formats, fitted);
   const label = tickLabels(ticks, domain, column, formats);
-  return { ticks, label, room: Math.max(0, ...ticks.map((t) => Math.ceil(textWidth(label(t))))) + 8 };
+  return { ticks, label, room: Math.max(0, ...ticks.map((t) => Math.ceil(textWidth(label(t))))) + gap };
 }

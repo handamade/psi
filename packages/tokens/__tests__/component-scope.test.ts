@@ -65,6 +65,7 @@ describe("overrideDependents (D139)", () => {
 
   it("re-declares the navbar's, split's and segmented's lines, and Table's 24 checkbox inset and wrapped-text space, in a theme that sets border-width (D157, D171, D174, D194)", () => {
     expect(overrideDependents({ "border-width": "2px" }, componentVars, scopes)).toEqual({
+      "chart-table-cell-padding-y": "var(--psi-table-32-cell-padding-y)", // D196
       "navbar-border-width": "var(--psi-border-width)",
       "segmented-32-line-width": "var(--psi-border-width)",
       "segmented-default-line-width": "var(--psi-segmented-32-line-width)",
@@ -86,6 +87,8 @@ describe("overrideDependents (D139)", () => {
     expect(reached("control-32-height")).toEqual([
       "button-default-height",
       "button-default-icon-size",
+      "chart-table-row-height",
+      "combobox-default-height",
       "file-input-default-height",
       "input-default-height",
       "navbar-brand-inset",
@@ -95,7 +98,7 @@ describe("overrideDependents (D139)", () => {
     ]);
     expect(reached("button-32-height")).toEqual(["button-default-height", "button-default-icon-size", "navbar-brand-inset"]);
     expect(reached("control-32-font")).toEqual(["button-default-font", "field-label-font", "segmented-default-font"]);
-    expect(reached("border-width")).toEqual(["segmented-default-line-width", "table-default-cell-padding-y"]);
+    expect(reached("border-width")).toEqual(["chart-table-cell-padding-y", "segmented-default-line-width", "table-default-cell-padding-y"]);
   });
 
   it("leaves out a token the theme overrides itself", () => {

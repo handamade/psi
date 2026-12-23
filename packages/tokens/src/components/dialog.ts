@@ -19,4 +19,11 @@ export const dialogVars: Record<string, string> = {
   "focus-ring": "var(--psi-border-focus)",
   // D161 — a modal, drawers included.
   shadow: "var(--psi-shadow-modal)",
+  // The panel's padding and gap, the gap before the X, between title and
+  // description, and between the footer's buttons (D196).
+  padding: "var(--psi-space-24)",
+  gap: "var(--psi-space-16)",
+  "header-gap": "var(--psi-space-12)",
+  "heading-gap": "var(--psi-space-4)",
+  "footer-gap": "var(--psi-space-8)",
 };

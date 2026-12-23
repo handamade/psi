@@ -11,7 +11,7 @@ export interface GridProps extends HTMLAttributes<HTMLElement> {
    * @default 240 */
   minColumnWidth?: number;
   /** Space between columns and between rows in px, from the space scale.
-   * @default 16 */
+   * Without it, 16, or 12 under data-psi-density="compact" (D196). @default 16 */
   gap?: Gap;
   /** What happens when there are fewer items than columns. By default the
    * items keep the column width and the end of the row stays empty, so a
@@ -36,7 +36,7 @@ const gapClass: Record<Gap, string> = {
  * row. For one column, or a row of tags or buttons, use `Stack`. */
 export function Grid({
   minColumnWidth = 240,
-  gap = 16,
+  gap,
   stretch = false,
   as: Tag = "div",
   className,
@@ -45,7 +45,7 @@ export function Grid({
   ref,
   ...rest
 }: GridProps) {
-  const cls = [styles.grid, gapClass[gap], stretch && styles.stretch, className].filter(Boolean).join(" ");
+  const cls = [styles.grid, gap === undefined ? styles.gapDefault : gapClass[gap], stretch && styles.stretch, className].filter(Boolean).join(" ");
   return (
     <Tag
       ref={ref as Ref<never>}

@@ -26,4 +26,8 @@ export const inlineAlertVars: Record<string, string> = {
   "border-warning": "var(--psi-fg-warning)",
   "border-danger": "var(--psi-fg-danger)",
   radius: "var(--psi-radius-8)",
+  // Tighter under compact density; the text stays 14/20 (D196).
+  "padding-block": "var(--psi-space-12)",
+  "padding-inline": "var(--psi-space-16)",
+  gap: "var(--psi-space-12)",
 };

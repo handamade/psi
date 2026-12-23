@@ -64,6 +64,7 @@
 
 /* D174: no size prop; follows data-psi-density. */
 .sizeDefault {
+  --_psi-button-size: var(--psi-button-default-height); /* read by internal/closeButton */
   width: var(--psi-button-default-height);
   height: var(--psi-button-default-height);
 }

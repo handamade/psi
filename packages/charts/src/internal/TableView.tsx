@@ -1,7 +1,9 @@
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeaderCell, TableRow } from "@handamade/psi-react";
 import type { PartialLabels, TypedTable } from "../types";
 import { cellAt, column, headerLabel, isNumeric, partialSuffix } from "./columns";
+import { cx } from "./cx";
 import { formatCell, type Formats } from "./format";
+import styles from "./chart.module.css";
 
 export interface TableViewProps {
   data: TypedTable;
@@ -17,7 +19,7 @@ export interface TableViewProps {
 export function TableView({ data, label, keys, labels = {}, formats, partialLabels, className }: TableViewProps) {
   const cols = keys.map((k) => column(data, k));
   return (
-    <Table size={32} className={className}>
+    <Table className={cx(styles.table, className)}>
       <TableCaption>{label}</TableCaption>
       <TableHead>
         <TableRow>

@@ -22,6 +22,11 @@ describe("menu tokens", () => {
       "text-fg": "var(--psi-fg-secondary)",
       "max-height": "var(--psi-popup-max-height)",
       shadow: "var(--psi-popup-shadow)",
+      // D196
+      font: "var(--psi-text-14-20-regular)",
+      "item-padding-block": "var(--psi-space-8)",
+      "item-padding-inline": "var(--psi-space-12)",
+      "tick-gap": "var(--psi-space-8)",
     });
   });
 

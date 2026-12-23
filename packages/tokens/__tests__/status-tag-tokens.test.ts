@@ -31,6 +31,19 @@ describe("status-tag tokens (D173)", () => {
       "danger-subtle-bg": "var(--psi-fill-tint-danger)",
       "danger-subtle-fg": "var(--psi-fg-danger-on-tint)",
       "danger-subtle-glyph": "var(--psi-fg-danger-on-tint)",
+      // D196: the two sizes, and the default one
+      "24-height": "24px",
+      "24-padding-block": "var(--psi-space-4)",
+      "24-padding-inline": "var(--psi-space-8)",
+      "24-glyph-size": "12px",
+      "20-height": "20px",
+      "20-padding-block": "var(--psi-space-2)",
+      "20-padding-inline": "var(--psi-space-6)",
+      "20-glyph-size": "10px",
+      "default-height": "var(--psi-status-tag-24-height)",
+      "default-padding-block": "var(--psi-status-tag-24-padding-block)",
+      "default-padding-inline": "var(--psi-status-tag-24-padding-inline)",
+      "default-glyph-size": "var(--psi-status-tag-24-glyph-size)",
     });
   });
 

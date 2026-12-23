@@ -26,7 +26,7 @@
   border-radius: var(--psi-menu-radius);
   background: var(--psi-menu-bg);
   color: var(--psi-menu-fg);
-  font: var(--psi-text-14-20-regular);
+  font: var(--psi-menu-font);
   /* D131: past the cap the menu scrolls (the popover's own overflow: auto),
      and focus() keeps the focused item in view. */
   max-block-size: var(--psi-menu-max-height);
@@ -54,7 +54,7 @@
   display: flex;
   width: 100%;
   align-items: center;
-  padding: var(--psi-space-8) var(--psi-space-12);
+  padding: var(--psi-menu-item-padding-block) var(--psi-menu-item-padding-inline);
   border: 0;
   border-radius: var(--psi-radius-6);
   background: var(--psi-menu-item-bg);
@@ -99,7 +99,7 @@
    the secondary foreground (gated on the menu surface), with no hover or
    active state. */
 .text {
-  padding: var(--psi-space-8) var(--psi-space-12);
+  padding: var(--psi-menu-item-padding-block) var(--psi-menu-item-padding-inline);
   color: var(--psi-menu-text-fg);
   cursor: default;
 }
@@ -113,12 +113,12 @@
   flex: none;
   inline-size: 16px;
   block-size: 16px;
-  margin-inline-end: var(--psi-space-8);
+  margin-inline-end: var(--psi-menu-tick-gap);
 }
 
 .menu:has(.choice) .item:not(.choice),
 .menu:has(.choice) .text {
-  padding-inline-start: calc(var(--psi-space-12) + 16px + var(--psi-space-8));
+  padding-inline-start: calc(var(--psi-menu-item-padding-inline) + 16px + var(--psi-menu-tick-gap));
 }
 
 /* ── Separator ────────────────────────────────────────────────── */

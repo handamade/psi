@@ -15,6 +15,7 @@ describe("D174 default-size aliases", () => {
     ["segmented", 32, ["height", "padding-x", "font", "inset", "line-width"]],
     ["table", 40, ["row-height", "cell-padding-x", "font", "header-font", "select-hit-inset", "select-align"]],
     ["tabs", 40, ["height", "padding-x"]],
+    ["combobox", 32, ["height", "padding-inline", "font", "button-trim", "padding-inline-end"]],
   ] as const;
 
   for (const [component, size, keys] of cases) {
@@ -54,8 +55,12 @@ describe("D174 default-size aliases", () => {
     expect(componentVars["nav-tree"]["item-height"]).toBe("var(--psi-size-32)");
   });
 
-  it("gives Combobox no default aliases (it is outside compact)", () => {
-    expect(Object.keys(componentVars.combobox).some((k) => k.startsWith("default-"))).toBe(false);
+  it("gives StatusTag two rows, and default aliases to the 24 one (D196)", () => {
+    const v = componentVars["status-tag"];
+    for (const key of ["height", "padding-block", "padding-inline", "glyph-size"]) {
+      expect(v[`default-${key}`]).toBe(`var(--psi-status-tag-24-${key})`);
+      expect(v[`20-${key}`], `status-tag-20-${key}`).toBeDefined();
+    }
   });
 });
 
@@ -100,6 +105,23 @@ describe("D174 derivation", () => {
     expect(deriveCompact("var(--psi-size-32)")).toBe("var(--psi-size-24)");
     expect(() => deriveCompact("16rem")).toThrow();
   });
+  it("D196: StatusTag's 24 row moves to its 20 row, and no other 24 row moves", () => {
+    expect(deriveCompact("var(--psi-status-tag-24-height)")).toBe("var(--psi-status-tag-20-height)");
+    expect(() => deriveCompact("var(--psi-button-24-height)")).toThrow();
+  });
+  it("D196: rule 2 scales a px literal on the spacing scale", () => {
+    expect(deriveCompact("56px")).toBe("40px");
+    expect(deriveCompact("24px")).toBe("16px");
+    expect(deriveCompact("8px")).toBe("6px");
+  });
+  it("D196: rule 3 scales a text style on its face's sizes, never under 12, and keeps weight and face", () => {
+    expect(deriveCompact("var(--psi-text-14-20-regular)")).toBe("var(--psi-text-12-16-regular)");
+    expect(deriveCompact("var(--psi-text-24-32-medium)")).toBe("var(--psi-text-18-28-medium)");
+    expect(deriveCompact("var(--psi-text-heading-18-28-medium)")).toBe("var(--psi-text-heading-14-20-medium)");
+    expect(deriveCompact("var(--psi-text-heading-12-16-medium)")).toBe("var(--psi-text-heading-12-16-medium)");
+    // 20 semibold would land on 14 or 16, which have no semibold.
+    expect(() => deriveCompact("var(--psi-text-20-28-semibold)")).toThrow();
+  });
 
   const c = compactVars(componentVars);
   it("matches the spec's table", () => {
@@ -122,6 +144,64 @@ describe("D174 derivation", () => {
       "--psi-surface-padding": "var(--psi-space-16)",
     };
     for (const [name, value] of Object.entries(expected)) expect(c[name]?.compact, name).toBe(value);
+  });
+  it("matches D196's tables", () => {
+    const px = (n: number) => `var(--psi-space-${n})`;
+    const expected: Record<string, [string, string]> = {
+      "field-stack-gap": [px(24), px(16)],
+      "grid-gap": [px(16), px(12)],
+      "tag-height": ["24px", "20px"],
+      "tag-padding-inline": [px(8), px(6)],
+      "status-tag-default-height": ["var(--psi-status-tag-24-height)", "var(--psi-status-tag-20-height)"],
+      "status-tag-default-glyph-size": ["var(--psi-status-tag-24-glyph-size)", "var(--psi-status-tag-20-glyph-size)"],
+      "combobox-default-height": ["var(--psi-combobox-32-height)", "var(--psi-combobox-24-height)"],
+      "combobox-option-font": ["var(--psi-text-14-20-regular)", "var(--psi-text-12-16-regular)"],
+      "combobox-option-padding-block": [px(8), px(6)],
+      "combobox-option-padding-inline": [px(12), px(8)],
+      "combobox-option-gap": [px(8), px(6)],
+      "menu-font": ["var(--psi-text-14-20-regular)", "var(--psi-text-12-16-regular)"],
+      "menu-item-padding-block": [px(8), px(6)],
+      "menu-item-padding-inline": [px(12), px(8)],
+      "menu-tick-gap": [px(8), px(6)],
+      "dialog-padding": [px(24), px(16)],
+      "dialog-gap": [px(16), px(12)],
+      "dialog-header-gap": [px(12), px(8)],
+      "dialog-heading-gap": [px(4), px(2)],
+      "dialog-footer-gap": [px(8), px(6)],
+      "dialog-title-font": ["var(--psi-text-heading-18-28-medium)", "var(--psi-text-heading-14-20-medium)"],
+      "nav-tree-item-padding-inline": [px(12), px(8)],
+      "chart-title-font": ["var(--psi-text-heading-14-20-medium)", "var(--psi-text-heading-12-16-medium)"],
+      "chart-stat-font": ["var(--psi-text-24-32-medium)", "var(--psi-text-18-28-medium)"],
+      "chart-gap": [px(8), px(6)],
+      "chart-empty-padding": [px(24), px(16)],
+      "chart-legend-gap": [px(12), px(8)],
+      "chart-key-gap": [px(6), px(4)],
+      "chart-stat-gap": [px(4), px(2)],
+      "chart-axis-width": ["56px", "40px"],
+      "chart-axis-height": ["24px", "16px"],
+      "chart-tick-gap": ["8px", "6px"],
+      "chart-tick-offset": ["16px", "12px"],
+      "chart-plot-padding": ["8px", "6px"],
+      "chart-plot-end": ["16px", "12px"],
+      "chart-table-row-height": ["var(--psi-table-32-row-height)", "var(--psi-table-24-row-height)"],
+      "chart-table-font": ["var(--psi-table-32-font)", "var(--psi-table-24-font)"],
+    };
+    for (const part of ["banner", "inline-alert", "toast"]) {
+      expected[`${part}-padding-block`] = [px(12), px(8)];
+      expected[`${part}-padding-inline`] = [px(16), px(12)];
+      expected[`${part}-gap`] = [px(12), px(8)];
+    }
+    for (const [name, [normal, compact]] of Object.entries(expected)) {
+      expect(c[`--psi-${name}`], name).toEqual({ default: normal, compact });
+    }
+  });
+  it("Tag's compact height is StatusTag's small row (D196)", () => {
+    expect(c["--psi-tag-height"].compact).toBe(componentVars["status-tag"]["20-height"]);
+    expect(c["--psi-tag-padding-inline"].compact).toBe(componentVars["status-tag"]["20-padding-inline"]);
+    expect(componentVars.tag.height).toBe(componentVars["status-tag"]["24-height"]);
+  });
+  it("carries the rail, the brand's place and a Combobox's tags along (D196)", () => {
+    for (const name of ["app-shell-rail-width", "navbar-brand-inset", "combobox-tag-height"]) expect(c[`--psi-${name}`], name).toBeDefined();
   });
   it("covers every default-* alias, and every rule-1 target exists", () => {
     const all = Object.entries(componentVars).flatMap(([comp, vars]) =>

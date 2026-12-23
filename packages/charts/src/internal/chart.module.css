@@ -5,7 +5,7 @@
   /* The stylesheet sentinel: stylesCheck.ts warns when it is missing. */
   --psi-chart-styles: 1;
   display: grid;
-  gap: var(--psi-space-8);
+  gap: var(--psi-chart-gap);
   min-width: 0;
   margin: 0;
 }
@@ -16,7 +16,7 @@
 
 .empty {
   margin: 0;
-  padding: var(--psi-space-24) 0;
+  padding: var(--psi-chart-empty-padding) 0;
   text-align: center;
   font: var(--psi-text-14-20-regular);
   color: var(--psi-chart-axis);
@@ -31,6 +31,18 @@
 }
 
 .svg { display: block; overflow: visible; }
+
+/* The plot's layout tokens, for the script that draws it (D196). The inner box
+   carries one in each property useChartLayout.tsx reads; the outer one takes no
+   room and cannot make a scroll container longer. */
+.layout { position: absolute; inset: 0 auto auto 0; inline-size: 0; block-size: 0; overflow: hidden; visibility: hidden; }
+.layout > span {
+  display: block;
+  box-sizing: content-box;
+  width: var(--psi-chart-axis-width);
+  height: var(--psi-chart-axis-height);
+  padding: var(--psi-chart-tick-gap) var(--psi-chart-tick-offset) var(--psi-chart-plot-padding) var(--psi-chart-plot-end);
+}
 
 .tick, .directLabel { fill: var(--psi-chart-axis); font: var(--psi-text-12-16-regular); font-variant-numeric: tabular-nums; }
 .grid { stroke: var(--psi-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
@@ -62,22 +74,33 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--psi-space-12);
+  gap: var(--psi-chart-legend-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.legend li { display: flex; align-items: center; gap: var(--psi-space-6); font: var(--psi-text-12-16-regular); color: var(--psi-chart-axis); }
+.legend li { display: flex; align-items: center; gap: var(--psi-chart-key-gap); font: var(--psi-text-12-16-regular); color: var(--psi-chart-axis); }
 .key { display: block; flex: none; overflow: visible; }
 
 .tip { display: grid; gap: var(--psi-space-2); white-space: nowrap; }
-.tipRow { display: flex; align-items: center; gap: var(--psi-space-6); }
+.tipRow { display: flex; align-items: center; gap: var(--psi-chart-key-gap); }
 .tipRow strong { font-variant-numeric: tabular-nums; }
+
+/* The table of a chart: its rows are Table's 32, or its 24 under compact density
+   (D196). Set over the default row on the table itself, so an app's own Table in
+   the same place keeps its own. */
+.table {
+  --psi-table-default-row-height: var(--psi-chart-table-row-height);
+  --psi-table-default-cell-padding-x: var(--psi-chart-table-cell-padding-x);
+  --psi-table-default-cell-padding-y: var(--psi-chart-table-cell-padding-y);
+  --psi-table-default-font: var(--psi-chart-table-font);
+  --psi-table-default-header-font: var(--psi-chart-table-header-font);
+}
 
 .sparkline { display: block; overflow: visible; }
 
-.stat { display: grid; gap: var(--psi-space-4); }
-.statValue { margin: 0; font: var(--psi-text-24-32-medium); font-variant-numeric: tabular-nums; }
+.stat { display: grid; gap: var(--psi-chart-stat-gap); }
+.statValue { margin: 0; font: var(--psi-chart-stat-font); font-variant-numeric: tabular-nums; }
 .delta { margin: 0; font: var(--psi-text-12-16-medium); color: var(--psi-chart-axis); }
 .delta[data-tone="good"] { color: var(--psi-chart-up); }
 .delta[data-tone="bad"] { color: var(--psi-chart-down); }

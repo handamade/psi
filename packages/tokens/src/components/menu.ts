@@ -26,4 +26,10 @@ export const menuVars: Record<string, string> = {
   // theme retunes every popup at once and can still override Menu's alone.
   "max-height": "var(--psi-popup-max-height)",
   shadow: "var(--psi-popup-shadow)",
+  // Every item, MenuText and the tick's slot. Compact density takes a one-line
+  // item from 36px to 28px (D196).
+  font: "var(--psi-text-14-20-regular)",
+  "item-padding-block": "var(--psi-space-8)",
+  "item-padding-inline": "var(--psi-space-12)",
+  "tick-gap": "var(--psi-space-8)",
 };

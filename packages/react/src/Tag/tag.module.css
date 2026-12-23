@@ -4,8 +4,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--psi-space-4);
-  height: 24px;
-  padding-inline: var(--psi-space-8);
+  height: var(--psi-tag-height);
+  padding-inline: var(--psi-tag-padding-inline);
   border-radius: var(--psi-radius-full);
   font: var(--psi-text-12-16-medium);
   white-space: nowrap;
@@ -44,7 +44,7 @@
   cursor: pointer;
   opacity: 0.7;
   margin-inline-start: var(--psi-space-2);
-  margin-inline-end: calc(-1 * var(--psi-space-4));
+  margin-inline-end: calc(var(--psi-space-4) - var(--psi-tag-padding-inline)); /* 4px inside the tag */
   border-radius: var(--psi-radius-full);
 }
 

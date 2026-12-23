@@ -16,6 +16,8 @@
 
 .stack > * { grid-column: 1 / -1; }
 
+/* No `gap`: 24, or 16 under compact density (D196). */
+.gapDefault { row-gap: var(--psi-field-stack-gap); }
 .gap8 { row-gap: var(--psi-space-8); }
 .gap12 { row-gap: var(--psi-space-12); }
 .gap16 { row-gap: var(--psi-space-16); }

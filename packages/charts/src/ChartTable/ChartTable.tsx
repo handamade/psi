@@ -21,7 +21,9 @@ export interface ChartTableProps {
   className?: string;
 }
 
-/** A typed table as a Psi Table (D166): numbers right-aligned in tabular figures, the first column a row header carrying "(so far)" or "(part)". Every chart's table view, and usable alone. For a table with buttons, links or sorting, use `Table`, and `useFormat` for its cells. */
+/** A typed table as a Psi Table (D166): numbers right-aligned in tabular figures, the first column a row header carrying "(so far)" or "(part)". Every chart's table view, and usable alone. For a table with buttons, links or sorting, use `Table`, and `useFormat` for its cells.
+ *
+ * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) its rows are 24px with 12px text. */
 export function ChartTable({ data, label, keys, labels, locale, partialLabels, className }: ChartTableProps) {
   const formats = useChartFormats(locale);
   const words = useChartWords({ partialLabels });

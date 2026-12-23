@@ -32,6 +32,20 @@ export const comboboxVars: Record<string, string> = {
   "40-font": "var(--psi-control-value-40-font)",
   "48-font": "var(--psi-control-value-48-font)",
 
+  // A 24px control has room for two 20px buttons at its very end. How much
+  // narrower they are is also how far apart their 24px targets are set (D191).
+  "24-button-trim": "4px",
+  "32-button-trim": "0px",
+  "40-button-trim": "0px",
+  "48-button-trim": "0px",
+  "24-padding-inline-end": "0px",
+  "32-padding-inline-end": "var(--psi-space-4)",
+  "40-padding-inline-end": "var(--psi-space-4)",
+  "48-padding-inline-end": "var(--psi-space-4)",
+
+  // The Tags of `multiple`, which its rows are built around.
+  "tag-height": "var(--psi-tag-height)",
+
   // ── The popup: the shared popup surface, as Menu's is (D179) ──
   "popup-bg": "var(--psi-popup-bg)",
   "popup-border": "var(--psi-popup-border)",
@@ -43,6 +57,11 @@ export const comboboxVars: Record<string, string> = {
 
   // ── An option: Menu's item values. Hover moves the highlight, so the two
   // share one background. ──
+  // The list. Compact density tightens it (D196).
+  "option-font": "var(--psi-text-14-20-regular)",
+  "option-padding-block": "var(--psi-space-8)",
+  "option-padding-inline": "var(--psi-space-12)",
+  "option-gap": "var(--psi-space-8)",
   "option-bg": "var(--psi-transparent)",
   "option-bg-highlight": "var(--psi-fill-neutral3)",
   "option-fg": "var(--psi-popup-fg)",

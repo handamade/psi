@@ -16,6 +16,10 @@ describe("banner tokens", () => {
       "icon-fg-success": "var(--psi-fg-success)",
       "icon-fg-warning": "var(--psi-fg-warning)",
       "icon-fg-danger": "var(--psi-fg-danger)",
+      // D196
+      "padding-block": "var(--psi-space-12)",
+      "padding-inline": "var(--psi-space-16)",
+      gap: "var(--psi-space-12)",
     });
   });
 

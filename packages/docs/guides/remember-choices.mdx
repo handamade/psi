@@ -1,0 +1,165 @@
+---
+title: Remember theme and density
+description: Keep the theme and the density a person chose, set them before first paint, and pass a change to the app's other windows.
+order: 12
+---
+
+Psi reads the theme and the density from two attributes and stores neither. This guide is a pattern for the part that is yours: keeping what a person chose, starting from their system's setting, and passing a change on. Copy it and change what you need. Nothing here is a Psi export.
+
+| Choice | Stored as | Attribute on `<html>` |
+| --- | --- | --- |
+| Theme: light, dark, or the system's | `psi-theme`: `light` or `dark`, and nothing for the system's | `data-psi-theme` |
+| Density: default or compact | `psi-density`: `default` or `compact` | `data-psi-density` |
+
+Set both on `<html>`, not on an element inside the page. Toasts, and the page's own background and scrollbar, are outside that element. Both dark and light theme files must be imported, in the order [Dark mode](/docs/get-started/dark-mode/) gives.
+
+## Before the first paint
+
+A choice read after the page has loaded shows the wrong theme first, then the right one. In compact it also moves the whole page. Put this script in `<head>`, inline, before the stylesheets:
+
+```html
+<script>
+  (function () {
+    var theme = null;
+    var density = null;
+    try {
+      theme = localStorage.getItem("psi-theme");
+      density = localStorage.getItem("psi-density");
+    } catch (_) {
+      /* storage is blocked: the system's theme, the default density */
+    }
+    if (theme !== "light" && theme !== "dark") {
+      theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    var root = document.documentElement;
+    root.dataset.psiTheme = theme;
+    root.dataset.psiDensity = density === "compact" ? "compact" : "default";
+  })();
+</script>
+```
+
+The density starts at `default`, because no browser setting says that a person wants a dense screen. An app that is dense by nature can start at `compact`: change the last line, and the two places in the module below that say `default`.
+
+- **Rendered on a server:** the attributes are not in the server's HTML, so give `<html>` React's `suppressHydrationWarning`.
+- **With a content security policy:** an inline script needs a nonce or a hash.
+- **More than one app on one origin:** they share storage. Put the app's name in the two keys, here and below.
+
+## Change and follow
+
+One module owns the choice. Import it once where the app starts.
+
+```tsx
+// preferences.ts
+import { useSyncExternalStore } from "react";
+
+export interface Preferences {
+  theme: "light" | "dark" | "system";
+  density: "default" | "compact";
+}
+
+const start: Preferences = { theme: "system", density: "default" };
+let current = start;
+const listeners = new Set<() => void>();
+const systemIsDark = () => matchMedia("(prefers-color-scheme: dark)");
+
+function stored(): Preferences {
+  try {
+    const theme = localStorage.getItem("psi-theme");
+    const density = localStorage.getItem("psi-density");
+    return {
+      theme: theme === "light" || theme === "dark" ? theme : "system",
+      density: density === "compact" ? "compact" : "default",
+    };
+  } catch {
+    return current; // storage is blocked: the choice lasts as long as the page
+  }
+}
+
+function show(next: Preferences) {
+  current = next;
+  const root = document.documentElement;
+  const system = systemIsDark().matches ? "dark" : "light";
+  root.dataset.psiTheme = next.theme === "system" ? system : next.theme;
+  root.dataset.psiDensity = next.density;
+  listeners.forEach((listener) => listener());
+}
+
+export function setPreferences(change: Partial<Preferences>) {
+  try {
+    if (change.theme === "system") localStorage.removeItem("psi-theme");
+    else if (change.theme) localStorage.setItem("psi-theme", change.theme);
+    if (change.density) localStorage.setItem("psi-density", change.density);
+  } catch {
+    /* storage is blocked or full */
+  }
+  show({ ...current, ...change });
+}
+
+if (typeof window !== "undefined") {
+  show(stored());
+  // Fires in the app's other windows, never in the one that made the change.
+  window.addEventListener("storage", () => show(stored()));
+  // A page the back button brings back heard nothing while it was away.
+  window.addEventListener("pageshow", (event) => event.persisted && show(stored()));
+  // The system went dark: "system" follows it, and a choice stays.
+  systemIsDark().addEventListener("change", () => show(current));
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+/** What the person chose. "system" stays "system", so a control can show it. */
+export function usePreferences() {
+  return useSyncExternalStore(subscribe, () => current, () => start);
+}
+```
+
+Only the part that changed is written, so a theme chosen in one window and a density chosen in another are both kept.
+
+## The control
+
+Show `system` as a choice of its own. A switch between light and dark cannot say it, and a person who once pressed it could not go back.
+
+```tsx
+import { Segment, SegmentedControl, Stack } from "@handamade/psi-react";
+import { setPreferences, usePreferences, type Preferences } from "./preferences";
+
+export function DisplaySettings() {
+  const { theme, density } = usePreferences();
+  return (
+    <Stack gap={16}>
+      <SegmentedControl
+        aria-label="Theme"
+        value={theme}
+        onValueChange={(value) => setPreferences({ theme: value as Preferences["theme"] })}
+      >
+        <Segment value="system">System</Segment>
+        <Segment value="light">Light</Segment>
+        <Segment value="dark">Dark</Segment>
+      </SegmentedControl>
+      <SegmentedControl
+        aria-label="Density"
+        value={density}
+        onValueChange={(value) => setPreferences({ density: value as Preferences["density"] })}
+      >
+        <Segment value="default">Default</Segment>
+        <Segment value="compact">Compact</Segment>
+      </SegmentedControl>
+    </Stack>
+  );
+}
+```
+
+## The app's other windows
+
+Every open window and tab of the app follows a change at once, through the browser's `storage` event. You need no channel of your own, and nothing on the server. It covers one browser profile: windows on the same origin.
+
+To carry the choice to a person's other devices, save it with their account as well. Keep the browser's copy: it is what the script in `<head>` can read before the first paint. When the account's answer arrives, pass it to `setPreferences`.
+
+## What compact changes
+
+Every part of Psi with a size or a padding of its own follows `data-psi-density="compact"`: controls and table rows go to 24px, tags to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller. The text of a message and the text on the page stay 14px. A `size` or a `gap` you pass wins over the density. The height of a chart and the space between your own parts stay yours.
+
+A region can differ from the page. `data-psi-density="default"` on an element inside a compact page gives that part the default size again.

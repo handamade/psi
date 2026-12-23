@@ -64,7 +64,10 @@ const variantIconClass: Record<InlineAlertVariant, string> = {
  * A status message that sits inside content (D86): above a form, in a panel.
  * A tinted surface with a 1px border in the variant's colour and a radius; it
  * fills the width of its container rather than setting its own. Presentational
- * and stateless, with no dismiss button. For a page-wide strip, use `Banner`. */
+ * and stateless, with no dismiss button. For a page-wide strip, use `Banner`.
+ *
+ * Changed in 0.47.0: under `data-psi-density="compact"` its padding is 8 by 12px,
+ * not 12 by 16. The text stays 14px (D196). */
 export function InlineAlert({
   variant = "neutral",
   title,

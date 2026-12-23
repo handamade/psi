@@ -100,7 +100,11 @@ const subtleVariantClass: Record<Variant, string> = {
  * tag uses `--psi-fg-{status}-on-tint`, not `--psi-fg-{status}`, so it passes
  * AA in a table row. A theme built from your own `fgSuccess`, `fgWarning` or
  * `fgDanger` still colours it. If your CSS sets `--psi-fg-danger` directly,
- * set `--psi-fg-danger-on-tint` too. */
+ * set `--psi-fg-danger-on-tint` too.
+ *
+ * Changed in 0.47.0: under `data-psi-density="compact"` a tag is 20px tall, not
+ * 24, so it fits a 24px table row. Its remove button keeps a 24 by 24 target. For
+ * a 24px tag there, put `data-psi-density="default"` on it (D196). */
 export function Tag({
   variant = "neutral",
   subtle = false,

@@ -44,6 +44,8 @@ export const fieldVars: Record<string, string> = {
   "label-max-width": "240px",
   "column-gap": "var(--psi-space-12)",
   "stack-max-width": "640px",
+  // FieldStack without a `gap`; 16 under compact density (D196).
+  "stack-gap": "var(--psi-space-24)",
   // D175: controlWidth="toolbar". An alias, because Field's CSS reads its own
   // tokens only; a theme that retunes the Toolbar's width retunes it too.
   "control-width-toolbar": "var(--psi-toolbar-control-width)",

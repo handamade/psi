@@ -2,12 +2,14 @@ import { describe, it, expect } from "vitest";
 import { comboboxVars } from "../src/components/combobox.js";
 import { selectVars } from "../src/components/select.js";
 import { menuVars } from "../src/components/menu.js";
+import { withDefaultSize } from "../src/components/density.js";
 import { componentVars } from "../src/components/registry.js";
 import { emitComponentVarsCSS } from "../scripts/emit-components.js";
 
 describe("combobox tokens (D130)", () => {
   it("is registered, so the scope gate and the emitters see it", () => {
-    expect(componentVars.combobox).toBe(comboboxVars);
+    // With its default-* aliases (D174, D196).
+    expect(componentVars.combobox).toEqual(withDefaultSize("combobox", comboboxVars, 32));
   });
 
   it("binds the control to the semantic values Select binds, so no new contrast pair", () => {

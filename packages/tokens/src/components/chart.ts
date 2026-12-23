@@ -1,7 +1,7 @@
 /** Chart tokens (--psi-chart-*), D162: the contract the charts package draws
  * with. The series alias the six per-theme dataSeries tokens; the roles alias
- * tokens Psi already gates. Every value but title-font names a theme colour, so
- * D139 declares the family again on every [data-psi-theme] element. */
+ * tokens Psi already gates. A value that names a theme colour is declared again
+ * on every [data-psi-theme] element (D139); the fonts and sizes are not. */
 export const chartVars: Record<string, string> = {
   "series-1": "var(--psi-data-series1)",
   "series-2": "var(--psi-data-series2)",
@@ -30,4 +30,27 @@ export const chartVars: Record<string, string> = {
   warning: "var(--psi-fg-warning)",
   // D195: the chart's title, in the heading face whatever titleAs is.
   "title-font": "var(--psi-text-heading-14-20-medium)",
+  // D196: spacing, which compact density tightens.
+  gap: "var(--psi-space-8)",
+  "legend-gap": "var(--psi-space-12)",
+  "key-gap": "var(--psi-space-6)",
+  "empty-padding": "var(--psi-space-24)",
+  "stat-font": "var(--psi-text-24-32-medium)",
+  "stat-gap": "var(--psi-space-4)",
+  // The plot's layout, read by script, in px because an SVG is drawn in px.
+  // Room for the value axis at least, and for the category labels; from a value
+  // label to the plot, and from the plot to a category label's baseline.
+  "axis-width": "56px",
+  "axis-height": "24px",
+  "tick-gap": "8px",
+  "tick-offset": "16px",
+  // Above the plot, and after it.
+  "plot-padding": "8px",
+  "plot-end": "16px",
+  // The table of a chart: Table's 32 row, its 24 row under compact.
+  "table-row-height": "var(--psi-table-32-row-height)",
+  "table-cell-padding-x": "var(--psi-table-32-cell-padding-x)",
+  "table-cell-padding-y": "var(--psi-table-32-cell-padding-y)",
+  "table-font": "var(--psi-table-32-font)",
+  "table-header-font": "var(--psi-table-32-header-font)",
 };

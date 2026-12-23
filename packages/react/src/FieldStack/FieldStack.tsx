@@ -15,7 +15,9 @@ export interface FieldStackProps extends HTMLAttributes<HTMLDivElement> {
    * to `--psi-field-label-max-width`, and returns them above their controls
    * when the stack is narrower than 480px. @default "top" */
   labelPosition?: FieldLabelPosition;
-  /** Space between Fields in px, from the space scale. @default 24 */
+  /** Space between Fields in px, from the space scale. Without it, 24, or 16
+   * under data-psi-density="compact". Changed in 0.47.0: it was 24 there too;
+   * pass `gap={24}` to keep it (D196). @default 24 */
   gap?: Gap;
   /** Forwarded ref to the root element. */
   ref?: Ref<HTMLDivElement>;
@@ -39,9 +41,9 @@ const gapClass: Record<Gap, string> = {
  * of a wider container (D125); set the variable on a scope, `none` included,
  * to change the cap for one form. Size a short control with its Field's
  * `controlWidth`. */
-export function FieldStack({ labelPosition = "top", gap = 24, className, children, ref, ...rest }: FieldStackProps) {
+export function FieldStack({ labelPosition = "top", gap, className, children, ref, ...rest }: FieldStackProps) {
   const value = useMemo(() => ({ labelPosition }), [labelPosition]);
-  const cls = [styles.stack, gapClass[gap], labelPosition === "start" && styles.start, className]
+  const cls = [styles.stack, gap === undefined ? styles.gapDefault : gapClass[gap], labelPosition === "start" && styles.start, className]
     .filter(Boolean)
     .join(" ");
   return (

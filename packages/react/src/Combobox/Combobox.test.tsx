@@ -37,6 +37,18 @@ describe("Combobox: the input (D130)", () => {
     expect(el).not.toHaveAttribute("aria-activedescendant");
   });
 
+  it("without size follows the density, with data-size at 32; an explicit size wins (D196)", () => {
+    const root = () => document.querySelector<HTMLElement>("[data-psi-combobox]")!;
+    const { rerender } = render(<Combobox options={cities} aria-label="City" />);
+    expect(root().className).toContain("sizeDefault");
+    expect(root()).toHaveAttribute("data-size", "32");
+    rerender(<Combobox options={cities} aria-label="City" size={32} />);
+    expect(root().className).toContain("size32");
+    expect(root().className).not.toContain("sizeDefault");
+    rerender(<Combobox options={cities} aria-label="City" multiple />);
+    expect(root().className).toContain("sizeDefault");
+  });
+
   it("forwards ref to the input and puts className and data-psi-combobox on the root", () => {
     const ref = createRef<HTMLInputElement>();
     const { container } = render(<Combobox options={cities} aria-label="City" ref={ref} className="mine" />);

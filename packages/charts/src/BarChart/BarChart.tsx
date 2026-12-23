@@ -14,6 +14,7 @@ import { segmentSpan, stackRow } from "../internal/stack";
 import { TableView } from "../internal/TableView";
 import { axisLabels, rowLabels } from "../internal/timeAxis";
 import { useActivePoint } from "../internal/useActivePoint";
+import { useChartLayout } from "../internal/useChartLayout";
 import { useChartFormats, useChartWords } from "../internal/useChartSettings";
 import { useChartWidth } from "../internal/useChartWidth";
 import { useDevWarnings } from "../internal/useDevWarnings";
@@ -36,10 +37,14 @@ const GAP = 2;
 const RADIUS = 4;
 /** Half of `.hollow`'s 2px stroke: a hollow bar is inset by it, so the stroke's outer edge lands where a filled bar's edge would. Keep in step with chart.module.css. */
 const STROKE_HALF = 1;
-const MARGIN_V = { top: 8, right: 8, bottom: 24, left: 56 };
-const MARGIN_H = { top: 8, right: 16, bottom: 24, left: 112 };
+/** The least room for the names beside a horizontal chart. Names do not get shorter under compact density, so it is no token (D196). */
+const NAMES = 112;
+/** What a horizontal chart's own height keeps above and under its rows, at least: compact density does not change a chart's height. */
+const EDGES = 32;
 
-/** Bars by category, grouped or stacked (D166). The value axis always includes zero, since a bar's length is its value: for a rate that moves a little, use LineChart. Series 1 to 6 in order, told apart by order and the legend as well as colour; Other and a comparison are muted. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable. */
+/** Bars by category, grouped or stacked (D166). The value axis always includes zero, since a bar's length is its value: for a rate that moves a little, use LineChart. Series 1 to 6 in order, told apart by order and the legend as well as colour; Other and a comparison are muted. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable.
+ *
+ * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the title is 12/16, the axes and gaps take less room and the table view has 24px rows. The chart's height is the one you give it. */
 export function BarChart(props: BarChartProps) {
   const {
     data, label, x, layout = "grouped", orientation = "vertical", titleAs = "span",
@@ -52,6 +57,7 @@ export function BarChart(props: BarChartProps) {
   const horizontal = orientation === "horizontal";
   const stacked = layout === "stacked";
   const [measureRef, width] = useChartWidth(props.width);
+  const [layoutRef, space] = useChartLayout();
   const rows = data.rows;
   const active = useActivePoint(rows.length);
   const xCol = column(data, x);
@@ -65,10 +71,13 @@ export function BarChart(props: BarChartProps) {
   const nBars = stacked ? 1 : specs.length;
   const beside = horizontal ? rowLabels(data, x, xCol, formats) : [];
   // Dates and times are written by us, so they get the room they take: "Mar 12, 10:00:00 AM" is wider than most names.
-  const besideRoom = xCol.kind === "time" ? Math.max(0, ...beside.map((l) => Math.ceil(textWidth(l.text)))) + 8 : 0;
-  const edge = horizontal ? { ...MARGIN_H, left: Math.max(MARGIN_H.left, besideRoom) } : MARGIN_V;
+  const besideRoom = xCol.kind === "time" ? Math.max(0, ...beside.map((l) => Math.ceil(textWidth(l.text)))) + space.tickGap : 0;
+  const edge = {
+    top: space.plotPadding, right: horizontal ? space.plotEnd : space.plotPadding,
+    bottom: space.axisHeight, left: horizontal ? Math.max(NAMES, besideRoom) : space.axisWidth,
+  };
   const rowHeight = stacked ? 32 : Math.max(32, nBars * 12 + 16);
-  const height = props.height ?? (horizontal ? rows.length * rowHeight + edge.top + edge.bottom : 240);
+  const height = props.height ?? (horizontal ? rows.length * rowHeight + Math.max(EDGES, edge.top + edge.bottom) : 240);
   const plotH = Math.max(0, height - edge.top - edge.bottom);
 
   const stacks = stacked
@@ -79,13 +88,13 @@ export function BarChart(props: BarChartProps) {
     : rows.flatMap((r) => specs.filter((s) => !isMissing(r, s.key)).map((s) => numberAt(r, s.key)));
   const scaleOver = (range: [number, number]) => scaleLinear<number>({ domain: valueDomain(values, valueCol, formats), range, nice: true });
   // The labels beside a vertical chart decide its width; their text needs no width of its own.
-  const m = horizontal ? edge : { ...edge, left: Math.max(edge.left, valueAxis(scaleOver([plotH, 0]), valueCol, formats).room) };
+  const m = horizontal ? edge : { ...edge, left: Math.max(edge.left, valueAxis(scaleOver([plotH, 0]), valueCol, formats, false, space.tickGap).room) };
   const plotW = Math.max(0, width - m.left - m.right);
   const keys = rows.map((_, i) => String(i));
   const band = scaleBand<string>({ domain: keys, range: [0, horizontal ? plotH : plotW], padding: 0.2 });
   const scale = scaleOver(horizontal ? [0, plotW] : [plotH, 0]);
   const zero = scale(0);
-  const axis = valueAxis(scale, valueCol, formats);
+  const axis = valueAxis(scale, valueCol, formats, false, space.tickGap);
   // In a very narrow band the bars share it, with no gap: a gap and a 1px bar each would spill into the next band.
   const roomy = (band.bandwidth() - (nBars - 1) * GAP) / nBars;
   const gap = roomy < 1 ? 0 : GAP;
@@ -157,7 +166,7 @@ export function BarChart(props: BarChartProps) {
       legend={legend} empty={rows.length === 0} words={words}
       table={table} className={props.className}
     >
-      <Plot label={label} keysLabel={words.keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} announce={props.announce} onAnnounce={props.onAnnounce}>
+      <Plot label={label} keysLabel={words.keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} layoutRef={layoutRef} announce={props.announce} onAnnounce={props.onAnnounce}>
         {width > 0 ? (
           <svg className={styles.svg} width={width} height={height} aria-hidden="true">
             <g transform={`translate(${m.left},${m.top})`}>
@@ -166,12 +175,12 @@ export function BarChart(props: BarChartProps) {
                 return horizontal ? (
                   <g key={t}>
                     <line className={styles.grid} x1={p} x2={p} y1={0} y2={plotH} />
-                    <text className={styles.tick} x={p} y={plotH + 16} textAnchor="middle">{axis.label(t)}</text>
+                    <text className={styles.tick} x={p} y={plotH + space.tickOffset} textAnchor="middle">{axis.label(t)}</text>
                   </g>
                 ) : (
                   <g key={t}>
                     <line className={styles.grid} x1={0} x2={plotW} y1={p} y2={p} />
-                    <text className={styles.tick} x={-8} y={p} dy="0.32em" textAnchor="end">{axis.label(t)}</text>
+                    <text className={styles.tick} x={-space.tickGap} y={p} dy="0.32em" textAnchor="end">{axis.label(t)}</text>
                   </g>
                 );
               })}
@@ -216,9 +225,9 @@ export function BarChart(props: BarChartProps) {
               })}
               {categories.map(({ i, text }) =>
                 horizontal ? (
-                  <text key={i} className={styles.tick} x={-8} y={centerOf(i)} dy="0.32em" textAnchor="end">{text}</text>
+                  <text key={i} className={styles.tick} x={-space.tickGap} y={centerOf(i)} dy="0.32em" textAnchor="end">{text}</text>
                 ) : (
-                  <text key={i} className={styles.tick} x={centerOf(i)} y={plotH + 16} textAnchor="middle">{text}</text>
+                  <text key={i} className={styles.tick} x={centerOf(i)} y={plotH + space.tickOffset} textAnchor="middle">{text}</text>
                 ),
               )}
               {horizontal ? (

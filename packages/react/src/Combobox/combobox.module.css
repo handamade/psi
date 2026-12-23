@@ -104,15 +104,12 @@
   display: flex;
   align-items: center;
   align-self: stretch;
-  padding-inline-end: var(--psi-space-4);
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 24px;
-  block-size: 24px;
   padding: 0;
   border: 0;
   border-radius: var(--psi-radius-6);
@@ -137,57 +134,92 @@
 
 /* ── Sizes ────────────────────────────────────────────────────────
    A single-select is exactly its height. A multi-select starts there and
-   grows as Tags wrap: its block padding centres a 24px Tag in the first row,
-   and its input's own padding puts the text where a single-select's is. */
+   grows as Tags wrap: its block padding centres a Tag in the first row, and
+   its input's own padding puts the text where a single-select's is. No size:
+   32, or 24 under compact density (D196), so every rule below reads the row's
+   numbers and none asks which row it is. */
 
-.size24 { min-block-size: var(--psi-combobox-24-height); font: var(--psi-combobox-24-font); }
-.size32 { min-block-size: var(--psi-combobox-32-height); font: var(--psi-combobox-32-font); }
-.size40 { min-block-size: var(--psi-combobox-40-height); font: var(--psi-combobox-40-font); }
-.size48 { min-block-size: var(--psi-combobox-48-height); font: var(--psi-combobox-48-font); }
+.sizeDefault {
+  --_psi-combobox-height: var(--psi-combobox-default-height);
+  --_psi-combobox-padding: var(--psi-combobox-default-padding-inline);
+  --_psi-combobox-padding-end: var(--psi-combobox-default-padding-inline-end);
+  --_psi-combobox-trim: var(--psi-combobox-default-button-trim);
+  font: var(--psi-combobox-default-font);
+}
 
-.size24 .values { padding-inline-start: var(--psi-combobox-24-padding-inline); }
-.size32 .values { padding-inline-start: var(--psi-combobox-32-padding-inline); }
-.size40 .values { padding-inline-start: var(--psi-combobox-40-padding-inline); }
-.size48 .values { padding-inline-start: var(--psi-combobox-48-padding-inline); }
+.size24 {
+  --_psi-combobox-height: var(--psi-combobox-24-height);
+  --_psi-combobox-padding: var(--psi-combobox-24-padding-inline);
+  --_psi-combobox-padding-end: var(--psi-combobox-24-padding-inline-end);
+  --_psi-combobox-trim: var(--psi-combobox-24-button-trim);
+  font: var(--psi-combobox-24-font);
+}
 
-.size24 .input { block-size: calc(var(--psi-combobox-24-height) - 2 * var(--psi-border-width)); }
-.size32 .input { block-size: calc(var(--psi-combobox-32-height) - 2 * var(--psi-border-width)); }
-.size40 .input { block-size: calc(var(--psi-combobox-40-height) - 2 * var(--psi-border-width)); }
-.size48 .input { block-size: calc(var(--psi-combobox-48-height) - 2 * var(--psi-border-width)); }
+.size32 {
+  --_psi-combobox-height: var(--psi-combobox-32-height);
+  --_psi-combobox-padding: var(--psi-combobox-32-padding-inline);
+  --_psi-combobox-padding-end: var(--psi-combobox-32-padding-inline-end);
+  --_psi-combobox-trim: var(--psi-combobox-32-button-trim);
+  font: var(--psi-combobox-32-font);
+}
 
-/* A 24px control holds 24px less its two borders (22px): the buttons
-   shrink to fit it rather than stretch the control. */
-.size24 .actions { padding-inline-end: 0; }
-.size24 .button { position: relative; inline-size: 20px; block-size: calc(24px - 2 * var(--psi-border-width)); }
+.size40 {
+  --_psi-combobox-height: var(--psi-combobox-40-height);
+  --_psi-combobox-padding: var(--psi-combobox-40-padding-inline);
+  --_psi-combobox-padding-end: var(--psi-combobox-40-padding-inline-end);
+  --_psi-combobox-trim: var(--psi-combobox-40-button-trim);
+  font: var(--psi-combobox-40-font);
+}
 
-/* Each still answers to a 24 by 24 pointer target (WCAG 2.5.8, D191), over the
-   control's border. The two areas meet without overlapping: the toggle's
-   reaches 4px less a border over the clear button's end, so the clear button's
-   starts that much earlier, in room kept free of the input's text. */
-.size24 .button::before {
+.size48 {
+  --_psi-combobox-height: var(--psi-combobox-48-height);
+  --_psi-combobox-padding: var(--psi-combobox-48-padding-inline);
+  --_psi-combobox-padding-end: var(--psi-combobox-48-padding-inline-end);
+  --_psi-combobox-trim: var(--psi-combobox-48-button-trim);
+  font: var(--psi-combobox-48-font);
+}
+
+.combobox { min-block-size: var(--_psi-combobox-height); }
+.values { padding-inline-start: var(--_psi-combobox-padding); }
+.input { block-size: calc(var(--_psi-combobox-height) - 2 * var(--psi-border-width)); }
+
+/* A 24px control holds 24px less its two borders (22px): the buttons shrink to
+   fit it rather than stretch the control, and are 4px narrower. */
+.button {
+  position: relative;
+  inline-size: calc(24px - var(--_psi-combobox-trim));
+  block-size: min(24px, var(--_psi-combobox-height) - 2 * var(--psi-border-width));
+}
+
+/* Each still answers to a 24 by 24 pointer target (WCAG 2.5.8, D191), at 24px
+   over the control's border. The two areas meet without overlapping: the
+   toggle's reaches 4px less a border over the clear button's end, so the clear
+   button's starts that much earlier, in room kept free of the input's text. In a
+   taller control nothing is trimmed, and the target is the button. */
+.button::before {
   content: "";
   position: absolute;
-  inset-block: calc(-1 * var(--psi-border-width));
-  inset-inline-end: calc(-1 * var(--psi-border-width));
+  inset-block: min(0px, (var(--_psi-combobox-height) - 2 * var(--psi-border-width) - 24px) / 2);
+  inset-inline-end: calc(-1 * min(var(--_psi-combobox-trim), var(--psi-border-width)));
   inline-size: 24px;
 }
 
-.size24 .button:not(.toggle)::before { inset-inline-end: calc(4px - var(--psi-border-width)); }
-.size24 .button:not(.toggle) { margin-inline-start: 4px; }
-.size24 .actions { padding-inline-start: calc(4px - var(--psi-border-width)); }
+.button:not(.toggle)::before { inset-inline-end: max(0px, var(--_psi-combobox-trim) - var(--psi-border-width)); }
+.button:not(.toggle) { margin-inline-start: var(--_psi-combobox-trim); }
+
+.actions {
+  padding-inline: max(0px, var(--_psi-combobox-trim) - var(--psi-border-width)) var(--_psi-combobox-padding-end);
+}
 
 .multiple .values {
+  padding-block: calc((var(--_psi-combobox-height) - 2 * var(--psi-border-width) - var(--psi-combobox-tag-height)) / 2);
   padding-inline-start: var(--psi-space-4);
 }
 
-.multiple.size32 .values { padding-block: calc((var(--psi-combobox-32-height) - 2 * var(--psi-border-width) - 24px) / 2); }
-.multiple.size40 .values { padding-block: calc((var(--psi-combobox-40-height) - 2 * var(--psi-border-width) - 24px) / 2); }
-.multiple.size48 .values { padding-block: calc((var(--psi-combobox-48-height) - 2 * var(--psi-border-width) - 24px) / 2); }
-
-.multiple .input { block-size: 24px; }
-.multiple.size32 .input { padding-inline-start: calc(var(--psi-combobox-32-padding-inline) - var(--psi-space-4)); }
-.multiple.size40 .input { padding-inline-start: calc(var(--psi-combobox-40-padding-inline) - var(--psi-space-4)); }
-.multiple.size48 .input { padding-inline-start: calc(var(--psi-combobox-48-padding-inline) - var(--psi-space-4)); }
+.multiple .input {
+  block-size: var(--psi-combobox-tag-height);
+  padding-inline-start: calc(var(--_psi-combobox-padding) - var(--psi-space-4));
+}
 
 /* With Tags before it, the input's text sits a gap after the last Tag. */
 .multiple .tag ~ .input { padding-inline-start: var(--psi-space-4); }
@@ -206,7 +238,7 @@
   border-radius: var(--psi-combobox-popup-radius);
   background: var(--psi-combobox-popup-bg);
   color: var(--psi-combobox-option-fg);
-  font: var(--psi-text-14-20-regular);
+  font: var(--psi-combobox-option-font);
   /* Past the cap the popup scrolls (the popover's own overflow: auto), and
      the highlighted option is scrolled into view as it moves. */
   max-block-size: var(--psi-combobox-popup-max-height);
@@ -225,9 +257,9 @@
 .option {
   display: flex;
   align-items: flex-start;
-  gap: var(--psi-space-8);
-  padding: var(--psi-space-8) var(--psi-space-12);
-  padding-inline-start: var(--psi-space-8);
+  gap: var(--psi-combobox-option-gap);
+  padding: var(--psi-combobox-option-padding-block) var(--psi-combobox-option-padding-inline);
+  padding-inline-start: var(--psi-combobox-option-gap);
   border-radius: var(--psi-radius-6);
   background: var(--psi-combobox-option-bg);
   color: var(--psi-combobox-option-fg);
@@ -248,6 +280,7 @@
   flex: none;
   inline-size: 16px;
   block-size: 20px;
+  block-size: 1lh; /* the first line: 20px, 16 under compact density */
   align-items: center;
   color: var(--psi-combobox-option-check-fg);
 }
@@ -272,7 +305,7 @@
 }
 
 .status {
-  padding: var(--psi-space-8) var(--psi-space-12);
+  padding: var(--psi-combobox-option-padding-block) var(--psi-combobox-option-padding-inline);
   color: var(--psi-combobox-status-fg);
   cursor: default;
 }

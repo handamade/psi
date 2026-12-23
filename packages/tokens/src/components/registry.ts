@@ -25,6 +25,7 @@ import { cardVars } from "./card.js";
 import { chartVars } from "./chart.js";
 import { controlVars } from "./control.js";
 import { countVars } from "./count.js";
+import { gridVars } from "./grid.js";
 import { dialogVars } from "./dialog.js";
 import { navbarVars } from "./navbar.js";
 import { panelVars } from "./panel.js";
@@ -54,13 +55,14 @@ export const componentVars: Record<string, Record<string, string>> = {
   card: cardVars,
   chart: chartVars,
   checkbox: checkboxVars,
-  combobox: comboboxVars,
+  combobox: withDefaultSize("combobox", comboboxVars, 32),
   control: controlVars,
   count: countVars,
   dialog: dialogVars,
   field: fieldVars,
   "file-input": withDefaultSize("file-input", fileInputVars, 32),
   input: withDefaultSize("input", inputVars, 32),
+  grid: gridVars,
   "inline-alert": inlineAlertVars,
   link: linkVars,
   media: mediaVars,
@@ -81,7 +83,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   skeleton: skeletonVars,
   "nav-tree": navTreeVars,
   "skip-link": skipLinkVars,
-  "status-tag": statusTagVars,
+  "status-tag": withDefaultSize("status-tag", statusTagVars, 24),
   surface: surfaceVars,
   switch: switchVars,
   table: withDefaultSize("table", tableVars, 40),

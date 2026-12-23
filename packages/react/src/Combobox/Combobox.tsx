@@ -135,7 +135,9 @@ export interface ComboboxSingleProps extends ComboboxBaseProps {
   valueLabel?: string;
   /** Multi-select only (D191). */
   valueLabels?: never;
-  /** Height in px. @default 32 */
+  /** Height in px. Without it, 32, or 24 under data-psi-density="compact".
+   * Changed in 0.47.0: it was 32 there too; pass `size={32}` to keep it (D196).
+   * `data-size` on the root reads 32 without `size` in both. @default 32 */
   size?: 24 | 32 | 40 | 48;
 }
 
@@ -154,8 +156,10 @@ export interface ComboboxMultipleProps extends ComboboxBaseProps {
    * loaded yet (D191). The options win when they hold a value, and a value
    * that neither names shows as itself. A label may arrive or change later. */
   valueLabels?: Record<string, string>;
-  /** Height in px; the control grows from it as Tags wrap. 24 is excluded: a
-   * 24px Tag doesn't fit inside a 24px control. @default 32 */
+  /** Height in px; the control grows from it as Tags wrap. Without it, 32, or
+   * 24 under data-psi-density="compact", where a Tag is 20px. Changed in 0.47.0:
+   * it was 32 there too; pass `size={32}` to keep it (D196). 24 is no value here,
+   * because outside compact a 24px Tag does not fit in it. @default 32 */
   size?: 32 | 40 | 48;
 }
 
@@ -248,7 +252,6 @@ export function Combobox(props: ComboboxProps) {
   } = props;
   const emptyMessage = emptyMessageProp === undefined ? wordOr(words.emptyMessage, "No matches") : emptyMessageProp;
   const multiple = multipleProp === true;
-  const size = sizeProp ?? 32;
 
   const field = useContext(FieldContext);
   const invalid = error || (field?.invalid ?? false);
@@ -614,7 +617,7 @@ export function Combobox(props: ComboboxProps) {
 
   const cls = [
     styles.combobox,
-    sizeClass[size],
+    sizeProp === undefined ? styles.sizeDefault : sizeClass[sizeProp],
     multiple && styles.multiple,
     invalid && styles.error,
     disabled && styles.disabled,
@@ -629,7 +632,7 @@ export function Combobox(props: ComboboxProps) {
       className={cls}
       style={style}
       data-psi-combobox
-      data-size={size}
+      data-size={sizeProp ?? 32}
       onMouseDown={handleRootMouseDown}
     >
       <div className={styles.values} data-psi-combobox-tags={multiple || undefined}>
