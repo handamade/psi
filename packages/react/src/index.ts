@@ -96,7 +96,7 @@ export type { TableHeaderCellProps } from "./Table/TableHeaderCell.js";
 export { TableSortMark } from "./Table/TableSortMark.js";
 export type { TableSortMarkProps } from "./Table/TableSortMark.js";
 export { TableCell } from "./Table/TableCell.js";
-export type { TableCellProps } from "./Table/TableCell.js";
+export type { TableCellProps, TableCellTone } from "./Table/TableCell.js";
 export { TableCaption } from "./Table/TableCaption.js";
 export type { TableCaptionProps } from "./Table/TableCaption.js";
 export { TableContainer } from "./Table/TableContainer.js";

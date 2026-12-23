@@ -1,5 +1,6 @@
 import type { ColorScheme, Palette, SlotMap, ThemeDef, TokenDef } from "../../dsl/types.js";
 import { withChartSeries } from "../../generate/chart-series.js";
+import { withDirectionInks } from "../../direction.js";
 import { withOnTintInks } from "../../generate/on-tint.js";
 import { lightTheme } from "../light.js";
 import { darkTheme } from "../dark.js";
@@ -47,7 +48,7 @@ export function assembleCustomerTheme(c: CustomerTheme): ThemeDef {
  * solved. D46: an override inherits the base token's scopes unless it declares
  * its own — a brand retuning fgOnAccent's formula must not silently unscope it.
  * D173: the status inks on a tint are then moved as far as this theme's own
- * surfaces ask, unless it sets them itself. */
+ * surfaces ask, unless it sets them itself. D194: so are its market colours. */
 export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
   const scheme = customerColorScheme(c);
   const base = scheme === "dark" ? darkTheme : lightTheme;
@@ -58,7 +59,9 @@ export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
       ? { ...def, scopes: baseScopes }
       : def;
   }
-  return withOnTintInks(merged, c.overrides ?? {}, c.palette, c.slots, scheme);
+  const own = c.overrides ?? {};
+  const inked = withOnTintInks(merged, own, c.palette, c.slots, scheme);
+  return withDirectionInks(inked, own, c.palette, c.slots, scheme);
 }
 
 export const customerThemes: Record<string, CustomerTheme> = {

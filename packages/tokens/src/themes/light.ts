@@ -1,5 +1,6 @@
 import { token, set, delta, cap, slot, ref } from "../dsl/builders.js";
 import type { ThemeDef } from "../dsl/types.js";
+import { directionTokens } from "../direction.js";
 import { withChartSeries } from "../generate/chart-series.js";
 import { defaultPalette, defaultSlots } from "../palettes/default.js";
 
@@ -37,6 +38,9 @@ const lightBase: ThemeDef = {
   fgSuccessOnTint: token({ from: slot.success, l: set(0.45), c: cap(0.1112), scopes: ["text"] }),
   fgWarningOnTint: token({ from: slot.warning, l: set(0.45), c: cap(0.0949), scopes: ["text"] }),
   fgDangerOnTint: token({ from: slot.danger, l: set(0.45), c: cap(0.1824), scopes: ["text"] }),
+
+  // D194: up, down, buy and sell (src/direction.ts).
+  ...directionTokens("light"),
 
   fillNeutral1: token({ from: slot.canvas, l: delta(+0.016), c: delta(-0.001), scopes: ["surface"] }),
   fillNeutral2: token({ from: slot.canvas, scopes: ["surface"] }),

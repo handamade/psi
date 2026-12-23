@@ -16,8 +16,9 @@ export interface ThemeBuild {
   /** The theme's CSS, scoped to `[data-psi-theme="<name>"]`. Load it after
    * `base.css`; apply it with the attribute on any element. */
   css: string;
-  /** Non-fatal warnings: gamut, and chart series whose closest pair is under
-   * ΔE 7 (D162), naming the pair, the view and the value. */
+  /** Non-fatal warnings: gamut, chart series whose closest pair is under ΔE 7
+   * (D162), naming the pair, the view and the value, and a market colour that
+   * no step could bring to 4.5:1 (D194). */
   warnings: string[];
 }
 
@@ -45,6 +46,7 @@ export function buildThemeCss(name: string, theme: CustomerTheme): ThemeBuild {
   }
   const { warnings } = gateTheme(name, def, theme.palette, theme.slots, theme.componentOverrides, {
     chartDeltaE: "warn",
+    direction: "warn",
     chartFailures,
   });
   const css = emitThemeCSS(name, def, theme.palette, theme.slots, customerColorScheme(theme), {

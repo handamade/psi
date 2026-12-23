@@ -10,6 +10,7 @@ import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
+import { checkDirection, describeDirection, type DirectionReport } from "../direction.js";
 
 /** Thrown when a theme fails the WCAG AA contrast gate or the D46 scope gate. */
 export class ThemeGateError extends Error {
@@ -18,8 +19,12 @@ export class ThemeGateError extends Error {
     readonly contrastFailures: readonly ContrastResult[],
     readonly scopeViolations: readonly ScopeViolation[],
     readonly chartFailures: readonly string[] = [],
+    readonly directionFailures: readonly string[] = [],
   ) {
     const parts: string[] = [];
+    if (directionFailures.length > 0) {
+      parts.push(`${directionFailures.length} market colour failures: ${directionFailures.join("; ")}`);
+    }
     if (chartFailures.length > 0) parts.push(`${chartFailures.length} chart failures: ${chartFailures.join("; ")}`);
     if (contrastFailures.length > 0) {
       parts.push(`${contrastFailures.length} contrast failures: ` +
@@ -42,8 +47,11 @@ export class ThemeGateError extends Error {
 
 export interface GatedTheme {
   resolved: ResolvedTheme;
-  /** Non-fatal warnings: gamut, and for a consumer theme the chart ΔE floor. */
+  /** Non-fatal warnings: gamut, and for a consumer theme the chart ΔE floor
+   * and the market colours (D194). */
   warnings: string[];
+  /** D194: the theme under each direction preset. */
+  direction: DirectionReport[];
 }
 
 export interface GateOptions {
@@ -51,6 +59,10 @@ export interface GateOptions {
    * holds Psi's shipped themes to it; "warn" lets a consumer theme ship its
    * best solve with a warning. 3:1 on both surfaces is fatal either way. */
   chartDeltaE?: "fail" | "warn";
+  /** D194 — what a market colour that misses 4.5:1, or a pair under ΔE 7, does.
+   * "fail" (the default) holds Psi's shipped themes to it; "warn" is for a
+   * consumer theme, which built before these colours existed. */
+  direction?: "fail" | "warn";
   /** Chart failures found before gating, when the series could not be solved
    * at all. The theme's own series pairs are then left out of the contrast
    * report, which would only repeat them, and every other failure is kept. */
@@ -104,8 +116,16 @@ export function gateTheme(
     chartFailures.push("the theme does not carry all six chart series");
   }
 
-  if (contrastFailures.length > 0 || scopeViolations.length > 0 || chartFailures.length > 0) {
-    throw new ThemeGateError(name, contrastFailures, scopeViolations, chartFailures);
+  // D194: the market's colours, under every direction preset.
+  const direction = checkDirection(theme, palette, slots);
+  const directionFailures = direction.flatMap(describeDirection);
+  if (options.direction === "warn") {
+    warnings.push(...directionFailures.map((f) => `market colours in "${name}": ${f}`));
+    directionFailures.length = 0;
   }
-  return { resolved, warnings };
+
+  if (contrastFailures.length > 0 || scopeViolations.length > 0 || chartFailures.length > 0 || directionFailures.length > 0) {
+    throw new ThemeGateError(name, contrastFailures, scopeViolations, chartFailures, directionFailures);
+  }
+  return { resolved, warnings, direction };
 }

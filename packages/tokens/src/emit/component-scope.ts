@@ -15,6 +15,7 @@
 //           through another theme-scoped component token.
 //   page  — declared under `:where(:root)` only: everything else, which is
 //           geometry, type and motion. A sub-theme inherits the page's value.
+import { DIRECTION_TOKENS } from "../direction.js";
 import { keyGroup } from "../scopes.js";
 
 export type ComponentTokenScope = "page" | "theme";
@@ -73,6 +74,19 @@ export function classifyComponentTokens(
 
   for (const name of tokens.keys()) visit(name, new Set([name]));
   return scopes;
+}
+
+/** The component tokens whose value reaches one of the six colours a
+ * direction preset sets (D194), directly or through another component token.
+ * They are declared again wherever `data-psi-direction` is set, as every
+ * theme-scoped token is wherever a theme is. */
+export function directionDependents(componentVars: Record<string, Record<string, string>>): Set<string> {
+  const switched = new Set(DIRECTION_TOKENS.map((n) => `--psi-${camelToKebab(n)}`));
+  const tokens = flatten(componentVars);
+  const visit = (name: string, stack: ReadonlySet<string>): boolean =>
+    refs(tokens.get(name)!.value).some((ref) =>
+      switched.has(ref) || (tokens.has(ref) && !stack.has(ref) && visit(ref, new Set([...stack, ref]))));
+  return new Set([...tokens.keys()].filter((name) => visit(name, new Set([name]))));
 }
 
 /** The page-scoped tokens a theme's componentOverrides reach through var():
