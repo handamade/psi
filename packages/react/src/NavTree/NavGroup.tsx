@@ -1,5 +1,6 @@
-import { useId } from "react";
+import { useContext, useId } from "react";
 import type { ReactNode } from "react";
+import { RailContext } from "../AppShell/RailContext.js";
 import { IconChevronDown } from "../icons/IconChevronDown.js";
 import styles from "./nav-tree.module.css";
 
@@ -28,8 +29,18 @@ export interface NavGroupProps {
  * chevron turns with the state and is `aria-hidden`: the label and
  * `aria-expanded` carry the meaning; `--psi-nav-tree-chevron-fg` colours it.
  * The `<li>` carries `data-psi-nav-group` (D189), so a test or a rule of your
- * own can find it. */
+ * own can find it.
+ *
+ * In an `AppShell` whose sidebar is closed to a rail no group's entries are
+ * drawn, so every group says it is closed there, whatever `open` is. Pressing
+ * one opens the sidebar and calls `onOpenChange(true)`, or nothing when `open`
+ * is true already.
+ *
+ * Changed in 0.47.0: in the rail a group with `open` has `aria-expanded="false"`
+ * and a `hidden` list. It said it was expanded. */
 export function NavGroup({ label, icon, open, onOpenChange, children, className }: NavGroupProps) {
+  const inRail = useContext(RailContext);
+  const shown = open && !inRail;
   const listId = useId();
   const hasIcon = icon !== undefined && icon !== null && icon !== false;
   // D124: with an icon, the group's items line up under the label's text.
@@ -39,9 +50,12 @@ export function NavGroup({ label, icon, open, onOpenChange, children, className 
       <button
         type="button"
         className={styles.groupButton}
-        aria-expanded={open}
+        aria-expanded={shown}
         aria-controls={listId}
-        onClick={() => onOpenChange(!open)}
+        onClick={() => {
+          // In a rail the shell opens the sidebar; an open group is then right.
+          if (!inRail || !open) onOpenChange(!open);
+        }}
       >
         {hasIcon ? (
           <span className={styles.icon} aria-hidden="true">
@@ -51,7 +65,7 @@ export function NavGroup({ label, icon, open, onOpenChange, children, className 
         <span className={styles.groupLabel}>{label}</span>
         <IconChevronDown size={16} className={styles.chevron} aria-hidden="true" />
       </button>
-      <ul id={listId} className={styles.groupList} hidden={!open}>
+      <ul id={listId} className={styles.groupList} hidden={!shown}>
         {children}
       </ul>
     </li>

@@ -429,7 +429,7 @@ export function NumberInput({
         </span>
       )}
       {unit && unitLabel && (
-        <span id={unitId} hidden>
+        <span id={unitId} hidden style={{ display: "none" }}>
           {unitLabel}
         </span>
       )}

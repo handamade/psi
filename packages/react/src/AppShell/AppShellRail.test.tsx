@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { AppShell } from "./AppShell.js";
 import type { AppShellProps } from "./AppShell.js";
+import { Dialog } from "../Dialog/Dialog.js";
 import { NavGroup } from "../NavTree/NavGroup.js";
 import { NavItem } from "../NavTree/NavItem.js";
 import { NavTree } from "../NavTree/NavTree.js";
@@ -36,7 +37,7 @@ function App({ initialOpen = false, groupOpen = false, ...props }: Partial<AppSh
       }
       {...props}
     >
-      Page
+      {props.children ?? "Page"}
     </AppShell>
   );
 }
@@ -86,6 +87,49 @@ describe('AppShell sidebarCollapse="rail" (D188)', () => {
     fireEvent.click(groupButton());
     expect(state()).toBe("open");
     expect(groupButton()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("a group that is open says so only where its entries are drawn (D192)", () => {
+    render(<App initialOpen groupOpen />);
+    const list = () => document.getElementById(groupButton().getAttribute("aria-controls")!)!;
+    expect(groupButton()).toHaveAttribute("aria-expanded", "true");
+    expect(list()).not.toHaveAttribute("hidden");
+    fireEvent.click(screen.getByText("Menu"));
+    expect(state()).toBe("rail");
+    expect(groupButton()).toHaveAttribute("aria-expanded", "false");
+    expect(list()).toHaveAttribute("hidden");
+    fireEvent.click(screen.getByText("Menu"));
+    expect(groupButton()).toHaveAttribute("aria-expanded", "true");
+    expect(list()).not.toHaveAttribute("hidden");
+  });
+
+  it("pressing a group in the rail tells the app only what changes (D192)", () => {
+    const onOpenChange = vi.fn();
+    const tree = (open: boolean) => (
+      <NavTree aria-label="Main">
+        <NavGroup label="Settings" icon={<IconSettings />} open={open} onOpenChange={onOpenChange}><NavItem href="#u">Users</NavItem></NavGroup>
+      </NavTree>
+    );
+    const { unmount } = render(<App sidebar={tree(true)} />);
+    fireEvent.click(groupButton());
+    expect(state()).toBe("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    unmount();
+    render(<App sidebar={tree(false)} />);
+    fireEvent.click(groupButton());
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+  });
+
+  it("a group outside the rail follows open: in main, and in a Dialog the sidebar holds (D192)", () => {
+    const group = (label: string) => (
+      <NavTree aria-label={label}>
+        <NavGroup label={label} open onOpenChange={() => {}}><NavItem href="#u">Users</NavItem></NavGroup>
+      </NavTree>
+    );
+    render(<App sidebar={<Dialog open title="All pages" onClose={() => {}}>{group("In a dialog")}</Dialog>}>{group("In main")}</App>);
+    expect(state()).toBe("rail");
+    expect(screen.getByRole("button", { name: "In a dialog", hidden: true })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "In main", hidden: true })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("F6 stops at the rail", () => {

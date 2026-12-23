@@ -5,6 +5,7 @@ import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focu
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { f6Stops, nextStop } from "./paneCycle.js";
 import { AppShellBannerContext, isNothing } from "./AppShellBannerContext.js";
+import { RailContext } from "./RailContext.js";
 import { RailHints } from "./RailHints.js";
 import { entriesWithoutIcon, groupButtonOf, nestedListOf } from "./rail.js";
 import { useNarrow } from "./useNarrow.js";
@@ -357,7 +358,8 @@ export function AppShell({
     );
   }, [rail]);
   // D188: a group's entries have no room in a rail, so pressing it opens the
-  // sidebar. One that is open already must not be pressed shut.
+  // sidebar. A group of the app's own that says it is open must not be pressed
+  // shut; NavGroup sees to that itself (D192).
   const onSidebarClickCapture = (event: ReactMouseEvent) => {
     if (!rail || !onSidebarOpenChange || !sidebarRef.current) return;
     const group = groupButtonOf(event.target, sidebarRef.current);
@@ -411,13 +413,15 @@ export function AppShell({
           onClickCapture={canRail ? onSidebarClickCapture : undefined}
           onClick={canOverlay ? onSidebarClick : undefined}
         >
-          {slide ? (
-            <div className={styles.sidebarInner} data-psi-app-shell-sidebar-scroller="">
-              {sidebar}
-            </div>
-          ) : (
-            sidebar
-          )}
+          <RailContext.Provider value={rail}>
+            {slide ? (
+              <div className={styles.sidebarInner} data-psi-app-shell-sidebar-scroller="">
+                {sidebar}
+              </div>
+            ) : (
+              sidebar
+            )}
+          </RailContext.Provider>
           {rail && <RailHints sidebarRef={sidebarRef} />}
         </div>
         {/* D188: not a tab stop, since Escape does the same; a name for a

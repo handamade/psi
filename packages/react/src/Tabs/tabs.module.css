@@ -290,6 +290,11 @@
   min-width: 0;
 }
 
+/* A class on a panel that sets display must not show an unselected one (D192). */
+.panel[hidden] {
+  display: none !important;
+}
+
 /* Outside, unlike the tab (D82): a panel has no padding of its own, so an
    inset ring would be drawn over the first pixels of its content. */
 .panel:focus-visible {

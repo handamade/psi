@@ -204,10 +204,32 @@ const borderRule = (enabled) => (root, result) => {
 borderRule.ruleName = borderRuleName;
 borderRule.messages = stylelint.utils.ruleMessages(borderRuleName, {});
 
+const hiddenRuleName = "psi/hidden-wins";
+
+/** D192 — a hidden part stays hidden. Component CSS ships in a cascade layer
+ * (D94), so an app's own unlayered `display` beats a plain
+ * `[hidden] { display: none }` and shows the part; an important declaration in
+ * a layer beats every unlayered one. */
+const hiddenRule = (enabled) => (root, result) => {
+  if (!enabled) return;
+  if (!/\.module\.css$/.test(root.source?.input.file ?? "")) return;
+  root.walkDecls("display", (decl) => {
+    if (decl.value.trim() !== "none" || decl.important || decl.parent?.type !== "rule") return;
+    if (!decl.parent.selectors.some((s) => s.replace(/:not\([^()]*\)/g, "").includes("[hidden]"))) return;
+    stylelint.utils.report({
+      ruleName: hiddenRuleName, result, node: decl,
+      message: `"display: none" on [hidden] needs !important, or an app's own display shows the part (psi/hidden-wins, D192)`,
+    });
+  });
+};
+hiddenRule.ruleName = hiddenRuleName;
+hiddenRule.messages = stylelint.utils.ruleMessages(hiddenRuleName, {});
+
 export default [
   stylelint.createPlugin(ruleName, rule),
   stylelint.createPlugin(scopeRuleName, scopeRule),
   stylelint.createPlugin(focusRuleName, focusRule),
   stylelint.createPlugin(motionRuleName, motionRule),
   stylelint.createPlugin(borderRuleName, borderRule),
+  stylelint.createPlugin(hiddenRuleName, hiddenRule),
 ];
