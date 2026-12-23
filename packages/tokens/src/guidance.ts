@@ -56,7 +56,7 @@ export const guidance = {
     parts: "Every --psi-text-* style also has -size, -line and -weight (--psi-text-14-20-medium-size), for a library that takes them apart. The face is the role: var(--psi-font-sans).",
     note: "Font roles are brand-level (D29). The DS ships no font files: consumers load each brand's webfonts themselves.",
     brands: { ember: { archivo: "800,900 (display/sans)", ibmPlexSerif: "400 (serif)", ibmPlexMono: "400,500 (mono)" } },
-    scope: "Fonts belong to the page theme, the one on <html>. In a nested theme all text keeps the page's fonts, because a text style takes its face at :root (D139).",
+    scope: "Fonts belong to the page theme, the one on <html>. The roles a nested theme names have no effect inside it, because a text style takes its face at :root (D139). Its component tokens do apply, and may name another text style.",
   },
   motion: {
     durations: [150, 200, 350, 450, 600],

@@ -10,7 +10,7 @@ import { join } from "node:path";
  * their baselines misled.
  *
  * Every visible text node in every story must render in one of Psi's own
- * stacks (sans, mono, serif, display) as the active theme resolves them. */
+ * stacks (sans, mono, serif, display, heading) as the active theme resolves them. */
 
 interface IndexEntry { id: string; type: string; }
 const index = JSON.parse(
@@ -32,7 +32,7 @@ for (const s of stories) {
     });
     const strays = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
-      const stacks = ["sans", "mono", "serif", "display"].map((r) => {
+      const stacks = ["sans", "mono", "serif", "display", "heading"].map((r) => {
         const probe = document.createElement("span");
         probe.style.fontFamily = root.getPropertyValue(`--psi-font-${r}`);
         document.body.append(probe);

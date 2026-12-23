@@ -11,13 +11,12 @@ const read = (file: string) => readFileSync(join(src, file), "utf8");
 const modules = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".module.css"));
 
 describe("font roles in component CSS (D195)", () => {
-  it("no rule reads a font role after its font", () => {
+  it("no rule reads a font role itself, but for the four whose size rule sets the font after it", () => {
     expect(modules.length).toBeGreaterThan(40);
-    for (const file of modules) {
-      for (const [, body] of read(file).matchAll(/\{([^{}]*)\}/g)) {
-        expect(body, file).not.toMatch(/(^|[\s;])font:[^;]*;[^]*font-family:\s*var\(--psi-font-/);
-      }
-    }
+    const reading = modules.filter((file) => /var\(--psi-font-(sans|serif|mono|display|heading)\)/.test(read(file)));
+    expect(reading.sort()).toEqual([
+      "Button/button.module.css", "Combobox/combobox.module.css", "Input/input.module.css", "Select/select.module.css",
+    ]);
   });
 
   it("each title reads its component's own token", () => {

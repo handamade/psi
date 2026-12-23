@@ -43,7 +43,7 @@ import "@handamade/psi-tokens/ember.css";
 }
 ```
 
-Without the paint rule the aside keeps the page's background with ember's foreground colors. A nested theme changes colors, not fonts: see [Fonts](#fonts).
+Without the paint rule the aside keeps the page's background with ember's foreground colors. Font roles do not change inside it: see [Fonts](#fonts).
 
 Color tokens you set on the page's theme do not cross into a sub-themed element. Set them on that element or inside its theme.
 
@@ -58,7 +58,7 @@ Psi has five font roles. It ships no font files: load the fonts yourself, then n
 | `--psi-font-sans` | Body text, controls, labels and table cells | The system's sans |
 | `--psi-font-display` | The page title (`PageHeading`) and the large display styles | The sans font |
 | `--psi-font-heading` | Every title below the page title | The sans font |
-| `--psi-font-mono` | The `mono` text styles and code | The system's monospace |
+| `--psi-font-mono` | The `mono` text styles | The system's monospace |
 | `--psi-font-serif` | The `serif` text styles | Georgia |
 
 The titles in the heading font are `Text` as `h2`, `h3` or `h4`, `TableCaption`, `TableHeaderCell`, and the titles of `Dialog`, `InlineAlert`, `Banner` and the charts. A table's row headers, field labels and navigation stay in the body font. For a title of your own that is a `<p>` or a `<span>`, use a class such as `.psi-text-heading-14-20-medium`.
@@ -83,7 +83,7 @@ document.documentElement.style.setProperty("--psi-font-heading", '"Fraunces", se
 
 - **Cascade layers.** A theme writes its fonts in `@layer psi.theme`. Your rule wins when it is unlayered, inline, or in a layer declared after `psi.theme`. In an earlier layer, such as `psi.base`, the theme wins.
 - **Only on `<html>`.** A text style takes its font at `:root`. A role set on an element further down changes nothing that Psi draws there.
-- **Fonts belong to the page theme.** Everything inside a nested `data-psi-theme` keeps the page's fonts, whatever that theme sets. To change one component there, set its own token to another text style: `--psi-button-font: var(--psi-text-mono-14-20-regular)`.
+- **Fonts belong to the page theme.** The font roles a nested `data-psi-theme` names have no effect inside it. A component's own token does, and can point at another text style: `ember` sets `--psi-button-font` to a mono one, so its buttons use the page's mono font there.
 
 Changed in 0.47.0: a `Textarea` in a nested theme keeps the page's font too. It used to take the nested theme's.
 

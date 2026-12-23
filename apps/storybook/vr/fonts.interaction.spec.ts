@@ -34,8 +34,12 @@ const BODY: Record<string, string> = {
   "Button": 'button:has-text("Refuse all")',
 };
 
+/** Storybook keeps a hidden docs table of its own in the page, ahead of the story. */
+const ROOT = "#storybook-root";
+const inStory = (page: Page, selector: string) => page.locator(ROOT).locator(selector).first();
+
 const face = (page: Page, selector: string) =>
-  page.locator(selector).first().evaluate((el) => {
+  inStory(page, selector).evaluate((el) => {
     const cs = getComputedStyle(el);
     return { family: cs.fontFamily, rest: `${cs.fontWeight} ${cs.fontSize}/${cs.lineHeight} ${cs.fontVariantNumeric}` };
   });
@@ -81,7 +85,7 @@ test("a dialog's title takes the heading font, and its text does not @interactio
 test("column headers take it at every table size and in compact, row headers never do @interaction", async ({ page }) => {
   await page.goto(story("titles-by-default"), { waitUntil: "networkidle" });
   await setRoles(page, "html", ROLES);
-  const table = page.locator("table").first();
+  const table = inStory(page, "table");
   const check = async (when: string, size: string) => {
     expect(await face(page, TITLES.TableHeaderCell), when).toMatchObject({ family: "role-heading", rest: expect.stringContaining(`500 ${size}`) });
     expect(await face(page, BODY["row header"]), when).toMatchObject({ family: "role-sans", rest: expect.stringContaining(`500 ${size}`) });

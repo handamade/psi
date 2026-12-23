@@ -17,8 +17,9 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
   /** Renders `<th scope="row">` instead of `<td>`: the cell that names its
    * row, an identifier say, so a screen reader reads it with every cell in
    * the row (D85). Styled as a cell, at medium weight. Changed in 0.47.0: it
-   * keeps the table's font when `--psi-table-{size}-header-font` names another
-   * family; only the column headers take that one (D195). */
+   * is in the table's own font, so it follows a `font-family` or a
+   * `--psi-table-{size}-font` you set, and no longer the family of
+   * `--psi-table-{size}-header-font`, which is the column headers' (D195). */
   rowHeader?: boolean;
   /** Colours the cell's text: `"up"` and `"down"` for a change, `"buy"` and
    * `"sell"` for a side (D194). It adds nothing to the text, so write the sign,

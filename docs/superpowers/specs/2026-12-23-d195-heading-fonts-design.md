@@ -70,7 +70,8 @@ row's other values. It keeps the weight of `--psi-table-{size}-header-font` and 
 
 #### 4. Fonts in a nested theme
 
-- **They stay the page's.** A nested theme changes colors. D139 is not reopened.
+- **They stay the page's.** The roles a nested theme names have no effect inside it. D139 is not reopened. Its
+  `componentOverrides` do apply, and one may name another text style: Ember's buttons turn to the page's mono font.
 - `Textarea` takes its face from `--psi-textarea-font` alone, as the other fields do.
 - **One place in the docs says it:** "Fonts" in the theming guide. The installation guide, `llms.txt` and `guidance.json`
   point there or say it in one line.
@@ -82,6 +83,10 @@ Only for an app or theme that already sets something:
 - A nested theme with fonts of its own: a `Textarea` in it goes back to the page's face.
 - A theme that points `--psi-table-{size}-header-font` at another family: its column headers keep that family, and its row
   headers now take the table's.
+- A table whose body text is in another font (`--psi-table-{size}-font`, or a `font-family` on the table): its row headers
+  are now in that font too. They stayed in the page's.
+- An app that redefines a text style such as `--psi-text-14-20-medium`: titles now read the `heading` style of that size, so
+  it redefines that one too.
 - A `--psi-textarea-font` with a family of its own now applies in full. The family was dropped.
 
 ## Out of scope

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BarChart } from "@handamade/psi-charts";
+import "@handamade/psi-charts/styles";
 import {
   Banner, Button, DescriptionItem, DescriptionList, Dialog, Field, InlineAlert, Input, PageHeading, Table, TableBody,
   TableCaption, TableCell, TableHead, TableHeaderCell, TableRow, Text, Textarea,
@@ -131,13 +132,14 @@ function Titles() {
       <BarChart
         data={{
           columns: [
-            { key: "day", label: "Day", kind: "nominal" },
-            { key: "settled", label: "Settled", kind: "quantitative" },
+            { key: "day", kind: "label" },
+            { key: "settled", kind: "count" },
           ],
-          rows: [["Mon", 14], ["Tue", 9], ["Wed", 17]],
+          rows: [{ day: "Mon", settled: 14 }, { day: "Tue", settled: 9 }, { day: "Wed", settled: 17 }],
         }}
         label="Settled by day"
         x="day"
+        series={["settled"]}
       />
       <div data-testid="controls" style={{ display: "grid", gap: "var(--psi-space-12)", justifyItems: "start" }}>
         <Field label="Reference"><Input defaultValue="HF-2041" /></Field>
@@ -158,8 +160,10 @@ function Titles() {
 export const TitlesByDefault: Story = { render: () => <Titles /> };
 
 /** One line in an app's own stylesheet gives every title another font. The page
- * title is in the `display` font, so it does not follow. */
+ * title is in the `display` font, so it does not follow. Not on the docs page:
+ * there the line would reach the other stories. */
 export const HeadingFont: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <>
       <style>{`:root { --psi-font-heading: Georgia, "Times New Roman", serif; }`}</style>
