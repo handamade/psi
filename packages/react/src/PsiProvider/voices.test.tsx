@@ -532,15 +532,22 @@ describe("the pagers under a provider (D182)", () => {
   });
 
   it("take a line back when focus leaves before it is said", async () => {
-    render(
+    const at = (page: number) => (
       <PsiProvider>
-        <Pagination page={1} pageCount={3} onPageChange={() => {}} />
+        <Pagination page={page} pageCount={9} onPageChange={() => {}} />
         <button>Elsewhere</button>
-      </PsiProvider>,
+      </PsiProvider>
     );
+    const { rerender } = render(at(1));
     turnPage("Next page");
-    screen.getByText("Elsewhere").focus();
+    rerender(at(2));
+    act(() => screen.getByText("Elsewhere").focus());
     await wait();
     expect(said()).toEqual([]);
+    // The same steps with focus left alone do say it.
+    turnPage("Next page");
+    rerender(at(3));
+    await wait();
+    expect(said()).toEqual(["Page 3 of 9"]);
   });
 });

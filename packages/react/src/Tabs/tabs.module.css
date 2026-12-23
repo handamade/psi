@@ -25,23 +25,32 @@
 
 /* ── Tab list ─────────────────────────────────────────────────── */
 
-/* D182: the box holds the list and the arrow over it, and takes the consumer's
-   className. The arrow cannot be in the list: a tablist holds tabs. */
+/* D182: the box takes the consumer's className and draws the rule. The frame in
+   it holds the list and the arrow over it, and lays them out the same whatever
+   `display` that class sets. The arrow cannot be in the list: a tablist holds
+   tabs. */
 .listBox {
+  display: grid;
   gap: var(--psi-space-4); /* for the list, which inherits it */
 }
 
-/* A block, whose width asks for the whole row of tabs, as the list itself would:
-   only `min-width` lets it be narrower as a flex item. A block formatting
-   context, so that the arrow's margins stay in it. */
+.listFrame {
+  display: grid; /* a vertical list, and its rule, are as tall as the panel */
+  flex: 1 1 auto;
+  gap: inherit;
+}
+
+/* Blocks, whose width asks for the whole row of tabs, as the list itself would:
+   only `min-width` lets them be narrower as a flex or grid item. The frame is a
+   block formatting context, so that the arrow's margins stay in it. */
 .listBox[data-orientation="horizontal"] {
-  display: flow-root;
+  display: block;
   min-width: 0;
 }
 
-/* The list, and its rule, are as tall as the panel beside them. */
-.listBox[data-orientation="vertical"] {
-  display: grid;
+.listBox[data-orientation="horizontal"] > .listFrame {
+  display: flow-root;
+  min-width: 0;
 }
 
 /* The rule is an inset shadow under the list's bottom padding (see below). */
@@ -113,8 +122,7 @@
 
 /* The arrow (D182): at the end while tabs are hidden there, else at the start.
    It follows the list and is drawn up over it, by margins that add up to no
-   height, so nothing moves when it appears and it keeps to the list inside any
-   padding on the box. It is as tall as a tab; its fill stops above the
+   height, so nothing moves when it appears. It is as tall as a tab; its fill stops above the
    indicator, which runs on under it. */
 .arrow {
   display: none;
@@ -256,14 +264,18 @@
 /* The selected tab's indicator rides its list's bottom edge, so the list sits at
    the bar's bottom: the indicator lands on the bar's rule whatever the height of
    the title beside it. The list's own bottom padding, which keeps the indicator
-   inside its clip, lies over that rule. */
+   inside its clip, lies over that rule. The box itself ends above it: a
+   background from its class must not cover the rule. */
 .bar > .listBox[data-orientation="horizontal"] {
   align-self: flex-end;
-  margin-bottom: calc(-1 * var(--psi-border-width));
   box-shadow: none;
 }
 
-.bar > .listBox > .list[data-orientation="horizontal"] {
+.bar > .listBox[data-orientation="horizontal"] > .listFrame {
+  margin-bottom: calc(-1 * var(--psi-border-width));
+}
+
+.bar > .listBox > .listFrame > .list[data-orientation="horizontal"] {
   box-shadow: none;
 }
 

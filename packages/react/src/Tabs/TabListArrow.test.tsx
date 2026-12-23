@@ -49,7 +49,7 @@ describe("TabList arrow", () => {
 
   it("puts className on the box that holds the list and the arrow", () => {
     const { list } = setup("end");
-    expect(list.parentElement).toHaveClass("mine");
+    expect(list.parentElement!.closest("[data-orientation]")).toHaveClass("mine");
     expect(list).not.toHaveClass("mine");
   });
 
@@ -116,6 +116,22 @@ describe("TabList arrow", () => {
       expect(down!.defaultPrevented).toBe(true); // or the tab would take focus
       press(tab, { time: 1500, x: 303 }); // a third, soon after the second
       expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it("does not select when it is held: the release comes later than the press", () => {
+      const { arrow, onValueChange } = setup("end");
+      const tab = screen.getByRole("tab", { name: "B" });
+      press(arrow, { time: 1000, x: 300 });
+      const down = createEvent.mouseDown(tab, { clientX: 301, clientY: 10, detail: 1 });
+      Object.defineProperty(down, "timeStamp", { value: 1300 });
+      fireEvent(tab, down);
+      const click = createEvent.click(tab, { clientX: 301, clientY: 10, detail: 1 });
+      Object.defineProperty(click, "timeStamp", { value: 1700 });
+      fireEvent(tab, click);
+      expect(onValueChange).not.toHaveBeenCalled();
+      // It drops that one click only.
+      press(tab, { time: 3000, x: 301 });
+      expect(onValueChange).toHaveBeenCalledWith("b");
     });
 
     it.each([

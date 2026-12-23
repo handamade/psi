@@ -54,20 +54,23 @@ export function TabList({ "aria-label": ariaLabel, children, className, ref }: T
       data-orientation={orientation}
       className={[styles.listBox, className].filter(Boolean).join(" ")}
     >
-      <div
-        ref={setRef}
-        role="tablist"
-        aria-label={ariaLabel}
-        aria-orientation={orientation}
-        data-orientation={orientation}
-        className={styles.list}
-        onKeyDown={handleKeyDown}
-      >
-        {children}
-      </div>
-      {/* Always here: the stylesheet shows it while the list overflows. */}
-      <div {...arrowProps} aria-hidden="true" className={styles.arrow} data-psi-tablist-arrow>
-        <IconChevronRight size={16} />
+      {/* Lays out the list and the arrow, whatever `display` the class sets. */}
+      <div className={styles.listFrame}>
+        <div
+          ref={setRef}
+          role="tablist"
+          aria-label={ariaLabel}
+          aria-orientation={orientation}
+          data-orientation={orientation}
+          className={styles.list}
+          onKeyDown={handleKeyDown}
+        >
+          {children}
+        </div>
+        {/* Always here: the stylesheet shows it while the list overflows. */}
+        <div {...arrowProps} aria-hidden="true" className={styles.arrow} data-psi-tablist-arrow>
+          <IconChevronRight size={16} />
+        </div>
       </div>
     </div>
   );

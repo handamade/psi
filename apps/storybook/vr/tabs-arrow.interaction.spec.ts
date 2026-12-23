@@ -26,7 +26,7 @@ const geometry = (l: Locator) =>
   });
 
 /** The element the story puts around `Tabs`. */
-const frameOf = (l: Locator) => l.locator("xpath=../../..");
+const frameOf = (l: Locator) => l.locator("xpath=ancestor::*[@data-orientation][2]/..");
 
 /** Whether an element of the list lies clear of the arrow. */
 const clearOfArrow = (l: Locator, selector: string) =>
@@ -160,7 +160,7 @@ test("under the arrow the tabs are masked out, but the rule and the indicator ar
   await open(page, "overflowing");
   const mask = await list(page).evaluate((el) => {
     const s = getComputedStyle(el);
-    return { image: s.maskImage, size: s.maskSize, rule: getComputedStyle(el.parentElement!).boxShadow };
+    return { image: s.maskImage, size: s.maskSize, rule: getComputedStyle(el.parentElement!.closest("[data-orientation]")!).boxShadow };
   });
   // Gone for the arrow's 24px, whole again after 24 more.
   expect(mask.image).toContain("rgb(0, 0, 0) calc(100% - 48px), rgba(0, 0, 0, 0) calc(100% - 24px)");
@@ -210,7 +210,7 @@ test("in a bar and in compact density the arrow stands on the tabs @interaction"
 test("a class on TabList places the box, and its gap reaches the tabs @interaction", async ({ page }) => {
   await open(page, "overflowing");
   const g = await list(page).evaluate((el) => {
-    const box = el.parentElement!;
+    const box = el.parentElement!.closest<HTMLElement>("[data-orientation]")!;
     box.style.cssText = "gap: 24px; margin-inline: 20px; max-inline-size: 240px; padding-inline: 10px";
     const [a, b] = [el.children[0]!.getBoundingClientRect(), el.children[1]!.getBoundingClientRect()];
     return { gap: b.left - a.right, listWidth: el.getBoundingClientRect().width };
@@ -234,7 +234,7 @@ test("no tab is stepped over: each one that has the room is whole at some stop @
     const labels = ["Overview", "Outstanding invoices", "Payment methods", "Billing contacts", "Usage and limits", "Team permissions", "Audit history"];
     const tabs = [...el.children] as HTMLElement[];
     tabs.forEach((t, i) => (t.textContent = labels[i]!));
-    const frame = el.parentElement!.parentElement!.parentElement!;
+    const frame = document.evaluate("ancestor::*[@data-orientation][2]/..", el, null, XPathResult.FIRST_ORDERED_NODE_TYPE).singleNodeValue as HTMLElement;
     const arrow = el.nextElementSibling as HTMLElement;
     const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const out: string[] = [];
@@ -299,7 +299,7 @@ test("the box takes nothing from the list's natural width @interaction", async (
   // browser counts a longer label by its longest word.
   await open(page, "horizontal");
   const h = list(page);
-  await h.locator("xpath=../..").evaluate((el) => {
+  await h.locator("xpath=ancestor::*[@data-orientation][2]").evaluate((el) => {
     el.querySelectorAll("[role=tab]").forEach((t, i) => (t.textContent = `Tab${i}`));
     el.parentElement!.style.inlineSize = "min-content";
   });
@@ -309,7 +309,7 @@ test("the box takes nothing from the list's natural width @interaction", async (
 
 test("justify-content on the class hides no tab @interaction", async ({ page }) => {
   await open(page, "overflowing");
-  await list(page).evaluate((el) => (el.parentElement!.style.justifyContent = "center"));
+  await list(page).evaluate((el) => (el.parentElement!.closest<HTMLElement>("[data-orientation]")!.style.justifyContent = "center"));
   await list(page).evaluate((el) => (el.scrollLeft = 0));
   const from = await list(page).evaluate((el) => el.children[0]!.getBoundingClientRect().left - el.getBoundingClientRect().left);
   expect(from).toBe(0);
@@ -319,10 +319,81 @@ test("dark forced colours: a background from the class is forced too @interactio
   await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
   await open(page, "overflowing");
   const c = await list(page).evaluate((el) => {
-    el.parentElement!.style.background = "rgb(240, 240, 240)";
-    return { ground: getComputedStyle(el.parentElement!).backgroundColor, icon: getComputedStyle(el.nextElementSibling!).color, rule: getComputedStyle(el).boxShadow };
+    const box = el.parentElement!.closest<HTMLElement>("[data-orientation]")!;
+    box.style.background = "rgb(240, 240, 240)";
+    return { ground: getComputedStyle(box).backgroundColor, icon: getComputedStyle(el.nextElementSibling!).color, rule: getComputedStyle(el).boxShadow };
   });
   expect(c.ground).toBe("rgb(0, 0, 0)");
   expect(c.icon).toBe("rgb(255, 255, 255)");
   expect(c.rule).toMatch(/^rgb\(255, 255, 255\) .*inset$/);
+});
+
+test("a display from the class moves neither the arrow nor the list @interaction", async ({ page }) => {
+  for (const id of ["overflowing", "horizontal"]) {
+    await open(page, id);
+    const read = (display: string) =>
+      list(page).evaluate((el, d) => {
+        const box = el.parentElement!.closest<HTMLElement>("[data-orientation]")!;
+        box.style.display = d; // as a class like `hidden md:flex` does
+        return [el, el.nextElementSibling!, box, document.querySelector("[role=tabpanel]")!].map((e) => {
+          const r = e.getBoundingClientRect();
+          return [r.left, r.top, r.width, r.height];
+        });
+      }, display);
+    const usual = await read("");
+    for (const display of ["flex", "grid", "block"]) expect(await read(display), `${id}, ${display}`).toEqual(usual);
+  }
+});
+
+test("in a bar, a background from the class does not cover the bar's rule @interaction", async ({ page }) => {
+  await open(page, "bar-overflowing");
+  const under = await list(page).evaluate((el) => {
+    const box = el.parentElement!.closest<HTMLElement>("[data-orientation]")!;
+    const bar = box.parentElement!;
+    const rule = bar.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(bar).borderBottomWidth);
+    return rule - box.getBoundingClientRect().bottom;
+  });
+  expect(under).toBeGreaterThanOrEqual(0);
+});
+
+test("each press in a very narrow list moves it enough to see @interaction", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "overflowing");
+  const small = await list(page).evaluate(async (el) => {
+    const labels = ["Overview", "Outstanding invoices", "Payment methods", "Billing contacts", "Usage and limits", "Team permissions", "Audit history"];
+    [...el.children].forEach((t, i) => (t.textContent = labels[i]!));
+    const frame = document.evaluate("ancestor::*[@data-orientation][2]/..", el, null, XPathResult.FIRST_ORDERED_NODE_TYPE).singleNodeValue as HTMLElement;
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const out: string[] = [];
+    for (let w = 90; w <= 160; w += 5.6) {
+      frame.style.inlineSize = `${w}px`;
+      el.scrollLeft = 0;
+      await frames();
+      for (let n = 0; n < 60; n++) {
+        const from = el.scrollLeft;
+        (el.nextElementSibling as HTMLElement).click();
+        await frames();
+        if (el.dataset.overflow === "start") break; // the last step is what is left
+        if (el.scrollLeft - from < 24) out.push(`${w}: ${el.scrollLeft - from}`);
+      }
+      if (el.dataset.overflow !== "start") out.push(`${w}: never reached the end`);
+    }
+    return out;
+  });
+  expect(small).toEqual([]);
+});
+
+test("a click on the part of a tab beside the arrow brings it clear, selected already or not @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  const l = list(page);
+  const flagged = l.getByRole("tab", { name: "Flagged" });
+  await flagged.click();
+  await settled(l);
+  await l.evaluate((el) => (el.scrollLeft = 0));
+  expect(await clearOfArrow(l, '[aria-selected="true"]')).toBe(false);
+  // A mouse event, since `click()` scrolls the tab into view first.
+  const at = (await flagged.boundingBox())!;
+  await page.mouse.click(at.x + 12, at.y + 12);
+  await settled(l);
+  expect(await clearOfArrow(l, '[aria-selected="true"]')).toBe(true);
 });

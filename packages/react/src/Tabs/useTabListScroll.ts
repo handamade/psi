@@ -90,6 +90,14 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
     // A tab can take focus without being selected: a disabled one, or
     // focusTab(). The browser's own scroll is not enough, since Chromium leaves
     // a tab where it is once most of it shows, though the arrow covers the rest.
+    const show = (event: Event) => {
+      const tab = (event.target as Element).closest<HTMLElement>("[data-psi-tab]");
+      if (!tab) return;
+      reveal(list, tab);
+      held = inView(list);
+      own = list.scrollLeft;
+      mark(list);
+    };
     let byPointer = false;
     let away: EventTarget | null = null; // the focused tab, while the window is not
     const onMouseDown = () => {
@@ -103,16 +111,12 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
     const onFocusIn = (event: FocusEvent) => {
       const back = away === event.target;
       away = null;
-      const tab = (event.target as Element).closest<HTMLElement>("[data-psi-tab]");
-      if (!tab || back || byPointer) return;
-      reveal(list, tab);
-      held = inView(list);
-      own = list.scrollLeft;
-      mark(list);
+      if (!back && !byPointer) show(event);
     };
     list.addEventListener("mousedown", onMouseDown);
     list.addEventListener("focusout", onFocusOut);
     list.addEventListener("focusin", onFocusIn);
+    list.addEventListener("click", show); // the selected tab too, whose click changes nothing
 
     // Each tab is watched too: a late web font or a longer label changes what
     // fits, and the list's own box stays the same.
@@ -156,6 +160,7 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
       list.removeEventListener("mousedown", onMouseDown);
       list.removeEventListener("focusout", onFocusOut);
       list.removeEventListener("focusin", onFocusIn);
+      list.removeEventListener("click", show);
       sizes?.disconnect();
       children.disconnect();
       sync.current = null;

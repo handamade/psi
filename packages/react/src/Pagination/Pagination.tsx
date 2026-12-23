@@ -198,7 +198,7 @@ export function Pagination({
   // focuses nothing), and only while focus is still on it or on the body (a
   // user who has moved on, or a consumer that sent focus to a caption, is
   // left alone; the consumer's effect runs after this one).
-  const { status, press, onBlur } = usePageAnnouncement(
+  const { status, press, release, onBlur } = usePageAnnouncement(
     voice,
     hasPages ? effectivePage : undefined,
     voice.speaks && hasPages ? (pageMessage ?? words.pageMessage ?? defaultPageMessage)(effectivePage, pageCount) : "",
@@ -262,7 +262,10 @@ export function Pagination({
             className={styles.slot}
             data-only={item.only}
             aria-current={item.page === effectivePage ? "page" : undefined}
-            onClick={() => onPageChange(item.page)}
+            onClick={() => {
+              release();
+              onPageChange(item.page);
+            }}
           >
             {String(item.page)}
           </Button>

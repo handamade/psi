@@ -18,9 +18,10 @@ function nextStop(list: HTMLElement, rtl: boolean, unit: number) {
     const start = rtl ? box.right - right : left - box.left;
     if (start + width <= box.width - 2 * unit + 1) continue;
     // Clear of the arrow too, which is there if this turns out to be the end.
-    const by = start - (width <= box.width - 4 * unit ? 2 * unit : unit);
-    if (by > 1) return by;
-    break; // it is there already, and too wide to show whole
+    const fits = width <= box.width - 4 * unit;
+    const by = start - (fits ? 2 * unit : unit);
+    if (by > (fits ? 1 : unit)) return by;
+    break; // as good as there already, and too wide to show whole
   }
   return list.clientWidth / 2;
 }
@@ -31,6 +32,7 @@ function nextStop(list: HTMLElement, rtl: boolean, unit: number) {
 export function useTabListArrow(listRef: RefObject<HTMLElement | null>) {
   const arrowRef = useRef<HTMLDivElement | null>(null);
   const pressed = useRef<{ time: number; x: number; y: number } | null>(null);
+  const dropped = useRef(false); // the mousedown, so its click goes too, however late
 
   const note = (event: MouseEvent) => {
     pressed.current = { time: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -54,10 +56,15 @@ export function useTabListArrow(listRef: RefObject<HTMLElement | null>) {
   // double press must not select it, or give it focus.
   const guard = (event: MouseEvent) => {
     const last = pressed.current;
+    const held = dropped.current && event.type === "click" && event.detail > 0; // 0 is a key
+    dropped.current = false;
     if (!last || arrowRef.current?.contains(event.target as Node)) return;
-    if (event.timeStamp - last.time > REPEAT_MS) return;
-    if (Math.hypot(event.clientX - last.x, event.clientY - last.y) > REPEAT_PX) return;
+    const repeat =
+      event.timeStamp - last.time <= REPEAT_MS &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) <= REPEAT_PX;
+    if (!repeat && !held) return;
     if (event.type === "click") note(event); // a third press counts from here
+    else dropped.current = true;
     event.preventDefault();
     event.stopPropagation();
   };

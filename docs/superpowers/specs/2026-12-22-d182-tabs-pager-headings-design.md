@@ -110,6 +110,9 @@ and the stylesheet selects on the element itself.
   pages none of its props change. So it takes an optional `page`, a 1-based
   position the app counts, and says "Page 3" when that changes after a press.
   Without `page` it stays silent, because it cannot know that the page arrived.
+- From a press on, each new page is said once, until focus leaves the pager or a
+  page number is pressed. So two quick presses that bring two pages are both
+  heard, and so is a page whose data the app empties before it loads.
 - Nothing is said when focus has gone elsewhere: to a caption the app focuses,
   or to the current page's button when an arrow disables itself (D127). Those
   speak for themselves. In `CursorPagination` a disabled arrow hands focus to the
@@ -186,7 +189,7 @@ The owner asked for `<` and `>` icons on a scrolling list, one side at a time.
 - **A second press where the arrow was does nothing.** When a press reaches the
   end, the arrow leaves and a tab is under the pointer; the second half of a
   double click or tap would select it. So a press within 500ms and 24px of the
-  last one is dropped. The browser's own click count would not do: WebKit counts
+  last one is dropped, and with it its click, however late the release. The browser's own click count would not do: WebKit counts
   every tap as the first.
 - **A tab that takes focus without being selected** (a disabled one, or
   `focusTab`) is scrolled clear of the arrow by script. Chromium leaves a tab
@@ -199,7 +202,9 @@ The owner asked for `<` and `>` icons on a scrolling list, one side at a time.
 - The arrow lies over the list, so nothing moves when it appears. The marker and
   the rule run on under it.
 - One icon, `IconChevronRight`, mirrored for `<` and for right-to-left.
-- **The list now sits in a box**, which holds the arrow and draws the rule.
+- **The list now sits in a box**, which holds the arrow and draws the rule. A
+  frame in the box lays the two out, so a `display` from the class, as in
+  `hidden md:flex`, moves neither.
   `className` goes on that box, because what an app sets on a `TabList` is
   mostly its place in a layout (a margin, `flex`, `position: sticky`), and the
   arrow must follow it. Its `gap` passes on to the list;

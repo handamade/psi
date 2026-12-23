@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { useEffect, useRef, useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { Activity, useEffect, useRef, useState } from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Pagination } from "../Pagination/Pagination.js";
 import type { PaginationProps } from "../Pagination/Pagination.js";
 import { CursorPagination } from "../CursorPagination/CursorPagination.js";
@@ -205,5 +206,89 @@ describe("CursorPagination says the page the app counts (D182)", () => {
     expect(live).toBeEmptyDOMElement();
     rerender(pager(3));
     expect(live).toHaveTextContent("Page 3");
+  });
+});
+
+describe("a pager whose page arrives late (D182)", () => {
+  const next = (name = "Next page") => {
+    const arrow = screen.getByRole("button", { name });
+    act(() => arrow.focus());
+    fireEvent.click(arrow);
+  };
+  const later = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  /** Fetches in an effect, and clears the old rows there. */
+  function Fetched({ poll }: { poll?: number }) {
+    const [page, setPage] = useState(2);
+    const [count, setCount] = useState(10);
+    const first = useRef(true);
+    useEffect(() => {
+      if (first.current && poll === undefined) return void (first.current = false);
+      setCount(0);
+      const timer = setTimeout(() => setCount(10), 300);
+      return () => clearTimeout(timer);
+    }, [page, poll]);
+    return <Pagination page={count ? page : 1} pageCount={count} onPageChange={setPage} />;
+  }
+
+  it("says the page when the app empties its data right after the page changed", () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Fetched />);
+    next();
+    expect(region()).toBeEmptyDOMElement();
+    later(300);
+    expect(region()).toHaveTextContent("Page 3 of 10");
+    vi.useRealTimers();
+  });
+
+  it("does not say it again each time the data is fetched anew", () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<Fetched />);
+    next();
+    later(300);
+    rerender(<Fetched poll={1} />);
+    later(300);
+    expect(region()).toBeEmptyDOMElement();
+    vi.useRealTimers();
+  });
+
+  it("says each page when Next is pressed twice before the first arrives", () => {
+    vi.useFakeTimers();
+    function Late() {
+      const [page, setPage] = useState(1);
+      return <CursorPagination page={page} hasPrevious hasNext onPrevious={() => {}} onNext={() => setTimeout(() => setPage((n) => n + 1), 300)} />;
+    }
+    render(<Late />);
+    next("Next");
+    later(200);
+    next("Next");
+    later(100);
+    expect(region()).toHaveTextContent("Page 2");
+    later(200);
+    expect(region()).toHaveTextContent("Page 3");
+    vi.useRealTimers();
+  });
+
+  it("a page number pressed after an arrow is not said, also where a click moves no focus", () => {
+    render(<Pager />);
+    // Safari: a click focuses no button.
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(region()).toHaveTextContent("Page 3 of 10");
+    fireEvent.click(screen.getByRole("button", { name: "4" }));
+    expect(region()).toBeEmptyDOMElement();
+  });
+
+  it("is not said again when an Activity hides and shows the pager", () => {
+    const pageMessage = vi.fn((p: number) => `Page ${p}`);
+    const heard: string[] = [];
+    const at = (mode: "visible" | "hidden") => <Activity mode={mode}><PsiProvider announce={false} onAnnounce={(line) => heard.push(String(line))}><Pager pageMessage={pageMessage} /></PsiProvider></Activity>;
+    const { rerender } = render(at("visible"));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(heard).toEqual(["Page 3"]);
+    rerender(at("hidden"));
+    rerender(at("visible"));
+    expect(heard).toEqual(["Page 3"]);
   });
 });
