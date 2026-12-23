@@ -377,3 +377,28 @@ export const OpenInDialog: Story = {
   },
   play: openList(),
 };
+
+/** `valueLabels` (D191) names preset values the options don't hold, as
+ * `valueLabel` does for one: items 37 and 38, past the first page of five. */
+export const PresetLabels: Story = {
+  render: () =>
+    column(
+      320,
+      <Field label="Items">
+        <Combobox
+          multiple
+          options={many.slice(0, 5)}
+          filter={false}
+          defaultValue={["item-2", "item-37", "item-38"]}
+          valueLabels={{ "item-37": "Item 37", "item-38": "Item 38" }}
+          moreMessage="Showing 5 of 40. Keep typing to narrow it."
+        />
+      </Field>,
+    ),
+};
+
+/** At 24 the clear button and the chevron are drawn 20px wide, and each still
+ * takes a press in 24 by 24 (D191). */
+export const SmallClearable: Story = {
+  render: () => column(200, <Combobox clearable size={24} options={plain} aria-label="City" defaultValue="cph" />),
+};
