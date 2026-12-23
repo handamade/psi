@@ -1,0 +1,5 @@
+{
+  "slots": [
+    { "name": "body", "accepts": { "components": ["Banner"] }, "cardinality": "0..*", "order": 1 }
+  ]
+}

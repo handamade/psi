@@ -45,7 +45,9 @@ import "@handamade/psi-tokens/ember.css";
 
 Without the paint rule the aside keeps the page's background with ember's foreground colors. Brand fonts apply only when the attribute is on `<html>`: in a subtree the text style combos keep the default font stacks.
 
-Tokens you set on the page's theme do not cross into a sub-themed element. Set them on that element or inside its theme.
+Color tokens you set on the page's theme do not cross into a sub-themed element. Set them on that element or inside its theme.
+
+For an app whose header and sidebar share a theme of their own, do not build this by hand: `<AppShell frameTheme="dark">` themes and paints both, and the frame around the page. `--psi-app-shell-frame-bg` is the frame's color, set in the frame's theme. `--psi-app-shell-frame-main-bg` and `--psi-app-shell-frame-main-radius` are the page's surface and its corner, set in the page's theme. See [AppShell](/docs/components/app-shell/).
 
 ## Build a theme of your own
 
@@ -84,6 +86,29 @@ npx psi-theme ./theme.mjs --name acme-portal --out acme-portal.css
 ```
 
 The module default-exports the definition. It exits 0 when built, 1 when a gate refuses the theme, and 2 on a usage error.
+
+### Component colors
+
+A color in `componentOverrides` names a semantic token, not a palette anchor. The gate refuses `var(--psi-palette-…)`, because its contrast checks read semantic tokens. To give a surface a color of its own, set a semantic token's formula in `overrides`, and bind that token:
+
+```ts
+import { set, slot, token } from "@handamade/psi-tokens/theme";
+
+overrides: { bgSecondary: token({ from: slot.ink, l: set(0.18), scopes: ["surface"] }) },
+componentOverrides: { "app-shell-frame-bg": "var(--psi-bg-secondary)" },
+```
+
+A formula takes each channel from its anchor and changes it: `set(0.18)` replaces it, `delta(0.05)` adds, `scale(0.5)` multiplies and `cap(0.1)` limits.
+
+Changed in 0.47.0: the greys of a `base: "dark"` theme take their tint from the ink, as a multiple of its chroma, instead of a fixed amount. A dark ink with a chroma of 0.02 gives the same greys as before; a more neutral one gives more neutral greys. If a dark theme you keep in a file no longer builds because a text color misses 4.5:1 by a few hundredths, derive it again, or raise that color's `l` by 0.005.
+
+### Navigation bar height
+
+A `NavBar` row is 64px tall. For a 56px one, set the named height:
+
+```ts
+componentOverrides: { "navbar-height": "var(--psi-navbar-56-height)" },
+```
 
 ### Border width
 

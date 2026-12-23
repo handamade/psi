@@ -48,6 +48,12 @@ describe("themingSection for a family member (D128)", () => {
     expect(s).not.toContain("scale tokens only");
   });
 
+  it("does not deny tokens the family keeps under the member's name (D185)", () => {
+    const s = themingSection("--psi-app-shell-banner-*", null, states, ["app-shell"], true);
+    expect(s).not.toContain("no `");
+    expect(s).toContain("binds the `--psi-app-shell-*` tokens");
+  });
+
   it("lists several families", () => {
     const s = themingSection("--psi-pager-*", null, states, ["button", "link"]);
     expect(s).toContain("binds the `--psi-button-*` and `--psi-link-*` tokens");

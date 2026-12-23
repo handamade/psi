@@ -10,7 +10,7 @@ import type { ThemeDef } from "../dsl/types.js";
 export { ThemeGateError } from "./gate.js";
 export type { CustomerTheme, BrandFonts } from "../themes/customers/index.js";
 export type { ColorScheme, Palette, PaletteEntry, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
-export { token, set, delta, cap, slot, ref } from "../dsl/builders.js";
+export { token, set, scale, delta, cap, slot, ref } from "../dsl/builders.js";
 
 export interface ThemeBuild {
   /** The theme's CSS, scoped to `[data-psi-theme="<name>"]`. Load it after

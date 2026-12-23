@@ -1,6 +1,7 @@
 import type {
   CapOp,
   DeltaOp,
+  ScaleOp,
   SetOp,
   SlotRef,
   TokenDef,
@@ -19,6 +20,10 @@ export function delta(value: number): DeltaOp {
 
 export function cap(value: number): CapOp {
   return { op: "cap", value };
+}
+
+export function scale(value: number): ScaleOp {
+  return { op: "scale", value };
 }
 
 // ── Source proxies ──────────────────────────────────────────────────

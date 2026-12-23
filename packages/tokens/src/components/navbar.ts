@@ -2,6 +2,9 @@
  * (page canvas @ 0.82) — the blur-backed sticky-header treatment. */
 export const navbarVars: Record<string, string> = {
   height: "4rem",
+  // D185 — a named 56px for a lower bar. No shared scale reaches it, so a theme
+  // sets `"navbar-height": "var(--psi-navbar-56-height)"` with no calc().
+  "56-height": "3.5rem",
   bg: "var(--psi-scrim-heavy)",
   // D111 — colour inherits as a resolved value, so text in a bar under
   // data-psi-theme kept the page's. This alias re-resolves there, as
