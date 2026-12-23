@@ -1,8 +1,14 @@
 /* ── Label wrapper ────────────────────────────────────────────── */
 
+/* A label that wraps keeps its box beside the first line (D191). A grid, so
+   the pair is still centred in a taller label; the margins centre the box in
+   a first line that is taller than it, and the line in a box that is taller. */
 .label {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-content: center;
+  align-items: start;
   gap: var(--psi-space-8);
   cursor: pointer;
   user-select: none;
@@ -32,7 +38,7 @@
   box-sizing: border-box;
   width: 18px;
   height: 18px;
-  flex-shrink: 0;
+  margin-block-start: max(0px, calc((1lh - 18px) / 2));
   border: var(--psi-border-width) solid var(--psi-checkbox-box-border);
   border-radius: var(--psi-checkbox-box-radius);
   background: var(--psi-checkbox-box-bg);
@@ -99,5 +105,15 @@
 /* ── Label text ──────────────────────────────────────────────── */
 
 .text {
+  margin-block-start: max(0px, calc((18px - 1lh) / 2));
   color: var(--psi-checkbox-fg);
+}
+
+/* Forced colours paint every background in the page's own, which erased the
+   dash (D191). The check is a border, and stays by itself. */
+@media (forced-colors: active) {
+  .input:indeterminate + .indicator::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }

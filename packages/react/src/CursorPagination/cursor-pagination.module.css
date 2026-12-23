@@ -7,3 +7,8 @@
   align-items: center;
   gap: var(--psi-space-8);
 }
+
+/* Previous and Next point the way the text runs (D191). */
+.nav:dir(rtl) svg {
+  scale: -1 1;
+}

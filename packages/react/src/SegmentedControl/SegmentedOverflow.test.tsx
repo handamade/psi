@@ -7,6 +7,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SegmentedControl } from "./SegmentedControl.js";
 import { Segment } from "./Segment.js";
+import { Field } from "../Field/Field.js";
+import type { FieldProps } from "../Field/Field.js";
 import { Tabs } from "../Tabs/Tabs.js";
 import { TabPanel } from "../Tabs/TabPanel.js";
 
@@ -255,5 +257,69 @@ describe("SegmentedControl overflow='select' keeps focus while it measures again
     const { rerender } = render(<Count />);
     rerender(<Count count={2} />);
     expect(document.body).toHaveFocus();
+  });
+});
+
+describe("SegmentedControl in a Field (D191)", () => {
+  function InField({ own, ...field }: Omit<FieldProps, "children" | "ref"> & { own?: Record<string, string> }) {
+    return (
+      <Field {...field}>
+        <SegmentedControl overflow="select" value="a" onValueChange={() => {}} {...own}>
+          <Segment value="a">Day</Segment>
+          <Segment value="b">Week</Segment>
+        </SegmentedControl>
+      </Field>
+    );
+  }
+
+  it("takes the Field's id, name, message and state as a radio group", () => {
+    render(<InField label="Range" htmlFor="range" error="Pick one." required requiredText="(Required)" own={{ "aria-label": "Mine" }} />);
+    const group = screen.getByRole("radiogroup", { name: "Range" });
+    expect(group).toHaveAttribute("id", "range");
+    expect(group).not.toHaveAttribute("aria-label");
+    expect(group).toHaveAccessibleDescription("Pick one.");
+    expect(group).toHaveAttribute("aria-invalid", "true");
+    expect(group).toHaveAttribute("aria-required", "true");
+  });
+
+  it("hands them to its Select once it collapses: one id, named once, and back again", () => {
+    render(<InField label="Range" htmlFor="range" description="How far back." own={{ "aria-label": "Mine", "aria-describedby": "more" }} />);
+    resize(120);
+    const select = screen.getByRole("combobox", { name: "Range" });
+    expect(select).toHaveAttribute("id", "range");
+    expect(select).not.toHaveAttribute("aria-label");
+    expect(select).not.toHaveAttribute("aria-labelledby");
+    expect(select.getAttribute("aria-describedby")).toBe("range-message more");
+    expect(document.querySelectorAll('[id="range"]')).toHaveLength(1);
+    resize(1000);
+    expect(screen.getByRole("radiogroup", { name: "Range" })).toHaveAttribute("id", "range");
+  });
+
+  it("keeps its own name in a group Field, in either form", () => {
+    render(<InField group label="Report" own={{ "aria-label": "Range", id: "mine" }} />);
+    expect(screen.getByRole("radiogroup", { name: "Range" })).toHaveAttribute("id", "mine");
+    resize(120);
+    expect(screen.getByRole("combobox", { name: "Range" })).toBeInTheDocument();
+  });
+
+  it("takes nothing as a tab list, and does not warn about its id", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Tabs value="a" onValueChange={() => {}}>
+        <Field label="Range" error="No.">
+          <SegmentedControl aria-label="Views" id="views">
+            <Segment value="a">Day</Segment>
+            <Segment value="b">Week</Segment>
+          </SegmentedControl>
+        </Field>
+        <TabPanel value="a">A</TabPanel>
+        <TabPanel value="b">B</TabPanel>
+      </Tabs>,
+    );
+    const list = screen.getByRole("tablist", { name: "Views" });
+    expect(list).toHaveAttribute("id", "views");
+    expect(list).not.toHaveAttribute("aria-invalid");
+    expect(list).not.toHaveAttribute("aria-describedby");
+    expect(warn).not.toHaveBeenCalled();
   });
 });

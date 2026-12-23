@@ -13,8 +13,12 @@ export interface SwitchProps
 /** On/off toggle (`role="switch"`) with a built-in label; for settings that
  * take effect immediately. It reads a Field as Checkbox does (D135): in a
  * Field the Field's id, message, aria-invalid and required, winning over the
- * caller's; in a group Field aria-invalid only. It draws no error state of
- * its own: the Field's message line shows the error. */
+ * caller's; in a group Field aria-invalid only. Marked aria-invalid, by a
+ * Field or by you, it takes an outline in the error colour, on or off (D191).
+ *
+ * Changed in 0.47.0: while on, the thumb is `--psi-switch-thumb-fg-checked`,
+ * the colour that reads on the accent. A theme that sets
+ * `--psi-switch-thumb-bg` now changes the thumb only while the Switch is off. */
 export function Switch({
   children,
   className,

@@ -6,6 +6,7 @@ import { TabsContext } from "../Tabs/Tabs.js";
 import { useRovingStop } from "../Tabs/useRovingStop.js";
 import type { RovingEntry } from "../Tabs/useRovingStop.js";
 import { useTabsKeyboard } from "../Tabs/useTabsKeyboard.js";
+import { useGroupWiring } from "../Field/useGroupWiring.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./segmented.module.css";
 
@@ -61,7 +62,8 @@ export interface SegmentedControlProps
    * the group. Segment labels must be text, since an `<option>` holds only text.
    * @default "truncate" */
   overflow?: SegmentedControlOverflow;
-  /** Accessible name for the group: the radio group, or the tab list inside `Tabs`. */
+  /** Accessible name for the group: the radio group, or the tab list inside
+   * `Tabs`. A radio group in a Field is named by the Field's label instead. */
   "aria-label"?: string;
   /** Id of the element that names the group, in place of `aria-label`. */
   "aria-labelledby"?: string;
@@ -86,7 +88,14 @@ export interface SegmentedControlProps
  * Left/Right as a tab list), Home and End jump. A disabled segment is skipped
  * in a radio group, and focused but not selected in a tab list (D131).
  * Controlled only. A form value is a `RadioGroup`, not this: it submits
- * nothing. */
+ * nothing.
+ *
+ * As a radio group it can sit in a `Field` (D191), which gives it its id, name,
+ * message, `aria-invalid` and `aria-required`, also while it is a `Select`. A
+ * tab list takes nothing from a Field.
+ *
+ * Changed in 0.47.0: in a Field with a label, that label names it and wins over
+ * your `aria-label`; set a known id with the Field's `htmlFor`. */
 export function SegmentedControl({
   value,
   onValueChange,
@@ -129,6 +138,20 @@ export function SegmentedControl({
     fill,
     remeasureKey: `${size ?? "default"}|${fill}|${segments.map((s) => `${s.value}\u0000${s.text}`).join("\u0001")}`,
   });
+
+  // D191: a setting in a form row. A tab list is not a Field's control.
+  const wiring = useGroupWiring("SegmentedControl", inTabs ? {} : rest);
+  const field = inTabs
+    ? undefined
+    : {
+        // Collapsed, the Select is the Field's control and takes the id.
+        id: wiring.wired && fit.collapsed ? undefined : wiring.id,
+        "aria-label": wiring["aria-label"],
+        "aria-labelledby": wiring["aria-labelledby"],
+        "aria-describedby": wiring["aria-describedby"],
+        "aria-invalid": wiring["aria-invalid"],
+        "aria-required": wiring.required || rest["aria-required"],
+      };
 
   const own = useRovingStop(value ?? "", "SegmentedControl", "segment");
 
@@ -173,6 +196,7 @@ export function SegmentedControl({
   const group = (
     <div
       {...rest}
+      {...field}
       ref={setRef}
       role={inTabs ? "tablist" : "radiogroup"}
       aria-orientation={inTabs ? "horizontal" : undefined}
@@ -209,8 +233,11 @@ export function SegmentedControl({
         <Select
           ref={fit.selectRef}
           size={size}
-          aria-label={rest["aria-label"]}
-          aria-labelledby={rest["aria-labelledby"]}
+          // Named once (D191): in a Field its <label for> does it, so only a
+          // name of the caller's is passed on. The Select joins the message.
+          aria-label={wiring.named ? undefined : rest["aria-label"]}
+          aria-labelledby={wiring.named ? undefined : rest["aria-labelledby"]}
+          aria-describedby={rest["aria-describedby"]}
           value={ctx.value}
           onChange={(e) => ctx.onValueChange(e.target.value)}
           className={styles.collapsed}

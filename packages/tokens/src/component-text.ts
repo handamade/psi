@@ -35,6 +35,7 @@ const SURFACES: Record<string, readonly string[]> = {
   "button-ghost-fg": ["bg-primary", "bg-secondary", "button-ghost-bg-hover"],
   "checkbox-check-fg": ["checkbox-box-bg-checked"],
   "radio-group-dot-fg": ["radio-group-circle-bg-checked"],
+  "switch-thumb-fg-checked": ["switch-track-bg-checked"],
   "combobox-chevron-fg": ["combobox-bg"],
   "combobox-option-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
   "combobox-option-check-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],

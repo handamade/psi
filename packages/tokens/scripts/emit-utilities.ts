@@ -237,6 +237,9 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-control:is([aria-invalid="true"], :has(.psi-control-input[aria-invalid="true"])) { border-color: var(--psi-fg-danger); }`);
   lines.push(`  .psi-control:is(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"]))) { opacity: 0.4; cursor: not-allowed; }`);
   lines.push(`  .psi-control:is(:focus-visible, :has(.psi-control-input:focus-visible)) { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); border-color: transparent; }`);
+  lines.push("  /* opacity fades the ring with the box. An aria-disabled box keeps focus, and");
+  lines.push("     at 0.7 its ring clears 3:1, as Button's does (D179, D191). */");
+  lines.push(`  .psi-control:is([aria-disabled="true"], :has(.psi-control-input[aria-disabled="true"])):is(:focus-visible, :has(.psi-control-input:focus-visible)) { opacity: 0.7; }`);
   lines.push(`  .psi-control-input { outline-offset: var(--psi-focus-ring-offset-inset); }`);
   lines.push(`  .psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }`);
   lines.push(`  .psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }`);

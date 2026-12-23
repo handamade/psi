@@ -1,6 +1,7 @@
 import { createContext, useContext, useId, useState } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
+import { useGroupWiring } from "../Field/useGroupWiring.js";
 import styles from "./radio-group.module.css";
 
 /** What a RadioGroup gives its Radios (D104). */
@@ -31,8 +32,8 @@ export interface RadioGroupProps
   disabled?: boolean;
   /** Stack the radios, or lay them in a row. @default "vertical" */
   orientation?: "vertical" | "horizontal";
-  /** Accessible name when the group stands alone. Inside `Field group` the
-   * legend names the group instead. */
+  /** Accessible name when the group stands alone. Inside a Field with a label
+   * the Field names it: its label, or the legend of `Field group`. */
   "aria-label"?: string;
   /** Forwarded ref to the root element. */
   ref?: Ref<HTMLDivElement>;
@@ -42,8 +43,13 @@ export interface RadioGroupProps
  * keyboard: Tab enters on the checked radio, and the arrows move and select.
  * Inside `Field group` the fieldset and legend form and name the group, so
  * this adds no role; standalone it is `role="radiogroup"` and needs
- * `aria-label` or `aria-labelledby`. A required or invalid Field makes every
- * radio `required` and `aria-invalid`. */
+ * `aria-label` or `aria-labelledby`. Inside a Field that is not a group it is a
+ * `radiogroup` with the Field's id, label and message. A required or invalid
+ * Field makes every radio `required` and `aria-invalid`.
+ *
+ * Changed in 0.47.0: a Field that is not a group names and describes it (D191),
+ * and its label wins over your `aria-label`. Before, the Field's label named
+ * nothing. Set a known id with the Field's `htmlFor`. */
 export function RadioGroup({
   children,
   name,
@@ -61,6 +67,8 @@ export function RadioGroup({
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
   const selected = value !== undefined ? value : uncontrolled;
   const inFieldGroup = field?.group === true;
+  // aria-invalid and required stay on the radios, where they already are.
+  const wiring = useGroupWiring("RadioGroup", rest);
 
   const select = (next: string) => {
     if (value === undefined) setUncontrolled(next);
@@ -74,6 +82,10 @@ export function RadioGroup({
   return (
     <div
       {...rest}
+      id={wiring.id}
+      aria-label={wiring["aria-label"]}
+      aria-labelledby={wiring["aria-labelledby"]}
+      aria-describedby={wiring["aria-describedby"]}
       ref={ref}
       className={cls}
       role={inFieldGroup ? undefined : "radiogroup"}

@@ -83,6 +83,53 @@ describe("RadioGroup (D104)", () => {
   });
 });
 
+describe("RadioGroup in a Field that is not a group (D191)", () => {
+  it("takes the Field's id, label and message, and stays a radiogroup", () => {
+    render(
+      <Field label="Category" description="Pick the closest." htmlFor="category">
+        <RadioGroup>{options}</RadioGroup>
+      </Field>,
+    );
+    const group = screen.getByRole("radiogroup", { name: "Category" });
+    expect(group).toHaveAttribute("id", "category");
+    expect(group).toHaveAccessibleDescription("Pick the closest.");
+  });
+
+  it("lets the Field's label win, joins the caller's description, and leaves the state on the radios", () => {
+    render(
+      <>
+        <p id="more">See the guide.</p>
+        <Field label="Category" required requiredText="(Required)" error="Pick one.">
+          <RadioGroup aria-label="Kind" aria-describedby="more">{options}</RadioGroup>
+        </Field>
+      </>,
+    );
+    const group = screen.getByRole("radiogroup", { name: "Category" });
+    expect(group).not.toHaveAttribute("aria-label");
+    expect(group).toHaveAccessibleDescription("Pick one. See the guide.");
+    expect(group).not.toHaveAttribute("aria-invalid");
+    for (const r of radios()) {
+      expect(r).toBeRequired();
+      expect(r).toHaveAttribute("aria-invalid", "true");
+    }
+  });
+
+  it("keeps the caller's name in a Field without a label", () => {
+    render(<Field><RadioGroup aria-label="Kind">{options}</RadioGroup></Field>);
+    expect(screen.getByRole("radiogroup", { name: "Kind" })).toBeInTheDocument();
+  });
+
+  it("takes neither id nor message in a group Field: the fieldset holds them", () => {
+    render(
+      <Field group label="Category" description="Pick the closest." htmlFor="category">
+        <RadioGroup data-testid="g">{options}</RadioGroup>
+      </Field>,
+    );
+    expect(screen.getByTestId("g")).not.toHaveAttribute("id");
+    expect(screen.getByTestId("g")).not.toHaveAttribute("aria-describedby");
+  });
+});
+
 describe("Radio in error (D108)", () => {
   it("draws the error outline on an unchecked, aria-invalid circle", () => {
     const css = readFileSync(join(import.meta.dirname, "radio-group.module.css"), "utf8");

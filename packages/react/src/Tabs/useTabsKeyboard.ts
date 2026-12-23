@@ -77,12 +77,16 @@ export function useTabsKeyboard({
       const tabs = reachableTabs();
       if (tabs.length === 0) return;
 
+      // D191: Left and Right follow the text direction, as a browser's own
+      // radios do. Up and Down never turn round.
+      const rtl = listRef.current !== null && getComputedStyle(listRef.current).direction === "rtl";
+      const [back, forward] = rtl ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"];
       const [prevKeys, nextKeys] =
         orientation === "vertical"
           ? [["ArrowUp"], ["ArrowDown"]]
           : orientation === "both"
-            ? [["ArrowLeft", "ArrowUp"], ["ArrowRight", "ArrowDown"]]
-            : [["ArrowLeft"], ["ArrowRight"]];
+            ? [[back, "ArrowUp"], [forward, "ArrowDown"]]
+            : [[back], [forward]];
 
       // Step from the focused item's place among all of them, to the next one
       // the arrows land on. Measured over all items, not the reachable ones,
@@ -126,6 +130,6 @@ export function useTabsKeyboard({
           break;
       }
     },
-    [activate, allTabs, reachableTabs, orientation],
+    [activate, allTabs, reachableTabs, orientation, listRef],
   );
 }
