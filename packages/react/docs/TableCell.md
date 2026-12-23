@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | `numeric` | `boolean` | — | no | Right-aligns and renders tabular figures (D62). |
 | `colSpan` | `number` | — | no | Columns the cell spans — an empty-state row spanning the table (D85). |
-| `rowHeader` | `boolean` | — | no | Renders `<th scope="row">` instead of `<td>`: the cell that names its row, an identifier say, so a screen reader reads it with every cell in the row (D85). Styled as a cell, at medium weight. |
+| `rowHeader` | `boolean` | — | no | Renders `<th scope="row">` instead of `<td>`: the cell that names its row, an identifier say, so a screen reader reads it with every cell in the row (D85). Styled as a cell, at medium weight. Changed in 0.47.0: it keeps the table's font when `--psi-table-{size}-header-font` names another family; only the column headers take that one (D195). |
 | `tone` | `"up" \| "down" \| "buy" \| "sell"` | — | no | Colours the cell's text: `"up"` and `"down"` for a change, `"buy"` and `"sell"` for a side (D194). It adds nothing to the text, so write the sign, an arrow or the word too: some readers cannot tell the colours apart. |
 | `flash` | `number \| null` | — | no | The number the cell shows. When it rises or falls the cell flashes: a tint for the direction holds for half a second, then fades (D194). The first number does not flash, nor does one that comes from or goes to `null`, and a cell out of view does not. Give rows a stable `key`, or a sort flashes them. Under reduced motion the tint goes without fading. Nothing is announced. |
 | `bar` | `number \| null` | — | no | A share from 0 to 1, drawn as a bar behind the text (D194). It is decoration: assistive technology reads the cell's text only, so write the number too. `null` draws none. |

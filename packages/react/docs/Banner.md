@@ -8,7 +8,7 @@ A full-width, page-level status message (D86). It is not a live region: it rende
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `variant` | `"neutral" \| "success" \| "warning" \| "danger"` | neutral | no | Status variant. |
-| `title` | `ReactNode` | — | no | A short heading, rendered before the body in the medium weight. |
+| `title` | `ReactNode` | — | no | A short heading, rendered before the body in the medium weight and the heading font (D195). |
 | `children` | `ReactNode` | — | yes | The message: bare text, or blocks such as `<p>`, a list or a `LongList`. Blocks that are direct children are 8px apart and their own block margins are replaced; a `<p>` right after the title is tight to it (D95, D176). Changed in 0.46.0: lists, `<div>`s and other blocks are spaced too, not only consecutive paragraphs. To space them yourself, wrap them in one `<div>`. A component that renders bare text, such as a translation, needs a `<p>` around it when blocks follow. |
 | `action` | `ReactNode` | — | no | Trailing affordance — a ghost Button (Review, Retry, Learn more). It sits at the end of the first line, and under the message when the banner is narrower than 480px (D176). Changed in 0.46.0: it stayed beside the message at every width. |
 | `onDismiss` | `(() => void)` | — | no | When provided, renders the dismiss button and calls this. Banner does not remove itself; the owner disposes. |
