@@ -65,7 +65,7 @@ export interface DialogProps
    *
    * Changed in 0.40.0: also reports "form" and "external". An exhaustive switch on the reason needs the two new cases. */
   onClose: (reason: DialogCloseReason) => void;
-  /** Heading; renders an <h2> wired to aria-labelledby. Without it, pass aria-label; a dialog with neither warns in development (D149). */
+  /** Heading; renders an <h2>, in the heading font (D195), wired to aria-labelledby. Without it, pass aria-label; a dialog with neither warns in development (D149). */
   title?: ReactNode;
   /** Supporting text under the title, wired to aria-describedby (D149). An
    * `aria-describedby` you pass is kept after it, never replaced. */

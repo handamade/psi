@@ -181,6 +181,8 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
         Object.entries(g.typographyDefaults)
           .map(([role, combo]) => `- \`${role}\`: \`--psi-text-${combo}\``)
           .join("\n"),
+        "Every style also has its parts, for a library that takes them apart: add `-size`, `-line` or `-weight` to its name, as in `--psi-text-14-20-medium-size`.",
+        "A name that starts with `heading`, `display`, `serif` or `mono` is in that font, and the rest are in the sans font. A page or a theme sets the fonts: see [Fonts](/docs/get-started/theming/#fonts).",
         "## Text styles",
         table(
           ["Token", "Size / line", "Weight"],

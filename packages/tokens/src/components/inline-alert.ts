@@ -15,6 +15,8 @@ export const inlineAlertVars: Record<string, string> = {
   "bg-warning": "var(--psi-fill-tint-warning)",
   "bg-danger": "var(--psi-fill-tint-danger)",
   fg: "var(--psi-fg-primary)",
+  // D195: the title is in the heading face; the body stays in the sans one.
+  "title-font": "var(--psi-text-heading-14-20-medium)",
   "icon-fg-neutral": "var(--psi-fg-secondary)",
   "icon-fg-success": "var(--psi-fg-success)",
   "icon-fg-warning": "var(--psi-fg-warning)",

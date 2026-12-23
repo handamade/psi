@@ -47,12 +47,16 @@ export const guidance = {
     "Panes the user resizes are Split with two SplitPanes (D171): <Split orientation label defaultSize><SplitPane label minSize collapsible>…</SplitPane><SplitPane label>…</SplitPane></Split>. Nest a Split in an unnamed SplitPane for a third pane. The size is the first pane's whole percent; Psi stores nothing, so keep it with size/onSizeChange. Name every leaf pane: in an AppShell each is an F6 stop. For a split filling main, set --psi-app-shell-main-padding-inline and -block to 0.",
   ],
   states: { hover: "L - 0.04", active: "L - 0.08", disabled: "element opacity 0.4 (keeps hue)", focus: "outline: var(--psi-focus-ring-width) solid var(--psi-{component}-focus-ring) on :focus-visible, at --psi-focus-ring-offset (outside) or --psi-focus-ring-offset-inset (inside) — D82; on an element Psi did not write, the colour is --psi-border-focus (D155)" },
-  typographyDefaults: { body: "16-24-regular", compactUI: "14-20-regular", heading: "24-32-medium", pageHeading: "display-24-32-medium", caption: "12-16-regular" },
+  typographyDefaults: { body: "16-24-regular", compactUI: "14-20-regular", heading: "heading-24-32-medium", pageHeading: "display-24-32-medium", caption: "12-16-regular" },
   fonts: {
-    roles: ["sans", "serif", "mono", "display"],
+    roles: ["sans", "serif", "mono", "display", "heading"],
+    // D195
+    titles: "display is the page title's face (PageHeading) and heading the face of every title below it: Text as h2 to h4, the titles of Dialog, InlineAlert, Banner and a chart, TableCaption and TableHeaderCell. Both are the sans face until they are set. A title drawn as a p or a span takes .psi-text-heading-{size}-{line}-{weight}.",
+    override: "An app may set the roles itself, for a font picker or for its own webfonts: :root { --psi-font-heading: \"Fraunces\", serif; }. On <html> only, and unlayered, inline, or in a layer declared after psi.theme, because a theme writes its roles there. Lower in the page the text does not follow.",
+    parts: "Every --psi-text-* style also has -size, -line and -weight (--psi-text-14-20-medium-size), for a library that takes them apart. The face is the role: var(--psi-font-sans).",
     note: "Font roles are brand-level (D29). The DS ships no font files: consumers load each brand's webfonts themselves.",
     brands: { ember: { archivo: "800,900 (display/sans)", ibmPlexSerif: "400 (serif)", ibmPlexMono: "400,500 (mono)" } },
-    scope: "Brand font stacks fully apply when data-psi-theme is on the root <html> element (the standard consumer setup). In nested subtree theming, --psi-text-*/--psi-display-* combos keep the default stacks: custom properties substitute at :root.",
+    scope: "Fonts belong to the page theme, the one on <html>. In a nested theme all text keeps the page's fonts, because a text style takes its face at :root (D139).",
   },
   motion: {
     durations: [150, 200, 350, 450, 600],

@@ -127,8 +127,17 @@ describe("table.module.css size ramp (D174)", () => {
     expect(rule(".table")).toContain("font: var(--psi-table-default-font)");
     expect(rule(".headerCell")).toContain("font: var(--psi-table-default-header-font)");
     expect(rule(".rowHeader")).toContain("font: var(--psi-table-default-header-font)");
-    expect(rule(".caption")).toContain("font: var(--psi-text-14-20-medium)");
+    expect(rule(".caption")).toContain("font: var(--psi-table-caption-font)");
     expect(rule(".captionDetail")).toContain("font: var(--psi-text-12-16-regular)");
+  });
+
+  it("keeps a row header in the table's face, after every rule that sets its font (D195)", () => {
+    expect(rule(".table .rowHeader")).toMatch(/^\s*font-family:\s*inherit;\s*$/);
+    const at = css.indexOf(".table .rowHeader {");
+    for (const n of ["24", "32", "40", "48"]) {
+      // A class and an attribute: the same specificity, so the later one wins.
+      expect(css.indexOf(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toBeLessThan(at);
+    }
   });
 
   it("keeps a numeric header's tabular figures at every size: the size's font rule ties the numeric rule, which comes after it", () => {

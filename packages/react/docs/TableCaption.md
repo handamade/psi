@@ -22,7 +22,7 @@ Renders <caption>, which names the table for assistive tech and is visible, unli
 
 ## Theming
 
-This component has no `--psi-table-caption-*` tokens of its own. Its styling binds the `--psi-table-*` tokens; override those at any scope.
+Its `--psi-table-caption-*` tokens belong to its family. Its styling binds the `--psi-table-*` tokens; override those at any scope.
 
 
 

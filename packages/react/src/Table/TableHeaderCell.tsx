@@ -28,7 +28,7 @@ export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCel
   ref?: Ref<HTMLTableCellElement>;
 }
 
-/** `<th scope="col">`. `aria-sort` belongs on the th, never on the inner
+/** `<th scope="col">`, in the heading font (D195). `aria-sort` belongs on the th, never on the inner
  * button — assistive tech reads the sort state from the column header. The
  * element carries `data-psi-table-header-cell`, a stable hook (D181). */
 export function TableHeaderCell({

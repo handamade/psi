@@ -42,7 +42,7 @@
   text-align: start;
   padding-block: var(--psi-space-8);
   color: var(--psi-table-fg);
-  font: var(--psi-text-14-20-medium);
+  font: var(--psi-table-caption-font);
 }
 
 .captionDetail {
@@ -346,6 +346,13 @@
 
 .table[data-size="48"] .caption {
   padding-inline: var(--psi-table-48-cell-padding-x);
+}
+
+/* D195: a row header takes the header's size and weight and the table's face.
+   A column header is a title, in the heading face; a row header is a name among
+   the row's other values. After the size rules above, which it ties. */
+.table .rowHeader {
+  font-family: inherit;
 }
 
 /* No size (D174): the default row, which is the 40 row, or the 24 row under

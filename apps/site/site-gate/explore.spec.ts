@@ -9,8 +9,8 @@ const URL = `${BASE}/docs/explore/`;
 // THEMES is the list the site and the frame route use, so a fifth theme is tested without an edit here.
 // Set EXPLORE_EXTRA_THEME=<name> to run the scope test with a theme that has no CSS (it must fail).
 const THEME_NAMES: string[] = [...THEMES, ...(process.env.EXPLORE_EXTRA_THEME ? [process.env.EXPLORE_EXTRA_THEME] : [])];
-// The four font roles are the only names `scopeRoot` leaves out: the site's own fonts are inherited.
-const FONT_ROLES = ["--psi-font-sans", "--psi-font-serif", "--psi-font-mono", "--psi-font-display"];
+// The five font roles are the only names `scopeRoot` leaves out: the site's own fonts are inherited.
+const FONT_ROLES = ["--psi-font-sans", "--psi-font-serif", "--psi-font-mono", "--psi-font-display", "--psi-font-heading"];
 // Fixed at the measured gzipped size of the built HTML times 1.25, rounded up to the next 1000.
 const BUDGET = 33000; // measured 26383 on 2026-12-08, times 1.25: the charts specimens and the new site header
 const wallState = (page: Page) =>

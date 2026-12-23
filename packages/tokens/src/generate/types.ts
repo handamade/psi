@@ -29,7 +29,7 @@ export interface BrandVector {
   name: string;
 }
 
-const FONT_ROLES = ["sans", "serif", "mono", "display"] as const;
+const FONT_ROLES = ["sans", "serif", "mono", "display", "heading"] as const;
 
 function isFonts(value: unknown): value is BrandFonts {
   if (typeof value !== "object" || value === null) return false;
