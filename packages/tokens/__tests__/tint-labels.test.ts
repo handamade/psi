@@ -145,6 +145,42 @@ describe("a custom theme (D197)", () => {
     expect(() => gateTheme("weak", weak, defaultPalette, defaultSlots)).toThrow(/fgSecondary on fillTintDanger over bgPrimary 4\.34 \(need 4\.5\)/);
   });
 
+  // Four that built on 0.46.0 and that the independent review found stopped.
+  const danger = (l: number, c: number) => token({ from: slot.danger, l: set(l), c: cap(c) });
+  const menuRatios = (c: CustomerTheme) => checkContrast(names(c), [
+    { fg: "fgDangerOnTint", bg: "bgSecondary", minRatio: 4.5 },
+    { fg: "fgDangerOnTint", bg: "fillNeutral3", minRatio: 4.5 },
+  ]).map((r) => r.ratio);
+
+  it.each([
+    ["light", { fgDanger: danger(0.55, 0.2), fillTintDanger: danger(0.97, 0.01) }],
+    ["dark", { fgDanger: danger(0.63, 0.2), fillTintDanger: danger(0.16, 0.03) }],
+  ] as const)("solves a danger item for the hovered row when its danger tint is solid, on the %s base", (base, overrides) => {
+    const c: CustomerTheme = { ...psi, base, overrides };
+    expect(() => buildThemeCss("solid", c)).not.toThrow();
+    expect(Math.min(...menuRatios(c))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("still builds, with a warning, when its own danger label is under 4.5:1 on a hovered menu row", () => {
+    const c: CustomerTheme = { ...psi, overrides: { fgDangerOnTint: danger(0.55, 0.2), fillTintDanger: danger(0.97, 0.01) } };
+    expect(buildThemeCss("own-danger", c).warnings.filter((w) => w.includes("--psi-menu-item-fg-danger on --psi-menu-item-bg-hover")))
+      .toEqual([expect.stringMatching(/^tints in "own-danger": .* is 4\.\d+ \(need 4\.5\)$/)]);
+  });
+
+  it("thins the neutral tint for the page and a Panel when no tint passes on a row", () => {
+    const flat = Object.fromEntries([3, 4, 5, 6].map((n) => [`fillNeutral${n}`, token({ from: slot.canvas, l: set(0.965) })]));
+    const c: CustomerTheme = { ...psi, overrides: {
+      ...flat,
+      fgSecondary: token({ from: ref.fgPrimary, alpha: 0.68 }),
+      fillTintAccent: token({ from: ref.fgAccent, alpha: 0.16 }),
+    } };
+    const { warnings } = buildThemeCss("flat", c);
+    const missed = checkContrast(names(c), neutralPairs).filter((r) => !r.pass).map((r) => describeBackground(r));
+    expect(missed).not.toContain("fillTintNeutral over bgPrimary");
+    expect(missed).not.toContain("fillTintNeutral over bgSecondary");
+    expect(warnings.some((w) => w.includes("fgSecondary on fillTintNeutral over fillTintAccent over bgSecondary"))).toBe(true);
+  });
+
   it("is told when its own menu colours do not read together", () => {
     expect(() => buildThemeCss("menu", { ...psi, componentOverrides: { "menu-item-fg-danger": "var(--psi-fg-tertiary)" } }))
       .toThrow(/--psi-menu-item-fg-danger on --psi-menu-item-bg-hover/);

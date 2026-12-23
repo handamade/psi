@@ -109,8 +109,12 @@ every theme generated before 0.47.0 under 4.5, because a generated file carries 
 - One case can now fail: a theme whose `componentOverrides` set `menu-item-bg-hover` or `menu-item-fg-danger` to colours that
   do not read together. The note is on `buildThemeCss`.
 
-A sweep built random themes with the token code of `87cecb5b` and with this one: own accents, status colours, secondary text,
-panels, hover fills and tints, on both bases. All 676 that built before still build. It names no `componentOverrides`.
+- A solid danger tint hides the rows under it, so an ink solved on the tint alone can miss on a bare menu row (4.42). The danger
+  ink is solved for the menu too. A theme's own `fgDangerOnTint` that misses there is a warning.
+
+Sweeps built random themes with the token code of `87cecb5b` and with this one: own accents, status colours and labels, secondary
+text, panels, row fills, and tints both translucent and solid, on both bases. All 550 that built before still build. The review's own
+two sweeps, aimed at solid danger tints and at pale secondary text, lose none of 3176 and 2148. None names `componentOverrides`.
 
 #### 7. Forced colours
 
@@ -148,4 +152,5 @@ directly sets the `-on-tint` token beside it. The changeset lists each.
 - **Accent and danger text of another component inside an alert** in a generated theme: a link reads down to 4.25 on the danger tint in
   light, a `Field`'s error down to 4.32 on a neutral alert in dark.
 - **A `Tag` outside a `Combobox` in forced colours** is plain text with no edge.
+- **A hovered `Menu` item in forced colours** looks like the others, of every kind. The focused one has its ring.
 - Compact sizes, and a general review of forced colours.

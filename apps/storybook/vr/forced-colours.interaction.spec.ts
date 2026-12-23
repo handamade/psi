@@ -118,10 +118,42 @@ for (const colorScheme of ["light", "dark"] as const) {
       const { psi, plain } = await paint(focus);
       expect(psi, focus ? "focus" : "rest").toEqual(plain);
     }
+    // Hovered, each in turn: the pointer has to be there.
+    await page.evaluate(() => {
+      const plain = document.createElement("select");
+      plain.id = "plain";
+      plain.style.border = "1px solid red";
+      document.querySelector("select")!.after(plain);
+      (document.activeElement as HTMLElement).blur();
+    });
+    const hovered = [];
+    for (const target of [select, page.locator("#plain")]) {
+      await target.hover();
+      hovered.push(await target.evaluate(async (el) => {
+        await new Promise((done) => requestAnimationFrame(done));
+        await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
+        const s = getComputedStyle(el);
+        return { hover: el.matches(":hover"), color: s.color, background: s.backgroundColor, border: s.borderTopColor };
+      }));
+    }
+    expect(hovered[0], "hover").toEqual(hovered[1]);
+    expect(hovered[0]!.hover).toBe(true);
     await open(page, "select--disabled");
     await chevron("GrayText", 0.15); // at the disabled opacity, as its text
     const { psi, plain } = await paint(false);
     expect(psi).toEqual(plain);
+  });
+
+  test(`a menu's ticks are drawn in the item's text colour in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    await open(page, "menu--choices");
+    const ticks = page.getByRole("menu").locator("svg");
+    await expect(ticks).toHaveCount(2);
+    for (const tick of await ticks.all()) {
+      const [mark, text] = await tick.evaluate((svg) => [svg, svg.closest("button")!].map((el) => getComputedStyle(el).color));
+      expect(mark).toBe(text);
+      const px = await pixels(page, await box(tick));
+      expect(px.filter((p) => contrast(p, px[0]!) > 4.5).length).toBeGreaterThan(5);
+    }
   });
 
   test(`a Tag in a Combobox has an edge and keeps its size in ${colorScheme} forced colours @interaction`, async ({ page }) => {

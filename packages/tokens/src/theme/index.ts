@@ -19,8 +19,8 @@ export interface ThemeBuild {
   /** Non-fatal warnings: gamut, chart series whose closest pair is under ΔE 7
    * (D162), naming the pair, the view and the value, a market colour that no
    * step could bring to 4.5:1 (D194), and on a tint, secondary text or an
-   * accent label under 4.5:1, or a neutral tag that cannot be told from its
-   * surface (D197). */
+   * accent label under 4.5:1, a danger label under it on a menu row, or a
+   * neutral tag that cannot be told from its surface (D197). */
   warnings: string[];
 }
 

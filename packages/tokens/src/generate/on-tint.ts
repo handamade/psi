@@ -13,6 +13,10 @@ const START = { light: 45, dark: 75 } as const;
 const ACCENT_START = { light: 47, dark: 75 } as const;
 const LIMIT = { darker: 20, lighter: 97 } as const;
 
+/** The danger ink is a `Menu` item's text too (D197). A tint lies over its
+ * surface and is the harder of the two, unless the theme's tint is solid. */
+const MENU_DANGER: ContrastPair[] = ["bgSecondary", "fillNeutral3"].map((bg) => ({ fg: "fgDangerOnTint", bg, minRatio: 4.5 }));
+
 /** What a custom theme draws on a tint, made to clear 4.5 over that theme's
  * page, Panel and table rows, and not touched when it already passes.
  *
@@ -46,12 +50,16 @@ export function withOnTintInks(
     // holds there, which would warn in every such theme: fit it.
     const clamped = name === "fgAccentOnTint" && !("fgAccent" in own)
       && applyOp(palette[slots.accent]!.c, out[name]!.c) - resolved[name]!.oklch.c > 0.0005;
-    if (clears(resolved, pairs) && !clamped) continue;
+    const all = name === "fgDangerOnTint" ? [...pairs, ...MENU_DANGER] : pairs;
+    if (clears(resolved, all) && !clamped) continue;
     const start = name === "fgAccentOnTint" ? ACCENT_START[scheme] : START[scheme];
-    out[name] = solveInk(out[name]!, start, scheme, {
+    const solve = (held: ContrastPair[]) => solveInk(out[name]!, start, scheme, {
       chroma: (def) => resolve({ ...theme, ink: def }, palette, slots).ink!.oklch.c,
-      passes: (def) => clears(resolve({ ...theme, [name]: def }, palette, slots), pairs),
-    }) ?? out[name]!;
+      passes: (def) => clears(resolve({ ...theme, [name]: def }, palette, slots), held),
+    });
+    // No step for the menu as well: the tag keeps its own answer.
+    const solved = solve(all) ?? (all !== pairs && !clears(resolved, pairs) ? solve(pairs) : undefined);
+    if (solved) out[name] = solved;
   }
   return clears(resolved, SECONDARY_ON_TINT) ? out : withSecondary(out, own, palette, slots);
 }
@@ -63,7 +71,8 @@ const clears = (resolved: ResolvedTheme, pairs: ContrastPair[]) => checkContrast
 /** Secondary text on a custom theme's tints (D197): more of the ink, by
  * hundredths, when the theme leaves `fgSecondary` to its base. One it sets is
  * its choice and never moves; the neutral tint under a tag's label is thinned
- * instead, unless the theme sets that too. What is left is a warning. */
+ * instead, unless the theme sets that too: for every surface, or where a row
+ * is out of reach for the page and a Panel. What is left is a warning. */
 function withSecondary(theme: ThemeDef, own: ThemeDef, palette: Palette, slots: SlotMap): ThemeDef {
   /** The first alpha, in hundredths, at which `name` passes, or undefined. */
   const solveAlpha = (name: string, step: 1 | -1, limit: number, pairs: ContrastPair[]): ThemeDef | undefined => {
@@ -77,7 +86,10 @@ function withSecondary(theme: ThemeDef, own: ThemeDef, palette: Palette, slots: 
   if (raised) return raised;
   const onNeutral = SECONDARY_ON_TINT.filter((p) => p.bg === "fillTintNeutral");
   if ("fillTintNeutral" in own || clears(resolve(theme, palette, slots), onNeutral)) return theme;
-  return solveAlpha("fillTintNeutral", -1, 0, onNeutral) ?? theme;
+  const everywhere = solveAlpha("fillTintNeutral", -1, 0, onNeutral);
+  if (everywhere) return everywhere;
+  const atRest = onNeutral.filter((p) => ["bgPrimary", "bgSecondary"].includes([p.over ?? []].flat().join()));
+  return clears(resolve(theme, palette, slots), atRest) ? theme : solveAlpha("fillTintNeutral", -1, 0, atRest) ?? theme;
 }
 
 /** The lightest step from `start` (whole hundredths) at which a colour passes:

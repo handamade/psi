@@ -80,8 +80,9 @@ export interface GateOptions {
    * "fail" (the default) holds Psi's shipped themes to it; "warn" is for a
    * consumer theme, which built before these colours existed. */
   direction?: "fail" | "warn";
-  /** D197 — what secondary text or an accent label under 4.5:1 on a tint, or a
-   * neutral tint that cannot be told from its surface, does. "fail" (the
+  /** D197 — what secondary text or an accent label under 4.5:1 on a tint, a
+   * danger label under it on a menu row, or a neutral tint that cannot be told
+   * from its surface, does. "fail" (the
    * default) holds Psi's shipped themes to it; "warn" is for a consumer theme,
    * which was never held to it before. */
   tints?: "fail" | "warn";
@@ -122,7 +123,13 @@ export function gateTheme(
   // warning, like the rest of its market colours. One it set itself is not.
   const marketInk = (r: ContrastResult) => options.direction === "warn"
     && MARKET_INKS.includes(r.fg) && !(r.fg.slice("--psi-".length) in componentOverrides);
-  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r)));
+  // D197: so is its danger label on a menu row, unless it set the menu's colours.
+  const menuDanger = (r: ContrastResult) => options.tints === "warn"
+    && r.fg === "--psi-menu-item-fg-danger" && ![r.fg, r.bg].some((name) => name.slice("--psi-".length) in componentOverrides);
+  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r)));
+  for (const r of componentText.failures.filter(menuDanger)) {
+    warnings.push(`tints in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
+  }
   for (const r of componentText.failures.filter(marketInk)) {
     warnings.push(`market colours in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
   }
