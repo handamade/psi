@@ -45,21 +45,47 @@ const CASES: [id: string, box: string, end: number, top?: number][] = [
   ["components-dialog--drawer-long-content", "dialog", 24, 24],
 ];
 
-test("a ghost action at the end of a Toast lines up by its label, any other stays @interaction", async ({ page }) => {
-  await open(page, "feedback-toast--with-action");
-  const ends = (variant: string) =>
-    page.evaluate((variant) => {
-      const toast = document.querySelector("[data-psi-toast]")!;
-      const button = toast.querySelector("button")!;
-      button.setAttribute("data-variant", variant);
-      const label = document.createRange();
-      label.selectNodeContents(button);
-      const edge = toast.getBoundingClientRect().right - 1;
-      return { label: edge - label.getBoundingClientRect().right, box: edge - button.getBoundingClientRect().right };
-    }, variant);
-  expect((await ends("ghost")).label).toBeCloseTo(16, 0);
-  expect((await ends("neutral")).box).toBeCloseTo(28, 0);
-});
+/** How far the last button's label, and its box, are from the inside of the border. */
+const ends = (page: Page, box: string) =>
+  page.evaluate((box) => {
+    const root = document.querySelector<HTMLElement>(box)!;
+    const button = root.querySelector("button")!;
+    const label = document.createRange();
+    label.selectNodeContents(button);
+    const css = getComputedStyle(root);
+    const rtl = css.direction === "rtl";
+    const r = root.getBoundingClientRect();
+    const border = parseFloat(css.borderTopWidth);
+    const from = (b: DOMRect) => (rtl ? b.left - r.left : r.right - b.right) - border;
+    return { label: from(label.getBoundingClientRect()), box: from(button.getBoundingClientRect()) };
+  }, box);
+
+for (const dir of ["ltr", "rtl"]) {
+  const openIn = async (page: Page, id: string) => {
+    await open(page, id);
+    await page.evaluate((dir) => {
+      document.documentElement.dir = dir;
+    }, dir);
+  };
+
+  test(`${dir}: a ghost action at the end of a Toast lines up by its label @interaction`, async ({ page }) => {
+    await openIn(page, "feedback-toast--with-action");
+    expect((await ends(page, TOAST)).label).toBeCloseTo(16, 0);
+  });
+
+  test(`${dir}: a filled action at the end of a Toast lines up by its box (D190) @interaction`, async ({ page }) => {
+    await openIn(page, "feedback-toast--with-filled-action");
+    expect((await ends(page, TOAST)).box).toBeCloseTo(16, 0);
+  });
+
+  test(`${dir}: Dialog's text close button lines up by its label (D190) @interaction`, async ({ page }) => {
+    await openIn(page, "components-dialog--text-close-button");
+    expect((await ends(page, "dialog")).label).toBeCloseTo(24, 0);
+    // Without a title it is still at the end.
+    await page.evaluate(() => document.querySelector("dialog h2")!.remove());
+    expect((await ends(page, "dialog")).label).toBeCloseTo(24, 0);
+  });
+}
 
 for (const dir of ["ltr", "rtl"]) {
   for (const [id, box, end, top] of CASES) {

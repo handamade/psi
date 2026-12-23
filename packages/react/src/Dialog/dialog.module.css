@@ -151,6 +151,14 @@
   margin-block: -10px 10px;
 }
 
+/* D190: the text close button shows no box, so its label ends where the padding
+   starts, as a ghost action's does (D176). The box and the ring reach 12px into
+   the padding at most. At the end without a title too. */
+.closeText {
+  flex: none;
+  margin-inline: auto max(-12px, -1 * var(--_psi-button-end, 0px));
+}
+
 .footer {
   display: flex;
   justify-content: flex-end;

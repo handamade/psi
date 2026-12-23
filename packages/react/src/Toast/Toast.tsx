@@ -3,6 +3,7 @@ import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { useStatusPrefix, statusIcons } from "./status.js";
 import type { StatusVariant } from "./status.js";
 import { useWords } from "../PsiProvider/words.js";
+import { rendersNothing } from "../internal/rendersNothing.js";
 import styles from "./toast.module.css";
 
 /** Toast's variants are the shared status axis (see status.ts). */
@@ -84,7 +85,7 @@ export function Toast({
         {prefix && <span className="psi-sr-only">{prefix}</span>}
         {children}
       </div>
-      {action != null && <div className={styles.action}>{action}</div>}
+      {!rendersNothing(action) && <div className={styles.action}>{action}</div>}
       {onDismiss && (
         <CloseButton
           label={dismissLabel ?? words.dismissLabel ?? "Dismiss notification"}

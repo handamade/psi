@@ -13,6 +13,8 @@ export interface ModalOwner {
 
 interface OpenModal extends ModalOwner {
   el: HTMLDialogElement;
+  /** D190: other libraries' modals that were open before it, so under it. */
+  over: ReadonlySet<Element>;
 }
 
 /** D149, D152: the open Psi modals, in the order Psi called showModal() on
@@ -47,7 +49,9 @@ export function subscribeModals(callback: () => void): () => void {
   return () => void subscribers.delete(callback);
 }
 
-const tellSubscribers = () => {
+/** D190: exported for another library's modal, which nobody reports: whoever
+ * finds that `topmostModal` has changed tells the rest. */
+export const tellSubscribers = () => {
   for (const callback of [...subscribers]) callback();
 };
 
@@ -84,10 +88,11 @@ function openModalsInside(el: HTMLDialogElement): OpenModal[] {
 export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void {
   const inside = openModalsInside(el);
   for (const inner of inside) closeTracked(inner.el);
-  const show = (modal: OpenModal) => {
+  const show = (modal: Omit<OpenModal, "over">) => {
+    const over = new Set(otherModals(modal.el.ownerDocument));
     modal.el.showModal();
     forgetModal(modal.el);
-    openModals.push(modal);
+    openModals.push({ ...modal, over });
     tellSubscribers();
     modal.focusInitial();
   };
@@ -109,6 +114,7 @@ export function closeTracked(el: HTMLDialogElement): void {
   records.push(record);
   ownCloses.set(el, records);
   el.close();
+  tellSubscribers(); // D190: until now the browser still had it on top
   // D177: where close() fires no event (a test stand-in), the record would
   // swallow the next outside close, so it expires. After two frames, not one:
   // Chromium delivers `close` at the start of a frame, and a close() made
@@ -139,11 +145,41 @@ export function hideModalsInside(el: HTMLDialogElement): void {
   }
 }
 
+function topmostEntry(): OpenModal | undefined {
+  return openModals.filter((m) => m.el.open).at(-1);
+}
+
 /** The topmost Psi modal that is still open. One closed from outside whose
  * `close` event has not arrived yet is skipped, so it blocks nobody. */
 export function topmostOpenModal(): HTMLDialogElement | null {
-  for (let i = openModals.length - 1; i >= 0; i -= 1) {
-    if (openModals[i].el.open) return openModals[i].el;
+  return topmostEntry()?.el ?? null;
+}
+
+const MODAL = "dialog:modal";
+
+export function isPsiModal(el: Element): boolean {
+  return openModals.some((m) => m.el === el);
+}
+
+/** Open native modals that Psi did not open. One in a shadow root is not seen. */
+function otherModals(doc: Document): Element[] {
+  try {
+    return [...doc.querySelectorAll(MODAL)].filter((el) => !isPsiModal(el));
+  } catch {
+    return []; // a test DOM without the selector
   }
-  return null;
+}
+
+/** D190: while a Psi modal is open, the modal that is really on top, which can
+ * be another library's; null when no Psi modal is open. Everything under the
+ * top one is inert and holds no focus, so the one with focus in it is on top.
+ * With focus nowhere, one that was open before Psi's is under it. */
+export function topmostModal(): HTMLDialogElement | null {
+  const own = topmostEntry();
+  if (!own) return null;
+  const others = otherModals(own.el.ownerDocument);
+  if (others.length === 0) return own.el;
+  const focused = own.el.ownerDocument.activeElement?.closest(MODAL);
+  const top = focused ? others.find((el) => el === focused) : others.filter((el) => !own.over.has(el)).at(-1);
+  return (top as HTMLDialogElement | undefined) ?? own.el;
 }
