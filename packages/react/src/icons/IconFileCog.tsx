@@ -7,7 +7,7 @@ interface IconProps extends SVGAttributes<SVGSVGElement> {
 // Lucide `file-cog`, lucide-static@1.75.0 (ISC). See THIRD-PARTY-NOTICES.md (D137).
 export function IconFileCog({ size = 20, ...props }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-psi-icon="file-cog" {...props}>
       <path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z" />
       <path d="M20 8v12a2 2 0 0 1-2 2h-4.182" />
       <path d="m3.305 19.53.923-.382" />

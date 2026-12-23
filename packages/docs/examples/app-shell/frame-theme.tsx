@@ -19,6 +19,7 @@ export default function AppShellFrameTheme() {
   return (
     <AppShell
       frameTheme="dark"
+      sidebarOpen
       style={{ height: 320 }}
       mainId="example-frame-main"
       sidebarId="example-frame-sidebar"

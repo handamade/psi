@@ -59,7 +59,16 @@
  * component-text.ts holds text and the focus ring on both surfaces.
  *
  * banner-gap spaces the banners in the banner slot. 0px, not 0: it is used
- * inside calc(). */
+ * inside calc().
+ *
+ * D188 — the closed sidebar as a rail, and the sidebar over the page.
+ * rail-width is what a NavTree entry needs to show its icon alone: the
+ * sidebar's padding, the entry's (--psi-nav-tree-item-padding-inline, D189) and
+ * the icon, so an icon keeps its place when the sidebar closes. 56px, 52px under
+ * compact. rail-current-bg, rail-indicator and rail-indicator-width mark the
+ * group that holds the current page, whose own entry a rail does not draw; they
+ * alias NavTree's. overlay-margin is what the overlay always leaves of the page, to
+ * see and to press. scrim and overlay-shadow are Dialog's: the overlay is modal. */
 export const appShellVars: Record<string, string> = {
   "sidebar-width": "16rem",
   "sidebar-padding": "var(--psi-space-8)",
@@ -79,4 +88,11 @@ export const appShellVars: Record<string, string> = {
   "main-padding-inline": "var(--psi-space-24)",
   "main-padding-block": "var(--psi-space-24)",
   "banner-gap": "0px",
+  "rail-width": "calc((var(--psi-app-shell-sidebar-padding) + var(--psi-nav-tree-item-padding-inline)) * 2 + var(--psi-nav-tree-icon-size))",
+  "rail-current-bg": "var(--psi-nav-tree-item-bg-current)",
+  "rail-indicator": "var(--psi-nav-tree-indicator)",
+  "rail-indicator-width": "var(--psi-nav-tree-indicator-width)",
+  scrim: "var(--psi-scrim-heavy)",
+  "overlay-margin": "var(--psi-space-48)",
+  "overlay-shadow": "var(--psi-shadow-modal)",
 };
