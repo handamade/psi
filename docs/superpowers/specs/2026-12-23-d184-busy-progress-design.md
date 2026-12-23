@@ -57,8 +57,10 @@ D184 was checked free on `main` and every remote branch at spec time.
   is off (D179 asks for that reason). It joins the app's own `aria-describedby`.
 - **It announces nothing by itself.** The user who pressed it knows. The app says the outcome, as it does today.
 - **No `aria-busy`.** On a button some screen readers take it as "skip this for now".
-- The description is the loader's `aria-label`, reached by `aria-describedby`. The loader is `aria-hidden`, so it stays out
-  of the name. Chromium's accessibility tree gives the name "Save" and the description "In progress".
+- The description is a `<desc>` in the loader's SVG, reached by an `aria-describedby` that names the SVG. The loader is `aria-hidden`, so
+  the text stays out of the name, and a `<desc>` has no tooltip. Of seven ways measured in Chromium and in Testing Library, naming the
+  `<desc>` itself put "In progress" into the button's name in Chromium, and an `aria-label` alone was no description in Testing
+  Library, so an app's own test would not find it.
 
 #### 4. The loader
 

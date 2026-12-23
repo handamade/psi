@@ -1,10 +1,14 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./Button.js";
 import { IconPlus } from "../icons/IconPlus.js";
 import { IconClose } from "../icons/IconClose.js";
+import { IconChevronDown } from "../icons/IconChevronDown.js";
+import { IconChevronRight } from "../icons/IconChevronRight.js";
 import { IconUser } from "../icons/IconUser.js";
 import { IconButton } from "../IconButton/IconButton.js";
+import { InlineAlert } from "../InlineAlert/InlineAlert.js";
+import { Toast } from "../Toast/Toast.js";
 
 const meta: Meta<typeof Button> = {
   title: "Components/Button",
@@ -196,4 +200,92 @@ export const AriaDisabled: Story = {
       </div>
     </div>
   ),
+};
+
+/** D184: `busy` (second row) puts a loader before the label. The button keeps
+ * its width and its colours, and a press does nothing. */
+export const Busy: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 16, justifyContent: "start" }}>
+      {[false, true].map((busy) => (
+        <div key={String(busy)} data-testid={busy ? "busy" : "rest"} style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          {everyVariant.map((variant) => (
+            <Button key={variant} variant={variant} busy={busy}>{variant}</Button>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** D184: the loader takes the place of a leading icon, of a trailing one when
+ * none leads, or room from the padding when there is only text. Each pair is
+ * equally wide. The last row has no `size`, so it follows the density. */
+export const BusyShapes: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 12, justifyContent: "start" }}>
+      {([24, 32, 40, 48, undefined] as const).map((size) => (
+        <div key={String(size)} data-psi-density={size ? undefined : "compact"} style={{ display: "flex", gap: 24, alignItems: "center" }}>
+          {[
+            ["text", "Save"],
+            ["leading", <React.Fragment key="l"><IconPlus />Add item</React.Fragment>],
+            ["trailing", <React.Fragment key="t"><span>Next</span><IconChevronRight /></React.Fragment>],
+            ["both", <React.Fragment key="b"><IconUser /><span>Account</span><IconChevronDown /></React.Fragment>],
+            ["span", <span key="s">Save all</span>],
+          ].map(([shape, label]) => (
+            <div key={shape as string} data-testid={`${shape}-${size ?? "compact"}`} style={{ display: "grid", gap: 4, justifyItems: "start" }}>
+              <Button size={size}>{label}</Button>
+              <Button size={size} busy>{label}</Button>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** D184: a message lines its action up by the label (D176), so the action must
+ * not move when it turns busy. */
+export const BusyInMessages: Story = {
+  tags: ["no-vr"],
+  render: () => (
+    <div style={{ display: "grid", gap: 12, inlineSize: 400 }}>
+      {[false, true].flatMap((busy) => {
+        const action = <Button variant="ghost" busy={busy}>Retry</Button>;
+        return [
+          <InlineAlert key={`a${busy}`} variant="danger" action={action}>Your card was declined.</InlineAlert>,
+          <Toast key={`t${busy}`} variant="danger" action={action}>Your card was declined.</Toast>,
+        ];
+      })}
+    </div>
+  ),
+};
+
+/** D184: a form whose submit takes a second. Press twice, press Enter in the
+ * field, or keep the focus on the button: it submits once. */
+export const BusyOnPress: Story = {
+  tags: ["no-vr"],
+  render: function BusyOnPress() {
+    const [busy, setBusy] = useState(false);
+    const [linkBusy, setLinkBusy] = useState(false);
+    const [sent, setSent] = useState(0);
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setBusy(true);
+          setSent((n) => n + 1);
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => setBusy(false), 1000);
+        }}
+        style={{ display: "flex", gap: 12, alignItems: "center" }}
+      >
+        <input className="psi-control" aria-label="Amount" defaultValue="5" />
+        <Button type="submit" variant="accent" busy={busy}>Send</Button>
+        <Button href="#report" busy={linkBusy} onClick={() => setLinkBusy(true)}>Open report</Button>
+        <output>{sent}</output>
+      </form>
+    );
+  },
 };

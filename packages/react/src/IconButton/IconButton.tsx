@@ -5,6 +5,8 @@ import type {
   Ref,
   ReactNode,
 } from "react";
+import { isValidElement } from "react";
+import { useBusy } from "../Spinner/useBusy.js";
 import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
 import styles from "./icon-button.module.css";
 
@@ -26,6 +28,16 @@ export interface IconButtonProps
   /** Render as an anchor with this href (D33). disabled → aria-disabled,
    * no href attribute, pointer-events: none. */
   href?: string;
+  /** The button's own action is in flight (D184). A loader shows in place of the icon,
+   * at its size, and a press does nothing, as with `aria-disabled`: no
+   * `onClick`, no submit, by pointer, Enter or Space, with any `type` and with
+   * `href`. The button keeps
+   * focus, its name, its size and its colours, and a screen reader finds
+   * "In progress" as its description (`words.busy` on `PsiProvider`). It
+   * announces nothing: say the outcome yourself. Set it in the handler that
+   * starts the action, and do not set `disabled` with it, which drops focus.
+   * @default false */
+  busy?: boolean;
   /** The disabled state that keeps focus (D179), for a button that turns
    * itself off while the user is on it, or that must stay reachable to say why
    * it is off. It looks like `disabled`, a little less faded while it shows
@@ -59,6 +71,13 @@ const sizeClass: Record<Size, string> = {
   48: styles.size48,
 };
 
+/** The size of the icon in the button, for the loader that takes its place:
+ * its `size`, its `width`, or an icon's default. */
+const iconSize = (icon: ReactNode): number => {
+  const { size, width } = isValidElement<{ size?: unknown; width?: unknown }>(icon) ? icon.props : {};
+  return Number(size ?? width) || 20;
+};
+
 /** Square icon-only button; same variant/size/href contract as Button.
  * Give it an accessible name (`aria-label`). */
 export function IconButton({
@@ -68,18 +87,23 @@ export function IconButton({
   target,
   rel,
   disabled,
+  busy = false,
   "aria-disabled": ariaDisabled,
+  "aria-describedby": ariaDescribedBy,
+  children,
   className,
   onClick,
   ref,
   ...rest
 }: IconButtonProps) {
-  const blocked = isAriaDisabled(ariaDisabled);
+  const blocked = busy || isAriaDisabled(ariaDisabled);
+  const { loader, describedBy } = useBusy(busy, ariaDescribedBy, iconSize(children));
   const cls = [
     styles.iconButton,
     variantClass[variant],
     size === undefined ? styles.sizeDefault : sizeClass[size],
-    blocked || (href !== undefined && disabled) ? styles.disabled : undefined,
+    (blocked && !busy) || (href !== undefined && disabled) ? styles.disabled : undefined,
+    busy ? styles.busy : undefined,
     href !== undefined && disabled ? styles.inert : undefined,
     className,
   ]
@@ -100,7 +124,8 @@ export function IconButton({
         tabIndex={blocked && !disabled ? 0 : undefined}
         target={target}
         rel={rel}
-        aria-disabled={disabled || ariaDisabled}
+        aria-disabled={disabled || busy || ariaDisabled}
+        aria-describedby={describedBy}
         // CSS `pointer-events: none` (see .iconButton.inert) suppresses
         // pointer-triggered activation in real browsers; this guard also
         // blocks keyboard/synthetic dispatch of the click handler itself.
@@ -113,7 +138,9 @@ export function IconButton({
         }
         {...anchorRest}
         onKeyDown={blocked && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
-      />
+      >
+        {loader ?? children}
+      </a>
     );
   }
 
@@ -122,9 +149,12 @@ export function IconButton({
       ref={ref as Ref<HTMLButtonElement>}
       className={cls}
       disabled={disabled}
-      aria-disabled={ariaDisabled}
+      aria-disabled={busy || ariaDisabled}
+      aria-describedby={describedBy}
       onClick={blocked ? blockPress : onClick}
       {...rest}
-    />
+    >
+      {loader ?? children}
+    </button>
   );
 }

@@ -20,7 +20,8 @@ export interface MotionPreset {
  * `--psi-motion-<name>-ease`, that alias the scale, so reduced motion (D30)
  * reaches them through the duration and a component's own motion tokens can
  * point at each half. Every transition in Psi's component CSS binds one;
- * Skeleton's infinite pulse (D86) and `.psi-media-tint` (D35) stay on the scale. */
+ * what never ends, Skeleton's pulse (D86) and the loader's turn (D184), and
+ * `.psi-media-tint` (D35) stay on the scale. */
 export const motionPresets = {
   feedback: {
     duration: 150,

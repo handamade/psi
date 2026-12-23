@@ -19,13 +19,13 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Focusable; visible focus ring via :focus-visible." },
     ],
     notes:
-      "With href it renders an <a>; disabled anchors get aria-disabled, lose the href attribute, and suppress activation (D33). aria-disabled=\"true\" is the disabled state that keeps focus (D179): the same look, and a press by pointer, Enter or Space does nothing, a form's submit included; with href the link stays in the tab order. Say why it is off in text that aria-describedby names.",
+      "With href it renders an <a>; disabled anchors get aria-disabled, lose the href attribute, and suppress activation (D33). aria-disabled=\"true\" is the disabled state that keeps focus (D179): the same look, and a press by pointer, Enter or Space does nothing, a form's submit included; with href the link stays in the tab order. Say why it is off in text that aria-describedby names. busy (D184) blocks the press the same way while the button's own action is in flight: focus, the name and the width stay, the description is \"In progress\" (words.busy on PsiProvider), and nothing is announced, so say the outcome yourself.",
   },
   IconButton: {
     keyboard: [{ keys: "Enter / Space", behavior: "Activates." }],
     accessibleName: { oneOf: ["aria-label"] },
     notes:
-      "Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled=\"true\" keeps focus and blocks the press, as on Button (D179).",
+      "Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled=\"true\" keeps focus and blocks the press, as on Button (D179), and so does busy, which swaps the icon for a loader and describes the button as \"In progress\" (D184).",
   },
   Input: {
     keyboard: [{ keys: "Tab", behavior: "Focuses the native <input>; focus ring on the field." }],
@@ -287,6 +287,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
     keyboard: [],
     notes:
       "Not a live region: it renders no role and no aria-live, and it is always aria-hidden=\"true\", so assistive tech skips it entirely. Put aria-busy=\"true\" on the region the skeleton stands for (a table body, a card, a list) and remove it when the content arrives; that, not the skeleton, is what tells a screen reader the content is loading. Not focusable. The pulse is an opacity animation that stops under prefers-reduced-motion: reduce, because zeroing the duration of an infinite alternating animation flickers instead of stopping (D86).",
+  },
+  Spinner: {
+    keyboard: [],
+    notes:
+      "Its text is the status (D184): the children, or a hidden label, \"In progress\" unless you give one. It is said politely once when the Spinner appears and again when the text changes, by the PsiProvider, or by a live region of its own without one; announce={false} leaves the text to be read but not announced. The loader is aria-hidden. There is no role=\"progressbar\", which would hide the text. The end of the task is not announced, because a Spinner cannot know how it went: announce the outcome yourself. A text that counts up is said at each change, so keep a running number outside it. Not focusable. Under prefers-reduced-motion: reduce the loader stands still, its spokes shaded so that it still reads as a turn.",
   },
   CopyButton: {
     keyboard: [

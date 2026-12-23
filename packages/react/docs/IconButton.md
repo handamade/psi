@@ -12,6 +12,7 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 | `variant` | `"accent" \| "neutral" \| "ghost" \| "danger"` | neutral | no | Visual variant. |
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Square size in px (24 \| 32 \| 40 \| 48). Without it, 32, or 24 under data-psi-density="compact" (D174). |
 | `href` | `string` | — | no | Render as an anchor with this href (D33). disabled → aria-disabled, no href attribute, pointer-events: none. |
+| `busy` | `boolean` | false | no | The button's own action is in flight (D184). A loader shows in place of the icon, at its size, and a press does nothing, as with `aria-disabled`: no `onClick`, no submit, by pointer, Enter or Space, with any `type` and with `href`. The button keeps focus, its name, its size and its colours, and a screen reader finds "In progress" as its description (`words.busy` on `PsiProvider`). It announces nothing: say the outcome yourself. Set it in the handler that starts the action, and do not set `disabled` with it, which drops focus. |
 | `aria-disabled` | `boolean \| "true" \| "false"` | — | no | The disabled state that keeps focus (D179), for a button that turns itself off while the user is on it, or that must stay reachable to say why it is off. It looks like `disabled`, a little less faded while it shows the focus ring, and a press does nothing: no `onClick`, no submit, by pointer, Enter or Space. With `href` it stays in the tab order and leads nowhere. Say the reason in text that `aria-describedby` names; to answer the press itself, use `onClickCapture`. Changed in 0.46.0: `aria-disabled="true"` had no look of its own, and `onClick`, a submit and an `href` still worked; move a handler that must run to `onClickCapture`. |
 | `target` | `string` | — | no | Anchor target; only used with href. |
 | `rel` | `string` | — | no | Anchor rel; only used with href. |
@@ -24,7 +25,7 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 |---|---|
 | Enter / Space | Activates. |
 
-Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled="true" keeps focus and blocks the press, as on Button (D179).
+Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled="true" keeps focus and blocks the press, as on Button (D179), and so does busy, which swaps the icon for a loader and describes the button as "In progress" (D184).
 
 ## Theming
 

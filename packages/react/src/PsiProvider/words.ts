@@ -5,6 +5,10 @@ import type { ReactNode } from "react";
  * prop it stands in for. All are optional: what is left out stays English, or
  * takes the outer provider's word. */
 export interface PsiWords {
+  /** Work in progress (D184): the description of a busy `Button` or
+   * `IconButton`, and the hidden text of a `Spinner` without one. null drops the
+   * description. @default "In progress" */
+  busy?: string | null;
   /** Hidden, before struck text: `Tag`, `StatusTag`, `Text` and
    * `DescriptionItem`. null leaves it out. @default "No longer current:" */
   struck?: string | null;
@@ -51,7 +55,7 @@ export const WordsContext = createContext<PsiWords>({});
 const NONE = {};
 
 /** One component's words from the provider; empty without one. */
-export function useWords<K extends Exclude<keyof PsiWords, "struck" | "status">>(component: K): NonNullable<PsiWords[K]> {
+export function useWords<K extends Exclude<keyof PsiWords, "struck" | "status" | "busy">>(component: K): NonNullable<PsiWords[K]> {
   return useContext(WordsContext)[component] ?? (NONE as NonNullable<PsiWords[K]>);
 }
 
@@ -60,6 +64,14 @@ export function useStruckWord(struckLabel: string | null | undefined): string | 
   const { struck } = useContext(WordsContext);
   if (struckLabel !== undefined) return struckLabel;
   return struck === undefined ? "No longer current:" : struck;
+}
+
+export const BUSY_WORD = "In progress";
+
+/** The word for work in progress: the provider's, or English. */
+export function useBusyWord(): string | null {
+  const { busy } = useContext(WordsContext);
+  return busy === undefined ? BUSY_WORD : busy;
 }
 
 /** `inner` over `outer`, one component at a time; undefined replaces nothing. */

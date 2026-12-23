@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import type { ComponentProps, FormEvent } from "react";
+import { IconClose } from "../icons/IconClose.js";
 import { IconButton } from "./IconButton.js";
 
 const StarIcon = () => (
@@ -267,5 +268,41 @@ describe("IconButton aria-disabled (D179)", () => {
     expect(link).not.toHaveAttribute("tabindex");
     expect(link).not.toHaveAttribute("role");
     expect(link.className).toMatch(/inert/);
+  });
+});
+
+describe("IconButton busy (D184)", () => {
+  const button = () => screen.getByRole("button", { name: "Refresh" });
+
+  it("swaps its icon for the loader, at the icon's size", () => {
+    const { rerender } = render(<IconButton busy aria-label="Refresh"><IconClose size={16} data-testid="icon" /></IconButton>);
+    expect(screen.queryByTestId("icon")).toBeNull();
+    expect(button().children).toHaveLength(1);
+    expect(button().firstElementChild).toHaveAttribute("width", "16");
+    rerender(<IconButton busy aria-label="Refresh"><svg width="18" /></IconButton>);
+    expect(button().firstElementChild).toHaveAttribute("width", "18");
+    rerender(<IconButton busy aria-label="Refresh"><IconClose /></IconButton>);
+    expect(button().firstElementChild).toHaveAttribute("width", "20");
+    rerender(<IconButton aria-label="Refresh"><IconClose data-testid="icon" /></IconButton>);
+    expect(screen.getByTestId("icon")).toBeInTheDocument();
+  });
+
+  it("is off to a press, keeps focus and its name, and says why it is off", async () => {
+    const onClick = vi.fn();
+    render(<IconButton busy aria-label="Refresh" onClick={onClick}><IconClose /></IconButton>);
+    await userEvent.click(button());
+    await userEvent.keyboard("{Enter} ");
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button()).toHaveFocus();
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(button()).toHaveAccessibleDescription("In progress");
+    expect(button().className).not.toMatch(/disabled/);
+  });
+
+  it("with href, stays in the tab order and goes nowhere", () => {
+    render(<IconButton busy href="/x" aria-label="Refresh"><IconClose /></IconButton>);
+    const link = screen.getByRole("link", { name: "Refresh" });
+    expect(link).not.toHaveAttribute("href");
+    expect(link).toHaveAttribute("tabindex", "0");
   });
 });
