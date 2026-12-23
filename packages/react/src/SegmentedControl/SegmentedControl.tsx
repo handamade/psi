@@ -176,7 +176,7 @@ export function SegmentedControl({
       ref={setRef}
       role={inTabs ? "tablist" : "radiogroup"}
       aria-orientation={inTabs ? "horizontal" : undefined}
-      hidden={selectMode ? fit.collapsed || undefined : hidden}
+      hidden={selectMode ? (fit.collapsed && !fit.measuring) || undefined : hidden}
       data-size={size ?? "default"}
       data-fill={fill || undefined}
       data-measuring={fit.measuring || undefined}
@@ -264,7 +264,9 @@ const px = (v: string) => {
  * natural widths are measured once per change of labels, size, fill or fonts,
  * in one render that shows them unclipped; a ResizeObserver on the outer box
  * then re-fits from that cache, so a resize never measures. Both run in layout
- * effects, before paint. Focus inside the control follows it across a switch. */
+ * effects, before paint. Focus inside the control follows it across a switch.
+ * The Select stays mounted while the segments are measured again: unmounting it
+ * for that render would drop focus to the body. */
 function useCollapse({
   enabled,
   groupRef,
@@ -350,9 +352,8 @@ function useCollapse({
     else groupRef.current?.querySelector<HTMLElement>('[data-psi-segment][tabindex="0"]')?.focus();
   }, [collapsed, groupRef]);
 
-  const shown = enabled && collapsed && !measuring;
   return {
-    collapsed: shown,
+    collapsed: enabled && collapsed,
     measuring: enabled && measuring,
     boxRef: (node: HTMLDivElement | null) => {
       box.current = node;
