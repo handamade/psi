@@ -524,7 +524,10 @@ const slideState = (page: Page) =>
     const link = sidebar.querySelector("a")!;
     const box = (el: Element) => {
       const r = el.getBoundingClientRect();
-      return { left: Math.round(r.left * 10) / 10, width: Math.round(r.width * 10) / 10 };
+      const tenth = (n: number) => Math.round(n * 10) / 10;
+      // The right edge as measured: left and width, each rounded, can add up to
+      // a tenth more or less in the middle of a slide.
+      return { left: tenth(r.left), right: tenth(r.right), width: tenth(r.width) };
     };
     return {
       first: parseFloat(getComputedStyle(root).gridTemplateColumns),
@@ -538,6 +541,19 @@ const slideState = (page: Page) =>
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 
+/** Hold the frame's animations 60ms in, so that what is measured in the middle
+ * of a slide does not depend on how fast the machine is. */
+const holdMidway = async (page: Page) => {
+  await page.waitForFunction(() => document.getElementById("sidebar")!.parentElement!.getAnimations().length > 0);
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 60;
+    }
+  });
+};
+const letGo = (page: Page) => page.evaluate(() => document.getAnimations().forEach((animation) => animation.play()));
+
 test("open, the sliding sidebar measures exactly as the instant one @interaction", async ({ page }) => {
   await page.goto(story(SHELL), { waitUntil: "networkidle" });
   const instant = await slideState(page);
@@ -550,13 +566,14 @@ test("closing runs the column to 0 while the content holds still, then hides the
   await page.goto(story(SLIDING), { waitUntil: "networkidle" });
   const open = await slideState(page);
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.waitForTimeout(60);
+  await holdMidway(page);
   const mid = await slideState(page);
   expect(mid.first).toBeGreaterThan(0);
   expect(mid.first).toBeLessThan(open.first);
   expect(mid.link).toEqual(open.link);
   expect(mid.visibility).toBe("visible");
 
+  await letGo(page);
   await settled(page);
   const closed = await slideState(page);
   expect(closed.first).toBe(0);
@@ -570,10 +587,11 @@ test("closing runs the column to 0 while the content holds still, then hides the
 
   // Opening shows it from its first frame, while the column is still on its way back.
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await holdMidway(page);
   const opening = await slideState(page);
   expect(opening.visibility).toBe("visible");
   expect(opening.first).toBeLessThan(open.first);
+  await letGo(page);
   await settled(page);
   expect(await slideState(page)).toEqual(open);
 });
@@ -582,12 +600,12 @@ test("the sliding sidebar mirrors in right-to-left: its edge runs right and the 
   await page.goto(story(SLIDING), { waitUntil: "networkidle" });
   await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
   const open = await slideState(page);
-  expect(open.sidebar.left + open.sidebar.width).toBe(1000);
+  expect(open.sidebar.right).toBe(1000);
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.waitForTimeout(60);
+  await holdMidway(page);
   const mid = await slideState(page);
   expect(mid.sidebar.left).toBeGreaterThan(open.sidebar.left);
-  expect(mid.sidebar.left + mid.sidebar.width).toBe(1000);
+  expect(mid.sidebar.right).toBe(1000);
   expect(mid.link).toEqual(open.link);
 });
 
