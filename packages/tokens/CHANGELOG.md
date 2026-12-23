@@ -1,5 +1,230 @@
 # @handamade/psi-tokens
 
+## 0.46.0
+
+### Minor Changes
+
+- 95452ee: `SegmentedControl` takes `overflow="select"`: when a radio group's labels no longer fit their container, the whole control becomes a `Select` of the same options, value and name, instead of every label truncating, and comes back once they fit. Inside `Tabs` it keeps truncating. The default stays `"truncate"`. (D170)
+
+  **Upgrade notes:** none
+
+- 5ef553e: `Split` and `SplitPane` divide a region into two panes the user resizes by pointer or keyboard, with minimum sizes and panes that collapse; nest a `Split` for a third pane. In an `AppShell`, F6 and Shift+F6 now move focus between the header, the sidebar and each pane. (D171)
+
+  **Upgrade notes:**
+
+  - `AppShell`: the wrappers around the header and the sidebar have `tabindex="-1"`, so a click on an empty part of them focuses them. They are not tab stops.
+  - `AppShell`: F6 and Shift+F6 move focus between the header, the sidebar and main, so the browser no longer handles those keys. It leaves a key your code has already prevented.
+  - `AppShell`: the wrapper around the header is `position: relative`, so an absolutely positioned child of the header is placed against it.
+
+- 0501b75: `StatusTag` shows a status by word, shape and colour: `<StatusTag status="success">Passed</StatusTag>`, with `warning`, `danger` and `neutral`. It is tinted by default, solid with `subtle={false}`, 24 or 20px tall. Each status has its own outline, so it reads without colour, and its label passes AA on a table row at rest, hovered and selected. `StatusGlyph` is the shape on its own, for a legend or a lamp. (D173)
+
+  Subtle `success`, `warning` and `danger` Tags are slightly darker in light themes, because their labels fell below AA contrast on hovered and selected table rows. They use three new tokens, `--psi-fg-success-on-tint`, `--psi-fg-warning-on-tint` and `--psi-fg-danger-on-tint`. In a theme you build yourself, the ink is solved against your own page, Panel and rows, from your own `fgSuccess`, `fgWarning` or `fgDanger` when you set one. **Changed:** CSS that sets `--psi-fg-danger` directly no longer recolours a subtle Tag; set `--psi-fg-danger-on-tint` as well.
+
+  **Changed:** a `Tag` or a `Count` inside an element with `.psi-struck` is now struck too; the line used to stop at it. Buttons there, and a `Tag` or `Count` inside one, are still not struck. `DescriptionItem` takes `struck` and `struckLabel`, which strike the value and leave the term. `Text` and `DescriptionItem` carry `data-struck`, as `Tag` does.
+
+  `Tag` renders an `id` on its label only when it has a dismiss button, and the button's 24px target now ends at the tag's edge, so it no longer gives a scrolling container a scrollbar. The guidance gives statuses their own meanings: `danger` on a status is failed, contradictory or blocking, and the rule that it is only for destructive actions names the action components. In `guidance.json` these are `statusVariants`, and the `success | warning` entry has left `variants`.
+
+  **Upgrade notes:**
+
+  - `Tag`: the label has an `id` only when the tag has a dismiss button.
+  - `Tag`: the dismiss button's 24px target ends at the tag's edge. It reached past it.
+  - `Tag`: a theme CSS file you built and saved before 0.46.0 (with `buildThemeCss`, `psi-theme` or the MCP's `theme`) has no `--psi-fg-success-on-tint`, `--psi-fg-warning-on-tint` or `--psi-fg-danger-on-tint`, so subtle status tags take the wrong text colour, unreadable in a dark theme. Build the file again.
+  - `Tag`: subtle `success`, `warning` and `danger` text is slightly darker in light themes, and lighter in a dark theme derived from a brand colour. CSS that sets `--psi-fg-success`, `--psi-fg-warning` or `--psi-fg-danger` directly no longer recolours it; set the `-on-tint` token as well.
+  - `Tag` and `Count`: struck through inside an element with `.psi-struck`, except in a button, and a `Tag` in a `Combobox`.
+  - `Text`: has `data-struck` when it is struck.
+  - `guidance.json`: `variants` no longer has the `success | warning` entry. `statusVariants` has one entry per status.
+
+- 5f55260: Compact density (D174). Put `data-psi-density="compact"` on any element and the controls inside it default to 24px, Table rows to 24px with 12/16 text, Field labels to 12/16, and Field, NavTree, AppShell, Card and Panel spacing tightens. `data-psi-density="default"` inside restores it, and a `size` prop always wins. Combobox stays 32 in both densities. On an element that carries both a theme and compact, compact wins over the theme's component overrides. `Table` gains `size={24}`.
+
+  New tokens: `--psi-*-default-*`, `--psi-field-label-font`, `--psi-nav-tree-item-height`, `--psi-table-{size}-font` and `-header-font`, `--psi-segmented-{24,32}-inset` and `-line-width`, and `--psi-table-{size}-select-hit-inset` and `-select-align`.
+
+  Without the attribute, rendering is unchanged except for what the upgrade notes list.
+
+  **Upgrade notes:**
+
+  - `Table`, block `Skeleton` and `SegmentedControl`: without a `size`, `data-size` reads `"default"`. It read `"40"`, `"40"` and `"32"`.
+  - `SegmentedControl`: at size 24 the outline is an inset ring with no inner padding, so segments are 24px tall (they were 18px) and the control is 6px narrower. The view switch above a chart follows. 32 and 40 are unchanged.
+  - `Button`, `Input`, `Select`, `Table`, `Tabs` and the other sized controls: without a `size` they read `--psi-<component>-default-*`. CSS that sets a sized token, such as `--psi-button-32-height`, on an element below `:root` no longer reaches them there; set the `default` token too, or pass `size`.
+  - `Field` and `Skeleton`: a theme that overrides `--psi-control-32-font` or `--psi-control-40-height` also restyles the field's label or the block skeleton.
+  - `NavTree`: `--psi-nav-tree-icon-gap` also sets the gap in a group's button and the indent of its list, which were fixed at 8px.
+  - `TableSize`: gains `24`, so an exhaustive switch needs the new case.
+
+- b05f6ba: Text you read in a form is now readable in every theme. Placeholders and the description under a field take a stronger grey that clears 4.5:1 (in the light theme they were at 2.84:1), and the token build now checks the text components draw, so a theme cannot bring it back. (D175)
+
+  New:
+
+  - `<Textarea softLimit>` lets text run past `maxLength`, says by how much, and tells a screen reader when typing pauses. `counterLabel` translates what a screen reader reads for the counter. The counter follows a form reset.
+  - `<Field controlWidth="toolbar">` gives a control the width it has in a `Toolbar`.
+
+  Changed:
+
+  - `Field` speaks only its error. The error line is always in the page as a `<div data-psi-field-error>`, so the first error is heard; the description is a plain `<p>` and is no longer announced.
+  - `error` on an `Input`, `Select`, `Textarea` or `FileInput` sets `aria-invalid` as well as the error border. Pass `aria-invalid={false}` to keep the border only.
+  - `Combobox` takes its id, description, required and invalid state from its `Field` the way every other control does.
+  - A control of your own drawn with `.psi-control` takes the toolbar's 200px width inside a `Toolbar`.
+  - `buildThemeCss` throws when a `componentOverrides` entry takes a component's text under 4.5:1.
+
+  Fixed: a `Field` inside a wrapper in a side-labelled `FieldStack` no longer lets a sized control run past the form, and `controlWidth` no longer stretches a visually hidden element.
+
+  **Upgrade notes:**
+
+  - `Field`: always renders `<div data-psi-field-error aria-live="polite" aria-atomic="true">`, empty when there is no error. An error is in it, and no longer in a `<p>`. With `announce={false}` it has neither ARIA attribute.
+  - `Field`: the description has no `aria-live`, so a screen reader no longer announces a change to it.
+  - `Field`, `Input`, `Select`, `Textarea` and `Combobox`: placeholders and descriptions are a stronger grey.
+  - `Input`, `Select`, `Textarea` and `FileInput`: `error` sets `aria-invalid="true"`, outside a `Field` and in one that has no error. Pass `aria-invalid={false}` to keep only the border.
+  - `Combobox`: in a `Field` it takes the Field's `id`, not its own, and `required={false}` no longer undoes the Field's `required`. In development it warns about an `id` of its own there.
+  - `Combobox`: keeps an `aria-invalid` you pass, unless its `Field` has an error. It used to drop it.
+  - Controls in a `Field`: `aria-describedby` names each `id` once.
+  - `Textarea`: the counter you see is `aria-hidden`, beside a visually hidden copy for screen readers, so a test that reads its text gets both. It follows a form reset.
+  - `FieldStack`: has `data-psi-field-stack`. A `Field` inside a wrapper in a side-labelled stack no longer shares the stack's columns.
+  - `Toolbar`: a control of your own with `.psi-control` is 200px wide.
+  - `FieldControlWidth`: gains `"toolbar"`, so an exhaustive switch needs the new case.
+  - `buildThemeCss` and `psi-theme`: also throw when a component's text falls under 4.5:1, with your `componentOverrides` applied, or when `borderFocus` falls under 3:1 on the neutral or status fill of a banner or alert.
+
+- 344c966: Messages can hold a long list, fit a narrow column, and give focus back. (D176)
+
+  **New:** `LongList` is a list that starts as its first item and a button, "Show 17 more". Pressed, it shows every item and "Show less", and past 320px the items scroll above the button. Use it in an `InlineAlert` for the rows an upload refused. Pass every item as an `<li>`; it keeps its own state. `moreLabel` and `lessLabel` take translated words.
+
+  **New:** `ScrollRegion` is a box that scrolls once its content is taller than 320px, or than `maxBlockSize`: a log, or terms. It has a required name, is a tab stop and draws the focus ring. `--psi-scroll-region-max-height` sets the height for a theme.
+
+  **Changed in `Banner` and `InlineAlert`:**
+
+  - Below 480px of its own width, the action moves under the message, and so does an action too wide to leave the message room. The dismiss button stays at the top.
+  - The action and the dismiss button are centred on the first line of text. A short message with an action is up to 12px shorter, and one without an action has 12px more room for its text.
+  - A `ghost` action lines up by its label: with the text when it is under the message, with the padding when it is at the end. It used to sit 12px further in. An action of any other variant is where it was. The same holds at the end of a `Toast`. `Button` carries `data-variant`.
+  - Every block in the message is 8px from the next: lists, `<div>`s, a `LongList` and a `ScrollRegion`, not only paragraphs. If you spaced them yourself, remove your margins.
+  - When the message goes away with focus inside, or the pressed action does, focus returns to the element that had it before. It used to fall to the page. `onFocusReturn` can redirect it.
+  - The message and the action share a new `<div>`, so a selector for a direct child of the root no longer finds them.
+
+  **Fixed:**
+
+  - The X of a `Banner`, a `Toast` and a `Dialog` lines up with the padding. It was 10px further in than the icon or text at the start, and 22px in a `Toast` without an action. In a `Dialog` it is now as far from the top as from the side. A `Dialog` without a title has it at the end, not the start, and a long title no longer squeezes it.
+  - A string of 30 or more characters with no space in it, such as an identifier, wraps in the label and the message of a `Field`, and in `Banner`, `InlineAlert` and `Toast`. It used to run out of the box, and in a `Field` it took the control with it.
+  - `Banner` has an edge in Windows high contrast mode.
+  - `ToastRegion` remembers where focus came from when you switch to another window and back, and no longer takes the page itself for that place.
+
+  **Upgrade notes:**
+
+  - `Banner` and `InlineAlert`: the message and the action share a new `<div>`, so neither is a direct child of the root.
+  - `Banner` and `InlineAlert`: below 480px of its own width the action is under the message, and an action that would leave the message less than 160px is under it at any width.
+  - `Banner` and `InlineAlert`: the action and the X are centred on the first line of text. A short message with an action is up to 12px shorter.
+  - `Banner` and `InlineAlert`: a message with no action has 12px more room for its text, so it may wrap later.
+  - `Banner` and `InlineAlert`: every block in the message is 8px from the next, also a list or a `<div>`. Remove margins you added for that.
+  - `Banner` and `InlineAlert`: when the message, or the control in it that has focus, is removed, focus goes back to the element that had it before. It used to fall to the page. `onFocusReturn` redirects or declines it.
+  - `Banner`: has a border in forced colours.
+  - `Banner`, `InlineAlert` and `Toast`: a `ghost` action at the end, with no X after it, sits further out, so its label ends at the padding.
+  - `Banner`, `Toast` and `Dialog`: the X is 10px nearer the end edge, and 22px in a `Toast` with no action. An action before the X moves with it. In a `Dialog` the X is also 10px higher.
+  - `Dialog`: without a `title` or a `description`, the X is at the end. It was at the start.
+  - `Dialog`: a long title or description no longer squeezes the X, so its text may wrap sooner.
+  - `Banner`, `InlineAlert`, `Toast` and `Field`: a string too long for its line wraps instead of running out of the box. In a `Field` only a string of 30 or more characters with no space does, and that label or message has `data-long-word`.
+  - `Button`: has `data-variant`. One you pass yourself wins.
+  - `ToastRegion`: after a switch to another window and back, a removed toast still returns focus to where it came from, and never to the page itself.
+
+- d23e918: `Dialog` closes only on what is meant for it, and tells you when it moves focus. (D177)
+
+  **Fixed:**
+
+  - The browser can no longer close a dialog with `closeOnEscape` off when Escape is pressed in an element another part of the page moved into it.
+  - Dragging a text selection out of the panel no longer closes the dialog.
+  - Dialogs nested in the DOM and opened in one render stack in the right order, and focus goes back one dialog at a time when they close together. (A dialog portalled out of its outer one is not nested in the DOM. `Dialog` needs no portal.)
+  - The rescue waits for your own effects, so it no longer takes focus from a control you focus after a refused submission, and it still works after React re-orders the focused control.
+
+  **New:**
+
+  - `dismissLabel` on `Dialog` and `Banner` translates the name of the icon-only close button.
+  - The `reveal-once` pattern shows a secret one time, with a warning, a copy button and one way out.
+  - The `destructive-confirm` pattern starts focus on Cancel, links the consequence to the dialog so a screen reader hears it on opening, and has optional parts: a reason, an acknowledgement and a refusal from the server. Its page in the docs MCP has a second preset with all of them.
+  - A `DescriptionItem` you make focusable draws Psi's focus ring, through the new `--psi-description-list-focus-ring`.
+  - The docs show how a footer button submits a form in the dialog's body, and how focus moves when a menu item opens a dialog.
+
+  **Upgrade notes:**
+
+  - `Dialog`: `onFocusReturn` is also called with `reason: "rescue"`, while the dialog is still open, when the focused control inside was removed or disabled. If your handler should act only when the dialog closes, check `event.reason`. An exhaustive switch over `DialogFocusReturnReason` needs the new case.
+  - `Dialog`: `initialFocus` may be a function that returns the element, so code that reads `.current` from that prop must handle a function.
+  - `Dialog`: the rescue moves focus about a frame after the control is gone, so a test must wait for it.
+  - `Dialog`: `onCancel` no longer runs for an Escape in an element another part of the page moved into the dialog. Use `onClose`.
+  - `Dialog`: a click on the backdrop closes it only when the press began there.
+  - `Dialog`: dialogs nested in the DOM that close together return focus one dialog at a time.
+  - `Dialog`: when dialogs nested in the DOM open in one render, the inner one is on top. The outer one used to cover it.
+  - `Dialog`: a centred one is exactly `width` px wide. It was 2px wider.
+  - `Checkbox`: the box is 18px in an app that sets `box-sizing: border-box` on every element. It was 16px there.
+  - `DescriptionItem`: one you make focusable draws Psi's focus ring.
+
+- dd9c2ac: `NumberInput` is a field for a percentage, an amount or a rate: `<NumberInput unit="%" fractionDigits={2} min={0} max={100} />`. (D178)
+
+  - **Exact.** The value is a decimal string (`"80.00"`) or `null`, so no decimal place is lost.
+  - **In the reader's notation.** It reads and writes the locale's marks and digits, and groups them once the field is left: `1,250,000.00` in English, `1.250.000,00` in German.
+  - **It never guesses.** Text that could be read two ways, such as `1,5` in English, stays as typed and is reported. It never rounds a number or moves it into range. `onProblemChange` tells your application what to say, once the field is left.
+  - **Steps, when you ask for them.** `step` lets the arrow keys change the number with its decimals kept: 1.08500 plus 0.0001 is 1.08510. The mouse wheel never changes it.
+  - The unit is read once by a screen reader. `name` submits the plain decimal, and a problem stops a native submit.
+
+  **Upgrade notes:** none
+
+- 98990f3: Buttons and shared utilities (D179).
+
+  - **A disabled button that keeps focus.** `aria-disabled="true"` on `Button` and `IconButton` now looks like `disabled`, stays in the tab order, and blocks the press by pointer, Enter, Space or a form's submit. With `href`, the link stays in the tab order and leads nowhere. **Changed:** it had no look of its own before, and `onClick`, a submit and an `href` still worked. Move a handler that must run to `onClickCapture`.
+  - **`.psi-focus-ring` and `.psi-focus-ring-inset`** draw Psi's focus ring, and nothing else, on an element Psi did not write.
+  - **`.psi-popup`** draws the surface of `Menu` and the `Combobox` popup on a popup of your own. New tokens `--psi-popup-bg`, `-fg`, `-border`, `-radius`, `-padding` and `-shadow` restyle every popup at once, `-fg` being the text of Menu's items and Combobox's options too; `--psi-menu-padding` and `--psi-combobox-popup-padding` are new aliases. Nothing Psi draws changes.
+  - **`Menu` is named by its trigger** when you pass neither `aria-label` nor `aria-labelledby`, and the MCP's `check` no longer asks for one. `Menu` gives the trigger's element an `id` when it has none.
+  - In forced colours, `.psi-control-input` and `Combobox` no longer draw a second focus ring inside the control's own.
+  - The docs say that Enter in a field presses a form's first submit button, and how to stop `Button`'s colour transition on live content: `--psi-motion-feedback-duration: 0s`.
+
+  **Upgrade notes:**
+
+  - `Button` and `IconButton`: `aria-disabled="true"` looks disabled and blocks the press: no `onClick` on it or on a React parent, no submit, no navigation. With `href`, the link loses its `href` and has `role="link"` and `tabindex="0"`.
+  - `Menu`: has `aria-labelledby` pointing at its trigger when you give it no name, and the trigger's element gets an `id` when it has none.
+  - `Menu`: the arrow keys do nothing on an `aria-disabled` trigger.
+  - `Combobox` and `.psi-control-input`: one focus ring in forced colours. There were two.
+  - MCP `check`: no longer asks for a name on `Menu`.
+
+- b33ce4c: `Table` gets column widths, stable hooks, a header that sticks as one piece, and a guide for live data (D181).
+
+  - **Column widths.** `<Table layout="fixed">` with `width` on `TableHeaderCell` (px, or a string such as `"30%"`), so tables stacked on one page line up whatever their rows hold. The default layout is unchanged.
+  - **Your own sorting.** On a column `Table` does not sort, `TableHeaderCell` keeps the `aria-sort` you pass; it used to remove it. `TableSortMark` is the arrow `Table` draws, for a column you sort yourself.
+  - **Several header rows** stay in order under `stickyHeader` instead of sliding over each other, and the select-all cell spans them all. If you added an empty header cell to make up for it, remove it.
+  - **Select-all finds every row** that is on the page, whatever component of yours rendered it. A row component no longer needs a prop called `rowId`.
+  - **Stable hooks:** `data-psi-input`, `data-psi-select`, `data-psi-table-cell` and `data-psi-table-header-cell`, and the naming rule for all of them in the Theming guide.
+  - **Docs.** A Live data guide, with the number of rows `Table` was measured at. `selected` says what happens to rows on other pages, and `stickyHeader` says how to keep a focused row out from under a header that sticks to the page.
+  - **Patterns.** The `data-table` preset holds its sort and selection in state. The page-size `Select` in `table-pagination` and `cursor-pagination` is 80px wide. In the MCP server's pattern data, a state entry may be `null` or an empty set, with a `type`.
+  - The Theming section of a component page says that hover and pressed colours derive from the resting one only where they do.
+
+  **Upgrade notes:**
+
+  - `TableCell` and `TableHeaderCell`: have `data-psi-table-cell` and `data-psi-table-header-cell`.
+  - `Input` and `Select`: the native element has `data-psi-input` or `data-psi-select`.
+  - `Table`: under `stickyHeader` the `<thead>` sticks, and no longer each header cell.
+  - `Table`: with `selectable` and several header rows, the select-all cell has a `rowspan` over all of them. If you added an empty cell to make up for it, remove it.
+  - `Table`: select-all also counts rows inside a component of yours that takes no `rowId` prop. It used to miss them.
+  - `Table`: a row inside such a component, with no row header or `selectLabel`, has its position in its checkbox's name: `Select row 3`. It was `Select row`.
+  - `TableHeaderCell`: keeps your `aria-sort` on a column `Table` does not sort. It used to drop it.
+  - MCP `PatternEntry`: a state's `initial` may be `null` or `[]`.
+
+- fe53981: Tabs that fit any width, pagers that say the new page, copy buttons with a name of their own, and actions beside the page heading. (D182)
+
+  - **`Tabs`: a list that does not fit scrolls sideways** in one row instead of wrapping. The selected tab is scrolled into view. An end that hides tabs fades, and an arrow there scrolls to them: `>` while there is more, then `<` back to the start. A list that fits looks as before.
+  - **`Tabs`: move focus to a tab by its value.** `handleRef` gives your application `focusTab("billing")`, for example to go to the tab that holds an error.
+  - **`Tabs`: one set inside another keeps its own direction.** A horizontal set in a vertical set's panel used to be drawn as a vertical one.
+  - **`Pagination` says the new page** after Previous or Next: "Page 3 of 12". `pageMessage` translates it and `announce={false}` turns it off. `CursorPagination` does the same when you pass `page`.
+  - **`CopyButton` takes a `ref` and an `aria-label`**, which begins with the visible label: "Copy invoice number INV-204" for a button that shows "Copy".
+  - **`PageHeading` takes `actions`**: the heading and its buttons share one row, and the buttons go under it on a narrow screen.
+  - **Patterns.** `copyable-id` now asks for the term, the layout and the button's size. The new `copyable-cell` is a table column with a copy button in every row.
+  - **`SegmentedControl` honours `hidden`**, and one with `overflow="select"` that starts out hidden measures its labels when it is shown.
+  - Every component that takes a `ref` and keeps one of its own now runs the cleanup that a React 19 callback ref returns.
+
+  **Upgrade notes:**
+
+  - `TabList`: a horizontal list that does not fit is one row that scrolls. It wrapped onto more rows, so it was taller.
+  - `Tabs`: a horizontal set has `min-width: 0`, so as a flex or grid item it can be narrower than panel content that cannot shrink. It used to be held open by it. Give it `min-width: auto` through `className` to keep that.
+  - `TabList`: an element around `Tabs` that sizes to its content, such as a flex or grid item, needs `min-width: 0`, or the list widens it instead of scrolling.
+  - `TabList`: the `tablist` element sits in a box of its own, which also holds the arrow (`aria-hidden`) and takes your `className`. A selector that expects your class on the `tablist`, the tabs as direct children of your class, or the `tablist` as a direct child of `Tabs` or `TabsBar` no longer matches. `ref` is still the `tablist`. A `justify-content` in your class no longer reaches the tabs; set `justify-content: safe center` on `.your-class [role="tablist"]`.
+  - `TabList`: the line under the tabs is an inset shadow on that box, over 1px of padding in the list. It was a `border-bottom`, so your CSS that removes or recolours that border has no effect, and CSS that sets a whole border adds a second line. Set `--psi-tabs-list-border` instead.
+  - `TabList`: the list clips what sticks out of it, such as a badge placed over a tab's top edge.
+  - `TabList`: while it overflows, the list has `tabindex="-1"` and a `data-overflow` attribute. `TabList`, `Tab` and `TabsBar` always have `data-orientation`.
+  - `Tabs`: a horizontal set inside a vertical set's panel is drawn horizontal. It was drawn vertical.
+  - `SegmentedControl`: `hidden` hides it. The attribute reached the element, but the control stayed visible.
+  - `Pagination`: it has one more child, a visually hidden live region that says the page reached with Previous or Next. Pass `announce={false}` if your application announces the page already. Under a `PsiProvider` there is no such child: the provider says the line, or hands it to `onAnnounce`.
+  - Components with a `ref`: a cleanup function returned by your callback ref is now called on removal, and the ref is then not called with `null`. Before, most components ignored the cleanup, and called a ref that had not changed again on every render.
+
 ## 0.45.0
 
 ### Minor Changes
