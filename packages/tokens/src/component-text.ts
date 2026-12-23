@@ -5,6 +5,7 @@
 import { rgb, formatHex, wcagContrast } from "culori";
 import type { ResolvedTheme } from "./dsl/resolver.js";
 import { compositeHex, type ContrastResult } from "./contrast-matrix.js";
+import { transparentPaint } from "./scales/paint.js";
 
 type ComponentVars = Record<string, Record<string, string>>;
 
@@ -50,6 +51,8 @@ const SURFACES: Record<string, readonly string[]> = {
   "navbar-link-fg": ["navbar-bg"],
   "navbar-link-fg-hover": ["navbar-bg"],
   "nav-tree-item-fg": ["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"],
+  // Held by OPT_IN_PAIRS, once a theme sets it.
+  "nav-tree-item-fg-parent": [],
   "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected"],
   "table-header-fg": ["table-bg"],
   "tabs-fg": ["bg-primary", "bg-secondary", "tabs-bg-hover"],
@@ -66,7 +69,7 @@ const SURFACES: Record<string, readonly string[]> = {
  * has no text token of its own, so its semantic colours are named; the shared
  * focus ring needs 3:1. */
 const FRAME_PAIRS: readonly ComponentTextPair[] = [
-  ...["app-shell-sidebar-fg", "nav-tree-item-fg", "nav-tree-group-fg", "navbar-fg", "navbar-link-fg", "navbar-link-fg-hover"]
+  ...["app-shell-sidebar-fg", "nav-tree-item-fg", "nav-tree-item-fg-parent", "nav-tree-group-fg", "navbar-fg", "navbar-link-fg", "navbar-link-fg-hover"]
     .map((token) => ({ token, surface: "app-shell-frame-bg" })),
   { token: "border-focus", surface: "app-shell-frame-bg", minRatio: 3 },
   { token: "fg-primary", surface: "app-shell-frame-main-bg" },
@@ -75,8 +78,22 @@ const FRAME_PAIRS: readonly ComponentTextPair[] = [
   { token: "border-focus", surface: "app-shell-frame-main-bg", minRatio: 3 },
 ];
 
+/** D189: held only when a theme sets the token named by `when`. Each one
+ * defaults to an alias of a value that was never held on these surfaces, and a
+ * theme that worked before must still build: white text on a solid current
+ * surface is right on the page's own entry, and a brand-derived dark theme's
+ * accent text is 4.37 on the hover surface. */
+const OPT_IN_PAIRS: readonly (ComponentTextPair & { when: string })[] = [
+  ...["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"]
+    .map((surface) => ({ token: "nav-tree-item-fg-parent", surface, when: "nav-tree-item-fg-parent" })),
+  { token: "nav-tree-item-fg-current", surface: "nav-tree-item-bg-current-hover", when: "nav-tree-item-bg-current-hover" },
+];
+
 /** The page and the raised surface: where text with no surface of its own sits. */
 const PAGE: readonly string[] = ["bg-primary", "bg-secondary"];
+
+/** No paint: the keyword, or its token (D189). */
+const TRANSPARENT = new Set(["transparent", "var(--psi-transparent)"]);
 
 const isText = (key: string) => /(^|-)fg(-|$)/.test(key) || /(^|-)placeholder$/.test(key);
 /** WCAG 1.4.3 asks nothing of an inactive control's text. */
@@ -93,7 +110,7 @@ export function componentTextPairs(vars: ComponentVars): ComponentTextPair[] {
       if (!isText(key) || isDisabled(key) || value === "currentColor") continue;
       const token = `${component}-${key}`;
       const sibling = key.replace(/(^|-)(?:fg|placeholder)(?=-|$)/, "$1bg");
-      const paints = tokens[sibling] !== undefined && tokens[sibling] !== "transparent";
+      const paints = tokens[sibling] !== undefined && !TRANSPARENT.has(tokens[sibling]);
       const surfaces = SURFACES[token] ?? (paints ? [`${component}-${sibling}`] : PAGE);
       for (const surface of surfaces) pairs.push({ token, surface });
     }
@@ -122,6 +139,7 @@ export function checkComponentText(
     Object.entries(resolved).map(([name, t]) => [kebab(name), { hex: t.hex, alpha: t.oklch.alpha ?? 1 }]),
   );
   const values = new Map<string, string>();
+  values.set("transparent", transparentPaint);
   for (const [component, tokens] of Object.entries(vars)) {
     for (const [key, value] of Object.entries(tokens)) values.set(`${component}-${key}`, value);
   }
@@ -147,7 +165,12 @@ export function checkComponentText(
   const over = (c: Colour, base: string) => (c.alpha < 1 ? compositeHex(c.hex, c.alpha, base) : c.hex);
 
   const failures: ContrastResult[] = [];
-  for (const { token, surface, minRatio = MIN_RATIO } of [...componentTextPairs(vars), ...FRAME_PAIRS.filter((p) => p.surface in overrides)]) {
+  const pairs = [
+    ...componentTextPairs(vars),
+    ...FRAME_PAIRS.filter((p) => p.surface in overrides),
+    ...OPT_IN_PAIRS.filter((p) => p.when in overrides),
+  ];
+  for (const { token, surface, minRatio = MIN_RATIO } of pairs) {
     const text = colourOf(token);
     const ground = colourOf(surface);
     if (!text || !ground) continue;

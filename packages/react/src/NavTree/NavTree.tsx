@@ -29,7 +29,20 @@ export interface NavTreeProps extends Omit<HTMLAttributes<HTMLElement>, "aria-la
  * `--psi-nav-tree-indicator-width`, `-inset-block` and `-radius`, and
  * `--psi-nav-tree-item-icon-fg` and `--psi-nav-tree-group-icon-fg`
  * (`currentColor`). Psi places the line from the group's own geometry, and
- * only a group with an icon draws it. */
+ * only a group with an icon draws it. The rest of the menu's look has tokens
+ * too (D189), all at today's look until a theme sets them:
+ * `--psi-nav-tree-item-fg-parent` for the entry the current screen sits under,
+ * `--psi-nav-tree-item-bg-current-hover` and
+ * `--psi-nav-tree-item-icon-fg-current` for the current entry,
+ * `--psi-nav-tree-item-padding-inline`, `--psi-nav-tree-gap` between top-level
+ * rows, and `--psi-nav-tree-chevron-fg`. Turn the current surface off with
+ * `--psi-nav-tree-item-bg-current: var(--psi-transparent)`.
+ *
+ * Changed in 0.47.0: `--psi-nav-tree-item-fg-current` set in CSS on an element
+ * with no `data-psi-theme` no longer reaches the `aria-current="true"` entry,
+ * nor `--psi-nav-tree-item-bg-current` the current entry on hover. Set
+ * `--psi-nav-tree-item-fg-parent` and `--psi-nav-tree-item-bg-current-hover`
+ * beside them. In a theme or at `:root` nothing changes. */
 export function NavTree({ children, className, ref, ...rest }: NavTreeProps) {
   const cls = [styles.navTree, className].filter(Boolean).join(" ");
   return (

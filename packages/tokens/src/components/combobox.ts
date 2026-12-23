@@ -41,7 +41,7 @@ export const comboboxVars: Record<string, string> = {
 
   // ── An option: Menu's item values. Hover moves the highlight, so the two
   // share one background. ──
-  "option-bg": "transparent",
+  "option-bg": "var(--psi-transparent)",
   "option-bg-highlight": "var(--psi-fill-neutral3)",
   "option-fg": "var(--psi-popup-fg)",
   "option-fg-disabled": "var(--psi-fg-quaternary)",

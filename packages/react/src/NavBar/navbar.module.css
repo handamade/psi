@@ -70,3 +70,23 @@
  * without it they jump from the trailing edge to sit against the brand. */
 .brand + .actions,
 .actions:first-child { margin-inline-start: auto; }
+
+/* D189: under 320px, a 1280px window zoomed past 400%, a brand and two 32px
+ * buttons no longer fit. The gap shrinks, the actions wrap to the inline end,
+ * and the bar grows with them. A window query, not a container query: the bar
+ * would have to be a size container, which takes no width from its content, so
+ * it would collapse in a flex row. From 320px up nothing here applies. */
+@media (width < 320px) {
+  .inner {
+    box-sizing: border-box;
+    gap: var(--psi-space-8);
+    height: auto;
+    min-height: var(--psi-navbar-height);
+    padding-block: var(--psi-space-4);
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

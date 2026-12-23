@@ -168,12 +168,12 @@ const guidedLook = {
   "--psi-nav-tree-item-fg": "var(--psi-fg-primary)",
   "--psi-nav-tree-item-icon-fg": "var(--psi-fg-secondary)",
   "--psi-nav-tree-item-fg-current": "var(--psi-fg-accent)",
-  "--psi-nav-tree-item-bg-current": "transparent",
+  "--psi-nav-tree-item-bg-current": "var(--psi-transparent)",
   "--psi-nav-tree-guide-width": "1px",
   "--psi-nav-tree-guide-border": "var(--psi-border-strong)",
   "--psi-nav-tree-indicator-width": "1px",
   "--psi-nav-tree-indicator-inset-block": "var(--psi-space-6)",
-  "--psi-nav-tree-indicator-radius": "0",
+  "--psi-nav-tree-indicator-radius": "var(--psi-radius-0)",
 } as CSSProperties;
 
 /** D138: a guide line runs down an open group's entries from under the
@@ -200,6 +200,51 @@ export const GuideLine: Story = {
         </NavGroup>
         <NavItem href="#account" icon={<IconUser />}>
           Account
+        </NavItem>
+        <NavItem href="#help" icon={<IconInfo />}>
+          Help
+        </NavItem>
+      </NavTree>
+    </div>
+  ),
+};
+
+/** D189: the menu's own tokens, on the guided look. The parent of the current
+ * screen keeps the text's colour while the page itself is accent, so the two
+ * read apart with no surface; the current entry's icon stays quiet and shows a
+ * surface on hover; rows pad 8px and stand 4px apart; the chevron is fainter
+ * than the label. */
+const menuTokens = {
+  ...guidedLook,
+  "--psi-nav-tree-item-fg-parent": "var(--psi-fg-primary)",
+  "--psi-nav-tree-item-icon-fg-current": "var(--psi-fg-secondary)",
+  "--psi-nav-tree-item-bg-current-hover": "var(--psi-fill-neutral3)",
+  "--psi-nav-tree-item-padding-inline": "var(--psi-space-8)",
+  "--psi-nav-tree-gap": "var(--psi-space-4)",
+  "--psi-nav-tree-chevron-fg": "var(--psi-fg-tertiary)",
+} as CSSProperties;
+
+export const MenuTokens: Story = {
+  render: () => (
+    <div style={{ inlineSize: "16rem", ...menuTokens }}>
+      <NavTree aria-label="Main">
+        <NavItem href="#search" icon={<IconSearch />}>
+          Search
+        </NavItem>
+        <NavGroup label="Cards" icon={<IconSimCard />} open onOpenChange={() => {}}>
+          <NavItem href="#active">Active</NavItem>
+          <NavItem href="#suspended" current>
+            Suspended
+          </NavItem>
+          <NavItem href="#archived">Archived</NavItem>
+        </NavGroup>
+        <NavGroup label="Settings" icon={<IconSettings />} open={false} onOpenChange={() => {}}>
+          <NavItem href="#profile">Profile</NavItem>
+        </NavGroup>
+        <NavItem icon={<IconUser />}>
+          <a href="#customers" aria-current="true">
+            Customers
+          </a>
         </NavItem>
         <NavItem href="#help" icon={<IconInfo />}>
           Help

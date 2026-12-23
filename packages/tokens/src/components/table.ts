@@ -16,7 +16,7 @@ export const tableVars: Record<string, string> = {
   fg: "var(--psi-fg-primary)",
   "header-fg": "var(--psi-fg-secondary)",
   "cell-border": "var(--psi-border-faint)",
-  "row-bg": "transparent",
+  "row-bg": "var(--psi-transparent)",
   "row-bg-hover": "var(--psi-fill-neutral3)",
   "row-bg-selected": "var(--psi-fill-tint-accent)",
   "sort-indicator-fg": "var(--psi-fg-accent)",

@@ -67,6 +67,10 @@ const layoutSections = [
           Every semantic colour is an OKLCH formula over the theme's anchors, so a theme is a few inputs, not a
           palette. Values below are each formula resolved in the four built-in themes.
         </p>
+        <p>
+          <code>--psi-transparent</code> is no paint. Set a component's <code>-bg</code>, <code>-fg</code> or{" "}
+          <code>-border</code> token to it to turn that surface, mark or line off without a literal value.
+        </p>
         <HeadingAnchor level={2} id="semantic-colours">Semantic colours</HeadingAnchor>
         <ScrollRegion label="Semantic colours by theme">
           <Table size={48}>
@@ -213,6 +217,33 @@ const layoutSections = [
           <>
             <HeadingAnchor level={2} id={id}>{label}</HeadingAnchor>
             <p>{values.map((v) => <code class="token-chip">{prefix}{v}</code>)}</p>
+            {id === "radius" && (
+              <>
+                <p>{g.geometry.off}</p>
+                <HeadingAnchor level={3} id="nested-corners">Nested corners</HeadingAnchor>
+                <p>{g.geometry.nestedCorners.rule}</p>
+                <ScrollRegion label="Radius pairs for nested corners">
+                  <Table size={48}>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Inner radius</TableHeaderCell>
+                        <TableHeaderCell>Padding</TableHeaderCell>
+                        <TableHeaderCell>Outer radius</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {g.geometry.nestedCorners.pairs.map((p) => (
+                        <TableRow>
+                          <TableCell>{p.inner}px</TableCell>
+                          <TableCell>{p.padding}px</TableCell>
+                          <TableCell>{p.outer}px</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ScrollRegion>
+              </>
+            )}
           </>
         ))}
         <HeadingAnchor level={2} id="focus-ring">Focus ring</HeadingAnchor>

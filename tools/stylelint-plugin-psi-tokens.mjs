@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 
 const ruleName = "psi/component-tokens-only";
 // border-width (D157) is named whole: the rest of --psi-border-* are colours.
-const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z|focus-ring)-|border-width$)/;
+// transparent (D189) is no paint, for any colour property.
+const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z|focus-ring)-|(?:border-width|transparent)$)/;
 // componentName derived from filename: button.module.css → button; icon-button → button (declared alias)
 const ALIASES = { "icon-button": "button", "field-stack": "field" };
 
