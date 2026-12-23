@@ -367,6 +367,26 @@ describe("Button busy (D184)", () => {
     await waitFor(() => expect(link).not.toHaveAttribute("href"));
   });
 
+  it("opens on each press that sets busy, not only the first", async () => {
+    const { rerender } = render(<Button href="/report">Save</Button>);
+    const link = screen.getByRole("link", { name: "Save" });
+    for (let i = 0; i < 2; i++) {
+      rerender(<Button href="/report" busy>Save</Button>);
+      expect(link).toHaveAttribute("href", "/report");
+      await waitFor(() => expect(link).not.toHaveAttribute("href"));
+      rerender(<Button href="/report">Save</Button>);
+      expect(link).toHaveAttribute("href", "/report");
+    }
+  });
+
+  it("starts no timer when it is not a link", () => {
+    vi.useFakeTimers();
+    render(<Button busy>Save</Button>);
+    render(<Button>Save</Button>);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
   it("still takes dangerouslySetInnerHTML", () => {
     const { rerender } = render(<Button dangerouslySetInnerHTML={{ __html: "<b>Save</b>" }} />);
     expect(button()).toBeInTheDocument();

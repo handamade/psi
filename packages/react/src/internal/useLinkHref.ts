@@ -6,9 +6,12 @@ import { useEffect, useState } from "react";
  * cancel the press that set it. `blockPress` guards the time between. */
 export function useLinkHref(href: string | undefined, blocked: boolean): string | undefined {
   const [dropped, setDropped] = useState(blocked);
+  const waiting = href !== undefined && blocked && !dropped;
+  if (!blocked && dropped) setDropped(false);
   useEffect(() => {
-    const timer = setTimeout(() => setDropped(blocked));
+    if (!waiting) return;
+    const timer = setTimeout(() => setDropped(true));
     return () => clearTimeout(timer);
-  }, [blocked]);
+  }, [waiting]);
   return blocked && dropped ? undefined : href;
 }
