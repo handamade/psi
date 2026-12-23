@@ -117,14 +117,14 @@ export const a11yMeta: Record<string, A11yEntry> = {
   Tooltip: {
     keyboard: [
       { keys: "Tab (focus trigger)", behavior: "Shows immediately on focus (no delay)." },
-      { keys: "Escape", behavior: "Hides every tooltip that shows, and nothing else (WCAG 1.4.13): a Dialog around it closes on the next Escape. On the trigger of an open menu the key goes on to the menu (D186)." },
+      { keys: "Escape", behavior: "Hides every tooltip that shows (WCAG 1.4.13) and prevents the key's default, so a Dialog around it closes on the next Escape. An open Combobox, or Menu with focus in it, still closes on this one (D186)." },
     ],
     notes:
-      "Hover opens after a short delay; the pointer can move onto the hint. The bubble is role=\"tooltip\" in a popover=\"manual\", so no ancestor cuts it and it closes no menu. While it shows, its id is added after the trigger's own aria-describedby; aria-* that a component such as Menu gives its trigger pass through to it (D186). The trigger must accept onFocus and onBlur (cloned in automatically); no ref forwarding is needed. In a jsdom test without the Popover API the tooltip is found by its role as before; with a polyfill of it, jsdom's stylesheet hides it, so pass { hidden: true }.",
+      "Hover opens after a short delay; the pointer can move onto the hint. The bubble is role=\"tooltip\" in a popover=\"manual\", so no ancestor cuts it and it closes no menu; it closes when the trigger scrolls out of view. While it shows, its id is added after the trigger's own aria-describedby; aria-* that a component such as Menu gives its trigger pass through to it (D186). The trigger must accept onFocus and onBlur (cloned in automatically); no ref forwarding is needed. In a jsdom test without the Popover API the tooltip is found by its role as before; with a polyfill of it, jsdom's stylesheet hides it, so pass { hidden: true }.",
   },
   PointTooltip: {
     keyboard: [
-      { keys: "Escape", behavior: "Calls onDismiss while open (WCAG 1.4.13), and goes no further, so a Dialog around the plot closes on the next Escape (D186). Without onDismiss the key is left alone." },
+      { keys: "Escape", behavior: "Calls onDismiss while open (WCAG 1.4.13) and prevents the key's default, so a Dialog around the plot closes on the next Escape (D186). Without onDismiss the key is left alone." },
     ],
     notes:
       "Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer. liveRegion={false} leaves it out and onAnnounce hands the app each line; under a PsiProvider the provider speaks and there is no region here (D180).",

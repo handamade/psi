@@ -122,6 +122,20 @@ export const LongTextNearAnEdge: Story = {
   play: showOnHover,
 };
 
+/** D186: far too much text beside a trigger with no room on either side, as at
+ * 400% zoom: it opens above or below and scrolls. Driven by
+ * `vr/tooltip.interaction.spec.ts`. */
+export const LongTextBeside: Story = {
+  tags: ["no-vr"],
+  render: () => (
+    <div style={{ position: "fixed", insetInlineStart: 130, insetBlockStart: 116 }}>
+      <Tooltip content={`${longHint} `.repeat(4)} placement="start">
+        <button>Rate</button>
+      </Tooltip>
+    </div>
+  ),
+};
+
 /** D186: a trigger at the top of a box that scrolls. The box does not cut the
  * hint, which is in the top layer. */
 export const InAScrollingBox: Story = {

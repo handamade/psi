@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useLatestRef } from "../internal/focus/focusReturn.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { useEscapeToDismiss } from "../internal/popup/useEscapeToDismiss.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
@@ -18,8 +19,8 @@ import styles from "./tooltip.module.css";
 type Placement = "top" | "bottom" | "start" | "end" | "left" | "right";
 
 export interface TooltipProps {
-  /** Tooltip content: a short hint. Past `--psi-tooltip-max-width` (280px) it
-   * wraps. */
+  /** Tooltip content: a short hint. Changed in 0.47.0: past
+   * `--psi-tooltip-max-width` (280px) it wraps; it was one line of any length. */
   content: ReactNode;
   /** The trigger element (must accept onFocus/Blur). It keeps its own `aria-*`:
    * the tooltip's id is added to its `aria-describedby`. */
@@ -43,6 +44,9 @@ const placementClass: Record<Placement, string> = {
 
 /** Hover must not open the tooltip on incidental mouse-over (WCAG 1.4.13). */
 const HOVER_DELAY_MS = 150;
+
+/** How long a trigger may take to scroll into view before its hint goes. */
+const SCROLL_INTO_VIEW_MS = 1000;
 
 /** The ids of several `aria-describedby` values, in order, or undefined. */
 const joinIds = (...ids: unknown[]) => ids.filter((id) => typeof id === "string" && id !== "").join(" ") || undefined;
@@ -70,10 +74,54 @@ function TooltipPopup({
 }) {
   const popoverRef = useRef<HTMLSpanElement>(null);
   const anchorName = `--psi-tooltip-${useId().replace(/:/g, "")}`;
+  const bubbleRef = useRef<HTMLSpanElement>(null);
+  const onDismissRef = useLatestRef(onDismiss);
   // Shown before it is placed: the fallback measures it, and a closed popover
   // measures 0.
   const popupProps = useAnchoredPopup({ popoverRef, anchorRef, open: true, mode: "manual", onDismiss });
   usePopupPlacement({ popoverRef, anchorRef, open: true, placement, anchorName });
+
+  // A browser makes a box that scrolls a tab stop, which would swallow a Tab.
+  // This one scrolls when the window is too short for it, or its content is
+  // wider and cannot wrap. Not otherwise focusable, or a click on the text would
+  // move focus into it. No dependency list: any render can change the text.
+  const guardTabStop = () => {
+    const bubble = bubbleRef.current;
+    if (!bubble) return;
+    const scrolls = bubble.scrollHeight > bubble.clientHeight || bubble.scrollWidth > bubble.clientWidth;
+    if (scrolls) bubble.tabIndex = -1;
+    else bubble.removeAttribute("tabindex");
+  };
+  useEffect(guardTabStop);
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined" || !bubbleRef.current) return;
+    const observer = new ResizeObserver(guardTabStop);
+    observer.observe(bubbleRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  // The hint goes when its trigger scrolls out of view: open but unseen, it
+  // would take an Escape. At first the trigger gets a moment, because focus can
+  // be scrolling it into view. It may never come: a window that gets focus back
+  // focuses the trigger where it is.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined" || !anchorRef.current) return;
+    const dismiss = () => onDismissRef.current();
+    let seen = false;
+    let grace: number | undefined;
+    const observer = new IntersectionObserver((entries) => {
+      const inView = entries[entries.length - 1]?.isIntersecting ?? false;
+      window.clearTimeout(grace);
+      if (inView) seen = true;
+      else if (seen) dismiss();
+      else grace = window.setTimeout(dismiss, SCROLL_INTO_VIEW_MS);
+    });
+    observer.observe(anchorRef.current);
+    return () => {
+      window.clearTimeout(grace);
+      observer.disconnect();
+    };
+  }, [anchorRef, onDismissRef]);
 
   return (
     <span
@@ -84,9 +132,7 @@ function TooltipPopup({
       popover={hasPopover() ? popupProps.popover : undefined}
       className={[popup.popup, styles.tooltip, placementClass[placement]].filter(Boolean).join(" ")}
     >
-      {/* tabIndex: a browser makes a box that scrolls a tab stop, and this one
-          scrolls when the window is too short for it. */}
-      <span className={styles.bubble} tabIndex={-1}>
+      <span ref={bubbleRef} className={styles.bubble}>
         {children}
       </span>
     </span>
@@ -95,9 +141,12 @@ function TooltipPopup({
 
 /** Short hover/focus hint attached to a single trigger element. It is in the
  * top layer, so a scrolling or clipping ancestor does not cut it. Escape hides
- * it and nothing else: a `Dialog` around it closes on the next one. Changed in
- * 0.47.0: an ancestor's `z-index`, `overflow` and `transform` no longer reach
- * the hint; remove any that made room for it. */
+ * it, and a `Dialog` around it closes on the next one. A press outside hides it
+ * too, and so does scrolling its trigger out of view. Changed in 0.47.0: an
+ * ancestor's `z-index`, `overflow` and `transform` no longer reach the hint, so
+ * remove any that made room for it; and the Escape that hides it arrives at your
+ * own handlers with its default prevented, so one that closes something should
+ * skip a prevented key. */
 export function Tooltip({
   content,
   children,
@@ -127,17 +176,8 @@ export function Tooltip({
   // Clear any pending open timer on unmount.
   useEffect(() => clearTimer, [clearTimer]);
 
-  // Escape dismisses the tooltip while it is visible (WCAG 1.4.13). On the
-  // trigger of an open popup the key is the popup's: a pointer resting on a
-  // menu's trigger must not make the menu need two (D186). Read from the DOM,
-  // where the trigger's ARIA ends up whoever set it.
-  useEscapeToDismiss({
-    ref: wrapperRef,
-    active: visible,
-    onEscape: hide,
-    passOn: () =>
-      wrapperRef.current?.querySelector('[aria-haspopup]:not([aria-haspopup="false"])[aria-expanded="true"]') != null,
-  });
+  // Escape dismisses the tooltip while it is visible (WCAG 1.4.13).
+  useEscapeToDismiss({ ref: wrapperRef, active: visible, onEscape: hide });
 
   // Hover lives on the wrapper, which holds the trigger and the bubble, so
   // the pointer can move onto the bubble without leaving (WCAG 1.4.13

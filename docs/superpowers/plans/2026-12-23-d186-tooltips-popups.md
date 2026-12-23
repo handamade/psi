@@ -8,7 +8,7 @@ Each step is test first; run only the files it touches.
    its class and set `--_psi-popup-chrome`. Update `border-width.interaction.spec.ts`,
    which reads the old private name.
 2. **Escape.** `internal/popup/useEscapeToDismiss.ts`: capture phase, prevents
-   and stops, `passOn`, composition.
+   and marks the key, composition; `Combobox` acts on a marked one.
 3. **Sides in the fallback.** `internal/popup/placeBeside.ts`, a pure function
    (centre, flip, slide, cap), and `usePopupPlacement` calling it for a side.
 4. **Tooltip.** The bubble as its own component on the two hooks; ARIA merge;

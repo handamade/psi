@@ -45,7 +45,7 @@ and D187 are being built at the same time by other sessions.
   `Menu` and no `Menu` closes it.
 - It opens on the asked side, **flips** to the other when there is no room, and
   **slides** along the trigger to stay in the window. A side hint with no room on
-  either side opens above, then below.
+  either side opens above, then below, never over its trigger.
 - **Two boxes.** The popover is a transparent box 4px larger than the bubble on
   every side; the bubble is the box inside. That edge is the gap to the trigger,
   the margin to the window, and D105's hover bridge, on whichever side the hint
@@ -56,11 +56,14 @@ and D187 are being built at the same time by other sessions.
   jsdom, whose own stylesheet hides every `[popover]`: an app's test that finds
   the tooltip by its role keeps working.
 - Taller than the room on both sides, as at 400% zoom, it fills the larger side
-  and scrolls: the shared fit rule. The scrolling box has `tabindex="-1"`, because
-  browsers make a box that scrolls a tab stop, which would swallow a Tab.
-- `position-visibility: anchors-visible`: scrolled out of its box with its
-  trigger, the hint goes too. Chromium does this; WebKit 26.5 parses it and keeps
-  the hint.
+  and scrolls: the shared fit rule. While it scrolls the box has `tabindex="-1"`,
+  because browsers make a box that scrolls a tab stop, which would swallow a Tab.
+  Only then: focusable at other times, a click on the text would take focus.
+- **Scrolled out of view with its trigger, the hint closes** (an
+  `IntersectionObserver` on the trigger). Hidden but open, it would still take an
+  Escape. A trigger not yet in view has a second to get there: focus may be
+  scrolling it. `position-visibility: anchors-visible` covers the frame
+  before, in Chromium; WebKit 26.5 parses it and does nothing.
 
 #### 2. Below the anchor floor
 
@@ -82,15 +85,23 @@ are short values, and the chart around it owns the room.
 #### 4. Escape
 
 One hook, `useEscapeToDismiss`, for both tooltips. It listens on the document in
-the **capture** phase, so before React and before any other handler, and then
-prevents and stops the key. So Escape closes the hint alone, and the next one
-goes to the `Dialog`.
+the **capture** phase, so before React's handlers, and **prevents** the key.
+`Dialog` already leaves a prevented Escape alone, so the next one closes it.
+
+- **Prevented, not stopped.** A pointer can rest on a hint anywhere while the
+  keyboard works in an open `Menu` or `Combobox`. Stopped, the key would close the
+  hint and leave the popup open, so it would need two.
+- `Combobox` skips a prevented key, for its caller's sake. The hook marks the
+  events it prevented (`isHintEscape`), and `Combobox` acts on those, so it
+  behaves as before, a caller's own `preventDefault()` included.
+- What the browser does on Escape is held back with it: a native `<dialog>`, an
+  app's `popover="auto"`, a `Menu` whose focus is elsewhere, a search input. Each
+  gets the next one.
 
 - Every hint showing at that moment closes on that one key.
 - Escape during text composition is left to the input method.
-- **Around a popup trigger whose popup is open** (`aria-haspopup` with
-  `aria-expanded="true"`) the hint hides and the key goes on. Otherwise a pointer
-  resting on a menu's trigger would make the open menu need two Escapes.
+- A menu that closes gives focus back to its trigger, which shows that trigger's
+  hint again, as before. In a `Dialog` the next Escape is then the hint's.
 - `PointTooltip` takes the key only when it has `onDismiss`. Its owner must then
   close it: one that stays open keeps the key. The JSDoc says so.
 
@@ -117,7 +128,8 @@ A `ResizeObserver` on the plot and the bubble while it is open. The API is as it
 #### 8. One fit rule
 
 `internal/popup/popup.module.css` holds the fallback list and
-`@position-try --psi-popup-fit`. A popup takes its class and says in
+`@position-try --psi-popup-fit`, with the same rule for a popup that leaves its
+anchor's row (`--psi-popup-fit-above`, `--psi-popup-fit-below`). A popup takes its class and says in
 `--_psi-popup-chrome` what lies between its box and the room. Menu's surface
 stays Menu's and Combobox's stays Combobox's: they differ in margins and box
 sizing, and the tokens already share what is shared (D179).

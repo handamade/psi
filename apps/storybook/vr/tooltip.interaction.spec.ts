@@ -101,13 +101,48 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
       await expect(bubble(page)).toBeVisible();
       const b = await box(bubble(page));
       expect(b.bottom).toBeLessThanOrEqual(96);
-      expect(await bubble(page).evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      // It can be read to the end: the scroll stays where it was put.
+      const end = await bubble(page).evaluate((el) => {
+        el.scrollTop = 1000;
+        return el.scrollTop;
+      });
+      expect(end).toBeGreaterThan(0);
+      await page.waitForTimeout(100);
+      expect(await bubble(page).evaluate((el) => el.scrollTop)).toBe(end);
+      // Also when it is placed again.
+      await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+      expect(await bubble(page).evaluate((el) => el.scrollTop)).toBe(end);
       await page.keyboard.press("Tab");
       await expect(bubble(page)).toBeHidden();
       expect(await page.evaluate(() => document.activeElement?.closest('[role="tooltip"]') === null)).toBe(true);
     });
   });
 }
+
+for (const floor of ["with CSS anchors", "without CSS anchors"]) {
+  test(`${floor}, a side hint that fits nowhere goes above or below its trigger, never over it @interaction`, async ({ page }) => {
+    if (floor.startsWith("without")) await belowAnchorFloor(page);
+    await page.setViewportSize({ width: 320, height: 256 });
+    await open(page, "long-text-beside");
+    const trigger = page.getByRole("button");
+    await trigger.focus();
+    await expect(bubble(page)).toBeVisible();
+    const t = await box(trigger);
+    const b = await box(bubble(page));
+    expect(b.bottom <= t.y || b.y >= t.bottom).toBe(true);
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.bottom).toBeLessThanOrEqual(256);
+    expect(await bubble(page).evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  });
+}
+
+test("a click on the hint does not move focus into it @interaction", async ({ page }) => {
+  await open(page, "in-a-dialog");
+  await page.getByRole("button", { name: "Rate" }).hover();
+  await bubble(page).click();
+  await expect(bubble(page)).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.closest('[role="tooltip"]') === null)).toBe(true);
+});
 
 test("by keyboard alone: Tab shows it, Escape hides it and keeps focus, Tab moves on @interaction", async ({ page }) => {
   await open(page, "all-placements");
@@ -181,11 +216,13 @@ test("a PointTooltip stays inside its plot when the plot gets narrower with no r
     .toBeLessThanOrEqual(0.5);
 });
 
-test("a trigger scrolled out of its box takes the hint with it @interaction", async ({ page }) => {
-  await open(page, "in-a-scrolling-box");
-  await page.getByRole("button").focus();
-  await expect(bubble(page)).toBeVisible();
-  expect(await painted(page)).toBe(true);
-  await page.getByTestId("scroller").evaluate((el) => { el.scrollTop = 100; });
-  await expect.poll(() => painted(page)).toBe(false);
-});
+for (const floor of ["with CSS anchors", "without CSS anchors"]) {
+  test(`${floor}, a trigger scrolled out of its box takes the hint with it @interaction`, async ({ page }) => {
+    if (floor.startsWith("without")) await belowAnchorFloor(page);
+    await open(page, "in-a-scrolling-box");
+    await page.getByRole("button").focus();
+    await expect(bubble(page)).toBeVisible();
+    await page.getByTestId("scroller").evaluate((el) => { el.scrollTop = 100; });
+    await expect(bubble(page)).toHaveCount(0);
+  });
+}

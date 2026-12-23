@@ -15,14 +15,14 @@ A tooltip at a point (D165): a data mark or a crosshair inside a chart. Not a mo
 | `announce` | `string` | — | no | Spoken through the tooltip's own polite live region whenever it changes. Set it when the keyboard moves to a point, not on each pointer move, which would flood a screen reader. Keep `PointTooltip` mounted and switch `open`: a live region is spoken only when its text changes after it is mounted, so mounting it with `announce` already set is not spoken. Under a `PsiProvider` the provider speaks it. |
 | `liveRegion` | `boolean` | true, or what the PsiProvider says | no | False: no live region, and `announce` is not spoken, for an app with an announcer of its own (D180). It is what `announce={false}` is on the other components; here that name holds the text. It wins over a `PsiProvider`. |
 | `onAnnounce` | `((message: string) => void)` | — | no | Called with each new `announce` text, as a live region would speak it: not the one it is mounted with, and never for an empty one (D180). Pair it with `liveRegion={false}`, or each line is said twice. |
-| `onDismiss` | `(() => void)` | — | no | Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that hover opens must pass it. Set `open` to false in it: the tooltip takes the key, so a `Dialog` around the plot closes on the next Escape, not on this one. Changed in 0.47.0: the key also reached the page's other handlers; act on it here instead. |
+| `onDismiss` | `(() => void)` | — | no | Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that hover opens must pass it. Set `open` to false in it: a `Dialog` around the plot closes on the next Escape, not on this one. Changed in 0.47.0: the key arrives at your other handlers with its default prevented; a handler of yours that closes something on Escape should skip a prevented one. |
 | `className` | `string` | — | no | On the bubble. |
 
 ## Keyboard & assistive tech
 
 | Keys | Behavior |
 |---|---|
-| Escape | Calls onDismiss while open (WCAG 1.4.13). Without onDismiss, nothing happens. |
+| Escape | Calls onDismiss while open (WCAG 1.4.13) and prevents the key's default, so a Dialog around the plot closes on the next Escape (D186). Without onDismiss the key is left alone. |
 
 Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer. liveRegion={false} leaves it out and onAnnounce hands the app each line; under a PsiProvider the provider speaks and there is no region here (D180).
 

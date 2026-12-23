@@ -7,6 +7,17 @@
 
    Only above the anchor floor. Below it, usePopupPlacement.ts places the popup. */
 
+/* D131: fill the room on the side with more of it. `height`, not `max-height`:
+   Chromium ignores max-height in a @position-try (measured in Chromium 149).
+   The minimum is half the room the anchor leaves, so the try fits only on the
+   larger side; a popup reaches it only when it overflows both sides, so the
+   height never stretches it. Read inside @position-try, where the percentage
+   and anchor-size() resolve. */
+.popup {
+  --_psi-popup-fit-height: calc(100% - var(--_psi-popup-chrome, 0px));
+  --_psi-popup-fit-min: calc((100dvh - anchor-size(height)) / 2 - var(--_psi-popup-chrome, 0px) - 1px);
+}
+
 @supports (anchor-name: --x) {
   .popup {
     position: fixed;
@@ -21,12 +32,21 @@
   }
 }
 
-/* D131: fill the room on the side with more of it. `height`, not `max-height`:
-   Chromium ignores max-height in a @position-try (measured in Chromium 149).
-   `min-height` is half the room the anchor leaves, so the try fits only on the
-   larger side; a popup reaches it only when it overflows both sides, so the
-   height never stretches it. */
 @position-try --psi-popup-fit {
-  height: calc(100% - var(--_psi-popup-chrome, 0px));
-  min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_psi-popup-chrome, 0px) - 1px);
+  height: var(--_psi-popup-fit-height);
+  min-height: var(--_psi-popup-fit-min);
+}
+
+/* The same for a popup asked to sit beside its anchor (Tooltip): it leaves the
+   anchor's row, above or below it. */
+@position-try --psi-popup-fit-above {
+  position-area: top;
+  height: var(--_psi-popup-fit-height);
+  min-height: var(--_psi-popup-fit-min);
+}
+
+@position-try --psi-popup-fit-below {
+  position-area: bottom;
+  height: var(--_psi-popup-fit-height);
+  min-height: var(--_psi-popup-fit-min);
 }

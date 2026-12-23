@@ -48,7 +48,10 @@ function blockChrome(el: HTMLElement): number {
 /** The fallback for a side (D186). The popup must be showing: a hidden one
  * measures 0. */
 function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSide) {
-  // Cleared first, so a cap from a previous pass is not measured.
+  // Cleared first, so a cap from a previous pass is not measured. That lets the
+  // box inside grow and forget how far it was scrolled, so it is put back.
+  const inner = popover.firstElementChild;
+  const scrolled = inner?.scrollTop ?? 0;
   popover.style.maxBlockSize = "";
   const { width, height } = popover.getBoundingClientRect();
   const doc = anchor.ownerDocument;
@@ -70,6 +73,7 @@ function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSi
   popover.style.left = `${placed.left}px`;
   popover.style.top = `${placed.top}px`;
   if (placed.maxHeight !== undefined) popover.style.maxBlockSize = `${placed.maxHeight}px`;
+  if (inner && scrolled) inner.scrollTop = scrolled;
 }
 
 /** Placement for an anchored popup (D53; moved out of Menu by D130).
@@ -160,8 +164,15 @@ export function usePopupPlacement({
       }
     };
 
+    // A side's hint scrolls inside itself when it is capped. Placing it again
+    // would move that scroll, which fires the event again.
+    const onScroll = (event: Event) => {
+      if (isSide(placement) && event.target instanceof Node && popover.contains(event.target)) return;
+      place();
+    };
+
     place();
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", place);
     // A side is centred on its anchor, so its place depends on both sizes.
     const observer = isSide(placement) && typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
@@ -169,7 +180,7 @@ export function usePopupPlacement({
     observer?.observe(anchor);
     return () => {
       observer?.disconnect();
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
     };
   }, [open, placement, matchWidth, popoverRef, anchorRef]);

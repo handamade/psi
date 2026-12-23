@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { useRef } from "react";
 import { usePopupPlacement } from "./usePopupPlacement.js";
 import type { PopupPlacement, PopupSide } from "./usePopupPlacement.js";
@@ -139,6 +139,20 @@ describe("usePopupPlacement", () => {
       const { getByTestId } = render(<Harness placement="top" />);
       expect(getByTestId("popup").style.maxBlockSize).toBe("444px");
       expect(getByTestId("popup").style.top).toBe("324px");
+    });
+
+    it("is placed again when the page scrolls, and not when the popup itself does", () => {
+      supportsAllBut("anchor-name");
+      rects(anchorRect(200, 24, 300, 60));
+      const { getByTestId } = render(<Harness placement="top" />);
+      const popup = getByTestId("popup");
+      vi.restoreAllMocks();
+      supportsAllBut("anchor-name");
+      rects(anchorRect(150, 24, 300, 60));
+      fireEvent.scroll(popup);
+      expect(popup.style.top).toBe("168px");
+      fireEvent.scroll(document);
+      expect(popup.style.top).toBe("118px");
     });
 
     it("is inert above the floor", () => {

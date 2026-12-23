@@ -35,10 +35,10 @@ export interface PointTooltipProps {
    * `liveRegion={false}`, or each line is said twice. */
   onAnnounce?: (message: string) => void;
   /** Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that
-   * hover opens must pass it. Set `open` to false in it: the tooltip takes the
-   * key, so a `Dialog` around the plot closes on the next Escape, not on this
-   * one. Changed in 0.47.0: the key also reached the page's other handlers;
-   * act on it here instead. */
+   * hover opens must pass it. Set `open` to false in it: a `Dialog` around
+   * the plot closes on the next Escape, not on this one. Changed in 0.47.0: the
+   * key arrives at your other handlers with its default prevented; a handler of
+   * yours that closes something on Escape should skip a prevented one. */
   onDismiss?: () => void;
   /** On the bubble. */
   className?: string;

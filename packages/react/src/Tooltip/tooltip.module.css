@@ -69,7 +69,7 @@
 
 @supports (anchor-name: --x) {
   .tooltip {
-    /* A trigger scrolled out of its box takes the hint with it. */
+    /* Until the component closes it, a frame after its trigger left the view. */
     position-visibility: anchors-visible;
   }
 
@@ -80,9 +80,9 @@
   .start { position-area: self-inline-start; }
   .end { position-area: self-inline-end; }
 
-  /* Beside the trigger the box cannot be capped to fit, so it leaves the row. */
+  /* With no room on either side of the trigger the box leaves its row. */
   .tooltip:is(.left, .right, .start, .end) {
-    position-try-fallbacks: flip-inline, top, bottom;
+    position-try-fallbacks: flip-inline, top, bottom, --psi-popup-fit-above, --psi-popup-fit-below;
   }
 }
 

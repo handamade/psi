@@ -7,6 +7,7 @@ import { useLabelWarning } from "../internal/announcer/useLabelWarning.js";
 import { Tag } from "../Tag/Tag.js";
 import { TagDismissTabIndexContext } from "../Tag/dismissTabIndex.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
+import { passKeyToCaller } from "../internal/popup/useEscapeToDismiss.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
@@ -426,8 +427,7 @@ export function Combobox(props: ComboboxProps) {
 
   // ── Keyboard ──
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    onKeyDownProp?.(event);
-    if (event.defaultPrevented) return;
+    if (!passKeyToCaller(event, onKeyDownProp)) return;
     const { key, altKey } = event;
 
     if (key === "ArrowDown") {
