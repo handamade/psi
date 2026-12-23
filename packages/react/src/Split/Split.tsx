@@ -160,9 +160,12 @@ export function Split({
     e.preventDefault();
   };
 
+  const running = useRef<{ pointerId: number; stop: () => void } | null>(null);
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    // A second finger on the handle is no drag of its own.
-    if (e.button !== 0 || e.isPrimary === false) return;
+    if (e.button !== 0) return;
+    // One pointer drags at a time. The same one pressed again has lost its release.
+    if (running.current && running.current.pointerId !== e.pointerId) return;
+    running.current?.stop();
     e.preventDefault();
     const handle = e.currentTarget;
     const { pointerId } = e;
@@ -179,19 +182,23 @@ export function Split({
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
       // The release went elsewhere: to a dialog of the system, or a lost window.
-      if ((ev.buttons & 1) === 0) return end(ev);
+      if ((ev.buttons & 1) === 0) return stop();
       const next = resolveSize(at(ev), limits);
       if (next === sent) return;
       sent = next;
       changeRef.current(next);
     };
     const ends = ["pointerup", "pointercancel", "lostpointercapture"] as const;
-    const end = (ev: PointerEvent) => {
-      if (ev.pointerId !== pointerId) return;
+    const stop = () => {
       handle.removeEventListener("pointermove", move);
       for (const type of ends) handle.removeEventListener(type, end);
+      running.current = null;
       setDragging(false);
     };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) stop();
+    };
+    running.current = { pointerId, stop };
     handle.addEventListener("pointermove", move);
     for (const type of ends) handle.addEventListener(type, end);
     setDragging(true);
@@ -233,8 +240,8 @@ export function Split({
         className={styles.handle}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
-        // Not every engine takes the prevented pointerdown for this one: WebKit
-        // would select the text the drag passes.
+        // For an engine that sends this one after a prevented pointerdown too:
+        // its default is to select the text the drag passes.
         onMouseDown={(e) => e.preventDefault()}
       />
       <SplitPaneContext.Provider value={{ id: undefined, collapsed: collapsed === "second" }}>{second}</SplitPaneContext.Provider>

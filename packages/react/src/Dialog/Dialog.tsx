@@ -8,7 +8,6 @@ import type {
   RefObject,
   SyntheticEvent,
 } from "react";
-import { RailContext } from "../AppShell/RailContext.js";
 import { Button } from "../Button/Button.js";
 import { hasOpenLightDismissPopover } from "./escape.js";
 import {
@@ -511,7 +510,7 @@ export function Dialog({
               ))}
           </div>
         )}
-        <RailContext.Provider value={false}>{children}</RailContext.Provider>
+        {children}
         {footer != null && <div className={styles.footer}>{footer}</div>}
       </div>
     </dialog>

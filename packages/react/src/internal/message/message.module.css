@@ -76,7 +76,7 @@
 
 /* An action component that renders nothing takes no line. */
 .action:empty {
-  display: none;
+  display: none !important;
 }
 
 .action::before {

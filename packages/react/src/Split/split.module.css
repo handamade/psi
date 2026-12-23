@@ -95,16 +95,22 @@
 /* D192: while a split is dragged, the page is: the pointer leaves the handle at
    once, and the split before long. From the attribute, so nothing is left behind
    when the split goes away in the middle of a drag. Important, over the cursors
-   of what the pointer passes. */
+   of what the pointer passes. In a shadow root :root matches nothing, and the
+   split at least does it for itself. */
+.split[data-dragging],
 :root:has(.split[data-dragging]) {
   user-select: none;
 }
 
+.split[data-orientation="horizontal"][data-dragging],
+.split[data-orientation="horizontal"][data-dragging] *,
 :root:has(.split[data-orientation="horizontal"][data-dragging]),
 :root:has(.split[data-orientation="horizontal"][data-dragging]) * {
   cursor: col-resize !important;
 }
 
+.split[data-orientation="vertical"][data-dragging],
+.split[data-orientation="vertical"][data-dragging] *,
 :root:has(.split[data-orientation="vertical"][data-dragging]),
 :root:has(.split[data-orientation="vertical"][data-dragging]) * {
   cursor: row-resize !important;

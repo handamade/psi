@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { AppShell } from "./AppShell.js";
 import type { AppShellProps } from "./AppShell.js";
 import { Dialog } from "../Dialog/Dialog.js";
@@ -130,6 +131,27 @@ describe('AppShell sidebarCollapse="rail" (D188)', () => {
     expect(state()).toBe("rail");
     expect(screen.getByRole("button", { name: "In a dialog", hidden: true })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "In main", hidden: true })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each([
+    ["a Dialog", (children: ReactNode) => <Dialog open title="All pages" onClose={() => {}}>{children}</Dialog>],
+    ["a popover of the app's own", (children: ReactNode) => <div popover="auto">{children}</div>],
+  ])("a press on a group in %s the sidebar holds is the group's own (D192)", (_, wrap) => {
+    const onOpenChange = vi.fn();
+    const onSidebarOpenChange = vi.fn();
+    render(
+      <App onSidebarOpenChange={onSidebarOpenChange} sidebar={wrap(
+        <NavTree aria-label="All pages">
+          <NavGroup label="People" open onOpenChange={onOpenChange}><NavItem href="#u">Users</NavItem></NavGroup>
+        </NavTree>,
+      )} />,
+    );
+    const button = screen.getByRole("button", { name: "People", hidden: true });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(button.getAttribute("aria-controls")!)).not.toHaveAttribute("hidden");
+    fireEvent.click(button);
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+    expect(onSidebarOpenChange).not.toHaveBeenCalled();
   });
 
   it("F6 stops at the rail", () => {

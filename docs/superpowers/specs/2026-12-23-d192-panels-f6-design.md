@@ -32,7 +32,8 @@ Rechecked on `origin/main` at `93ff1637`.
 - **Every rule in component CSS that hides a part by its state is `!important`.** An important declaration in a layer beats
   every unlayered one. This widens D171's exception from `[hidden]` to closed parts: `AppShell`'s sidebar (closed, and kept off a
   phone's first paint) and its scrim in a wide window, `NavGroup`'s list, `Combobox`'s listbox and popup, `Menu`,
-  `SegmentedControl`, `TabPanel` and a closed `Dialog`. The last two had no rule of their own.
+  `SegmentedControl`, `TabPanel` and a closed `Dialog`. The last two had no rule of their own. Also the form `Pagination` does
+  not show at this width, the arrow of a `TabList` that fits, and the empty wrappers of a banner and a message.
 - `FileTrigger`'s file input and `NumberInput`'s hidden unit name have no class a rule could sit on: an inline `display: none`.
 - **A lint rule, `psi/hidden-wins`,** fails a `[hidden]` rule in a CSS Module whose `display: none` is not important.
 
@@ -41,10 +42,11 @@ Rechecked on `origin/main` at `93ff1637`.
 - **Enter restores the pane that is collapsed,** whichever it is. With none collapsed it collapses the first that can.
 - **A drag counts as one change for Enter.** The size from before the drag is kept until the drag ends with both panes open.
 - **A drag ends** on pointer up, on cancel, when capture is lost, and at the first move with the main button up. That move
-  resizes nothing. Only the pointer that began the drag moves it.
-- **During a drag `onSizeChange` never gets the same value twice in a row,** whatever the app does with it.
+  resizes nothing. One pointer drags at a time, the first pressed on the handle.
+- **During a drag `onSizeChange` never gets the same value twice in a row,** whatever the app does with it. So a size
+  the app or a key sets in the middle of a drag stands until the pointer reaches another percent.
 - **While dragging, the whole page shows the resize cursor and selects no text.** In CSS, from `data-dragging` on the split,
-  so nothing is left behind when the split goes away in the middle of a drag.
+  so nothing is left behind when the split goes away in the middle of a drag. In a shadow root the split does it for itself only.
 
 #### 3. `Split`: the value text
 
@@ -66,7 +68,7 @@ Rechecked on `origin/main` at `93ff1637`.
 - The shell tells its groups when it is a rail. A group is then closed for everyone: `aria-expanded="false"` and its list
   `hidden`, whatever `open` says. When the sidebar opens, both follow `open` again.
 - Pressing a group whose `open` is already `true` opens the sidebar and does not call `onOpenChange`: the app's state is right.
-- A `Dialog` inside the sidebar is no part of the rail, so a group in it is not touched.
+- A `Dialog` or a popover inside the sidebar is no part of the rail, so a group in it follows `open`, and a press on it is its own.
 
 #### 6. Docs
 

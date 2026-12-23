@@ -166,8 +166,9 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * `Split`) in its place; Shift+F6 moves back; both wrap (D171). From focus
  * outside them it goes to the next one in the document. It passes over a region
  * that is `inert` or not visible, and does nothing while a modal dialog is open
- * (D192). Focus lands on the region itself. On a Mac keyboard F6 may need Fn. The listener is on the
- * document, so use one `AppShell` per page.
+ * or the sidebar lies over the page (D192). Focus lands on the region itself.
+ * On a Mac keyboard F6 may need Fn. The listener is on the document, so use one
+ * `AppShell` per page.
  *
  * Changed in 0.47.0: from a `Split`'s handle, the skip link or anything else
  * outside the regions, F6 went to the first one; it goes to the next. In a

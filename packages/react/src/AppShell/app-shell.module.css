@@ -91,7 +91,7 @@
    negative margin and its padding cancel, so it would add nothing; this keeps
    that from resting on the arithmetic. */
 .banner:empty {
-  display: none;
+  display: none !important;
 }
 
 /* D185: where each AppShellBanner puts its content. No box of its own, so the
@@ -334,7 +334,12 @@
   }
 }
 
-/* The scrim is part of a narrow window only: the reverse of the query below. */
+/* The scrim is part of a narrow window only: the reverse of the query below.
+   Said twice, for a browser that cannot read the reversed one. */
+.scrim {
+  display: none;
+}
+
 @media not screen and (width < 960px) {
   .scrim {
     display: none !important;

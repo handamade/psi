@@ -384,6 +384,39 @@ describe("Split (D171)", () => {
       expect(onSizeChange.mock.calls.map(([s]) => s)).toEqual([48, 46, 48, 50]);
     });
 
+    it("follows one pointer at a time, whichever finger touched the page first", () => {
+      render(<Desk />);
+      vi.spyOn(handle().parentElement!, "getBoundingClientRect").mockReturnValue(rect);
+      const touch = (type: string, pointerId: number, clientX: number, buttons = 1) =>
+        fireEvent(handle(), Object.assign(new MouseEvent(type, { bubbles: true, clientX, buttons }), { pointerId, isPrimary: false }));
+      // A thumb rests elsewhere on the page, so this finger is not the primary one.
+      touch("pointerdown", 7, 500);
+      expect(dragging()).toBe(true);
+      touch("pointermove", 7, 400);
+      touch("pointerdown", 8, 500);
+      touch("pointermove", 8, 600);
+      touch("pointerup", 8, 600, 0);
+      expect(handle()).toHaveAttribute("aria-valuenow", "40");
+      touch("pointermove", 7, 450);
+      expect(handle()).toHaveAttribute("aria-valuenow", "45");
+      touch("pointerup", 7, 450, 0);
+      expect(dragging()).toBe(false);
+      touch("pointerdown", 8, 450);
+      touch("pointermove", 8, 600);
+      expect(handle()).toHaveAttribute("aria-valuenow", "60");
+    });
+
+    it("begins again when the same pointer is pressed and its release never came", () => {
+      const onSizeChange = vi.fn();
+      render(<Desk size={50} onSizeChange={onSizeChange} />);
+      press();
+      press();
+      drag(400);
+      expect(onSizeChange.mock.calls).toEqual([[40]]);
+      send("pointerup");
+      expect(dragging()).toBe(false);
+    });
+
     it("starts no text selection", () => {
       render(<Desk />);
       expect(fireEvent.mouseDown(handle())).toBe(false);

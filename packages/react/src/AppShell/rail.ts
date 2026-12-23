@@ -34,7 +34,7 @@ export const nestedListOf = (el: Element | null): HTMLElement | null => el?.clos
 export function groupButtonOf(target: EventTarget, sidebar: Element): HTMLElement | null {
   if (!(target instanceof Element)) return null;
   const button = target.closest<HTMLElement>("nav button[aria-expanded][aria-controls]");
-  if (!button) return null;
+  if (!button || !isEntry(button)) return null;
   const list = button.ownerDocument.getElementById(button.getAttribute("aria-controls") ?? "");
   return list?.tagName === "UL" && sidebar.contains(list) ? button : null;
 }

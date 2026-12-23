@@ -25,7 +25,9 @@ for (const [name, id, hidden] of [
   ["Combobox, its closed popup", "components-combobox--default", "[data-psi-combobox-popup]"],
   ["Menu, closed", "components-menu--switching-between-menus", "[role=menu]:not(:popover-open)"],
   ["Dialog, closed", "components-dialog--closing-harness", "dialog:not([open])"],
-  ["SegmentedControl, hidden", "components-segmentedcontrol--hidden", "[hidden]"],
+  ["SegmentedControl, hidden", "components-segmentedcontrol--hidden", "#storybook-root [hidden]"],
+  ["Pagination, its form for a phone", "components-pagination--seven-pages", '[data-only="compact"]'],
+  ["TabList, the arrow of one that fits", "components-tabs--horizontal", "[data-psi-tablist-arrow]"],
   ["FileTrigger, its file input", "components-filetrigger--default", "input[type=file][hidden]"],
   ["NumberInput, the name of its unit", "components-numberinput--all-sizes", "span[hidden]"],
 ] as const) {
@@ -40,7 +42,10 @@ for (const [name, id, hidden] of [
 test("AppShell: the entries of a group in the rail, and the scrim in a wide window @interaction", async ({ page }) => {
   await page.goto(story(`${MODES}rail`), { waitUntil: "networkidle" });
   await appSetsDisplay(page);
-  await expect(page.locator("#sidebar nav ul ul").first()).toBeHidden();
+  // Without the attribute, which hides it too: a list the app wrote has none.
+  const entries = page.locator("#sidebar nav ul ul").first();
+  await entries.evaluate((el) => el.removeAttribute("hidden"));
+  expect(await entries.evaluate((el) => getComputedStyle(el).display)).toBe("none");
   await page.goto(story(`${MODES}overlay`), { waitUntil: "networkidle" });
   await appSetsDisplay(page);
   expect(await page.locator("[data-psi-app-shell] > button").evaluate((el) => getComputedStyle(el).display)).toBe("none");

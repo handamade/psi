@@ -541,16 +541,21 @@ const slideState = (page: Page) =>
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 
-/** Hold the frame's animations 60ms in, so that what is measured in the middle
- * of a slide does not depend on how fast the machine is. */
-const holdMidway = async (page: Page) => {
-  await page.waitForFunction(() => document.getElementById("sidebar")!.parentElement!.getAnimations().length > 0);
-  await page.evaluate(() => {
-    for (const animation of document.getAnimations()) {
+/** Press Menu and hold the frame's animations 60ms in, all in the page, so that
+ * what is measured in the middle of a slide does not depend on how fast the
+ * machine is. */
+const pressAndHold = async (page: Page) => {
+  const held = await page.getByRole("button", { name: "Menu" }).evaluate(async (menu) => {
+    menu.click();
+    await new Promise((done) => setTimeout(done));
+    const running = document.getAnimations();
+    for (const animation of running) {
       animation.pause();
       animation.currentTime = 60;
     }
+    return running.length;
   });
+  expect(held, "the press starts a slide").toBeGreaterThan(0);
 };
 const letGo = (page: Page) => page.evaluate(() => document.getAnimations().forEach((animation) => animation.play()));
 
@@ -565,8 +570,7 @@ test("open, the sliding sidebar measures exactly as the instant one @interaction
 test("closing runs the column to 0 while the content holds still, then hides the sidebar @interaction", async ({ page }) => {
   await page.goto(story(SLIDING), { waitUntil: "networkidle" });
   const open = await slideState(page);
-  await page.getByRole("button", { name: "Menu" }).click();
-  await holdMidway(page);
+  await pressAndHold(page);
   const mid = await slideState(page);
   expect(mid.first).toBeGreaterThan(0);
   expect(mid.first).toBeLessThan(open.first);
@@ -586,8 +590,7 @@ test("closing runs the column to 0 while the content holds still, then hides the
   expect(await page.evaluate(() => document.getElementById("sidebar")!.contains(document.activeElement))).toBe(false);
 
   // Opening shows it from its first frame, while the column is still on its way back.
-  await page.getByRole("button", { name: "Menu" }).click();
-  await holdMidway(page);
+  await pressAndHold(page);
   const opening = await slideState(page);
   expect(opening.visibility).toBe("visible");
   expect(opening.first).toBeLessThan(open.first);
@@ -601,8 +604,7 @@ test("the sliding sidebar mirrors in right-to-left: its edge runs right and the 
   await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
   const open = await slideState(page);
   expect(open.sidebar.right).toBe(1000);
-  await page.getByRole("button", { name: "Menu" }).click();
-  await holdMidway(page);
+  await pressAndHold(page);
   const mid = await slideState(page);
   expect(mid.sidebar.left).toBeGreaterThan(open.sidebar.left);
   expect(mid.sidebar.right).toBe(1000);

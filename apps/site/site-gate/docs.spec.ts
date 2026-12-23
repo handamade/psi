@@ -119,7 +119,8 @@ test("Split's kept-size example draws the stored size and never the default (D19
   await page.locator('[role="separator"][aria-label="Resize invoices and notes"]').evaluate((el) => el.scrollIntoView());
   await expect(handle).toBeVisible();
   await expect(handle).toHaveAttribute("aria-valuenow", "30");
-  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["30"]);
+  // Polled for the first frame's look; a default seen before it would stay in the list.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["30"]);
 });
 
 test("the components index has no axe violations, light and dark", async ({ page }) => {
