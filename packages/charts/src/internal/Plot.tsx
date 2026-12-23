@@ -1,5 +1,5 @@
 import { PointTooltip } from "@handamade/psi-react";
-import type { ReactNode, Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import type { ActivePoint } from "./useActivePoint";
 import styles from "./chart.module.css";
 
@@ -15,8 +15,10 @@ export interface PlotProps {
   children: ReactNode;
 }
 
-/** The focusable plot: one tab stop; arrow keys move between categories; PointTooltip shows the values and announces them on a key, never on a pointer move (D165). */
+/** The focusable plot: one tab stop; arrow keys move between categories; PointTooltip shows the values and announces them on a key, never on a pointer move (D165). New data under a point a key chose changes the tooltip and says nothing (D187). */
 export function Plot({ label, keysLabel, active, readout, tooltip, measureRef, announce, onAnnounce, children }: PlotProps) {
+  const [spoken, setSpoken] = useState({ presses: 0, line: "" });
+  if (active.byKey && spoken.presses !== active.presses) setSpoken({ presses: active.presses, line: readout });
   return (
     <div
       ref={measureRef}
@@ -33,7 +35,7 @@ export function Plot({ label, keysLabel, active, readout, tooltip, measureRef, a
         open={tooltip !== null}
         x={tooltip?.x ?? 0}
         y={tooltip?.y ?? 0}
-        announce={active.byKey ? readout : ""}
+        announce={active.byKey ? spoken.line : ""}
         liveRegion={announce}
         onAnnounce={onAnnounce}
         onDismiss={active.clear}

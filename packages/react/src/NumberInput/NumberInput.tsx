@@ -2,6 +2,7 @@ import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, use
 import type { ChangeEvent, ClipboardEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useFormat } from "../PsiProvider/useFormat.js";
 import { useFormReset } from "../internal/useFormReset.js";
 import { CaretKeeper } from "./CaretKeeper.js";
 import { addDecimal, compareDecimal, fractionLength, padFraction, toDecimal } from "./decimal.js";
@@ -39,8 +40,8 @@ export interface NumberInputProps
    * Field's `error`. Not called when the field unmounts. */
   onProblemChange?: (problem: NumberInputProblem | null) => void;
   /** Language tag, such as `"de"`, for the decimal mark, the grouping and the
-   * digits. Unset: the runtime's default locale, so set it when you render on a
-   * server. */
+   * digits. Unset: `PsiProvider formats.locale`, then the runtime's default
+   * locale, so set one of them when you render on a server. */
   locale?: string;
   /** Fixed decimal places: 2 shows and reports `12.5` as `12.50`. More places are
    * a problem and are never rounded. Unset: the places are kept as typed. */
@@ -129,7 +130,7 @@ export function NumberInput({
   defaultValue = null,
   onValueChange,
   onProblemChange,
-  locale,
+  locale: ownLocale,
   fractionDigits,
   min,
   max,
@@ -161,6 +162,8 @@ export function NumberInput({
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inputRef.current!, []);
 
+  const { formats } = useFormat();
+  const locale = ownLocale ?? formats.locale;
   const notation = notationOf(locale);
   const written = `${locale}|${fractionDigits}|${grouping}`;
   const lowest = setting(min);

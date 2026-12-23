@@ -1,4 +1,4 @@
-import { column, headerLabel } from "./columns";
+import { column, givenLabel, headerLabel } from "./columns";
 import { MARKERS, type MarkerShape } from "./markers";
 import type { Column, TypedTable } from "../types";
 
@@ -20,6 +20,8 @@ export interface SeriesOptions {
   other?: string;
   compare?: string;
   labels?: Record<string, string>;
+  /** For the `other` column when `labels` does not name it. */
+  otherLabel?: string;
   /** Whether this chart can draw `compare` (not in a stacked chart). */
   allowCompare: boolean;
   /** Said in the warning when `compare` is dropped. */
@@ -44,7 +46,7 @@ export function buildSeries(data: TypedTable, opts: SeriesOptions): { specs: Ser
   });
   if (opts.other) {
     const col = column(data, opts.other);
-    specs.push({ key: col.key, label: labels[col.key] ?? "Other", column: col, slot: "muted", kind: "other", shape: "circle", hollow: true });
+    specs.push({ key: col.key, label: givenLabel(labels, col.key) ?? opts.otherLabel ?? "Other", column: col, slot: "muted", kind: "other", shape: "circle", hollow: true });
   }
   if (opts.compare) {
     if (opts.series.length !== 1 || !opts.allowCompare) {
@@ -53,6 +55,12 @@ export function buildSeries(data: TypedTable, opts: SeriesOptions): { specs: Ser
       const col = column(data, opts.compare);
       specs.push({ key: col.key, label: headerLabel(col, labels), column: col, slot: "muted", kind: "compare", shape: "circle", hollow: true });
     }
+  }
+  const scale = specs[0]!.column;
+  const odd = specs.find((s) => s.column.kind !== scale.kind || (scale.kind === "money" && s.column.currency !== scale.currency));
+  if (odd) {
+    const what = (c: Column) => `"${c.key}" (${c.kind === "money" ? c.currency : c.kind})`;
+    warnings.push(`Psi charts: ${what(scale)} and ${what(odd.column)} share one value axis, and it is written for "${scale.key}". Draw them in two charts.`);
   }
   return { specs, warnings };
 }

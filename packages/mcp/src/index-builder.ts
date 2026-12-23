@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { BaseIndex, ComponentEntry, HookEntry, Oklch, PatternEntry, PropDoc, TokenEntry, UpgradeEntry } from "./types.js";
+import type { BaseIndex, ComponentEntry, DataTypeEntry, HookEntry, Oklch, PatternEntry, PropDoc, TokenEntry, UpgradeEntry } from "./types.js";
 
 const THEMES = ["light", "dark", "acme", "ember"];
 
@@ -113,9 +113,10 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
   };
   const attributes = (await readJson(join(inputs.reactDist, "attributes.json"))) as AttributesFile;
   const reactExports = exportNames(await readFile(join(inputs.reactDist, "index.d.ts"), "utf8"));
-  // D166: the charts package ships the same three artifacts, components only.
+  // D166: the charts package ships the same three artifacts, and its data's types (D187).
   const chartsManifest = (await readJson(join(inputs.chartsDist, "manifest.json"))) as {
     components: ManifestComponent[];
+    types: DataTypeEntry[];
   };
   const chartsAttributes = (await readJson(join(inputs.chartsDist, "attributes.json"))) as AttributesFile;
   const chartsExports = exportNames(await readFile(join(inputs.chartsDist, "index.d.ts"), "utf8"));
@@ -186,6 +187,7 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
       keywords: manifest.iconDetails.keywords,
     },
     hooks: manifest.hooks,
+    types: chartsManifest.types,
     upgrades: inputs.upgrades,
     topics: {
       ...guidance,

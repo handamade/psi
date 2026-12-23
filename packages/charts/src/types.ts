@@ -1,23 +1,32 @@
-/** What a column holds; a chart formats every cell from it (D166). */
-export type ColumnKind = "label" | "time" | "money" | "count" | "percent";
+import type { ValueFormat, ValueKind } from "@handamade/psi-react";
 
-export interface Column {
+/** What a column holds; a chart formats every cell from it (D166). */
+export type ColumnKind = ValueKind;
+
+/** A column: its key, and how its cells are written (D187). The rest of it is
+ * `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the
+ * same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first
+ * day), an ISO date and time, or milliseconds since 1970.
+ *
+ * Changed in 0.47.0: `kind` can be `rate`, and `grain` can be `hour`, `minute` or
+ * `second`: give a `switch` or a `Record` over all of them the new ones. A percent
+ * is written the locale's own way ("12,5 %" in German), and a negative number has
+ * a true minus (U+2212): compare numbers, not their text. */
+export interface Column extends ValueFormat {
+  /** The cells' key in each row. */
   key: string;
-  kind: ColumnKind;
-  /** ISO 4217 code. Required for "money": Psi does not guess a currency. */
-  currency?: string;
-  /** For "time": day and week cells are YYYY-MM-DD (a week is its first day),
-   * a month is YYYY-MM, a year is YYYY. Inferred from the cell when left out. */
-  grain?: "day" | "week" | "month" | "year";
-  /** For "money", "count" and "percent": always show + or − (a change). */
-  signed?: boolean;
 }
 
+/** null is a missing value: a gap in a line, and "—" in the table. One that is
+ * not finite, or that its column cannot read, is a gap too, and prints "–". */
 export type Cell = string | number | null;
 export type Row = Record<string, Cell>;
 
+/** The data every chart draws (D166): typed columns, and rows by column key. */
 export interface TypedTable {
+  /** What each key holds. */
   columns: Column[];
+  /** One object per category, in the order drawn, evenly spaced: each column's key with a `string`, a `number`, or `null` for a missing value. */
   rows: Row[];
   /** Incomplete time buckets: `rows` lists them all, `current` is the one cut off by today. */
   partial?: { rows: number[]; current?: number };
@@ -61,7 +70,7 @@ export interface ChartProps {
   width?: number;
   /** The drawing's height in px, the axis labels included (the title, legend and switch sit outside it). A horizontal BarChart sizes from its rows unless given one. @default 240 */
   height?: number;
-  /** For every number and date. Unset: the runtime's default locale. */
+  /** For every number and date. Unset: `PsiProvider formats.locale`, then the runtime's default locale. Set one of them when you render on a server. */
   locale?: string;
   /** The switch's chart segment. @default "Chart" */
   chartTabLabel?: string;
@@ -79,7 +88,7 @@ export interface ChartProps {
    * region speaks (D180). Pair it with `announce={false}`, or each line is said
    * twice. */
   onAnnounce?: (message: string) => void;
-  /** The words after an incomplete row's label. @default { current: "so far", other: "part" } */
+  /** The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the two views', the empty state's and the keys', for every chart. @default { current: "so far", other: "part" } */
   partialLabels?: PartialLabels;
   /** On the `<figure>`. */
   className?: string;

@@ -61,7 +61,7 @@ Do not fade or flash a cell's colour when its value changes. It is the most expe
 
 - **Publish at most once a frame.** Collect the updates that arrive and set state once, in `requestAnimationFrame`. Nobody reads a number that changes 60 times a second, so four times a second is often better for the reader as well.
 - **Wrap your row component in `memo`** and keep an unchanged row's object the same. `Table` does not render its rows again when it renders, so only the rows that changed do work.
-- **Use `<Table layout="fixed">` with a `width` on each header cell.** Columns then stay still when a number grows a digit. Mark number cells `numeric`: their digits all have one width.
+- **Use `<Table layout="fixed">` with a `width` on each header cell.** Columns then stay still when a number grows a digit. Mark number cells `numeric`: their digits all have one width. Write them with [`useFormat`](/docs/get-started/numbers/), which keeps the formatters it makes.
 - **Page or filter long lists.** `Table` renders every row it is given.
 
 ```tsx

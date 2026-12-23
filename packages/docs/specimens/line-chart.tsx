@@ -1,7 +1,7 @@
 import { LineChart, type TypedTable } from "@handamade/psi-charts";
 import { defineSpecimen, type Axes } from "../src/specimen";
 
-type P = Axes<typeof LineChart, "view" | "defaultView" | "titleAs">;
+type P = Axes<typeof LineChart, "view" | "defaultView" | "titleAs" | "valueRange">;
 
 /** Four month-end balances in pence. */
 const data: TypedTable = {
@@ -20,7 +20,9 @@ const data: TypedTable = {
 
 export default defineSpecimen<P>({
   columns: "view",
+  extras: { "fits the data": { valueRange: "data" } },
   skip: [
+    { prop: "valueRange", value: "zero", reason: "What money starts at unless told." },
     { prop: "defaultView", reason: "The view shown first, uncontrolled; `view` shows both." },
     { prop: "titleAs", reason: "The title's element, not a look." },
   ],

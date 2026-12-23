@@ -39,7 +39,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "page-heading", title: "PageHeading", members: ["PageHeading"] },
   { slug: "pagination", title: "Pagination", members: ["Pagination"] },
   { slug: "panel", title: "Panel", members: ["Panel"] },
-  { slug: "psi-provider", title: "PsiProvider", members: ["PsiProvider"], hooks: ["useAnnouncer"] },
+  { slug: "psi-provider", title: "PsiProvider", members: ["PsiProvider"], hooks: ["useAnnouncer", "useFormat", "usePsiWords"] },
   { slug: "radio-group", title: "RadioGroup", members: ["RadioGroup", "Radio"] },
   { slug: "scroll-region", title: "ScrollRegion", members: ["ScrollRegion"] },
   { slug: "long-list", title: "LongList", members: ["LongList"] },
@@ -81,7 +81,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];
 
-export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data"] as const;
+export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data", "numbers"] as const;
 export type GuideId = (typeof GUIDE_ORDER)[number];
 export const GUIDE_LABELS: Record<GuideId, string> = {
   installation: "Installation",
@@ -93,4 +93,5 @@ export const GUIDE_LABELS: Record<GuideId, string> = {
   focus: "Focus",
   "own-controls": "Your own controls",
   "live-data": "Live data",
+  numbers: "Numbers and dates",
 };

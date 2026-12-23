@@ -192,6 +192,8 @@ const ICON_PROP_DESCRIPTIONS: Record<string, string> = {
 const HOOKS = [
   { name: "useToast", file: "Toast/useToast.ts" },
   { name: "useAnnouncer", file: "PsiProvider/useAnnouncer.ts" },
+  { name: "useFormat", file: "PsiProvider/useFormat.ts" },
+  { name: "usePsiWords", file: "PsiProvider/words.ts" },
   { name: "useFieldControl", file: "Field/useFieldControl.ts" },
 ];
 
@@ -218,25 +220,38 @@ function hookDoc(name: string, file: string) {
   };
   const interfaces = new Map<string, ts.InterfaceDeclaration>();
   let hook: ts.FunctionDeclaration | undefined;
+  // Its own file's interfaces, then those of the source files it imports (D187:
+  // useFormat takes a ValueFormat, which is declared beside formatValue).
+  const imported = program.getSourceFiles().filter((f) => f !== source && !f.isDeclarationFile && !f.fileName.includes("node_modules"));
+  for (const f of [source, ...imported]) {
+    f.forEachChild((n) => {
+      if (ts.isInterfaceDeclaration(n) && !interfaces.has(n.name.text)) interfaces.set(n.name.text, n);
+    });
+  }
   source.forEachChild((n) => {
-    if (ts.isInterfaceDeclaration(n)) interfaces.set(n.name.text, n);
     if (ts.isFunctionDeclaration(n) && n.name?.text === name) hook = n;
   });
   if (!hook?.name || !hook.type) throw new Error(`emit-manifest: no exported function ${name} with a return type in ${file}`);
   const returns = hook.type.getText(source);
+  // A field typed by the name of a union of words shows the words: `ValueKind` alone tells a reader nothing (D187).
+  const written = (node: ts.TypeNode): string => {
+    const type = checker.getTypeFromTypeNode(node);
+    const words = ts.isTypeReferenceNode(node) && type.isUnion() && type.types.every((t) => t.isStringLiteral());
+    return words ? checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias) : node.getText().replace(/\s+/g, " ");
+  };
   const membersOf = (decl: ts.InterfaceDeclaration): HookMember[] =>
     decl.members.map((m) => {
       const symbol = checker.getSymbolAtLocation(m.name!)!;
       return {
         name: symbol.name,
-        type: ts.isPropertySignature(m) && m.type ? m.type.getText(source).replace(/\s+/g, " ") : checker.typeToString(checker.getTypeAtLocation(m)),
+        type: ts.isPropertySignature(m) && m.type ? written(m.type) : checker.typeToString(checker.getTypeAtLocation(m)),
         required: !m.questionToken,
         default: defaultOf(symbol),
         description: text(symbol),
       };
     });
   const returned = interfaces.get(returns);
-  if (!returned) throw new Error(`emit-manifest: ${name} returns ${returns}, which ${file} does not declare`);
+  if (!returned) throw new Error(`emit-manifest: ${name} returns ${returns}, an interface neither ${file} nor what it imports declares`);
   const members = membersOf(returned);
   // The interfaces the returned members mention, in order of first mention.
   const types = [...interfaces.keys()]

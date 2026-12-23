@@ -29,6 +29,15 @@ export interface HookInfo {
   types: Array<{ name: string; fields: HookMember[] }>;
 }
 
+/** D187: the shape of the data every chart draws, from the charts manifest's `types`. */
+export interface DataTypeInfo {
+  name: string;
+  /** Types a reader may ask for that this page answers. */
+  aliases: string[];
+  /** packages/charts/docs/<name>.md, without its leading comment line. */
+  doc: string;
+}
+
 /** D145: every icon takes the same props; manifest.json's `icons` and `iconDetails`. */
 export interface IconsInfo {
   names: string[];
@@ -149,6 +158,8 @@ export interface DocsInput {
   icons: IconsInfo;
   /** D145. */
   hooks: HookInfo[];
+  /** D187. */
+  types: DataTypeInfo[];
   /** packages/react/docs/<Export>.md (D166: packages/charts/docs/ for a
    * chart), without its leading comment line. */
   generatedDocs: Record<string, string>;
@@ -189,6 +200,8 @@ export interface DocsPages {
   overview: string;
   /** By page slug. */
   components: Record<string, { title: string; members: string[]; hooks: string[]; markdown: string }>;
+  /** D187: by type name, e.g. "TypedTable". */
+  types: Record<string, { aliases: string[]; markdown: string }>;
   /** By token page slug; title is e.g. "Color tokens". */
   tokenPages: Record<string, { title: string; markdown: string }>;
   /** By guide id. */
