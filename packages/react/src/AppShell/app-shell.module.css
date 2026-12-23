@@ -307,7 +307,7 @@
   }
 
   .slide.canRail:not(.rail) .sidebar nav {
-    transition: white-space var(--psi-app-shell-sidebar-duration) step-end allow-discrete;
+    transition: text-wrap-mode var(--psi-app-shell-sidebar-duration) step-end allow-discrete;
   }
 }
 
