@@ -4,6 +4,8 @@ import { RailContext } from "../AppShell/RailContext.js";
 import { IconChevronDown } from "../icons/IconChevronDown.js";
 import styles from "./nav-tree.module.css";
 
+const SIDEBAR = "[data-psi-app-shell-sidebar-scroller]";
+
 export interface NavGroupProps {
   /** The group's visible label, such as "Reports". */
   label: ReactNode;
@@ -42,10 +44,11 @@ export interface NavGroupProps {
 export function NavGroup({ label, icon, open, onOpenChange, children, className }: NavGroupProps) {
   const rootRef = useRef<HTMLLIElement>(null);
   const railed = useContext(RailContext);
-  // A flyout or a dialog that the sidebar holds is not in the rail.
+  // A flyout or a dialog that the sidebar holds is not in the rail, wherever a
+  // portal puts it. So: is the sidebar the nearest of these around the group?
   const [apart, setApart] = useState(false);
   useLayoutEffect(() => {
-    if (railed) setApart(rootRef.current!.closest("[popover], dialog") !== null);
+    if (railed) setApart(!rootRef.current!.closest(`[popover], dialog, ${SIDEBAR}`)?.matches(SIDEBAR));
   }, [railed]);
   const inRail = railed && !apart;
   const shown = open && !inRail;
