@@ -21,7 +21,7 @@ A plain <div> with no role and no tab stop (D165): the tab list inside it keeps 
 
 ## Theming
 
-This component has no `--psi-tabs-bar-*` tokens of its own. Its styling binds the `--psi-tabs-*` tokens; override those at any scope.
+Its `--psi-tabs-bar-*` tokens belong to its family. Its styling binds the `--psi-tabs-*` tokens; override those at any scope.
 
 
 

@@ -24,6 +24,8 @@ export { NavItem } from "./NavTree/NavItem.js";
 export type { NavItemProps } from "./NavTree/NavItem.js";
 export { AppShell } from "./AppShell/AppShell.js";
 export type { AppShellProps, AppShellFocusReturnReason } from "./AppShell/AppShell.js";
+export { AppShellBanner } from "./AppShell/AppShellBanner.js";
+export type { AppShellBannerProps } from "./AppShell/AppShellBanner.js";
 export { AspectRatio } from "./AspectRatio/AspectRatio.js";
 export type { AspectRatioProps } from "./AspectRatio/AspectRatio.js";
 export { Field, FieldContext } from "./Field/Field.js";

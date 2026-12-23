@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-75 React 19 components consuming @handamade/psi-tokens. Zero runtime dependencies, CSS Modules, full TypeScript support.
+76 React 19 components consuming @handamade/psi-tokens. Zero runtime dependencies, CSS Modules, full TypeScript support.
 
 Charts (bar, line, sparkline, Stat, ChartTable) live in [`@handamade/psi-charts`](../charts/README.md), not here: this package keeps no runtime dependencies.
 
@@ -45,7 +45,7 @@ Theme CSS never paints the page or sets its font, so your app root does (D107). 
     background: var(--psi-bg-primary);
     color: var(--psi-fg-primary);
   }
-  body { font: var(--psi-text-14-20-regular); }
+  body { margin: 0; font: var(--psi-text-14-20-regular); }
   button, input, select, textarea { font: inherit; }
 }
 ```

@@ -6,7 +6,7 @@ import {
   Button, IconButton, Card, Panel, Stack, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Toolbar,
   Menu, MenuItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, Split, SplitPane,
+  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AppShellBanner, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -52,6 +52,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["AppShell with a dark sidebar", <AppShell sidebarTheme="dark" skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<Button size={32} aria-expanded aria-controls="sidebar">Menu</Button>} />} sidebar={<NavTree aria-label="Main"><NavItem href="#o" current>Overview</NavItem><NavGroup label="Reports" open onOpenChange={() => {}}><NavItem href="#s">Sales</NavItem></NavGroup></NavTree>}><h1>Page</h1></AppShell>],
   ["Split (D171)", <Split orientation="horizontal" label="Resize orders and detail"><SplitPane label="Orders">o</SplitPane><SplitPane label="Detail" collapsible>d</SplitPane></Split>],
   ["Split collapsed (D171)", <Split orientation="vertical" label="Resize" defaultSize={0}><SplitPane label="Top" collapsible>t</SplitPane><SplitPane label="Bottom">b</SplitPane></Split>],
+  ["AppShell with a frame theme and page banners (D185)", <AppShell frameTheme="dark" skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<strong>Desk</strong>} />} banner={<Banner>App</Banner>} sidebar={<NavTree aria-label="Main"><NavItem href="#o" current>Overview</NavItem></NavTree>}><AppShellBanner><Banner variant="warning">Stale</Banner></AppShellBanner><h1>Page</h1></AppShell>],
   ["AppShell with panes (D171)", <AppShell header={<NavBar fluid brand={<strong>Desk</strong>} />}><Split orientation="horizontal" label="Resize"><SplitPane label="Positions">p</SplitPane><SplitPane label="Prices">q</SplitPane></Split></AppShell>],
   ["AspectRatio", <AspectRatio ratio={16 / 10}><img alt="demo" src="x.png" /></AspectRatio>],
   ["Input", <label>Name<Input size={32} /></label>],

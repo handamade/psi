@@ -163,6 +163,7 @@ ${themingSection(
   varsCss,
   guidance.states as { hover: string; active: string },
   varsCss === null ? boundFamilies(importedCss(c.name), familyVars) : [],
+  Object.values(familyVars).some((vars) => vars.includes(tokenName.replace("*", ""))),
 )}
 
 ${variantGuidanceSection}

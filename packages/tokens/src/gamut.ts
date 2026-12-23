@@ -1,15 +1,8 @@
 import { differenceCiede2000 } from "culori";
-import type { ChannelOp, Palette, SlotMap, ThemeDef } from "./dsl/types.js";
-import type { ResolvedTheme } from "./dsl/resolver.js";
+import type { Palette, SlotMap, ThemeDef } from "./dsl/types.js";
+import { applyOp, type ResolvedTheme } from "./dsl/resolver.js";
 
 const dE = differenceCiede2000();
-
-function applyOp(base: number, op?: ChannelOp): number {
-  if (!op) return base;
-  if (op.op === "set") return op.value;
-  if (op.op === "delta") return base + op.value;
-  return Math.min(base, op.value); // cap
-}
 
 /** Warn when sRGB clamping moved a resolved value by ΔE2000 > 2 (D19). */
 export function gamutWarnings(

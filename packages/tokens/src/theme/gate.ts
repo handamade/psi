@@ -11,6 +11,21 @@ import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-
 import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
 
+/** D185 — what to bind in place of a palette colour, by the key's group. */
+const PALETTE_ADVICE: Record<string, string> = {
+  surface: "--psi-bg-primary",
+  text: "--psi-fg-primary",
+  border: "--psi-border-neutral",
+};
+
+function describeBinding(v: ScopeViolation): string {
+  const what = `--psi-${v.component}-${v.key} (${v.group}) binds ${v.token}`;
+  const instead = PALETTE_ADVICE[v.group];
+  if (!v.token.startsWith("--psi-palette-") || !instead) return what;
+  return `${what}, a palette colour, which no contrast check reads; bind a semantic token, such as var(${instead}), ` +
+    `and to change its colour set that token's formula in the theme's overrides`;
+}
+
 /** Thrown when a theme fails the WCAG AA contrast gate or the D46 scope gate. */
 export class ThemeGateError extends Error {
   constructor(
@@ -33,7 +48,7 @@ export class ThemeGateError extends Error {
             ? `--psi-${v.component}-${v.key} is ${v.token}; a duration must be exactly ${v.scopes.join(" or ")}, so prefers-reduced-motion zeroes it (D141)`
             : v.group === "border-width"
               ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so every field keeps its edge (D157)`
-              : `--psi-${v.component}-${v.key} (${v.group}) binds ${v.token}`).join("; "));
+              : describeBinding(v)).join("; "));
     }
     super(`${theme} theme failed its gates — ${parts.join(" · ")}`);
     this.name = "ThemeGateError";
