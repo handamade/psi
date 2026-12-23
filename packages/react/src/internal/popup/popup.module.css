@@ -1,0 +1,52 @@
+/* packages/react/src/internal/popup/popup.module.css */
+/* D186: the one rule that keeps a popup inside the window, for Menu, Combobox
+   and Tooltip. Each keeps its own surface, margins and position-area, and says
+   in --_psi-popup-chrome what lies between its own height and the room it is
+   placed in: its block margins, and its padding and border when they are not
+   part of its height.
+
+   Only above the anchor floor. Below it, usePopupPlacement.ts places the popup. */
+
+/* D131: fill the room on the side with more of it. `height`, not `max-height`:
+   Chromium ignores max-height in a @position-try (measured in Chromium 149).
+   The minimum is half the room the anchor leaves, so the try fits only on the
+   larger side; a popup reaches it only when it overflows both sides, so the
+   height never stretches it. Read inside @position-try, where the percentage
+   and anchor-size() resolve. */
+.popup {
+  --_psi-popup-fit-height: calc(100% - var(--_psi-popup-chrome, 0px));
+  --_psi-popup-fit-min: calc((100dvh - anchor-size(height)) / 2 - var(--_psi-popup-chrome, 0px) - 1px);
+}
+
+@supports (anchor-name: --x) {
+  .popup {
+    position: fixed;
+    /* The last two run only for a popup taller than the room on both sides of
+       its anchor, even at its own cap (D131). */
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline,
+      --psi-popup-fit,
+      --psi-popup-fit flip-block;
+  }
+}
+
+@position-try --psi-popup-fit {
+  height: var(--_psi-popup-fit-height);
+  min-height: var(--_psi-popup-fit-min);
+}
+
+/* The same for a popup asked to sit beside its anchor (Tooltip): it leaves the
+   anchor's row, above or below it. */
+@position-try --psi-popup-fit-above {
+  position-area: top;
+  height: var(--_psi-popup-fit-height);
+  min-height: var(--_psi-popup-fit-min);
+}
+
+@position-try --psi-popup-fit-below {
+  position-area: bottom;
+  height: var(--_psi-popup-fit-height);
+  min-height: var(--_psi-popup-fit-min);
+}

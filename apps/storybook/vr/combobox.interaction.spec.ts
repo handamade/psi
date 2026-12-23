@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { belowAnchorFloor } from "./below-anchor-floor.js";
 
 /** D130 — the Combobox in a real browser. These take no screenshots, so they
  * pass on macOS too. jsdom's Popover polyfill implements neither the top
@@ -90,17 +91,8 @@ test("Tab closes the list and moves focus on, picking nothing @interaction", asy
   await expect(page.locator('input[type="hidden"][name="city"]')).toHaveValue("");
 });
 
-async function popupAtLeastAsWide(page: Page, belowAnchorFloor = false) {
+async function popupAtLeastAsWide(page: Page) {
   await page.goto(story("open-in-field"), { waitUntil: "networkidle" });
-  if (belowAnchorFloor) {
-    // Faking CSS.supports reaches the hook, not the stylesheet's
-    // @supports (anchor-name) block, which Chromium still applies: its
-    // position-area would offset the script's inset a second time. A browser
-    // below the floor has neither, so switch the CSS path off too.
-    await page.addStyleTag({
-      content: "[data-psi-combobox-popup] { position-area: none !important; position-try-fallbacks: none !important; }",
-    });
-  }
   await openFirst(page);
   const control = (await page.locator("[data-psi-combobox]").first().boundingBox())!;
   const box = (await popup(page).boundingBox())!;
@@ -117,12 +109,9 @@ test("the popup is at least as wide as the control under controlWidth, on the an
 });
 
 test("the popup is at least as wide as the control with the JS fallback forced @interaction", async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = CSS.supports.bind(CSS);
-    CSS.supports = ((...args: [string, string?]) =>
-      /anchor/.test(args.join(" ")) ? false : original(...(args as [string, string]))) as typeof CSS.supports;
-  });
-  expect(await popupAtLeastAsWide(page, true)).toMatch(/^24\d(\.\d+)?px$/);
+  const switchedOff = await belowAnchorFloor(page);
+  expect(await popupAtLeastAsWide(page)).toMatch(/^24\d(\.\d+)?px$/);
+  expect(switchedOff()).toBeGreaterThan(0);
 });
 
 test("a long list stops at 320px, scrolls, and keeps the highlight in view while arrowing @interaction", async ({ page }) => {

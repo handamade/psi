@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { act, render, fireEvent, screen } from "@testing-library/react";
+import { useState } from "react";
+import { Dialog } from "../Dialog/Dialog.js";
 import { PointTooltip, pointTooltipCentre } from "./PointTooltip.js";
 
 const bubble = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-placement]");
@@ -97,5 +99,57 @@ describe("PointTooltip (D165)", () => {
     expect(bubble(container)!.style.left).toBe("250px");
     rerender(<div><PointTooltip open x={150} y={0}>x</PointTooltip></div>);
     expect(bubble(container)!.style.left).toBe("150px");
+  });
+
+  it("Escape closes only the bubble inside a Dialog; the next one closes the Dialog (D186)", () => {
+    const onClose = vi.fn();
+    function Plot() {
+      const [open, setOpen] = useState(true);
+      return <PointTooltip open={open} x={0} y={0} onDismiss={() => setOpen(false)}>12 Mar</PointTooltip>;
+    }
+    render(<Dialog open onClose={onClose} title="Spending"><Plot /></Dialog>);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(bubble(dialog)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledWith("esc");
+  });
+
+  it("without onDismiss the Dialog keeps its Escape (D186)", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="Spending"><PointTooltip open x={0} y={0}>x</PointTooltip></Dialog>);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onClose).toHaveBeenCalledWith("esc");
+  });
+
+  it("measures again when the plot or the bubble changes size with no render (D186)", () => {
+    const observed: Element[] = [];
+    let resized = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resized = callback; }
+      observe(el: Element) { observed.push(el); }
+      unobserve() {}
+      disconnect = disconnect;
+    });
+    let plot = 300;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(function (this: HTMLElement) {
+      return this.parentElement;
+    });
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => plot);
+    try {
+      const { container, rerender } = render(<div data-testid="plot"><PointTooltip open x={240} y={0}>x</PointTooltip></div>);
+      expect(bubble(container)!.style.left).toBe("240px");
+      expect(observed).toEqual(expect.arrayContaining([screen.getByTestId("plot"), bubble(container)]));
+      plot = 200;
+      act(() => resized());
+      expect(bubble(container)!.style.left).toBe("150px");
+      rerender(<div data-testid="plot"><PointTooltip open={false} x={240} y={0}>x</PointTooltip></div>);
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

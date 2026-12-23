@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createElement } from "react";
+import { Combobox } from "../Combobox/Combobox.js";
+import { Dialog } from "../Dialog/Dialog.js";
+import { Menu } from "../Menu/Menu.js";
+import { MenuItem } from "../Menu/MenuItem.js";
 import { Tooltip } from "./Tooltip.js";
+import type { TooltipProps } from "./Tooltip.js";
 
 describe("Tooltip", () => {
   it("does not show tooltip content by default", () => {
@@ -229,17 +235,266 @@ describe("Tooltip", () => {
       }
     });
 
-    it("lets the bubble take the pointer and bridges the gap on every side", () => {
+    it("bridges the gap with the popover's own edge, on whichever side it opens (D186)", () => {
       const css = readFileSync(join(import.meta.dirname, "tooltip.module.css"), "utf8");
-      const bubble = /\.tooltip\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-      expect(bubble).not.toMatch(/pointer-events:\s*none/);
-      const bridge = /\.tooltip::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-      expect(bridge).toMatch(/content:\s*""/);
-      expect(bridge).toMatch(/position:\s*absolute/);
-      for (const side of ["top", "bottom", "left", "right"]) {
-        const rule = new RegExp(`\\.${side}::before\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
-        expect(rule, side).toMatch(/var\(--psi-space-4\)/);
+      const box = /\.tooltip\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+      expect(box).not.toMatch(/pointer-events:\s*none/);
+      expect(box).toMatch(/padding:\s*var\(--psi-space-4\)/);
+      expect(box).toMatch(/margin:\s*0/);
+    });
+  });
+
+  describe("the top layer (D186)", () => {
+    it("is a manual popover inside the wrapper, shown while it is in the page", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<Tooltip content="tip"><button>t</button></Tooltip>);
+      await user.tab();
+      const tip = screen.getByRole("tooltip");
+      expect(tip).toHaveAttribute("popover", "manual");
+      expect(tip).toHaveAttribute("data-open");
+      expect(container.firstElementChild).toContainElement(tip);
+    });
+
+    it("works without the Popover API, as in a consumer's jsdom test", async () => {
+      const { showPopover } = HTMLElement.prototype;
+      // @ts-expect-error the API is missing there
+      delete HTMLElement.prototype.showPopover;
+      try {
+        const user = userEvent.setup();
+        render(<Tooltip content="tip"><button>t</button></Tooltip>);
+        await user.tab();
+        expect(screen.getByRole("tooltip")).toHaveTextContent("tip");
+      } finally {
+        HTMLElement.prototype.showPopover = showPopover;
       }
+    });
+
+    it("hides on a press outside it", async () => {
+      const user = userEvent.setup();
+      render(<Tooltip content="tip"><button>t</button></Tooltip>);
+      await user.tab();
+      fireEvent.pointerDown(screen.getByRole("tooltip"));
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+  });
+
+  it.each(["top", "bottom", "left", "right", "start", "end"] as const)("takes placement %s", async (placement) => {
+    const user = userEvent.setup();
+    render(<Tooltip content="tip" placement={placement}><button>t</button></Tooltip>);
+    await user.tab();
+    expect(screen.getByRole("tooltip").className).toContain(placement);
+  });
+
+  describe("Escape (D186)", () => {
+    it("closes only the tooltip inside a Dialog; the next one closes the Dialog", async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(
+        <Dialog open onClose={onClose} title="Rates">
+          <Tooltip content="tip"><button>t</button></Tooltip>
+        </Dialog>,
+      );
+      const trigger = screen.getByRole("button", { name: "t" });
+      act(() => trigger.focus());
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(trigger).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(onClose).toHaveBeenCalledWith("esc");
+    });
+
+    it("does not come back from a hover that began before the key", () => {
+      vi.useFakeTimers();
+      try {
+        render(<Tooltip content="tip"><button>t</button></Tooltip>);
+        const trigger = screen.getByRole("button", { name: "t" });
+        act(() => trigger.focus());
+        fireEvent.mouseOver(trigger);
+        fireEvent.keyDown(trigger, { key: "Escape" });
+        act(() => { vi.advanceTimersByTime(500); });
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("hides, and closes an open menu on the same key", () => {
+      vi.useFakeTimers();
+      try {
+        const onClose = vi.fn();
+        render(
+          <Menu open onClose={onClose} trigger={<Tooltip content="More"><button>Actions</button></Tooltip>}>
+            <MenuItem onSelect={() => {}}>Edit</MenuItem>
+          </Menu>,
+        );
+        fireEvent.mouseOver(screen.getByRole("button", { name: "Actions" }));
+        act(() => { vi.advanceTimersByTime(150); });
+        expect(screen.getByRole("tooltip")).toBeInTheDocument();
+        fireEvent.keyDown(screen.getByRole("menuitem", { hidden: true }), { key: "Escape" });
+        expect(screen.queryByRole("tooltip")).toBeNull();
+        expect(onClose).toHaveBeenCalledWith("esc");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe("a Combobox and Escape (D186)", () => {
+    const options = [{ value: "a", label: "Amsterdam" }, { value: "b", label: "Berlin" }];
+
+    it("the one key hides the hint and closes the Combobox's list, and not the Dialog; the next closes the Dialog", async () => {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(
+        <Dialog open onClose={onClose} title="City">
+          <Tooltip content="tip"><button>t</button></Tooltip>
+          <Combobox aria-label="City" options={options} />
+        </Dialog>,
+      );
+      const input = screen.getByRole("combobox");
+      act(() => input.focus());
+      await user.keyboard("{ArrowDown}");
+      expect(input).toHaveAttribute("aria-expanded", "true");
+      await user.hover(screen.getByRole("button", { name: "t" }));
+      expect(await screen.findByRole("tooltip")).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      expect(input).toHaveAttribute("aria-expanded", "false");
+      expect(onClose).not.toHaveBeenCalled();
+      await user.keyboard("{Escape}");
+      expect(onClose).toHaveBeenCalledWith("esc");
+    });
+
+    it("leaves the list open when the caller's onKeyDown prevents that key", async () => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <Tooltip content="tip"><button>t</button></Tooltip>
+          <Combobox aria-label="City" options={options} onKeyDown={(e) => { if (e.key === "Escape") e.preventDefault(); }} />
+        </>,
+      );
+      const input = screen.getByRole("combobox");
+      act(() => input.focus());
+      await user.keyboard("{ArrowDown}");
+      await user.hover(screen.getByRole("button", { name: "t" }));
+      expect(await screen.findByRole("tooltip")).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      expect(input).toHaveAttribute("aria-expanded", "true");
+    });
+  });
+
+  it("goes when its trigger never comes into view, as when a window gets focus back (D186)", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        setTimeout(() => callback([{ isIntersecting: false }]), 0);
+      }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      render(<Tooltip content="tip"><button>t</button></Tooltip>);
+      act(() => screen.getByRole("button").focus());
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("goes when its trigger scrolls out of view, and then takes no Escape (D186)", async () => {
+    let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: typeof report) { report = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<Dialog open onClose={onClose} title="Rates"><Tooltip content="tip"><button>t</button></Tooltip></Dialog>);
+      act(() => screen.getByRole("button", { name: "t" }).focus());
+      // A focused trigger may still be scrolling into view.
+      act(() => report([{ isIntersecting: false }]));
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      act(() => report([{ isIntersecting: true }]));
+      act(() => report([{ isIntersecting: false }]));
+      expect(screen.queryByRole("tooltip")).toBeNull();
+      await user.keyboard("{Escape}");
+      expect(onClose).toHaveBeenCalledWith("esc");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(["Height", "Width"])("is focusable only when it scrolls (%s), so a click on it does not move focus into it (D186)", async (axis) => {
+    const user = userEvent.setup();
+    render(<Tooltip content="tip"><button>t</button></Tooltip>);
+    await user.tab();
+    expect(screen.getByText("tip")).not.toHaveAttribute("tabindex");
+    await user.tab();
+    vi.spyOn(Element.prototype, `scroll${axis}` as "scrollHeight", "get").mockReturnValue(200);
+    vi.spyOn(Element.prototype, `client${axis}` as "clientHeight", "get").mockReturnValue(100);
+    try {
+      act(() => screen.getByRole("button").focus());
+      expect(screen.getByText("tip")).toHaveAttribute("tabindex", "-1");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  describe("the trigger's ARIA (D186)", () => {
+    it("adds its id to the trigger's own aria-describedby, and takes only its own away", async () => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <Tooltip content="tip"><button aria-describedby="why">t</button></Tooltip>
+          <p id="why">Because</p>
+        </>,
+      );
+      const trigger = screen.getByRole("button", { name: "t" });
+      expect(trigger).toHaveAttribute("aria-describedby", "why");
+      await user.tab();
+      expect(trigger).toHaveAttribute("aria-describedby", `why ${screen.getByRole("tooltip").id}`);
+      expect(trigger).toHaveAccessibleDescription("Because tip");
+      await user.keyboard("{Escape}");
+      expect(trigger).toHaveAttribute("aria-describedby", "why");
+    });
+
+    it("leaves the trigger's own aria-haspopup and aria-expanded", async () => {
+      const user = userEvent.setup();
+      render(<Tooltip content="tip"><button aria-haspopup="dialog" aria-expanded={false}>t</button></Tooltip>);
+      await user.tab();
+      expect(screen.getByRole("button")).toHaveAttribute("aria-haspopup", "dialog");
+      expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("hands a Menu's aria-haspopup, aria-expanded and aria-controls to the menu's trigger", () => {
+      const menu = (open: boolean) => (
+        <Menu open={open} onClose={() => {}} trigger={<Tooltip content="More"><button>Actions</button></Tooltip>}>
+          <MenuItem onSelect={() => {}}>Edit</MenuItem>
+        </Menu>
+      );
+      const { rerender } = render(menu(false));
+      const trigger = screen.getByRole("button", { name: "Actions" });
+      expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      rerender(menu(true));
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      expect(trigger).toHaveAttribute("aria-controls", screen.getByRole("menu", { hidden: true }).id);
+    });
+
+    it("passes nothing but aria-* on", () => {
+      render(createElement(Tooltip, { content: "tip", title: "no", "aria-label": "Named", children: <button>t</button> } as TooltipProps));
+      expect(screen.getByRole("button", { name: "Named" })).not.toHaveAttribute("title");
     });
   });
 });
