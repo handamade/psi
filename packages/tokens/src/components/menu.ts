@@ -14,7 +14,9 @@ export const menuVars: Record<string, string> = {
   "item-bg-hover": "var(--psi-fill-neutral3)",
   "item-bg-active": "var(--psi-fill-neutral4)",
   "item-fg": "var(--psi-popup-fg)",
-  "item-fg-danger": "var(--psi-fg-danger)",
+  // D197 — D173's ink, solved for harder surfaces than the hovered row;
+  // fg-danger falls to 4.32 there in a dark theme derived from a brand.
+  "item-fg-danger": "var(--psi-fg-danger-on-tint)",
   "item-fg-disabled": "var(--psi-fg-quaternary)",
   "separator-border": "var(--psi-border-faint)",
   // D82 — the ring on a focused item; until then the browser drew its own.
