@@ -5,6 +5,7 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { withCustomConfig } from "react-docgen-typescript";
+import ts from "typescript";
 import { a11yMeta } from "../src/a11y-meta.js";
 
 const root = join(import.meta.dirname, "..");
@@ -93,8 +94,36 @@ const manifest = COMPONENTS.map((name) => {
   };
 });
 
+/** The data's types (D187), read with the TypeScript checker, so an agent and
+ * the docs learn the column kinds and grains from the source. A union is
+ * written out: a reader needs `"money"`, not the name `ColumnKind`. */
+const DATA_TYPES = ["TypedTable", "Column"];
+
+function dataTypes() {
+  const file = join(root, "src", "types.ts");
+  const program = ts.createProgram([file], { strict: true, skipLibCheck: true, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler });
+  const checker = program.getTypeChecker();
+  const source = program.getSourceFile(file)!;
+  const exports = checker.getExportsOfModule(checker.getSymbolAtLocation(source)!);
+  const text = (symbol: ts.Symbol) => ts.displayPartsToString(symbol.getDocumentationComment(checker)).replace(/\s+/g, " ").trim();
+  const written = (type: ts.Type) => checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation | (type.isUnion() ? ts.TypeFormatFlags.InTypeAlias : 0));
+  return DATA_TYPES.map((name) => {
+    const symbol = exports.find((e) => e.name === name);
+    if (!symbol) throw new Error(`emit-manifest: src/types.ts exports no ${name}`);
+    const fields = checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(symbol)).map((p) => {
+      const optional = (p.flags & ts.SymbolFlags.Optional) !== 0;
+      const type = checker.getTypeOfSymbolAtLocation(p, source);
+      const tag = p.getJsDocTags(checker).find((t) => t.name === "default");
+      const typed = written(optional ? checker.getNonNullableType(type) : type);
+      if (typed === "any") throw new Error(`emit-manifest: ${name}.${p.name} has no type; build @handamade/psi-react first`);
+      return { name: p.name, type: typed, required: !optional, default: tag ? ts.displayPartsToString(tag.text).trim() : null, description: text(p) };
+    });
+    return { name, description: text(symbol), fields };
+  });
+}
+
 mkdirSync(join(root, "dist"), { recursive: true });
-writeFileSync(join(root, "dist", "manifest.json"), JSON.stringify({ components: manifest }, null, 2) + "\n");
+writeFileSync(join(root, "dist", "manifest.json"), JSON.stringify({ components: manifest, types: dataTypes() }, null, 2) + "\n");
 
 // The inherited names go in a separate file; identical sets are stored once.
 const sets: string[][] = [];

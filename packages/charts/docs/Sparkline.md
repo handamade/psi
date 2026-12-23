@@ -8,14 +8,58 @@ A small inline trend (D166): the line muted, the latest point in series 1. `role
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `data` | `TypedTable` | — | yes | The rows. |
-| `label` | `string` | — | yes | Starts the accessible name: "{label}, from {first} in {when} to {last} in {when}". |
+| `label` | `string` | — | yes | Starts the accessible name: "{label}, from {first} in {when} to {last} in {when}", and "no value yet for {when}" when the current period has none. |
 | `x` | `string` | — | yes | The category column. |
 | `y` | `string` | — | yes | The value column. |
 | `width` | `number` | 120 | no | The svg's width, in px. |
 | `height` | `number` | 32 | no | The svg's height, in px. |
-| `locale` | `string` | — | no | For every number and date. Unset: the runtime's default locale. |
-| `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete point's time in the name. |
+| `locale` | `string` | — | no | For every number and date. Unset: `PsiProvider formats.locale`, then the runtime's default locale. |
+| `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete point's time in the name. Unset: `PsiProvider words.charts`, then English. |
 | `className` | `string` | — | no | On the `<svg>`. |
+
+## Data
+
+### TypedTable
+
+The data every chart draws (D166): typed columns, and rows by column key.
+
+| Field | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `columns` | `Column[]` | — | yes | What each key holds. |
+| `rows` | `Row[]` | — | yes | One object per category, in the order drawn, evenly spaced: each column's key with a `string`, a `number`, or `null` for a missing value. |
+| `partial` | `{ rows: number[]; current?: number \| undefined; }` | — | no | Incomplete time buckets: `rows` lists them all, `current` is the one cut off by today. |
+
+### Column
+
+A column: its key, and how its cells are written (D187). The rest of it is `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first day), an ISO date and time, or milliseconds since 1970.
+
+| Field | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `key` | `string` | — | yes | The cells' key in each row. |
+| `kind` | `"label" \| "time" \| "money" \| "count" \| "rate" \| "percent"` | — | yes | `money` is in integer minor units, `percent` in points (12.5 is 12.5%). `rate` is a number with set places, such as an exchange rate. |
+| `currency` | `string` | — | no | ISO 4217 code. Required for "money": Psi does not guess a currency. |
+| `decimals` | `number \| readonly [number, number]` | — | no | Decimal places: a number, or `[least, most]`. Unset: money has its currency's, a count up to 3, a rate 4 and a percent 1. |
+| `notation` | `"standard" \| "compact" \| "short"` | "standard" | no | For large numbers. `compact` is the locale's own ("€1.3m", "1,3 Mio. €"). `short` is the shorthand traders write ("+5.00m", "250k"). It has no places for thousands and two above. |
+| `signed` | `boolean` | — | no | Always show + or −, and neither on zero (a change). |
+| `grain` | `"second" \| "minute" \| "hour" \| "day" \| "week" \| "month" \| "year"` | — | no | For "time". Unset: what the value itself is written to. |
+| `timeZone` | `string` | — | no | For "time", an IANA name such as "Europe/London". It moves only a value that names an instant: one with `Z` or an offset, or milliseconds since 1970. Unset: `PsiProvider`'s, then UTC. |
+
+### Example
+
+```ts
+const data: TypedTable = {
+  columns: [
+    { key: "at", kind: "time", grain: "minute", timeZone: "Europe/London" },
+    { key: "eurusd", kind: "rate", decimals: 5 },
+    { key: "volume", kind: "count", notation: "short" },
+    { key: "value", kind: "money", currency: "USD" },
+  ],
+  rows: [
+    { at: "2026-03-02T09:00Z", eurusd: 1.08423, volume: 1250000, value: 135528750 },
+    { at: "2026-03-02T09:01Z", eurusd: 1.08431, volume: null, value: null },
+  ],
+};
+```
 
 ## Keyboard & assistive tech
 
@@ -23,7 +67,7 @@ A small inline trend (D166): the line muted, the latest point in series 1. `role
 |---|---|
 
 
-Not focusable. role="img", named from its label and its first and last values; no table view.
+Not focusable. role="img", named from its label and its first and last values; no table view. Its sentence is translatable in PsiProvider words.charts: trendLabel, noTrendLabel, noValueLabel.
 
 ## Theming
 

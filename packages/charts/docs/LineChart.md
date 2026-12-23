@@ -7,6 +7,7 @@ Lines by category (D166): series 1 to 6, each with its own marker shape and a di
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
+| `valueRange` | `"zero" \| "data"` | — | no | Where the value axis starts (D187). `"zero"` keeps heights in proportion. `"data"` runs from the lowest to the highest value, so a small move shows: for a price or an exchange rate, where zero says nothing. Unset, it is `"data"` when the first series is a `rate`, and `"zero"` for every other kind. |
 | `data` | `TypedTable` | — | yes | The rows to draw. Money cells are integer minor units. |
 | `label` | `string` | — | yes | The chart's title, the table's caption and the plot's accessible name. |
 | `x` | `string` | — | yes | The category column: a `label` or `time` column. |
@@ -20,15 +21,59 @@ Lines by category (D166): series 1 to 6, each with its own marker shape and a di
 | `titleAs` | `"span" \| "h2" \| "h3" \| "h4"` | span | no | The title's element, for a dashboard that wants headings. |
 | `width` | `number` | — | no | A fixed width in px. Otherwise the chart fills its container. |
 | `height` | `number` | 240 | no | The drawing's height in px, the axis labels included (the title, legend and switch sit outside it). A horizontal BarChart sizes from its rows unless given one. |
-| `locale` | `string` | — | no | For every number and date. Unset: the runtime's default locale. |
+| `locale` | `string` | — | no | For every number and date. Unset: `PsiProvider formats.locale`, then the runtime's default locale. Set one of them when you render on a server. |
 | `chartTabLabel` | `string` | Chart | no | The switch's chart segment. |
 | `tableTabLabel` | `string` | Table | no | The switch's table segment. |
 | `emptyLabel` | `string` | No data | no | Shown instead of the chart when there are no rows. |
 | `keysLabel` | `string` | Use the arrow keys to read values. | no | Ends the plot's accessible name. |
 | `announce` | `boolean` | true, or what the PsiProvider says | no | False: the plot has no live region, for an app with an announcer of its own (D180). It wins over a `PsiProvider`, which otherwise speaks the readout. |
 | `onAnnounce` | `((message: string) => void)` | — | no | Called with each readout as the arrow keys move, in the words the live region speaks (D180). Pair it with `announce={false}`, or each line is said twice. |
-| `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. |
+| `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the four above it, for every chart. |
 | `className` | `string` | — | no | On the `<figure>`. |
+
+## Data
+
+### TypedTable
+
+The data every chart draws (D166): typed columns, and rows by column key.
+
+| Field | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `columns` | `Column[]` | — | yes | What each key holds. |
+| `rows` | `Row[]` | — | yes | One object per category, in the order drawn, evenly spaced: each column's key with a `string`, a `number`, or `null` for a missing value. |
+| `partial` | `{ rows: number[]; current?: number \| undefined; }` | — | no | Incomplete time buckets: `rows` lists them all, `current` is the one cut off by today. |
+
+### Column
+
+A column: its key, and how its cells are written (D187). The rest of it is `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first day), an ISO date and time, or milliseconds since 1970.
+
+| Field | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `key` | `string` | — | yes | The cells' key in each row. |
+| `kind` | `"label" \| "time" \| "money" \| "count" \| "rate" \| "percent"` | — | yes | `money` is in integer minor units, `percent` in points (12.5 is 12.5%). `rate` is a number with set places, such as an exchange rate. |
+| `currency` | `string` | — | no | ISO 4217 code. Required for "money": Psi does not guess a currency. |
+| `decimals` | `number \| readonly [number, number]` | — | no | Decimal places: a number, or `[least, most]`. Unset: money has its currency's, a count up to 3, a rate 4 and a percent 1. |
+| `notation` | `"standard" \| "compact" \| "short"` | "standard" | no | For large numbers. `compact` is the locale's own ("€1.3m", "1,3 Mio. €"). `short` is the shorthand traders write ("+5.00m", "250k"). It has no places for thousands and two above. |
+| `signed` | `boolean` | — | no | Always show + or −, and neither on zero (a change). |
+| `grain` | `"second" \| "minute" \| "hour" \| "day" \| "week" \| "month" \| "year"` | — | no | For "time". Unset: what the value itself is written to. |
+| `timeZone` | `string` | — | no | For "time", an IANA name such as "Europe/London". It moves only a value that names an instant: one with `Z` or an offset, or milliseconds since 1970. Unset: `PsiProvider`'s, then UTC. |
+
+### Example
+
+```ts
+const data: TypedTable = {
+  columns: [
+    { key: "at", kind: "time", grain: "minute", timeZone: "Europe/London" },
+    { key: "eurusd", kind: "rate", decimals: 5 },
+    { key: "volume", kind: "count", notation: "short" },
+    { key: "value", kind: "money", currency: "USD" },
+  ],
+  rows: [
+    { at: "2026-03-02T09:00Z", eurusd: 1.08423, volume: 1250000, value: 135528750 },
+    { at: "2026-03-02T09:01Z", eurusd: 1.08431, volume: null, value: null },
+  ],
+};
+```
 
 ## Keyboard & assistive tech
 
@@ -39,7 +84,7 @@ Lines by category (D166): series 1 to 6, each with its own marker shape and a di
 | Home / End | Move to the first or last category. |
 | Escape | Clears the active category. With none active it passes on, so a Dialog around the chart closes. |
 
-The plot is one tab stop, a group named "{label}. {keysLabel}". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. announce={false} leaves the live region out and onAnnounce takes each line, for an app with an announcer of its own; under a PsiProvider the provider speaks it (D180). The Chart/Table switch is a SegmentedControl in a TabsBar, named "{label}: view", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel, partialLabels.
+The plot is one tab stop, a group named "{label}. {keysLabel}". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. announce={false} leaves the live region out and onAnnounce takes each line, for an app with an announcer of its own; under a PsiProvider the provider speaks it (D180). The Chart/Table switch is a SegmentedControl in a TabsBar, named "{label}: view", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. New data under a chosen category changes the tooltip and is not spoken; the next key press reads it. The hidden view is not rendered until it is shown. Forced colours keep the zero line, the crosshair and the grid. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel and partialLabels, or once for every chart in PsiProvider words.charts, which also has otherLabel and viewLabel.
 
 ## Theming
 

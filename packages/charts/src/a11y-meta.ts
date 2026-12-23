@@ -20,19 +20,19 @@ const plotKeys: A11yEntry["keyboard"] = [
 ];
 
 const plotNotes =
-  "The plot is one tab stop, a group named \"{label}. {keysLabel}\". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. announce={false} leaves the live region out and onAnnounce takes each line, for an app with an announcer of its own; under a PsiProvider the provider speaks it (D180). The Chart/Table switch is a SegmentedControl in a TabsBar, named \"{label}: view\", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel, partialLabels.";
+  "The plot is one tab stop, a group named \"{label}. {keysLabel}\". A keyboard move speaks the category and every value through PointTooltip's polite live region; a pointer move shows the tooltip without speaking. announce={false} leaves the live region out and onAnnounce takes each line, for an app with an announcer of its own; under a PsiProvider the provider speaks it (D180). The Chart/Table switch is a SegmentedControl in a TabsBar, named \"{label}: view\", and the table view is a ChartTable with a caption and row headers. Series are told apart by order, the legend, marker shapes and direct labels as well as colour. New data under a chosen category changes the tooltip and is not spoken; the next key press reads it. The hidden view is not rendered until it is shown. Forced colours keep the zero line, the crosshair and the grid. Translatable: chartTabLabel, tableTabLabel, emptyLabel, keysLabel and partialLabels, or once for every chart in PsiProvider words.charts, which also has otherLabel and viewLabel.";
 
 export const a11yMeta: Record<string, A11yEntry> = {
   BarChart: { keyboard: plotKeys, notes: plotNotes, accessibleName: { oneOf: ["label"] } },
   LineChart: { keyboard: plotKeys, notes: plotNotes, accessibleName: { oneOf: ["label"] } },
   Sparkline: {
     keyboard: [],
-    notes: "Not focusable. role=\"img\", named from its label and its first and last values; no table view.",
+    notes: "Not focusable. role=\"img\", named from its label and its first and last values; no table view. Its sentence is translatable in PsiProvider words.charts: trendLabel, noTrendLabel, noValueLabel.",
     accessibleName: { oneOf: ["label"] },
   },
   Stat: {
     keyboard: [],
-    notes: "Not focusable. The arrow is aria-hidden; the sign carries the direction, so the change never rests on colour (WCAG 1.4.1).",
+    notes: "Not focusable. role=\"group\", named by its label. The arrow is aria-hidden; the sign carries the direction, so the change never rests on colour (WCAG 1.4.1).",
   },
   ChartTable: {
     keyboard: [],

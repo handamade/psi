@@ -21,7 +21,7 @@ export type Row = Record<string, Cell>;
 export interface TypedTable {
   /** What each key holds. */
   columns: Column[];
-  /** One object per category, in the order drawn, evenly spaced. */
+  /** One object per category, in the order drawn, evenly spaced: each column's key with a `string`, a `number`, or `null` for a missing value. */
   rows: Row[];
   /** Incomplete time buckets: `rows` lists them all, `current` is the one cut off by today. */
   partial?: { rows: number[]; current?: number };

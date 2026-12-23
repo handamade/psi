@@ -77,3 +77,45 @@ export function pathBox(path: Element): { left: number; right: number; top: numb
   }
   return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
 }
+
+/** Two waves, so a line looks like a price and is the same in every render. */
+const wave = (i: number) => Math.sin(i / 14) + 0.25 * Math.sin(i / 2.3);
+
+/** EUR/USD for an hour and a half, a row a minute. */
+export const intradayRate: TypedTable = {
+  columns: [
+    { key: "at", kind: "time", grain: "minute", timeZone: "Europe/London" },
+    { key: "eurusd", kind: "rate", decimals: 5 },
+  ],
+  rows: Array.from({ length: 90 }, (_, i) => ({ at: Date.UTC(2026, 2, 2, 9, i), eurusd: Number((1.0842 + 0.0006 * wave(i)).toFixed(5)) })),
+};
+
+/** Four trading days, 08:00 to 17:00, a row an hour. The nights have no rows, and take no room. */
+export const hourlyPrices: TypedTable = {
+  columns: [
+    { key: "at", kind: "time", grain: "hour" },
+    { key: "bid", kind: "money", currency: "USD" },
+    { key: "ask", kind: "money", currency: "USD" },
+  ],
+  rows: [2, 3, 4, 5].flatMap((day, d) =>
+    Array.from({ length: 10 }, (_, h) => {
+      const bid = Math.round(18420 + 90 * wave((d * 10 + h) * 2.2));
+      return { at: new Date(Date.UTC(2026, 2, day, 8 + h)).toISOString(), bid, ask: bid + 35 };
+    }),
+  ),
+};
+
+/** Net position by currency. */
+export const netPositions: TypedTable = {
+  columns: [
+    { key: "currency", kind: "label" },
+    { key: "net", kind: "count", notation: "short", signed: true },
+  ],
+  rows: [
+    { currency: "EUR", net: 5_000_000 },
+    { currency: "GBP", net: -2_250_000 },
+    { currency: "JPY", net: 850_000 },
+    { currency: "CHF", net: -400_000 },
+    { currency: "AUD", net: 1_750_000 },
+  ],
+};

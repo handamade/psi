@@ -87,7 +87,7 @@ export function getExport(name: string): ExportInfo {
  * that exports the name. */
 export function readGeneratedDoc(name: string): string {
   const raw = readFileSync(join(ownerOf(name).pkg.root, "docs", `${name}.md`), "utf8");
-  return raw.replace(/^<!--[^\n]*-->\n/, "");
+  return withoutComment(raw);
 }
 
 const cache = new Map<ThemeName, Resolved>();
@@ -153,6 +153,10 @@ export function loadGuides(): GuideSource[] {
     .sort((a, b) => a.order - b.order);
 }
 
+/** D187: TypedTable's page answers for every type its tables spell out. */
+const DATA_TYPES = [{ name: "TypedTable", aliases: ["Column", "ColumnKind", "Cell", "Row"] }];
+const withoutComment = (md: string) => md.replace(/^<!--[^\n]*-->\n/, "");
+
 let inputCache: DocsInput | undefined;
 export function loadDocsInput(): DocsInput {
   inputCache ??= {
@@ -164,6 +168,7 @@ export function loadDocsInput(): DocsInput {
     exports: components.map(({ name, description, props }) => ({ name, description, props })),
     icons: { names: manifest.icons, ...manifest.iconDetails },
     hooks: manifest.hooks,
+    types: DATA_TYPES.map((t) => ({ ...t, doc: withoutComment(readFileSync(join(chartsRoot, "docs", `${t.name}.md`), "utf8")) })),
     generatedDocs: Object.fromEntries(components.map((c) => [c.name, readGeneratedDoc(c.name)])),
     guidance: guidance(),
     uiSdk: uiSdk(),

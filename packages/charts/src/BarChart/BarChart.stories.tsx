@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { monthlySpend, negativeFlows } from "../fixtures";
+import { monthlySpend, negativeFlows, netPositions } from "../fixtures";
 import { BarChart } from "./BarChart";
 
 const meta: Meta<typeof BarChart> = {
@@ -41,4 +41,9 @@ export const Negative: Story = {
     series: ["income", "refunds", "fees"],
     layout: "stacked",
   },
+};
+
+/** Large amounts in the shorthand traders write, each with its sign (D187). */
+export const ShortAmounts: Story = {
+  args: { data: netPositions, label: "Net position", x: "currency", series: ["net"] },
 };

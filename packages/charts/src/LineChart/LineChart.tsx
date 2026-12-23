@@ -24,7 +24,7 @@ import type { ChartProps } from "../types";
 import styles from "../internal/chart.module.css";
 
 export interface LineChartProps extends ChartProps {
-  /** Where the value axis starts (D187). `"zero"` keeps heights in proportion. `"data"` runs from the lowest to the highest value, so a small move shows: for a price or an exchange rate, where zero says nothing. @default "data" when the first series is a `rate`, otherwise "zero" */
+  /** Where the value axis starts (D187). `"zero"` keeps heights in proportion. `"data"` runs from the lowest to the highest value, so a small move shows: for a price or an exchange rate, where zero says nothing. Unset, it is `"data"` when the first series is a `rate`, and `"zero"` for every other kind. */
   valueRange?: "zero" | "data";
 }
 

@@ -29,6 +29,8 @@ const exampleHtml = await Promise.all(
 const keyboard = page.members
   .map((m) => ({ name: m, md: docSection(readGeneratedDoc(m), "Keyboard & assistive tech") }))
   .filter((k): k is { name: string; md: string } => k.md !== null && k.md.length > 0);
+// D187: the shape of the data every chart takes.
+const data = docSection(readGeneratedDoc(page.members[0]), "Data");
 const theming = docSection(readGeneratedDoc(page.members[0]), "Theming");
 const storyTitle = storyTitles[page.members[0]];
 // D145: a hook's section without its "## name()" line, which HeadingAnchor draws.
@@ -41,6 +43,7 @@ const hooks = (page.hooks ?? []).map((name) => ({
 const headings = [
   { depth: 2, slug: "examples", text: "Examples" },
   { depth: 2, slug: "props", text: "Props" },
+  ...(data ? [{ depth: 2, slug: "data", text: "Data" }] : []),
   ...(keyboard.length ? [{ depth: 2, slug: "keyboard", text: "Keyboard and assistive tech" }] : []),
   ...(theming ? [{ depth: 2, slug: "theming", text: "Theming" }] : []),
   ...hooks.map((h) => ({ depth: 2, slug: h.id, text: `${h.name}()` })),
@@ -62,6 +65,15 @@ const headings = [
 
   <HeadingAnchor level={2} id="props">Props</HeadingAnchor>
   {infos.map((info) => <PropsTable info={info} />)}
+
+  {
+    data && (
+      <>
+        <HeadingAnchor level={2} id="data">Data</HeadingAnchor>
+        <Fragment set:html={mdToHtml(data, `${page.title} data table`)} />
+      </>
+    )
+  }
 
   {
     keyboard.length > 0 && (
