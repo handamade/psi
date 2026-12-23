@@ -1,6 +1,6 @@
 # Market colours, live cells and table faults (D194)
 
-Date: 2026-12-23. Status: **Building** on branch `claude/d194-market-cells-38b8ae`.
+Date: 2026-12-23. Status: **Implemented** on branch `claude/d194-market-cells-38b8ae`.
 
 Nine requests about `Table` and the colours of a market. The first real use is a consumer app's trading screen with
 about 30 live rows in view. The owner approved the scope; the defaults below are this spec's.
@@ -43,7 +43,9 @@ D194 was checked free on `main` and every remote branch at spec time.
   still its own. A theme built with `buildThemeCss` that sets `fgSuccess` or `fgDanger` keeps those colours for its
   market too, unless it sets `dataUp` or `dataDown`.
 - **Buy is blue (hue 260) and sell is red (hue 25) in every theme,** fixed like the chart series (D162).
-- **The text ink is a step past the mark:** lightness 0.45 against 0.48 in light, 0.78 against 0.75 in dark.
+- **The text ink is a step past the mark:** lightness 0.45 against 0.48 in light, 0.78 against 0.75 in dark. The green ink
+  is 0.44 and 0.76. In light, 0.45 read 4.29 on a down bar over a down flash. In dark, green and red both at 0.78 were
+  ΔE 5.4 apart under deuteranopia; at 0.76 the green is 8.2 from the red.
 - The utilities `.psi-fg-up`, `-down`, `-buy` and `-sell` come with the tokens (D94).
 
 #### 2. What is gated
@@ -66,8 +68,33 @@ do (D173). What no step can fix is a warning. Every theme that built on 0.46 sti
 
 Computed from the resolved tokens with the repo's own contrast and ΔE functions.
 
-| Lowest contrast | Light | Dark | Acme | Ember |
+| Lowest contrast, any preset | Light | Dark | Acme | Ember |
 | --- | --- | --- | --- | --- |
+| A mark on the page and a Panel | 5.37 | 7.60 | 5.47 | 8.16 |
+| Up ink (`green-up`) | 4.53 | 5.14 | 4.60 | 5.69 |
+| Down ink (`green-up`) | 5.01 | 4.85 | 5.13 | 5.37 |
+| Up and down inks (`blue-up`) | 4.86, 4.91 | 5.14, 4.94 | 4.85, 4.90 | 5.69, 5.47 |
+| Buy ink | 4.72 | 5.09 | 4.82 | 5.64 |
+| Sell ink | 5.01 | 4.85 | 5.11 | 5.37 |
+| Body text | 8.36 | 8.32 | 8.63 | 9.76 |
+
+The inks' and body text's lowest is a red bar over a red flash, or its blue-orange counterpart. `red-up` has the
+`green-up` values with up and down exchanged.
+
+| Closest view, ΔE | Light and Acme | Dark and Ember |
+| --- | --- | --- |
+| Green and red marks | 10.3 deuteranopia | 7.6 deuteranopia |
+| Green and red inks | 8.5 deuteranopia | 8.2 protanopia |
+| Blue and orange marks | 27.1 tritanopia | 25.6 protanopia |
+| Blue and orange inks | 25.4 tritanopia | 21.8 protanopia |
+| Buy and sell marks | 28.3 deuteranopia | 19.2 protanopia |
+| Buy and sell inks | 26.3 deuteranopia | 16.5 protanopia |
+
+**Plain canvases** (white, a light cream, a light grey, black, navy), solved: the lowest ink is 4.60 on the grey, the
+lowest mark 5.20, and the closest pair 7.6. None warns.
+
+**Not gated: `--psi-fg-secondary` on a coloured bar.** It is as low as 4.08 in light and 4.13 in acme, over a bar in a
+selected row or a flash. The docs say to keep the text of such a cell in its usual colour or a tone.
 
 #### 4. Presets, and how an app picks one
 
@@ -126,9 +153,10 @@ middle, which nobody asked for; a `flash` that takes a direction, because the nu
 
 #### 7. The table's faults
 
-- **Wrapped text keeps 4px from the row's lines** (2px in a 24 row), on top of the space in its own line height. A row
-  with one line keeps its height at every size. **A control or a block of the app's own in a cell gives that space
-  back,** so a row holding a button is as tall as it was.
+- **Wrapped text keeps 4px from the row's lines** (2px in a 24 row), the line itself counted, on top of the space in its
+  own line height. A row with one line keeps its height at every size. **Only a cell of plain text gets it,** inline
+  elements such as `strong`, `a` and an icon included. A control, a tag or an element of the app's own in a cell keeps
+  the full height, so a row holding a button is as tall as it was.
 - **`wrap="anywhere"`** on the cells of one column. An amount (`numeric`) stays on one line.
 - **A nested table starts afresh:** no id, name or header size passes from the outer table to one in its cells.
 - **A header cell that spans every header row** takes the bottom edge when there are no body rows: the select-all cell
@@ -136,7 +164,29 @@ middle, which nobody asked for; a `flash` that takes a direction, because the nu
 
 ## The flash's cost
 
-MEASURED2
+Frames per second while 500 numbers a second change, in a `TableContainer` 700px tall: 24px rows of 8 cells, 4 of them
+changing and each with `flash`, rows in `memo`, published once a frame. Production Storybook of this branch, Chromium
+149 headless at 1200 × 800, Apple M1 Pro with other work running (load average 30 to 60), display capped at 120. Two
+runs of 2 seconds. "Slowed" is the browser's 4× CPU slowdown.
+
+| Rows | No flash | Flash | Slowed, no flash | Slowed, flash |
+|---|---|---|---|---|
+| 30 | 120 | 120 | 109–119 | 114–121 |
+| 200 | 120 | 120 | 64–72 | 52–59 |
+| 500 | 120 | 120 | 39–40 | 33–36 |
+| 1,000 | 120 | 118–120 | 23–27 | 23 |
+
+**What the view check buys:** with it switched off, so that every changed cell flashed, 1,000 rows ran at 91 to 103
+over three runs, and 200 slowed rows at 31 to 34 against 55 to 65.
+
+**A table that uses none of this** costs about what it did: 1,000 slowed rows ran at 24 to 31 with the old `TableCell`
+and at 23 to 28 with the new one, six runs each. The means are 28 and 26, a gap about as wide as the spread between
+runs on this machine.
+
+The limit the docs state is the one D181 set, with or without a flash: 1,000 live rows on a fast laptop, and 200 with
+the processor slowed four times.
+
+Not measured: Firefox, Safari, and a real slow machine.
 
 ## Out of scope
 

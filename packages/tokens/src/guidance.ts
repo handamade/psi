@@ -93,12 +93,18 @@ export const guidance = {
   charts: {
     series: "--psi-chart-series-1 … --psi-chart-series-6. Solved per theme: every series clears 3:1 on the page (--psi-bg-primary) and on a Panel or Card (--psi-bg-secondary), and every pair stays apart (ΔE 7 or more) with normal vision and with protanopia, deuteranopia and tritanopia simulated. Psi's own themes are held to ΔE 7; a theme built with buildThemeCss or the MCP theme tool whose canvas allows no better still builds, with a warning naming the closest pair.",
     order: "Use the series in order, 1 to 6. The order is what keeps neighbours apart for colour-blind readers.",
-    meaning: "Never use a series to mean good, bad or warning. Use --psi-chart-up, --psi-chart-down and --psi-chart-warning, each with a sign or an arrow beside the colour, because up and down are still red against green (WCAG 1.4.1).",
+    meaning: "Never use a series to mean good, bad or warning. Use --psi-chart-up, --psi-chart-down and --psi-chart-warning, each with a sign or an arrow beside the colour, because colour is never the only sign (WCAG 1.4.1). Up and down follow data-psi-direction: green-up (default), red-up or blue-up (D194).",
     moreThanSix: "Past six categories, group the rest as Other in --psi-chart-muted, or label marks directly. Colour alone does not tell more than six apart.",
     roles: "--psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison, Other and de-emphasised marks: it clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue; --psi-chart-surface for the ring around a dot.",
     surfaces: "The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check the contrast yourself.",
     package: "The charts package, @handamade/psi-charts, draws BarChart, LineChart, Sparkline, Stat and ChartTable with these tokens only. A page that draws charts imports @handamade/psi-charts/styles after the five stylesheets.",
     parts: "Psi's React parts for a chart's frame (D165): TabsBar puts the title beside the Chart/Table switch, PointTooltip shows a point's values and speaks them through announce, and Meter shows one value against a limit or a goal.",
+  },
+  market: {
+    tokens: "Up, down, buy and sell (D194), three tokens each: --psi-data-up for a mark or for text on the page and a Panel; --psi-fg-up for text anywhere, table rows and tints included; --psi-fill-tint-up for a wash behind text. The same names with -down, -buy and -sell. Never use success and danger for a price.",
+    presets: "data-psi-direction on <html> or any element, beside data-psi-theme: green-up (default), red-up for markets where red means up, blue-up (blue and orange) for readers who cannot tell green from red. Tables and charts follow. Buy (blue) and sell (red) do not change with it.",
+    meaning: "Colour is never the only sign: write +, − or an arrow, and the word Buy or Sell.",
+    table: "TableCell takes tone, flash (pass the number: the cell flashes when it rises or falls) and bar (a share from 0 to 1 behind the text). Text over a bar takes the row's own colour or a tone, not --psi-fg-secondary.",
   },
   recipes: {
     mediaTint: "Apply .psi-media-tint to media elements; the brand defines --psi-media-tint (D35). Hover/focus reveals true color over --psi-duration-450 --psi-ease-soft.",

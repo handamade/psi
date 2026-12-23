@@ -93,6 +93,7 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   scales:
     "Pixel scales: space, size, radius, motion, layout (--psi-space-*, --psi-radius-*, --psi-duration-*)",
   charts: "Chart colours. The data is type:TypedTable",
+  market: "Up, down, buy, sell",
 };
 
 function componentSummary(c: ComponentEntry): string {

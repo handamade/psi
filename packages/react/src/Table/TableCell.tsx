@@ -124,15 +124,16 @@ export function TableCell({
     "data-bar-tone": share === undefined ? undefined : barTone,
     "data-psi-table-cell": "",
   };
-  const content = (
-    <>
-      {children}
-      {flash !== undefined && <CellFlash value={flash} cell={node} />}
-    </>
-  );
+  const watch = flash !== undefined && <CellFlash value={flash} cell={node} />;
   return rowHeader ? (
-    <th {...attributes} id={headerId} scope="row">{content}</th>
+    <th {...attributes} id={headerId} scope="row">
+      {children}
+      {watch}
+    </th>
   ) : (
-    <td {...attributes} id={id}>{content}</td>
+    <td {...attributes} id={id}>
+      {children}
+      {watch}
+    </td>
   );
 }

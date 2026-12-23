@@ -69,7 +69,9 @@ export function directionTokens(scheme: Scheme): ThemeDef {
     dataDown: token({ from: slot.danger, l, c: cap(dark ? 0.1505 : 0.1946), scopes: [...MARK_SCOPES] }),
     dataBuy: fixedMark(scheme, "blue"),
     dataSell: fixedMark(scheme, "red"),
-    fgUp: inkOf(scheme, "dataUp", dark ? 0.1878 : 0.1087, "green"),
+    // Dark: the chroma its mark holds, not the 0.1878 this lightness could,
+    // which a browser would take from the mark's formula and the build not.
+    fgUp: inkOf(scheme, "dataUp", dark ? 0.1853 : 0.1087, "green"),
     fgDown: inkOf(scheme, "dataDown", CHROMA[scheme].ink.red),
     fgBuy: inkOf(scheme, "dataBuy", CHROMA[scheme].ink.blue),
     fgSell: inkOf(scheme, "dataSell", CHROMA[scheme].ink.red),
