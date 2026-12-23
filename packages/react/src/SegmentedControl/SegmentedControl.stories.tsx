@@ -4,6 +4,7 @@ import { SegmentedControl } from "./SegmentedControl.js";
 import type { SegmentedControlSize } from "./SegmentedControl.js";
 import { Segment } from "./Segment.js";
 import { Button } from "../Button/Button.js";
+import { Field } from "../Field/Field.js";
 import { Tabs } from "../Tabs/Tabs.js";
 import { TabPanel } from "../Tabs/TabPanel.js";
 
@@ -197,4 +198,21 @@ export const LabelsChange: Story = {
       </div>
     );
   },
+};
+
+/** D191: a setting in a form row. The Field names and describes the control,
+ * also once it is a Select (the second one). */
+export const InAField: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-24)" }}>
+      <Field label="Range" description="How far back the report goes.">
+        <SettingDemo label="Unused" labels={RANGE} overflow="select" initial="this quarter" />
+      </Field>
+      <div style={{ inlineSize: 240 }}>
+        <Field label="Range, narrow" error="This range has no data.">
+          <SettingDemo label="Unused" labels={RANGE} overflow="select" initial="this quarter" />
+        </Field>
+      </div>
+    </div>
+  ),
 };

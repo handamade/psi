@@ -31,7 +31,12 @@ export interface CheckboxProps
  * and its own. In a group Field it takes aria-invalid only (D108). An
  * unchecked box marked aria-invalid outlines in the error colour (D108).
  *
- * Changed in 0.46.0: the box is 18px also in an app that sets `box-sizing: border-box` on every element. It was 16px there. */
+ * Changed in 0.46.0: the box is 18px also in an app that sets `box-sizing: border-box` on every element. It was 16px there.
+ *
+ * Changed in 0.47.0: the label is an inline grid, no longer an inline flex row, and the box is
+ * beside the first line of a label that wraps. A `className` that sets
+ * `display: flex` on the label also needs `align-items: center`, and
+ * `flex-direction` alone does nothing. */
 export function Checkbox({
   children,
   className,

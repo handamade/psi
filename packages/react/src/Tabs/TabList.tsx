@@ -36,7 +36,10 @@ export interface TabListProps {
  * rule was a `border-bottom`; to hide the rule, set
  * `--psi-tabs-list-border: transparent`. An element around `Tabs` that sizes
  * to its content, such as a flex or grid item, needs `min-width: 0` for the
- * list to scroll inside it. */
+ * list to scroll inside it.
+ *
+ * Changed in 0.47.0: in a right-to-left page Arrow Left moves to the next tab
+ * and Arrow Right to the previous one. */
 export function TabList({ "aria-label": ariaLabel, children, className, ref }: TabListProps) {
   const { orientation, onValueChange } = useTabsContext("TabList");
   const innerRef = useRef<HTMLDivElement | null>(null);

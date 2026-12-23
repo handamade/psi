@@ -213,6 +213,8 @@ export const componentLabelPairs: ContrastPair[] = [
  * unchecked Switch is identified by its track (D122: fillControl, and
  * fillControlHover on hover) against the surface, and its state by the white
  * thumb against the track; the thumb pairs composite the track onto bgPrimary.
+ * A checked one is identified by fillAccent against the surface (D191); its
+ * thumb is fgOnAccent, held at 4.5 in component-text.ts.
  * The focus ring (D82) is gated against both surfaces too (D146): UI SDK's bridge
  * routes its whole focus story through `borderFocus`. The ring of an action
  * inside an InlineAlert or a Banner is drawn on that component's fill, so it is
@@ -228,6 +230,8 @@ export const nonTextPairs: ContrastPair[] = [
   { fg: "fillControlHover", bg: "bgSecondary", minRatio: 3 },
   { fg: "fillStaticWhite", bg: "fillControl", minRatio: 3 },
   { fg: "fillStaticWhite", bg: "fillControlHover", minRatio: 3 },
+  { fg: "fillAccent", bg: "bgPrimary", minRatio: 3 },   // checked Switch track, D191
+  { fg: "fillAccent", bg: "bgSecondary", minRatio: 3 }, // the same on Panel and Dialog
   { fg: "borderFocus", bg: "bgPrimary", minRatio: 3 },   // focus ring, D82 (D146)
   { fg: "borderFocus", bg: "bgSecondary", minRatio: 3 }, // focus ring on Panel, Dialog, Menu (D146)
   // focus ring on InlineAlert's and Banner's fills, D175

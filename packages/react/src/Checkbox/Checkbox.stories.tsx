@@ -79,3 +79,14 @@ export const InAField: Story = {
     </div>
   ),
 };
+
+/** D191: a label that wraps keeps its box beside the first line. */
+export const WrappedLabel: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-12)", inlineSize: 240 }}>
+      <Checkbox>One line</Checkbox>
+      <Checkbox defaultChecked>Send me a summary of every shipment that left the warehouse this week</Checkbox>
+      <Checkbox indeterminate>Include orders that were changed after the first invoice was sent</Checkbox>
+    </div>
+  ),
+};

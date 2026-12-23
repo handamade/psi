@@ -7,6 +7,12 @@ import { Select } from "../Select/Select.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Toolbar } from "../Toolbar/Toolbar.js";
 import { Switch } from "../Switch/Switch.js";
+import { RadioGroup } from "../RadioGroup/RadioGroup.js";
+import { Radio } from "../RadioGroup/Radio.js";
+import { SegmentedControl } from "../SegmentedControl/SegmentedControl.js";
+import { Segment } from "../SegmentedControl/Segment.js";
+import { Pagination } from "../Pagination/Pagination.js";
+import { CursorPagination } from "../CursorPagination/CursorPagination.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { IconClose } from "../icons/index.js";
 import { useFieldControl } from "./useFieldControl.js";
@@ -269,3 +275,43 @@ export const LongStrings: Story = {
     </div>
   ),
 };
+
+/** D191: a page that reads right to left. Every mark, thumb and chevron is on
+ * its other side, and the arrow keys follow. */
+export const RightToLeft: Story = {
+  render: () => (
+    <div dir="rtl" lang="ar" style={{ display: "grid", gap: "var(--psi-space-24)", maxInlineSize: 360 }}>
+      <Field label="المدينة" description="من أين تُشحن الطلبات.">
+        <Select defaultValue="b">
+          <option value="a">عمّان</option>
+          <option value="b">بيروت</option>
+        </Select>
+      </Field>
+      <Field label="المدى">
+        <RtlRange />
+      </Field>
+      <Field label="التوصيل">
+        <RadioGroup defaultValue="slow">
+          <Radio value="slow">توصيل عادي يصل خلال ثلاثة إلى خمسة أيام عمل بعد تأكيد الطلب ودفع الفاتورة</Radio>
+          <Radio value="fast">توصيل سريع</Radio>
+        </RadioGroup>
+      </Field>
+      <Switch>تنبيهات البريد</Switch>
+      <Switch defaultChecked>تنبيهات الرسائل</Switch>
+      <Checkbox defaultChecked>أوافق على الشروط</Checkbox>
+      <Pagination page={2} pageCount={5} onPageChange={() => {}} />
+      <CursorPagination hasPrevious hasNext onPrevious={() => {}} onNext={() => {}} previousLabel="السابق" nextLabel="التالي" />
+    </div>
+  ),
+};
+
+function RtlRange() {
+  const [value, setValue] = React.useState("day");
+  return (
+    <SegmentedControl value={value} onValueChange={setValue}>
+      <Segment value="day">يوم</Segment>
+      <Segment value="week">أسبوع</Segment>
+      <Segment value="month">شهر</Segment>
+    </SegmentedControl>
+  );
+}

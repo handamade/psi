@@ -92,8 +92,11 @@
   cursor: not-allowed;
 }
 
+/* The Tag's neutral fill is all but the control's own background, so inside a
+   Combobox it takes an edge (D191). Inset, so no Tag changes size. */
 .tag {
   flex: none;
+  box-shadow: inset 0 0 0 var(--psi-border-width) var(--psi-combobox-tag-border);
   cursor: default;
 }
 
@@ -155,7 +158,23 @@
 /* A 24px control holds 24px less its two borders (22px): the buttons
    shrink to fit it rather than stretch the control. */
 .size24 .actions { padding-inline-end: 0; }
-.size24 .button { inline-size: 20px; block-size: calc(24px - 2 * var(--psi-border-width)); }
+.size24 .button { position: relative; inline-size: 20px; block-size: calc(24px - 2 * var(--psi-border-width)); }
+
+/* Each still answers to a 24 by 24 pointer target (WCAG 2.5.8, D191), over the
+   control's border. The two areas meet without overlapping: the toggle's
+   reaches 4px less a border over the clear button's end, so the clear button's
+   starts that much earlier, in room kept free of the input's text. */
+.size24 .button::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(-1 * var(--psi-border-width));
+  inset-inline-end: calc(-1 * var(--psi-border-width));
+  inline-size: 24px;
+}
+
+.size24 .button:not(.toggle)::before { inset-inline-end: calc(4px - var(--psi-border-width)); }
+.size24 .button:not(.toggle) { margin-inline-start: 4px; }
+.size24 .actions { padding-inline-start: calc(4px - var(--psi-border-width)); }
 
 .multiple .values {
   padding-inline-start: var(--psi-space-4);

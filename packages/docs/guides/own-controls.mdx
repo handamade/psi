@@ -8,7 +8,7 @@ A form often needs a control Psi does not ship: a date-time picker, a combo box 
 
 ## The looks: `.psi-control`
 
-Put `psi-control` on the visible box of the control. It draws the border, the hover border, the error border, the focus ring and the disabled look of an `Input`. It reads the state from attributes the control already has: `aria-invalid="true"`, `disabled`, `aria-disabled="true"` and keyboard focus.
+Put `psi-control` on the visible box of the control. It draws the border, the hover border, the error border, the focus ring and the disabled look of an `Input`. It reads the state from attributes the control already has: `aria-invalid="true"`, `disabled`, `aria-disabled="true"` and keyboard focus. A control that is `aria-disabled` is faded, and less so while it has the focus ring, so the ring stays visible.
 
 The class sets no height, padding, font or fill. Take those from the control ramp, such as `--psi-control-32-height`.
 

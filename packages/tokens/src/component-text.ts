@@ -5,6 +5,7 @@
 import { rgb, formatHex, wcagContrast } from "culori";
 import type { ResolvedTheme } from "./dsl/resolver.js";
 import { compositeHex, type ContrastResult } from "./contrast-matrix.js";
+import { transparentPaint } from "./scales/paint.js";
 
 type ComponentVars = Record<string, Record<string, string>>;
 
@@ -35,6 +36,7 @@ const SURFACES: Record<string, readonly string[]> = {
   "button-ghost-fg": ["bg-primary", "bg-secondary", "button-ghost-bg-hover"],
   "checkbox-check-fg": ["checkbox-box-bg-checked"],
   "radio-group-dot-fg": ["radio-group-circle-bg-checked"],
+  "switch-thumb-fg-checked": ["switch-track-bg-checked"],
   "combobox-chevron-fg": ["combobox-bg"],
   "combobox-option-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
   "combobox-option-check-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
@@ -50,6 +52,8 @@ const SURFACES: Record<string, readonly string[]> = {
   "navbar-link-fg": ["navbar-bg"],
   "navbar-link-fg-hover": ["navbar-bg"],
   "nav-tree-item-fg": ["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"],
+  // Held by OPT_IN_PAIRS, once a theme sets it.
+  "nav-tree-item-fg-parent": [],
   "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected"],
   "table-header-fg": ["table-bg"],
   // D194: over a tint as well, src/direction.ts holds the semantic inks.
@@ -62,6 +66,10 @@ const SURFACES: Record<string, readonly string[]> = {
   "toast-icon-fg-danger": ["toast-bg"],
 };
 
+/** Marks, not text, though they paint in `currentColor` and so carry an `fg`
+ * key: WCAG 1.4.11 asks 3:1 of them (D191). */
+const GRAPHICS: ReadonlySet<string> = new Set(["switch-thumb-fg-checked"]);
+
 /** D185: what is drawn on the two surfaces of an AppShell's frameTheme. Held
  * only when a theme moves that surface: the defaults are bg-secondary and
  * bg-primary, already gated, and a theme that recolours its bar for a shell
@@ -69,7 +77,7 @@ const SURFACES: Record<string, readonly string[]> = {
  * has no text token of its own, so its semantic colours are named; the shared
  * focus ring needs 3:1. */
 const FRAME_PAIRS: readonly ComponentTextPair[] = [
-  ...["app-shell-sidebar-fg", "nav-tree-item-fg", "nav-tree-group-fg", "navbar-fg", "navbar-link-fg", "navbar-link-fg-hover"]
+  ...["app-shell-sidebar-fg", "nav-tree-item-fg", "nav-tree-item-fg-parent", "nav-tree-group-fg", "navbar-fg", "navbar-link-fg", "navbar-link-fg-hover"]
     .map((token) => ({ token, surface: "app-shell-frame-bg" })),
   { token: "border-focus", surface: "app-shell-frame-bg", minRatio: 3 },
   { token: "fg-primary", surface: "app-shell-frame-main-bg" },
@@ -78,8 +86,25 @@ const FRAME_PAIRS: readonly ComponentTextPair[] = [
   { token: "border-focus", surface: "app-shell-frame-main-bg", minRatio: 3 },
 ];
 
+/** D189: held only when a theme sets the token named by `when`. Each one
+ * defaults to an alias of a value that was never held on these surfaces, and a
+ * theme that worked before must still build: white text on a solid current
+ * surface is right on the page's own entry, and a brand-derived dark theme's
+ * accent text is 4.37 on the hover surface. A theme that moves
+ * app-shell-frame-bg is the exception: FRAME_PAIRS holds the parent there, set
+ * or not, so light text for a solid current surface needs its own
+ * nav-tree-item-fg-parent. */
+const OPT_IN_PAIRS: readonly (ComponentTextPair & { when: string })[] = [
+  ...["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"]
+    .map((surface) => ({ token: "nav-tree-item-fg-parent", surface, when: "nav-tree-item-fg-parent" })),
+  { token: "nav-tree-item-fg-current", surface: "nav-tree-item-bg-current-hover", when: "nav-tree-item-bg-current-hover" },
+];
+
 /** The page and the raised surface: where text with no surface of its own sits. */
 const PAGE: readonly string[] = ["bg-primary", "bg-secondary"];
+
+/** No paint: the keyword, or its token (D189). */
+const TRANSPARENT = new Set(["transparent", "var(--psi-transparent)"]);
 
 const isText = (key: string) => /(^|-)fg(-|$)/.test(key) || /(^|-)placeholder$/.test(key);
 /** WCAG 1.4.3 asks nothing of an inactive control's text. */
@@ -96,9 +121,9 @@ export function componentTextPairs(vars: ComponentVars): ComponentTextPair[] {
       if (!isText(key) || isDisabled(key) || value === "currentColor") continue;
       const token = `${component}-${key}`;
       const sibling = key.replace(/(^|-)(?:fg|placeholder)(?=-|$)/, "$1bg");
-      const paints = tokens[sibling] !== undefined && tokens[sibling] !== "transparent";
+      const paints = tokens[sibling] !== undefined && !TRANSPARENT.has(tokens[sibling]);
       const surfaces = SURFACES[token] ?? (paints ? [`${component}-${sibling}`] : PAGE);
-      for (const surface of surfaces) pairs.push({ token, surface });
+      for (const surface of surfaces) pairs.push({ token, surface, ...(GRAPHICS.has(token) && { minRatio: 3 }) });
     }
   }
   return pairs;
@@ -112,7 +137,7 @@ interface Colour {
 const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 const ALIAS = /^var\(--psi-([a-z0-9-]+)\)$/;
 
-/** Hold every component text token to 4.5:1 on its surfaces, with a theme's
+/** Hold every component text token to 4.5:1 on its surfaces (a mark to 3:1), with a theme's
  * componentOverrides applied. `unchecked` names each override whose value has
  * no colour to compute here (`color-mix()`, a `var()` outside the theme); Psi's
  * own such values are mixes of two gated colours and are not named. */
@@ -125,6 +150,7 @@ export function checkComponentText(
     Object.entries(resolved).map(([name, t]) => [kebab(name), { hex: t.hex, alpha: t.oklch.alpha ?? 1 }]),
   );
   const values = new Map<string, string>();
+  values.set("transparent", transparentPaint);
   for (const [component, tokens] of Object.entries(vars)) {
     for (const [key, value] of Object.entries(tokens)) values.set(`${component}-${key}`, value);
   }
@@ -150,7 +176,12 @@ export function checkComponentText(
   const over = (c: Colour, base: string) => (c.alpha < 1 ? compositeHex(c.hex, c.alpha, base) : c.hex);
 
   const failures: ContrastResult[] = [];
-  for (const { token, surface, minRatio = MIN_RATIO } of [...componentTextPairs(vars), ...FRAME_PAIRS.filter((p) => p.surface in overrides)]) {
+  const pairs = [
+    ...componentTextPairs(vars),
+    ...FRAME_PAIRS.filter((p) => p.surface in overrides),
+    ...OPT_IN_PAIRS.filter((p) => p.when in overrides),
+  ];
+  for (const { token, surface, minRatio = MIN_RATIO } of pairs) {
     const text = colourOf(token);
     const ground = colourOf(surface);
     if (!text || !ground) continue;

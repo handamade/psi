@@ -84,7 +84,7 @@ describe("buttonVars", () => {
   });
 
   it("ghost bg is transparent", () => {
-    expect(buttonVars["ghost-bg"]).toBe("transparent");
+    expect(buttonVars["ghost-bg"]).toBe("var(--psi-transparent)");
   });
 
   it("danger bg references --psi-fill-danger", () => {

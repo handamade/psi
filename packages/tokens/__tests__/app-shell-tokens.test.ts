@@ -5,9 +5,9 @@ import { lightTheme } from "../src/themes/light.js";
 
 describe("app-shell tokens (D110)", () => {
   it("paint nothing by default, so a consumer that sets none keeps today's look", () => {
-    expect(componentVars["app-shell"].bg).toBe("transparent");
-    expect(componentVars["app-shell"]["main-bg"]).toBe("transparent");
-    expect(componentVars["app-shell"]["main-radius"]).toBe("0");
+    expect(componentVars["app-shell"].bg).toBe("var(--psi-transparent)");
+    expect(componentVars["app-shell"]["main-bg"]).toBe("var(--psi-transparent)");
+    expect(componentVars["app-shell"]["main-radius"]).toBe("var(--psi-radius-0)");
   });
 
   it("a theme may set both backgrounds to a surface, and the corner from the radius scale", () => {

@@ -162,6 +162,8 @@ componentOverrides: { "app-shell-frame-bg": "var(--psi-bg-secondary)" },
 
 A formula takes each channel from its anchor and changes it: `set(0.18)` replaces it, `delta(0.05)` adds, `scale(0.5)` multiplies and `cap(0.1)` limits.
 
+Changed in 0.47.0: an accent that has less than 3:1 contrast with the page or the secondary background fails the gate, because a `Switch` that is on is told by that fill. Before, the theme built. Move the accent's `l` away from the page's until the pair passes.
+
 Changed in 0.47.0: the greys of a `base: "dark"` theme take their tint from the ink, as a multiple of its chroma, instead of a fixed amount. A dark ink with a chroma of 0.02 gives the same greys as before; a more neutral one gives more neutral greys. If a dark theme you keep in a file no longer builds because a text color misses 4.5:1 by a few hundredths, derive it again, or raise that color's `l` by 0.005.
 
 ### Navigation bar height

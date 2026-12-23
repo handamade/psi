@@ -11,7 +11,7 @@ Owns the toast queue, its auto-dismiss timers, and the single ToastRegion (D65).
 | `duration` | `number \| null` | 5000 | no | How long a toast stays, in ms; `null` for no timer. For toasts that are not `danger` and have no action. |
 | `actionDuration` | `number \| null` | — | no | How long a toast with an action stays, in ms; `null` for no timer. Changed in 0.47.0: it stays until it is dismissed (D190). Pass 10000 for the old time. |
 | `dangerDuration` | `number \| null` | — | no | How long a `danger` toast stays, in ms; `null` for no timer (D190). One that also has an action takes the longer of the two times. Changed in 0.47.0: it stays until it is dismissed. Pass 5000 for the old time. |
-| `placement` | `"top-start" \| "top-end" \| "bottom-start" \| "bottom-end"` | bottom-end | no | Corner the stack occupies. |
+| `placement` | `"top-start" \| "top-end" \| "bottom-start" \| "bottom-end"` | bottom-end | no | Corner the stack occupies. `start` is the left edge, and the right edge in a right-to-left page. Changed in 0.47.0: `start` was the left edge there too. |
 | `onFocusReturn` | `((event: FocusReturnEvent<"toast-removed">) => void)` | — | no | Forwarded to ToastRegion: called when the toast that held focus is removed and Psi is about to hand focus on (D147). See the Focus guide. |
 | `dismissLabel` | `string` | "Dismiss notification" | no | The dismiss button's accessible name on every queued toast (D117) — pass the translated string. A toast's own `dismissLabel` from `show()` wins. Read at render, so changing it renames toasts already on screen. Unset, the toast's default applies. |
 | `children` | `ReactNode` | — | yes | The subtree that may call `useToast()`. The region is rendered alongside it. |

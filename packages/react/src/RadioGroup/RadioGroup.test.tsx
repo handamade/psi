@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { RadioGroup } from "./RadioGroup.js";
 import { Radio } from "./Radio.js";
 import { Field } from "../Field/Field.js";
+import { Input } from "../Input/Input.js";
 
 const options = (
   <>
@@ -80,6 +81,68 @@ describe("RadioGroup (D104)", () => {
   it("keeps a name the consumer passes", () => {
     render(<RadioGroup aria-label="Category" name="category">{options}</RadioGroup>);
     for (const r of radios()) expect(r).toHaveAttribute("name", "category");
+  });
+});
+
+describe("RadioGroup in a Field that is not a group (D191)", () => {
+  it("takes the Field's label and message, and stays a radiogroup", () => {
+    render(
+      <Field label="Category" description="Pick the closest." htmlFor="category">
+        <RadioGroup>{options}</RadioGroup>
+      </Field>,
+    );
+    const group = screen.getByRole("radiogroup", { name: "Category" });
+    expect(group).not.toHaveAttribute("id");
+    expect(group).toHaveAccessibleDescription("Pick the closest.");
+  });
+
+  it("keeps its own id and leaves the Field's to an Input beside it, without a warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Field label="Range" htmlFor="range">
+        <RadioGroup id="mine">{options}</RadioGroup>
+        <Input data-testid="from" />
+      </Field>,
+    );
+    expect(screen.getByRole("radiogroup", { name: "Range" })).toHaveAttribute("id", "mine");
+    expect(document.querySelector('label[for="range"]')).toHaveProperty("control", screen.getByTestId("from"));
+    expect(document.querySelectorAll('[id="range"]')).toHaveLength(1);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("lets the Field's label win, joins the caller's description, and leaves the state on the radios", () => {
+    render(
+      <>
+        <p id="more">See the guide.</p>
+        <Field label="Category" required requiredText="(Required)" error="Pick one.">
+          <RadioGroup aria-label="Kind" aria-describedby="more">{options}</RadioGroup>
+        </Field>
+      </>,
+    );
+    const group = screen.getByRole("radiogroup", { name: "Category" });
+    expect(group).not.toHaveAttribute("aria-label");
+    expect(group).toHaveAccessibleDescription("Pick one. See the guide.");
+    expect(group).not.toHaveAttribute("aria-invalid");
+    for (const r of radios()) {
+      expect(r).toBeRequired();
+      expect(r).toHaveAttribute("aria-invalid", "true");
+    }
+  });
+
+  it("keeps the caller's name in a Field without a label", () => {
+    render(<Field><RadioGroup aria-label="Kind">{options}</RadioGroup></Field>);
+    expect(screen.getByRole("radiogroup", { name: "Kind" })).toBeInTheDocument();
+  });
+
+  it("takes no message in a group Field: the fieldset holds them", () => {
+    render(
+      <Field group label="Category" description="Pick the closest." htmlFor="category">
+        <RadioGroup data-testid="g">{options}</RadioGroup>
+      </Field>,
+    );
+    expect(screen.getByTestId("g")).not.toHaveAttribute("id");
+    expect(screen.getByTestId("g")).not.toHaveAttribute("aria-describedby");
   });
 });
 

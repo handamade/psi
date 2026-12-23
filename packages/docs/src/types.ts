@@ -117,7 +117,14 @@ export interface Guidance {
   typographyDefaults: Record<string, string>;
   motion: { reducedMotion: string; recipes: Record<string, string> };
   layout: { note: string; container: string };
-  geometry: { note: string; sizes: number[] };
+  geometry: {
+    note: string;
+    sizes: number[];
+    /** D189 — a surface inside a surface: the rule, and pairs in px. */
+    nestedCorners: { rule: string; pairs: { inner: number; padding: number; outer: number }[] };
+    /** D189 — which token turns what off. */
+    off: string;
+  };
 }
 
 export interface ColorToken {

@@ -536,3 +536,109 @@ describe("D156 · the element, again", () => {
     expect(region()).not.toHaveAttribute("style");
   });
 });
+
+describe.each([false, true])("D191 · nobody has picked, and no defaultValue (StrictMode %s)", (strict) => {
+  const last = <><option value="a">A</option><option value="">None</option></>;
+
+  it("starts at the browser's first option, not at an empty one further down", () => {
+    const s = stepper(strict);
+    s.step({ loading: true }, last);
+    expect(shown()).toBe("A");
+    expect(submitted()).toBe("a");
+    s.step({ loading: false }, last);
+    expect(shown()).toBe("A");
+  });
+
+  it("does so when the options arrive mid-load, and when they arrive with the end of it", () => {
+    const mid = stepper(strict);
+    mid.step({ loading: true }, null);
+    expect(shown()).toBe("Loading…");
+    mid.step({ loading: true }, last);
+    expect(shown()).toBe("A");
+    cleanup();
+    const end = stepper(strict);
+    end.step({ loading: true }, null);
+    end.step({ loading: false }, last);
+    expect(shown()).toBe("A");
+  });
+
+  it("skips a disabled first option, and still shows an empty first one, disabled or not", () => {
+    const s = stepper(strict);
+    s.step({ loading: true }, <><option value="x" disabled>X</option>{last}</>);
+    expect(shown()).toBe("A");
+    cleanup();
+    for (const first of [choose, chooseDisabled]) {
+      const t = stepper(strict);
+      t.step({ loading: true }, <>{first}{ab}</>);
+      expect(shown()).toBe("Choose…");
+      cleanup();
+    }
+  });
+
+  it("keeps the empty option when it is the one picked, through a load that clears the list", async () => {
+    const s = stepper(strict);
+    s.step({ loading: true }, last);
+    await userEvent.selectOptions(select(), screen.getByRole("option", { name: "None" }));
+    expect(shown()).toBe("None");
+    s.step({ loading: true }, null);
+    expect(shown()).toBe("Loading…");
+    s.step({ loading: false }, last);
+    expect(shown()).toBe("None");
+  });
+
+  it("keeps it for an empty defaultValue and for an empty value", () => {
+    for (const prop of ["value", "defaultValue"] as const) {
+      const s = stepper(strict);
+      s.step({ loading: true, [prop]: "" }, last);
+      expect(shown()).toBe("None");
+      s.step({ loading: false, [prop]: "" }, last);
+      expect(shown()).toBe("None");
+      cleanup();
+    }
+  });
+
+  it("starts over after form.reset() mid-load", async () => {
+    vi.useFakeTimers();
+    try {
+      const s = stepper(strict);
+      s.step({ loading: true }, last);
+      fireEvent.change(select(), { target: { value: "" } });
+      expect(select()).toHaveValue("");
+      act(() => {
+        document.querySelector("form")!.reset();
+        vi.runAllTimers();
+      });
+      // Not shown(): jsdom caches selectedOptions across a reset.
+      expect(select()).toHaveValue("a");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe.each([false, true])("D191 · the default outlives a pick made while it loads (StrictMode %s)", (strict) => {
+  const list = <>{choose}<option value="a">A</option></>;
+  const full = <>{choose}<option value="a">A</option><option value="b">B</option></>;
+
+  it("form.reset() after the load returns to it, and the pick stays until then", async () => {
+    const s = stepper(strict);
+    s.step({ loading: true, defaultValue: "b" }, list);
+    await userEvent.selectOptions(select(), "a");
+    s.step({ loading: false, defaultValue: "b" }, full);
+    expect(select()).toHaveValue("a");
+    document.querySelector("form")!.reset();
+    expect(select()).toHaveValue("b");
+  });
+
+  it("does the same when its option arrived mid-load", async () => {
+    const s = stepper(strict);
+    s.step({ loading: true, defaultValue: "b" }, list);
+    await userEvent.selectOptions(select(), "a");
+    s.step({ loading: true, defaultValue: "b" }, full);
+    expect(select()).toHaveValue("a");
+    s.step({ loading: false, defaultValue: "b" }, full);
+    expect(select()).toHaveValue("a");
+    document.querySelector("form")!.reset();
+    expect(select()).toHaveValue("b");
+  });
+});

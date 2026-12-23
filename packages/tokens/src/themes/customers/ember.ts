@@ -37,7 +37,7 @@ export const emberFonts: BrandFonts = {
 /** D34 component-token overrides — emitted at [data-psi-theme="ember"] in psi.components. */
 export const emberComponentOverrides: Record<string, string> = {
   "button-font": "var(--psi-text-mono-15-24-regular)",
-  "card-radius": "0",
+  "card-radius": "var(--psi-radius-0)",
   "media-tint": "grayscale(1) sepia(0.65) saturate(1.6) hue-rotate(-12deg) brightness(0.88) contrast(1.05)",
 };
 

@@ -419,9 +419,9 @@
    24 row (size 24, or compact density) has to meet. In a 24 row the label
    grows to the row's height on every side and gives the growth back as a
    negative margin, so the target is 24 × 24 and the box stays where it was,
-   and it aligns to the middle, so a checked box sits where an empty one does
-   and the label stays on its row. The taller rows' inset is 0 and their
-   alignment the baseline: their label is the box, as before. */
+   and it aligns to the middle, so the label stays on its row. The taller rows'
+   inset is 0 and their alignment the baseline, which Checkbox keeps in the
+   middle of the line in every state (D191): their label is the box. */
 .table[data-size="24"] .selectCell > label {
   padding: var(--psi-table-24-select-hit-inset);
   margin: calc(var(--psi-table-24-select-hit-inset) * -1);

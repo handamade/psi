@@ -42,6 +42,9 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
    * of its own, or the select falls back to its placeholder. A `defaultValue` is
    * held only when `loading` is true on the first render; a `defaultValue`
    * whose option arrives later, with `loading` false at mount, is lost.
+   * Changed in 0.47.0: with no `value` and no `defaultValue`, it starts at the
+   * first option that can be picked when the empty option is not the first
+   * one. It started at the empty one.
    * @default false */
   loading?: boolean;
   /** Shown as an option while loading, and said by the live region. A string,

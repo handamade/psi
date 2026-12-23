@@ -53,7 +53,9 @@ export interface ToastProviderProps extends Omit<HTMLAttributes<HTMLDivElement>,
    * 0.47.0: it stays until it is dismissed. Pass 5000 for the old time.
    * @default null */
   dangerDuration?: number | null;
-  /** Corner the stack occupies. @default "bottom-end" */
+  /** Corner the stack occupies. `start` is the left edge, and the right edge in
+   * a right-to-left page. Changed in 0.47.0: `start` was the left edge there
+   * too. @default "bottom-end" */
   placement?: ToastPlacement;
   /** Forwarded to ToastRegion: called when the toast that held focus is
    * removed and Psi is about to hand focus on (D147). See the Focus guide. */
