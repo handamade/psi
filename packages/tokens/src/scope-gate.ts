@@ -15,7 +15,8 @@ export interface ScopeViolation {
 // `--psi-palette-brandNight` was cut to `--psi-palette-brand`.
 const VAR_RE = /var\((--psi-[\w-]+)/g;
 // border-width (D157) is named whole: the rest of --psi-border-* are colours.
-const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|border-width$)/;
+// transparent (D189) is no paint, so any colour key may bind it.
+const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|(?:border-width|transparent)$)/;
 const camelToKebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /** Collect the semantic token names (camelCase) a component-token value

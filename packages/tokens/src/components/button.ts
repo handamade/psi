@@ -36,7 +36,7 @@ export const buttonVars: Record<string, string> = {
   "neutral-subtle-bg-active": "oklch(from var(--psi-button-neutral-subtle-bg) calc(l - 0.08) c h)",
   "neutral-subtle-fg": "var(--psi-fg-primary)",
 
-  "ghost-bg": "transparent",
+  "ghost-bg": "var(--psi-transparent)",
   "ghost-bg-hover": "var(--psi-fill-neutral3)",
   "ghost-bg-active": "var(--psi-fill-neutral4)",
   "ghost-fg": "var(--psi-fg-primary)",
@@ -51,7 +51,7 @@ export const buttonVars: Record<string, string> = {
   "danger-subtle-bg-active": "oklch(from var(--psi-button-danger-subtle-bg) l c h / 0.24)",
   "danger-subtle-fg": "var(--psi-fg-danger)",
 
-  "outline-bg": "transparent",
+  "outline-bg": "var(--psi-transparent)",
   "outline-bg-hover": "var(--psi-fill-accent)",
   "outline-bg-active": "oklch(from var(--psi-fill-accent) calc(l - 0.04) c h)",
   "outline-fg": "var(--psi-fg-primary)",

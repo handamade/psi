@@ -304,9 +304,10 @@ describe("NavItem parent of the current screen (D96)", () => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
     return new RegExp(`${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1];
   };
-  it("marks a link with aria-current=true by the current colour and medium weight", () => {
+  it("marks a link with aria-current=true by the parent's colour and medium weight", () => {
     const body = rule('.item a[aria-current="true"]');
-    expect(body).toMatch(/color:\s*var\(--psi-nav-tree-item-fg-current\);/);
+    // D189: a token of its own, the current colour by default.
+    expect(body).toMatch(/color:\s*var\(--psi-nav-tree-item-fg-parent\);/);
     expect(body).toMatch(/font:\s*var\(--psi-text-14-20-medium\);/);
   });
   it("gives the parent no surface and no bar: those stay the marks of the page itself", () => {
@@ -613,9 +614,9 @@ describe("Icon colours, guide line and the bar on it (D138)", () => {
     expect(body(".groupButton .icon")).toMatch(/color:\s*var\(--psi-nav-tree-group-icon-fg\);/);
   });
 
-  it("the current entry's icon, page or parent, follows its text", () => {
+  it("the current entry's icon, page or parent, has one colour token, its text's by default (D189)", () => {
     expect(css).toMatch(
-      /\.item a\[aria-current="page"\] \.icon,\s*\.item a\[aria-current="true"\] \.icon\s*\{\s*color:\s*currentColor;\s*\}/,
+      /\.item a\[aria-current="page"\] \.icon,\s*\.item a\[aria-current="true"\] \.icon\s*\{\s*color:\s*var\(--psi-nav-tree-item-icon-fg-current\);\s*\}/,
     );
   });
 
@@ -635,7 +636,7 @@ describe("Icon colours, guide line and the bar on it (D138)", () => {
   it("the line's column is computed from the button's padding and the icon size, not a token", () => {
     const line = body(".withIcon > .groupList::before");
     expect(line).toMatch(
-      /inset-inline-start:\s*calc\(var\(--psi-space-12\) \+ \(var\(--psi-nav-tree-icon-size\) - var\(--psi-nav-tree-guide-width\)\) \/ 2\);/,
+      /inset-inline-start:\s*calc\(var\(--psi-nav-tree-item-padding-inline\) \+ \(var\(--psi-nav-tree-icon-size\) - var\(--psi-nav-tree-guide-width\)\) \/ 2\);/,
     );
     expect(css).not.toMatch(/--psi-nav-tree-guide-(column|offset|inset)/);
   });
@@ -670,5 +671,60 @@ describe("compact density tokens (D174)", () => {
     const css = readFileSync(join(import.meta.dirname, "nav-tree.module.css"), "utf8");
     expect(css.match(/min-height:\s*var\(--psi-nav-tree-item-height\);/g)).toHaveLength(2);
     expect(css).not.toMatch(/min-height:\s*var\(--psi-size-32\)/);
+  });
+});
+
+describe("the menu's own tokens (D189)", () => {
+  // The rules, since jsdom lays nothing out; the pixels are measured by
+  // apps/storybook/vr/nav-tree.interaction.spec.ts.
+  const code = navCss.replace(/\/\*[\s\S]*?\*\//g, "");
+  const body = (selector: string) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
+    return [...code.matchAll(new RegExp(`(?:^|\\}|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`, "g"))].map((m) => m[1]).join("\n");
+  };
+
+  it("the current entry has a hover surface, in a rule that beats its rest surface", () => {
+    expect(body('.item a[aria-current="page"]:hover')).toMatch(/background:\s*var\(--psi-nav-tree-item-bg-current-hover\);/);
+  });
+
+  it("the entry, the group's button, the line and the bar on it read one padding", () => {
+    for (const selector of [".item a", ".groupButton"]) {
+      expect(body(selector), selector).toMatch(/padding-inline:\s*var\(--psi-nav-tree-item-padding-inline\);/);
+    }
+    // Entry, button, the line twice (with and without round()), the bar twice.
+    expect(code.match(/var\(--psi-nav-tree-item-padding-inline\)/g)).toHaveLength(6);
+    // What is left of space-12 is the indent of a group with no icon.
+    expect(code.match(/var\(--psi-space-12\)/g)).toHaveLength(1);
+    expect(body(".groupList")).toMatch(/padding-inline-start:\s*var\(--psi-space-12\);/);
+  });
+
+  it("the gap token spaces the top level; a group's entries keep theirs", () => {
+    expect(body(".list")).toMatch(/gap:\s*var\(--psi-nav-tree-gap\);/);
+    expect(body(".groupList")).toMatch(/gap:\s*var\(--psi-space-2\);/);
+    expect(code.match(/var\(--psi-nav-tree-gap\)/g)).toHaveLength(1);
+  });
+
+  it("the chevron has a colour", () => {
+    expect(body(".chevron")).toMatch(/color:\s*var\(--psi-nav-tree-chevron-fg\);/);
+  });
+
+  it("a group's li has a hook, and no class unless it needs one", () => {
+    render(
+      <NavTree aria-label="Main">
+        <NavGroup label="Plain" open={false} onOpenChange={() => {}}>
+          <NavItem href="#a">A</NavItem>
+        </NavGroup>
+        <NavGroup label="Iconed" icon={<IconSimCard />} className="mine" open={false} onOpenChange={() => {}}>
+          <NavItem href="#b">B</NavItem>
+        </NavGroup>
+      </NavTree>,
+    );
+    const [plain, iconed] = screen.getAllByRole("button").map((b) => b.closest("li")!);
+    expect(plain).toHaveAttribute("data-psi-nav-group", "");
+    expect(plain).not.toHaveAttribute("class");
+    expect(iconed).toHaveAttribute("data-psi-nav-group", "");
+    expect(iconed.className).toMatch(/withIcon/);
+    expect(iconed).toHaveClass("mine");
+    expect(iconed.className).not.toMatch(/undefined/);
   });
 });
