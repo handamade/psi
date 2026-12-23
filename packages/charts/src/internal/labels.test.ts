@@ -14,4 +14,7 @@ describe("spreadLabels", () => {
   it("returns null when they cannot fit", () => {
     expect(spreadLabels([0, 0, 0], 16, 0, 20)).toBeNull();
   });
+  it("returns null for a position that is not a number (D187)", () => {
+    expect(spreadLabels([10, NaN], 16, 0, 100)).toBeNull();
+  });
 });

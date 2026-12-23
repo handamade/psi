@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PsiProvider } from "@handamade/psi-react";
 import { monthlySpend, sevenSeries, singleWithCompare } from "../fixtures";
+import type { Column, TypedTable } from "../types";
 import { LineChart, type LineChartProps } from "./LineChart";
 
 afterEach(() => vi.restoreAllMocks());
@@ -206,5 +207,125 @@ describe("LineChart", () => {
   it("shows the empty label when there are no rows", () => {
     render(<LineChart {...spend} data={{ ...monthlySpend, rows: [], partial: undefined }} />);
     expect(screen.getByText("No data")).toBeInTheDocument();
+  });
+
+  it("draws Other muted after the series, and Escape clears the point", async () => {
+    render(<LineChart {...spend} other="other" />);
+    const lines = Array.from(document.querySelectorAll("path.line.stroke"));
+    expect(lines).toHaveLength(4);
+    expect(lines[3]).toHaveClass("muted");
+    expect(lines[3]).not.toHaveClass("dashed");
+    plotOf().focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.querySelector("line.crosshair")).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(document.querySelector("line.crosshair")).toBeNull();
+  });
+
+  it("draws a seventh series muted, and warns", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<LineChart {...six} series={["a", "b", "c", "d", "e", "f", "g"]} />);
+    expect(Array.from(document.querySelectorAll("path.line.stroke")).at(-1)).toHaveClass("muted");
+    expect(warn.mock.calls.flat()).toEqual([expect.stringContaining('past the sixth ("g")')]);
+  });
+
+  const minutes = (values: (number | string | null)[], extra: Partial<Column> = {}): TypedTable => ({
+    columns: [{ key: "at", kind: "time", grain: "minute" }, { key: "eurusd", kind: "rate", decimals: 5, ...extra }],
+    rows: values.map((eurusd, i) => ({ at: new Date(Date.UTC(2026, 2, 2, 9, i)).toISOString(), eurusd })),
+  });
+  const fx = (values: (number | string | null)[], more: Partial<LineChartProps> = {}, extra: Partial<Column> = {}) => (
+    <LineChart data={minutes(values, extra)} label="Spending" x="at" series={["eurusd"]} locale="en-GB" width={640} {...more} />
+  );
+  const ticks = () => Array.from(document.querySelectorAll("text.tick[text-anchor=end]")).map((t) => t.textContent);
+
+  it("a rate's axis fits its data, with no zero line; valueRange turns it round (D187)", () => {
+    const { rerender } = render(fx([1.0842, 1.0848, 1.0853]));
+    expect(ticks()).toEqual(["1.0842", "1.0844", "1.0846", "1.0848", "1.0850", "1.0852"]);
+    expect(document.querySelector("line.baseline")).toBeNull();
+    rerender(fx([1.0842, 1.0848, 1.0853], { valueRange: "zero" }));
+    expect(ticks()[0]).toBe("0.0");
+    expect(document.querySelector("line.baseline")).not.toBeNull();
+  });
+
+  it("other kinds still start at zero unless asked (D187)", () => {
+    const { rerender } = render(<LineChart {...spend} />);
+    expect(ticks()[0]).toBe("€0");
+    rerender(<LineChart {...spend} series={["rent"]} valueRange="data" />);
+    expect(ticks()).not.toContain("€0");
+  });
+
+  it("labels a chart by the minute on round times, and reads each one whole (D187)", async () => {
+    render(fx(Array.from({ length: 60 }, (_, i) => 1.08 + i / 10000)));
+    const axis = Array.from(document.querySelectorAll("text.tick[text-anchor=middle]")).map((t) => t.textContent);
+    expect(axis).toEqual(["09:00", "09:10", "09:20", "09:30", "09:40", "09:50"]);
+    plotOf().focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(region().textContent).toBe("2 Mar 2026, 09:01: Eurusd 1.08010");
+  });
+
+  it("new data under a point a key chose changes the tooltip and says nothing; the next key speaks (D187)", async () => {
+    const onAnnounce = vi.fn();
+    const { rerender } = render(fx([1.0842, 1.0848], { announce: false, onAnnounce }));
+    plotOf().focus();
+    await userEvent.keyboard("{End}");
+    rerender(fx([1.0842, 1.0849], { announce: false, onAnnounce }));
+    rerender(fx([1.0842, 1.085], { announce: false, onAnnounce }));
+    expect(document.querySelector('[data-placement]')).toHaveTextContent("1.08500");
+    expect(onAnnounce).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{End}");
+    expect(onAnnounce.mock.calls.flat()).toEqual(["2 Mar 2026, 09:01: Eurusd 1.08480", "2 Mar 2026, 09:01: Eurusd 1.08500"]);
+  });
+
+  it("a point with no value keeps its tooltip inside the plot when zero is out of range (D187)", async () => {
+    render(fx([1.0842, null, 1.0853]));
+    fireEvent.pointerEnter(hits()[1]!);
+    const top = parseFloat(document.querySelector<HTMLElement>("[data-placement]")!.style.top);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThanOrEqual(240);
+  });
+
+  it("a value that is not finite is a gap, and a decimal in a string is a value (D187)", () => {
+    render(fx(["1.0842", NaN, 1.0853, Infinity, "1.0850"]));
+    expect(document.querySelector("path.line")!.getAttribute("d")!.match(/M/g)).toHaveLength(3);
+    expect(document.body.innerHTML).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("makes room for wide value labels (D187)", () => {
+    const start = () => Number(/translate\(([\d.]+),/.exec(document.querySelector("svg.svg > g")!.getAttribute("transform")!)![1]);
+    const { rerender } = render(<LineChart {...spend} />);
+    expect(start()).toBe(56);
+    rerender(fx([6743250, 6743290], { valueRange: "data" }, { kind: "money", currency: "EUR", decimals: undefined }));
+    expect(ticks()[0]).toMatch(/^€67,432\.\d\d$/);
+    expect(start()).toBeGreaterThan(56);
+  });
+
+  it("lines that end apart use the legend: a label at the edge would be far from its line (D187)", () => {
+    const data = { ...monthlySpend, rows: monthlySpend.rows.map((r, i) => (i > 3 ? { ...r, food: null } : r)) };
+    render(<LineChart {...spend} data={data} />);
+    expect(document.querySelectorAll("text.directLabel")).toHaveLength(0);
+    expect(within(screen.getByRole("figure")).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("an incomplete row of a comparison is dotted, since the line is dashed already (D187)", () => {
+    render(<LineChart data={{ ...singleWithCompare, partial: { rows: [3], current: 3 } }} label="Spending" x="month" series={["spend"]} compare="previous" locale="en" width={640} />);
+    expect(document.querySelectorAll("line.line.dotted.muted")).toHaveLength(1);
+    expect(document.querySelectorAll("line.line.dashed.s1")).toHaveLength(1);
+    expect(document.querySelectorAll("line.line.dashed.muted")).toHaveLength(0);
+  });
+
+  it("the legend is a list by role, which Safari needs without bullets (D187)", () => {
+    render(<LineChart {...spend} width={260} />);
+    expect(document.querySelector("ul")).toHaveAttribute("role", "list");
+  });
+
+  it("takes its words and formats from the provider, and its own props win (D187)", () => {
+    const words = { charts: { chartTabLabel: "Diagramm", tableTabLabel: "Tabelle", keysLabel: "Pfeiltasten.", otherLabel: "Übrige", viewLabel: (label: string) => `Ansicht: ${label}`, partialLabels: { current: "bisher", other: "teils" } } };
+    render(<PsiProvider words={words} formats={{ locale: "de" }}><LineChart {...spend} other="other" locale={undefined} tableTabLabel="Daten" /></PsiProvider>);
+    expect(screen.getByRole("tablist", { name: "Ansicht: Spending" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Diagramm", "Daten"]);
+    expect(screen.getByRole("group", { name: "Spending. Pfeiltasten." })).toBeInTheDocument();
+    expect(screen.getAllByText("Übrige").length).toBeGreaterThan(0);
+    expect(screen.getByText("Juni 2026 (bisher)")).toBeInTheDocument();
+    expect(ticks()[1]!.replace(/\u00a0/g, " ")).toBe("200 €");
   });
 });

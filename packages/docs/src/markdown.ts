@@ -42,7 +42,8 @@ function memberBody(input: DocsInput, name: string): string {
   const withoutTitle = md.replace(/^# [^\n]*\n/, "");
   const rules = docSection(md, "Rules");
   const withoutRules = rules === null ? withoutTitle : withoutTitle.replace(`## Rules\n\n${rules}`, "");
-  return withoutRules.replace(/^## /gm, "### ").trim();
+  // Headings move down one level, but not a "# comment" in a code block.
+  return withoutRules.replace(/^(##+) /gm, "#$1 ").trim();
 }
 
 export function componentPageMd(input: DocsInput, page: ComponentPage): string {
@@ -418,6 +419,7 @@ export function buildDocsPages(
         { title: p.title, members: p.members, hooks: p.hooks ?? [], markdown: componentPageMd(input, p) },
       ]),
     ),
+    types: Object.fromEntries(input.types.map((t) => [t.name, { aliases: t.aliases, markdown: t.doc }])),
     tokenPages: Object.fromEntries(
       tokenPages.map((p) => [p.slug, { title: `${p.title} tokens`, markdown: tokenPageMd(input, p) }]),
     ),

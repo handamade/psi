@@ -1,0 +1,173 @@
+import { parseTime, type TimeGrain } from "@handamade/psi-react";
+import type { Column, TypedTable } from "../types";
+import { cellAt } from "./columns";
+import { asFormats, dateText, formatAxisLabel, isSubDay, shortDate, type Formats } from "./format";
+import { labelEvery } from "./geometry";
+import { textWidth } from "./textWidth";
+
+export interface AxisLabel {
+  i: number;
+  text: string;
+}
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+/** Steps that land on round times, within a day. */
+const STEPS = [
+  ...[1, 2, 5, 10, 15, 30].map((n) => n * SECOND),
+  ...[1, 2, 5, 10, 15, 30].map((n) => n * MINUTE),
+  ...[1, 2, 3, 6, 12].map((n) => n * HOUR),
+];
+const FINEST: Partial<Record<TimeGrain, number>> = { hour: HOUR, minute: MINUTE, second: SECOND };
+const MIN_GAP = 48;
+const SPACE = 16;
+
+const dayOf = (wall: number) => Math.floor(wall / DAY);
+const inDay = (wall: number) => wall - dayOf(wall) * DAY;
+
+/** Each row's clock when the column holds times within a day; otherwise null. */
+function clocks(data: TypedTable, x: string, column: Column, formats: Formats): { walls: (number | null)[]; grain: TimeGrain } | null {
+  if (column.kind !== "time") return null;
+  let grain: TimeGrain | null = null;
+  const walls = data.rows.map((row) => {
+    const time = parseTime(cellAt(row, x), column, asFormats(formats));
+    if (time && isSubDay(time.grain) && grain !== "second") grain = time.grain;
+    return time ? time.wall : null;
+  });
+  return grain ? { walls, grain } : null;
+}
+
+interface Clock {
+  twelve: boolean;
+  /** The most room a time takes, without seconds and with them. */
+  widths: [number, number];
+}
+const clocksOf = new Map<string | undefined, Clock>();
+
+function clockOf(formats: Formats): Clock {
+  const { locale } = asFormats(formats);
+  let clock = clocksOf.get(locale);
+  if (!clock) {
+    const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
+    const twelve = cycle === "h11" || cycle === "h12";
+    const width = (seconds: boolean) => Math.max(...[0, 10, 12, 22].map((h) => textWidth(writeClock(h * HOUR, twelve, seconds, locale))));
+    clock = { twelve, widths: [width(false), width(true)] };
+    if (clocksOf.size >= 100) clocksOf.clear();
+    clocksOf.set(locale, clock);
+  }
+  return clock;
+}
+
+function writeClock(wall: number, twelve: boolean, seconds: boolean, locale: string | undefined): string {
+  const hour: Intl.DateTimeFormatOptions = twelve ? { hour: "numeric" } : { hour: "2-digit", hourCycle: "h23" };
+  return dateText(wall, { ...hour, minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) }, locale);
+}
+
+/** "14:30", or "14:30:05", as the locale's clock writes it. */
+function clockText(wall: number, seconds: boolean, formats: Formats): string {
+  return writeClock(wall, clockOf(formats).twelve, seconds, asFormats(formats).locale);
+}
+
+/** The first row of each day that gets a date. Where two dates have no room side by side, a day with few rows gives way to its
+ * neighbour: a chart that starts at 23:00 is a chart of the next day. */
+function dayStarts(walls: (number | null)[], clash: (a: number, b: number) => boolean): number[] {
+  const days: { i: number; rows: number }[] = [];
+  let last: number | null = null;
+  walls.forEach((wall, i) => {
+    if (wall === null) return;
+    if (dayOf(wall) !== last) days.push({ i, rows: 0 });
+    days.at(-1)!.rows++;
+    last = dayOf(wall);
+  });
+  if (days.length < 2) return [];
+  const short = (day: { i: number; rows: number }, k: number) => {
+    const [before, after] = [days[k - 1], days[k + 1]];
+    if (k === 0) return clash(day.i, after!.i) && day.rows < after!.rows;
+    return (clash(before!.i, day.i) && day.rows * 2 < before!.rows) || (after !== undefined && clash(day.i, after.i) && day.rows * 2 < after.rows);
+  };
+  return days.filter((day, k) => !short(day, k)).map((day) => day.i);
+}
+
+/** The labels under a horizontal category axis: which rows get one, and what it says.
+ *
+ * Days and longer: every nth row, as before. Times within a day (D187): the smallest step of round times whose labels fit, with
+ * the date where the day changes, and first when the chart covers more than one day. Rows are evenly spaced, so a label marks the
+ * first row at or after its round time and says that row's own time. */
+export function axisLabels(data: TypedTable, x: string, column: Column, formats: Formats, place: { at(i: number): number; length: number; right: number }): AxisLabel[] {
+  const { at, length, right } = place;
+  const times = clocks(data, x, column, formats);
+  if (!times) {
+    const every = labelEvery(data.rows.length, length);
+    return data.rows.flatMap((row, i) => (i % every === 0 ? [{ i, text: formatAxisLabel(cellAt(row, x), column, formats) }] : []));
+  }
+  const { walls, grain } = times;
+  // Every time counts as wide as the widest, so only the labels that are drawn are written.
+  const clockWidths = clockOf(formats).widths;
+  const written = new Map<number, { text: string; width: number }>();
+  const dateOf = (i: number) => {
+    let date = written.get(i);
+    if (!date) {
+      const text = shortDate(walls[i]!, "day", formats);
+      written.set(i, (date = { text, width: textWidth(text) }));
+    }
+    return date;
+  };
+  const clashes = (a: number, aWidth: number, b: number, bWidth: number) => at(b) - at(a) < Math.max(MIN_GAP, (aWidth + bWidth) / 2 + SPACE);
+  const datesClash = (a: number, b: number) => clashes(a, dateOf(a).width, b, dateOf(b).width);
+  const starts = dayStarts(walls, datesClash);
+  const isDate = new Set(starts);
+  const fits = (i: number, width: number) => at(i) + width / 2 <= length + right;
+  const dates = starts.filter((i) => fits(i, dateOf(i).width));
+  const crowded = dates.some((i, k) => k > 0 && datesClash(dates[k - 1]!, i));
+
+  for (const step of crowded ? [] : STEPS) {
+    if (step < FINEST[grain]!) continue;
+    const marked: number[] = [];
+    let previous: number | null = null;
+    walls.forEach((wall, i) => {
+      if (wall === null) return;
+      const bucket = Math.floor(wall / step);
+      // The first row starts a bucket only when it is on the round time itself.
+      if (isDate.has(i) || (previous === null ? inDay(wall) % step === 0 : bucket !== previous)) marked.push(i);
+      previous = bucket;
+    });
+    const seconds = step < MINUTE && marked.some((i) => walls[i]! % MINUTE >= SECOND);
+    const width = (i: number) => (isDate.has(i) ? dateOf(i).width : clockWidths[seconds ? 1 : 0]);
+    const clash = (a: number, b: number) => clashes(a, width(a), b, width(b));
+    const labels = marked.filter((i) => fits(i, width(i)));
+    // Beside a date a time gives way; two times that clash need a longer step.
+    const free = (i: number) => isDate.has(i) || !dates.some((d) => (d < i ? clash(d, i) : clash(i, d)));
+    // The last day has no date after it, so a time that never fits on the days before would stand there alone.
+    const [firstDay = 0, lastDay = 0] = [starts[0], starts.at(-1)];
+    const hourOf = (i: number) => Math.floor(inDay(walls[i]!) / step);
+    const before = labels.filter((i) => i > firstDay && i < lastDay && !isDate.has(i));
+    const dropped = new Set(before.map(hourOf));
+    before.filter(free).forEach((i) => dropped.delete(hourOf(i)));
+    const kept = labels.filter((i) => free(i) && (i <= lastDay || !dropped.has(hourOf(i))));
+    if (kept.length > 0 && kept.every((i, k) => k === 0 || !clash(kept[k - 1]!, i))) {
+      return kept.map((i) => ({ i, text: isDate.has(i) ? dateOf(i).text : clockText(walls[i]!, seconds, formats) }));
+    }
+  }
+  for (let every = 1; every <= dates.length; every++) {
+    const some = dates.filter((_, k) => k % every === 0);
+    if (some.every((i, k) => k === 0 || !datesClash(some[k - 1]!, i))) return some.map((i) => ({ i, text: dateOf(i).text }));
+  }
+  const first = walls.findIndex((wall) => wall !== null);
+  return first < 0 ? [] : [{ i: first, text: clockText(walls[first]!, false, formats) }];
+}
+
+/** Labels for a chart that has room for every row (horizontal bars). Within a day the date is written once, on its first row. */
+export function rowLabels(data: TypedTable, x: string, column: Column, formats: Formats): AxisLabel[] {
+  const times = clocks(data, x, column, formats);
+  let last: number | null = null;
+  return data.rows.map((row, i) => {
+    const wall = times?.walls[i] ?? null;
+    if (!times || wall === null) return { i, text: formatAxisLabel(cellAt(row, x), column, formats) };
+    const newDay = dayOf(wall) !== last;
+    last = dayOf(wall);
+    const time = clockText(wall, times.grain === "second", formats);
+    return { i, text: newDay ? `${shortDate(wall, "day", formats)}, ${time}` : time };
+  });
+}

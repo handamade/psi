@@ -18,7 +18,7 @@ export function roundedBar(x: number, y: number, w: number, h: number, end: "top
 
 /** Label every nth category so labels keep at least `minGap` px apart. */
 export function labelEvery(count: number, length: number, minGap = 48): number {
-  if (count <= 0) return 1;
+  if (!(count > 0) || !Number.isFinite(length)) return 1;
   const fits = Math.max(1, Math.floor(length / minGap));
   return Math.max(1, Math.ceil(count / fits));
 }

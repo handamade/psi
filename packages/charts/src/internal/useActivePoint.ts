@@ -7,6 +7,8 @@ export interface ActivePoint {
   active: number | null;
   /** Whether the keyboard chose it: only then is the readout announced (D165). */
   byKey: boolean;
+  /** Counts the key presses, so that only a press is spoken and not new data under the same point (D187). */
+  presses: number;
   point(index: number | null): void;
   clear(): void;
   /** The pointer left the plot. A mouse or pen clears the point it chose. A touch keeps it, since pointerleave follows every lift of the finger, and a point chosen by key stays: blur, Escape or the next tap clears those. */
@@ -14,11 +16,20 @@ export interface ActivePoint {
   onKeyDown(e: KeyboardEvent): void;
 }
 
+interface State {
+  index: number | null;
+  byKey: boolean;
+  presses: number;
+}
+
 export function useActivePoint(count: number): ActivePoint {
-  const [state, setState] = useState<{ index: number | null; byKey: boolean }>({ index: null, byKey: false });
-  const active = state.index !== null && state.index < count ? state.index : null;
-  const point = useCallback((index: number | null) => setState({ index, byKey: false }), []);
-  const clear = useCallback(() => setState({ index: null, byKey: false }), []);
+  const [state, setState] = useState<State>({ index: null, byKey: false, presses: 0 });
+  // Cleared, not only hidden: otherwise the point comes back when rows do (D187).
+  const gone = state.index !== null && state.index >= count;
+  if (gone) setState({ ...state, index: null, byKey: false });
+  const active = gone ? null : state.index;
+  const point = useCallback((index: number | null) => setState((prev) => ({ ...prev, index, byKey: false })), []);
+  const clear = useCallback(() => point(null), [point]);
   const leave = (e: PointerEvent) => {
     if (e.pointerType === "touch" || state.byKey) return;
     clear();
@@ -29,7 +40,8 @@ export function useActivePoint(count: number): ActivePoint {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "Home" || e.key === "End") {
       e.preventDefault();
-      setState({ index: e.key === "Home" ? 0 : count - 1, byKey: true });
+      const index = e.key === "Home" ? 0 : count - 1;
+      setState((prev) => ({ index, byKey: true, presses: prev.presses + 1 }));
       return;
     }
     if (e.key === "Escape") {
@@ -46,8 +58,8 @@ export function useActivePoint(count: number): ActivePoint {
     setState((prev) => {
       const cur = prev.index !== null && prev.index < count ? prev.index : null;
       const index = cur === null ? (step > 0 ? 0 : count - 1) : Math.min(count - 1, Math.max(0, cur + step));
-      return { index, byKey: true };
+      return { index, byKey: true, presses: prev.presses + 1 };
     });
   };
-  return { active, byKey: state.byKey, point, clear, leave, onKeyDown };
+  return { active, byKey: state.byKey, presses: state.presses, point, clear, leave, onKeyDown };
 }

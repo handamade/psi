@@ -37,6 +37,8 @@
 
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .dashed { stroke-dasharray: 4 4; }
+/* An incomplete stretch of a comparison, which is dashed already: round caps make dots. */
+.dotted { stroke-dasharray: 0.1 5; }
 .marker { stroke: var(--psi-chart-surface); stroke-width: 2; }
 .hollow { fill: var(--psi-chart-surface); stroke-width: 2; }
 
@@ -84,4 +86,6 @@
   .hollow { fill: Canvas; }
   .marker { stroke: Canvas; }
   .tick, .directLabel { fill: CanvasText; }
+  .baseline, .crosshair { stroke: CanvasText; }
+  .grid { stroke: GrayText; }
 }
