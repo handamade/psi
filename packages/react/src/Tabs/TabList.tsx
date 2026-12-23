@@ -19,8 +19,8 @@ export interface TabListProps {
   /** One `Tab` per view. */
   children: ReactNode;
   /** Goes on the box around the list (D182), so a margin, `flex` or
-   * `position: sticky` moves the list and its arrow together. `gap` and
-   * `justify-content` reach the tabs. */
+   * `position: sticky` moves the list and its arrow together. Its `gap`
+   * reaches the tabs. */
   className?: string;
   /** Forwarded ref to the tablist element. */
   ref?: Ref<HTMLDivElement>;

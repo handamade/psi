@@ -9,7 +9,7 @@ The `role="tablist"` container (D67). Owns the roving tabindex: the whole list i
 |---|---|---|---|---|
 | `aria-label` | `string` | — | no | Accessible name for the tab set. Declared here rather than inherited so docgen keeps it in the manifest (D60) — a tablist without a name is announced as an unlabelled group, and the prop would otherwise be invisible to an agent reading the manifest. |
 | `children` | `ReactNode` | — | yes | One `Tab` per view. |
-| `className` | `string` | — | no | Goes on the box around the list (D182), so a margin, `flex` or `position: sticky` moves the list and its arrow together. `gap` and `justify-content` reach the tabs. |
+| `className` | `string` | — | no | Goes on the box around the list (D182), so a margin, `flex` or `position: sticky` moves the list and its arrow together. Its `gap` reaches the tabs. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the tablist element. |
 
 ## Keyboard & assistive tech

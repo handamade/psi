@@ -174,18 +174,22 @@ The owner asked for `<` and `>` icons on a scrolling list, one side at a time.
 - **`>` at the end edge while more tabs are hidden there; at the end, `<` at the
   start edge.** In the middle both sides hide tabs: only `>` shows, and both
   sides fade. A list that fits has no arrow and looks the same, to the pixel.
-- **It also works.** A press on `>` scrolls by the visible width less the 56px
-  kept clear on each side, and at least by half, so a tab cut off at one edge
-  comes out whole at the other. A press on `<` goes back to the very start: one
+- **It also works.** A press on `>` brings the first tab that is cut off or hidden
+  at the end to the start, so none is stepped over, whatever the labels' widths. A press on `<` goes back to the very start: one
   page back would stop in the middle, where the one arrow is `>` again, and a
   mouse could not reach the first tabs. The selected tab does not change. The scroll is
   smooth, and instant under `prefers-reduced-motion`.
 - **For the pointer only.** A `<div aria-hidden>` beside the `tablist`, never in
   it: not a tab stop, not announced. The arrow keys, Home and End reach every
   tab. A press does not take focus from a tab.
-- **A second click where the arrow was does nothing.** When a press reaches the
+- **A second press where the arrow was does nothing.** When a press reaches the
   end, the arrow leaves and a tab is under the pointer; the second half of a
-  double click would select it. The browser's own click count tells the two apart.
+  double click or tap would select it. So a press within 500ms and 24px of the
+  last one is dropped. The browser's own click count would not do: WebKit counts
+  every tap as the first.
+- **A tab that takes focus without being selected** (a disabled one, or
+  `focusTab`) is scrolled clear of the arrow by script. Chromium leaves a tab
+  where it is once most of it shows.
 - **24px wide, as tall as the tabs, on no background of its own.** The surface
   behind a list is not known to it (a page, a panel, an app's own colour), so
   instead the tabs are masked out completely under the arrow and fade over the
@@ -197,8 +201,11 @@ The owner asked for `<` and `>` icons on a scrolling list, one side at a time.
 - **The list now sits in a box**, which holds the arrow and draws the rule.
   `className` goes on that box, because what an app sets on a `TabList` is
   mostly its place in a layout (a margin, `flex`, `position: sticky`), and the
-  arrow must follow it. `gap` and `justify-content` pass on to the list. `ref`
-  is still the `tablist`. The box is always there, so that a list that starts to
+  arrow must follow it. Its `gap` passes on to the list;
+  `justify-content` does not, because a centred list that overflows cannot be
+  scrolled to its first tabs. `ref`
+  is still the `tablist`. In forced colours the list draws the rule, so that a
+  background from the class is forced like any other. The box is always there, so that a list that starts to
   overflow is not rebuilt, which would drop focus.
 - The arrow does not repeat while it is held down, and a swipe that starts on it
   does not scroll the list.

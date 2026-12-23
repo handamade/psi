@@ -96,27 +96,36 @@ describe("TabList arrow", () => {
     expect(screen.getByRole("tab", { name: "A" })).toHaveFocus();
   });
 
-  it("ignores the rest of a double click that lands on the tab under the arrow", () => {
-    const { arrow, onValueChange } = setup("end");
-    const tab = screen.getByRole("tab", { name: "B" });
-    fireEvent.mouseDown(arrow, { detail: 1 });
-    fireEvent.click(arrow, { detail: 1 });
-    const down = createEvent.mouseDown(tab, { detail: 2 });
-    fireEvent(tab, down);
-    expect(down.defaultPrevented).toBe(true); // or the tab would take focus
-    fireEvent.click(tab, { detail: 2 });
-    expect(onValueChange).not.toHaveBeenCalled();
+  describe("a second press where the arrow was", () => {
+    // WebKit counts each tap as the first, so `detail` is 1 throughout.
+    function press(el: Element, at: { time: number; x: number }) {
+      const init = { clientX: at.x, clientY: 10, detail: 1 };
+      const events = [createEvent.mouseDown(el, init), createEvent.click(el, init)];
+      for (const event of events) {
+        Object.defineProperty(event, "timeStamp", { value: at.time });
+        fireEvent(el, event);
+      }
+      return events;
+    }
 
-    fireEvent.mouseDown(tab, { detail: 1 });
-    fireEvent.click(tab, { detail: 1 });
-    expect(onValueChange).toHaveBeenCalledWith("b");
-  });
+    it("does not select or focus the tab that is there now", () => {
+      const { arrow, onValueChange } = setup("end");
+      const tab = screen.getByRole("tab", { name: "B" });
+      press(arrow, { time: 1000, x: 300 });
+      const [down] = press(tab, { time: 1090, x: 303 });
+      expect(down!.defaultPrevented).toBe(true); // or the tab would take focus
+      press(tab, { time: 1500, x: 303 }); // a third, soon after the second
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
 
-  it("lets a double click on a tab through", () => {
-    const { onValueChange } = setup("end");
-    const tab = screen.getByRole("tab", { name: "B" });
-    fireEvent.mouseDown(tab, { detail: 2 });
-    fireEvent.click(tab, { detail: 2 });
-    expect(onValueChange).toHaveBeenCalledWith("b");
+    it.each([
+      ["later", { time: 1600, x: 300 }],
+      ["elsewhere", { time: 1090, x: 200 }],
+    ])("counts when it comes %s", (_when, at) => {
+      const { arrow, onValueChange } = setup("end");
+      press(arrow, { time: 1000, x: 300 });
+      press(screen.getByRole("tab", { name: "B" }), at);
+      expect(onValueChange).toHaveBeenCalledWith("b");
+    });
   });
 });

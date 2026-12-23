@@ -25,6 +25,9 @@ const geometry = (l: Locator) =>
     };
   });
 
+/** The element the story puts around `Tabs`. */
+const frameOf = (l: Locator) => l.locator("xpath=../../..");
+
 /** Whether an element of the list lies clear of the arrow. */
 const clearOfArrow = (l: Locator, selector: string) =>
   l.evaluate((el, s) => {
@@ -148,7 +151,7 @@ test("the selected and the focused tab are never under the arrow @interaction", 
   const middle = list(page, 1);
   const tab = await middle.evaluate((el) => el.querySelector('[aria-selected="true"]')!.getBoundingClientRect().width);
   for (const room of [80, 50, 26]) {
-    await middle.locator("xpath=../../..").evaluate((el, w) => (el.style.inlineSize = `${w}px`), Math.ceil(tab) + room);
+    await frameOf(middle).evaluate((el, w) => (el.style.inlineSize = `${w}px`), Math.ceil(tab) + room);
     await expect.poll(() => clearOfArrow(middle, '[aria-selected="true"]'), `${room}px of room`).toBe(true);
   }
 });
@@ -221,4 +224,105 @@ test("forced colours draw the arrow @interaction", async ({ page }) => {
   await open(page, "overflowing");
   await expect(arrowOf(list(page))).toBeVisible();
   expect(await arrowOf(list(page)).locator("svg").evaluate((el) => getComputedStyle(el).stroke)).toBe("rgb(0, 0, 0)");
+});
+
+test("no tab is stepped over: each one that has the room is whole at some stop @interaction", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "overflowing");
+  const missed = await list(page).evaluate(async (el) => {
+    const labels = ["Overview", "Outstanding invoices", "Payment methods", "Billing contacts", "Usage and limits", "Team permissions", "Audit history"];
+    const tabs = [...el.children] as HTMLElement[];
+    tabs.forEach((t, i) => (t.textContent = labels[i]!));
+    const frame = el.parentElement!.parentElement!.parentElement!;
+    const arrow = el.nextElementSibling as HTMLElement;
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const out: string[] = [];
+    for (let w = 240; w <= 640; w += 16.3) {
+      frame.style.inlineSize = `${w}px`;
+      el.scrollLeft = 0;
+      await frames();
+      const seen = new Set<HTMLElement>();
+      for (let n = 0; n < 12; n++) {
+        const box = el.getBoundingClientRect();
+        const o = el.dataset.overflow;
+        const from = box.left + (o === "start" ? 48 : o === "both" ? 24 : 0) - 1;
+        const to = box.right - (o === "end" || o === "both" ? 48 : 0) + 1;
+        for (const t of tabs) { const r = t.getBoundingClientRect(); if (r.left >= from && r.right <= to) seen.add(t); }
+        if (o !== "end" && o !== "both") break;
+        arrow.click();
+        await frames();
+      }
+      if (el.dataset.overflow === "both" || el.dataset.overflow === "end") out.push(`${w}: never reached the end`);
+      for (const t of tabs) if (!seen.has(t) && t.offsetWidth <= w - 96) out.push(`${w}: ${t.textContent}`);
+    }
+    return out;
+  });
+  expect(missed).toEqual([]);
+});
+
+test("a tab that takes focus unselected comes clear of the arrow @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  const l = list(page);
+  // As focusTab() and an arrow key on a disabled tab do.
+  await l.getByRole("tab", { name: "Flagged" }).evaluate((el: HTMLElement) => el.focus());
+  expect(await clearOfArrow(l, ":focus")).toBe(true);
+  await expect(l.getByRole("tab", { selected: true })).toHaveText("All");
+});
+
+test("coming back to the window does not undo a scroll @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  const l = list(page);
+  await l.getByRole("tab", { name: "All" }).focus();
+  await l.evaluate((el) => (el.scrollLeft = 200));
+  // The browser blurs and focuses the active element with its window.
+  await l.evaluate((el) => {
+    const tab = document.activeElement!;
+    tab.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    tab.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    return el.scrollLeft;
+  });
+  expect(await l.evaluate((el) => el.scrollLeft)).toBe(200);
+});
+
+test("the box takes nothing from the list's natural width @interaction", async ({ page }) => {
+  // Vertical, beside a panel with a long text.
+  await open(page, "vertical");
+  const v = list(page);
+  const natural = (await v.boundingBox())!.width;
+  await page.getByRole("tabpanel").first().evaluate((el) => (el.textContent = "A long text that wraps. ".repeat(40)));
+  expect((await v.boundingBox())!.width).toBe(natural);
+  // Its rule is as tall as the panel.
+  const heights = await v.evaluate((el) => [el, document.querySelector("[role=tabpanel]")!].map((e) => e.getBoundingClientRect().height));
+  expect(heights[0]).toBe(heights[1]);
+  // Horizontal, in a parent as narrow as its content allows. One word each: the
+  // browser counts a longer label by its longest word.
+  await open(page, "horizontal");
+  const h = list(page);
+  await h.locator("xpath=../..").evaluate((el) => {
+    el.querySelectorAll("[role=tab]").forEach((t, i) => (t.textContent = `Tab${i}`));
+    el.parentElement!.style.inlineSize = "min-content";
+  });
+  await expect(h).not.toHaveAttribute("data-overflow", /.*/);
+  await expect(arrowOf(h)).toBeHidden();
+});
+
+test("justify-content on the class hides no tab @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  await list(page).evaluate((el) => (el.parentElement!.style.justifyContent = "center"));
+  await list(page).evaluate((el) => (el.scrollLeft = 0));
+  const from = await list(page).evaluate((el) => el.children[0]!.getBoundingClientRect().left - el.getBoundingClientRect().left);
+  expect(from).toBe(0);
+});
+
+test("dark forced colours: a background from the class is forced too @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await open(page, "overflowing");
+  const c = await list(page).evaluate((el) => {
+    el.parentElement!.style.background = "rgb(240, 240, 240)";
+    return { ground: getComputedStyle(el.parentElement!).backgroundColor, icon: getComputedStyle(el.nextElementSibling!).color, rule: getComputedStyle(el).boxShadow };
+  });
+  expect(c.ground).toBe("rgb(0, 0, 0)");
+  expect(c.icon).toBe("rgb(255, 255, 255)");
+  expect(c.rule).toMatch(/^rgb\(255, 255, 255\) .*inset$/);
 });

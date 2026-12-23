@@ -240,9 +240,9 @@ test("focusTab moves focus to a tab out of view and brings it in @interaction", 
 test("forced colours keep the rule, and it stays under the tabs @interaction", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "horizontal");
-  expect(await list(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).toMatch(/^rgb\(0, 0, 0\) .*inset$/);
+  expect(await list(page).evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/^rgb\(0, 0, 0\) .*inset$/);
   await open(page, "bar-with-tab-list");
-  expect(await list(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).toBe("none");
+  expect(await list(page).evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
   await open(page, "vertical");
-  expect(await list(page).evaluate((el) => getComputedStyle(el.parentElement!).boxShadow)).toBe("none");
+  expect(await list(page).evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
 });

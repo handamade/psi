@@ -1,13 +1,12 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-const tabsIn = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>("[data-psi-tab]"));
+export const tabsIn = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>("[data-psi-tab]"));
 const selectedTab = (list: HTMLElement) => tabsIn(list).find((t) => t.getAttribute("aria-selected") === "true");
 
 /** Scrolls the list, and only the list: `scrollIntoView` would move the page
  * too when a tab set mounts below the fold. */
-function reveal(list: HTMLElement) {
-  const tab = selectedTab(list);
+function reveal(list: HTMLElement, tab = selectedTab(list)) {
   if (!tab || list.scrollWidth <= list.clientWidth) return;
   const box = list.getBoundingClientRect();
   const { left, right, width } = tab.getBoundingClientRect();
@@ -88,6 +87,33 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
     };
     list.addEventListener("scroll", onScroll, { passive: true });
 
+    // A tab can take focus without being selected: a disabled one, or
+    // focusTab(). The browser's own scroll is not enough, since Chromium leaves
+    // a tab where it is once most of it shows, though the arrow covers the rest.
+    let byPointer = false;
+    let away: EventTarget | null = null; // the focused tab, while the window is not
+    const onMouseDown = () => {
+      // The tabs must not move between the press and the click.
+      byPointer = true;
+      setTimeout(() => (byPointer = false));
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      away = document.activeElement === event.target ? event.target : null;
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const back = away === event.target;
+      away = null;
+      const tab = (event.target as Element).closest<HTMLElement>("[data-psi-tab]");
+      if (!tab || back || byPointer) return;
+      reveal(list, tab);
+      held = inView(list);
+      own = list.scrollLeft;
+      mark(list);
+    };
+    list.addEventListener("mousedown", onMouseDown);
+    list.addEventListener("focusout", onFocusOut);
+    list.addEventListener("focusin", onFocusIn);
+
     // Each tab is watched too: a late web font or a longer label changes what
     // fits, and the list's own box stays the same.
     const sizes =
@@ -127,6 +153,9 @@ export function useTabListScroll(listRef: RefObject<HTMLElement | null>, enabled
 
     return () => {
       list.removeEventListener("scroll", onScroll);
+      list.removeEventListener("mousedown", onMouseDown);
+      list.removeEventListener("focusout", onFocusOut);
+      list.removeEventListener("focusin", onFocusIn);
       sizes?.disconnect();
       children.disconnect();
       sync.current = null;

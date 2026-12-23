@@ -28,11 +28,20 @@
 /* D182: the box holds the list and the arrow over it, and takes the consumer's
    className. The arrow cannot be in the list: a tablist holds tabs. */
 .listBox {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  position: relative;
   gap: var(--psi-space-4); /* for the list, which inherits it */
+}
+
+/* A block, whose width asks for the whole row of tabs, as the list itself would:
+   only `min-width` lets it be narrower as a flex item. A block formatting
+   context, so that the arrow's margins stay in it. */
+.listBox[data-orientation="horizontal"] {
+  display: flow-root;
+  min-width: 0;
+}
+
+/* The list, and its rule, are as tall as the panel beside them. */
+.listBox[data-orientation="vertical"] {
+  display: grid;
 }
 
 /* The rule is an inset shadow under the list's bottom padding (see below). */
@@ -47,8 +56,6 @@
 .list {
   display: flex;
   gap: inherit;
-  justify-content: inherit;
-  grid-area: 1 / 1;
   overflow: auto hidden;
   /* Kept clear beside a tab that is scrolled into view: the arrow, and room for
      the next tab to peek out. useTabListScroll.ts reads it. */
@@ -91,35 +98,35 @@
 }
 
 .list[data-overflow="both"] {
-  --_psi-tabs-start-full: var(--psi-space-24);
+  --_psi-tabs-start-full: var(--psi-tabs-arrow-width);
 }
 
 .list:is([data-overflow="end"], [data-overflow="both"]) {
   --_psi-tabs-end-gone: var(--psi-tabs-arrow-width);
-  --_psi-tabs-end-full: calc(var(--psi-tabs-arrow-width) + var(--psi-space-24));
+  --_psi-tabs-end-full: calc(2 * var(--psi-tabs-arrow-width));
 }
 
 .list[data-overflow="start"] {
   --_psi-tabs-start-gone: var(--psi-tabs-arrow-width);
-  --_psi-tabs-start-full: calc(var(--psi-tabs-arrow-width) + var(--psi-space-24));
+  --_psi-tabs-start-full: calc(2 * var(--psi-tabs-arrow-width));
 }
 
 /* The arrow (D182): at the end while tabs are hidden there, else at the start.
-   As a grid item its containing block is the list's own cell, whatever padding
-   the consumer gives the box. It is as tall as a tab; its fill stops above the
+   It follows the list and is drawn up over it, by margins that add up to no
+   height, so nothing moves when it appears and it keeps to the list inside any
+   padding on the box. It is as tall as a tab; its fill stops above the
    indicator, which runs on under it. */
 .arrow {
   display: none;
-  grid-area: 1 / 1 / 2 / 2; /* an `auto` line would be the padding edge here */
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: var(--psi-border-width);
+  position: relative; /* over the list */
   box-sizing: border-box;
-  padding-bottom: calc(2px - var(--psi-border-width));
-  background-clip: content-box;
   place-items: center;
   width: var(--psi-tabs-arrow-width);
   height: var(--psi-tabs-default-height);
+  margin-block: calc(-1 * (var(--psi-tabs-default-height) + var(--psi-border-width))) var(--psi-border-width);
+  margin-inline: auto 0;
+  padding-bottom: calc(2px - var(--psi-border-width));
+  background-clip: content-box;
   color: var(--psi-tabs-fg);
   cursor: pointer;
   user-select: none;
@@ -131,7 +138,7 @@
 
 /* The one icon points to the end. Each of these two turns it round. */
 .list[data-overflow="start"] + .arrow {
-  inset-inline: 0 auto;
+  margin-inline: 0 auto;
   scale: -1 1;
 }
 
@@ -140,18 +147,19 @@
 }
 
 .arrow:hover {
-  background: var(--psi-tabs-bg-hover);
+  background-color: var(--psi-tabs-bg-hover);
 }
 
-/* Forced colours drop every shadow, unless the element opts out. The box opts
-   out to draw its rule; what it holds opts back in. */
+/* Forced colours drop every shadow, unless the element opts out. The list opts
+   out to draw the rule, in place of the box: the box takes the consumer's class,
+   and a background there must stay forced. The tabs opt back in. */
 @media (forced-colors: active) {
-  .listBox[data-orientation="horizontal"] {
+  .list[data-orientation="horizontal"] {
     forced-color-adjust: none;
     box-shadow: inset 0 calc(-1 * var(--psi-border-width)) 0 CanvasText;
   }
 
-  .listBox > * {
+  .list > * {
     forced-color-adjust: auto;
   }
 }
@@ -245,18 +253,18 @@
   border-bottom: var(--psi-border-width) solid var(--psi-tabs-list-border);
 }
 
-/* The selected tab's indicator rides its list's bottom edge, so the list
-   reaches the bar's bottom and its tabs sit there: the indicator lands on the
-   bar's rule whatever the height of the title beside it. The list's own bottom
-   padding, which keeps the indicator inside its clip, lies over that rule. */
+/* The selected tab's indicator rides its list's bottom edge, so the list sits at
+   the bar's bottom: the indicator lands on the bar's rule whatever the height of
+   the title beside it. The list's own bottom padding, which keeps the indicator
+   inside its clip, lies over that rule. */
 .bar > .listBox[data-orientation="horizontal"] {
-  align-self: stretch;
+  align-self: flex-end;
   margin-bottom: calc(-1 * var(--psi-border-width));
   box-shadow: none;
 }
 
 .bar > .listBox > .list[data-orientation="horizontal"] {
-  align-items: flex-end;
+  box-shadow: none;
 }
 
 .bar[data-orientation="vertical"] {
