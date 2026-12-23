@@ -11,7 +11,9 @@ export interface ScopeViolation {
   scopes: readonly string[];
 }
 
-const VAR_RE = /var\((--psi-[a-z0-9-]+)/g;
+// Upper case too (D185): a palette name is emitted as written, and
+// `--psi-palette-brandNight` was cut to `--psi-palette-brand`.
+const VAR_RE = /var\((--psi-[\w-]+)/g;
 // border-width (D157) is named whole: the rest of --psi-border-* are colours.
 const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|border-width$)/;
 const camelToKebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();

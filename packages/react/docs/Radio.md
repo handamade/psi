@@ -23,7 +23,7 @@ Native <input type=radio> underneath (visually hidden), drawn like Checkbox on a
 
 ## Theming
 
-This component has no `--psi-radio-*` tokens of its own. Its styling binds the `--psi-radio-group-*` tokens; override those at any scope.
+Its `--psi-radio-*` tokens belong to its family. Its styling binds the `--psi-radio-group-*` tokens; override those at any scope.
 
 
 

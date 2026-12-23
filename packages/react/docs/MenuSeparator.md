@@ -19,7 +19,7 @@ Non-interactive rule with role="separator" — exposed to assistive tech as a se
 
 ## Theming
 
-This component has no `--psi-menu-separator-*` tokens of its own. Its styling binds the `--psi-menu-*` tokens; override those at any scope.
+Its `--psi-menu-separator-*` tokens belong to its family. Its styling binds the `--psi-menu-*` tokens; override those at any scope.
 
 
 
