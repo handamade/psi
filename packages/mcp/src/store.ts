@@ -1,5 +1,5 @@
 import { closest } from "./nearest.js";
-import type { ComponentEntry, HookEntry, PatternEntry, PsiIndex } from "./types.js";
+import type { ComponentEntry, DataTypeEntry, HookEntry, PatternEntry, PsiIndex } from "./types.js";
 import { upgradePage } from "./upgrades.js";
 
 export interface Brief {
@@ -20,7 +20,7 @@ export type OverviewPatternBrief = Omit<Brief, "title">;
  * query, the overview, where pattern and topic rows are `OverviewPatternBrief`. */
 export type SearchBrief = Brief | OverviewPatternBrief;
 
-export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook" | "upgrade";
+export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook" | "type" | "upgrade";
 
 export interface Page {
   id: string;
@@ -79,7 +79,7 @@ const RESPONSE_BUDGET = 6000;
 
 const TOPIC_SUMMARIES: Record<string, string> = {
   variants: "Variant intent and typical use for all 8 flat variants",
-  statusVariants: "What neutral, success, warning and danger mean on a status component (D173)",
+  statusVariants: "What neutral, success, warning and danger mean on a status component",
   rules: "House rules: accent budget, sizing, color binding",
   states: "hover/active/disabled/focus derivation formulas",
   typographyDefaults: "Default type combos per role",
@@ -87,10 +87,12 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   motion: "Durations, easings, reduced-motion behavior, recipes",
   layout: "Breakpoints, container, z-index",
   recipes: "Composition recipes (mediaTint, sectionHeader)",
-  tags: "Tag, StatusTag and badge rules incl. the accent exemption (D40, D173)",
+  tags: "Tag, StatusTag and badge rules incl. the accent exemption",
   "getting-started": "Install, the five required CSS imports, theme attribute, core rules",
   themes: "Theme list (light|dark|acme|ember), data-psi-theme mechanics, customer themes",
-  scales: "Pixel scales: space, size, radius, motion, layout (--psi-space-*, --psi-radius-*, …)",
+  scales:
+    "Pixel scales: space, size, radius, motion, layout (--psi-space-*, --psi-radius-*, --psi-duration-*)",
+  charts: "Chart colours. The data is type:TypedTable",
 };
 
 function componentSummary(c: ComponentEntry): string {
@@ -111,6 +113,13 @@ function iconSummary(keywords: string[]): string {
 
 function hookSummary(h: HookEntry): string {
   return `Hook returning ${h.returns}: ${h.members.map((m) => `${m.name}()`).join(", ")}. ${h.description}`.slice(0, 220);
+}
+
+/** D187: the kinds and grains, so a search tells an agent what a column can be. */
+function typeSummary(name: string, types: DataTypeEntry[]): string {
+  const column = types.find((t) => t.name === "Column")?.fields ?? [];
+  const values = (field: string) => (column.find((f) => f.name === field)?.type ?? "").replaceAll('"', "").replaceAll(" | ", ", ");
+  return `The data of every chart: { columns, rows, partial? }. A column is { key, kind, currency?, decimals?, notation?, signed?, grain?, timeZone? }. Kinds: ${values("kind")}. Time grains: ${values("grain")}. Type ${name}, from @handamade/psi-charts.`;
 }
 
 function patternSummary(p: PatternEntry): string {
@@ -151,6 +160,9 @@ function overviewPatternSummary(p: PatternEntry, limit: number): string {
   );
   return p.blocked ? `${intro}, blocked (gaps: ${p.gaps.join(", ")})` : intro;
 }
+
+/** D187: psi-react's other exports for formatting, all told on useFormat's page. */
+const FORMAT_NAMES = new Set(["formatValue", "parseTime", "ParsedTime", "PsiFormats", "ValueKind", "NumberNotation", "TimeGrain"].map((n) => n.toLowerCase()));
 
 const PATTERN_PREFIX = "pattern:";
 const UPGRADE_ALL = "upgrade:all";
@@ -248,6 +260,12 @@ export function createStore(index: PsiIndex): Store {
       kind: "hook" as const,
       title: h.name,
       summary: hookSummary(h),
+    })),
+    ...Object.keys(index.docs.types).map((name) => ({
+      id: `type:${name}`,
+      kind: "type" as const,
+      title: name,
+      summary: typeSummary(name, index.types),
     })),
     {
       id: UPGRADE_ALL,
@@ -397,6 +415,13 @@ export function createStore(index: PsiIndex): Store {
         return { id: `hook:${hook.name}`, kind: "hook", title: hook.name, markdown: index.docs.components[slug].markdown };
       }
     }
+    if (want("type")) {
+      const found = Object.entries(index.docs.types).find(([type, t]) => [type, ...t.aliases].some((n) => n.toLowerCase() === name));
+      if (found) return { id: `type:${found[0]}`, kind: "type", title: found[0], markdown: found[1].markdown };
+      // An interface a hook takes (ValueFormat, ToastOptions) is tabled on the hook's page.
+      const hook = index.hooks.find((h) => [h.returns, ...h.types.map((t) => t.name)].some((n) => n.toLowerCase() === name))?.name ?? (FORMAT_NAMES.has(name) ? "useFormat" : null);
+      if (hook) return get(`hook:${hook}`);
+    }
     // D183: not in the overview, which has no room for a row; the get tool's
     // description names it, and a search for "upgrade" finds it.
     if (prefix === "upgrade" || (prefix === null && name === "upgrade")) {
@@ -416,6 +441,7 @@ export function createStore(index: PsiIndex): Store {
     ...index.icons.names.map((n) => `icon:${n}`),
     "icons:all",
     ...index.hooks.map((h) => `hook:${h.name}`),
+    ...Object.keys(index.docs.types).map((t) => `type:${t}`),
   ];
 
   // Built once: bare name → every id that shares it (topic:motion and tokens:motion).

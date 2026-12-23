@@ -15,6 +15,24 @@ export interface PsiWords {
   /** The hidden status word of `Toast`, `Banner` and `InlineAlert`. null leaves
    * one out. @default "Success:", "Warning:", "Error:" */
   status?: { success?: string | null; warning?: string | null; danger?: string | null };
+  /** `@handamade/psi-charts`: every chart, its table and its switch (D187).
+   * `otherLabel` names the `other` column when `labels` does not. `viewLabel`
+   * names the switch, and the last three are what a `Sparkline` says. Those four
+   * have no prop. */
+  charts?: {
+    chartTabLabel?: string;
+    tableTabLabel?: string;
+    emptyLabel?: string;
+    keysLabel?: string;
+    partialLabels?: { current: string; other: string };
+    totalLabel?: string;
+    compareLabel?: string;
+    otherLabel?: string;
+    viewLabel?: (label: string) => string;
+    trendLabel?: (trend: { label: string; from: string; fromTime: string; to: string; toTime: string }) => string;
+    noTrendLabel?: (label: string) => string;
+    noValueLabel?: (time: string) => string;
+  };
   Banner?: { dismissLabel?: string };
   Combobox?: {
     clearLabel?: string;
@@ -54,6 +72,13 @@ export const WordsContext = createContext<PsiWords>({});
 
 const NONE = {};
 
+/** The words `PsiProvider` was given, merged with an outer one's (D187); empty
+ * without one. For a component of your own, or a package of them, that has a
+ * fixed word to take from the app. */
+export function usePsiWords(): PsiWords {
+  return useContext(WordsContext);
+}
+
 /** One component's words from the provider; empty without one. */
 export function useWords<K extends Exclude<keyof PsiWords, "struck" | "status" | "busy">>(component: K): NonNullable<PsiWords[K]> {
   return useContext(WordsContext)[component] ?? (NONE as NonNullable<PsiWords[K]>);
@@ -75,7 +100,7 @@ export function useBusyWord(): string | null {
 }
 
 /** `inner` over `outer`, one component at a time; undefined replaces nothing. */
-export function mergeWords(outer: PsiWords, inner: PsiWords): PsiWords {
+export function mergeWords<W extends object>(outer: W, inner: W): W {
   const lay = <T extends object>(under: T, over: T): T =>
     ({ ...under, ...Object.fromEntries(Object.entries(over).filter(([, word]) => word !== undefined)) });
   const merged = lay(outer, inner) as Record<string, unknown>;
@@ -83,5 +108,5 @@ export function mergeWords(outer: PsiWords, inner: PsiWords): PsiWords {
     const under = (outer as Record<string, unknown>)[name];
     if (words && typeof words === "object" && under && typeof under === "object") merged[name] = lay(under, words);
   }
-  return merged as PsiWords;
+  return merged as W;
 }

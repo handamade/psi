@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { PsiProvider } from "@handamade/psi-react";
 import type { TypedTable } from "../types";
 import { Sparkline } from "./Sparkline";
 
@@ -45,5 +46,30 @@ describe("Sparkline", () => {
     render(<Sparkline {...props} data={table(false, [null, null])} />);
     expect(screen.getByRole("img", { name: "Spend, no data" })).toBeInTheDocument();
     expect(document.querySelector("path")).toBeNull();
+  });
+
+  it("names the current period while it has no value (D187)", () => {
+    render(<Sparkline {...props} data={table(true, [100000, 110000, null])} />);
+    expect(screen.getByRole("img", { name: "Spend, from €1,000.00 in Jan 2026 to €1,100.00 in Feb 2026, no value yet for Jun 2026" })).toBeInTheDocument();
+  });
+
+  it("takes the provider's words and locale (D187)", () => {
+    const words = {
+      charts: {
+        trendLabel: ({ label, from, to }: { label: string; from: string; to: string }) => `${label}: ${from} bis ${to}`,
+        noTrendLabel: (label: string) => `${label}: keine Daten`,
+        noValueLabel: (time: string) => `${time} fehlt noch`,
+      },
+    };
+    const { rerender } = render(<PsiProvider words={words} formats={{ locale: "de" }}><Sparkline {...props} locale={undefined} data={table(true, [100000, 110000, null])} /></PsiProvider>);
+    expect(screen.getByRole("img").getAttribute("aria-label")!.replace(/\u00a0/g, " ")).toBe("Spend: 1.000,00 € bis 1.100,00 €, Juni 2026 fehlt noch");
+    rerender(<PsiProvider words={words}><Sparkline {...props} data={table(false, [null])} /></PsiProvider>);
+    expect(screen.getByRole("img", { name: "Spend: keine Daten" })).toBeInTheDocument();
+  });
+
+  it("leaves out a value that is not finite (D187)", () => {
+    render(<Sparkline {...props} data={table(false, [100000, NaN, 120000])} />);
+    expect(document.body.innerHTML).not.toContain("NaN");
+    expect(document.querySelector("path.line")!.getAttribute("d")!.match(/M/g)).toHaveLength(2);
   });
 });

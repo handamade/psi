@@ -17,6 +17,15 @@ describe("stackRow", () => {
       { key: "e", value: -1, start: -2, end: -3, outermost: true },
     ]);
   });
+  it("stacks an all-negative category down from zero", () => {
+    expect(stackRow([{ key: "a", value: -4 }, { key: "b", value: -6 }])).toEqual([
+      { key: "a", value: -4, start: 0, end: -4, outermost: false },
+      { key: "b", value: -6, start: -4, end: -10, outermost: true },
+    ]);
+  });
+  it("skips what is not finite (D187)", () => {
+    expect(stackRow([{ key: "a", value: NaN }, { key: "b", value: Infinity }, { key: "c", value: 2 }])).toHaveLength(1);
+  });
   it("skips zero values", () => {
     expect(stackRow([{ key: "a", value: 0 }])).toEqual([]);
   });
@@ -30,8 +39,11 @@ describe("segmentSpan", () => {
   it("keeps the outermost segment whole", () => {
     expect(segmentSpan(100, 60, true)).toEqual([60, 100]);
   });
-  it("drops a segment the gap would swallow", () => {
-    expect(segmentSpan(100, 99, false)).toBeNull();
+  it("keeps up to 1px of a segment the gap would swallow (D187)", () => {
+    expect(segmentSpan(100, 99, false)).toEqual([99, 100]);
+    expect(segmentSpan(100, 99.5, false)).toEqual([99.5, 100]);
+    expect(segmentSpan(100, 102, false)).toEqual([100, 101]);
+    expect(segmentSpan(100, NaN, false)).toBeNull();
     expect(segmentSpan(100, 100, true)).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 import { BASE, runAxe } from "./helpers";
 
 const TOKEN_SLUGS = ["color", "typography", "display", "spacing", "motion", "layout"];
-const GUIDE_IDS = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data"];
+const GUIDE_IDS = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data", "numbers"];
 
 
 test.describe("docs without JavaScript", () => {
@@ -336,7 +336,8 @@ test("⌘K finds the Button page", async ({ page }) => {
 test("a search that matches nothing says so once it has settled", async ({ page }) => {
   await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
   await page.keyboard.press("ControlOrMeta+k");
-  await page.getByRole("searchbox", { name: "Search the docs" }).fill("zzqxv");
+  // Pagefind falls back to a shorter word the query starts with, and the docs have words such as "Z".
+  await page.getByRole("searchbox", { name: "Search the docs" }).fill("øqxvk");
   await expect(page.locator(".search-empty", { hasText: "No results" })).toBeVisible();
 });
 

@@ -1,7 +1,9 @@
 import { useContext, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
+import { FormatsContext, mergeFormats } from "./useFormat.js";
 import { mergeWords, WordsContext } from "./words.js";
 import type { PsiWords } from "./words.js";
+import type { PsiFormats } from "../format/formatValue.js";
 import { AnnouncerContext } from "../internal/announcer/AnnouncerContext.js";
 import type { AnnouncerHandle } from "../internal/announcer/AnnouncerContext.js";
 import { useLiveRegions } from "../internal/announcer/useLiveRegions.js";
@@ -25,20 +27,27 @@ export interface PsiProviderProps {
    * the others are by component, under the name of the prop they stand in for.
    * That prop wins, and what is left out stays English. Words with a number in
    * them are functions, so a language brings its own plural. Numbers and dates
-   * are not in here. Keep the object the same between renders. */
+   * are in `formats`. Keep the object the same between renders. */
   words?: PsiWords;
+  /** How numbers and dates are written, set once (D187): `{ locale: "en-GB",
+   * timeZone: "Europe/London", rate: { decimals: 5 } }`. It serves `useFormat`,
+   * the charts and `NumberInput`'s locale; a component's own prop wins. When you
+   * render on a server, set `locale`: the one it would pick is not the reader's.
+   * Times are in UTC until you set a `timeZone`. Keep the object the same
+   * between renders. */
+  formats?: PsiFormats;
   /** The app, or the part of it that this provider answers for. */
   children?: ReactNode;
 }
 
-/** One announcer and one set of words for every Psi component below it (D180). Optional: without it
+/** One announcer, one set of words and one way to write numbers for every Psi component below it (D180, D187). Optional: without it
  * each component speaks through a live region of its own.
  *
  * It renders two visually hidden live regions after its children. While a
  * `Dialog` is open they are inside it, because the rest of the page is inert.
  * `useAnnouncer()` says a line of your own. Put it outside `ToastProvider`,
  * once, around the app; one inside another adds to it. */
-export function PsiProvider({ announce, onAnnounce, words, children }: PsiProviderProps) {
+export function PsiProvider({ announce, onAnnounce, words, formats, children }: PsiProviderProps) {
   const outer = useContext(AnnouncerContext);
   const inToasts = useContext(ToastContext) !== null && !outer;
   const speaks = announce ?? outer?.speaks ?? true;
@@ -53,6 +62,8 @@ export function PsiProvider({ announce, onAnnounce, words, children }: PsiProvid
 
   const outerWords = useContext(WordsContext);
   const allWords = useMemo(() => (words ? mergeWords(outerWords, words) : outerWords), [outerWords, words]);
+  const outerFormats = useContext(FormatsContext);
+  const allFormats = useMemo(() => (formats ? mergeFormats(outerFormats, formats) : outerFormats), [outerFormats, formats]);
 
   const { write, hush } = outer && !ownRegions ? outer : own;
   const handle = useMemo<AnnouncerHandle>(() => {
@@ -71,7 +82,9 @@ export function PsiProvider({ announce, onAnnounce, words, children }: PsiProvid
 
   return (
     <AnnouncerContext.Provider value={handle}>
-      <WordsContext.Provider value={allWords}>{children}</WordsContext.Provider>
+      <WordsContext.Provider value={allWords}>
+        <FormatsContext.Provider value={allFormats}>{children}</FormatsContext.Provider>
+      </WordsContext.Provider>
       {ownRegions && own.regions}
     </AnnouncerContext.Provider>
   );
