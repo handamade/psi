@@ -165,3 +165,36 @@ export const Hidden: Story = {
     );
   },
 };
+
+/** Labels that change while the control is a Select (D170): it measures them
+ * again and keeps focus. Each pick in the first raises its counts, and it
+ * stays a Select; "Short names" in the second makes its labels fit, and focus
+ * moves to the selected segment. */
+export const LabelsChange: Story = {
+  render: function Render() {
+    const [status, setStatus] = useState("open");
+    const [count, setCount] = useState(1);
+    const [names, setNames] = useState("full");
+    const full = names === "full";
+    return (
+      <div style={{ inlineSize: 180, display: "flex", flexDirection: "column", gap: "var(--psi-space-16)" }}>
+        <SegmentedControl
+          aria-label="Status"
+          overflow="select"
+          value={status}
+          onValueChange={(v) => {
+            setStatus(v);
+            setCount((c) => c + 1);
+          }}
+        >
+          <Segment value="open">{`Open issues ${count}`}</Segment>
+          <Segment value="closed">{`Closed issues ${count}`}</Segment>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Weekdays" overflow="select" value={names} onValueChange={setNames}>
+          <Segment value="full">{full ? "Full names" : "Full"}</Segment>
+          <Segment value="short">{full ? "Short names" : "Short"}</Segment>
+        </SegmentedControl>
+      </div>
+    );
+  },
+};

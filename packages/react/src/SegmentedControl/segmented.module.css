@@ -103,6 +103,12 @@
   max-inline-size: 100%;
 }
 
+/* The Select keeps its focus through that render, so it stays, out of the
+   flow: a box as wide as its content would count its width too. */
+.root[data-measuring] ~ .collapsed {
+  position: absolute;
+}
+
 .overflowBox.fill > .collapsed {
   inline-size: 100%;
 }
