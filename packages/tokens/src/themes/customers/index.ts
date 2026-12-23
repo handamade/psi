@@ -50,6 +50,16 @@ export function assembleCustomerTheme(c: CustomerTheme): ThemeDef {
  * D173: the status inks on a tint are then moved as far as this theme's own
  * surfaces ask, unless it sets them itself. D194: so are its market colours. */
 export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
+  return withDirectionInks(mergeStatusInks(c), c.overrides ?? {}, c.palette, c.slots, customerColorScheme(c));
+}
+
+/** `assembleCustomerTheme` with the market colours not yet fitted: what the
+ * theme generator tries many times over, for pairs that name none of them. */
+export function assembleTrialTheme(c: CustomerTheme): ThemeDef {
+  return withChartSeries(mergeStatusInks(c), c.palette, c.slots, customerColorScheme(c));
+}
+
+function mergeStatusInks(c: CustomerTheme): ThemeDef {
   const scheme = customerColorScheme(c);
   const base = scheme === "dark" ? darkTheme : lightTheme;
   const merged: Record<string, TokenDef> = { ...base };
@@ -60,8 +70,7 @@ export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
       : def;
   }
   const own = c.overrides ?? {};
-  const inked = withOnTintInks(merged, own, c.palette, c.slots, scheme);
-  return withDirectionInks(inked, own, c.palette, c.slots, scheme);
+  return withOnTintInks(merged, own, c.palette, c.slots, scheme);
 }
 
 export const customerThemes: Record<string, CustomerTheme> = {

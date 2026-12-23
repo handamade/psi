@@ -1,4 +1,4 @@
-import { classifyComponentTokens, directionDependents, type ComponentTokenScope } from "../src/emit/component-scope.js";
+import { classifyComponentTokens, directionDependents, directionOverrideVar, type ComponentTokenScope } from "../src/emit/component-scope.js";
 import { componentVars } from "../src/components/registry.js";
 import { compactVars } from "../src/components/density.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -31,7 +31,11 @@ export function emitComponentVarsCSS(
     const scope = scopes.get(name);
     if (scope === undefined) throw new Error(`${name} has no scope; classify the whole registry first`);
     (scope === "page" ? page : theme).push(`    ${name}: ${v};`);
-    if (directional(name)) direction.push(`    ${name}: ${v};`);
+    if (directional(name)) {
+      // A theme's own value, when it set one, and never an outer theme's.
+      theme.push(`    ${directionOverrideVar(name)}: initial;`);
+      direction.push(`    ${name}: var(${directionOverrideVar(name)}, ${v});`);
+    }
   }
   // :where() = zero specificity: brand overrides (D34), emitted at
   // [data-psi-theme="<name>"] in this same layer, win regardless of import order.

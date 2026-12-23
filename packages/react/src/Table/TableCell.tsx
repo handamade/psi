@@ -52,25 +52,17 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
  * component of its own, so a cell without `flash` runs no effect for it. */
 function CellFlash({ value, cell }: { value: number | null; cell: RefObject<HTMLTableCellElement | null> }) {
   const shown = useRef(value);
-  // Kept when it flashes: a child mounts before its parent's ref is set, and
-  // unmounts after it is cleared.
-  const flashed = useRef<HTMLTableCellElement | null>(null);
   useLayoutEffect(() => {
     const from = shown.current;
     shown.current = value;
-    const el = cell.current;
-    if (from === null || value === null || !el) return;
-    if (value > from) flashCell(el, "up");
-    else if (value < from) flashCell(el, "down");
-    else return;
-    flashed.current = el;
+    if (from === null || value === null) return;
+    // The ref, not its element: a child's effect runs before its parent's ref
+    // is attached, and an inline ref callback of the app's detaches it on every
+    // render.
+    if (value > from) flashCell(cell, "up");
+    else if (value < from) flashCell(cell, "down");
   }, [value, cell]);
-  useLayoutEffect(
-    () => () => {
-      if (flashed.current) forgetCell(flashed.current);
-    },
-    [],
-  );
+  useLayoutEffect(() => () => forgetCell(cell), [cell]);
   return null;
 }
 
@@ -78,7 +70,9 @@ function CellFlash({ value, cell }: { value: number | null; cell: RefObject<HTML
  * right-aligned *and* tabular — a column that aligns but whose digits jitter
  * between rows defeats the purpose. Remaining attributes land on the cell
  * (D85). The element carries `data-psi-table-cell`, a stable hook for a test or
- * a style of your own (D181). */
+ * a style of your own (D181). Changed in 0.47.0: text that wraps keeps a small
+ * space from the row's lines, so such a row is up to 6px taller; a `style` or a
+ * class with your own `padding-block` still wins. */
 export function TableCell({
   numeric,
   colSpan,
@@ -115,13 +109,23 @@ export function TableCell({
     ...rest,
     ref: setRef,
     colSpan,
-    className: [styles.cell, rowHeader && styles.rowHeader, className].filter(Boolean).join(" "),
+    className: [
+      styles.cell,
+      rowHeader && styles.rowHeader,
+      tone && styles[`tone-${tone}`],
+      wrap && styles.wrapAnywhere,
+      share !== undefined && styles.bar,
+      share !== undefined && barFrom === "end" && styles.barFromEnd,
+      share !== undefined && barTone && styles[`barTone-${barTone}`],
+      className,
+    ].filter(Boolean).join(" "),
     style: share === undefined ? style : ({ "--_psi-table-bar": share, ...style } as CSSProperties),
     "data-numeric": numeric || undefined,
-    "data-tone": tone,
-    "data-wrap": wrap,
-    "data-bar": share === undefined ? undefined : barFrom,
-    "data-bar-tone": share === undefined ? undefined : barTone,
+    // Only when set: a cell without the prop keeps an attribute of the app's
+    // own by that name, as it did before D194.
+    ...(tone && { "data-tone": tone }),
+    ...(wrap && { "data-wrap": wrap }),
+    ...(share !== undefined && { "data-bar": barFrom, ...(barTone && { "data-bar-tone": barTone }) }),
     "data-psi-table-cell": "",
   };
   const watch = flash !== undefined && <CellFlash value={flash} cell={node} />;

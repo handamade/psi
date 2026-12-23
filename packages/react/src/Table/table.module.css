@@ -74,21 +74,23 @@
 }
 
 /* D194: text that wraps keeps a little space from the row's lines. Only a cell
-   that holds text alone, or text with the inline elements below: a control, a
-   tag, an image or a block of the app's own has the row's whole height, as it
-   had before. The space is under what a row has around one line, so it changes
-   no height until the text wraps. The specificity of one class, so an app's own
-   padding on a cell still wins; an engine without :has() keeps the 0 above. */
-.cell:where(:not(:has(> :not(span:not([data-psi-tag], [data-psi-status-tag]), a:not([data-variant]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg)))) {
+   that holds text alone, or text in the inline elements below, at any depth: a
+   control, a tag, an image, a larger icon or a block of the app's own has the
+   row's whole height, as it had before. `a[aria-label]` is a link with no text
+   of its own, IconButton's. The space is under what a row has around one line,
+   so it changes no height until the text wraps. The specificity of one class,
+   so an app's own padding on a cell still wins; an engine without :has() keeps
+   the 0 above. */
+.cell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *), [data-psi-tag], [data-psi-status-tag])))) {
   padding-block: var(--_psi-table-cell-y);
 }
 
-.headerCell:where(:not(:has(> :not(span:not([data-psi-tag], [data-psi-status-tag]), a:not([data-variant]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg, .sortButton)))) {
+.headerCell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *, .sortButton, .sortButton *), [data-psi-tag], [data-psi-status-tag])))) {
   padding-block: var(--_psi-table-cell-y);
 }
 
 /* D194: one column of long strings with no spaces in the auto layout. */
-.cell[data-wrap="anywhere"] {
+.cell.wrapAnywhere {
   overflow-wrap: anywhere;
 }
 
@@ -475,28 +477,28 @@
    background and its text. Its share is private, set by TableCell. It changes
    at once: a width that eased would show a value the number no longer has. */
 
-.cell[data-tone="up"] {
+.cell.tone-up {
   color: var(--psi-table-up-fg);
 }
 
-.cell[data-tone="down"] {
+.cell.tone-down {
   color: var(--psi-table-down-fg);
 }
 
-.cell[data-tone="buy"] {
+.cell.tone-buy {
   color: var(--psi-table-buy-fg);
 }
 
-.cell[data-tone="sell"] {
+.cell.tone-sell {
   color: var(--psi-table-sell-fg);
 }
 
-.cell[data-bar] {
+.cell.bar {
   position: relative;
   isolation: isolate;
 }
 
-.cell[data-bar]::before {
+.cell.bar::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -507,44 +509,45 @@
   background: var(--psi-table-bar-bg);
 }
 
-.cell[data-bar="end"]::before {
+.cell.barFromEnd::before {
   inset-inline: var(--_psi-table-bar-rest) var(--psi-space-4);
 }
 
-.cell[data-bar-tone="up"]::before {
+.cell.barTone-up::before {
   background: var(--psi-table-bar-up-bg);
 }
 
-.cell[data-bar-tone="down"]::before {
+.cell.barTone-down::before {
   background: var(--psi-table-bar-down-bg);
 }
 
-.cell[data-bar-tone="buy"]::before {
+.cell.barTone-buy::before {
   background: var(--psi-table-bar-buy-bg);
 }
 
-.cell[data-bar-tone="sell"]::before {
+.cell.barTone-sell::before {
   background: var(--psi-table-bar-sell-bg);
 }
 
-/* The flash. flash.ts sets data-flash when a number changes, and
-   data-flash-fade when the tint has been held. The tint takes the place of the
+/* The flash. flash.ts sets
+   data-psi-table-flash when a number changes, and
+   data-psi-table-flash-fade when the tint has been held. The tint takes the place of the
    row's hover or selection in the cell rather than mixing with it. The fade
    starts from the tint and ends at whatever the cell has under it, so it names
    no end. Reduced motion zeroes the duration, and the tint goes at once. */
-.cell[data-flash="up"] {
+.cell[data-psi-table-flash="up"] {
   --_psi-table-flash: var(--psi-table-flash-up-bg);
 }
 
-.cell[data-flash="down"] {
+.cell[data-psi-table-flash="down"] {
   --_psi-table-flash: var(--psi-table-flash-down-bg);
 }
 
-.cell[data-flash]:not([data-flash-fade]) {
+.cell[data-psi-table-flash]:not([data-psi-table-flash-fade]) {
   background-color: var(--_psi-table-flash);
 }
 
-.cell[data-flash-fade] {
+.cell[data-psi-table-flash-fade] {
   animation: tableFlash var(--psi-table-flash-duration) var(--psi-table-flash-ease);
 }
 

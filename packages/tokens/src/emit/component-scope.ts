@@ -89,6 +89,11 @@ export function directionDependents(componentVars: Record<string, Record<string,
   return new Set([...tokens.keys()].filter((name) => visit(name, new Set([name]))));
 }
 
+/** Where a theme's own value for one of those tokens is kept, so that a
+ * `data-psi-direction` element inside the theme takes it and not Psi's default.
+ * It holds in every preset: a theme that sets one has chosen the colour. */
+export const directionOverrideVar = (name: string): string => name.replace(/^--psi-/, "--_psi-set-");
+
 /** The page-scoped tokens a theme's componentOverrides reach through var():
  * each one names an overridden token, directly or through another page-scoped
  * token. A page-scoped token resolves once, at `:root`, so an alias such as

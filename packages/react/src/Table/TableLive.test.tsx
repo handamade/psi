@@ -34,6 +34,13 @@ describe("a market cell (D194)", () => {
     expect(cellOf(container).getAttributeNames().sort()).toEqual(["class", "data-psi-table-cell"]);
   });
 
+  it("an app's own attributes by these names stay on a cell without the props", () => {
+    const own = { "data-tone": "muted", "data-bar": "x", "data-wrap": "y", "data-flash": "up" };
+    const { container } = render(one({ ...own, children: "x" } as TableCellProps));
+    for (const [name, value] of Object.entries(own)) expect(cellOf(container).getAttribute(name), name).toBe(value);
+    expect(cellOf(container).className).not.toMatch(/tone|bar|wrap/i);
+  });
+
   it("keeps the app's style and its ref beside the bar", () => {
     const ref = { current: null as HTMLTableCellElement | null };
     const { container } = render(one({ bar: 0.5, style: { fontWeight: 600 }, ref, children: "x" }));
@@ -44,7 +51,7 @@ describe("a market cell (D194)", () => {
   it("a server render has the bar and no flash", () => {
     const html = renderToString(one({ bar: 0.5, flash: 3, children: "3" }));
     expect(html).toContain('data-bar="start"');
-    expect(html).not.toContain("data-flash");
+    expect(html).not.toContain("data-psi-table-flash");
   });
 });
 
@@ -61,8 +68,8 @@ describe("a flash (D194)", () => {
   const after = (ms: number) => act(async () => { vi.advanceTimersByTime(ms); });
   const state = (root: HTMLElement) => {
     const cell = cellOf(root);
-    const direction = cell.getAttribute("data-flash");
-    return direction && cell.hasAttribute("data-flash-fade") ? `${direction}, fading` : direction;
+    const direction = cell.getAttribute("data-psi-table-flash");
+    return direction && cell.hasAttribute("data-psi-table-flash-fade") ? `${direction}, fading` : direction;
   };
   const show = async (first: number | null | undefined, wrapper?: typeof StrictMode) => {
     const at = (flash: number | null | undefined) => one({ flash, children: String(flash) });
@@ -113,6 +120,38 @@ describe("a flash (D194)", () => {
     expect(state(container)).toBe("down");
   });
 
+  it("flashes a cell with an inline ref callback, which is detached on every render", async () => {
+    const at = (flash: number) => one({ flash, ref: () => {}, children: flash });
+    const { container, rerender } = render(at(1));
+    rerender(at(2));
+    await settle();
+    expect(state(container)).toBe("up");
+  });
+
+  it("goes out when its fade ends or is cut short, and not when one inside the cell does", async () => {
+    const { container, to } = await show(1);
+    const send = (type: string, from: Element) => from.dispatchEvent(new Event(type, { bubbles: true }));
+    for (const type of ["animationend", "animationcancel"]) {
+      await to(type === "animationend" ? 2 : 3);
+      await after(600);
+      const inner = cellOf(container).appendChild(document.createElement("i"));
+      send(type, inner);
+      expect(state(container)).toBe("up, fading");
+      inner.remove();
+      send(type, cellOf(container));
+      expect(state(container)).toBeNull();
+    }
+  });
+
+  it("the end of an old fade leaves a newer tint alone", async () => {
+    const { container, to } = await show(1);
+    await to(2);
+    await after(600);
+    await to(1);
+    cellOf(container).dispatchEvent(new Event("animationcancel"));
+    expect(state(container)).toBe("down");
+  });
+
   it("does not flash rows that change places", async () => {
     const rows = (ids: number[]) => (
       <Table><TableBody>{ids.map((n) => <TableRow key={n}><TableCell flash={n}>{n}</TableCell></TableRow>)}</TableBody></Table>
@@ -120,7 +159,7 @@ describe("a flash (D194)", () => {
     const { container, rerender } = render(rows([1, 2, 3]));
     rerender(rows([3, 1, 2]));
     await settle();
-    expect(container.querySelector("[data-flash]")).toBeNull();
+    expect(container.querySelector("[data-psi-table-flash]")).toBeNull();
   });
 
   it("leaves a cell out of the window alone", async () => {

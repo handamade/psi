@@ -67,6 +67,11 @@ describe("themeMarkdown", () => {
     }
   });
 
+  it("declares up and down under each preset's private names, so data-psi-direction still picks (D194)", () => {
+    expect(md).toContain("--_psi-blue-up-data-up: ");
+    expect(md).not.toMatch(/^\s+--psi-(data|fg|fill-tint)-(up|down):/m);
+  });
+
   it("tells the agent how to install it", () => {
     expect(md).toContain('import "@handamade/psi-tokens/light.css";\nimport "./ocean.css";');
     expect(md).toContain('data-psi-theme="ocean-dark"');

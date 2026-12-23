@@ -60,6 +60,8 @@ export class ThemeGateError extends Error {
   }
 }
 
+const MARKET_INKS: readonly string[] = ["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`);
+
 export interface GatedTheme {
   resolved: ResolvedTheme;
   /** Non-fatal warnings: gamut, and for a consumer theme the chart ΔE floor
@@ -104,7 +106,14 @@ export function gateTheme(
     .filter((r) => !r.pass && !(unsolved && seriesNames.has(r.fg)));
   // D175 — what each component's text token resolves to, on its own surface.
   const componentText = checkComponentText(resolved, componentVars, componentOverrides);
-  contrastFailures.push(...componentText.failures);
+  // D194: for a consumer theme a market ink on a row it recoloured is a
+  // warning, like the rest of its market colours. One it set itself is not.
+  const marketInk = (r: ContrastResult) => options.direction === "warn"
+    && MARKET_INKS.includes(r.fg) && !(r.fg.slice("--psi-".length) in componentOverrides);
+  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r)));
+  for (const r of componentText.failures.filter(marketInk)) {
+    warnings.push(`market colours in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
+  }
   for (const token of componentText.unchecked) {
     warnings.push(`${name}: ${token} has a value the contrast gate cannot compute, so its contrast is not checked; use a --psi- colour token or a literal colour`);
   }

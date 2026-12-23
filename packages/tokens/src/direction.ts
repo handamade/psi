@@ -37,12 +37,12 @@ const MARK_L = { light: 48, dark: 75 } as const;
 const INK_L = { light: { green: 44, other: 45 }, dark: { green: 76, other: 78 } } as const;
 const TINT_ALPHA = { light: 0.12, dark: 0.15 } as const;
 
-const HUE = { blue: 260, red: 25, orange: 50 } as const;
+const HUE = { blue: 260, red: 25, orange: 50, green: 155 } as const;
 /** The chroma sRGB holds at each hue and lightness, so no build warns of
  * clamping (D39). */
 const CHROMA = {
-  light: { mark: { blue: 0.1957, red: 0.1945, orange: 0.1268 }, ink: { blue: 0.1835, red: 0.1824, orange: 0.1189 } },
-  dark: { mark: { blue: 0.1286, red: 0.1505, orange: 0.166 }, ink: { blue: 0.1118, red: 0.1283, orange: 0.142 } },
+  light: { mark: { blue: 0.1957, red: 0.1945, orange: 0.1268, green: 0.1186 }, ink: { blue: 0.1835, red: 0.1824, orange: 0.1189 } },
+  dark: { mark: { blue: 0.1286, red: 0.1505, orange: 0.166, green: 0.1853 }, ink: { blue: 0.1118, red: 0.1283, orange: 0.142 } },
 } as const;
 
 const fixedMark = (scheme: Scheme, hue: keyof typeof HUE): TokenDef =>
@@ -140,7 +140,21 @@ function schemeOf(theme: ThemeDef, palette: Palette, slots: SlotMap): Scheme {
   return fgPrimary!.oklch.l > bgPrimary!.oklch.l ? "dark" : "light";
 }
 
-const SWAPPED: Readonly<Record<string, string>> = { dataUp: "dataDown", dataDown: "dataUp" };
+/** `dataUp` for `dataDown` and back; any other name as it is. */
+const other = (name: string): string => {
+  if (!(DIRECTION_TOKENS as readonly string[]).includes(name)) return name;
+  return name.endsWith("Up") ? name.replace(/Up$/, "Down") : name.replace(/Down$/, "Up");
+};
+
+/** The presets a theme declares: `red-up` is `green-up` exchanged. */
+export const DECLARED_PRESETS = ["green-up", "blue-up"] as const;
+
+/** The private custom property that holds one of the six tokens under one
+ * preset. A theme declares these, never the public six: base.css picks. */
+export function directionSourceVar(preset: DirectionPreset, name: string): string {
+  const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+  return preset === "red-up" ? `--_psi-green-up-${kebab(other(name))}` : `--_psi-${preset}-${kebab(name)}`;
+}
 
 /** The six direction tokens of one preset for a theme that carries the
  * default ones. */
@@ -153,10 +167,9 @@ export function directionPreset(
   const own = Object.fromEntries(DIRECTION_TOKENS.map((name) => [name, theme[name]!]));
   if (preset === "green-up") return own;
   if (preset === "red-up") {
-    const other = (name: string) => (name.endsWith("Up") ? name.replace(/Up$/, "Down") : name.replace(/Down$/, "Up"));
     return Object.fromEntries(DIRECTION_TOKENS.map((name) => {
       const def = theme[other(name)]!;
-      const from = def.from.type === "ref" ? ref[SWAPPED[def.from.name] ?? def.from.name]! : def.from;
+      const from = def.from.type === "ref" ? ref[other(def.from.name)]! : def.from;
       return [name, { ...def, from }];
     }));
   }
@@ -238,8 +251,9 @@ function held(def: TokenDef, chroma: number, theme: ThemeDef, resolved: Resolved
 
 /** A custom theme with its market colours fitted to its own surfaces. A theme
  * that sets `fgSuccess` or `fgDanger` and not `dataUp` or `dataDown` keeps
- * those colours for its market, as its charts had them before D194. A token in
- * `own` is the theme's choice and is left for the check. */
+ * those colours for its market, as its charts had them before D194, unless the
+ * two are too close to tell apart: then its anchors are drawn at Psi's own
+ * lightness, and if those are as well, up and down are Psi's green and red. A token in `own` is the theme's choice and is left for the check. */
 export function withDirectionInks(
   theme: ThemeDef,
   own: ThemeDef,
@@ -247,12 +261,27 @@ export function withDirectionInks(
   slots: SlotMap,
   scheme: Scheme,
 ): ThemeDef {
-  const out: ThemeDef = { ...theme };
-  for (const [mark, status] of [["dataUp", "fgSuccess"], ["dataDown", "fgDanger"]] as const) {
-    if (status in own && !(mark in own)) out[mark] = { ...theme[status]!, scopes: theme[mark]!.scopes };
-  }
   const free = [...MARKS, ...INKS].filter((name) => !(name in own));
-  const solved = solveTokens(out, free, palette, slots, scheme);
+  const fitted = (start: ThemeDef) => solveTokens(start, free, palette, slots, scheme);
+  const kept: ThemeDef = { ...theme };
+  for (const [mark, status] of [["dataUp", "fgSuccess"], ["dataDown", "fgDanger"]] as const) {
+    if (status in own && !(mark in own)) kept[mark] = { ...theme[status]!, scopes: theme[mark]!.scopes };
+  }
+  const apart = (def: ThemeDef): number => {
+    const r = resolve(measured(def), palette, slots);
+    return Math.min(...[["dataUp", "dataDown"], ["fgUp", "fgDown"]].map(([a, b]) => closestPair([r[a!]!.hex, r[b!]!.hex]).deltaE));
+  };
+  // The status colours, then the anchors at Psi's lightness, then Psi's own
+  // green and red: the first whose two stay apart, or the furthest apart.
+  let solved = fitted(kept);
+  let distance = apart(solved);
+  const psi: ThemeDef = { ...theme };
+  for (const [mark, hue] of [["dataUp", "green"], ["dataDown", "red"]] as const) if (!(mark in own)) psi[mark] = fixedMark(scheme, hue);
+  for (const start of [theme, psi]) {
+    if (distance >= DIRECTION_DELTA_E_FLOOR) break;
+    const next = fitted(start);
+    if (apart(next) > distance) [solved, distance] = [next, apart(next)];
+  }
   // Buy and sell sit on the blue preset's tints too.
   const blue = directionPreset(solved, palette, slots, "blue-up");
   return solveTokens(solved, free.filter((name) => name === "fgBuy" || name === "fgSell"), palette, slots, scheme, [blue]);

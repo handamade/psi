@@ -1,7 +1,10 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
+import { IconButton } from "../IconButton/IconButton.js";
+import { IconExternalLink } from "../icons/index.js";
 import { Tag } from "../Tag/Tag.js";
+import { Tooltip } from "../Tooltip/Tooltip.js";
 import { Stack } from "../Stack/Stack.js";
 import { Table } from "./Table.js";
 import { TableHead } from "./TableHead.js";
@@ -27,8 +30,8 @@ const QUOTES = [
   { pair: "USD/CHF", rate: "0.88015", change: "−0.48%", to: "down", side: "Sell", filled: 0.08, flash: undefined },
 ] as const;
 
-/** A flash held still for the camera: `data-flash` is what Table sets itself. */
-const held = (flash: Direction | undefined) => ({ "data-flash": flash }) as object;
+/** A flash held still for the camera: `data-psi-table-flash` is what Table sets itself. */
+const held = (flash: Direction | undefined) => ({ "data-psi-table-flash": flash }) as object;
 
 function Prices({ selected, caption }: { selected?: string; caption?: string }) {
   return (
@@ -123,6 +126,14 @@ export const Wrapped: Story = {
             <TableRow>
               <TableCell><Button size={size}>Close</Button></TableCell>
               <TableCell><Tag>Open</Tag></TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell><Tooltip content="Close the trade"><Button size={size}>Close</Button></Tooltip></TableCell>
+              <TableCell><IconButton size={size} href="#trade" aria-label="Open the trade"><IconExternalLink /></IconButton></TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell><IconExternalLink size={24} /></TableCell>
+              <TableCell><Tooltip content="Not settled"><Tag>Open</Tag></Tooltip></TableCell>
             </TableRow>
           </TableBody>
         </Table>

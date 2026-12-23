@@ -3,7 +3,7 @@ import {
   checkDirection, describeDirection, directionPairs, directionPreset, DIRECTION_PRESETS, DIRECTION_TOKENS, SIDE_TOKENS,
 } from "../src/direction.js";
 import { resolve } from "../src/dsl/resolver.js";
-import { set, token, slot } from "../src/dsl/builders.js";
+import { ref, set, token, slot } from "../src/dsl/builders.js";
 import { gamutWarnings } from "../src/gamut.js";
 import { defaultPalette, defaultSlots } from "../src/palettes/default.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -88,6 +88,33 @@ describe("D194 a custom theme", () => {
     const c = { ...base, overrides: { fgSuccess: token({ from: slot.success, l: set(0.4), c: set(0.08), h: set(200) }) } };
     const r = resolve(assembleCustomerTheme(c), c.palette, c.slots);
     expect(r.dataUp!.hex).toBe(r.fgSuccess!.hex);
+  });
+
+  it("that sets a tint from an ink has it exchanged with the rest in red-up, as the CSS has it", () => {
+    const base = plain({ l: 1, c: 0, h: 0 }, { l: 0.2, c: 0, h: 0 }, false);
+    const c = { ...base, overrides: { fillTintUp: token({ from: ref.fgUp, alpha: 0.12 }) } };
+    const [green, red] = checkDirection(assembleCustomerTheme(c), c.palette, c.slots);
+    expect(red!.resolved.fillTintDown!.hex).toBe(green!.resolved.fillTintUp!.hex);
+  });
+
+  it("whose green and red status colours are too close gets a pair that is not", () => {
+    const base = plain({ l: 1, c: 0, h: 0 }, { l: 0.2, c: 0, h: 0 }, false);
+    const close = (h: number) => token({ from: slot.success, l: set(0.45), c: set(0.05), h: set(h) });
+    const c = { ...base, overrides: { fgSuccess: close(150), fgDanger: close(25) } };
+    for (const report of checkDirection(assembleCustomerTheme(c), c.palette, c.slots)) expect(describeDirection(report)).toEqual([]);
+  });
+
+  it.each([
+    ["light", "table-row-bg-selected", "#93c5fd"],
+    ["dark", "table-row-bg-selected", "#1e40af"],
+    ["dark", "table-row-bg-hover", "#52525b"],
+  ] as const)("on %s that recolours %s still builds, with a warning", (scheme, key, value) => {
+    const { warnings } = buildThemeCss("rows", { palette: defaultPalette, slots: defaultSlots, base: scheme, componentOverrides: { [key]: value } });
+    expect(warnings.some((w) => w.includes(`--psi-table-up-fg on --psi-${key}`))).toBe(true);
+  });
+
+  it("that sets a market ink of the table itself, and too faint, is refused", () => {
+    expect(() => buildThemeCss("faint", { palette: defaultPalette, slots: defaultSlots, componentOverrides: { "table-up-fg": "#a7f3d0" } })).toThrow(ThemeGateError);
   });
 
   it("that sets dataUp too low to read builds with a warning, where a shipped theme fails", () => {

@@ -54,8 +54,19 @@ describe("D194 the emitted presets", () => {
     ]);
     const css = emitComponentVarsCSS("chart", componentVars.chart!);
     const block = css.slice(css.indexOf(":where([data-psi-direction]) {"));
-    expect(block).toContain("--psi-chart-up: var(--psi-data-up);");
+    expect(block).toContain("--psi-chart-up: var(--_psi-set-chart-up, var(--psi-data-up));");
     expect(block).not.toContain("series");
+  });
+
+  it("a theme's own component colour is kept under the name a direction element reads, and no outer theme's is", () => {
+    const css = emitThemeCSS("x", lightTheme, defaultPalette, defaultSlots, "light", {
+      componentOverrides: { "table-up-fg": "#00539c", "table-buy-fg": "#00539c" },
+    });
+    expect(css).toContain("--_psi-set-table-up-fg: #00539c;");
+    expect(css).not.toContain("--_psi-set-table-buy-fg");
+    const table = emitComponentVarsCSS("table", componentVars.table!);
+    const themed = table.slice(table.indexOf(":where(:root, [data-psi-theme]) {"), table.indexOf(":where([data-psi-direction]) {"));
+    expect(themed).toContain("--_psi-set-table-up-fg: initial;");
   });
 
   it("the resolved JSON lists each preset's six colours", () => {

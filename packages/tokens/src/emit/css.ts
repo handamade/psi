@@ -9,9 +9,9 @@ import type {
 import type { BrandFonts } from "../themes/customers/index.js";
 import { compactVars } from "../components/density.js";
 import { componentVars } from "../components/registry.js";
-import { directionPreset, DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionPreset } from "../direction.js";
+import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionPreset } from "../direction.js";
 import { lightTheme } from "../themes/light.js";
-import { classifyComponentTokens, overrideDependents } from "./component-scope.js";
+import { classifyComponentTokens, directionDependents, directionOverrideVar, overrideDependents } from "./component-scope.js";
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -107,19 +107,13 @@ export function tokenToLiveCSS(
 // the inner one; this way they nest in any order.
 
 const DIRECTIONAL = new Set<string>(DIRECTION_TOKENS);
-/** The presets a theme declares: `red-up` is `green-up` exchanged. */
-const DECLARED = ["green-up", "blue-up"] as const;
 const switchVar = (preset: DirectionPreset) => `--_psi-direction-${preset}`;
-const sourceVarOf = (preset: DirectionPreset, token: string): string => {
-  if (preset !== "red-up") return `--_psi-${preset}-${camelToKebab(token)}`;
-  return `--_psi-green-up-${camelToKebab(token.endsWith("Up") ? token.replace(/Up$/, "Down") : token.replace(/Down$/, "Up"))}`;
-};
 
 /** A theme's preset colours under their private names. */
 function directionSources(theme: ThemeDef, palette: Palette, slots: SlotMap): string[] {
-  return DECLARED.flatMap((preset) =>
+  return DECLARED_PRESETS.flatMap((preset) =>
     Object.entries(directionPreset(theme, palette, slots, preset)).map(([name, def]) =>
-      `${sourceVarOf(preset, name)}: ${tokenToLiveCSS(def, slots, (from) => (DIRECTIONAL.has(from) ? sourceVarOf(preset, from) : tokenVar(from)))};`),
+      `${directionSourceVar(preset, name)}: ${tokenToLiveCSS(def, slots, (from) => (DIRECTIONAL.has(from) ? directionSourceVar(preset, from) : tokenVar(from)))};`),
   );
 }
 
@@ -130,7 +124,7 @@ export function emitDirectionCSS(): string {
   const switches = (on: DirectionPreset) =>
     DIRECTION_PRESETS.map((preset) => `    ${switchVar(preset)}:${preset === on ? " initial" : " "};`).join("\n");
   const picks = DIRECTION_TOKENS.map((name) =>
-    `    ${tokenVar(name)}: ${DIRECTION_PRESETS.map((preset) => `var(${switchVar(preset)}, var(${sourceVarOf(preset, name)}))`).join(" ")};`);
+    `    ${tokenVar(name)}: ${DIRECTION_PRESETS.map((preset) => `var(${switchVar(preset)}, var(${directionSourceVar(preset, name)}))`).join(" ")};`);
   return [
     "@layer psi.base {",
     `  :where(:root) {\n${switches(DIRECTION_PRESETS[0])}\n  }`,
@@ -223,6 +217,12 @@ export function emitThemeCSS(
     lines.push(`  [data-psi-theme="${themeName}"] {`);
     for (const [name, value] of Object.entries(opts.componentOverrides)) {
       lines.push(`    --psi-${name}: ${value};`);
+    }
+    // D194: components.css declares these again on every data-psi-direction
+    // element, where the override would be lost; it reads this name first.
+    const directional = directionDependents(componentVars);
+    for (const [name, value] of Object.entries(opts.componentOverrides)) {
+      if (directional.has(`--psi-${name}`)) lines.push(`    ${directionOverrideVar(`--psi-${name}`)}: ${value};`);
     }
     // D139: a page-scoped alias of an overridden token resolves once, at
     // :root. Declared again here, it follows this theme's value wherever the

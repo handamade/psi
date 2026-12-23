@@ -65,8 +65,8 @@ const flashOf = (page: Page, row: number) =>
   page.evaluate((n) => {
     const cell = document.querySelectorAll("#storybook-root tbody tr")[n]!.querySelectorAll("td")[3]!;
     return {
-      flash: cell.getAttribute("data-flash"),
-      fading: cell.hasAttribute("data-flash-fade"),
+      flash: cell.getAttribute("data-psi-table-flash"),
+      fading: cell.hasAttribute("data-psi-table-flash-fade"),
       background: getComputedStyle(cell).backgroundColor,
       animations: cell.getAnimations().map((a) => a.effect!.getComputedTiming().duration),
     };
@@ -94,6 +94,27 @@ test("a flash holds, fades and leaves nothing, and a cell out of view gets none 
   await page.evaluate(() => document.querySelectorAll("#storybook-root tbody tr")[90]!.scrollIntoView({ block: "center" }));
   await tick(page, 90, -1);
   await expect.poll(async () => (await flashOf(page, 90)).flash).toBe("down");
+});
+
+test("a row that moves, or a table shown again, does not play a flash twice @interaction", async ({ page }) => {
+  await open(page, "ticking");
+  const lit = () => page.evaluate(() => document.querySelectorAll("[data-psi-table-flash]").length);
+  await tick(page, 2, 1);
+  await expect.poll(lit).toBeGreaterThan(0);
+  await expect.poll(lit, { intervals: [50], timeout: 1500 }).toBe(0);
+  const playing = await page.evaluate(() => {
+    const row = document.querySelectorAll("#storybook-root tbody tr")[2]!;
+    row.parentElement!.append(row);
+    return row.querySelectorAll("td")[3]!.getAnimations().length;
+  });
+  expect(playing).toBe(0);
+
+  const hide = (hidden: boolean) => page.evaluate((h) => { document.querySelector<HTMLElement>("#storybook-root")!.style.display = h ? "none" : ""; }, hidden);
+  await hide(true);
+  await tick(page, 5, 1);
+  await page.waitForTimeout(100);
+  await hide(false);
+  expect(await lit()).toBe(0);
 });
 
 test("under reduced motion the tint goes without a fade @interaction", async ({ page }) => {
