@@ -40,6 +40,7 @@ approved the scope and the first default below. D190 was checked free on `main` 
 - **`null` means no timer,** on `show()` and on all three props. A number longer than a browser can time (2^31 - 1 ms),
   `Infinity` included, means the same. It used to remove the toast at once.
 - **The old times:** `<ToastProvider actionDuration={10000} dangerDuration={5000}>`.
+- **An `action` that renders nothing** (`canUndo && <Button>` with `canUndo` false) is no action.
 - **There is always a way out.** Every toast from `show()` has a dismiss button, and no option removes it.
 - **Psi does not remove a toast when its action is pressed.** It cannot tell "Undo", which is over at once, from "Retry",
   which may fail again, or a link. The handler calls `dismiss(id)`. This matters more now that no timer clears it.
@@ -54,6 +55,7 @@ approved the scope and the first default below. D190 was checked free on `main` 
 - **A removed toast cannot leave a pause behind.** The browser need not report that the pointer or focus left a node
   that is gone. The pointer is therefore followed on the page while it is in the stack, and focus is read again after
   each change to it.
+- **A menu that a toast has put elsewhere in the page** belongs to the stack, for the pointer and for focus.
 - Switching to another window does not end the keyboard's pause: focus is still in the stack.
 
 #### 3. A burst
@@ -69,8 +71,10 @@ approved the scope and the first default below. D190 was checked free on `main` 
   there were none, and a "3 more" line is the start of an inbox, which is out of scope. A tall stack is plain to see,
   and `key` is how the app avoids it.
 - **A stack taller than the window scrolls.** The region is as high as the window at most. This is on from the fourth
-  toast in a half of the stack, and in any window up to 480px high, which is also what a zoomed page looks like.
-  Otherwise the region clips nothing, so the shadow of a short stack is as before.
+  toast, and in any window up to 480px high, which is also what a zoomed page looks like. Otherwise the region clips
+  nothing, so the shadow of a short stack is as before. Three toasts of many lines each can still pass a taller window.
+- **A new toast is brought into view** in such a stack, unless the pointer or keyboard focus is in it: an error off the
+  screen would be as hidden as one held back. Someone reading the stack is not moved.
 - **Guidance**, on the `useToast` page and in the live data guide: a toast is for what the user just did; a stream of
   events belongs in a list or a log on the page; merge a burst under one key, with the total in the text.
 - **Speech:** a merged toast is said again when its text changes. Under a `PsiProvider` a new line from one toast
@@ -91,8 +95,9 @@ approved the scope and the first default below. D190 was checked free on `main` 
 - **A provider inside that modal speaks where it stands,** as D180 meant.
 - **Which one is on top:** everything under a modal is inert and cannot hold focus, so the modal that holds focus is it.
   With focus nowhere, a modal that was already open when the Psi dialog opened is under it, and any other is over it.
-- Nothing tells Psi that another library's modal opened. It looks when a line is due. If the place has changed, the
-  regions move and the line waits its 100ms again, so it is written about 200ms after it was asked for.
+- Nothing tells Psi that another library's modal opened or closed. It looks when a line is due. If the place has changed, the
+  regions move and the line waits its 100ms again, so it is written about 200ms after it was asked for. Psi's
+  hidden element stays in that modal until the next line finds another on top, or Psi's dialog closes.
 - **Not covered, and documented:** a `<dialog>` inside a shadow root, which the page cannot see; and another library's
   modal with no Psi `Dialog` under it, where D180's answer stands: a `<PsiProvider announce>` inside it.
 

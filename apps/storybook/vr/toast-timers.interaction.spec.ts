@@ -199,3 +199,32 @@ test("errors past the limit all show, and every one can be reached @interaction"
   await toasts(page).last().getByRole("button").focus();
   await expect(toasts(page).last()).toBeInViewport({ ratio: 1 });
 });
+
+test("three errors and three toasts with an action make a stack that scrolls @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 500 });
+  await open(page);
+  for (let i = 0; i < 3; i++) {
+    await pressFromScript(page, "Fail");
+    await pressFromScript(page, "Cancel order");
+  }
+  await expect(toasts(page)).toHaveCount(6);
+  for (const toast of await toasts(page).all()) {
+    await toast.getByRole("button", { name: "Dismiss notification" }).focus();
+    await expect(toast).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("a new toast in a stack taller than the window is brought into view, unless someone is in the stack @interaction", async ({ page }) => {
+  await open(page);
+  for (let i = 0; i < 16; i++) await pressFromScript(page, "Cancel order");
+  await pressFromScript(page, "Fail");
+  const error = toasts(page).filter({ hasText: "Order 7 was rejected." });
+  await expect(error).toBeInViewport({ ratio: 1 });
+
+  await toasts(page).first().getByRole("button", { name: "Dismiss notification" }).focus();
+  await page.keyboard.press("Shift");
+  await pressFromScript(page, "Save");
+  await pressFromScript(page, "Fail");
+  await expect(error).toHaveCount(2);
+  await expect(toasts(page).filter({ has: page.locator(":focus") })).toBeInViewport({ ratio: 1 });
+});

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { closeTracked, showModalTracked, topmostModal, topmostOpenModal } from "./modalStack.js";
+import { closeTracked, showModalTracked, subscribeModals, topmostModal, topmostOpenModal } from "./modalStack.js";
 
 /** jsdom has no top layer, so `:modal` is answered here by a class. That the
  * browser's own answer leads to the same is in announcer.interaction.spec.ts. */
@@ -10,6 +10,7 @@ function dialog(kind: "psi" | "theirs"): HTMLDialogElement {
   const el = document.createElement("dialog");
   el.append(document.createElement("button"));
   document.body.append(el);
+  if (kind === "theirs") el.showModal();
   if (kind === "psi") {
     showModalTracked(el, owner);
     opened.push(el);
@@ -23,10 +24,10 @@ function answerModal() {
   const all = Document.prototype.querySelectorAll;
   const up = Element.prototype.closest;
   vi.spyOn(Document.prototype, "querySelectorAll").mockImplementation(function (this: Document, q: string) {
-    return all.call(this, q.replace(":modal", ".modal"));
+    return all.call(this, q.replace(":modal", ".modal[open]"));
   } as typeof all);
   vi.spyOn(Element.prototype, "closest").mockImplementation(function (this: Element, q: string) {
-    return up.call(this, q.replace(":modal", ".modal"));
+    return up.call(this, q.replace(":modal", ".modal[open]"));
   } as typeof up);
 }
 
@@ -68,6 +69,18 @@ describe("topmostModal (D190)", () => {
     expect(topmostModal()).toBe(psi);
     const over = dialog("theirs");
     expect(topmostModal()).toBe(over);
+  });
+
+  it("is told to subscribers after a nested dialog has really closed", () => {
+    answerModal();
+    const outer = dialog("psi");
+    const inner = dialog("psi");
+    let last = topmostModal();
+    const stop = subscribeModals(() => void (last = topmostModal()));
+    expect(last).toBe(inner);
+    closeTracked(inner);
+    expect(last).toBe(outer);
+    stop();
   });
 
   it("is Psi's dialog where the selector is not known", () => {

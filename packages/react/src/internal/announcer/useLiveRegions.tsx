@@ -12,6 +12,8 @@ export type Politeness = "polite" | "assertive";
 const WRITE_AFTER = 100;
 /** How long it stays, as an announcement does in ToastProvider (D91). */
 const DWELL = 1000;
+/** How often in a row a line may wait again because the modal on top changed. */
+const MOST_MOVES = 5;
 
 export interface LineOptions {
   politeness?: Politeness;
@@ -77,7 +79,7 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dwelling = useRef(new Set<ReturnType<typeof setTimeout>>());
   const seq = useRef(0);
-  const moved = useRef(false);
+  const moves = useRef(0);
 
   const start = useCallback(() => {
     clearTimeout(timer.current);
@@ -90,13 +92,13 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
       // and wait again, so that they are known before their text changes.
       const elsewhere = dialog !== null && dialog !== modalRef.current;
       const emptied = dialog !== null && !elsewhere && hostRef.current !== dialog && !hostRef.current?.isConnected;
-      if ((elsewhere || emptied) && !moved.current) {
-        moved.current = true;
+      if ((elsewhere || emptied) && moves.current < MOST_MOVES) {
+        moves.current++;
         if (elsewhere) tellSubscribers();
         else if (hostRef.current) dialog.append(hostRef.current);
         return start();
       }
-      moved.current = false;
+      moves.current = 0;
       const written = waiting.current.map((line) => ({ ...line, dialog }));
       waiting.current = [];
       if (written.length === 0 || (!dialog && !pageRef.current)) return;
@@ -143,6 +145,7 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
     return () => {
       clearTimeout(timer.current);
       timer.current = undefined;
+      moves.current = 0;
       for (const each of over) clearTimeout(each);
       // Activity hides and shows again: nothing old may be left standing.
       over.clear();

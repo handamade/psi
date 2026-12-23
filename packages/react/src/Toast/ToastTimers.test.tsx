@@ -1,3 +1,5 @@
+import { Activity, StrictMode, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent, within } from "@testing-library/react";
 import { ToastProvider } from "./ToastProvider.js";
@@ -53,6 +55,7 @@ describe("how long a toast stays (D190)", () => {
     ["warning", {}, { message: "m", variant: "warning" }, 5000],
     ["danger", {}, { message: "m", variant: "danger" }, "stays"],
     ["with an action", {}, { message: "m", action }, "stays"],
+    ["with an action that renders nothing", {}, { message: "m", action: false }, 5000],
     ["danger, the old time", { dangerDuration: 5000 }, { message: "m", variant: "danger" }, 5000],
     ["with an action, the old time", { actionDuration: 10_000 }, { message: "m", action }, 10_000],
     ["danger with an action takes the longer", { actionDuration: 10_000, dangerDuration: 5000 }, { message: "m", action, variant: "danger" }, 10_000],
@@ -141,6 +144,51 @@ describe("hover and keyboard focus pause separately (D190)", () => {
     show({ message: "next" });
     advance(5000);
     expect(shown()).toEqual([]);
+  });
+
+  it("a second pointer elsewhere does not end the first one's hover", () => {
+    setup();
+    show({ message: "m" });
+    act(() => void fireEvent.pointerOver(region(), { pointerId: 1 }));
+    act(() => void fireEvent.pointerOver(document.body, { pointerId: 2 }));
+    advance(DAY);
+    expect(shown()).toEqual(["m"]);
+    act(() => void fireEvent.pointerOver(document.body, { pointerId: 1 }));
+    advance(5000);
+    expect(shown()).toEqual([]);
+  });
+
+  it("in a shadow root the pointer leaving a toast for its neighbour ends the hover", () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = host.attachShadow({ mode: "open" });
+    const container = root.appendChild(document.createElement("div"));
+    const neighbour = root.appendChild(document.createElement("p"));
+    render(<ToastProvider><Grab /></ToastProvider>, { container });
+    show({ message: "m" });
+    const inRoot = () => root.querySelectorAll("[data-psi-toast]").length;
+    act(() => void fireEvent.pointerOver(root.querySelector("[data-psi-toast]")!));
+    // Between two elements of one shadow tree nothing reaches the document.
+    act(() => void neighbour.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, composed: false })));
+    advance(5000);
+    expect(inRoot()).toBe(0);
+    host.remove();
+  });
+
+  it("a menu a toast has put elsewhere in the page belongs to it, for the pointer and for focus", () => {
+    setup();
+    show({ message: "m", duration: 5000, action: createPortal(<button type="button">In a portal</button>, document.body) });
+    const item = screen.getByText("In a portal");
+    act(() => void fireEvent.pointerOver(item));
+    advance(DAY);
+    expect(shown()).toEqual(["m"]);
+    byKeyboard(item);
+    away();
+    show({ message: "another", duration: null });
+    advance(DAY);
+    expect(shown()).toEqual(["m", "another"]);
+    act(() => screen.getByLabelText("elsewhere").focus());
+    advance(5000);
+    expect(shown()).toEqual(["another"]);
   });
 
   it("a toast that stays is not given a timer by a pause", () => {
@@ -241,11 +289,58 @@ describe("the limit (D190)", () => {
     expect(shown()).toEqual(["a", "c"]);
   });
 
+  it("of 0 shows only what stays", () => {
+    setup({ limit: 0 });
+    show({ message: "failed", variant: "danger" });
+    show({ message: "a" });
+    expect(shown()).toEqual(["Error:failed"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("a toast pushed out leaves no timer behind", () => {
     setup({ limit: 1 });
     act(() => {
       for (let n = 0; n < 20; n++) toast.show({ message: `${n}` });
     });
     expect(vi.getTimerCount()).toBe(1);
+  });
+});
+
+describe("timers outlive the provider's effects (D190)", () => {
+  it("a toast hidden and shown again by Activity leaves with the time that was left", () => {
+    const tree = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <ToastProvider><Grab /></ToastProvider>
+      </Activity>
+    );
+    const { rerender } = render(tree("visible"));
+    show({ message: "m" });
+    act(() => void fireEvent.pointerOver(screen.getByRole("status", { hidden: true })));
+    advance(3000);
+    rerender(tree("hidden"));
+    advance(DAY);
+    rerender(tree("visible"));
+    expect(shown()).toEqual(["m"]);
+    advance(5000);
+    expect(shown()).toEqual([]);
+  });
+
+  it("a toast shown as the app mounts leaves, in StrictMode too", () => {
+    function Greeting() {
+      const { show } = useToast();
+      useEffect(() => void show({ message: "hi" }), [show]);
+      return null;
+    }
+    render(<StrictMode><ToastProvider><Greeting /></ToastProvider></StrictMode>);
+    expect(shown()).toContain("hi");
+    advance(5000);
+    expect(shown()).toEqual([]);
+  });
+
+  it("nothing is left running after unmount", () => {
+    const { unmount } = render(<ToastProvider><Grab /></ToastProvider>);
+    show({ message: "m" });
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

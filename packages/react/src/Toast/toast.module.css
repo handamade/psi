@@ -97,25 +97,29 @@
   display: flex;
   flex-direction: column;
   gap: var(--psi-space-8);
+  box-sizing: border-box; /* the padding counts, so a phone cuts no toast off (D190) */
   width: max-content;
   max-width: 100%;
 }
 
 /* D190: toasts that stay can be more than the window holds. Then the region
-   scrolls, by a wheel over a toast or by focus, whose padding brings the whole
-   toast in and not only its button. Not always, because a scroller clips the
-   shadows: from the fourth toast in one half, and in a low window. */
-.region:has(> .live > .toast ~ .toast ~ .toast ~ .toast) {
-  max-block-size: calc(100dvh - 2 * var(--psi-space-16)); /* the padding */
+   scrolls, by a wheel over a toast or by focus. Not always, because a scroller
+   clips the shadows: from the fourth toast in both halves together, and in a
+   low window. */
+.region:has(> .live > .toast ~ .toast ~ .toast ~ .toast),
+.region:has(> .live:first-child > .toast):has(> .live:last-child > .toast ~ .toast ~ .toast),
+.region:has(> .live:first-child > .toast ~ .toast):has(> .live:last-child > .toast ~ .toast),
+.region:has(> .live:first-child > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast) {
+  max-block-size: 100dvh;
   overflow-y: auto;
-  scroll-padding-block: var(--psi-space-16);
+  scroll-padding-block: 16px; /* the region's padding: the whole toast, not only its button */
 }
 
 @media (max-height: 480px) {
   .region {
-    max-block-size: calc(100dvh - 2 * var(--psi-space-16));
+    max-block-size: 100dvh;
     overflow-y: auto;
-    scroll-padding-block: var(--psi-space-16);
+    scroll-padding-block: 16px;
   }
 }
 

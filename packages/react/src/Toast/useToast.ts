@@ -37,8 +37,8 @@ export interface AnnounceOptions {
 }
 
 export interface ToastHandle {
-  /** Show a toast; returns its id. For what the user just did, not for a stream
-   * of events: those belong in a list or a log on the page. Merge a burst under
+  /** Show a toast; returns its id. For what the user just did or must act on,
+   * not for a stream of events: those belong in a list or a log on the page. Merge a burst under
    * one `key` (D190). */
   show: (toast: ToastOptions) => string;
   /** Speak a message through the same region without showing anything (D91):

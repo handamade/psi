@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { HTMLAttributes, ReactNode, Ref } from "react";
+import type { HTMLAttributes, PointerEvent as ReactPointerEvent, ReactNode, Ref } from "react";
 import { Announcement } from "./Announcement.js";
 import { Toast } from "./Toast.js";
 import type { ToastPoliteness, ToastVariant } from "./Toast.js";
 import { ToastRegion } from "./ToastRegion.js";
 import type { ToastFocusReturnReason, ToastPlacement } from "./ToastRegion.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { rendersNothing } from "../internal/rendersNothing.js";
 import { ToastContext } from "./useToast.js";
 import type { AnnounceOptions, ToastHandle, ToastOptions } from "./useToast.js";
 
@@ -17,6 +18,9 @@ const ANNOUNCEMENT_DWELL = 1000;
 
 /** The longest wait setTimeout can count, in ms. Anything longer fires at once. */
 const LONGEST_TIMER = 2 ** 31 - 1;
+
+/** What stays free above and below a toast that is scrolled to: the region's padding. */
+const ROOM = 16;
 
 /** What the browser would draw a focus ring for: focus from the keyboard, or in
  * a text field. A click on a toast's text focuses the region (D136), and is not. */
@@ -125,7 +129,9 @@ interface TimerState {
  *
  * **A burst** (D190): `show({ key })` replaces the toast with that key in place.
  * Past `limit` the oldest toasts with a timer leave. Those that stay do not,
- * because nobody may have read them, and a stack taller than the window scrolls.
+ * because nobody may have read them. A stack of four or more scrolls when the
+ * window cannot hold it, and a new toast is brought into view unless the pointer
+ * or keyboard focus is in the stack.
  *
  * **Announcements share the queue, not the limit (D91).** `announce()` adds a
  * speech-only Announcement to the same region — never a live region of its
@@ -155,6 +161,8 @@ export function ToastProvider({
   /** The toasts as of the last call, so that two calls in one tick see each
    * other; `toasts` is what is rendered. */
   const queue = useRef<QueuedToast[]>([]);
+  /** The toast last shown, until it has been drawn. */
+  const latest = useRef<string>(undefined);
   const stack = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
   const seq = useRef(0);
@@ -202,7 +210,7 @@ export function ToastProvider({
       const id = known?.id ?? `${idPrefix}-${seq.current++}`;
 
       // Those that apply; no timer is the longest.
-      const times = [variant === "danger" && dangerDuration, action != null && actionDuration].filter((t) => t !== false);
+      const times = [variant === "danger" && dangerDuration, !rendersNothing(action) && actionDuration].filter((t) => t !== false);
       const longest = times.length === 0 ? duration : Math.max(...times.map((t) => t ?? Infinity));
       const lifetime = (own === undefined ? longest : own) ?? Infinity;
       const timed = lifetime <= LONGEST_TIMER;
@@ -211,15 +219,16 @@ export function ToastProvider({
       let next = known ? queue.current.map((t) => (t === known ? toast : t)) : [...queue.current, toast];
       // D190: only what would leave anyway is pushed out, and never the new one.
       while (next.length > limit) {
-        const evicted = next.find((t) => t.timed && t !== toast);
+        const evicted = next.find((t) => t.timed && (t !== toast || limit < 1));
         if (!evicted) break;
         disarm(evicted.id);
         next = next.filter((t) => t !== evicted);
       }
+      latest.current = id;
       commit(next);
 
       disarm(id);
-      if (timed) arm(id, lifetime);
+      if (timed && next.includes(toast)) arm(id, lifetime);
       return id;
     },
     [actionDuration, arm, commit, dangerDuration, disarm, duration, idPrefix, limit],
@@ -274,60 +283,82 @@ export function ToastProvider({
   }, [remove]);
 
   // D190: two reasons to pause, each with an end of its own.
-  const hovered = useRef(false);
-  const focused = useRef(false);
+  /** The pointers over the stack: a finger elsewhere does not end the mouse's hover. */
+  const pointers = useRef(new Set<number>());
+  /** What holds the keyboard's focus. It can stand outside the stack in the
+   * page: React sends the events of a portal, such as a toast's menu, here. */
+  const focused = useRef<Element | null>(null);
   const settle = useCallback(() => {
-    if (hovered.current || focused.current) pause();
+    if (pointers.current.size > 0 || focused.current) pause();
     else resume();
   }, [pause, resume]);
 
   const unfollow = useRef(() => {});
-  /** The pointer is over a toast. Followed on the document from here: a toast
+  /** The pointer is over a toast. Followed on the page from here: a toast
    * removed from under it need not report that it left. */
-  const onPointerEnter = () => {
+  const onPointerOver = ({ pointerId }: ReactPointerEvent) => {
     unfollow.current();
     const el = stack.current;
-    const doc = el?.ownerDocument;
-    if (!el || !doc) return;
+    if (!el) return;
     const onMove = (event: PointerEvent) => {
       // An `out` to nowhere: the pointer left the window, or the finger lifted.
       if (event.type === "pointerout" ? event.relatedTarget !== null : event.composedPath().includes(el)) return;
-      unfollow.current();
-      hovered.current = false;
+      if (!pointers.current.delete(event.pointerId)) return;
+      if (pointers.current.size === 0) unfollow.current();
       settle();
     };
-    doc.addEventListener("pointerover", onMove, true);
-    doc.addEventListener("pointerout", onMove, true);
+    // Each shadow root on the way up as well: a move inside one stays there.
+    const roots: Node[] = [el.getRootNode()];
+    for (let root = roots[0]; root instanceof ShadowRoot; roots.push(root)) root = root.host.getRootNode();
+    for (const root of roots) {
+      root.addEventListener("pointerover", onMove as EventListener, true);
+      root.addEventListener("pointerout", onMove as EventListener, true);
+    }
     unfollow.current = () => {
-      doc.removeEventListener("pointerover", onMove, true);
-      doc.removeEventListener("pointerout", onMove, true);
+      for (const root of roots) {
+        root.removeEventListener("pointerover", onMove as EventListener, true);
+        root.removeEventListener("pointerout", onMove as EventListener, true);
+      }
     };
-    hovered.current = true;
+    pointers.current.add(pointerId);
     settle();
   };
-  useEffect(() => () => unfollow.current(), []);
 
-  /** Focus is no longer in the stack. When only the window lost it, it still is. */
+  /** Whether focus has gone. When only the window lost it, it is still there. */
   const checkFocus = useCallback(() => {
-    const el = stack.current;
-    const active = (el?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
-    if (!focused.current || (active && el?.contains(active))) return;
-    focused.current = false;
+    const el = focused.current;
+    if (!el || (el.isConnected && (el.getRootNode() as Document | ShadowRoot).activeElement === el)) return;
+    focused.current = null;
     settle();
   }, [settle]);
-  // Firefox reports no blur when the focused toast is removed.
-  useEffect(checkFocus, [toasts, checkFocus]);
+
+  const elements = useRef(new Map<string, HTMLElement>());
+  useEffect(() => {
+    // Firefox reports no blur when the focused toast is removed.
+    checkFocus();
+    // In a stack taller than the window, bring in the toast just shown, unless
+    // someone is reading the stack. By hand: scrollIntoView can move the page.
+    const el = latest.current === undefined ? undefined : elements.current.get(latest.current);
+    latest.current = undefined;
+    const region = el?.offsetParent;
+    if (!el || !region || pausedRef.current) return;
+    const top = el.offsetTop - ROOM;
+    const bottom = el.offsetTop + el.offsetHeight + ROOM;
+    if (top < region.scrollTop) region.scrollTop = top;
+    else if (bottom > region.scrollTop + region.clientHeight) region.scrollTop = bottom - region.clientHeight;
+  }, [toasts, checkFocus]);
 
   // A provider torn down with toasts in flight must not fire into a dead tree.
+  // Paused, not dropped: StrictMode and Activity bring the same toasts back.
   useEffect(() => {
-    const pending = timers.current;
+    settle();
     return () => {
-      for (const timer of pending.values()) {
-        if (timer.handle !== undefined) clearTimeout(timer.handle);
-      }
-      pending.clear();
+      unfollow.current();
+      pointers.current.clear();
+      focused.current = null;
+      pause();
     };
-  }, []);
+  }, [pause, settle]);
 
   const handle = useMemo<ToastHandle>(
     () => ({ show, announce, dismiss: remove, clear }),
@@ -339,14 +370,14 @@ export function ToastProvider({
       {children}
       <div
         ref={stack}
-        onPointerEnter={onPointerEnter}
+        onPointerOver={onPointerOver}
         onFocusCapture={(event) => {
-          focused.current = showsRing(event.target);
+          focused.current = showsRing(event.target) ? event.target : null;
           settle();
         }}
-        onKeyDownCapture={() => {
+        onKeyDownCapture={(event) => {
           // Focus a click put here is the keyboard's from now on.
-          focused.current = true;
+          focused.current = event.target as Element;
           settle();
         }}
         onBlurCapture={checkFocus}
@@ -355,6 +386,10 @@ export function ToastProvider({
           {toasts.map((t) => (
             <Toast
               key={t.id}
+              ref={(el) => {
+                if (el) elements.current.set(t.id, el);
+                return () => void elements.current.delete(t.id);
+              }}
               variant={t.variant}
               action={t.action}
               politeness={t.politeness}

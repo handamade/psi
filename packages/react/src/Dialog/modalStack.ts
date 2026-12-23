@@ -114,6 +114,7 @@ export function closeTracked(el: HTMLDialogElement): void {
   records.push(record);
   ownCloses.set(el, records);
   el.close();
+  tellSubscribers(); // D190: until now the browser still had it on top
   // D177: where close() fires no event (a test stand-in), the record would
   // swallow the next outside close, so it expires. After two frames, not one:
   // Chromium delivers `close` at the start of a frame, and a close() made

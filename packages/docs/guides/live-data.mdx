@@ -12,7 +12,7 @@ Put no `aria-live` and no `role="status"` on a cell, a row or the table. A live 
 
 Mark the cell that names each row with `<TableCell rowHeader>`. Moving down a column then reads the name with the number.
 
-Announce events, not values: the connection was lost, an order was filled, a limit was passed. Use a [Toast](/docs/components/toast/) for those.
+Announce events, not values: the connection was lost, your order was filled, a limit was passed. Use a [Toast](/docs/components/toast/) for the few that the person is waiting for or must act on.
 
 ## Merge a burst of events
 
@@ -30,7 +30,7 @@ A screen reader hears the toast again each time its text changes, so collect a f
 
 Errors stay until someone dismisses them, and no later toast pushes them out. If many things can fail at once, merge those too, and list the failures on the page, where they can be read and acted on.
 
-When events keep coming all day, they are a feed, not a message. Show them in a list or a log on the page, and keep toasts for what the person just did.
+When events keep coming all day, they are a feed, not a message. Show them in a list or a log on the page, and keep toasts for the few above.
 
 ## Give people a way to pause
 
