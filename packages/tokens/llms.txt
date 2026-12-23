@@ -106,6 +106,11 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - A geometry alias such as `--psi-button-radius: var(--psi-control-radius)` resolves where it is declared. A theme whose `componentOverrides` set a dial declares every geometry alias that reads it again in its own block, so the dial reaches them wherever the theme is applied. A dial set by hand on a narrower element, such as inline on a nested theme's element, does not reach its aliases: put it in a theme's `componentOverrides`, or set the aliases beside it.
 - The scope gate refuses an override of a geometry token that binds a semantic token or palette entry (violation group `"page"`): it would carry the page's resolved colour into every nested theme.
 
+- A colour override binds a semantic token, never `var(--psi-palette-…)`: the scope gate refuses the palette, because no contrast check reads it. To change the colour, set that semantic token's formula in `overrides` (D185).
+- `--psi-navbar-56-height` (3.5rem) names a 56px bar: `"navbar-height": "var(--psi-navbar-56-height)"`. The default bar stays 64px (D185).
+- An app frame in a theme of its own is `AppShell`'s `frameTheme`: `app-shell-frame-bg` belongs in the frame's theme, `app-shell-frame-main-bg` and `app-shell-frame-main-radius` in the page's. A theme that moves one of the two colours has the text and the 3:1 focus ring on it checked (D185).
+- The dark formulas' greys are multiples of the ink anchor's chroma, not fixed amounts, so a neutral ink gives neutral greys (D185).
+
 ## Deriving a brand from a prompt (`./generate`, D57)
 - `import { parsePrompt, deriveTheme, serializeCustomerTheme } from "@handamade/psi-tokens/generate"` — a runtime subpath (`dist/generate`, compiled from `src/generate` via `tsc`), not a build-time script.
 - `parsePrompt(prompt)` turns free text into a `BrandVector` (hue, chroma word, mode, radius rung, optional fonts, slug name). It is deterministic: an FNV-1a hash of the normalized prompt seeds a PRNG, so an unrecognised prompt still derives a coherent, repeatable vector instead of failing.
@@ -119,7 +124,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - Use it to keep a client brand in the client's repository: nothing client-named has to ship in this public package.
 - The CSS is scoped to `[data-psi-theme="<name>"]`, never `:root`, so a `base: "dark"` theme can style a sub-tree such as a dark sidebar. It declares `color-scheme` from `base`, `light` when none is named (D116).
 - `psi-theme <definition-module> --name <name> [--out <file.css>]` is the same build as a bin, for a consumer's build script. The module default-exports the definition. Exit codes: 0 built · 1 refused by a gate · 2 usage error.
-- The token builders (`token`, `set`, `delta`, `cap`, `slot`, `ref`) and the definition types are re-exported from `./theme` for writing `overrides`.
+- The token builders (`token`, `set`, `delta`, `scale`, `cap`, `slot`, `ref`; `scale(0.5)` multiplies the anchor's channel, D185) and the definition types are re-exported from `./theme` for writing `overrides`.
 
 ## UI SDK bridge (D146)
 ```css

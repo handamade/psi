@@ -22,7 +22,7 @@
 
 ## Theming
 
-This component has no `--psi-table-cell-*` tokens of its own. Its styling binds the `--psi-table-*` tokens; override those at any scope.
+Its `--psi-table-cell-*` tokens belong to its family. Its styling binds the `--psi-table-*` tokens; override those at any scope.
 
 
 

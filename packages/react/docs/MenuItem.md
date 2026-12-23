@@ -22,7 +22,7 @@ Renders a real <button>. disabled sets aria-disabled (not the disabled attribute
 
 ## Theming
 
-This component has no `--psi-menu-item-*` tokens of its own. Its styling binds the `--psi-menu-*` tokens; override those at any scope.
+Its `--psi-menu-item-*` tokens belong to its family. Its styling binds the `--psi-menu-*` tokens; override those at any scope.
 
 ## Variant guidance
 

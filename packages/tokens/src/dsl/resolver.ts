@@ -14,7 +14,9 @@ export type ResolvedTheme = Record<string, ResolvedToken>;
 
 // ── Channel operation application ──────────────────────────────────
 
-function applyOp(base: number, op?: ChannelOp): number {
+/** One channel after its operation. Shared with the gamut check, which replays
+ * a formula without clamping it. */
+export function applyOp(base: number, op?: ChannelOp): number {
   if (!op) return base;
   switch (op.op) {
     case "set":
@@ -23,6 +25,9 @@ function applyOp(base: number, op?: ChannelOp): number {
       return base + op.value;
     case "cap":
       return Math.min(base, op.value);
+    case "scale":
+      // Six decimals: 0.02 * 1.1 is 0.022000000000000002 in floating point.
+      return Number((base * op.value).toFixed(6));
   }
 }
 

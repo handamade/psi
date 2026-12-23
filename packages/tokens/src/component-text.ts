@@ -12,6 +12,8 @@ type ComponentVars = Record<string, Record<string, string>>;
 export interface ComponentTextPair {
   token: string;
   surface: string;
+  /** @default 4.5 */
+  minRatio?: number;
 }
 
 const MIN_RATIO = 4.5;
@@ -59,6 +61,22 @@ const SURFACES: Record<string, readonly string[]> = {
   "toast-icon-fg-warning": ["toast-bg"],
   "toast-icon-fg-danger": ["toast-bg"],
 };
+
+/** D185: what is drawn on the two surfaces of an AppShell's frameTheme. Held
+ * only when a theme moves that surface: the defaults are bg-secondary and
+ * bg-primary, already gated, and a theme that recolours its bar for a shell
+ * with no frame must not fail on a surface it never paints. The page in main
+ * has no text token of its own, so its semantic colours are named; the shared
+ * focus ring needs 3:1. */
+const FRAME_PAIRS: readonly ComponentTextPair[] = [
+  ...["app-shell-sidebar-fg", "nav-tree-item-fg", "nav-tree-group-fg", "navbar-fg", "navbar-link-fg", "navbar-link-fg-hover"]
+    .map((token) => ({ token, surface: "app-shell-frame-bg" })),
+  { token: "border-focus", surface: "app-shell-frame-bg", minRatio: 3 },
+  { token: "fg-primary", surface: "app-shell-frame-main-bg" },
+  { token: "fg-secondary", surface: "app-shell-frame-main-bg" },
+  { token: "fg-accent", surface: "app-shell-frame-main-bg" },
+  { token: "border-focus", surface: "app-shell-frame-main-bg", minRatio: 3 },
+];
 
 /** The page and the raised surface: where text with no surface of its own sits. */
 const PAGE: readonly string[] = ["bg-primary", "bg-secondary"];
@@ -132,17 +150,17 @@ export function checkComponentText(
   const over = (c: Colour, base: string) => (c.alpha < 1 ? compositeHex(c.hex, c.alpha, base) : c.hex);
 
   const failures: ContrastResult[] = [];
-  for (const { token, surface } of componentTextPairs(vars)) {
+  for (const { token, surface, minRatio = MIN_RATIO } of [...componentTextPairs(vars), ...FRAME_PAIRS.filter((p) => p.surface in overrides)]) {
     const text = colourOf(token);
     const ground = colourOf(surface);
     if (!text || !ground) continue;
     const drawnGround = over(ground, page.hex);
     const ratio = wcagContrast(over(text, drawnGround), drawnGround);
-    if (ratio >= MIN_RATIO) continue;
+    if (ratio >= minRatio) continue;
     failures.push({
       fg: `--psi-${token}`,
       bg: `--psi-${surface}`,
-      minRatio: MIN_RATIO,
+      minRatio,
       ratio: Math.round(ratio * 100) / 100,
       pass: false,
     });

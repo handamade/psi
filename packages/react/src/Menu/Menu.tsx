@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import styles from "./menu.module.css";
+import popup from "../internal/popup/popup.module.css";
 import { useMenuKeyboard } from "./useMenuKeyboard.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
@@ -251,7 +252,7 @@ export function Menu({
         tabIndex={-1}
         data-psi-menu
         data-placement={placement}
-        className={[styles.menu, className].filter(Boolean).join(" ")}
+        className={[popup.popup, styles.menu, className].filter(Boolean).join(" ")}
         onKeyDown={handleKeyDown}
       >
         <MenuContext.Provider value={{ close }}>{children}</MenuContext.Provider>

@@ -32,6 +32,7 @@ export function paletteVar(name: string): string {
  * - set  → literal value
  * - delta → calc(channel +/- value)
  * - cap  → min(channel, value)
+ * - scale → calc(channel * value)
  */
 export function opToCSS(channel: string, op: ChannelOp): string {
   switch (op.op) {
@@ -44,6 +45,8 @@ export function opToCSS(channel: string, op: ChannelOp): string {
     }
     case "cap":
       return `min(${channel}, ${op.value})`;
+    case "scale":
+      return `calc(${channel} * ${op.value})`;
   }
 }
 
