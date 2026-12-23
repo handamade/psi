@@ -7,6 +7,7 @@ import { useLabelWarning } from "../internal/announcer/useLabelWarning.js";
 import { Tag } from "../Tag/Tag.js";
 import { TagDismissTabIndexContext } from "../Tag/dismissTabIndex.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
+import { passKeyToCaller } from "../internal/popup/useEscapeToDismiss.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
@@ -14,6 +15,7 @@ import type { ComboboxOption } from "./types.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./combobox.module.css";
+import popup from "../internal/popup/popup.module.css";
 
 export type { ComboboxOption } from "./types.js";
 
@@ -425,8 +427,7 @@ export function Combobox(props: ComboboxProps) {
 
   // ── Keyboard ──
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    onKeyDownProp?.(event);
-    if (event.defaultPrevented) return;
+    if (!passKeyToCaller(event, onKeyDownProp)) return;
     const { key, altKey } = event;
 
     if (key === "ArrowDown") {
@@ -675,7 +676,7 @@ export function Combobox(props: ComboboxProps) {
       <div
         ref={popupRef}
         {...popupProps}
-        className={styles.popup}
+        className={`${popup.popup} ${styles.popup}`}
         data-psi-combobox-popup
         onMouseDown={keepFocus}
       >

@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
+import { useLatestRef } from "../internal/focus/focusReturn.js";
+import { useEscapeToDismiss } from "../internal/popup/useEscapeToDismiss.js";
 import styles from "./tooltip.module.css";
 
 export interface PointTooltipProps {
@@ -33,7 +35,10 @@ export interface PointTooltipProps {
    * `liveRegion={false}`, or each line is said twice. */
   onAnnounce?: (message: string) => void;
   /** Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that
-   * hover opens must pass it. */
+   * hover opens must pass it. Set `open` to false in it: a `Dialog` around
+   * the plot closes on the next Escape, not on this one. Changed in 0.47.0: the
+   * key arrives at your other handlers with its default prevented; a handler of
+   * yours that closes something on Escape should skip a prevented one. */
   onDismiss?: () => void;
   /** On the bubble. */
   className?: string;
@@ -68,11 +73,7 @@ export function PointTooltip({
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [left, setLeft] = useState(x);
 
-  // Measured before the browser paints, so the bubble never shows unclamped.
-  // No dependency list: the content's width can change on any render, and an
-  // unchanged result sets the same state, which React skips.
-  useLayoutEffect(() => {
-    if (!open) return;
+  const measure = () => {
     const bubble = bubbleRef.current;
     const container = bubble?.offsetParent as HTMLElement | null | undefined;
     if (!bubble || !container || !container.clientWidth) {
@@ -80,17 +81,31 @@ export function PointTooltip({
       return;
     }
     setLeft(pointTooltipCentre(x, bubble.offsetWidth, container.clientWidth));
+  };
+
+  // Measured before the browser paints, so the bubble never shows unclamped.
+  // No dependency list: the content's width can change on any render, and an
+  // unchanged result sets the same state, which React skips.
+  useLayoutEffect(() => {
+    if (open) measure();
   });
 
-  // Escape dismisses while open (WCAG 1.4.13), as Tooltip does.
+  // D186: and when the plot or the bubble changes size with no render here.
+  const measureRef = useLatestRef(measure);
   useEffect(() => {
-    if (!open || !onDismiss) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onDismiss();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onDismiss]);
+    const bubble = bubbleRef.current;
+    if (!open || !bubble || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => measureRef.current());
+    observer.observe(bubble);
+    if (bubble.offsetParent) observer.observe(bubble.offsetParent);
+    return () => observer.disconnect();
+  }, [open, measureRef]);
+
+  useEscapeToDismiss({
+    ref: bubbleRef,
+    active: open && onDismiss !== undefined,
+    onEscape: () => onDismiss?.(),
+  });
 
   const voice = useVoice(liveRegion);
   const last = useRef(announce);
@@ -109,7 +124,7 @@ export function PointTooltip({
           ref={bubbleRef}
           aria-hidden="true"
           data-placement={placement}
-          className={[styles.tooltip, styles.point, placement === "bottom" && styles.pointBottom, className]
+          className={[styles.bubble, styles.point, placement === "bottom" && styles.pointBottom, className]
             .filter(Boolean)
             .join(" ")}
           style={{ left, top: y }}

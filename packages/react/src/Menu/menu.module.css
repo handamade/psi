@@ -31,8 +31,9 @@
      and focus() keeps the focused item in view. */
   max-block-size: var(--psi-menu-max-height);
   /* What sits between the content box and the room the menu is placed in:
-     two margins, two paddings, two borders. Read by --psi-menu-fit. */
-  --_psi-menu-chrome: calc(2 * var(--psi-space-4) + 2 * var(--psi-menu-padding) + 2 * var(--psi-border-width));
+     two margins, two paddings, two borders. Read by --psi-popup-fit
+     (internal/popup/popup.module.css). */
+  --_psi-popup-chrome: calc(2 * var(--psi-space-4) + 2 * var(--psi-menu-padding) + 2 * var(--psi-border-width));
 }
 
 /* D131: a menu emptied while open takes focus itself (tabindex=-1), so Esc
@@ -117,20 +118,12 @@
 /* ── Placement (D53) ──────────────────────────────────────────────
    Above the anchor floor CSS does all the work. Below it, the hook in
    internal/popup/usePopupPlacement.ts sets inset directly; these rules are inert there
-   because position-area needs an anchor to resolve against. */
+   because position-area needs an anchor to resolve against. The fallbacks
+   (flip, then fit the room) are the shared popup.module.css's (D186). */
 
 @supports (anchor-name: --x) {
   .menu {
-    position: fixed;
     margin: var(--psi-space-4);
-    /* D131: the last two run only for a menu taller than the room on both
-       sides of its trigger, even at the cap. */
-    position-try-fallbacks:
-      flip-block,
-      flip-inline,
-      flip-block flip-inline,
-      --psi-menu-fit,
-      --psi-menu-fit flip-block;
   }
 
   .menu[data-placement="bottom-start"] {
@@ -148,14 +141,4 @@
   .menu[data-placement="top-end"] {
     position-area: block-start span-inline-start;
   }
-}
-
-/* D131: fill the room on the side with more of it. `height`, not
-   `max-height`: Chromium ignores max-height in a @position-try (measured in
-   Chromium 149). `min-height` is half the room the trigger leaves, so the try
-   fits only on the larger side; a menu reaches it only when it overflows both
-   sides, so the height never stretches it. */
-@position-try --psi-menu-fit {
-  height: calc(100% - var(--_psi-menu-chrome));
-  min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_psi-menu-chrome) - 1px);
 }

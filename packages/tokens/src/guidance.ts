@@ -86,7 +86,7 @@ export const guidance = {
       modal: "var(--psi-shadow-modal): Dialog, drawers included, over --psi-scrim-heavy.",
     },
     rule: "Bind a level through a component token (--psi-toast-shadow: var(--psi-shadow-overlay)), so one component can be changed alone. Keep the border: forced-colours mode drops box-shadow, and a bordered surface keeps its layer visible through the border (Tooltip has no border and relies on forced colours' own contrast).",
-    zIndex: "Elevation is how high a surface looks; --psi-z-* is what paints over what. Usual pairs: raised and sticky with --psi-z-sticky, overlay and modal with --psi-z-overlay, a tooltip with --psi-z-tooltip. Neither is derived from the other.",
+    zIndex: "Elevation is how high a surface looks; --psi-z-* is what paints over what. Usual pairs: raised and sticky with --psi-z-sticky, overlay and modal with --psi-z-overlay, a tooltip of your own with --psi-z-tooltip (Tooltip is in the top layer and reads none). Neither is derived from the other.",
     light: "One light for the page. --psi-light-x and --psi-light-y (unitless, from the light toward the page) default to 0.5 and 1: shadows fall down and a little to the right, and the top and left edges are lit. Set both on :root to move the light, from your own script if it should follow the pointer; leave it at rest under prefers-reduced-motion. A value set on an element below it does not reach the levels unless that element carries data-psi-theme. --psi-shadow-highlight: transparent on :root drops the lit edge.",
   },
   // D162 — six categorical series, solved per theme and gated.
