@@ -10,7 +10,7 @@ Spec: `docs/superpowers/specs/2026-12-23-d195-heading-fonts-design.md`. Each ste
 3. **Components.** `Text.tsx` and its CSS; `message.module.css`, set by `Banner` and `InlineAlert`; `dialog.module.css`;
    `table.module.css` (caption, row headers); `chart.module.css`; `textarea.module.css`.
 4. **Browser test.** A story, `Tokens and Assets/Typography/Heading font`, and `fonts.interaction.spec.ts`.
-5. **Explore page.** `scopeRoot` leaves the fifth role to inherit; `explore.spec.ts` lists it.
+5. **Explore page.** `scopeRoot` keeps the fifth role, unlike the other four: it is `sans` by default, and a frame in another theme needs its own `sans` there. `explore.spec.ts` checks it in every theme.
 6. **Docs.** "Fonts" in `theming.mdx`; the installation guide, the typography token page (site and markdown), `llms.txt`,
    `guidance.ts`, JSDoc, `CLAUDE.md`'s decision log, a changeset.
 7. The five gates:
