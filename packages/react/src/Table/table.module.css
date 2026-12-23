@@ -81,11 +81,11 @@
    so it changes no height until the text wraps. The specificity of one class,
    so an app's own padding on a cell still wins; an engine without :has() keeps
    the 0 above. */
-.cell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *), [data-psi-tag], [data-psi-status-tag])))) {
+.cell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *), [data-psi-tag], [data-psi-status-tag]))) {
   padding-block: var(--_psi-table-cell-y);
 }
 
-.headerCell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *, .sortButton, .sortButton *), [data-psi-tag], [data-psi-status-tag])))) {
+.headerCell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *, .sortButton, .sortButton *), [data-psi-tag], [data-psi-status-tag]))) {
   padding-block: var(--_psi-table-cell-y);
 }
 

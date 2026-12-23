@@ -74,6 +74,22 @@ const flashOf = (page: Page, row: number) =>
 const tick = (page: Page, row: number, by: number) =>
   page.evaluate(([n, d]) => (window as unknown as { __tick: (i: number, by: number) => void }).__tick(n!, d!), [row, by]);
 
+test("a theme's own colour for a component holds inside a preset, and not in a theme inside it @interaction", async ({ page }) => {
+  await open(page, "market");
+  const got = await page.evaluate(() => {
+    // What a theme with componentOverrides: { "table-up-fg": … } emits.
+    const style = document.createElement("style");
+    style.textContent = `@layer psi.components { [data-psi-theme="own"] { --psi-table-up-fg: rgb(1, 2, 3); --_psi-set-table-up-fg: rgb(1, 2, 3); } }`;
+    document.head.append(style);
+    const host = document.createElement("div");
+    host.innerHTML = `<div data-psi-theme="own"><p data-psi-direction="red-up"></p><div data-psi-theme="dark"><p data-psi-direction="green-up"></p></div></div>`;
+    document.body.append(host);
+    return [...host.querySelectorAll("p")].map((p) => { p.style.color = "var(--psi-table-up-fg)"; return getComputedStyle(p).color; });
+  });
+  expect(got[0]).toBe("rgb(1, 2, 3)");
+  expect(got[1]).not.toBe("rgb(1, 2, 3)");
+});
+
 test("a flash holds, fades and leaves nothing, and a cell out of view gets none @interaction", async ({ page }) => {
   await open(page, "ticking");
   const rest = await flashOf(page, 2);
@@ -123,9 +139,20 @@ test("under reduced motion the tint goes without a fade @interaction", async ({ 
   const rest = await flashOf(page, 2);
   await tick(page, 2, 1);
   await expect.poll(async () => (await flashOf(page, 2)).flash).toBe("up");
-  await expect.poll(async () => (await flashOf(page, 2)).fading, { intervals: [20] }).toBe(true);
+  // How long the fade's attribute stays, watched from inside the page.
+  const faded = await page.evaluate(() => new Promise<number>((done) => {
+    let from = 0;
+    new MutationObserver((records) => {
+      for (const { target, attributeName } of records) {
+        if (attributeName !== "data-psi-table-flash-fade") continue;
+        if ((target as Element).hasAttribute(attributeName)) from = performance.now();
+        else if (from > 0) done(performance.now() - from);
+      }
+    }).observe(document.querySelector("#storybook-root")!, { subtree: true, attributes: true });
+  }));
+  expect(faded).toBeLessThan(300);
   const after = await flashOf(page, 2);
-  expect(after.animations.filter((d) => Number(d) > 1)).toEqual([]);
+  expect(after.flash).toBeNull();
   expect(after.background).toBe(rest.background);
 });
 

@@ -2,8 +2,8 @@
 
 Date: 2026-12-23. Status: **Implemented** on branch `claude/d194-market-cells-38b8ae`.
 
-Nine requests about `Table` and the colours of a market. The first real use is a consumer app's trading screen with
-about 30 live rows in view. The owner approved the scope; the defaults below are this spec's.
+Nine requests about `Table` and the colours of a market. The first real use is a live table in a consumer app,
+with about 30 rows in view. The owner approved the scope; the defaults below are this spec's.
 
 D194 was checked free on `main` and every remote branch at spec time.
 
@@ -41,7 +41,10 @@ D194 was checked free on `main` and every remote branch at spec time.
   every shipped theme.
 - **They no longer follow the error colour.** They start from the same palette entries, so a brand's green and red are
   still its own. A theme built with `buildThemeCss` that sets `fgSuccess` or `fgDanger` keeps those colours for its
-  market too, unless it sets `dataUp` or `dataDown`.
+  market too, unless it sets `dataUp` or `dataDown`. When those two are too close to tell apart, the theme's own green
+  and red are drawn at Psi's lightness instead, and when those are as well, up and down are Psi's green and red. Without
+  that, 60 of 90 themes the generator makes (15 hues, 3 strengths, light and dark) had a pair as close as ΔE 3.0; with
+  it none does.
 - **Buy is blue (hue 260) and sell is red (hue 25) in every theme,** fixed like the chart series (D162).
 - **The text ink is a step past the mark:** lightness 0.45 against 0.48 in light, 0.78 against 0.75 in dark. The green ink
   is 0.44 and 0.76. In light, 0.45 read 4.29 on a down bar over a down flash. In dark, green and red both at 0.78 were
@@ -62,7 +65,9 @@ And ΔE 7 or more (D162's floor) between up and down, and between buy and sell, 
 and three simulated deficiencies.
 
 **A theme of an app's own is solved, not refused:** a mark or an ink that misses moves by hundredths, as status inks
-do (D173). What no step can fix is a warning. Every theme that built on 0.46 still builds.
+do (D173). What no step can fix is a warning. So is a market ink on a row that the theme recoloured through
+`componentOverrides`, such as a darker `table-row-bg-selected`: that theme built on 0.46 and still does. A market ink the
+theme sets itself is held to 4.5:1 like any other component text (D175).
 
 #### 3. Measured
 
@@ -109,7 +114,10 @@ selected row or a flash. The docs say to keep the text of such a cell in its usu
 - Charts, tables and the utilities all follow, and so does a themed area inside the page, with that theme's own values.
   An inner element with another value changes itself and what is in it.
 - **How:** a theme declares every preset's colours under private names, and one rule picks among them wherever a theme
-  or a preset is set. So the two attributes nest in any order.
+  or a preset is set. So the two attributes nest in any order. A theme from the MCP's `theme` tool, or from the site's
+  theme console, is written the same way.
+- **A theme's own `componentOverrides` win over a preset.** A theme that sets `table-up-fg` keeps that colour in every
+  preset, and says so in one place: to follow the presets, set the semantic colour instead.
 - **Buy and sell do not change with it.** In `blue-up` the up blue is the buy blue. The word says which it is.
 - It is a reader's choice as much as a market's: an app should offer it as a setting.
 
@@ -139,8 +147,11 @@ in dark, so the flash says that a cell changed and the sign says which way.** Wi
 - **The first number does not flash,** so a row that arrives, or that a scroll brings in, is still. Nor does a number
   that comes from or goes to nothing. A re-sort does not flash rows that have an id as their React `key`.
 - **It takes the place of the row's hover or selection colour in that cell** rather than mixing with it.
-- **Only cells in view flash.** A cell above or below the view gets no attribute and no animation. That is what makes it
-  affordable, below.
+- **Only cells in view flash.** A cell above or below the view, or in a hidden tab, gets no attribute and no animation.
+  That is what makes it affordable, below.
+- **The attributes go when the fade ends,** so a row that moves, or a table that is shown again, does not play it twice.
+  They are `data-psi-table-flash` and `-fade`: an app's own `data-flash` on a cell is left alone, and so are `data-tone`,
+  `data-bar` and `data-wrap` on a cell without the prop.
 - Nothing is announced: it is an attribute on the cell. The timing is one timer for the page, and no cell renders again
   to end its flash.
 
@@ -155,8 +166,10 @@ middle, which nobody asked for; a `flash` that takes a direction, because the nu
 
 - **Wrapped text keeps 4px from the row's lines** (2px in a 24 row), the line itself counted, on top of the space in its
   own line height. A row with one line keeps its height at every size. **Only a cell of plain text gets it,** inline
-  elements such as `strong`, `a` and an icon included. A control, a tag or an element of the app's own in a cell keeps
-  the full height, so a row holding a button is as tall as it was.
+  elements such as `strong`, `a` and an icon of up to 16px included, at any depth. A control, a tag, a larger icon, an
+  image or a block of the app's own anywhere in the cell keeps the full height, so a row holding a button is as tall as
+  it was, also when the button is inside a `Tooltip`. **Not covered:** a `span` of the app's own that its CSS makes taller
+  than the row's line, which can add up to 6px to its row.
 - **`wrap="anywhere"`** on the cells of one column. An amount (`numeric`) stays on one line.
 - **A nested table starts afresh:** no id, name or header size passes from the outer table to one in its cells.
 - **A header cell that spans every header row** takes the bottom edge when there are no body rows: the select-all cell
@@ -178,6 +191,9 @@ runs of 2 seconds. "Slowed" is the browser's 4× CPU slowdown.
 
 **What the view check buys:** with it switched off, so that every changed cell flashed, 1,000 rows ran at 91 to 103
 over three runs, and 200 slowed rows at 31 to 34 against 55 to 65.
+
+Measured again after the review's fixes, two runs each on a quieter machine, no cell of the table above was slower:
+1,000 slowed rows ran at 31 to 32 without the flash and 29 to 37 with it.
 
 **A table that uses none of this** costs about what it did: 1,000 slowed rows ran at 24 to 31 with the old `TableCell`
 and at 23 to 28 with the new one, six runs each. The means are 28 and 26, a gap about as wide as the spread between
