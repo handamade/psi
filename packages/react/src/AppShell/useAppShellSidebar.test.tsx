@@ -41,6 +41,16 @@ describe("AppShell without sidebarOpen (D188)", () => {
     expect(renderToString(<AppShell>Page</AppShell>)).not.toContain("narrowClosed");
   });
 
+  it("printing changes nothing, in a wide window or a narrow one", () => {
+    render(<AppShell sidebar={nav}>Page</AppShell>);
+    win.print(true);
+    expect(state()).toBe("open");
+    win.print(false);
+    win.resize(true);
+    win.print(true);
+    expect(state()).toBe("closed");
+  });
+
   it("works where there is no matchMedia", () => {
     (window as { matchMedia?: unknown }).matchMedia = undefined;
     render(<AppShell sidebar={nav}>Page</AppShell>);

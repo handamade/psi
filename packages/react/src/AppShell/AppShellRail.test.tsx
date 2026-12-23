@@ -151,6 +151,21 @@ describe("AppShell: the rail's hints (D188)", () => {
     expect(hint()).toBeNull();
   });
 
+  it("names what a reader hears: not the text inside an icon", () => {
+    render(<App sidebar={<NavTree aria-label="Main"><NavItem href="#a" icon={<svg><title>Magnifier</title></svg>}>Find</NavItem></NavTree>} />);
+    fireEvent.focusIn(screen.getByRole("link", { name: "Find" }));
+    expect(hint()!.textContent).toBe("Find");
+  });
+
+  it("leaves the items of a menu in the navigation alone", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<App sidebar={<NavTree aria-label="Main"><li><button><i aria-hidden="true" />More</button><div popover="auto"><button>Rename</button></div></li></NavTree>} />);
+    fireEvent.focusIn(screen.getByText("Rename"));
+    expect(hint()).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("Escape hides it, and a hover that had begun does not bring it back", () => {
     render(<App />);
     fireEvent.focusIn(screen.getByRole("link", { name: "Search" }));

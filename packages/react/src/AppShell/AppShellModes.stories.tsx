@@ -17,6 +17,8 @@ import { IconSearch } from "../icons/IconSearch.js";
 import { IconSettings } from "../icons/IconSettings.js";
 import { IconUser } from "../icons/IconUser.js";
 import { Count } from "../Count/Count.js";
+import { Menu } from "../Menu/Menu.js";
+import { MenuItem } from "../Menu/MenuItem.js";
 import { NavTree } from "../NavTree/NavTree.js";
 import { NavGroup } from "../NavTree/NavGroup.js";
 import { NavItem } from "../NavTree/NavItem.js";
@@ -98,9 +100,11 @@ function App({ defaultOpen, ...modes }: Modes & { defaultOpen?: boolean }) {
           <NavItem icon={<IconBlocks />}>
             <a
               href="#new"
-              target="_top"
               onClick={(event) => {
                 event.preventDefault();
+                // The dialog comes over the sidebar, which stays: without this
+                // the shell takes the click for a followed link.
+                event.stopPropagation();
                 setAsking(true);
               }}
             >
@@ -126,6 +130,49 @@ function App({ defaultOpen, ...modes }: Modes & { defaultOpen?: boolean }) {
 /** `sidebarCollapse="rail"`, closed: the icons stay, each name shows on hover
  * and on focus, and the group that holds the current page carries its mark. */
 export const Rail: Story = { render: () => <App defaultOpen={false} sidebarCollapse="rail" /> };
+
+/** An entry of the rail that opens a `Menu`: its items are no part of the rail. */
+export const RailWithMenu: Story = {
+  tags: ["no-vr"],
+  render: function RailWithMenuStory() {
+    const [open, setOpen] = useState(false);
+    return (
+      <AppShell
+        sidebarCollapse="rail"
+        sidebarOpen={false}
+        onSidebarOpenChange={() => {}}
+        sidebar={
+          <NavTree aria-label="Main">
+            <NavItem href="#overview" current icon={<IconSearch />}>
+              Overview
+            </NavItem>
+            <li>
+              <Menu
+                open={open}
+                onClose={() => setOpen(false)}
+                trigger={
+                  <button onClick={() => setOpen((on) => !on)}>
+                    <span aria-hidden="true">
+                      <IconSettings />
+                    </span>
+                    <span>More</span>
+                  </button>
+                }
+              >
+                <MenuItem onSelect={() => {}}>
+                  <IconUser />
+                  <span>Rename the project</span>
+                </MenuItem>
+              </Menu>
+            </li>
+          </NavTree>
+        }
+      >
+        <PageHeading>Overview</PageHeading>
+      </AppShell>
+    );
+  },
+};
 
 /** The rail in a frame theme. */
 export const RailInFrame: Story = {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { HOVER_DELAY_MS, TooltipPopup } from "../Tooltip/Tooltip.js";
 import { useEscapeToDismiss } from "../internal/popup/useEscapeToDismiss.js";
-import { entryName, RAIL_ENTRY } from "./rail.js";
+import { entryName, railEntryOf } from "./rail.js";
 
 /** The entry whose name shows. A ref of its own per showing: the popup reads
  * its anchor through one, also while it leaves. */
@@ -31,10 +31,6 @@ export function RailHints({ sidebarRef }: { sidebarRef: RefObject<HTMLElement | 
   useEffect(() => {
     const sidebar = sidebarRef.current;
     if (!sidebar) return;
-    const entryOf = (event: Event) => {
-      const entry = event.target instanceof Element ? event.target.closest<HTMLElement>(RAIL_ENTRY) : null;
-      return entry && sidebar.contains(entry) ? entry : null;
-    };
     const show = (entry: HTMLElement) => {
       window.clearTimeout(timer.current);
       const text = entryName(entry);
@@ -47,14 +43,14 @@ export function RailHints({ sidebarRef }: { sidebarRef: RefObject<HTMLElement | 
       });
     };
     const onOver = (event: Event) => {
-      const entry = entryOf(event);
+      const entry = railEntryOf(event.target, sidebar);
       // Between two entries, and on the hint itself, what shows stays (WCAG
       // 1.4.13 hoverable).
       window.clearTimeout(timer.current);
       if (entry) timer.current = window.setTimeout(() => show(entry), HOVER_DELAY_MS);
     };
     const onFocusIn = (event: Event) => {
-      const entry = entryOf(event);
+      const entry = railEntryOf(event.target, sidebar);
       if (entry) show(entry);
     };
     const onLeave = () => {

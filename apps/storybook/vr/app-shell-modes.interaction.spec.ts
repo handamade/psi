@@ -92,6 +92,58 @@ test("a group in the rail stands for its page, and opens the sidebar at that gro
   await expect(settings).toBeFocused();
 });
 
+test("the rail fades its names only when it slides, and the chevron keeps its own turn @interaction", async ({ page }) => {
+  const list = () => page.locator("#sidebar button[aria-expanded] > svg").first().evaluate((el) => getComputedStyle(el).transitionProperty);
+  await open(page, "rail");
+  expect(await list()).toBe("transform");
+  await open(page, "rail-sliding");
+  expect(await list()).toBe("opacity, transform");
+});
+
+test("a menu opened from the rail shows its items whole, and they get no hint @interaction", async ({ page }) => {
+  await open(page, "rail-with-menu");
+  await page.getByRole("button", { name: "More" }).click();
+  const item = page.getByRole("menuitem", { name: "Rename the project" });
+  await expect(item).toBeVisible();
+  expect(await item.evaluate((el) => [...el.querySelectorAll("*")].every((part) => getComputedStyle(part).opacity === "1"))).toBe(true);
+  await item.hover();
+  await page.waitForTimeout(250);
+  await expect(page.locator('[role="tooltip"]', { hasText: "Rename" })).toHaveCount(0);
+});
+
+test("in forced colours the rail still marks the current page @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "rail");
+  const colors = await page.getByRole("button", { name: "Reports" }).evaluate((el) => ({
+    bar: getComputedStyle(el, "::before").backgroundColor,
+    under: getComputedStyle(el).backgroundColor,
+  }));
+  expect(colors.bar).not.toBe(colors.under);
+});
+
+test("a sidebar whose first control is hidden by CSS puts focus on the next @interaction", async ({ page }) => {
+  await phone(page);
+  await open(page, "overlay");
+  await page.addStyleTag({ content: '#sidebar a[href="#overview"] { display: none }' });
+  await menu(page).click();
+  await expect(page.locator('#sidebar a[href="#customers"]')).toBeFocused();
+});
+
+test("printing from a wide window moves neither the sidebar nor focus @interaction", async ({ page }) => {
+  await open(page, "overlay");
+  const link = page.locator('#sidebar a[href="#overview"]');
+  await link.focus();
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    const root = document.querySelector("[data-psi-app-shell]")!;
+    new MutationObserver(() => seen.push(root.getAttribute("data-psi-sidebar-state")!)).observe(root, { attributes: true });
+  });
+  await page.pdf({ format: "A4" });
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+  await expect(link).toBeFocused();
+});
+
 test("the rail mirrors in right-to-left @interaction", async ({ page }) => {
   await open(page, "rail");
   await page.evaluate(() => (document.documentElement.dir = "rtl"));
@@ -120,9 +172,14 @@ for (const id of ["overlay", "both"]) {
     const reached: string[] = [];
     for (let i = 0; i < 12; i += 1) {
       await page.keyboard.press("Tab");
-      reached.push(await page.evaluate(() => (document.activeElement?.closest("#sidebar, body")?.id ?? "") || "body"));
+      reached.push(
+        await page.evaluate(() => {
+          const at = document.activeElement;
+          return at === document.body ? "browser" : at?.closest("#sidebar") ? "sidebar" : "page";
+        }),
+      );
     }
-    expect(new Set(reached)).toEqual(new Set(["sidebar", "body"]));
+    expect(new Set(reached)).toEqual(new Set(["sidebar", "browser"]));
     await page.keyboard.press("Escape");
     await expect(menu(page)).toBeFocused();
     await settle(page);

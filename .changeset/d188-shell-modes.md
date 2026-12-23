@@ -16,6 +16,7 @@ An icon rail, a sidebar over the page on a phone, and names to find the shell's 
 **Upgrade notes:**
 
 - `AppShell`: without `sidebarOpen`, the sidebar is closed in a window narrower than 960px. It was open.
+- `AppShell`: without `sidebarOpen`, making the window narrower than 960px closes the sidebar. Focus inside it then moves to the toggle or to `main`, and `onFocusReturn` runs.
 - `AppShell`: the root, the banners' wrapper and the sidebar's scroller carry new `data-psi-` attributes.
 - `AppShell`: with `sidebarMotion="slide"`, a closed sidebar is `inert` once the close ends. A test in jsdom can now see that it is closed.
 - Every icon's `<svg>` carries `data-psi-icon`. A DOM snapshot that holds one changes.

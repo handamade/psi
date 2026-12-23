@@ -78,15 +78,15 @@ const RESPONSE_BUDGET = 6000;
  * component briefs fill whatever budget remains after them. */
 
 const TOPIC_SUMMARIES: Record<string, string> = {
-  variants: "Variant intent and typical use for all 8 flat variants",
+  variants: "Intent and typical use of the 8 flat variants",
   statusVariants: "What neutral, success, warning and danger mean on a status component",
   rules: "House rules: accent budget, sizing, color binding",
   states: "hover/active/disabled/focus derivation formulas",
   typographyDefaults: "Default type combos per role",
-  fonts: "Font roles and brand font stacks",
-  motion: "Durations, easings, reduced-motion behavior, recipes",
+  fonts: "Font roles and brand stacks",
+  motion: "Durations, easings, reduced motion, recipes",
   layout: "Breakpoints, container, z-index",
-  recipes: "Composition recipes (mediaTint, sectionHeader)",
+  recipes: "Recipes: mediaTint, sectionHeader",
   tags: "Tag, StatusTag and badge rules incl. the accent exemption",
   "getting-started": "Install, the five CSS imports, theme attribute, core rules",
   themes: "light|dark|acme|ember, data-psi-theme, customer themes",

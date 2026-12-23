@@ -52,7 +52,7 @@ You can keep the state yourself with `sidebarOpen`. `true` and `false` hold at e
 
 A server does not know how wide the window is. When `sidebarOpen` is left out, as the hook does until someone presses the button, the shell's CSS leaves the sidebar out of a window narrower than 960px. A phone gets the page alone from the first paint, and nothing moves when React takes over.
 
-An app that passes `sidebarOpen={true}` has the sidebar on a phone too.
+An app that passes `sidebarOpen={true}` has the sidebar on a phone too. With `sidebarNarrow="overlay"` it then lies over the page from the first paint, before React can hold the keyboard in it, so leave the first state to the hook.
 
 ## Two more ways to close and open
 
@@ -63,9 +63,9 @@ An app that passes `sidebarOpen={true}` has the sidebar on a phone too.
 
 Use one or both. Each works at once or with `sidebarMotion="slide"`. Each needs `onSidebarOpenChange`, which the hook gives you.
 
-**In the rail** every entry at the top level needs an `icon`. Its name shows beside it when the pointer or the focus is on it, and a screen reader still reads it, so add no `Tooltip`. Pressing a group opens the sidebar with that group open. A group that holds the current page is marked for it.
+**In the rail** every entry at the top level needs an `icon`. Its name shows beside it when the pointer or the focus is on it, and a screen reader still reads it, so add no `Tooltip`. Pressing a group opens the sidebar with that group open. A group that holds the current page, or a link with `aria-current="true"`, is marked for it. If you change the sidebar's padding or the size of its icons in a class of your own, set `--psi-app-shell-rail-width` there as well.
 
-**Over the page** the sidebar holds the keyboard until it closes. Escape, a press beside it and following a link all close it, and focus goes back to your button. A link that opens a new tab leaves it open. The dimmed part is a button for people who use a screen reader on a touch screen. Translate its name with `words={{ AppShell: { closeSidebarLabel: "…" } }}` on `PsiProvider`.
+**Over the page** the sidebar holds the keyboard until it closes. Escape, a press beside it and following a link all close it, and focus goes back to your button. A link that opens a new tab leaves it open. So does one whose `onClick` calls `stopPropagation()`, for a link that opens a `Dialog` over the sidebar. The dimmed part is a button for people who use a screen reader on a touch screen. Translate its name with `words={{ AppShell: { closeSidebarLabel: "…" } }}` on `PsiProvider`.
 
 ## Timing
 

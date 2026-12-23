@@ -1,6 +1,6 @@
 // D188: sidebarNarrow="overlay", a sidebar over the page below md.
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AppShell } from "./AppShell.js";
 import type { AppShellProps } from "./AppShell.js";
 import { Dialog } from "../Dialog/Dialog.js";
@@ -180,6 +180,37 @@ describe('AppShell sidebarNarrow="overlay" (D188)', () => {
     render(<App sidebar={<p>Nothing to press</p>} />);
     open();
     expect(document.getElementById("sidebar")).toHaveFocus();
+  });
+
+  it("skips a control that CSS hides, in the sidebar and in a Dialog", () => {
+    // jsdom focuses an element that is display: none, which a browser does not.
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
+      if (!this.closest("[data-unseen]")) focus.call(this, options);
+    };
+    try {
+      render(<App sidebar={<nav aria-label="Main"><a href="#x" data-unseen="">Collapse</a><a href="#y">Shown</a></nav>} />);
+      open();
+      expect(screen.getByText("Shown")).toHaveFocus();
+    } finally {
+      HTMLElement.prototype.focus = focus;
+    }
+  });
+
+  it("a part that arrives while it is open is inert too", async () => {
+    const { rerender } = render(<App skipLink={null} />);
+    open();
+    rerender(<App />);
+    await waitFor(() => expect(screen.getByText("Skip")).toHaveAttribute("inert"));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByText("Skip")).not.toHaveAttribute("inert");
+  });
+
+  it("a link that leaves for the same tab closes it, whatever its target is called", () => {
+    render(<App sidebar={<nav aria-label="Main"><a href="#t" target="_top">Top</a></nav>} />);
+    open();
+    fireEvent.click(screen.getByText("Top"));
+    expect(state()).toBe("closed");
   });
 
   it("the provider names the scrim", () => {

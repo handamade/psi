@@ -254,22 +254,34 @@
   grid-template-columns: var(--psi-app-shell-rail-width) minmax(0, 1fr);
 }
 
-/* The names fade and stay in the accessibility tree: no display or visibility
-   here. What follows the leading icon is the name, a count and a chevron. */
-.canRail .sidebar nav :is(a, button) > [aria-hidden="true"]:first-child ~ * {
-  transition: opacity var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease);
-}
-
-.rail .sidebar nav :is(a, button) > [aria-hidden="true"]:first-child ~ * {
+/* The names go transparent and stay in the accessibility tree: no display or
+   visibility here. What follows the leading icon is the name, a count and a
+   chevron. A menu that an entry opens is inside the nav too, in a popover, and
+   none of this is about it. */
+.rail .sidebar nav :is(a, button):not(:is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
   opacity: 0;
 }
 
-/* One line each, or a long name would make a tall entry in a narrow rail. */
+/* Sliding, they fade. Both properties, because this is also the chevron's list,
+   which turns with NavTree's own timing. */
+.slide.canRail .sidebar nav :is(a, button):not(:is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
+  transition:
+    opacity var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease),
+    transform var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+/* One line each, or a long name would make a tall entry in a narrow rail. What
+   is wider than the rail is cut here, where nothing can scroll to it. */
 .rail .sidebar nav {
+  overflow-x: clip;
   white-space: nowrap;
 }
 
-.rail .sidebar nav ul ul {
+.rail .sidebar nav :is([popover], dialog) {
+  white-space: normal;
+}
+
+.rail .sidebar nav ul ul:not(:is([popover], dialog) *) {
   display: none;
 }
 
@@ -280,14 +292,14 @@
   scrollbar-width: none;
 }
 
-/* A group that holds the current page stands for it: the same surface and bar
-   as the entry, which is not drawn. */
-.rail .sidebar nav li:has(> ul a[aria-current="page"]) > button {
+/* A group that holds the current page, or the entry it sits under (D96), stands
+   for it: the same surface and bar as the entry, which is not drawn. */
+.rail .sidebar nav li:has(> ul a:is([aria-current="page"], [aria-current="true"])) > button {
   position: relative;
   background: var(--psi-app-shell-rail-current-bg);
 }
 
-.rail .sidebar nav li:has(> ul a[aria-current="page"]) > button::before {
+.rail .sidebar nav li:has(> ul a:is([aria-current="page"], [aria-current="true"])) > button::before {
   content: "";
   position: absolute;
   inset-block: 0;
@@ -296,6 +308,16 @@
   border-start-start-radius: inherit;
   border-end-start-radius: inherit;
   background: var(--psi-app-shell-rail-indicator);
+}
+
+/* Forced colours drop the surface and draw the bar in the page's own colour. The
+   open sidebar still has the name's weight; a rail has the bar alone. */
+@media (forced-colors: active) {
+  .rail .sidebar nav a[aria-current="page"]::before,
+  .rail .sidebar nav li:has(> ul a:is([aria-current="page"], [aria-current="true"])) > button::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 
 /* From md up the content follows the column, where a sidebar that closes to
@@ -320,7 +342,7 @@
    for. .narrowClosed is a sidebar nobody opened, or a rail: a server cannot know
    the width, so it sends the page for a wide one, and this takes the sidebar off
    a narrow window's first paint. */
-@media (width < 960px) {
+@media screen and (width < 960px) {
   .narrowClosed {
     grid-template-columns: minmax(0, 1fr);
   }

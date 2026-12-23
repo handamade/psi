@@ -7,10 +7,16 @@ import { useLatestRef } from "../internal/focus/focusReturn.js";
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 
-const firstFocusable = (root: HTMLElement): HTMLElement | null =>
-  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].find(
-    (el) => !el.closest("[hidden], [inert]") && el.tabIndex !== -1,
-  ) ?? null;
+/** Focus the first control in `root` that takes it, or `root` itself. Tried and
+ * not guessed: a control can be hidden by any rule of the app's own. */
+function focusFirst(root: HTMLElement) {
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (el.closest("[hidden], [inert]") || el.tabIndex === -1) continue;
+    el.focus();
+    if (el.ownerDocument.activeElement === el) return;
+  }
+  root.focus();
+}
 
 interface Options {
   /** The sidebar lies over the page: the window is narrow and it is open. */
@@ -33,16 +39,17 @@ export function useSidebarOverlay({ active, sidebarRef, scrimRef, onClose }: Opt
     if (!active || !sidebar || !shell) return;
     // On the elements and not in the render: the skip link is the app's. One
     // that is inert already stays the app's business.
-    let covered: Element[] = [];
+    const covered = new Set<Element>();
     const cover = () => {
-      covered = [...shell.children].filter(
-        (el) => el !== sidebar && el !== scrimRef.current && !el.hasAttribute("inert"),
-      );
-      for (const el of covered) el.setAttribute("inert", "");
+      for (const el of shell.children) {
+        if (el === sidebar || el === scrimRef.current || el.hasAttribute("inert")) continue;
+        el.setAttribute("inert", "");
+        covered.add(el);
+      }
     };
     const uncover = () => {
       for (const el of covered) el.removeAttribute("inert");
-      covered = [];
+      covered.clear();
     };
     // A dialog inside `main` would be inert with it. While one is open it makes
     // the rest inert itself. It was shown inert, so the browser could not put
@@ -50,20 +57,24 @@ export function useSidebarOverlay({ active, sidebarRef, scrimRef, onClose }: Opt
     const onModals = () => {
       const modal = topmostOpenModal();
       if (!modal) {
-        if (covered.length === 0) cover();
+        cover();
         return;
       }
       const wasInert = modal.closest("[inert]") !== null;
       uncover();
-      if (wasInert && !modal.contains(modal.ownerDocument.activeElement)) (firstFocusable(modal) ?? modal).focus();
+      if (wasInert && !modal.contains(modal.ownerDocument.activeElement)) focusFirst(modal);
     };
     onModals();
     if (!topmostOpenModal() && !sidebar.contains(sidebar.ownerDocument.activeElement)) {
-      (firstFocusable(sidebar) ?? sidebar).focus();
+      focusFirst(sidebar);
     }
     const unsubscribe = subscribeModals(onModals);
+    // A header or a skip link the app adds meanwhile.
+    const observer = new MutationObserver(onModals);
+    observer.observe(shell, { childList: true });
     return () => {
       unsubscribe();
+      observer.disconnect();
       uncover();
     };
   }, [active, sidebarRef, scrimRef]);
@@ -100,6 +111,6 @@ export function followsLink(event: {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
   const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
   if (!link || link.hasAttribute("download")) return false;
-  const target = link.getAttribute("target");
-  return !target || target === "_self";
+  const target = (link.getAttribute("target") ?? "").toLowerCase();
+  return ["", "_self", "_parent", "_top"].includes(target);
 }

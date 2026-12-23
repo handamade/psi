@@ -47,7 +47,7 @@ phone, and one prop holds one value. Motion is a separate question: both modes w
 - **Names stay.** An entry's text is transparent, not removed, so a screen reader reads the same name. A tooltip shows it on hover and on
   focus, at the inline end. The tooltip is `aria-hidden`: it repeats the name.
 - **Groups close.** Their entries are not drawn. Pressing a group opens the sidebar with that group open. A group that holds the
-  current page carries the current mark.
+  current page, or the entry it sits under (D96), carries the current mark.
 - **An entry needs an icon.** One without shows the start of its text; a development warning names it.
 - **Below `md` there is no rail.** A closed sidebar is hidden there, as without the prop.
 - **`NavTree` is not edited.** The shell reads its public structure: a leading `aria-hidden` icon, a nested list.
@@ -100,7 +100,8 @@ because a sub-theme declares its colours again (D139).
 ## Defaults
 
 Both modes are off. The rail is 56px, 52px under compact density. The overlay is the sidebar's own width, the scrim is the one `Dialog` uses, the shadow is a modal's.
-Tooltips open after the same 150ms as `Tooltip`. Below `md` means narrower than 960px.
+Tooltips open after the same 150ms as `Tooltip`. Below `md` means a screen narrower than 960px: paper is
+narrower too, and printing must not open, close or move anything.
 
 ## What changes for an app that changes nothing
 
@@ -111,6 +112,10 @@ Tooltips open after the same 150ms as `Tooltip`. Below `md` means narrower than 
 
 - `NavTree` and `NavBar` themselves, resizable panes and F6's order. In the rail, a group that is open says `aria-expanded="true"` while its entries are not drawn;
   only `NavGroup` can say otherwise.
+- A dialog that is not Psi's, rendered in `main` and opened while the sidebar lies over the page. `main` is `inert`, and the shell steps
+  back only for a Psi `Dialog`.
+- Tokens that follow a class. `--psi-app-shell-rail-width` is worked out from the padding and the icon size where the theme is set, so a class
+  that changes those sets it too. The guides say so.
 - A menu that opens beside a rail group. Pressing it opens the sidebar.
 
 ## Verification

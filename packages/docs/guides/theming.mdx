@@ -192,7 +192,7 @@ A class can hold a whole set of these, and a part inside it may have a theme of 
 /* On the shell: <AppShell className="desk" sidebarTheme="dark" …> */
 .desk {
   --psi-app-shell-sidebar-width: 14rem;
-  --psi-nav-tree-indicator-width: 2px;
+  --psi-nav-tree-item-height: var(--psi-size-40);
 }
 
 /* The same class, inside the sidebar's theme */
@@ -202,7 +202,11 @@ A class can hold a whole set of these, and a part inside it may have a theme of 
 }
 ```
 
-In the second rule `var(--psi-fg-accent)` is the dark theme's accent, because the rule applies where that theme does. Keep the rules outside `@layer`, or in a layer after Psi's.
+In the second rule `var(--psi-fg-accent)` is the dark theme's accent, because the rule applies where that theme does.
+
+A token that takes its value from another does not follow a class. It was worked out where the theme is set, on `<html>`. The width of an `AppShell`'s icon rail comes from the sidebar's padding: change `--psi-app-shell-sidebar-padding` in a class, and set `--psi-app-shell-rail-width` there too. In a theme's `componentOverrides`, or at `:root`, it follows by itself.
+
+Keep the rules outside `@layer`, or in a layer after Psi's.
 
 ## Reach a part with your own CSS
 
