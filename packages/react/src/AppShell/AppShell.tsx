@@ -65,8 +65,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * assistive technology and shows it as a hint on hover and on focus. A group's
    * own entries are not drawn: pressing the group opens the sidebar there, and
    * it carries the current page's mark for them. A class of yours that changes
-   * the sidebar's padding or the tree's icon size sets the rail's width too. Every entry at the top level
-   * needs an `icon`. In a narrower window a closed sidebar is hidden either way.
+   * the sidebar's padding, or the tree's padding or icon size, sets the rail's
+   * width too. Every entry at the top level needs an `icon`. In a narrower window a closed sidebar is hidden either way.
    * @default "hidden" */
   sidebarCollapse?: "hidden" | "rail";
   /** Where an open sidebar goes in a window narrower than 960px (`md`) (D188).

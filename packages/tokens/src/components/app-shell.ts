@@ -63,7 +63,7 @@
  *
  * D188 — the closed sidebar as a rail, and the sidebar over the page.
  * rail-width is what a NavTree entry needs to show its icon alone: the
- * sidebar's padding, the entry's inline padding (12px, nav-tree.module.css) and
+ * sidebar's padding, the entry's (--psi-nav-tree-item-padding-inline, D189) and
  * the icon, so an icon keeps its place when the sidebar closes. 56px, 52px under
  * compact. rail-current-bg, rail-indicator and rail-indicator-width mark the
  * group that holds the current page, whose own entry a rail does not draw; they
@@ -79,16 +79,16 @@ export const appShellVars: Record<string, string> = {
   "sidebar-duration": "var(--psi-motion-move-duration)",
   "sidebar-ease": "var(--psi-motion-move-ease)",
   "focus-ring": "var(--psi-border-focus)",
-  bg: "transparent",
-  "main-bg": "transparent",
-  "main-radius": "0",
+  bg: "var(--psi-transparent)",
+  "main-bg": "var(--psi-transparent)",
+  "main-radius": "var(--psi-radius-0)",
   "frame-bg": "var(--psi-bg-secondary)",
   "frame-main-bg": "var(--psi-bg-primary)",
   "frame-main-radius": "var(--psi-radius-12)",
   "main-padding-inline": "var(--psi-space-24)",
   "main-padding-block": "var(--psi-space-24)",
   "banner-gap": "0px",
-  "rail-width": "calc((var(--psi-app-shell-sidebar-padding) + var(--psi-space-12)) * 2 + var(--psi-nav-tree-icon-size))",
+  "rail-width": "calc((var(--psi-app-shell-sidebar-padding) + var(--psi-nav-tree-item-padding-inline)) * 2 + var(--psi-nav-tree-icon-size))",
   "rail-current-bg": "var(--psi-nav-tree-item-bg-current)",
   "rail-indicator": "var(--psi-nav-tree-indicator)",
   "rail-indicator-width": "var(--psi-nav-tree-indicator-width)",

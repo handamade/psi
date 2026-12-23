@@ -6,6 +6,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { componentVars } from "../src/components/registry.js";
 import { checkOverrideScopes } from "../src/scope-gate.js";
+import { checkComponentText } from "../src/component-text.js";
+import { classifyComponentTokens, overrideDependents } from "../src/emit/component-scope.js";
+import { resolve } from "../src/dsl/resolver.js";
+import { defaultPalette, defaultSlots } from "../src/palettes/default.js";
 import { lightTheme } from "../src/themes/light.js";
 import { buildThemeCss, ThemeGateError, type CustomerTheme } from "../src/theme/index.js";
 
@@ -17,12 +21,12 @@ const look: Record<string, string> = {
   "nav-tree-item-fg": "var(--psi-fg-primary)",
   "nav-tree-item-icon-fg": "var(--psi-fg-secondary)",
   "nav-tree-item-fg-current": "var(--psi-fg-accent)",
-  "nav-tree-item-bg-current": "transparent",
+  "nav-tree-item-bg-current": "var(--psi-transparent)",
   "nav-tree-guide-width": "1px",
   "nav-tree-guide-border": "var(--psi-border-strong)",
   "nav-tree-indicator-width": "1px",
   "nav-tree-indicator-inset-block": "var(--psi-space-6)",
-  "nav-tree-indicator-radius": "0",
+  "nav-tree-indicator-radius": "var(--psi-radius-0)",
 };
 
 // The dark sidebar theme-build.test.ts builds (D81), which clears every gate.
@@ -53,10 +57,6 @@ describe("nav-tree tokens (D138)", () => {
 
   it("guide-width carries a unit: it is used inside calc(), where a bare 0 is a number", () => {
     expect(componentVars["nav-tree"]["guide-width"]).toMatch(/^\d+(\.\d+)?px$/);
-  });
-
-  it("there is no item-icon-fg-current: the current entry's icon follows its text", () => {
-    expect(componentVars["nav-tree"]).not.toHaveProperty("item-icon-fg-current");
   });
 
   it.runIf(existsSync(join(dist, "components.css")))("components.css declares the seven keys", () => {
@@ -106,5 +106,66 @@ describe("nav-tree tokens (D138)", () => {
     expect(() =>
       buildThemeCss("bad-guide", { ...sidebar, componentOverrides: { "nav-tree-guide-border": "var(--psi-fg-secondary)" } }),
     ).toThrow(ThemeGateError);
+  });
+});
+
+describe("nav-tree tokens (D189)", () => {
+  const v = componentVars["nav-tree"];
+  const scopes = classifyComponentTokens(componentVars, Object.keys(lightTheme));
+
+  it("adds six keys whose defaults are today's values", () => {
+    expect(v["item-fg-parent"]).toBe("var(--psi-nav-tree-item-fg-current)");
+    expect(v["item-bg-current-hover"]).toBe("var(--psi-nav-tree-item-bg-current)");
+    expect(v["item-icon-fg-current"]).toBe("currentColor");
+    expect(v["item-padding-inline"]).toBe("var(--psi-space-12)");
+    expect(v.gap).toBe("var(--psi-space-2)");
+    expect(v["chevron-fg"]).toBe("currentColor");
+  });
+
+  it("colours resolve in the sidebar's theme, geometry in the page's", () => {
+    for (const k of ["item-fg-parent", "item-bg-current-hover", "item-icon-fg-current", "chevron-fg"]) {
+      expect(scopes.get(`--psi-nav-tree-${k}`), k).toBe("theme");
+    }
+    for (const k of ["item-padding-inline", "gap"]) expect(scopes.get(`--psi-nav-tree-${k}`), k).toBe("page");
+  });
+
+  it("the NavBar's brand column and the shell's icon rail follow the entry's padding, in a theme that moves it too", () => {
+    expect(componentVars.navbar["brand-inset"]).toContain("var(--psi-nav-tree-item-padding-inline)");
+    expect(componentVars.navbar["brand-inset"]).not.toContain("--psi-space-12");
+    const deps = overrideDependents({ "nav-tree-item-padding-inline": "var(--psi-space-8)" }, componentVars, scopes);
+    expect(componentVars["app-shell"]["rail-width"]).toContain("var(--psi-nav-tree-item-padding-inline)");
+    expect(componentVars["app-shell"]["rail-width"]).not.toContain("--psi-space-12");
+    expect(Object.keys(deps).sort()).toEqual(["app-shell-rail-width", "navbar-brand-inset"]);
+  });
+
+  describe("the contrast gate", () => {
+    const light = resolve(lightTheme, defaultPalette, defaultSlots);
+    const failing = (overrides: Record<string, string>) =>
+      checkComponentText(light, componentVars, overrides).failures.map((f) => `${f.fg} on ${f.bg}`);
+
+    it("asks nothing new of a theme that sets neither new colour and moves no frame colour, white text on a solid current surface included", () => {
+      expect(failing({})).toEqual([]);
+      expect(failing({ "nav-tree-item-bg-current": "var(--psi-fill-accent)", "nav-tree-item-fg-current": "var(--psi-fg-on-accent)" })).toEqual([]);
+    });
+
+    it("holds a parent colour a theme sets on the page, the raised surface and the hover surface", () => {
+      expect(failing({ "nav-tree-item-fg-parent": "oklch(0.8 0 0)" })).toEqual([
+        "--psi-nav-tree-item-fg-parent on --psi-bg-primary",
+        "--psi-nav-tree-item-fg-parent on --psi-bg-secondary",
+        "--psi-nav-tree-item-fg-parent on --psi-nav-tree-item-bg-hover",
+      ]);
+      expect(failing({ "nav-tree-item-fg-parent": "var(--psi-fg-secondary)" })).toEqual([]);
+    });
+
+    it("holds the current text on a hover surface a theme sets", () => {
+      expect(failing({ "nav-tree-item-bg-current-hover": "var(--psi-fill-accent)" })).toEqual([
+        "--psi-nav-tree-item-fg-current on --psi-nav-tree-item-bg-current-hover",
+      ]);
+      expect(failing({ "nav-tree-item-bg-current-hover": "var(--psi-fill-neutral3)" })).toEqual([]);
+    });
+
+    it("holds the parent with the other sidebar text on a moved frame colour (D185)", () => {
+      expect(failing({ "app-shell-frame-bg": "oklch(0.3 0 0)" })).toContain("--psi-nav-tree-item-fg-parent on --psi-app-shell-frame-bg");
+    });
   });
 });

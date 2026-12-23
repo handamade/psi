@@ -137,3 +137,18 @@ describe("D140", () => {
     expect(body).not.toMatch(/\b(width|margin-left|margin-right|left|right):/);
   });
 });
+
+describe("NavBar in a window under 320px (D189)", () => {
+  // Measured in a browser by apps/storybook/vr/navbar.interaction.spec.ts.
+  const css = readFileSync(join(import.meta.dirname, "navbar.module.css"), "utf8");
+  it("shrinks the gap, wraps the actions and lets the bar grow, only there", () => {
+    const at = css.indexOf("@media (width < 320px)");
+    expect(at).toBeGreaterThan(-1);
+    const narrow = css.slice(at);
+    expect(narrow).toContain("gap: var(--psi-space-8);");
+    expect(narrow).toContain("min-height: var(--psi-navbar-height);");
+    expect(narrow).toContain("flex-wrap: wrap;");
+    expect(css.slice(0, at)).not.toContain("flex-wrap");
+    expect(css.slice(0, at)).toContain("height: var(--psi-navbar-height);");
+  });
+});

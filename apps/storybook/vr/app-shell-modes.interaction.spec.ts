@@ -48,6 +48,18 @@ for (const id of ["rail", "rail-sliding"]) {
   });
 }
 
+test("the rail follows the menu's own padding (D189), and its icons still keep their place @interaction", async ({ page }) => {
+  await open(page, "rail");
+  await page.evaluate(() => document.documentElement.style.setProperty("--psi-nav-tree-item-padding-inline", "8px"));
+  const icon = '#sidebar nav a[href="#overview"] svg';
+  expect((await box(page, "#sidebar")).width).toBe(48);
+  const closed = await box(page, icon);
+  expect(closed.x + closed.width / 2).toBe(24);
+  await menu(page).click();
+  await settle(page);
+  expect((await box(page, icon)).x).toBe(closed.x);
+});
+
 test("the rail shows a name beside its icon on hover and on focus, and Escape hides it @interaction", async ({ page }) => {
   await open(page, "rail");
   await page.locator('#sidebar a[href="#overview"]').hover();

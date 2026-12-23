@@ -114,7 +114,7 @@ narrower too, and printing must not open, close or move anything.
   only `NavGroup` can say otherwise.
 - A dialog that is not Psi's, rendered in `main` and opened while the sidebar lies over the page. `main` is `inert`, and the shell steps
   back only for a Psi `Dialog`.
-- Tokens that follow a class. `--psi-app-shell-rail-width` is worked out from the padding and the icon size where the theme is set, so a class
+- Tokens that follow a class. `--psi-app-shell-rail-width` is worked out from the two paddings (the entry's is D189's token) and the icon size where the theme is set, so a class
   that changes those sets it too. The guides say so.
 - A menu that opens beside a rail group. Pressing it opens the sidebar.
 
