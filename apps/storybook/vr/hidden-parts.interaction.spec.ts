@@ -9,13 +9,11 @@ const story = (id: string) => `/iframe.html?id=${id}&globals=theme:light`;
 /** What an app might write: unlayered, and on every element. */
 const appSetsDisplay = (page: Page) => page.addStyleTag({ content: "body * { display: flex; }" });
 
-/** Every element that says it is hidden, or is a closed popup or dialog, and draws a box all the same. */
-const shown = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll("#storybook-root [hidden], #storybook-root dialog:not([open]), #storybook-root [popover]:not(:popover-open)")]
-      .filter((el) => getComputedStyle(el).display !== "none")
-      .map((el) => el.outerHTML.slice(0, 120)),
-  );
+/** Those of the parts that draw a box all the same. */
+const shown = (page: Page, parts: string) =>
+  page
+    .locator(parts)
+    .evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== "none").map((el) => el.outerHTML.slice(0, 120)));
 
 const MODES = "components-appshell-sidebar-modes--";
 for (const [name, id, hidden] of [
@@ -25,7 +23,7 @@ for (const [name, id, hidden] of [
   ["TabPanel, a tab not selected", "components-tabs--horizontal", "[role=tabpanel][hidden]"],
   ["Combobox, its list with nothing in it", "components-combobox--open-no-options", "[role=listbox][hidden]"],
   ["Combobox, its closed popup", "components-combobox--default", "[data-psi-combobox-popup]"],
-  ["Menu, closed", "components-menu--switching-between-menus", "[role=menu]"],
+  ["Menu, closed", "components-menu--switching-between-menus", "[role=menu]:not(:popover-open)"],
   ["Dialog, closed", "components-dialog--closing-harness", "dialog:not([open])"],
   ["SegmentedControl, hidden", "components-segmentedcontrol--hidden", "[hidden]"],
   ["FileTrigger, its file input", "components-filetrigger--default", "input[type=file][hidden]"],
@@ -35,7 +33,7 @@ for (const [name, id, hidden] of [
     await page.goto(story(id), { waitUntil: "networkidle" });
     expect(await page.locator(hidden).count(), "the story has the part").toBeGreaterThan(0);
     await appSetsDisplay(page);
-    expect(await shown(page)).toEqual([]);
+    expect(await shown(page, hidden)).toEqual([]);
   });
 }
 

@@ -335,7 +335,7 @@
 }
 
 /* The scrim is part of a narrow window only: the reverse of the query below. */
-@media not (screen and (width < 960px)) {
+@media not screen and (width < 960px) {
   .scrim {
     display: none !important;
   }

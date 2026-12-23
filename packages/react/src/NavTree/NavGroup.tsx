@@ -52,10 +52,13 @@ export function NavGroup({ label, icon, open, onOpenChange, children, className 
         className={styles.groupButton}
         aria-expanded={shown}
         aria-controls={listId}
-        onClick={() => {
-          // In a rail the shell opens the sidebar; an open group is then right.
-          if (!inRail || !open) onOpenChange(!open);
+        // In a rail the shell opens the sidebar as the press comes down to here;
+        // an open group is then right, and the press ends. In the capture phase:
+        // by the time of onClick React may have drawn the open sidebar.
+        onClickCapture={(event) => {
+          if (inRail && open) event.stopPropagation();
         }}
+        onClick={() => onOpenChange(!open)}
       >
         {hasIcon ? (
           <span className={styles.icon} aria-hidden="true">
