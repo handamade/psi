@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { test, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 import ts from "typescript";
@@ -9,7 +8,7 @@ import { BASE } from "./helpers";
 /** D196: the guide "Remember theme and density" is code to copy, so the code in
  * it is what runs here: its head script and its module, on a page of their own. */
 
-const guide = readFileSync(join(__dirname, "../../../packages/docs/guides/remember-choices.mdx"), "utf8");
+const guide = readFileSync(new URL("../../../packages/docs/guides/remember-choices.mdx", import.meta.url), "utf8");
 const block = (lang: string, holds: string) => {
   const found = [...guide.matchAll(/```(\w+)\n([\s\S]*?)```/g)].filter((m) => m[1] === lang && m[2].includes(holds));
   if (found.length !== 1) throw new Error(`${found.length} ${lang} blocks in the guide hold "${holds}"`);
