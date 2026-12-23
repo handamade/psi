@@ -34,6 +34,20 @@ export const WithAction: Story = {
   },
 };
 
+/** D190 — a filled action shows its box, so the box ends where the padding
+ * starts. With an X after it, it would stand before the X. */
+export const WithFilledAction: Story = {
+  args: {
+    variant: "neutral",
+    children: "A new version is ready.",
+    action: (
+      <Button variant="neutral-subtle" size={32}>
+        Reload
+      </Button>
+    ),
+  },
+};
+
 export const WithDismiss: Story = {
   args: { variant: "neutral", children: "Export ready.", onDismiss: () => {} },
 };
@@ -183,6 +197,67 @@ export const DismissFocused: StoryObj<typeof ToastProvider> = {
   render: () => (
     <ToastProvider duration={600000} actionDuration={600000}>
       <DismissFocusedDemo />
+    </ToastProvider>
+  ),
+};
+
+/** D190 — which toasts leave, what pauses their timers, and a burst. Drives
+ * apps/storybook/vr/toast-timers.interaction.spec.ts, which holds the page's
+ * clock. Nothing to look at until a button is pressed, so no screenshot. */
+function TimersDemo() {
+  const toast = useToast();
+  const undoable = () => {
+    const id: string = toast.show({
+      variant: "success",
+      message: "Order cancelled.",
+      action: (
+        <Button variant="ghost" size={32} onClick={() => toast.dismiss(id)}>
+          Undo
+        </Button>
+      ),
+    });
+  };
+  const fail = (n: number) => toast.show({ variant: "danger", message: `Order ${n} was rejected.` });
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <Button onClick={() => void toast.show({ message: "Draft saved." })}>Save</Button>
+      <Button onClick={undoable}>Cancel order</Button>
+      <Button onClick={() => void fail(7)}>Fail</Button>
+      <Button
+        onClick={() => {
+          for (let n = 1; n <= 20; n++) {
+            if (n === 5) fail(n);
+            else toast.show({ variant: "success", message: `Order ${n} filled.` });
+          }
+        }}
+      >
+        Burst
+      </Button>
+      <Button
+        onClick={() => {
+          for (let n = 1; n <= 20; n++) {
+            toast.show({ key: "fills", variant: "success", message: `${n} of 20 orders filled.` });
+          }
+        }}
+      >
+        Merged burst
+      </Button>
+      <Button
+        onClick={() => {
+          for (let n = 1; n <= 20; n++) fail(n);
+        }}
+      >
+        Fail 20 times
+      </Button>
+    </div>
+  );
+}
+
+export const Timers: StoryObj<typeof ToastProvider> = {
+  tags: ["no-vr"],
+  render: () => (
+    <ToastProvider>
+      <TimersDemo />
     </ToastProvider>
   ),
 };

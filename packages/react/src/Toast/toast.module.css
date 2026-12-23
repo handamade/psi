@@ -58,9 +58,10 @@
   display: inline-flex;
 }
 
-/* A ghost action at the end lines up by its label, as in a Banner (D176). Any
-   other shows its box and stays where it is. */
-.action:last-child:has(> [data-variant="ghost"]:last-child) {
+/* At the end, the action takes the empty column of the X too, and the gap
+   beside it: a filled one ends where the padding starts (D190). A ghost shows no
+   box, so it lines up by its label, as in a Banner (D176). */
+.action:last-child {
   grid-column: 3 / -1;
 }
 
@@ -98,6 +99,24 @@
   gap: var(--psi-space-8);
   width: max-content;
   max-width: 100%;
+}
+
+/* D190: toasts that stay can be more than the window holds. Then the region
+   scrolls, by a wheel over a toast or by focus, whose padding brings the whole
+   toast in and not only its button. Not always, because a scroller clips the
+   shadows: from the fourth toast in one half, and in a low window. */
+.region:has(> .live > .toast ~ .toast ~ .toast ~ .toast) {
+  max-block-size: calc(100dvh - 2 * var(--psi-space-16)); /* the padding */
+  overflow-y: auto;
+  scroll-padding-block: var(--psi-space-16);
+}
+
+@media (max-height: 480px) {
+  .region {
+    max-block-size: calc(100dvh - 2 * var(--psi-space-16));
+    overflow-y: auto;
+    scroll-padding-block: var(--psi-space-16);
+  }
 }
 
 /* D136: the region takes focus only as the last resort for a removed toast's

@@ -12,7 +12,25 @@ Put no `aria-live` and no `role="status"` on a cell, a row or the table. A live 
 
 Mark the cell that names each row with `<TableCell rowHeader>`. Moving down a column then reads the name with the number.
 
-Announce events, not values: the connection was lost, an order was filled, a limit was passed. Use a [Toast](/docs/components/toast/) for those. When events can come in bursts, join them into one message.
+Announce events, not values: the connection was lost, an order was filled, a limit was passed. Use a [Toast](/docs/components/toast/) for those.
+
+## Merge a burst of events
+
+Twenty toasts in a second are twenty things to read and none that anyone will. Give the toasts of one burst the same `key`. Each `show()` then replaces the toast on screen and starts its timer again, so put the total in the text:
+
+```tsx
+const toast = useToast();
+
+function onFill(filled: number, total: number) {
+  toast.show({ key: "fills", variant: "success", message: `${filled} of ${total} orders filled.` });
+}
+```
+
+A screen reader hears the toast again each time its text changes, so collect a fast burst for a moment and show the sum.
+
+Errors stay until someone dismisses them, and no later toast pushes them out. If many things can fail at once, merge those too, and list the failures on the page, where they can be read and acted on.
+
+When events keep coming all day, they are a feed, not a message. Show them in a list or a log on the page, and keep toasts for what the person just did.
 
 ## Give people a way to pause
 

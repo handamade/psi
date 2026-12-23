@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
-import { subscribeModals, topmostOpenModal } from "../../Dialog/modalStack.js";
+import { isPsiModal, subscribeModals, tellSubscribers, topmostModal } from "../../Dialog/modalStack.js";
+import { useLatestRef } from "../focus/focusReturn.js";
 
 export type Politeness = "polite" | "assertive";
 
@@ -52,12 +53,23 @@ function Regions({ lines, ref }: { lines: Line[]; ref?: Ref<HTMLDivElement> }) {
 
 /** D180: Psi's live regions, and the way to write to them. An open modal makes
  * the rest of the page inert, live regions included, so while a Psi Dialog is
- * open there is a second pair in the topmost one, and lines go there.
+ * open there is a second pair in the topmost one, and lines go there. D190: or
+ * in another library's modal over it, once a line is due and finds it there.
  *
  * `page: false` has the pair on the page only while a dialog is open and just
  * after, for a line whose dialog closed before it was written. */
 export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regions: ReactNode } {
-  const modal = useSyncExternalStore(subscribeModals, topmostOpenModal, () => null);
+  const modal = useSyncExternalStore(subscribeModals, topmostModal, () => null);
+  const modalRef = useLatestRef(modal);
+  // In another library's modal, an element of our own: that library may empty
+  // its dialog, and React must still find what it put there.
+  const host = useMemo(() => (modal && !isPsiModal(modal) ? modal.ownerDocument.createElement("div") : modal), [modal]);
+  const hostRef = useLatestRef(host);
+  useLayoutEffect(() => {
+    if (!modal || !host || host === modal) return;
+    modal.append(host);
+    return () => host.remove();
+  }, [modal, host]);
   const [lines, setLines] = useState<Line[]>([]);
   const [held, setHeld] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -65,14 +77,26 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dwelling = useRef(new Set<ReturnType<typeof setTimeout>>());
   const seq = useRef(0);
+  const moved = useRef(false);
 
   const start = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = undefined;
-      const top = topmostOpenModal();
+      const top = topmostModal();
       // Regions inside the open dialog already are where they can be heard.
       const dialog = top && !(pageRef.current && top.contains(pageRef.current)) ? top : null;
+      // D190: nothing reports another library's modal. Move the regions there,
+      // and wait again, so that they are known before their text changes.
+      const elsewhere = dialog !== null && dialog !== modalRef.current;
+      const emptied = dialog !== null && !elsewhere && hostRef.current !== dialog && !hostRef.current?.isConnected;
+      if ((elsewhere || emptied) && !moved.current) {
+        moved.current = true;
+        if (elsewhere) tellSubscribers();
+        else if (hostRef.current) dialog.append(hostRef.current);
+        return start();
+      }
+      moved.current = false;
       const written = waiting.current.map((line) => ({ ...line, dialog }));
       waiting.current = [];
       if (written.length === 0 || (!dialog && !pageRef.current)) return;
@@ -129,8 +153,8 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
   const regions = (
     <>
       {(page || held) && <Regions ref={pageRef} lines={lines.filter((line) => !line.dialog)} />}
-      {modal && createPortal(<Regions lines={lines.filter((line) => line.dialog === modal)} />, modal)}
+      {host && createPortal(<Regions lines={lines.filter((line) => line.dialog === modal)} />, host)}
     </>
   );
-  return useMemo(() => ({ write, hush, regions }), [write, hush, page, held, modal, lines]);
+  return useMemo(() => ({ write, hush, regions }), [write, hush, page, held, modal, host, lines]);
 }
