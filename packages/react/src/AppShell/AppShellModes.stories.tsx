@@ -151,12 +151,9 @@ export const RailWithMenu: Story = {
                 open={open}
                 onClose={() => setOpen(false)}
                 trigger={
-                  <button onClick={() => setOpen((on) => !on)}>
-                    <span aria-hidden="true">
-                      <IconSettings />
-                    </span>
-                    <span>More</span>
-                  </button>
+                  <IconButton variant="ghost" size={32} aria-label="More" onClick={() => setOpen((on) => !on)}>
+                    <IconSettings />
+                  </IconButton>
                 }
               >
                 <MenuItem onSelect={() => {}}>
