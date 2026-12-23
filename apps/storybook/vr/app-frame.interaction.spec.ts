@@ -253,25 +253,40 @@ test("a page's banner comes with the page and leaves with it, in one frame each 
   await expect.poll(async () => page.locator("#main h1").evaluate((el) => el.getBoundingClientRect().top)).toBe(plain);
 });
 
-test("server-rendered banners do not move when React takes over @interaction", async ({ page }) => {
-  await record(page);
-  await open(page, "server-rendered");
-  const positions = () =>
-    page.evaluate(() =>
-      ["Orders are an hour old", "Reports move to a new address"]
-        .map((text) => [...document.querySelectorAll("#main *")].filter((el) => el.textContent?.trim() === text).pop() as Element)
-        .concat(document.querySelector("#main h1") as Element)
-        .map((el) => el.getBoundingClientRect().top),
-    );
-  const wrappers = page.locator("#main > div");
-  await expect(wrappers).toHaveCount(2); // each stands in the page
-  const before = await positions();
-  await forget(page);
+const SERVER = [
+  { id: "server-rendered", what: "server-rendered banners", wrappers: 2 },
+  { id: "server-rendered-with-app-banner", what: "server-rendered banners under the app's own", wrappers: 3 },
+];
+for (const { id, what, wrappers } of SERVER) {
+  // The defaults, a gap, and the unitless zeros a consumer writes for "none".
+  for (const tokens of [{}, { gap: "8px" }, { gap: "0" }, { gap: "8px", padding: "0" }] as { gap?: string; padding?: string }[]) {
+    test(`${what} do not move when React takes over, with ${JSON.stringify(tokens)} @interaction`, async ({ page }) => {
+      await record(page);
+      await open(page, id);
+      await page.evaluate(({ gap, padding }) => {
+        const root = document.documentElement.style;
+        if (gap) root.setProperty("--psi-app-shell-banner-gap", gap);
+        if (padding) root.setProperty("--psi-app-shell-main-padding-block", padding);
+      }, tokens);
+      await settle(page);
+      const positions = () =>
+        page.evaluate(() =>
+          [/Orders are an hour old$/, /Reports move to a new address$/, /^Orders$/].map((text) => {
+            const el = [...document.querySelectorAll("#main *")].filter((e) => text.test(e.textContent?.trim() ?? "")).pop();
+            return (el as Element).getBoundingClientRect().top;
+          }),
+        );
+      const slot = page.locator("#main > div");
+      await expect(slot).toHaveCount(wrappers); // each part stands in the page
+      const before = await positions();
+      await forget(page);
 
-  await page.evaluate(() => window.dispatchEvent(new Event("psi-hydrate")));
-  await expect(wrappers).toHaveCount(1); // both in the slot
-  await settle(page);
-  expect(await positions()).toEqual(before);
-  expect(await tops(page)).toEqual([before[2]]);
-  expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts)).toEqual([]);
-});
+      await page.evaluate(() => window.dispatchEvent(new Event("psi-hydrate")));
+      await expect(slot).toHaveCount(1); // all in the slot
+      await settle(page);
+      expect(await positions()).toEqual(before);
+      expect(await tops(page)).toHaveLength(1);
+      expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts)).toEqual([]);
+    });
+  }
+}

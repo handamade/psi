@@ -375,7 +375,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   AppShellBanner: {
     keyboard: [],
     notes:
-      "Renders its content into the AppShell's banner slot, inside main and before the page (D185), so a banner's action is a tab stop ahead of the page's own, wherever in the page the part is rendered. Not a live region: showing one announces nothing. Outside an AppShell, and in server-rendered HTML, the content stands where it is rendered.",
+      "Renders its content into the AppShell's banner slot, inside main and before the page (D185), so a banner's action is a tab stop ahead of the page's own, wherever in the page the part is rendered. Not a live region: showing one announces nothing. Outside an AppShell, and in server-rendered HTML, the content stands where it is rendered. When React takes over server-rendered HTML the content is made again in the slot, so focus inside it is lost.",
   },
   Split: {
     keyboard: [

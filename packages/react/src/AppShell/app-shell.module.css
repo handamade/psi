@@ -101,8 +101,9 @@
 
 /* D185: an AppShellBanner in server-rendered HTML, which stands where the page
    renders it. As the page's first element it looks as it will in the slot, so
-   nothing moves when React takes over; a second one right after it sits the gap
-   below the first, over that one's padding. */
+   nothing moves when React takes over. One right after another, or after the
+   banner prop's wrapper, goes up over that one's padding and puts the gap back as
+   its own padding: a subtraction in one calc() would fail on a unitless 0. */
 .bannerInPlace {
   display: flex;
   flex-direction: column;
@@ -115,8 +116,10 @@
   margin-block-start: calc(var(--psi-app-shell-main-padding-block) * -1);
 }
 
+.banner + .bannerInPlace,
 .bannerInPlace + .bannerInPlace {
-  margin-block-start: calc(var(--psi-app-shell-banner-gap) - var(--psi-app-shell-main-padding-block));
+  margin-block-start: calc(var(--psi-app-shell-main-padding-block) * -1);
+  padding-block-start: var(--psi-app-shell-banner-gap);
 }
 
 /* Focused by the skip link or by F6 (D171), main, the header and the sidebar

@@ -20,7 +20,7 @@ A line of text that is not an action (D99): inside the role="menu" element with 
 
 ## Theming
 
-This component has no `--psi-menu-text-*` tokens of its own. Its styling binds the `--psi-menu-*` tokens; override those at any scope.
+Its `--psi-menu-text-*` tokens belong to its family. Its styling binds the `--psi-menu-*` tokens; override those at any scope.
 
 
 

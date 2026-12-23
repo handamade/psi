@@ -23,7 +23,7 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * page (D113). It sits edge to edge: its wrapper cancels main's padding on
    * three sides, and the page starts one block padding below it. It scrolls
    * with the page. Several stack in a column, `--psi-app-shell-banner-gap`
-   * apart (0 by default). `null`, `undefined` or a boolean, such as
+   * apart (`0px` by default). `null`, `undefined` or a boolean, such as
    * `stale && <Banner …/>`, takes no space. A page raises its own banner with
    * `AppShellBanner`.
    *
@@ -61,8 +61,10 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * opaque colour, its `--psi-bg-secondary`, with no line under the header, and
    * `main` becomes a surface in the page's own theme with a rounded top-start
    * corner. The `NavBar` in `header` needs no theme and no tokens of its own.
-   * It works with any page theme, the frame's own included. With `sidebarTheme`
-   * as well, that one wins for the sidebar. */
+   * It works with any page theme, the frame's own included. A theme that gives
+   * its `NavBar` or `NavTree` text colours for a bar of another colour must set
+   * `--psi-app-shell-frame-bg` to that colour too. With `sidebarTheme` as well,
+   * that one wins for the sidebar. */
   frameTheme?: string;
   /** A theme name for the sidebar alone, such as `"dark"`: sets
    * `data-psi-theme` on the sidebar element, so every token inside re-resolves

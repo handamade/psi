@@ -5,7 +5,7 @@ function Overview() {
   return (
     <>
       <AppShellBanner>
-        <Banner variant="warning" title="Figures are an hour old" />
+        <Banner variant="warning">Figures are an hour old.</Banner>
       </AppShellBanner>
       <Text as="h2" size={18} weight="medium">
         Overview

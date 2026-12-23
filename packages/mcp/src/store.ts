@@ -90,9 +90,7 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   tags: "Tag, StatusTag and badge rules incl. the accent exemption (D40, D173)",
   "getting-started": "Install, the five required CSS imports, theme attribute, core rules",
   themes: "Theme list (light|dark|acme|ember), data-psi-theme mechanics, customer themes",
-  scales:
-    "Pixel scales — space, size, radius, motion, layout — the values behind " +
-    "--psi-space-* / --psi-radius-* / --psi-duration-*",
+  scales: "Space, size, radius, motion and layout scales in px",
 };
 
 function componentSummary(c: ComponentEntry): string {

@@ -27,7 +27,7 @@ D185 was checked free on `main` and every remote branch at spec time.
    through the app's state. `banner={false}` left an empty wrapper in the page, and two banners touched, always.
 4. **No name for a 56px bar.** `size-*` stops at 48.
 5. **`body`'s 8px margin made the page scroll by 16px,** and no page said so.
-6. **The dark formula wrote its greys' tint as a fixed number,** 0.01 for `fill-neutral4`, whatever the ink's was. A theme with
+6. **The dark formula wrote its greys' tint as a fixed number,** 0.02 for `fill-neutral4`, whatever the ink's was. A theme with
    a near-grey ink got brown or pink surfaces.
 7. **The theme gate refused a palette colour without help.** It cut a name such as `--psi-palette-brandNight` at the
    first capital and did not say what to write instead.
@@ -45,7 +45,10 @@ D185 was checked free on `main` and every remote branch at spec time.
 - **One theme name** for the header, the sidebar and the surface behind `main`'s corner. It gives the whole look: one opaque
   colour, no line under the header, and `main` as a surface with a rounded top-start corner.
 - **The colour is the frame theme's `bg-secondary`,** the raised surface, not `bg-primary`. With one theme on both, `bg-primary` is the page's own colour and no frame would show. Measured, page against frame: light 1.09:1, dark 1.09:1, acme 1.09:1, ember 1.02:1.
-  All text on it was already held to AA in every theme.
+  Text in the semantic colours was already held to AA on it in every theme.
+- **A theme that recolours its own `NavBar` or sidebar text** for a bar of another colour sets `app-shell-frame-bg` to that
+  colour as well. Without it, light text meant for a dark bar lands on a light `bg-secondary`. The build checks that text
+  once the token is set, and not before: a theme with such a bar and no frame is right as it is.
 - **`main` paints the page's `bg-primary`,** the surface every theme gate already measures text on.
 - **Three tokens:** `--psi-app-shell-frame-bg`, set in the frame's theme; `--psi-app-shell-frame-main-bg` and
   `--psi-app-shell-frame-main-radius` (12px), set in the page's. A theme that moves one of the two colours has the text and
@@ -76,10 +79,11 @@ function OrdersPage({ stale }) {
   it. It has one prop, `children`.
 - **It is in place before the first paint** and moves nothing. The wrapper is there only while something is in it:
   `null`, `undefined`, a boolean or an empty string is nothing, for the `banner` prop too.
-- **Several stack in a column,** the `banner` prop's first, then each part in the order it mounted.
+- **Several stack in a column,** the `banner` prop's first, then each part in the order its content appeared.
   `--psi-app-shell-banner-gap` spaces them, `0px` by default.
 - **On the server it renders where it stands,** since a server cannot fill an element it has already sent. Styled as the
-  slot is, so as the first thing in the page nothing moves when React takes over. Anywhere lower, it moves up then.
+  slot is, so as the first thing in the page nothing moves when React takes over. Anywhere lower, it moves up then. Taking over makes
+  the content anew: state inside it starts again, and focus inside it is lost. State also starts again when the page suspends.
 - **Outside an `AppShell`** it renders its content in place, so a page can be shown on its own.
 - **It announces nothing,** as the `banner` prop does not (D113).
 
@@ -97,7 +101,7 @@ function OrdersPage({ stale }) {
 #### 4. Greys that follow the ink
 
 The dark formula's tints are now multiples of the ink's: `bg-primary` 0.5, `bg-secondary` 0.75, and `fill-neutral1` to `6` 0.6, 0.75, 0.9, 1, 1.1
-and 1.25. Psi's dark ink is 0.01, so those are the old numbers there. `fg-primary` keeps its fixed 0.01: it is anchored on
+and 1.25. Psi's dark ink is 0.02, so those are the old numbers there. `fg-primary` keeps its fixed 0.01: it is anchored on
 the canvas, not on the ink.
 
 | Theme | Colours moved | Largest move (ΔE) |
@@ -124,7 +128,7 @@ The formula language gains `scale(n)`, a multiple of the anchor's channel, expor
 ## Defaults
 
 `frameTheme` is off. The frame is `bg-secondary`, the corner 12px, the banner gap 0, the bar 64px. The narrower theme
-prop wins. Banners stack in the order they mount.
+prop wins. Banners stack in the order they appear.
 
 ## Not in this change
 

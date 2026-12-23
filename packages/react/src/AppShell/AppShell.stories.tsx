@@ -317,7 +317,7 @@ export const PageBanners: Story = {
         <>
           <AppShellBanner>{stale}</AppShellBanner>
           <AppShellBanner>
-            <Banner variant="neutral" title="Reports move to a new address on 1 March" />
+            <Banner variant="neutral">Reports move to a new address on 1 March.</Banner>
           </AppShellBanner>
         </>
       }
@@ -336,8 +336,8 @@ function Page({ name, extra }: { name: keyof typeof PAGES; extra: boolean }) {
   const { title, banner } = PAGES[name];
   return (
     <>
-      <AppShellBanner>{banner && <Banner variant="warning" title={banner} />}</AppShellBanner>
-      <AppShellBanner>{extra && <Banner variant="neutral" title="Raised by a click" />}</AppShellBanner>
+      <AppShellBanner>{banner && <Banner variant="warning">{banner}</Banner>}</AppShellBanner>
+      <AppShellBanner>{extra && <Banner variant="neutral">Raised by a click</Banner>}</AppShellBanner>
       <PageHeading>{title}</PageHeading>
       <p>The page starts here.</p>
     </>
@@ -379,38 +379,44 @@ export const PageChange: Story = {
   },
 };
 
-const serverApp = (
-  <AppShell>
+const serverApp = (banner?: ReactNode) => (
+  <AppShell banner={banner}>
     <AppShellBanner>
-      <Banner variant="warning" title="Orders are an hour old" />
+      <Banner variant="warning">Orders are an hour old</Banner>
     </AppShellBanner>
     <AppShellBanner>
-      <Banner variant="neutral" title="Reports move to a new address" />
+      <Banner variant="neutral">Reports move to a new address</Banner>
     </AppShellBanner>
     <PageHeading>Orders</PageHeading>
     <p>The page starts here.</p>
   </AppShell>
 );
 
+function ServerRenderedApp({ banner }: { banner?: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [app] = useState(() => serverApp(banner));
+  const [html] = useState(() => renderToString(app));
+  useEffect(() => {
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    const start = () => {
+      root ??= hydrateRoot(box.current!, app);
+    };
+    window.addEventListener("psi-hydrate", start);
+    return () => {
+      window.removeEventListener("psi-hydrate", start);
+      setTimeout(() => root?.unmount());
+    };
+  }, [app]);
+  return <div ref={box} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
 /** D185 — the HTML a server sends, until a `psi-hydrate` event on the window
  * lets React take it over: the banners move to the slot and nothing on the
  * screen does. */
-export const ServerRendered: Story = {
+export const ServerRendered: Story = { tags: ["no-vr"], render: () => <ServerRenderedApp /> };
+
+/** D185 — the same with a banner of the app's in the `banner` prop. */
+export const ServerRenderedWithAppBanner: Story = {
   tags: ["no-vr"],
-  render: function ServerRenderedStory() {
-    const box = useRef<HTMLDivElement>(null);
-    const [html] = useState(() => renderToString(serverApp));
-    useEffect(() => {
-      let root: ReturnType<typeof hydrateRoot> | undefined;
-      const start = () => {
-        root ??= hydrateRoot(box.current!, serverApp);
-      };
-      window.addEventListener("psi-hydrate", start);
-      return () => {
-        window.removeEventListener("psi-hydrate", start);
-        setTimeout(() => root?.unmount());
-      };
-    }, []);
-    return <div ref={box} dangerouslySetInnerHTML={{ __html: html }} />;
-  },
+  render: () => <ServerRenderedApp banner={<Banner variant="neutral">Maintenance tonight</Banner>} />,
 };

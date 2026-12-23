@@ -18,14 +18,15 @@ const never = () => () => {};
  *
  * For a banner that belongs to the app rather than to a page, use the shell's
  * `banner` prop. Both can be there at once: the `banner` prop's come first,
- * then each `AppShellBanner` in the order it mounted.
+ * then each `AppShellBanner` in the order its content appeared.
  * `--psi-app-shell-banner-gap` spaces them.
  *
  * It is in the slot before the browser paints, so nothing flashes or moves. A
  * server cannot fill an element it has already sent, so in server-rendered HTML
  * the banner stands where you render it: make it the first thing in the page
  * and it does not move when React takes over. State inside it starts again at
- * that moment.
+ * that moment, and focus inside it is lost, so keep state you need outside it.
+ * State inside it also starts again when the page around it suspends.
  *
  * Outside an `AppShell` it renders its content in place. It announces nothing:
  * for that use `Announcement` or `useAnnouncer`. */
