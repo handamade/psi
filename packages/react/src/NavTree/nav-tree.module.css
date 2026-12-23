@@ -150,8 +150,9 @@
   margin-block-start: var(--psi-space-2);
 }
 
+/* Important, or an app's own unlayered display would show it (D192). */
 .groupList[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* D124: under a group with an icon, the items start where the label's text

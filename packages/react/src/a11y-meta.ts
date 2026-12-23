@@ -361,7 +361,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Activates the group's native button, which asks the parent to open or close the group through onOpenChange." },
     ],
     notes:
-      "Controlled-only: open and onOpenChange are required and the group never changes its own state. Renders a <button type=\"button\"> with aria-expanded and aria-controls naming its <ul>, which carries `hidden` when closed, so the links leave the layout and the accessibility tree while aria-controls still resolves. The chevron is aria-hidden and turns on a duration token; the label and aria-expanded carry the meaning. An icon (D124) sits before the label in an aria-hidden span; the label stays the button's name, and the icon stays when the group is closed.",
+      "Controlled-only: open and onOpenChange are required and the group never changes its own state. Renders a <button type=\"button\"> with aria-expanded and aria-controls naming its <ul>, which carries `hidden` when closed, so the links leave the layout and the accessibility tree while aria-controls still resolves. In an AppShell's rail no group's entries are drawn, so there every group is aria-expanded=\"false\" with a hidden list, whatever open is (D192). The chevron is aria-hidden and turns on a duration token; the label and aria-expanded carry the meaning. An icon (D124) sits before the label in an aria-hidden span; the label stays the button's name, and the icon stays when the group is closed.",
   },
   NavItem: {
     keyboard: [
@@ -374,7 +374,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
     keyboard: [
       { keys: "Tab", behavior: "The first stop is the skip link (when given), then the header, the sidebar's links and buttons, and the links of main, in document order. The shell adds no stop of its own: main has tabIndex={-1}." },
       { keys: "Enter (on the skip link)", behavior: "Follows the fragment href: focus moves to main, drawing the shared focus ring inside its box, and the next Tab continues from main's first link." },
-      { keys: "F6 / Shift+F6", behavior: "Moves focus to the next or previous region: the header, the sidebar when shown, then main, or, when main holds SplitPanes, each leaf SplitPane (one that holds no Split) in its place. Wraps around. Does nothing while focus is in an open Dialog (D171) or while the sidebar lies over the page (D188). On a Mac keyboard F6 may need Fn." },
+      { keys: "F6 / Shift+F6", behavior: "Moves focus to the next or previous region: the header, the sidebar when shown, then main, or, when main holds SplitPanes, each leaf SplitPane (one that holds no Split) in its place. Wraps around. From focus outside them all, such as the handle of a Split, it goes to the next one in the document. A region that is inert or not visible is passed over. Does nothing while a modal dialog is open (D192) or while the sidebar lies over the page (D188). On a Mac keyboard F6 may need Fn." },
       { keys: "Esc", behavior: "While the sidebar lies over the page (sidebarNarrow=\"overlay\", window narrower than 960px), asks to close it: onSidebarOpenChange(false). An open Dialog, Menu or hint takes the key first. In a rail, hides the hint (D188)." },
       { keys: "Enter / Space (on a group in the rail)", behavior: "Opens the sidebar with that group open; focus stays on the group (D188)." },
     ],
@@ -391,11 +391,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "The handle is one tab stop, between the two panes' content." },
       { keys: "Left / Right (side by side), Up / Down (stacked)", behavior: "Moves the handle by 2%, by 10% with Shift. In a right-to-left page the arrows follow the screen." },
       { keys: "Home / End", behavior: "Moves the handle to its lowest or highest value, a collapsed end included." },
-      { keys: "Enter", behavior: "Collapses the collapsible pane (the first when both are) and restores the last size it had open, however it was collapsed, held within the panes' minimums." },
+      { keys: "Enter", behavior: "Collapses the collapsible pane (the first when both are), and restores the one that is collapsed, to the last size it had open, however it was collapsed, held within the panes' minimums. After a drag that is the size from before the drag (D192)." },
     ],
     accessibleName: { oneOf: ["label", "aria-labelledby"] },
     notes:
-      "Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext \"55%\" or \"Collapsed\". A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would. Dragging has the keyboard as its alternative but no single-pointer one built in (WCAG 2.5.7): an app that needs one adds a control that sets size, such as a button that collapses a pane.",
+      "Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext \"55%\" or \"Collapsed\", which valueText replaces (words.Split on PsiProvider for a whole app, D192). A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would. Dragging has the keyboard as its alternative but no single-pointer one built in (WCAG 2.5.7): an app that needs one adds a control that sets size, such as a button that collapses a pane.",
   },
   SplitPane: {
     keyboard: [{ keys: "F6 / Shift+F6 (in an AppShell)", behavior: "Each leaf pane, one that holds no Split, is a stop, named or not; focus lands on the pane. On a Mac keyboard F6 may need Fn." }],

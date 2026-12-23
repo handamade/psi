@@ -12,6 +12,11 @@
   max-width: calc(100vw - var(--psi-space-32));
 }
 
+/* A class on a Dialog that sets display must not show a closed one (D192). */
+.dialog:not([open]) {
+  display: none !important;
+}
+
 .dialog::backdrop {
   background: var(--psi-dialog-backdrop);
 }

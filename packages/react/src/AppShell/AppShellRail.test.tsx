@@ -2,8 +2,11 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AppShell } from "./AppShell.js";
 import type { AppShellProps } from "./AppShell.js";
+import { Dialog } from "../Dialog/Dialog.js";
 import { NavGroup } from "../NavTree/NavGroup.js";
 import { NavItem } from "../NavTree/NavItem.js";
 import { NavTree } from "../NavTree/NavTree.js";
@@ -36,7 +39,7 @@ function App({ initialOpen = false, groupOpen = false, ...props }: Partial<AppSh
       }
       {...props}
     >
-      Page
+      {props.children ?? "Page"}
     </AppShell>
   );
 }
@@ -83,6 +86,79 @@ describe('AppShell sidebarCollapse="rail" (D188)', () => {
 
   it("pressing a group that is open already leaves it open", () => {
     render(<App groupOpen />);
+    fireEvent.click(groupButton());
+    expect(state()).toBe("open");
+    expect(groupButton()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("a group that is open says so only where its entries are drawn (D192)", () => {
+    render(<App initialOpen groupOpen />);
+    const list = () => document.getElementById(groupButton().getAttribute("aria-controls")!)!;
+    expect(groupButton()).toHaveAttribute("aria-expanded", "true");
+    expect(list()).not.toHaveAttribute("hidden");
+    fireEvent.click(screen.getByText("Menu"));
+    expect(state()).toBe("rail");
+    expect(groupButton()).toHaveAttribute("aria-expanded", "false");
+    expect(list()).toHaveAttribute("hidden");
+    fireEvent.click(screen.getByText("Menu"));
+    expect(groupButton()).toHaveAttribute("aria-expanded", "true");
+    expect(list()).not.toHaveAttribute("hidden");
+  });
+
+  it("pressing a group in the rail tells the app only what changes (D192)", () => {
+    const onOpenChange = vi.fn();
+    const tree = (open: boolean) => (
+      <NavTree aria-label="Main">
+        <NavGroup label="Settings" icon={<IconSettings />} open={open} onOpenChange={onOpenChange}><NavItem href="#u">Users</NavItem></NavGroup>
+      </NavTree>
+    );
+    const { unmount } = render(<App sidebar={tree(true)} />);
+    fireEvent.click(groupButton());
+    expect(state()).toBe("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    unmount();
+    render(<App sidebar={tree(false)} />);
+    fireEvent.click(groupButton());
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+  });
+
+  it("a group outside the rail follows open: in main, and in a Dialog the sidebar holds (D192)", () => {
+    const group = (label: string) => (
+      <NavTree aria-label={label}>
+        <NavGroup label={label} open onOpenChange={() => {}}><NavItem href="#u">Users</NavItem></NavGroup>
+      </NavTree>
+    );
+    render(<App sidebar={<Dialog open title="All pages" onClose={() => {}}>{group("In a dialog")}</Dialog>}>{group("In main")}</App>);
+    expect(state()).toBe("rail");
+    expect(screen.getByRole("button", { name: "In a dialog", hidden: true })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "In main", hidden: true })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each([
+    ["a Dialog", (children: ReactNode) => <Dialog open title="All pages" onClose={() => {}}>{children}</Dialog>],
+    ["a popover of the app's own", (children: ReactNode) => <div popover="auto">{children}</div>],
+    ["a flyout a library moves to the body", (children: ReactNode) => createPortal(<div role="dialog">{children}</div>, document.body)],
+  ])("a press on a group in %s the sidebar holds is the group's own (D192)", (_, wrap) => {
+    const onOpenChange = vi.fn();
+    const onSidebarOpenChange = vi.fn();
+    render(
+      <App onSidebarOpenChange={onSidebarOpenChange} sidebar={wrap(
+        <NavTree aria-label="All pages">
+          <NavGroup label="People" open onOpenChange={onOpenChange}><NavItem href="#u">Users</NavItem></NavGroup>
+        </NavTree>,
+      )} />,
+    );
+    const button = screen.getByRole("button", { name: "People", hidden: true });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(button.getAttribute("aria-controls")!)).not.toHaveAttribute("hidden");
+    fireEvent.click(button);
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+    expect(onSidebarOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("a rail in a dialog is a rail all the same (D192)", () => {
+    render(<dialog open><App groupOpen /></dialog>);
+    expect(groupButton()).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(groupButton());
     expect(state()).toBe("open");
     expect(groupButton()).toHaveAttribute("aria-expanded", "true");

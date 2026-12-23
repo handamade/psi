@@ -3,8 +3,10 @@ import type { HTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode, Ref } fr
 import styles from "./app-shell.module.css";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
-import { f6Stops, nextStop } from "./paneCycle.js";
+import { activeIn, f6Stops, nextStop } from "./paneCycle.js";
+import { hasOpenModal } from "../Dialog/modalStack.js";
 import { AppShellBannerContext, isNothing } from "./AppShellBannerContext.js";
+import { RailContext } from "./RailContext.js";
 import { RailHints } from "./RailHints.js";
 import { entriesWithoutIcon, groupButtonOf, nestedListOf } from "./rail.js";
 import { useNarrow } from "./useNarrow.js";
@@ -161,9 +163,17 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  *
  * F6 moves focus to the next of the header, the sidebar when shown, and `main`,
  * or, when `main` holds `SplitPane`s, each leaf `SplitPane` (one that holds no
- * `Split`) in its place; Shift+F6 moves back; both wrap (D171). Focus lands on
- * the region itself. On a Mac keyboard F6 may need Fn. The listener is on the
- * document, so use one `AppShell` per page.
+ * `Split`) in its place; Shift+F6 moves back; both wrap (D171). From focus
+ * outside them it goes to the next one in the document. It passes over a region
+ * that is `inert` or not visible, and does nothing while a modal dialog is open
+ * or the sidebar lies over the page (D192). Focus lands on the region itself.
+ * On a Mac keyboard F6 may need Fn. The listener is on the document, so use one
+ * `AppShell` per page.
+ *
+ * Changed in 0.47.0: from a `Split`'s handle, the skip link or anything else
+ * outside the regions, F6 went to the first one; it goes to the next. In a
+ * `<dialog>` that is not modal it did nothing; it works.
+ *
  * A page whose document must scroll as a whole does not use `AppShell`. Mount it
  * at the root of the page with no margin or padding around it: it is `100dvh`
  * tall, so anything around it makes the document scroll and slides the frame.
@@ -320,19 +330,17 @@ export function AppShell({
   }, [slide, showSidebar]);
   // D171: F6 and Shift+F6 move focus between the header, the sidebar and each
   // pane in main (or main). On the document, so it works before anything has
-  // focus; a prevented event, a modifier other than Shift, or focus in an open
-  // dialog leaves it alone.
+  // focus; a prevented event, a modifier other than Shift, or an open modal
+  // dialog (D192) leaves it alone.
   useEffect(() => {
     const doc = mainRef.current?.ownerDocument;
     if (!doc) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "F6" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const main = mainRef.current;
-      if (!main) return;
-      const active = doc.activeElement;
-      if (paneRef.current.overlaid || active?.closest("dialog[open]")) return;
+      if (!main || paneRef.current.overlaid || hasOpenModal(doc)) return;
       const stops = f6Stops(headerRef.current, paneRef.current.showSidebar ? sidebarRef.current : null, main);
-      const target = nextStop(stops, active === doc.body ? null : active, e.shiftKey);
+      const target = nextStop(stops, activeIn(doc), e.shiftKey);
       if (!target) return;
       e.preventDefault();
       target.focus();
@@ -357,7 +365,8 @@ export function AppShell({
     );
   }, [rail]);
   // D188: a group's entries have no room in a rail, so pressing it opens the
-  // sidebar. One that is open already must not be pressed shut.
+  // sidebar. A group of the app's own that says it is open must not be pressed
+  // shut; NavGroup sees to that itself (D192).
   const onSidebarClickCapture = (event: ReactMouseEvent) => {
     if (!rail || !onSidebarOpenChange || !sidebarRef.current) return;
     const group = groupButtonOf(event.target, sidebarRef.current);
@@ -411,13 +420,15 @@ export function AppShell({
           onClickCapture={canRail ? onSidebarClickCapture : undefined}
           onClick={canOverlay ? onSidebarClick : undefined}
         >
-          {slide ? (
-            <div className={styles.sidebarInner} data-psi-app-shell-sidebar-scroller="">
-              {sidebar}
-            </div>
-          ) : (
-            sidebar
-          )}
+          <RailContext.Provider value={rail}>
+            {slide ? (
+              <div className={styles.sidebarInner} data-psi-app-shell-sidebar-scroller="">
+                {sidebar}
+              </div>
+            ) : (
+              sidebar
+            )}
+          </RailContext.Provider>
           {rail && <RailHints sidebarRef={sidebarRef} />}
         </div>
         {/* D188: not a tab stop, since Escape does the same; a name for a

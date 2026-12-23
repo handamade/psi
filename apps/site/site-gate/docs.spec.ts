@@ -99,6 +99,30 @@ test("every component page exists and has no axe violations, light and dark", as
   }
 });
 
+test("Split's kept-size example draws the stored size and never the default (D192)", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("invoices.split", "30");
+    const seen: (string | null)[] = [];
+    (window as unknown as { seen: (string | null)[] }).seen = seen;
+    // Every frame: the sizes at which the example was ever visible.
+    const look = () => {
+      const handle = document.querySelector('[role="separator"][aria-label="Resize invoices and notes"]');
+      const size = handle && getComputedStyle(handle).visibility === "visible" ? handle.getAttribute("aria-valuenow") : null;
+      if (size !== null && seen.at(-1) !== size) seen.push(size);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto(`${BASE}/docs/components/split/`);
+  const handle = page.getByRole("separator", { name: "Resize invoices and notes" });
+  // By script: the example wakes up when it is in view, and is invisible until then.
+  await page.locator('[role="separator"][aria-label="Resize invoices and notes"]').evaluate((el) => el.scrollIntoView());
+  await expect(handle).toBeVisible();
+  await expect(handle).toHaveAttribute("aria-valuenow", "30");
+  // Polled for the first frame's look; a default seen before it would stay in the list.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["30"]);
+});
+
 test("the components index has no axe violations, light and dark", async ({ page }) => {
   for (const theme of ["light", "dark"] as const) {
     await page.addInitScript((t) => localStorage.setItem("psi-theme", t), theme);

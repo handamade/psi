@@ -49,6 +49,8 @@ export function FileTrigger({ accept, capture, onFileSelect, onClick, ref, ...re
         ref={inputRef}
         type="file"
         hidden
+        // D192: an app's own `input { display: … }` must not show it.
+        style={{ display: "none" }}
         accept={accept}
         capture={capture}
         onClick={keepInside}

@@ -6,13 +6,17 @@
 const RAIL_ENTRY = "nav a[href], nav button";
 
 /** The items of a menu that an entry opens are in its popover, inside the nav
- * and no part of the rail. */
-const isEntry = (el: Element) => !el.closest("[popover], dialog");
+ * and no part of the rail. A popover or a dialog around the whole shell is
+ * nothing to it. */
+const isEntry = (el: Element, sidebar: Element) => {
+  const layer = el.closest("[popover], dialog");
+  return !layer || layer.contains(sidebar);
+};
 
 /** The entry that `target` is in, or null. */
 export function railEntryOf(target: EventTarget | null, sidebar: Element): HTMLElement | null {
   const entry = target instanceof Element ? target.closest<HTMLElement>(RAIL_ENTRY) : null;
-  return entry && sidebar.contains(entry) && isEntry(entry) ? entry : null;
+  return entry && sidebar.contains(entry) && isEntry(entry, sidebar) ? entry : null;
 }
 
 /** A group's entries, which a rail does not draw. */
@@ -34,7 +38,7 @@ export const nestedListOf = (el: Element | null): HTMLElement | null => el?.clos
 export function groupButtonOf(target: EventTarget, sidebar: Element): HTMLElement | null {
   if (!(target instanceof Element)) return null;
   const button = target.closest<HTMLElement>("nav button[aria-expanded][aria-controls]");
-  if (!button) return null;
+  if (!button || !isEntry(button, sidebar)) return null;
   const list = button.ownerDocument.getElementById(button.getAttribute("aria-controls") ?? "");
   return list?.tagName === "UL" && sidebar.contains(list) ? button : null;
 }
@@ -42,5 +46,5 @@ export function groupButtonOf(target: EventTarget, sidebar: Element): HTMLElemen
 /** The names of the entries a rail draws that have no icon to stand for them. */
 export const entriesWithoutIcon = (sidebar: Element): string[] =>
   [...sidebar.querySelectorAll(RAIL_ENTRY)]
-    .filter((entry) => isEntry(entry) && !nestedListOf(entry) && entry.firstElementChild?.getAttribute("aria-hidden") !== "true")
+    .filter((entry) => isEntry(entry, sidebar) && !nestedListOf(entry) && entry.firstElementChild?.getAttribute("aria-hidden") !== "true")
     .map(entryName);

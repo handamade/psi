@@ -94,8 +94,11 @@ test("a group in the rail stands for its page, and opens the sidebar at that gro
   const bg = (el: typeof reports) => el.evaluate((node) => getComputedStyle(node).backgroundColor);
   expect(await bg(reports)).not.toBe(await bg(settings));
   await expect(page.getByRole("link", { name: "Sales" })).toHaveCount(0);
+  // D192: the group says what is there.
+  await expect(reports).toHaveAttribute("aria-expanded", "false");
   await reports.click();
   expect(await state(page)).toBe("open");
+  await expect(reports).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("link", { name: "Sales" })).toBeVisible();
   expect(await bg(reports)).not.toBe(await bg(page.locator('#sidebar a[aria-current="page"]')));
   await menu(page).click();
@@ -285,10 +288,16 @@ test("a sidebar that slides shut is inert only when the close has ended @interac
   await page.goto("/iframe.html?id=components-appshell--sliding&globals=theme:light", { waitUntil: "networkidle" });
   const during = await page.evaluate(async () => {
     (document.querySelector('[aria-controls="sidebar"]') as HTMLElement).click();
+    await new Promise((done) => setTimeout(done));
+    // Held, so that a slow machine does not see the end of the close instead.
+    const running = document.getAnimations();
+    running.forEach((animation) => animation.pause());
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    return document.getElementById("sidebar")!.hasAttribute("inert");
+    const inert = document.getElementById("sidebar")!.hasAttribute("inert");
+    running.forEach((animation) => animation.play());
+    return { inert, running: running.length > 0 };
   });
-  expect(during).toBe(false);
+  expect(during).toEqual({ inert: false, running: true });
   await expect(page.locator("#sidebar")).toHaveAttribute("inert", "");
   await menu(page).click();
   await expect(page.locator("#sidebar")).not.toHaveAttribute("inert");

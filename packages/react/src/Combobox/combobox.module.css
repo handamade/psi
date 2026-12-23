@@ -216,12 +216,10 @@
   --_psi-popup-chrome: calc(2 * var(--psi-space-4) + 2 * var(--psi-combobox-popup-padding) + 2 * var(--psi-border-width));
 }
 
-.popup:not([data-open]):not(:popover-open) {
-  display: none;
-}
-
+/* Important, or an app's own unlayered display would show them (D192). */
+.popup:not([data-open]):not(:popover-open),
 .listbox[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .option {

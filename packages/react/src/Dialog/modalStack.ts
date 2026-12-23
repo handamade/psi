@@ -183,3 +183,9 @@ export function topmostModal(): HTMLDialogElement | null {
   const top = focused ? others.find((el) => el === focused) : others.filter((el) => !own.over.has(el)).at(-1);
   return (top as HTMLDialogElement | undefined) ?? own.el;
 }
+
+/** D192: whether a modal dialog is open in `doc`, Psi's or another's. A
+ * `<dialog>` opened with `show()` is not one. */
+export function hasOpenModal(doc: Document): boolean {
+  return openModals.some((m) => m.el.open && m.el.ownerDocument === doc) || otherModals(doc).length > 0;
+}

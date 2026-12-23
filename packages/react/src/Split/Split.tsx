@@ -25,6 +25,11 @@ export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "childr
   /** Called on every change, each step of a drag included. Psi keeps nothing:
    * store the size yourself to keep it between visits. */
   onSizeChange?: (size: number) => void;
+  /** What a screen reader hears as the handle's value, for another language or
+   * to name the pane that is collapsed (D192). `collapsed` is that pane, or
+   * null. `words.Split.valueText` on `PsiProvider` sets it for a whole app.
+   * @default "55%", or "Collapsed" */
+  valueText?: (size: number, collapsed: "first" | "second" | null) => string;
   /** Exactly two `SplitPane`s. */
   children: ReactNode;
   className?: string;
@@ -41,7 +46,8 @@ const finite = (v: number | undefined) => (typeof v === "number" && Number.isFin
  * window-splitter pattern. Nest a `Split` in a `SplitPane` for a third pane.
  * The size is the first pane's whole percent. Arrows move the handle by 2, by
  * 10 with Shift, following the screen in a right-to-left page; Home and End go
- * to the limits; Enter collapses a `collapsible` pane and restores it. The
+ * to the limits; Enter collapses a `collapsible` pane (the first when both are)
+ * and restores the one that is collapsed to the last size it was open at. The
  * split fills its container's block size, so a vertical split needs a
  * container with a definite block size. A `size` below half a collapsible
  * pane's minimum collapses that pane, as a drag to that point would. Inside
@@ -54,7 +60,13 @@ const finite = (v: number | undefined) => (typeof v === "number" && Number.isFin
  *
  * Dragging has a keyboard alternative but no single-pointer one built in
  * (WCAG 2.5.7 Dragging Movements). An app that needs one adds a control that
- * sets `size`, such as a button that collapses a pane. */
+ * sets `size`, such as a button that collapses a pane.
+ *
+ * Changed in 0.47.0: after a drag that collapses a pane, Enter restores the size
+ * from before the drag, not one the drag passed. With the second of two
+ * `collapsible` panes collapsed, Enter restores it; it collapsed the first. A
+ * drag ends at a pointer move with no button down, so a test that drags with
+ * events of its own sets `buttons: 1` on them. */
 export function Split({
   orientation,
   label,
@@ -62,6 +74,7 @@ export function Split({
   size: sizeProp,
   defaultSize: defaultSizeProp,
   onSizeChange,
+  valueText,
   children,
   className,
   style,
@@ -88,13 +101,14 @@ export function Split({
   const firstId = first?.props.id ?? `${autoId}-first`;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState(false);
   // The last size at which neither pane was collapsed, by any path (key, drag
-  // or the app's own `size`): what Enter restores.
+  // or the app's own `size`): what Enter restores. A drag counts once, when it
+  // has ended (D192): on its way to a collapse it passes the pane's minimum.
   const lastOpen = useRef<number | null>(null);
   useEffect(() => {
-    if (!collapsed) lastOpen.current = value;
-  }, [value, collapsed]);
-  const [dragging, setDragging] = useState(false);
+    if (!collapsed && !dragging) lastOpen.current = value;
+  }, [value, collapsed, dragging]);
 
   const twoPanes = panes.length === 2 && panes.every((p) => p.type === SplitPane);
   useEffect(() => {
@@ -114,12 +128,14 @@ export function Split({
     if (pane.contains(pane.ownerDocument.activeElement)) handleRef.current?.focus();
   }, [collapsed]);
 
-  const commit = (next: number) => {
-    if (next === value) return;
+  const change = (next: number) => {
     if (size === undefined) setInner(next);
     onSizeChange?.(next);
   };
-  const commitRef = useLatestRef(commit);
+  const changeRef = useLatestRef(change);
+  const commit = (next: number) => {
+    if (next !== value) change(next);
+  };
 
   const isRtl = () => horizontal && rootRef.current != null && getComputedStyle(rootRef.current).direction === "rtl";
 
@@ -137,18 +153,22 @@ export function Split({
     else if (e.key === "Home") commit(lo);
     else if (e.key === "End") commit(hi);
     else if (e.key === "Enter") {
-      const target = collapseTarget(limits);
+      const target = collapsed ?? collapseTarget(limits);
       if (!target) return;
-      const shut = target === "first" ? 0 : 100;
-      commit(value === shut ? restoreSize(lastOpen.current, target, limits) : shut);
+      commit(collapsed ? restoreSize(lastOpen.current, collapsed, limits) : target === "first" ? 0 : 100);
     } else return;
     e.preventDefault();
   };
 
+  const running = useRef<{ pointerId: number; stop: () => void } | null>(null);
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    // One pointer drags at a time. The same one pressed again has lost its release.
+    if (running.current && running.current.pointerId !== e.pointerId) return;
+    running.current?.stop();
     e.preventDefault();
     const handle = e.currentTarget;
+    const { pointerId } = e;
     handle.focus();
     handle.setPointerCapture?.(e.pointerId);
     const rect = rootRef.current!.getBoundingClientRect();
@@ -157,18 +177,40 @@ export function Split({
       horizontal
         ? ((rtl ? rect.right - ev.clientX : ev.clientX - rect.left) / rect.width) * 100
         : ((ev.clientY - rect.top) / rect.height) * 100;
-    const move = (ev: PointerEvent) => commitRef.current(resolveSize(at(ev), limits));
-    const end = () => {
+    // Compared with what was sent, not with what is drawn: an app may ignore it.
+    let sent = value;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      // The release went elsewhere: to a dialog of the system, or a lost window.
+      if ((ev.buttons & 1) === 0) return stop();
+      const next = resolveSize(at(ev), limits);
+      if (next === sent) return;
+      sent = next;
+      changeRef.current(next);
+    };
+    const ends = ["pointerup", "pointercancel", "lostpointercapture"] as const;
+    const stop = () => {
       handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", end);
-      handle.removeEventListener("pointercancel", end);
+      for (const type of ends) handle.removeEventListener(type, end);
+      running.current = null;
       setDragging(false);
     };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) stop();
+    };
+    running.current = { pointerId, stop };
     handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", end);
-    handle.addEventListener("pointercancel", end);
+    for (const type of ends) handle.addEventListener(type, end);
     setDragging(true);
   };
+
+  // The app's word for a collapsed pane alone is older than valueText and keeps
+  // its place before the provider's.
+  const text =
+    valueText?.(value, collapsed) ??
+    (collapsed ? words.collapsedText : undefined) ??
+    words.valueText?.(value, collapsed) ??
+    (collapsed ? "Collapsed" : `${value}%`);
 
   const setRef = useMergedRef(rootRef, ref);
 
@@ -194,10 +236,13 @@ export function Split({
         aria-valuenow={value}
         aria-valuemin={lo}
         aria-valuemax={hi}
-        aria-valuetext={collapsed ? (words.collapsedText ?? "Collapsed") : `${value}%`}
+        aria-valuetext={text}
         className={styles.handle}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
+        // For an engine that sends this one after a prevented pointerdown too:
+        // its default is to select the text the drag passes.
+        onMouseDown={(e) => e.preventDefault()}
       />
       <SplitPaneContext.Provider value={{ id: undefined, collapsed: collapsed === "second" }}>{second}</SplitPaneContext.Provider>
     </div>
