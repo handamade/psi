@@ -462,6 +462,13 @@ describe("own-control utilities (D155)", () => {
     expect(css).not.toMatch(/^\s*\.psi-control-input:focus-visible/m);
   });
 
+  it("keeps an aria-disabled box's ring at 3:1: 0.7 while it shows, after the 0.4 (D191)", () => {
+    const rule = css.match(/\.psi-control:is\(\[aria-disabled[^{]*:focus-visible[^{]*\{ opacity: 0\.7; \}/)?.[0];
+    expect(rule).toBeDefined();
+    expect(rule).toContain(':has(.psi-control-input[aria-disabled="true"])');
+    expect(css.indexOf(rule!)).toBeGreaterThan(css.indexOf(".psi-control:is(:disabled"));
+  });
+
   it("dims the cursor on a disabled input, whether or not a box wraps it", () => {
     expect(css).toContain('.psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }');
   });

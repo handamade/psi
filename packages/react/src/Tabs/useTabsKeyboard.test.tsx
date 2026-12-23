@@ -210,3 +210,41 @@ describe("useTabsKeyboard options (D132)", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("a");
   });
 });
+
+// jsdom does not map `dir` to `direction`, so the list states it; the browser
+// spec covers a page with dir="rtl".
+describe("right to left (D191)", () => {
+  function Rtl({ orientation, onValueChange }: { orientation: "horizontal" | "vertical" | "both"; onValueChange: (v: string) => void }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    const onKeyDown = useTabsKeyboard({ listRef: ref, orientation, onValueChange });
+    return (
+      <div ref={ref} onKeyDown={onKeyDown} style={{ direction: "rtl" }}>
+        {["a", "b", "c"].map((v) => <button key={v} data-psi-tab data-value={v}>{v}</button>)}
+      </div>
+    );
+  }
+  const press = async (orientation: "horizontal" | "vertical" | "both", key: string) => {
+    const onValueChange = vi.fn();
+    const { unmount } = render(<Rtl orientation={orientation} onValueChange={onValueChange} />);
+    screen.getByRole("button", { name: "b" }).focus();
+    await userEvent.keyboard(`{${key}}`);
+    unmount();
+    return onValueChange.mock.calls[0]?.[0];
+  };
+
+  it("Left is next and Right is previous, along a horizontal list and on both axes", async () => {
+    for (const orientation of ["horizontal", "both"] as const) {
+      expect(await press(orientation, "ArrowLeft")).toBe("c");
+      expect(await press(orientation, "ArrowRight")).toBe("a");
+    }
+  });
+
+  it("Up, Down, Home and End do not turn round, and a vertical list ignores Left and Right", async () => {
+    expect(await press("both", "ArrowDown")).toBe("c");
+    expect(await press("both", "ArrowUp")).toBe("a");
+    expect(await press("vertical", "ArrowDown")).toBe("c");
+    expect(await press("vertical", "ArrowLeft")).toBeUndefined();
+    expect(await press("horizontal", "Home")).toBe("a");
+    expect(await press("horizontal", "End")).toBe("c");
+  });
+});

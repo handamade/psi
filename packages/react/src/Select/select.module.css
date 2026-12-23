@@ -26,6 +26,9 @@
       var(--psi-select-chevron-fg) calc(50% + 0.75px),
       transparent calc(50% + 0.75px)
     );
+  background-position:
+    right calc(var(--_psi-select-chevron-offset) + 6px) center,
+    right calc(var(--_psi-select-chevron-offset) + 2px) center;
   background-size: 4px 4px;
   background-repeat: no-repeat;
   color: var(--psi-select-fg);
@@ -34,6 +37,14 @@
   transition:
     border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
     outline var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+/* A background position is physical: right to left, the chevron moves to the
+ * left edge, and the "\" stroke stays left of the "/" (D191). */
+.select:dir(rtl) {
+  background-position:
+    left calc(var(--_psi-select-chevron-offset) + 2px) center,
+    left calc(var(--_psi-select-chevron-offset) + 6px) center;
 }
 
 .select:hover:not(:disabled):not(:focus-visible) {
@@ -63,9 +74,7 @@
   height: var(--psi-select-24-height);
   padding-inline-start: var(--psi-select-24-padding-inline);
   padding-inline-end: var(--psi-select-24-padding-inline-end);
-  background-position:
-    right calc(var(--psi-select-24-chevron-offset) + 6px) center,
-    right calc(var(--psi-select-24-chevron-offset) + 2px) center;
+  --_psi-select-chevron-offset: var(--psi-select-24-chevron-offset);
   font: var(--psi-select-24-font);
 }
 
@@ -73,9 +82,7 @@
   height: var(--psi-select-32-height);
   padding-inline-start: var(--psi-select-32-padding-inline);
   padding-inline-end: var(--psi-select-32-padding-inline-end);
-  background-position:
-    right calc(var(--psi-select-32-chevron-offset) + 6px) center,
-    right calc(var(--psi-select-32-chevron-offset) + 2px) center;
+  --_psi-select-chevron-offset: var(--psi-select-32-chevron-offset);
   font: var(--psi-select-32-font);
 }
 
@@ -83,9 +90,7 @@
   height: var(--psi-select-default-height);
   padding-inline-start: var(--psi-select-default-padding-inline);
   padding-inline-end: var(--psi-select-default-padding-inline-end);
-  background-position:
-    right calc(var(--psi-select-default-chevron-offset) + 6px) center,
-    right calc(var(--psi-select-default-chevron-offset) + 2px) center;
+  --_psi-select-chevron-offset: var(--psi-select-default-chevron-offset);
   font: var(--psi-select-default-font);
 }
 
@@ -93,9 +98,7 @@
   height: var(--psi-select-40-height);
   padding-inline-start: var(--psi-select-40-padding-inline);
   padding-inline-end: var(--psi-select-40-padding-inline-end);
-  background-position:
-    right calc(var(--psi-select-40-chevron-offset) + 6px) center,
-    right calc(var(--psi-select-40-chevron-offset) + 2px) center;
+  --_psi-select-chevron-offset: var(--psi-select-40-chevron-offset);
   font: var(--psi-select-40-font);
 }
 
@@ -103,9 +106,7 @@
   height: var(--psi-select-48-height);
   padding-inline-start: var(--psi-select-48-padding-inline);
   padding-inline-end: var(--psi-select-48-padding-inline-end);
-  background-position:
-    right calc(var(--psi-select-48-chevron-offset) + 6px) center,
-    right calc(var(--psi-select-48-chevron-offset) + 2px) center;
+  --_psi-select-chevron-offset: var(--psi-select-48-chevron-offset);
   font: var(--psi-select-48-font);
 }
 
