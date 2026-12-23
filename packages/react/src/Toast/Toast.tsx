@@ -1,7 +1,8 @@
 import type { ReactNode, Ref } from "react";
 import { CloseButton } from "../internal/closeButton/CloseButton.js";
-import { resolveStatusPrefix, statusIcons } from "./status.js";
+import { useStatusPrefix, statusIcons } from "./status.js";
 import type { StatusVariant } from "./status.js";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./toast.module.css";
 
 /** Toast's variants are the shared status axis (see status.ts). */
@@ -63,14 +64,15 @@ export function Toast({
   action,
   onDismiss,
   statusLabel,
-  dismissLabel = "Dismiss notification",
+  dismissLabel,
   className,
   ref,
 }: ToastProps) {
   const Icon = statusIcons[variant];
   // `politeness` is deliberately not read here: ToastRegion reads it off the
   // element to pick a wrapper, the same way it reads `variant`.
-  const prefix = resolveStatusPrefix(variant, statusLabel);
+  const words = useWords("Toast");
+  const prefix = useStatusPrefix(variant, statusLabel);
   const cls = [styles.toast, className].filter(Boolean).join(" ");
 
   return (
@@ -85,7 +87,7 @@ export function Toast({
       {action != null && <div className={styles.action}>{action}</div>}
       {onDismiss && (
         <CloseButton
-          label={dismissLabel}
+          label={dismissLabel ?? words.dismissLabel ?? "Dismiss notification"}
           className={styles.dismiss}
           onClick={onDismiss}
           // D136: where ToastRegion sends focus when a neighbouring toast that

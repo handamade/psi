@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { useStruckWord } from "../PsiProvider/words.js";
 import styles from "./description-list.module.css";
 
 export interface DescriptionItemProps extends HTMLAttributes<HTMLDivElement> {
@@ -30,17 +31,18 @@ export interface DescriptionItemProps extends HTMLAttributes<HTMLDivElement> {
 export function DescriptionItem({
   term,
   struck = false,
-  struckLabel = "No longer current:",
+  struckLabel,
   className,
   children,
   ref,
   ...rest
 }: DescriptionItemProps) {
+  const struckWord = useStruckWord(struckLabel);
   return (
     <div ref={ref} className={[styles.item, className].filter(Boolean).join(" ")} {...rest} {...(struck && { "data-struck": "" })}>
       <dt className={styles.term}>{term}</dt>
       <dd className={[styles.value, struck && "psi-struck"].filter(Boolean).join(" ")}>
-        {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}
+        {struck && struckWord != null && <span className="psi-sr-only">{struckWord}</span>}
         {children}
       </dd>
     </div>

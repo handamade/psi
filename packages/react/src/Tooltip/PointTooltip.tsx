@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import styles from "./tooltip.module.css";
 
 export interface PointTooltipProps {
@@ -19,8 +20,18 @@ export interface PointTooltipProps {
    * Set it when the keyboard moves to a point, not on each pointer move,
    * which would flood a screen reader. Keep `PointTooltip` mounted and switch
    * `open`: a live region is spoken only when its text changes after it is
-   * mounted, so mounting it with `announce` already set is not spoken. */
+   * mounted, so mounting it with `announce` already set is not spoken. Under a
+   * `PsiProvider` the provider speaks it. */
   announce?: string;
+  /** False: no live region, and `announce` is not spoken, for an app with an
+   * announcer of its own (D180). It is what `announce={false}` is on the other
+   * components; here that name holds the text. It wins over a `PsiProvider`.
+   * @default true, or what the PsiProvider says */
+  liveRegion?: boolean;
+  /** Called with each new `announce` text, as a live region would speak it: not
+   * the one it is mounted with, and never for an empty one (D180). Pair it with
+   * `liveRegion={false}`, or each line is said twice. */
+  onAnnounce?: (message: string) => void;
   /** Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that
    * hover opens must pass it. */
   onDismiss?: () => void;
@@ -49,6 +60,8 @@ export function PointTooltip({
   placement = "top",
   children,
   announce,
+  liveRegion,
+  onAnnounce,
   onDismiss,
   className,
 }: PointTooltipProps) {
@@ -79,6 +92,16 @@ export function PointTooltip({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onDismiss]);
 
+  const voice = useVoice(liveRegion);
+  const last = useRef(announce);
+  useEffect(() => {
+    if (last.current === announce) return;
+    last.current = announce;
+    voice.say(announce);
+    if (announce) onAnnounce?.(announce);
+    // The text is the trigger; a callback may be new on every render.
+  }, [announce]);
+
   return (
     <>
       {open && (
@@ -95,9 +118,11 @@ export function PointTooltip({
         </div>
       )}
       {/* Mounted while closed too, so the first announcement is spoken. */}
-      <div className="psi-sr-only" aria-live="polite" aria-atomic="true">
-        {announce}
-      </div>
+      {voice.ownRegion && (
+        <div className="psi-sr-only" aria-live="polite" aria-atomic="true">
+          {announce}
+        </div>
+      )}
     </>
   );
 }

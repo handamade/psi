@@ -63,6 +63,7 @@ const COMPONENTS = [
   "ToastRegion",
   "ToastProvider",
   "Announcement",
+  "PsiProvider",
   "Banner",
   "InlineAlert",
   "ScrollRegion",
@@ -190,6 +191,7 @@ const ICON_PROP_DESCRIPTIONS: Record<string, string> = {
 /** D145: hooks whose API the manifest states, read from their source. */
 const HOOKS = [
   { name: "useToast", file: "Toast/useToast.ts" },
+  { name: "useAnnouncer", file: "PsiProvider/useAnnouncer.ts" },
   { name: "useFieldControl", file: "Field/useFieldControl.ts" },
 ];
 

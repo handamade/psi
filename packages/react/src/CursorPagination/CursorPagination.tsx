@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { MouseEvent } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./cursor-pagination.module.css";
 import { Button } from "../Button/Button.js";
 import { isFocusLost } from "../internal/focus/focusReturn.js";
@@ -39,12 +40,13 @@ export function CursorPagination({
   hasNext,
   onPrevious,
   onNext,
-  previousLabel = "Previous",
-  nextLabel = "Next",
+  previousLabel,
+  nextLabel,
   size = 32,
-  "aria-label": ariaLabel = "Pagination",
+  "aria-label": ariaLabel,
   className,
 }: CursorPaginationProps) {
+  const words = useWords("CursorPagination");
   // D127: a button that disables itself (Next on the last page) would take
   // keyboard focus with it. When the button that had focus is disabled by the
   // change, focus moves to the other direction, if that one is enabled; with
@@ -72,7 +74,7 @@ export function CursorPagination({
   }, [hasPrevious, hasNext]);
 
   return (
-    <nav aria-label={ariaLabel} className={[styles.nav, className].filter(Boolean).join(" ")}>
+    <nav aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"} className={[styles.nav, className].filter(Boolean).join(" ")}>
       <Button
         ref={previousRef}
         variant="ghost"
@@ -81,7 +83,7 @@ export function CursorPagination({
         onClick={(event) => press(event, "previous", onPrevious)}
       >
         <IconChevronLeft size={16} aria-hidden="true" />
-        <span>{previousLabel}</span>
+        <span>{previousLabel ?? words.previousLabel ?? "Previous"}</span>
       </Button>
       {/* The label is an element, not a text node, so Button's trailing-icon
           inset (`svg:last-child:not(:first-child)`) can tell this chevron from
@@ -93,7 +95,7 @@ export function CursorPagination({
         disabled={!hasNext}
         onClick={(event) => press(event, "next", onNext)}
       >
-        <span>{nextLabel}</span>
+        <span>{nextLabel ?? words.nextLabel ?? "Next"}</span>
         <IconChevronRight size={16} aria-hidden="true" />
       </Button>
     </nav>

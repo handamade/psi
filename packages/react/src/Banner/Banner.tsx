@@ -1,11 +1,12 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
-import { resolveStatusPrefix, statusIcons } from "../Toast/status.js";
+import { useStatusPrefix, statusIcons } from "../Toast/status.js";
 import type { StatusVariant } from "../Toast/status.js";
 import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { useMessageFocus } from "../internal/focus/useMessageFocus.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { MessageContent } from "../internal/message/MessageContent.js";
 import message from "../internal/message/message.module.css";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./banner.module.css";
 
 /** Banner's variants are the shared status axis (see Toast/status.ts). */
@@ -78,14 +79,15 @@ export function Banner({
   action,
   onDismiss,
   statusLabel,
-  dismissLabel = "Dismiss",
+  dismissLabel,
   onFocusReturn,
   className,
   ref,
   ...rest
 }: BannerProps) {
   const Icon = statusIcons[variant];
-  const prefix = resolveStatusPrefix(variant, statusLabel);
+  const words = useWords("Banner");
+  const prefix = useStatusPrefix(variant, statusLabel);
   const setRef = useMessageFocus({ ref: ref as Ref<HTMLElement> | undefined, removed: "banner-removed", onFocusReturn });
   const cls = [message.message, styles.banner, className].filter(Boolean).join(" ");
 
@@ -97,7 +99,7 @@ export function Banner({
       <MessageContent prefix={prefix} title={title} action={action}>
         {children}
       </MessageContent>
-      {onDismiss && <CloseButton label={dismissLabel} onClick={onDismiss} className={message.dismiss} />}
+      {onDismiss && <CloseButton label={dismissLabel ?? words.dismissLabel ?? "Dismiss"} onClick={onDismiss} className={message.dismiss} />}
     </div>
   );
 }

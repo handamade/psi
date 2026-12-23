@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
-import { resolveStatusPrefix, statusIcons } from "../Toast/status.js";
+import { useStatusPrefix, statusIcons } from "../Toast/status.js";
 import type { StatusVariant } from "../Toast/status.js";
 import { useMessageFocus } from "../internal/focus/useMessageFocus.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
@@ -76,7 +76,7 @@ export function InlineAlert({
   ...rest
 }: InlineAlertProps) {
   const Icon = statusIcons[variant];
-  const prefix = resolveStatusPrefix(variant, statusLabel);
+  const prefix = useStatusPrefix(variant, statusLabel);
   const setRef = useMessageFocus({ ref: ref as Ref<HTMLElement> | undefined, removed: "alert-removed", onFocusReturn });
   const cls = [message.message, styles.inlineAlert, className].filter(Boolean).join(" ");
 

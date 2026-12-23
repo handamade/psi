@@ -10,7 +10,7 @@ One term/value pair. The term is a prop and the value is children, matching Fiel
 | `children` | `ReactNode` | — | no | The value — renders the <dd>. |
 | `term` | `ReactNode` | — | yes | The term — renders the `<dt>`. |
 | `struck` | `boolean` | false | no | The value is no longer current: strikes the `<dd>` with `.psi-struck` and starts it with a visually hidden word, because a line is not announced. The term stays as it is. The wrapper carries `data-struck`, the hook for tests (D173). |
-| `struckLabel` | `string \| null` | No longer current: | no | The hidden word a struck value starts with. A string replaces it (a translation, or a closer word such as "Moved:"); null drops it, when the value already says so. |
+| `struckLabel` | `string \| null` | "No longer current:" | no | The hidden word a struck value starts with. A string replaces it (a translation, or a closer word such as "Moved:"); null drops it, when the value already says so. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the group wrapper. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 

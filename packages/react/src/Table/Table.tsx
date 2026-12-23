@@ -1,5 +1,6 @@
 import { Children, Fragment, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode, Ref, TableHTMLAttributes } from "react";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./table.module.css";
 import { EMPTY_SELECTION, TableContext, TableRowsContext, TableStoreContext, createTableStore } from "./TableContext.js";
 import type { TableStore } from "./TableContext.js";
@@ -147,13 +148,16 @@ export function Table({
   selectable = false,
   selected = EMPTY_SELECTION,
   onSelectionChange,
-  selectAllLabel = "Select all rows",
-  selectRowLabel = "Select row",
+  selectAllLabel: selectAllProp,
+  selectRowLabel: selectRowProp,
   children,
   className,
   ref,
   ...rest
 }: TableProps) {
+  const words = useWords("Table");
+  const selectAllLabel = selectAllProp ?? words.selectAllLabel ?? "Select all rows";
+  const selectRowLabel = selectRowProp ?? words.selectRowLabel ?? "Select row";
   const cls = [styles.table, layout === "fixed" && styles.fixed, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
   // No size: the default row, which follows data-psi-density (D174).
   const rowSize: TableSize | "default" = size ?? "default";

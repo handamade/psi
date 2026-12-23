@@ -1,5 +1,6 @@
 /* No token family and no CSS Module, as CursorPagination has none: every
    visual is Button's, which binds its own tokens and draws the focus ring. */
+import { useWords } from "../PsiProvider/words.js";
 import { Button } from "../Button/Button.js";
 import type { ButtonProps } from "../Button/Button.js";
 import { IconCopy } from "../icons/index.js";
@@ -27,12 +28,13 @@ export interface CopyButtonProps {
  * `IconCopy` and a visible label; the icon only reinforces the word. */
 export function CopyButton({
   value,
-  label = "Copy",
+  label,
   size,
   variant = "ghost",
   onCopy,
   className,
 }: CopyButtonProps) {
+  const words = useWords("CopyButton");
   return (
     <Button
       type="button"
@@ -52,7 +54,7 @@ export function CopyButton({
       }}
     >
       <IconCopy size={16} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{label ?? words.label ?? "Copy"}</span>
     </Button>
   );
 }

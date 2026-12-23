@@ -6,6 +6,8 @@ import type { ToastPoliteness, ToastVariant } from "./Toast.js";
 import { handBackFocus, isFocusLost, isNowhere, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { controlInPlace } from "../internal/focus/inPlace.js";
+import { useSpokenToasts } from "./useSpokenToasts.js";
+import { useWords } from "../PsiProvider/words.js";
 import styles from "./toast.module.css";
 
 export type ToastPlacement = "top-start" | "top-end" | "bottom-start" | "bottom-end";
@@ -101,7 +103,8 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * element (D83). That is how an application marks the region
  * `data-react-aria-top-layer`, so that a React Aria overlay — which hides
  * everything outside itself with `aria-hidden` — leaves the two live regions
- * exposed. The region's own attributes always win — `role` included.
+ * exposed. Under a `PsiProvider` the live regions are the provider's, and are
+ * marked already. The region's own attributes always win — `role` included.
  *
  * **The region is a landmark, and the wrappers speak only what is new (D90).**
  * `role="region"` makes the `aria-label` legal (a name on a role-less `div` is
@@ -109,6 +112,13 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * set `aria-atomic="false"` explicitly: `role="status"` and `role="alert"`
  * carry an implicit `true`, which lets a screen reader re-speak everything
  * already in the wrapper whenever one message is added beside it.
+ *
+ * **It is heard under an open dialog.** Changed in 0.46.0: a toast or an
+ * announcement added while a Psi `Dialog` is open is spoken, through hidden
+ * live regions inside the topmost one (D180). It used to be silent until the
+ * dialog closed. Remove a `role="status"` you put in the dialog for the same
+ * text. Under a `PsiProvider` the wrappers are not live, and the provider says
+ * each item.
  *
  * **A toast that held focus hands it on when it goes (D136).** To the toast now
  * at its position (its dismiss button, else its first control; the new last
@@ -120,7 +130,7 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * `onFocusReturn` sees the move, and can take it over or decline it (D147). */
 export function ToastRegion({
   placement = "bottom-end",
-  "aria-label": ariaLabel = "Notifications",
+  "aria-label": ariaLabel,
   children,
   onFocusReturn,
   className,
@@ -129,6 +139,8 @@ export function ToastRegion({
 }: ToastRegionProps) {
   const innerRef = useRef<HTMLDivElement | null>(null);
   const onFocusReturnRef = useLatestRef(onFocusReturn);
+  const words = useWords("ToastRegion");
+  const spoken = useSpokenToasts(innerRef);
 
   const setRef = (node: HTMLDivElement | null) => {
     innerRef.current = node;
@@ -245,30 +257,37 @@ export function ToastRegion({
   // `inert` — showModal() makes everything outside the dialog subtree
   // non-hit-testable, and no top-layer shuffling escapes that. The toast is
   // still *painted* above the backdrop, but until the dialog closes it cannot
-  // be clicked, and it is not announced either: Chromium drops inert live
-  // regions from the accessibility tree (measured in D177). Re-showing only added churn.
+  // be clicked, and its wrappers say nothing: Chromium drops inert live regions
+  // from the accessibility tree (measured in D177). useSpokenToasts says it
+  // inside the dialog instead (D180). Re-showing only added churn.
 
   return (
-    <div
-      // Spread first, so nothing passed in can displace the attributes below.
-      {...rest}
-      ref={setRef}
-      role="region"
-      // D136: focusable by script only — the last place a removed toast's
-      // focus can go. Never in the Tab order.
-      tabIndex={-1}
-      popover="manual"
-      aria-label={ariaLabel}
-      data-placement={placement}
-      data-psi-toast-region
-      className={[styles.region, className].filter(Boolean).join(" ")}
-    >
-      <div role="status" aria-live="polite" aria-atomic="false" className={styles.live}>
-        {politeItems}
+    <>
+      <div
+        // Spread first, so nothing passed in can displace the attributes below.
+        {...rest}
+        ref={setRef}
+        role="region"
+        // D136: focusable by script only — the last place a removed toast's
+        // focus can go. Never in the Tab order.
+        tabIndex={-1}
+        popover="manual"
+        aria-label={ariaLabel ?? words["aria-label"] ?? "Notifications"}
+        data-placement={placement}
+        data-psi-toast-region
+        className={[styles.region, className].filter(Boolean).join(" ")}
+      >
+        <div {...(spoken.live && { role: "status", "aria-live": "polite", "aria-atomic": "false" })} className={styles.live}>
+          {politeItems}
+        </div>
+        <div
+          {...(spoken.live && { role: "alert", "aria-live": "assertive", "aria-atomic": "false" })}
+          className={styles.live}
+        >
+          {assertiveItems}
+        </div>
       </div>
-      <div role="alert" aria-live="assertive" aria-atomic="false" className={styles.live}>
-        {assertiveItems}
-      </div>
-    </div>
+      {spoken.regions}
+    </>
   );
 }

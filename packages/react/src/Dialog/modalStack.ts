@@ -38,6 +38,19 @@ const ownCloses = new WeakMap<HTMLDialogElement, object[]>();
 
 const waitingForChange = new Set<() => void>();
 
+/** D180: called whenever the topmost modal may have changed, for as long as it
+ * is subscribed: what `topmostOpenModal` is to `useSyncExternalStore`. */
+const subscribers = new Set<() => void>();
+
+export function subscribeModals(callback: () => void): () => void {
+  subscribers.add(callback);
+  return () => void subscribers.delete(callback);
+}
+
+const tellSubscribers = () => {
+  for (const callback of [...subscribers]) callback();
+};
+
 /** D177: call `callback` once, when a modal next leaves the stack; returns the
  * cancel. A `close` event cannot tell this: it never reaches the document from
  * a dialog that was removed. */
@@ -53,6 +66,7 @@ export function forgetModal(el: HTMLDialogElement): void {
   const callbacks = [...waitingForChange];
   waitingForChange.clear();
   for (const callback of callbacks) callback();
+  tellSubscribers();
 }
 
 /** The open Psi modals inside `el`, topmost first. */
@@ -74,6 +88,7 @@ export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void
     modal.el.showModal();
     forgetModal(modal.el);
     openModals.push(modal);
+    tellSubscribers();
     modal.focusInitial();
   };
   show({ el, ...owner });

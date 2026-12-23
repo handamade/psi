@@ -1,7 +1,9 @@
-import { createContext, useContext, useId } from "react";
+import { createContext, useContext, useEffect, useId, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { FieldStackContext } from "../FieldStack/FieldStackContext.js";
 import type { FieldLabelPosition } from "../FieldStack/FieldStackContext.js";
+import { AnnouncerContext } from "../internal/announcer/AnnouncerContext.js";
+import { spokenText } from "../internal/announcer/spokenText.js";
 import { hasLongWord } from "../internal/text/longWord.js";
 import styles from "./field.module.css";
 
@@ -70,8 +72,10 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
    * routes every announcement through one announcer of its own sets this and
    * announces field errors itself. The message still describes the control
    * (aria-describedby). Changed in 0.46.0: only the error was ever meant to be
-   * spoken, and now only it is; the description is a plain line.
-   * @default true (D81) */
+   * spoken, and now only it is; the description is a plain line. Leave it unset under a
+   * `PsiProvider` (D180): the line follows the provider's `announce`, and the
+   * provider's `onAnnounce` gets each new error.
+   * @default true (D81), or what the PsiProvider says */
   announce?: boolean;
   /** Where the label sits (D115): `"top"`, above the control, or `"start"`,
    * beside it on the inline-start side with the message line under the
@@ -117,7 +121,7 @@ export function Field({
   requiredText,
   group = false,
   htmlFor,
-  announce = true,
+  announce,
   labelPosition,
   controlWidth,
   className,
@@ -143,6 +147,20 @@ export function Field({
   // One id, on whichever line shows.
   const messageId = invalid || described ? `${id}-message` : undefined;
   const labelId = label != null && !group ? `${id}-label` : undefined;
+
+  // D180: the line on screen is the live region, so a provider switches it off
+  // and hears of it, and does not say it a second time from another element.
+  const announcer = useContext(AnnouncerContext);
+  const live = announce ?? announcer?.speaks ?? true;
+  const errorRef = useRef<HTMLDivElement>(null);
+  const lastError = useRef<string>(undefined);
+  useEffect(() => {
+    if (!announcer || !errorRef.current) return;
+    const text = invalid ? spokenText(errorRef.current) : "";
+    const isNew = lastError.current !== undefined && lastError.current !== text && text !== "";
+    lastError.current = text;
+    if (isNew && announce === undefined) announcer.report(text, { politeness: "polite" });
+  });
 
   const cls = [styles.field, invalid && styles.invalid, className].filter(Boolean).join(" ");
 
@@ -197,8 +215,9 @@ export function Field({
         id={invalid ? messageId : undefined}
         className={styles.message}
         data-long-word={invalid ? longWord(error) : undefined}
-        aria-live={announce ? "polite" : undefined}
-        aria-atomic={announce ? true : undefined}
+        ref={errorRef}
+        aria-live={live ? "polite" : undefined}
+        aria-atomic={live ? true : undefined}
         data-psi-field-error
       >
         {invalid ? error : null}

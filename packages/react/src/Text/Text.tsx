@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { useStruckWord } from "../PsiProvider/words.js";
 import styles from "./text.module.css";
 
 type Size = 12 | 14 | 16 | 18;
@@ -48,18 +49,19 @@ export function Text({
   weight = "regular",
   tone = "primary",
   struck = false,
-  struckLabel = "No longer current:",
+  struckLabel,
   className,
   children,
   ref,
   ...rest
 }: TextProps) {
+  const struckWord = useStruckWord(struckLabel);
   const cls = [styles.text, styleClass[`${size}${weight}`], tone === "secondary" && styles.secondary, struck && "psi-struck", className]
     .filter(Boolean)
     .join(" ");
   return (
     <Tag ref={ref as Ref<never>} className={cls} {...rest} {...(struck && { "data-struck": "" })}>
-      {struck && struckLabel != null && <span className="psi-sr-only">{struckLabel}</span>}
+      {struck && struckWord != null && <span className="psi-sr-only">{struckWord}</span>}
       {children}
     </Tag>
   );

@@ -14,7 +14,7 @@ The status of a thing, by word, shape and colour (D173): a check result, a revie
 | `glyph` | `boolean` | true | no | Draw the status's shape before the word. |
 | `statusLabel` | `string \| null` | — | no | A visually hidden word before the label. Off by default, because the visible word already names the status; set one when it does not, such as "Failed:" before "3 of 12". |
 | `struck` | `boolean` | false | no | The status is no longer current: strikes the label with `.psi-struck` and puts a visually hidden word before it, because a line is not announced. Keeps the status's colours. |
-| `struckLabel` | `string \| null` | No longer current: | no | The hidden word a struck tag starts with. A string replaces it (a translation, or a closer word such as "Withdrawn:"); null drops it, when the text around the tag already says so. |
+| `struckLabel` | `string \| null` | "No longer current:" | no | The hidden word a struck tag starts with. A string replaces it (a translation, or a closer word such as "Withdrawn:"); null drops it, when the text around the tag already says so. |
 | `ref` | `Ref<HTMLSpanElement>` | — | no | Forwarded ref to the `<span>`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
