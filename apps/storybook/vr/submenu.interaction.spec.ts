@@ -163,7 +163,7 @@ test("the arrow is as far from the item's end in both directions @interaction", 
     await open(page, id);
     ends.push(
       await item(page, "Move to").evaluate((el) => {
-        const [i, a] = [el.getBoundingClientRect(), el.querySelector("svg path")!.getBoundingClientRect()];
+        const [i, a] = [el.getBoundingClientRect(), el.querySelector("svg polyline")!.getBoundingClientRect()];
         return getComputedStyle(el).direction === "rtl" ? a.left - i.left : i.right - a.right;
       }),
     );
