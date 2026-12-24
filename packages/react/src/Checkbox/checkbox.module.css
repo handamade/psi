@@ -128,6 +128,55 @@
   color: var(--psi-checkbox-fg);
 }
 
+/* ── Description (D199) ──────────────────────────────────────── */
+
+/* Under the label text, in its column. The box keeps its place by the first line. */
+.text { grid-area: 1 / 2; }
+
+.description {
+  grid-area: 2 / 2;
+  color: var(--psi-checkbox-description-fg);
+  font: var(--psi-text-12-16-regular);
+}
+
+.indicator + .description { grid-area: 1 / 2; }
+.label:has(> .description) { row-gap: 0; }
+
+/* ── Press target (D199) ─────────────────────────────────────── */
+
+/* With no visible label the box is all there is to press. This answers for 24 by
+   24px (WCAG 2.5.8). In the box's own cell, with margins that take back what is
+   more than the box, so that nothing moves. The 6px across are all before the
+   box: after it they would scroll a container it is at the end of. The box names
+   its cell too: left to be placed, it would go beside this one. */
+.bare > .indicator {
+  grid-area: 1 / 1;
+}
+
+.bare::after {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: stretch;
+  margin-block: -3px;
+  margin-inline-start: -6px;
+}
+
+/* ── Group (D199) ────────────────────────────────────────────── */
+
+/* RadioGroup's layout. */
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--psi-space-8);
+}
+
+.horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--psi-space-16);
+}
+
 /* Forced colours paint every background in the page's own, which erased the
    dash (D191). The check is a border, and stays by itself. */
 @media (forced-colors: active) {

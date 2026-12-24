@@ -16,7 +16,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "banner", title: "Banner", members: ["Banner"] },
   { slug: "button", title: "Button", members: ["Button"] },
   { slug: "card", title: "Card", members: ["Card"] },
-  { slug: "checkbox", title: "Checkbox", members: ["Checkbox"] },
+  { slug: "checkbox", title: "Checkbox", members: ["Checkbox", "CheckboxGroup"] },
   { slug: "combobox", title: "Combobox", members: ["Combobox"] },
   { slug: "copy-button", title: "CopyButton", members: ["CopyButton"] },
   { slug: "count", title: "Count", members: ["Count"] },
@@ -84,7 +84,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];
 
-export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "overlays", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices"] as const;
+export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "overlays", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices", "forms"] as const;
 export type GuideId = (typeof GUIDE_ORDER)[number];
 export const GUIDE_LABELS: Record<GuideId, string> = {
   installation: "Installation",
@@ -100,4 +100,5 @@ export const GUIDE_LABELS: Record<GuideId, string> = {
   numbers: "Numbers and dates",
   "app-frame": "App frame",
   "remember-choices": "Remember theme and density",
+  forms: "Forms",
 };

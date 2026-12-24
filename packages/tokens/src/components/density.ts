@@ -141,6 +141,10 @@ export const COMPACT_TOKENS = [
   // D198
   "popover-padding",
   "popover-font",
+  // D199
+  "textarea-font",
+  "textarea-padding-inline",
+  "textarea-padding-block",
 ] as const;
 
 /** Values stated, not derived, each pinned by a test: a label's height is the

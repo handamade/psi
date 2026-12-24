@@ -4,6 +4,8 @@
  * exactly the checkbox's checked pair, already gated. No new contrast pair. */
 export const radioGroupVars: Record<string, string> = {
   fg: "var(--psi-fg-primary)",
+  // D199: the line under the label. Text the user reads, gated at 4.5.
+  "description-fg": "var(--psi-fg-secondary)",
   "circle-bg": "var(--psi-bg-primary)",
   "circle-border": "var(--psi-border-control)",
   "circle-bg-checked": "var(--psi-fill-accent)",
