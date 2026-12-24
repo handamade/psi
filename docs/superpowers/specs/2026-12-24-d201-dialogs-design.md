@@ -43,7 +43,8 @@ not launch on this machine.
 between the header and the footer, for every placement. A dialog that fits its
 window looks as it did: 28 of the 32 stories with a dialog, a density or a scroll
 box rendered byte for byte the same; three short drawers differ only in how
-letters are smoothed, and the long drawer is the change.
+letters are smoothed, and the long drawer is the change. In CI's fonts the letters
+differ in two dialogs, `form-dialog` and `compact-dialog`, and in no short drawer.
 
 - The box is a scroll container only while its content does not fit. One that
   always could scroll would cut the shadow of a `Panel`, or another library's
@@ -152,8 +153,8 @@ Written first, and seen to fail on `main` where the behaviour is new.
   reopening during it; removal, a content change and reduced motion.
 - **WebKit**, by hand: 28 of the 30 scroll tests pass. The other two expect what
   Safari does not do by default: Tab to a button, and focus on a clicked one.
-- `vr` in CI: new stories. Every existing one is expected unchanged except the long
-  drawer.
+- `vr` in CI: four new stories, and new baselines for the long drawer and, for the
+  smoothing alone, `form-dialog` and `compact-dialog`.
 
 Gates: `pnpm build && node tools/check-docs-drift.mjs && pnpm test && pnpm lint && pnpm --dir apps/site build && pnpm test:site`.
 
