@@ -1,0 +1,154 @@
+import { test, expect, type Page } from "@playwright/test";
+import { deriveTheme, parsePrompt } from "@handamade/psi-tokens/generate";
+
+import { BASE, runAxe } from "./helpers";
+
+/** D209: the page for a wrong address, and the site's own faults. */
+
+test.describe("a wrong address", () => {
+  // At the root and below a folder that exists: both are real mistakes made on the live site.
+  for (const path of ["/explore/", "/docs/no-such-page/"]) {
+    test(`${path} answers 404 with a page of the site`, async ({ page }) => {
+      const response = await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+      expect(response!.status()).toBe(404);
+      await expect(page).toHaveTitle("Page not found — Psi");
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+      await expect(page.getByRole("banner")).toBeVisible();
+      await expect(page.getByRole("contentinfo")).toBeVisible();
+      const main = page.getByRole("main");
+      await expect(main.getByRole("link", { name: "Docs" })).toHaveAttribute("href", "/docs/");
+      await expect(main.getByRole("link", { name: "Components" })).toHaveAttribute("href", "/docs/components/");
+      await expect(page.locator(".site-bottom-bar [aria-current]")).toHaveCount(0);
+    });
+  }
+
+  test("its search button finds a page, speaks once and gives focus back", async ({ page }) => {
+    await page.goto(`${BASE}/explore/`, { waitUntil: "networkidle" });
+    const open = page.getByRole("main").getByRole("button", { name: "Search" });
+    await open.click();
+    await page.getByRole("searchbox", { name: "Search the docs" }).fill("button");
+    await expect(page.getByRole("link", { name: /^Button/ }).first()).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Search" }).locator(".search-results")).toHaveCSS("list-style-type", "none");
+    await expect(page.getByText(/^\d+ results$/)).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(open).toBeFocused();
+  });
+
+  for (const [width, height] of [[1280, 800], [320, 640]] as const) {
+    test(`fits ${width}px with its footer at the bottom, and has no axe violations`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      for (const theme of ["light", "dark"]) {
+        await page.addInitScript((t) => localStorage.setItem("psi-theme", t), theme);
+        await page.goto(`${BASE}/explore/`, { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-psi-theme", theme);
+        const m = await page.evaluate(() => ({
+          over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          under: document.querySelector("footer")!.getBoundingClientRect().bottom - innerHeight,
+        }));
+        expect(m.over).toBe(0);
+        expect(m.under, "no gap below the footer").toBeGreaterThanOrEqual(0);
+        expect(await runAxe(page), theme).toEqual([]);
+      }
+    });
+  }
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+    test("still leads to Docs and Components", async ({ page }) => {
+      await page.goto(`${BASE}/explore/`);
+      await page.getByRole("main").getByRole("link", { name: "Docs" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs");
+    });
+  });
+});
+
+test.describe("the phone bottom bar without JavaScript", () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+  test("marks the section in the server's HTML", async ({ page }) => {
+    const marked = async (path: string) => {
+      await page.goto(`${BASE}${path}`);
+      return page.locator(".site-bottom-bar [aria-current]").evaluateAll((as) => as.map((a) => `${a.textContent} ${a.getAttribute("aria-current")}`));
+    };
+    expect(await marked("/")).toEqual([]);
+    expect(await marked("/docs/")).toEqual(["Docs page"]);
+    expect(await marked("/docs/changelog/")).toEqual(["Docs true"]);
+    expect(await marked("/docs/components/button/")).toEqual(["Components true"]);
+    expect(await marked("/docs/explore/")).toEqual(["Explore page"]);
+  });
+});
+
+test("the home page's search results are drawn as on the docs", async ({ page }) => {
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Search" }).locator(".search-results")).toHaveCSS("list-style-type", "none");
+});
+
+for (const width of [320, 375, 800]) {
+  test.describe(`the home page at ${width}px`, () => {
+    test.use({ viewport: { width, height: 812 } });
+    test("keeps its height while the surfaces section starts and changes", async ({ page }) => {
+      const section = page.locator("section[aria-labelledby=surfaces-h]");
+      const height = () => section.evaluate((el) => el.getBoundingClientRect().height);
+      await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      await expect(page.locator("astro-island:has(.map)"), "not started yet").toHaveAttribute("ssr", "");
+      const before = await height();
+      await section.scrollIntoViewIfNeeded();
+      await expect(page.getByRole("tab", { name: "Map" })).toBeVisible();
+      const seen: Record<string, number> = { started: await height() };
+      // Clear of the sticky header, which would cover a tab at the top of the page.
+      await section.getByRole("tablist").first().evaluate((el) => scrollBy({ top: el.getBoundingClientRect().top - 160, behavior: "instant" }));
+      await page.getByRole("tab", { name: "Trace" }).click();
+      for (const target of ["Button", "Field", "Table", "Token"]) {
+        await section.getByRole("radio", { name: target }).click();
+        for (const tab of await section.locator(".trace").getByRole("tab").all()) {
+          await tab.click();
+          seen[`${target} ${await tab.textContent()}`] = await height();
+        }
+      }
+      expect(Object.keys(seen)).toHaveLength(1 + 4 * 7);
+      expect(Object.entries(seen).filter(([, h]) => Math.abs(h - before) > 0.5), `it was ${before}px`).toEqual([]);
+    });
+  });
+}
+
+/** Every theme and page background the page painted, in order, from its first frame. */
+async function recordPaints(page: Page) {
+  await page.addInitScript(() => {
+    const seen: string[] = ((window as never as { paints: string[] }).paints = []);
+    const look = () => {
+      const root = document.documentElement;
+      const now = `${root.dataset.psiTheme} ${root.style.getPropertyValue("--psi-bg-primary")}`;
+      if (document.body && seen.at(-1) !== now) seen.push(now);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+}
+
+test("a reload paints a derived brand in the page's own mode from the first frame", async ({ page }) => {
+  test.setTimeout(60_000);
+  const brief = "midnight fintech, confident and calm";
+  const pair = deriveTheme(parsePrompt(brief));
+  expect(pair.vector.mode, "the brand's own mode is the other one").toBe("dark");
+  await page.route("**/api/theme", (route) => route.fulfill({ status: 204 }));
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await page.evaluate(() => localStorage.setItem("psi-theme", "light"));
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByLabel("Brand brief").fill(brief);
+  await page.getByRole("button", { name: "derive" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-psi-theme", "dark");
+  await expect(page.getByText("zero failures")).toBeVisible();
+
+  await recordPaints(page);
+  const paints = () => page.evaluate(() => (window as never as { paints: string[] }).paints);
+  const only = (mode: "light" | "dark") => [`${mode} ${pair[mode].customProperties["--psi-bg-primary"]}`];
+  await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
+  expect(await paints(), "a docs page, which never derives").toEqual(only("light"));
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  expect(await paints(), "the home page").toEqual(only("light"));
+  await page.evaluate(() => localStorage.setItem("psi-theme", "dark"));
+  await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
+  expect(await paints(), "after the visitor chose dark").toEqual(only("dark"));
+});

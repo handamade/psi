@@ -101,11 +101,13 @@ test("another key in storage changes nothing", async ({ page, context }) => {
   const other = await context.newPage();
   await openApp(other);
   await page.evaluate(() => { window.document.documentElement.dataset.psiDensity = "compact"; });
-  await other.evaluate(() => { localStorage.setItem("unrelated", "1"); });
-  // A change it does follow comes after, so the unrelated one has been heard by then.
-  await page.evaluate(() => { (window as never as { heard: string[] }).heard = []; window.addEventListener("storage", (e) => (window as never as { heard: string[] }).heard.push(e.key!)); });
-  await other.evaluate(() => { localStorage.setItem("unrelated", "2"); });
-  await expect.poll(() => page.evaluate("window.heard")).toEqual(["unrelated"]);
+  // Listening starts before the first write, and after the guide's own listener, which has run by the time this one does.
+  await page.evaluate(() => {
+    const heard: string[] = ((window as never as { heard: string[] }).heard = []);
+    window.addEventListener("storage", (e) => heard.push(`${e.key} ${e.newValue}`));
+  });
+  await other.evaluate(() => { localStorage.setItem("unrelated", "1"); localStorage.setItem("unrelated", "2"); });
+  await expect.poll(() => page.evaluate("window.heard")).toEqual(["unrelated 1", "unrelated 2"]);
   expect(await shown(page)).toMatch(/ compact$/);
 });
 

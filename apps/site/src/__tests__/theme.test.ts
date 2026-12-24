@@ -120,7 +120,7 @@ describe("readStoredBrand", () => {
 
   it("returns a valid stored vector", () => {
     const v = { hue: 200, chroma: "calm", mode: "light", radius: 8, name: "lagoon" };
-    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, cache: {} }));
+    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, caches: { light: {}, dark: {} } }));
     expect(readStoredBrand()?.vector.name).toBe("lagoon");
   });
 
@@ -138,7 +138,7 @@ describe("readStoredBrand", () => {
 
   it("clears and returns null for an off-scale radius", () => {
     const v = { hue: 200, chroma: "calm", mode: "light", radius: 10, name: "lagoon" };
-    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, cache: {} }));
+    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, caches: { light: {}, dark: {} } }));
     expect(readStoredBrand()).toBeNull();
   });
 
@@ -313,19 +313,19 @@ describe("the mode a control shows", () => {
   });
 });
 
-describe("a stored brand's mode", () => {
+describe("a stored brand's colours (D209)", () => {
   const v = { hue: 30, chroma: "vivid", mode: "dark", radius: 8, name: "kept" } as const;
 
-  it("is recorded beside the cache, and read back", () => {
+  it("are kept for both modes, and read back", () => {
     let last!: ReturnType<typeof useBrand>;
     mount(createElement(function P() { last = useBrand(); return null; }));
-    act(() => last.setBrand(v, { "--psi-bg-primary": "x" }, "light"));
-    expect(JSON.parse(localStorage.getItem(BRAND_KEY)!).mode).toBe("light");
-    expect(readStoredBrand()?.mode).toBe("light");
+    const caches = { light: { "--psi-bg-primary": "l" }, dark: { "--psi-bg-primary": "d" } };
+    act(() => last.setBrand(v, caches));
+    expect(readStoredBrand()).toEqual({ vector: v, caches });
   });
 
-  it("is absent from a brand stored without one", () => {
-    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, cache: {}, mode: "sepia" }));
-    expect(readStoredBrand()).toEqual({ vector: v, cache: {} });
+  it("are empty, and the brand is kept, when it was stored with one mode's", () => {
+    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, cache: { "--psi-bg-primary": "l" }, mode: "light" }));
+    expect(readStoredBrand()).toEqual({ vector: v, caches: { light: {}, dark: {} } });
   });
 });

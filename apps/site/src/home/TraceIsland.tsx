@@ -97,7 +97,7 @@ export function TraceIsland({ data, storybookHref, figmaHref, componentCount, th
     );
   }
   return (
-    <Tabs value={view} onValueChange={setView}>
+    <Tabs value={view} onValueChange={setView} className="surfaces-narrow">
       <SegmentedControl aria-label="Surfaces view" fill>
         <Segment value="map">Map</Segment>
         <Segment value="trace">Trace</Segment>

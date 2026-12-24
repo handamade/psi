@@ -254,4 +254,7 @@ export {
   IconCalendar,
   IconColumns,
   IconArrowUp,
+  IconSun,
+  IconMoon,
+  IconMonitor,
 } from "./icons/index.js";

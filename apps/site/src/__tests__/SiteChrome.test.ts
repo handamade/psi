@@ -8,10 +8,6 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// SearchDialog loads /pagefind/pagefind.js, a build-time artefact vite cannot
-// resolve under test; the chrome only mounts it, so a stub is enough here.
-vi.mock("../components/SearchDialog", () => ({ SearchDialog: () => null }));
-
 import { SiteChrome } from "../chrome/SiteChrome";
 import { PsiMark } from "../PsiMark";
 import { MODE_KEY } from "../theme";
@@ -73,6 +69,30 @@ describe("SiteChrome", () => {
     expect(hrefs).toContain("/docs/components/");
     expect(hrefs.filter((h) => h?.includes("#"))).toEqual([]);
   });
+
+  it.each<[string | undefined, string[]]>([
+    ["/", []],
+    ["/docs/", ["Docs:page"]],
+    ["/docs/tokens/color/", ["Docs:true"]],
+    ["/docs/components/", ["Components:page"]],
+    ["/docs/components/button/", ["Components:true"]],
+    ["/docs/explore/", ["Explore:page"]],
+    [undefined, []],
+  ])("the phone bottom bar marks the section of %s (D209)", (currentPath, expected) => {
+    const { container } = mount(createElement<{ currentPath?: string }>(SiteChrome, currentPath === undefined ? {} : { currentPath }));
+    const marked = [...container.querySelectorAll(".site-bottom-bar [aria-current]")];
+    expect(marked.map((a) => `${a.textContent}:${a.getAttribute("aria-current")}`)).toEqual(expected);
+  });
+
+  it.each([["light", "sun"], ["dark", "moon"], [null, "monitor"]])(
+    "the colour-mode button for %s draws the %s icon (D209)",
+    (stored, icon) => {
+      if (stored) localStorage.setItem(MODE_KEY, stored);
+      const { container } = mount(createElement(SiteChrome));
+      const button = container.querySelector('.site-header button[aria-label^="Colour mode"]')!;
+      expect(button.querySelector("svg")!.getAttribute("data-psi-icon")).toBe(icon);
+    },
+  );
 
   it("System in the mode control clears a stored choice", () => {
     localStorage.setItem(MODE_KEY, "dark");

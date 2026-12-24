@@ -45,10 +45,13 @@ const { title, description } = Astro.props;
         }
         doc.dataset.psiTheme =
           mode || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        if (brand && brand.cache && typeof brand.cache === "object") {
-          for (var name in brand.cache) {
+        // Both members are stored, so the one painted is this page's (D209).
+        // `cache` is one member alone, from a brand stored before that.
+        var cache = brand && (brand.caches ? brand.caches[doc.dataset.psiTheme] : brand.cache);
+        if (cache && typeof cache === "object") {
+          for (var name in cache) {
             if (name.indexOf("--psi-") === 0) {
-              doc.style.setProperty(name, brand.cache[name]);
+              doc.style.setProperty(name, cache[name]);
             }
           }
           doc.dataset.psiCustom = "";

@@ -21,6 +21,8 @@ import { applyCustomProperties, readStoredBrand, useBrand, useModePref } from ".
 // see `log` below — so this is the only place the delay is named.
 const STAGGER_MS = 90;
 
+const cachesOf = (pair: DerivedPair) => ({ light: pair.light.customProperties, dark: pair.dark.customProperties });
+
 // What the art-director request resolves to when the server answers 204:
 // it has no API key, so only the local derivation runs.
 const OFF = Symbol("art director off");
@@ -61,15 +63,15 @@ export function ThemeConsole() {
   }, []);
 
   // Derives the pair once, applies the member matching the vector's mode,
-  // switches the header mode to it, stores the vector plus that member's
-  // properties as the cache, and logs the contrast readouts.
+  // switches the header mode to it, stores the vector plus both members'
+  // properties as the caches, and logs the contrast readouts.
   const applyVector = useCallback(
     async (vector: BrandVector, source: string) => {
       const derived = deriveTheme(vector);
       const member = derived[vector.mode];
       applyCustomProperties(member.customProperties);
       setModeEphemeral(vector.mode);
-      setBrand(vector, member.customProperties, member.mode);
+      setBrand(vector, cachesOf(derived));
       setPair(derived);
       await log(`> art direction: ${source} · "${vector.name.replace(/-/g, " ")}"`);
       await log("> applied. both modes. zero failures — by construction.");
@@ -183,7 +185,7 @@ export function ThemeConsole() {
       const member = derived[mode];
       applyCustomProperties(member.customProperties);
       setPair(derived);
-      setBrand(stored.vector, member.customProperties, member.mode);
+      setBrand(stored.vector, cachesOf(derived));
     } catch {
       reset();
     }
@@ -194,14 +196,12 @@ export function ThemeConsole() {
   // Swap members when the mode changes: a selection, never a re-derivation.
   // No solver run, no network — `pair` already holds both members, solved
   // when the brand was derived (or healed on mount), so this only ever
-  // looks one up. (Previously called `deriveTheme(brand)` here, which reran
+  // looks one up. Storage already holds both. (Previously called `deriveTheme(brand)` here, which reran
   // the AA solver on every toggle and again once more on mount.)
   useEffect(() => {
     if (!brand || !pair) return;
-    const member = pair[mode];
-    applyCustomProperties(member.customProperties);
-    setBrand(brand, member.customProperties, member.mode);
-  }, [mode, brand, pair, setBrand]);
+    applyCustomProperties(pair[mode].customProperties);
+  }, [mode, brand, pair]);
 
   return (
     <div className="console-card">
