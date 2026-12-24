@@ -40,7 +40,7 @@ describe("check: a bounded answer (D205)", () => {
       const start = performance.now();
       const md = run(`<Button ${attrs}>x</Button>`);
       expect(md.length).toBeLessThan(12_000);
-      // 1,700 ms before the lookup was kept; the limit is loose for a busy machine.
+      // 1,700 ms when every name was looked up; the limit is loose for a busy machine.
       expect(performance.now() - start).toBeLessThan(1_500);
     }
   });
@@ -99,6 +99,41 @@ describe("check: deep code (D205)", () => {
   });
 });
 
+describe("check: a limit on time (D205)", () => {
+  // Each further level doubles the parser's work: 25 levels are minutes.
+  const endless = "<T>({x=".repeat(25) + "1" + "})".repeat(25);
+
+  it("stops code that would keep the parser busy for minutes", () => {
+    const start = performance.now();
+    const md = checkMarkdown(endless, index, 200);
+    expect(performance.now() - start).toBeLessThan(3_000);
+    expect(listed(md)).toEqual(["- `1:1` **parse** The code takes too long to read. Check a smaller part of it."]);
+    // And the next check is not disturbed.
+    expect(run("<Button>A</Button>")).toContain("No problems found.");
+  });
+
+  it("has a limit of its own", () => {
+    const start = performance.now();
+    expect(run(endless)).toContain("takes too long to read");
+    expect(performance.now() - start).toBeLessThan(10_000);
+  }, 20_000);
+
+  it("reads a const once, however many charts and items share it", () => {
+    const shared = `const b = 1${" as A".repeat(1_200)};const columns=[${"b,".repeat(3_000)}];`;
+    const charts = (open: string) => `${open}<>${'<Stat data={{columns}}/>'.repeat(300)}</>`;
+    const start = performance.now();
+    expect(run(charts(shared))).toContain("The first 50".toLowerCase());
+    expect(run(charts(`const columns=[${"[],".repeat(3_000)}];`))).toContain("the first 50");
+    expect(performance.now() - start).toBeLessThan(1_500);
+  });
+
+  it("reads long runs of semicolons and comments that never end", () => {
+    const start = performance.now();
+    for (const between of [`x${";".repeat(19_000)}y`, `x${"; ".repeat(9_000)}y`, "/*".repeat(9_000), `${"/ ".repeat(9_000)}`]) run(`<a/>${between}<b/>`);
+    expect(performance.now() - start).toBeLessThan(1_500);
+  });
+});
+
 describe("check: sibling elements and real syntax errors (D205)", () => {
   const parseErrors = (code: string) => listed(run(code)).filter((l) => l.includes("**parse**"));
 
@@ -111,12 +146,18 @@ describe("check: sibling elements and real syntax errors (D205)", () => {
     }
   });
 
-  it("still reads siblings with words between them", () => {
-    expect(run("<Button>A</Button> or <Button>B</Button>")).toContain("No problems found.");
+  it("still reads siblings with words or comments between them", () => {
+    for (const between of [" or ", " = ", "\n// variant=\"ghost\" for the quiet one\n", "\n/* size=24; */\n", "\n// see https://example.com/a;\n"]) {
+      expect(run(`<Button>A</Button>${between}<Button>B</Button>`), between).toContain("No problems found.");
+    }
+    for (const between of ["\n// quiet one\n", ";\n/* the quiet\n one */\n"]) {
+      expect(run(`<Button>A</Button>${between}<Button>B</Button>;`), between).toContain("No problems found.");
+    }
   });
 
   it.each([
     "<Button>A</Button>\nlet y = ;",
+    "<Button>A</Button>\nlet = 1; // why\n<Button>B</Button>",
     "<Button>A</Button>\nlet y = ;\n<Button>B</Button>",
     "<Button>A</Button>\nfoo(;",
     "<Button>A</Button>\nfoo bar;",

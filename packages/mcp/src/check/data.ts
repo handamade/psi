@@ -6,19 +6,29 @@ import type { Attr, RuleContext } from "./rules.js";
 
 /** D205: the object a prop such as a chart's `data` takes, checked against the
  * types the manifest states. Only what is written in the code can be judged:
- * an object in the attribute, or a `const` that is the only thing in the file
- * with its name. */
+ * an object in the attribute, or a `const` that nothing in the file can have
+ * changed. A wrong finding costs more than a missed one, so any other use of
+ * the name, `fill(data)` or `data.rows`, puts it out of reach. */
 
 interface Source {
   node: AnyNode;
   annotation: AnyNode | null;
 }
 
+/** Where a node stands, for a name found there: in an attribute or an element's
+ * children, which only read it; in the value of the variable `held`, which may
+ * be used to change it; or anywhere else (null). */
+export type Place = "read" | { held: string } | null;
+
 export interface DataSources {
-  /** Called for every node of the file. */
-  visit(n: AnyNode): void;
-  /** The value of a name, when nothing else in the file can give it another. */
+  /** Called for every node of the file, with its place. Returns its children's. */
+  visit(n: AnyNode, place: Place): Place;
+  /** The value of a name, when nothing in the file can give it another. */
   valueOf(name: string): Source | null;
+  /** How often the file binds a name: imports, variables, parameters. */
+  bindings(name: string): number;
+  /** Whether a type's name is another type's here: the file's own, or a library's. */
+  isOther(type: string): boolean;
 }
 
 const FUNCTIONS = new Set([
@@ -29,14 +39,30 @@ const FUNCTIONS = new Set([
   "ClassMethod",
   "ClassPrivateMethod",
 ]);
-const NAMED = new Set(["FunctionDeclaration", "FunctionExpression", "ClassDeclaration", "ClassExpression", "TSEnumDeclaration", "TSModuleDeclaration"]);
-const SPECIFIERS = new Set(["ImportSpecifier", "ImportDefaultSpecifier", "ImportNamespaceSpecifier"]);
+const TYPES = new Set(["TSInterfaceDeclaration", "TSTypeAliasDeclaration"]);
+const NAMED = new Set(["FunctionDeclaration", "FunctionExpression", "ClassDeclaration", "ClassExpression", "TSEnumDeclaration", "TSModuleDeclaration", ...TYPES]);
+/** Nodes that hold a value as it is: what is inside stands where they stand. */
+const HOLDS = new Set([
+  "ObjectExpression",
+  "ObjectProperty",
+  "ArrayExpression",
+  "SpreadElement",
+  "ConditionalExpression",
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+]);
 
-export function createDataSources(): DataSources {
+export function createDataSources(isPsi: (source: unknown) => boolean): DataSources {
   const bound = new Map<string, number>();
   const consts = new Map<string, Source>();
-  /** Names whose object is changed after it is written: `data.rows = …`. */
-  const changed = new Set<string>();
+  /** Names used where they may be changed, and what each variable holds. */
+  const reached = new Set<string>();
+  const holds = new Map<string, Set<string>>();
+  const otherTypes = new Set<string>();
+  /** Identifiers that are no use of a variable: a key, a property, a declared name. */
+  const labels = new Set<unknown>();
+  let spread = false;
 
   /** Counts every name a pattern binds. */
   function bind(pattern: unknown): void {
@@ -53,30 +79,72 @@ export function createDataSources(): DataSources {
     }
   }
 
+  function declare(n: AnyNode): Place {
+    const id = n.id as AnyNode;
+    bind(id);
+    if (id.type !== "Identifier") return null;
+    labels.add(id);
+    return { held: id.name as string };
+  }
+
+  /** What can be changed through one name can be changed through what holds it. */
+  function spreadReach(): void {
+    if (spread) return;
+    spread = true;
+    const stack = [...reached, ...[...holds.keys()].filter((name) => bound.get(name) !== 1 || !consts.has(name))];
+    while (stack.length > 0) {
+      for (const held of holds.get(stack.pop()!) ?? []) {
+        if (reached.has(held)) continue;
+        reached.add(held);
+        stack.push(held);
+      }
+    }
+  }
+
   return {
-    visit(n) {
+    visit(n, place) {
       if (FUNCTIONS.has(n.type)) (n.params as unknown[]).forEach(bind);
       if (NAMED.has(n.type)) bind(n.id);
       if (n.type === "CatchClause") bind(n.param);
-      if (SPECIFIERS.has(n.type)) bind(n.local);
-      if (n.type === "VariableDeclaration") {
+      if (TYPES.has(n.type)) otherTypes.add((n.id as AnyNode).name as string);
+      if (n.type === "TSTypeParameter") otherTypes.add(typeof n.name === "string" ? n.name : ((n.name as AnyNode).name as string));
+      if (n.type === "ImportDeclaration") {
+        const fromPsi = isPsi((n.source as AnyNode).value);
+        for (const s of n.specifiers as AnyNode[]) {
+          const local = s.local as AnyNode;
+          const imported = s.imported as AnyNode | undefined;
+          bind(local);
+          if (!fromPsi || (imported?.name ?? imported?.value) !== local.name) otherTypes.add(local.name as string);
+        }
+        return null;
+      }
+      if (n.type === "VariableDeclaration" && n.kind === "const") {
         for (const d of n.declarations as AnyNode[]) {
-          bind(d.id);
           const id = d.id as AnyNode;
-          if (n.kind !== "const" || id.type !== "Identifier" || !d.init) continue;
+          if (id.type !== "Identifier" || !d.init) continue;
           const annotation = id.typeAnnotation as AnyNode | undefined;
           consts.set(id.name as string, { node: d.init as AnyNode, annotation: (annotation?.typeAnnotation as AnyNode) ?? null });
         }
       }
-      if (n.type === "AssignmentExpression" || n.type === "UpdateExpression") {
-        let target = (n.left ?? n.argument) as AnyNode;
-        while (target.type === "MemberExpression") target = target.object as AnyNode;
-        if (target.type === "Identifier") changed.add(target.name as string);
+      if (n.type === "VariableDeclarator") return declare(n);
+      if (n.computed !== true) {
+        if (n.key) labels.add(n.key);
+        if (n.property) labels.add(n.property);
       }
+      if (n.type === "Identifier" && !labels.has(n)) {
+        const name = n.name as string;
+        if (place === null) reached.add(name);
+        else if (place !== "read") holds.set(place.held, (holds.get(place.held) ?? new Set()).add(name));
+      }
+      if (n.type === "JSXExpressionContainer") return "read";
+      return HOLDS.has(n.type) ? place : null;
     },
     valueOf(name) {
-      return bound.get(name) === 1 && !changed.has(name) ? (consts.get(name) ?? null) : null;
+      spreadReach();
+      return bound.get(name) === 1 && !reached.has(name) ? (consts.get(name) ?? null) : null;
     },
+    bindings: (name) => bound.get(name) ?? 0,
+    isOther: (type) => otherTypes.has(type),
   };
 }
 
@@ -94,47 +162,71 @@ function typeName(t: AnyNode | null): string | null {
 
 const LITERALS = new Set(["StringLiteral", "NumericLiteral", "BooleanLiteral"]);
 
+/** A value that is written out and is no object: what to call it. */
+function plain(n: AnyNode): string | null {
+  if (LITERALS.has(n.type)) return show(n.value as string | number | boolean);
+  if (n.type === "NullLiteral") return "null";
+  if (n.type === "ArrayExpression") return "an array";
+  return n.type === "ObjectExpression" ? "an object" : null;
+}
+const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
+
 /** Checks an attribute whose prop takes one of `types`. False when it does not,
  * so the caller's own rules apply. */
 export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ctx: RuleContext) {
   const byName = new Map(types.map((t) => [t.name, t]));
-  /** Objects already checked: two charts can draw the same `const`. */
-  const seen = new Set<AnyNode>();
+  interface Written {
+    node: AnyNode;
+    /** TypeScript refuses an unknown field in it. */
+    exact: boolean;
+  }
+  /** What a name leads to, by type and name. */
+  const names = new Map<string, Written>();
+  /** What was read already, by type: many charts, or many items, can share a `const`. */
+  const seen = new Map<AnyNode, Set<string>>();
 
-  /** The node a value is written as, behind `as`, `satisfies` and a `const`'s
-   * name. `exact`: TypeScript refuses an unknown field in it. */
-  function written(node: AnyNode, type: string, exact: boolean): { node: AnyNode; exact: boolean } {
-    const names = new Set<string>();
-    let n = node;
-    let satisfied = false;
+  /** Whether an annotation names `type`, and means Psi's. */
+  const means = (annotation: AnyNode | null, type: string) =>
+    typeName(annotation) === type && !sources.isOther(type.replace("[]", ""));
+
+  /** The node a value is written as, behind `as`, `satisfies` and names. */
+  function written(node: AnyNode, type: string, exact: boolean): Written {
+    const onPath = new Set<string>();
+    let found: Written = { node, exact };
     for (;;) {
+      const n = found.node;
       if (n.type === "TSSatisfiesExpression") {
-        if (typeName(n.typeAnnotation as AnyNode) === type) satisfied = true;
-        n = n.expression as AnyNode;
+        found = { node: n.expression as AnyNode, exact: found.exact || means(n.typeAnnotation as AnyNode, type) };
       } else if (n.type === "TSAsExpression") {
         // `as const` keeps the check; any other `as` lets an unknown field through.
-        if (typeName(n.typeAnnotation as AnyNode) !== "const") exact = false;
-        n = n.expression as AnyNode;
-      } else if (n.type === "Identifier" && !names.has(n.name as string)) {
-        names.add(n.name as string);
-        const source = sources.valueOf(n.name as string);
+        found = { node: n.expression as AnyNode, exact: found.exact && typeName(n.typeAnnotation as AnyNode) === "const" };
+      } else if (n.type === "Identifier") {
+        const key = `${type} ${n.name as string}`;
+        const known = names.get(key);
+        if (known) {
+          found = known;
+          break;
+        }
+        const source = onPath.has(key) ? null : sources.valueOf(n.name as string);
         if (!source) break;
-        exact = typeName(source.annotation) === type;
-        n = source.node;
+        onPath.add(key);
+        // A name's own type decides, whatever stands around its use.
+        found = { node: source.node, exact: means(source.annotation, type) };
       } else {
         break;
       }
     }
-    return { node: n, exact: exact || satisfied };
+    for (const key of onPath) names.set(key, found);
+    return found;
   }
 
-  /** `label`: what to call it in the skipped list. */
+  /** `label`: what to call it in a finding and in the skipped list. */
   function check(value: AnyNode, type: string, exact: boolean, label: string, on: AnyNode): void {
     const array = type.endsWith("[]");
     const entry = byName.get(array ? type.slice(0, -2) : type);
+    const { node, exact: closed } = written(value, type, exact);
     if (!entry) {
       const allowed = literalUnion(type);
-      const { node } = written(value, type, exact);
       if (allowed === null || !LITERALS.has(node.type)) return;
       const given = node.value as string | number | boolean;
       if (!allowed.some((a) => a === given)) {
@@ -143,29 +235,32 @@ export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ct
       return;
     }
 
-    const found = written(value, type, exact);
-    if (array && found.node.type === "ArrayExpression") {
-      for (const item of found.node.elements as Array<AnyNode | null>) {
-        if (item && item.type !== "SpreadElement") check(item, entry.name, found.exact, `a \`${entry.name}\``, item);
+    if (node.type !== (array ? "ArrayExpression" : "ObjectExpression")) {
+      const given = plain(node);
+      if (given === null) {
+        ctx.report.skipped.push(`${label.startsWith("a ") ? label : `a computed ${label}`} at ${ctx.where(on)}`);
+        return;
+      }
+      const required = entry.fields.filter((f) => f.required).map((f) => `\`${f.name}\``);
+      const takes = array ? `an array of \`${entry.name}\` objects` : `an object with ${required.join(" and ")}`;
+      ctx.find(on, "invalid-value", () => `${sentence(label)} is ${given}; it takes ${takes}.`);
+      return;
+    }
+    const read = seen.get(node) ?? new Set();
+    if (read.has(type)) return;
+    seen.set(node, read.add(type));
+
+    if (array) {
+      for (const item of node.elements as Array<AnyNode | null>) {
+        if (item && item.type !== "SpreadElement") check(item, entry.name, closed, `a \`${entry.name}\``, item);
       }
       return;
     }
-    if (found.node.type === "ArrayExpression") {
-      const required = entry.fields.filter((f) => f.required).map((f) => `\`${f.name}\``);
-      ctx.find(on, "invalid-value", () => `${label} is an array; it takes a \`${entry.name}\`, an object with ${required.join(" and ")}.`);
-      return;
-    }
-    if (array || found.node.type !== "ObjectExpression") {
-      ctx.report.skipped.push(`${label.startsWith("a ") ? label : `a computed ${label}`} at ${ctx.where(on)}`);
-      return;
-    }
-    if (seen.has(found.node)) return;
-    seen.add(found.node);
 
     const fields = new Map(entry.fields.map((f) => [f.name, f]));
     const given = new Set<string>();
     let open = false; // a spread or a computed key may give any field
-    for (const p of found.node.properties as AnyNode[]) {
+    for (const p of node.properties as AnyNode[]) {
       const key = p.key as AnyNode | undefined;
       const name = !key || p.computed ? null : key.type === "Identifier" ? (key.name as string) : key.type === "StringLiteral" ? (key.value as string) : null;
       if (name === null) {
@@ -175,8 +270,8 @@ export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ct
       given.add(name);
       const field = fields.get(name);
       if (field) {
-        if (p.type === "ObjectProperty") check(p.value as AnyNode, field.type, found.exact, `\`${name}\` in a \`${entry.name}\``, p);
-      } else if (found.exact) {
+        if (p.type === "ObjectProperty") check(p.value as AnyNode, field.type, closed, `\`${name}\` in a \`${entry.name}\``, p);
+      } else if (closed) {
         ctx.find(p, "unknown-field", () => {
           const near = nearest(name, [...fields.keys()]);
           return `\`${entry.name}\` has no field \`${clip(name)}\`${near ? `; did you mean \`${near}\`?` : `. It takes ${[...fields.keys()].map((f) => `\`${f}\``).join(", ")}.`}`;
@@ -186,7 +281,7 @@ export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ct
     if (open) return;
     for (const f of entry.fields) {
       if (f.required && !given.has(f.name)) {
-        ctx.find(found.node, "missing-required", () => `A \`${entry.name}\` needs \`${f.name}\`.`);
+        ctx.find(node, "missing-required", () => `A \`${entry.name}\` needs \`${f.name}\`.`);
       }
     }
   }

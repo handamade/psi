@@ -67,9 +67,13 @@ export function forwardsRest(file: string, name: string): boolean | null {
     const handed = rest === undefined ? false : handedOn(rest);
     if (handed !== false) return handed;
   }
-  // The whole props object given to a function (BarChart's `tableKeys(props)`)
-  // reaches no element by itself.
-  return false;
+  // The whole props object given to a function that reads it (BarChart's
+  // `tableKeys(props)`) reaches no element; given to one that makes an element,
+  // it may.
+  const makesElement = (n: ts.Node): boolean =>
+    ts.isCallExpression(n) && /(^|\.)(create|clone)Element$/.test(n.expression.getText(source));
+  const inElement = (n: ts.Node): boolean => n !== body && (makesElement(n) || inElement(n.parent));
+  return uses.some((n) => !readsOne(n) && inElement(n)) ? null : false;
 }
 
 /** The attributes worth naming as an example, the most asked for first. */

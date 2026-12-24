@@ -253,6 +253,7 @@ describe("search", () => {
     }
     expect(store.search(".psi-gap-8")[0].id).toBe("utility:psi-gap-*");
     expect(store.search("struck")[0].id).toBe("utility:psi-struck");
+    expect(store.search("...")).toEqual([]);
     // What had an answer keeps it.
     expect(store.search("link")[0].id).toBe("component:Link");
     expect(store.search("text")[0].id).toBe("component:Text");
@@ -387,6 +388,8 @@ describe("get", () => {
     expect(page.markdown).toContain("utilities.css");
     for (const id of ["psi-sr-only", ".psi-sr-only", "utility:.psi-sr-only"]) expect(store.get(id), id).toEqual(page);
     expect(store.get("psi-gap-8")!.id).toBe("utility:psi-gap-*");
+    for (const id of ["utility:gap", "utility:psi-gap"]) expect(store.get(id)!.id, id).toBe("utility:psi-gap-*");
+    expect(store.get("gap")).toBeNull();
     expect(store.get("utility:psi-gap-*")!.markdown).toContain("`psi-gap-8`");
     expect(store.suggest("psi-sr-onyl")[0]).toBe("utility:psi-sr-only");
   });

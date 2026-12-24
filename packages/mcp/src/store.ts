@@ -341,6 +341,7 @@ export function createStore(index: PsiIndex): Store {
   function search(query: string): SearchBrief[] {
     // A class may be written with its dot: ".psi-sr-only" (D205).
     const terms = query.toLowerCase().split(/\s+/).map((t) => t.replace(/^\.+/, "")).filter(Boolean);
+    if (terms.length === 0 && query.trim() !== "") return []; // "..." asks for nothing
     if (terms.length === 0) {
       // D61: allocate before filling. Topics and the index rows (guides,
       // token pages, every component by name, icons — D145) take their full
@@ -488,7 +489,9 @@ export function createStore(index: PsiIndex): Store {
     }
     if (want("utility")) {
       const wanted = name.replace(/^\./, "");
-      const found = utilities.find((u) => u.name === wanted || u.classes.includes(wanted));
+      // `utility:gap` can only mean `psi-gap-*`; a bare `gap` could mean anything.
+      const names = prefix === "utility" ? [wanted, `${wanted}-*`, `psi-${wanted}`, `psi-${wanted}-*`] : [wanted];
+      const found = utilities.find((u) => names.some((n) => u.name === n || u.classes.includes(n)));
       if (found) return { id: `utility:${found.name}`, kind: "utility", title: found.name, markdown: found.markdown };
     }
     // D183: not in the overview, which has no room for a row; the get tool's

@@ -46,7 +46,7 @@ describe("check: a hidden icon with a name (D205)", () => {
     },
   );
 
-  it.each(['aria-label="Delete" aria-hidden={false} role="img"', 'aria-label="Delete" aria-hidden="false"', 'aria-label="Delete" aria-hidden={h}', 'aria-label="Delete" {...p}', 'aria-label=""', ""])(
+  it.each(['aria-label="Delete" aria-hidden={false} role="img"', 'aria-label="Delete" aria-hidden="false"', 'aria-label="Delete" aria-hidden={h}', 'aria-label="Delete" {...p}', 'aria-label=""', "aria-label={undefined}", "aria-label={null}", ""])(
     "leaves <IconTrash %s /> alone",
     (attrs) => {
       expect(findings(`<IconTrash ${attrs} />`)).toEqual([]);
@@ -72,6 +72,24 @@ describe("check: the other Psi package (D205)", () => {
     const older = { ...index, packages: undefined, types: undefined };
     expect(findings('import { Buton } from "@handamade/psi-react";\n', older)[0]).toContain("did you mean `Button`?");
     expect(findings('import { Stat } from "@handamade/psi-charts";\n<Stat data={{ foo: 1 }} />', older)).toEqual([]);
+  });
+});
+
+describe("check: a name that may be the file's own (D205)", () => {
+  const TAB = '<Tab data-x="1" foo />';
+
+  it.each([
+    ["a parameter", `import { Tab } from "@handamade/psi-react";\nfunction F({ Tab }) { return ${TAB}; }`],
+    ["an inner const", `import { Tab } from "@handamade/psi-react";\nfunction F() { const Tab = Other; return ${TAB}; }`],
+    ["a parameter, with no import", `const F = ({ Tab }) => ${TAB};`],
+    ["a part of the app's own object", `const { Tab } = Mine;\nconst F = () => ${TAB};`],
+  ])("leaves %s alone", (_, code) => {
+    expect(findings(code)).toEqual([]);
+    expect(checkMarkdown(code, index)).toContain("Tab (defined in this file)");
+  });
+
+  it("still checks a name bound once, by its import", () => {
+    expect(findings(`import { Tab } from "@handamade/psi-react";\nconst F = () => ${TAB};`).length).toBeGreaterThan(1);
   });
 });
 
@@ -101,7 +119,7 @@ describe("check: a chart's data (D205)", () => {
   });
 
   it("flags a bare array of rows", () => {
-    expect(findings(IMPORT + stat("[{ a: 1 }]"))[0]).toContain("`data` on `Stat` is an array; it takes a `TypedTable`, an object with `columns` and `rows`.");
+    expect(findings(IMPORT + stat("[{ a: 1 }]"))[0]).toContain("`data` on `Stat` is an array; it takes an object with `columns` and `rows`.");
   });
 
   it("reads a const, once for two charts, and sees through as and satisfies", () => {
@@ -116,11 +134,52 @@ describe("check: a chart's data (D205)", () => {
     expect(rules(`const data = ${bad} as TypedTable;`)).toEqual(["invalid-value"]);
   });
 
+  it("leaves a const's parts alone when they are changed elsewhere", () => {
+    const code = (after: string) => `${IMPORT}const columns = [{ key: "a" }];\n${after}\nexport const A = () => ${stat("{ columns, rows: [] }")};`;
+    expect(findings(code(""))[0]).toContain("A `Column` needs `kind`.");
+    expect(findings(code('columns.forEach((c) => { c.kind = "count"; });'))).toEqual([]);
+    // Reached through what holds it.
+    expect(findings(code('const all = { columns };\nall.columns[0].kind = "count";'))).toEqual([]);
+    // A key or a property with the same name is no use of it.
+    expect(findings(code("const other = { columns: 1 };\nlog(table.columns);"))).toHaveLength(1);
+  });
+
+  it("allows a field of the app's own wherever TypeScript does", () => {
+    const own = '{ columns: [{ key: "a", kind: "money", note: 1 }], rows: [], note: 1 }';
+    const at = (declared: string, data: string) => findings(`${IMPORT}${declared}\nexport const A = () => ${stat(data)};`);
+    expect(at(`const data = ${own};`, "data satisfies TypedTable")).toEqual([]);
+    expect(at(`const data = ${own};\nconst d2 = data satisfies TypedTable;`, "d2")).toEqual([]);
+    expect(at("", `${own} as Mine satisfies TypedTable`)).toEqual([]);
+    expect(at("", `(${own} satisfies TypedTable) as Mine`)).toHaveLength(2);
+    // The app's own type with Psi's name.
+    const elsewhere = 'import { Stat } from "@handamade/psi-charts";\n';
+    const typed = `const data: TypedTable = ${own};\nexport const A = () => ${stat("data")};`;
+    expect(findings(`${elsewhere}import type { TypedTable } from "./types";\n${typed}`)).toEqual([]);
+    expect(findings(`${elsewhere}interface TypedTable extends Table { note: number }\n${typed}`)).toEqual([]);
+    expect(findings(`${elsewhere}type TypedTable = Table & { note: number };\n${typed}`)).toEqual([]);
+    expect(findings(IMPORT + typed)).toHaveLength(2);
+  });
+
+  it("names a value that can be no table", () => {
+    expect(findings(IMPORT + stat("null"))[0]).toContain("`data` on `Stat` is null; it takes an object with `columns` and `rows`.");
+    expect(findings(IMPORT + stat('{ columns: "a", rows: [] }'))[0]).toContain('`columns` in a `TypedTable` is "a"; it takes an array of `Column` objects.');
+    expect(findings(IMPORT + stat("{ columns: [[]], rows: [] }"))[0]).toContain("A `Column` is an array; it takes an object with `key` and `kind`.");
+    expect(findings(IMPORT + stat("undefined"))).toEqual([]);
+  });
+
   it.each([
     ["a let", "let data = BAD;"],
     ["a name used twice", "const data = BAD;\nfunction f(data) { return data; }"],
     ["a name also destructured", "const data = BAD;\nconst g = () => { const { data } = useQuery(); };"],
     ["an object changed later", "const data = { columns: [] };\ndata.rows = load();"],
+    ["one changed behind a cast", "const data = { columns: [] };\n(data as any).rows = [];"],
+    ["one changed behind a !", "const data = { columns: [] };\ndata!.rows = [];"],
+    ["one a function was given", "const data = { columns: [] };\nObject.assign(data, { rows });"],
+    ["one changed by its other name", "const data = { columns: [] };\nconst d = data;\nd.rows = [];"],
+    ["one changed by a pattern", "const data = { columns: [] };\n({ rows: data.rows } = load());"],
+    ["one changed by a loop", "const data = { columns: [] };\nfor (data.rows of all) break;"],
+    ["one kept in a let", "const data = { columns: [] };\nlet d = [data];\nd[0].rows = [];"],
+    ["one returned", "const data = { columns: [] };\nconst get = () => data;"],
     ["a call", "const data = build(BAD);"],
     ["a loop of names", "const data = other;\nconst other = data;"],
   ])("skips %s, and says so", (_, declared) => {

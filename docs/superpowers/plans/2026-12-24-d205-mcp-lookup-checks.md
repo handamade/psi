@@ -5,7 +5,7 @@ Spec: `docs/superpowers/specs/2026-12-24-d205-mcp-lookup-checks-design.md`. Ever
 1. **Safe `check`** (`packages/mcp/src/check`, `nearest.ts`)
    - `parse.ts`: an iterative `walk` that hands a value down to children, an iterative `tagOf`, the stricter fragment
      retry, a finding for code nested too deeply.
-   - `nearest.ts`: skip candidates whose length rules them out. `rules.ts`: one lookup per component and attribute.
+   - `nearest.ts`: skip candidates whose length rules them out. `rules.ts`: messages are built only for the findings listed.
    - `index.ts`: caps for findings, "Not checked" and "Skipped"; long names cut.
 2. **`forwardsRest`** (`packages/react/scripts/pass-through.ts`, used by both `emit-manifest.ts` and both `emit-docs.ts`)
    - Read from the source; the build fails on a contradiction. The sentence under each props table. The site shows it.

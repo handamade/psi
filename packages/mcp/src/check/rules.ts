@@ -1,6 +1,6 @@
 import { distance, hint, nearest } from "../nearest.js";
 import type { ComponentEntry } from "../types.js";
-import { createDataCheck, createDataSources } from "./data.js";
+import { createDataCheck, createDataSources, type Place } from "./data.js";
 import type { CheckIndex } from "./index.js";
 import { clip, literalUnion, show } from "./literal.js";
 import { parseSource, position, tagOf, walk, type AnyNode } from "./parse.js";
@@ -203,12 +203,18 @@ export function checkAccessibleName(el: Element, ctx: RuleContext): void {
   );
 }
 
+/** `x={undefined}` and `x={null}`: the attribute is not there. */
+function isNothing(attribute: AnyNode): boolean {
+  const e = (attribute.value as AnyNode | null)?.expression as AnyNode | undefined;
+  return e?.type === "NullLiteral" || (e?.type === "Identifier" && e.name === "undefined");
+}
+
 /** D205: an icon is `aria-hidden` unless told otherwise, so a name on one is
  * never read. A spread or a computed `aria-hidden` may say otherwise. */
 function checkHiddenIcon(el: Element, ctx: RuleContext): void {
   if (el.spread) return;
   const label = el.attrs.find((a) => a.name === "aria-label" || a.name === "aria-labelledby");
-  if (!label || (label.value.kind === "literal" && label.value.value === "")) return;
+  if (!label || (label.value.kind === "literal" && label.value.value === "") || isNothing(label.node)) return;
   const hidden = el.attrs.find((a) => a.name === "aria-hidden")?.value;
   if (hidden && !(hidden.kind === "literal" && (hidden.value === true || hidden.value === "true"))) return;
   ctx.find(
@@ -236,8 +242,10 @@ function unknownExport(name: string, source: string, packages: Record<string, st
   return `${says}; did you mean \`${best.near}\`${best.from === source ? "" : ` from ${best.from}`}?`;
 }
 
+export const emptyReport = (): Report => ({ findings: [], checked: new Map(), notChecked: new Map(), skipped: [] });
+
 export function runCheck(code: string, index: CheckIndex): Report {
-  const report: Report = { findings: [], checked: new Map(), notChecked: new Map(), skipped: [] };
+  const report = emptyReport();
   const parsed = parseSource(code);
   if (!parsed.ok) {
     report.findings.push({ line: parsed.line, column: parsed.column, rule: "parse", message: () => clip(parsed.message, 300) });
@@ -272,17 +280,10 @@ export function runCheck(code: string, index: CheckIndex): Report {
   /** The Psi packages this file imports from, in order of first import. */
   const psiSources = new Set<string>();
   const otherLocals = new Set<string>();
-  const definedHere = new Set<string>();
-  const sources = createDataSources();
-  const capitalized = (name: unknown): name is string => typeof name === "string" && /^[A-Z]/.test(name);
-  walk(ast, undefined, (n) => {
-    sources.visit(n);
-    if (n.type === "FunctionDeclaration" || n.type === "ClassDeclaration" || n.type === "VariableDeclarator") {
-      const id = n.id as AnyNode | null;
-      if (id && id.type === "Identifier" && capitalized(id.name)) definedHere.add(id.name);
-      return;
-    }
-    if (n.type !== "ImportDeclaration") return;
+  const sources = createDataSources(isPsi);
+  walk(ast, null as Place, (n, place) => {
+    const inside = sources.visit(n, place);
+    if (n.type !== "ImportDeclaration") return inside;
     const source = (n.source as AnyNode).value;
     const fromPsi = isPsi(source);
     if (fromPsi) psiSources.add(source);
@@ -302,6 +303,7 @@ export function runCheck(code: string, index: CheckIndex): Report {
       }
       psiLocals.set(local, name);
     }
+    return inside;
   });
   const hasPsiImport = psiLocals.size > 0;
   const notImported = `not imported from ${[...psiSources].join(" or ")}`;
@@ -310,10 +312,9 @@ export function runCheck(code: string, index: CheckIndex): Report {
   function resolve(tag: string): { name: string } | { name: null; why: string | null } {
     if (/^[a-z]/.test(tag)) return { name: null, why: null };
     if (tag.includes(".")) return { name: null, why: "member expression" };
-    if (!psiLocals.has(tag)) {
-      if (definedHere.has(tag)) return { name: null, why: "defined in this file" };
-      if (otherLocals.has(tag)) return { name: null, why: hasPsiImport ? notImported : "imported from elsewhere" };
-    }
+    if (otherLocals.has(tag)) return { name: null, why: hasPsiImport ? notImported : "imported from elsewhere" };
+    // A parameter or a variable may be the one this tag means, imported or not (D205).
+    if (sources.bindings(tag) > (psiLocals.has(tag) ? 1 : 0)) return { name: null, why: "defined in this file" };
     const name = hasPsiImport ? psiLocals.get(tag) : components.has(tag) ? tag : undefined;
     if (name !== undefined) return { name };
     return { name: null, why: hasPsiImport ? notImported : exported.has(tag) ? NO_ENTRY : "not a Psi export" };

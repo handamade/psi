@@ -25,6 +25,9 @@ describe("forwardsRest (D205)", () => {
     [false, 'export function A({ a, ...name }: P) { return <p aria-label={name["aria-label"]} id={name.id}>{a}</p>; }'],
     // Something else is done with them: no claim.
     [null, "export function A({ a, ...given }: P) { return cloneElement(a, pick(given)); }"],
+    [null, 'export function A(props: P) { return createElement("p", props); }'],
+    [null, "export function A(props: P) { return React.cloneElement(props.children, pick(props)); }"],
+    [false, 'export function A(props: P) { return createElement("p", { id: props.id }); }'],
     // Another object's rest is not the props'.
     [false, "export function A({ a }: P) { const { b, ...rest } = use(a); return <p {...rest}>{b}</p>; }"],
   ])("is %s for %s", (expected, code) => {

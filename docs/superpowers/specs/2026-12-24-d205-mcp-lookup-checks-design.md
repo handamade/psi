@@ -41,10 +41,13 @@ false alarms.
   60 characters.
 - **The nearest name is looked up only for the problems that are listed,** so 50 times at most, and names whose length
   alone rules them out are not measured. No cache is needed on top.
+- **A check stops after 3 seconds** and says so. Babel's parser takes twice as long for each further level of
+  `<T>({x=<T>({x=…`, so 163 characters took 3 seconds and 210 would take hours; no limit on the length helps. Node's
+  `vm` timeout ends it from outside, in the same call, so `checkMarkdown` stays a plain function.
 - **No walk is recursive.** Code nested deeper than the parser can read gets a finding that says so.
 - **Sibling elements that end in `;` are read.** The wrapped code is accepted only if what stands between the elements
-  is not code: nothing but spaces and semicolons when it ends in `;`, and no `;` or `=` inside a text when it ends in
-  `>`. Otherwise the first syntax error is reported. This also closes the hidden error in the table.
+  is not code: nothing but spaces, semicolons and comments when it ends in `;`, and no text with a `;` at the end of a
+  line when it ends in `>`. Otherwise the first syntax error is reported. This also closes the hidden error in the table.
 
 #### 2. What it now finds
 
@@ -58,9 +61,13 @@ false alarms.
   `rows` (`missing-required`), and a field that does not exist (`unknown-field`, a new rule).
 
 **Which `data` it can read:** an object written in the attribute, or a `const` in the same file when nothing else in the
-file has that name. `as` and `satisfies` are seen through. An unknown field is reported only where TypeScript would refuse
-it too: in the attribute, or on a `const` typed as `TypedTable`. A plain `const` may carry a field for the app's own use.
+file has that name and every other use of it only reads it: in an attribute, or inside another such `const`. After
+`fill(data)`, `data.rows` or `const d = data; d.rows = []` it is skipped, because the file may have changed it. `as` and `satisfies` are seen through. An unknown field is reported only where TypeScript would refuse
+it too: in the attribute, or on a `const` typed as Psi's `TypedTable`, not as the app's own type of that name. A plain `const` may carry a field for the app's own use.
 Anything else is listed as skipped. Extra keys in a row are not reported.
+
+**A component's name that the file binds again,** as a parameter or a variable, may be the app's own, so its elements are
+not checked. The report says so.
 
 #### 3. Facts from the build, not lists by hand
 
@@ -102,6 +109,7 @@ Anything else is listed as skipped. Extra keys in a row are not reported.
 
 | Question | Default |
 | --- | --- |
+| How long may one check take? | 3 seconds. Code of 20,000 characters takes well under one |
 | How many findings? | 50, about 8 KB. Fix those and check again |
 | New rule names? | One, `unknown-field`. The rest fit rules that exist |
 | Does the overview get a row for utilities? | No, it is full. Its `topic:utilities` row now says "Utility classes" |

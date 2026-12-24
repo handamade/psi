@@ -1,6 +1,7 @@
 import type { PsiIndex } from "../types.js";
 import { clip } from "./literal.js";
-import { runCheck, type Report } from "./rules.js";
+import { withinTime } from "./limit.js";
+import { emptyReport, runCheck, type Report } from "./rules.js";
 
 export const MAX_CODE = 20_000;
 /** D205: how much of the report is written out. The head keeps the full count. */
@@ -33,12 +34,20 @@ function summary(report: Report): string[] {
 }
 
 /** Reports Psi components, props, values, slots and accessible names in a
- * JSX snippet that do not match the manifest. Never rewrites the code. */
-export function checkMarkdown(code: string, index: CheckIndex): string {
+ * JSX snippet that do not match the manifest. Never rewrites the code.
+ * `limitMs` is how long it may take. */
+export function checkMarkdown(code: string, index: CheckIndex, limitMs?: number): string {
   if (code.length > MAX_CODE) {
     throw new CheckInputError(`code is ${code.length} characters; the limit is ${MAX_CODE}.`);
   }
-  const report = runCheck(code, index);
+  const done = withinTime(() => reportMarkdown(runCheck(code, index)), limitMs);
+  if (done) return done.value;
+  const late = emptyReport();
+  late.findings.push({ line: 1, column: 1, rule: "parse", message: () => "The code takes too long to read. Check a smaller part of it." });
+  return reportMarkdown(late);
+}
+
+function reportMarkdown(report: Report): string {
   const findings = [...report.findings].sort((a, b) => a.line - b.line || a.column - b.column);
   const total = findings.length;
   const more = total - MAX_FINDINGS;

@@ -27,14 +27,25 @@ async function parserLoaded(steps: string): Promise<boolean[]> {
 }
 
 describe("the JSX parser (D205)", () => {
-  it("is not loaded by the hosted function's import, only by a check", async () => {
+  it("is not loaded by the hosted function until it is asked for a check", async () => {
     const seen = await parserLoaded(`
       const { createMcpHandler, loadIndex } = await from("http.js");
-      createMcpHandler(await loadIndex());
+      const handler = createMcpHandler(await loadIndex());
+      const { createServer } = await import("node:http");
+      const server = createServer((req, res) => void handler(req, res));
+      await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
       note();
-      await from("check/index.js");
-      note();
+      const call = async (name, args) => {
+        const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
+        const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
+        const res = await fetch("http://127.0.0.1:" + server.address().port + "/mcp", { method: "POST", headers, body });
+        if (!(await res.text()).includes("# ")) throw new Error(name + " did not answer: " + res.status);
+        note();
+      };
+      await call("get", { id: "Button" });
+      await call("check", { code: "<Button>A</Button>" });
+      server.close();
     `);
-    expect(seen).toEqual([false, true]);
+    expect(seen).toEqual([false, false, true]);
   }, 20_000);
 });

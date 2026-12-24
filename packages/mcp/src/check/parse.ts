@@ -14,18 +14,41 @@ export type Parsed =
 
 const OPTIONS = { sourceType: "module" as const, plugins: ["jsx", "typescript"] as ParserPlugin[] };
 
+/** Text without its comments. A loop: a pattern would read the rest of the text
+ * again for each comment that does not end. */
+function withoutComments(text: string): string {
+  const kept: string[] = [];
+  let from = 0;
+  while (from < text.length) {
+    const at = text.indexOf("/", from);
+    const next = at === -1 ? "" : text[at + 1];
+    if (at === -1) break;
+    if (next !== "/" && next !== "*") {
+      kept.push(text.slice(from, at + 1));
+      from = at + 1;
+      continue;
+    }
+    kept.push(text.slice(from, at), " ");
+    const end = next === "/" ? text.indexOf("\n", at) : text.indexOf("*/", at + 2);
+    from = end === -1 ? text.length : next === "/" ? end : end + 2;
+  }
+  kept.push(text.slice(from));
+  return kept.join("");
+}
+
 /** Whether a fragment put around the code turned statements into JSX text
- * (D205). What stands between sibling elements may be spaces and semicolons.
- * Code that ends in `>` may have words there too, but none that hold a `;` or
- * a `=`. */
+ * (D205). What stands between sibling elements may be spaces, semicolons and
+ * comments. Code that ends in `>` may have words there too, but none that end
+ * a line with a semicolon. */
 function swallowedCode(ast: AnyNode, endsInSemicolon: boolean): boolean {
   const [statement] = (ast.program as AnyNode).body as AnyNode[];
   const wrapper = statement.expression as AnyNode;
   if (wrapper?.type !== "JSXFragment") return true;
   return (wrapper.children as AnyNode[]).some((child) => {
     if (child.type !== "JSXText") return false;
-    const text = (child.value as string).replace(/^[\s;]+|[\s;]+$/g, "");
-    return endsInSemicolon ? text !== "" : /[;=]/.test(text);
+    const text = withoutComments(child.value as string);
+    if (!/[^\s;]/.test(text)) return false;
+    return endsInSemicolon || /;[ \t]*(\n|$)/.test(text);
   });
 }
 
