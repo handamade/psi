@@ -24,7 +24,7 @@ Scale names follow the same rule: they are pixel-true. `psi-gap-8` is 8px, and `
 
 ## Dense screens
 
-Do not pass `size={24}` to every control. Put `data-psi-density="compact"` on `<html>`, or on one region, and every control without a `size` takes its 24px row there. Tags go to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller.
+Do not pass `size={24}` to every control. Put `data-psi-density="compact"` on `<html>`, or on one region, and the buttons, fields, tables, tabs and pagers in it that have no `size` take their 24px row. Tags go to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller.
 
 ```html
 <html data-psi-theme="light" data-psi-density="compact">

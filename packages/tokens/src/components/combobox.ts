@@ -43,7 +43,8 @@ export const comboboxVars: Record<string, string> = {
   "40-padding-inline-end": "var(--psi-space-4)",
   "48-padding-inline-end": "var(--psi-space-4)",
 
-  // The Tags of `multiple`, which its rows are built around.
+  // The Tags of `multiple`, which its rows are built around. Resolved at :root or
+  // where the density is set: with --psi-tag-height on another element, set both.
   "tag-height": "var(--psi-tag-height)",
 
   // ── The popup: the shared popup surface, as Menu's is (D179) ──

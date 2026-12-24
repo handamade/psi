@@ -10,6 +10,7 @@ import { Banner } from "../../../../packages/react/src/Banner/Banner.js";
 import { Button } from "../../../../packages/react/src/Button/Button.js";
 import { Card } from "../../../../packages/react/src/Card/Card.js";
 import { Combobox } from "../../../../packages/react/src/Combobox/Combobox.js";
+import { CursorPagination } from "../../../../packages/react/src/CursorPagination/CursorPagination.js";
 import { Dialog } from "../../../../packages/react/src/Dialog/Dialog.js";
 import { Field } from "../../../../packages/react/src/Field/Field.js";
 import { FieldStack } from "../../../../packages/react/src/FieldStack/FieldStack.js";
@@ -31,6 +32,7 @@ import { MenuText } from "../../../../packages/react/src/Menu/MenuText.js";
 import { NavGroup } from "../../../../packages/react/src/NavTree/NavGroup.js";
 import { NavItem } from "../../../../packages/react/src/NavTree/NavItem.js";
 import { NavTree } from "../../../../packages/react/src/NavTree/NavTree.js";
+import { Pagination } from "../../../../packages/react/src/Pagination/Pagination.js";
 import { Panel } from "../../../../packages/react/src/Panel/Panel.js";
 import { Segment } from "../../../../packages/react/src/SegmentedControl/Segment.js";
 import { SegmentedControl } from "../../../../packages/react/src/SegmentedControl/SegmentedControl.js";
@@ -267,8 +269,11 @@ function RestSample() {
       </Banner>
       <InlineAlert data-testid="inline-alert" variant="danger" title="Limit reached">Ask the desk head to raise it.</InlineAlert>
       <div data-testid="toast"><Toast variant="success" onDismiss={() => {}} action={<Button variant="ghost">Undo</Button>}>Order placed.</Toast></div>
+      <div data-testid="pager"><Pagination page={2} pageCount={12} onPageChange={() => {}} /></div>
+      <div data-testid="cursor-pager"><CursorPagination hasPrevious hasNext onPrevious={() => {}} onNext={() => {}} /></div>
       <div data-testid="stat"><Stat data={volume} label="Spot" field="spot" compare="forward" locale="en-GB" /></div>
       <div data-testid="bar"><BarChart data={volume} label="Volume by month" x="month" series={["spot", "forward"]} locale="en-GB" /></div>
+      <div data-testid="bars-across"><BarChart data={volume} label="Volume, across" x="month" series={["spot"]} orientation="horizontal" locale="en-GB" /></div>
       <div data-testid="line"><LineChart data={volume} label="Volume" x="month" series={["spot", "forward"]} locale="en-GB" /></div>
       <div data-testid="empty"><BarChart data={noVolume} label="No volume" x="month" series={["spot"]} locale="en-GB" /></div>
       <div data-testid="chart-view"><BarChart data={volume} label="As a table" x="month" series={["spot"]} defaultView="table" locale="en-GB" /></div>

@@ -30,7 +30,8 @@ export const chartVars: Record<string, string> = {
   warning: "var(--psi-fg-warning)",
   // D195: the chart's title, in the heading face whatever titleAs is.
   "title-font": "var(--psi-text-heading-14-20-medium)",
-  // D196: spacing, which compact density tightens.
+  // D196: spacing, which compact density tightens. "gap" is an empty chart's,
+  // from its title to its line; with data the title is in a Tabs bar, whose gap it is.
   gap: "var(--psi-space-8)",
   "legend-gap": "var(--psi-space-12)",
   "key-gap": "var(--psi-space-6)",

@@ -11,7 +11,7 @@ Psi reads the theme and the density from two attributes and stores neither. This
 | Theme: light, dark, or the system's | `psi-theme`: `light` or `dark`, and nothing for the system's | `data-psi-theme` |
 | Density: default or compact | `psi-density`: `default` or `compact` | `data-psi-density` |
 
-Set both on `<html>`, not on an element inside the page. Toasts, and the page's own background and scrollbar, are outside that element. Both dark and light theme files must be imported, in the order [Dark mode](/docs/get-started/dark-mode/) gives.
+Set both on `<html>`, not on an element inside the page. The page's own background and scrollbar are outside that element, and so are toasts, which show where their provider stands. Both dark and light theme files must be imported, in the order [Dark mode](/docs/get-started/dark-mode/) gives.
 
 ## Before the first paint
 
@@ -38,9 +38,12 @@ A choice read after the page has loaded shows the wrong theme first, then the ri
 </script>
 ```
 
-The density starts at `default`, because no browser setting says that a person wants a dense screen. An app that is dense by nature can start at `compact`: change the last line, and the two places in the module below that say `default`.
+The density starts at `default`, because no browser setting says that a person wants a dense screen. An app that is dense by nature can start at `compact` instead, with these three changes:
 
-- **Rendered on a server:** the attributes are not in the server's HTML, so give `<html>` React's `suppressHydrationWarning`.
+- in the script and in the module's `stored()`: `density === "default" ? "default" : "compact"`
+- in the module's `start`: `density: "compact"`
+
+- **Rendered on a server:** the attributes are not in the server's HTML, so give `<html>` React's `suppressHydrationWarning`. With server components, start both files below with `"use client"` and import the module from a client component.
 - **With a content security policy:** an inline script needs a nonce or a hash.
 - **More than one app on one origin:** they share storage. Put the app's name in the two keys, here and below.
 
@@ -98,7 +101,9 @@ export function setPreferences(change: Partial<Preferences>) {
 if (typeof window !== "undefined") {
   show(stored());
   // Fires in the app's other windows, never in the one that made the change.
-  window.addEventListener("storage", () => show(stored()));
+  window.addEventListener("storage", ({ key }) => {
+    if (key === null || key === "psi-theme" || key === "psi-density") show(stored());
+  });
   // A page the back button brings back heard nothing while it was away.
   window.addEventListener("pageshow", (event) => event.persisted && show(stored()));
   // The system went dark: "system" follows it, and a choice stays.
@@ -156,10 +161,10 @@ export function DisplaySettings() {
 
 Every open window and tab of the app follows a change at once, through the browser's `storage` event. You need no channel of your own, and nothing on the server. It covers one browser profile: windows on the same origin.
 
-To carry the choice to a person's other devices, save it with their account as well. Keep the browser's copy: it is what the script in `<head>` can read before the first paint. When the account's answer arrives, pass it to `setPreferences`.
+To carry the choice to a person's other devices, save it with their account as well. Keep the browser's copy: it is what the script in `<head>` can read before the first paint. When the account's answer arrives, pass the fields it has to `setPreferences`, and leave out the ones it does not.
 
 ## What compact changes
 
-Every part of Psi with a size or a padding of its own follows `data-psi-density="compact"`: controls and table rows go to 24px, tags to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller. The text of a message and the text on the page stay 14px. A `size` or a `gap` you pass wins over the density. The height of a chart and the space between your own parts stay yours.
+Controls and table rows go to 24px, tags to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller. The text of a message and the text on the page stay 14px. `Textarea`, `Tooltip`, `Checkbox`, `Radio` and `Switch` do not change. A `size` or a `gap` you pass wins over the density. The height of a chart and the space between your own parts stay yours.
 
 A region can differ from the page. `data-psi-density="default"` on an element inside a compact page gives that part the default size again.

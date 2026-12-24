@@ -26,8 +26,8 @@ const CARRIED: Record<keyof ChartLayout, "width" | "height" | "paddingTop" | "pa
 
 function read(el: HTMLElement): ChartLayout {
   const css = getComputedStyle(el);
-  // No width: a document with no layout, or without the tokens. The defaults then, whole.
-  if (!(Number.parseFloat(css.width) > 0)) return DEFAULT_LAYOUT;
+  // Without the tokens a padding computes to 0, not to nothing: the defaults then, whole.
+  if (css.getPropertyValue("--psi-chart-axis-width") === "") return DEFAULT_LAYOUT;
   const layout = { ...DEFAULT_LAYOUT };
   for (const key of Object.keys(CARRIED) as (keyof ChartLayout)[]) {
     const px = Number.parseFloat(css[CARRIED[key]]);
@@ -38,12 +38,12 @@ function read(el: HTMLElement): ChartLayout {
 
 const same = (a: ChartLayout, b: ChartLayout) => (Object.keys(a) as (keyof ChartLayout)[]).every((k) => a[k] === b[k]);
 
-/** The layout tokens where the chart stands, for a plot drawn by script (D196). The browser resolves them into the box of a hidden element, so a density, a theme or an app's own value all count, and an observer on that box draws the chart again when one of them changes. */
+/** The layout tokens where the chart stands, for a plot drawn by script (D196). The browser resolves them into the box of a hidden element, so a density, a theme or an app's own value all count, and an observer on that box draws the chart again when the box changes size. */
 export function useChartLayout(): [RefCallback<HTMLSpanElement>, ChartLayout] {
   const [node, setNode] = useState<HTMLSpanElement | null>(null);
   const [layout, setLayout] = useState(DEFAULT_LAYOUT);
   const ref = useCallback((el: HTMLSpanElement | null) => setNode(el), []);
-  // Before the first paint: a chart with a fixed width is drawn at once.
+  // Before the first paint, but for one case: a chart with a fixed width that a server drew has the default layout until this runs.
   useLayoutEffect(() => {
     if (!node) return;
     const update = () => {

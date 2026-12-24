@@ -160,7 +160,8 @@ const defaultPageMessage = (page: number, pageCount: number) => `Page ${page} of
  * fixed slot count of one width (D127). Below 560px of viewport it shows its
  * compact form. Standalone rather than a
  * Table family member: `table-pagination` composes it as a Toolbar sibling of
- * the page-size Select. */
+ * the page-size Select. In compact density its buttons are 24px. Changed in
+ * 0.47.0: they were 32px there too (D196). */
 export function Pagination({
   page,
   pageCount,
@@ -234,7 +235,6 @@ export function Pagination({
     >
       <IconButton
         aria-label={previousLabel ?? words.previousLabel ?? "Previous page"}
-        size={32}
         variant="ghost"
         disabled={!hasPages || effectivePage <= 1}
         onClick={(event) => pressArrow(event, effectivePage - 1)}
@@ -257,7 +257,6 @@ export function Pagination({
         ) : (
           <Button
             key={item.page}
-            size={32}
             variant={item.page === effectivePage ? "accent-subtle" : "ghost"}
             className={styles.slot}
             data-only={item.only}
@@ -274,7 +273,6 @@ export function Pagination({
 
       <IconButton
         aria-label={nextLabel ?? words.nextLabel ?? "Next page"}
-        size={32}
         variant="ghost"
         disabled={!hasPages || effectivePage >= pageCount}
         onClick={(event) => pressArrow(event, effectivePage + 1)}

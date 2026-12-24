@@ -53,6 +53,7 @@ D174's two rules stand. Three cases are new:
 | `Tag` | `--psi-tag-height`, `-padding-inline` | 24, 8 | 20, 6 |
 | `StatusTag` without `size` | `--psi-status-tag-default-*` | the 24 row | the 20 row |
 | `Combobox` without `size` | `--psi-combobox-default-*` | the 32 row | the 24 row |
+| `Pagination`, and `CursorPagination` without `size` | the default button row, `--psi-pagination-slot-min`, `-ellipsis-font` | 32, 24, 14/20 | 24, 16, 12/16 |
 | `Combobox` list | `--psi-combobox-option-font`, `-padding-block`, `-padding-inline`, `-gap` | 14/20, 8, 12, 8 | 12/16, 6, 8, 6 |
 | `Menu`, every item and `MenuText` | `--psi-menu-font`, `-item-padding-block`, `-item-padding-inline`, `-tick-gap` | 14/20, 8, 12, 8 | 12/16, 6, 8, 6 |
 | `Dialog` | `--psi-dialog-padding`, `-gap`, `-header-gap`, `-heading-gap`, `-footer-gap`, `-title-font` | 24, 16, 12, 4, 8, 18/28 | 16, 12, 8, 2, 6, 14/20 |
@@ -80,7 +81,7 @@ Already right, no change: `Card` (gap and padding, the featured form too), `Pane
 | Token (`--psi-chart-…`) | Default | Compact |
 |---|--:|--:|
 | `title-font` | 14/20 | 12/16 |
-| `gap`, title to plot | 8 | 6 |
+| `gap`, title to text in an empty chart | 8 | 6 |
 | `legend-gap`, `key-gap` | 12, 6 | 8, 4 |
 | `empty-padding` | 24 | 16 |
 | `stat-font`, `stat-gap` | 24/32, 4 | 18/28, 2 |
@@ -94,9 +95,12 @@ Already right, no change: `Card` (gap and padding, the featured form too), `Pane
   gets the room the axes give up.
 - Axis and legend text is 12/16 already, the smallest style Psi has, and stays. So does the 112px
   for the names beside horizontal bars, because the names do not get shorter.
+- With data the title stands in a `Tabs` bar, and the 16px under it are `Tabs`' and stay.
 - The room for the axes is drawn by script, which has to read the tokens. A hidden, empty element in
   each plot carries them, and a `ResizeObserver` on it redraws the chart when the density changes.
-  This works for a density set by attribute anywhere above, and for a token an app sets itself.
+  This works for a density set by attribute anywhere above, and for a token an app sets itself. A chart
+  with a fixed `width` that a server drew has the default layout until React takes over, then moves its plot by
+  16px in compact. Hiding it until then would be worse: such a chart also shows without JavaScript.
 
 #### 5. What stays, and why
 
@@ -105,7 +109,7 @@ Already right, no change: `Card` (gap and padding, the featured form too), `Pane
 | `Stack` default gap, `psi-gap-*`, the gap between toasts and to the window's edge | Space between components is the author's (D174). `Grid`'s default follows because it is the gutter of a whole screen of cards, and `gap` sets it. |
 | Text of `Dialog`, `Banner`, `InlineAlert`, `Toast`; `NavTree`'s 14/20 | Reading text (D174). |
 | `Checkbox`, `Radio`, `Switch` | At the 24px target already. |
-| `Textarea`, `Tooltip`, `Meter`, `Pagination`'s gaps, `PageHeading`, `NavBar` height | No size of their own to step down, or one per page. `Pagination`'s buttons follow. |
+| `Textarea`, `Tooltip`, `Meter`, the pagers' gaps, `PageHeading`, `NavBar` height | No size of their own to step down, or one per page. |
 | `Dialog` widths, `Toast` widths, the overlay sidebar's margin | The app's, or the room beside a layer. |
 | `Menu` least width and tallest height, popup padding 4 | Rule 2 would not help: a menu is as wide as its words, and 4 is the ring's room. |
 | `NavBar`'s sidebar toggle | The bar's height does not change; an app passes its size (D188). |

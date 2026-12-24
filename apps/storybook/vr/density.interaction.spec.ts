@@ -275,11 +275,15 @@ const restOf = (page: Page, scope: string) =>
       combobox: height(control("combobox")),
       combobox32: height(control("combobox-32")),
       multiple: height(control("combobox-multiple")),
+      pager: [...new Set([...q("pager").querySelectorAll("nav > *")].filter((el) => el.getClientRects().length > 0 && !el.matches(".psi-sr-only"))
+        .map((el) => (el.matches("button") ? `${Math.round(el.getBoundingClientRect().width)}x${height(el)}` : style(el).fontSize)))].sort(),
+      cursorPager: height(q("cursor-pager").querySelector("button")!),
       banner: padding(q("banner")),
       alert: padding(q("inline-alert")),
       toast: padding(q("toast").firstElementChild!),
       message: style(q("banner")).fontSize,
       chart: height(figure),
+      across: height(q("bars-across").querySelector("figure")!),
       barPlot: plot("bar"),
       linePlot: plot("line"),
       chartRow: height(table.querySelector("tbody tr")!),
@@ -289,20 +293,23 @@ const restOf = (page: Page, scope: string) =>
 
 test("the rest of compact: tags, gaps, Combobox, messages and charts @interaction", async ({ page }) => {
   await page.goto(REST, { waitUntil: "networkidle" });
+  // Six rows of bars, whose number sets this chart's height, the same in both.
+  const { across } = await restOf(page, "default");
+  expect(across).toBeGreaterThan(200);
   expect(await restOf(page, "default")).toEqual({
     tag: 24, status: 24, status24: 24, status20: 20,
     fieldGap: "24px", fieldGap24: "24px", gridGap: "16px", gridGap16: "16px",
-    combobox: 32, combobox32: 32, multiple: 32,
+    combobox: 32, combobox32: 32, multiple: 32, pager: ["14px", "32x32"], cursorPager: 32,
     banner: "12px 16px", alert: "12px 16px", toast: "12px 16px", message: "14px",
-    chart: 280, barPlot: "translate(56,8)", linePlot: "translate(56,8)", chartRow: 32, chartTable: "default",
+    chart: 280, across, barPlot: "translate(56,8)", linePlot: "translate(56,8)", chartRow: 32, chartTable: "default",
   });
   expect(await restOf(page, "compact")).toEqual({
     tag: 20, status: 20, status24: 24, status20: 20,
     fieldGap: "16px", fieldGap24: "24px", gridGap: "12px", gridGap16: "16px",
-    combobox: 24, combobox32: 32, multiple: 24,
+    combobox: 24, combobox32: 32, multiple: 24, pager: ["12px", "24x24"], cursorPager: 24,
     banner: "8px 12px", alert: "8px 12px", toast: "8px 12px", message: "14px",
     // The chart keeps the height it is given; its axes take less of it.
-    chart: 280, barPlot: "translate(40,6)", linePlot: "translate(40,6)", chartRow: 24, chartTable: "default",
+    chart: 280, across, barPlot: "translate(40,6)", linePlot: "translate(40,6)", chartRow: 24, chartTable: "default",
   });
 });
 

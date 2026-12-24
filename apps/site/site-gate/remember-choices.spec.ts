@@ -59,6 +59,9 @@ test("a stored choice is on the page before its body is read, and nothing change
   await openApp(page);
   await choose(page, { theme: "dark", density: "compact" });
   expect(await shown(page)).toBe("dark compact");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await shown(page), "a chosen theme stays when the system's changes").toBe("dark compact");
   await openApp(page);
   expect(await page.evaluate("window.atBody")).toBe("dark compact");
   const changes = await page.evaluate<string[]>("window.changes");
@@ -81,6 +84,29 @@ test("the app's other windows follow a change, and a choice made in each is kept
   await expect.poll(() => shown(other)).toBe("light compact");
   await other.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => shown(other)).toBe("dark compact");
+});
+
+test("a page the back button brings back takes a change it did not hear", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openApp(page);
+  // Storage events reach other windows only, so a write in this one is unheard, as one is in a page put away.
+  await page.evaluate(() => localStorage.setItem("psi-density", "compact"));
+  expect(await shown(page)).toBe("light default");
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  expect(await shown(page)).toBe("light compact");
+});
+
+test("another key in storage changes nothing", async ({ page, context }) => {
+  await openApp(page);
+  const other = await context.newPage();
+  await openApp(other);
+  await page.evaluate(() => { window.document.documentElement.dataset.psiDensity = "compact"; });
+  await other.evaluate(() => { localStorage.setItem("unrelated", "1"); });
+  // A change it does follow comes after, so the unrelated one has been heard by then.
+  await page.evaluate(() => { (window as never as { heard: string[] }).heard = []; window.addEventListener("storage", (e) => (window as never as { heard: string[] }).heard.push(e.key!)); });
+  await other.evaluate(() => { localStorage.setItem("unrelated", "2"); });
+  await expect.poll(() => page.evaluate("window.heard")).toEqual(["unrelated"]);
+  expect(await shown(page)).toMatch(/ compact$/);
 });
 
 test("with storage blocked, a choice lasts as long as the page", async ({ page }) => {

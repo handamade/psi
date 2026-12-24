@@ -27,11 +27,22 @@ describe("useChartLayout (D196)", () => {
     vi.stubGlobal("ResizeObserver", class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
     const { container } = render(<Probe />);
     Object.assign(box(container).style, compact);
+    box(container).style.setProperty("--psi-chart-axis-width", "40px");
     act(() => fire());
     expect(seen.at(-1)).toEqual({ axisWidth: 40, axisHeight: 16, tickGap: 6, tickOffset: 12, plotPadding: 6, plotEnd: 12 });
     const last = seen.at(-1);
     act(() => fire());
     expect(seen.at(-1)).toBe(last); // the same object: nothing is drawn again
+  });
+
+  it("takes a token set to 0 as 0, not as a missing one", () => {
+    let fire = () => {};
+    vi.stubGlobal("ResizeObserver", class { constructor(cb: () => void) { fire = cb; } observe() {} disconnect() {} });
+    const { container } = render(<Probe />);
+    Object.assign(box(container).style, compact, { width: "0px" });
+    box(container).style.setProperty("--psi-chart-axis-width", "0px");
+    act(() => fire());
+    expect(seen.at(-1)).toMatchObject({ axisWidth: 0, axisHeight: 16 });
   });
 
   it("is hidden from assistive technology", () => {

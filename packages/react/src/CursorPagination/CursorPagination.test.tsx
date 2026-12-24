@@ -131,4 +131,12 @@ describe("CursorPagination keeps focus when a button disables itself (D127)", ()
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("button", { name: "Previous" })).not.toHaveFocus();
   });
+
+  it("takes the density's button size without a size, and the size with one (D196)", () => {
+    const pager = <CursorPagination hasPrevious hasNext onPrevious={() => {}} onNext={() => {}} />;
+    const { rerender } = render(pager);
+    for (const b of screen.getAllByRole("button")) expect(b.className).toContain("sizeDefault");
+    rerender(<CursorPagination hasPrevious hasNext onPrevious={() => {}} onNext={() => {}} size={32} />);
+    for (const b of screen.getAllByRole("button")) expect(b.className).not.toContain("sizeDefault");
+  });
 });

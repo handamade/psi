@@ -26,6 +26,7 @@ import { chartVars } from "./chart.js";
 import { controlVars } from "./control.js";
 import { countVars } from "./count.js";
 import { gridVars } from "./grid.js";
+import { paginationVars } from "./pagination.js";
 import { dialogVars } from "./dialog.js";
 import { navbarVars } from "./navbar.js";
 import { panelVars } from "./panel.js";
@@ -63,6 +64,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   "file-input": withDefaultSize("file-input", fileInputVars, 32),
   input: withDefaultSize("input", inputVars, 32),
   grid: gridVars,
+  pagination: paginationVars,
   "inline-alert": inlineAlertVars,
   link: linkVars,
   media: mediaVars,
