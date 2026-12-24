@@ -169,6 +169,11 @@
 /* ── Forced colours ───────────────────────────────────────────── */
 
 @media (forced-colors: active) {
+  /* A button's border would show on every day, and today's says which it is. */
+  .day {
+    border-color: ButtonFace;
+  }
+
   .day[aria-selected],
   .day[data-end] {
     forced-color-adjust: none;

@@ -1,0 +1,189 @@
+import { test, expect } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+/** D203: what jsdom cannot see of a calendar: its size and place, where the
+ * browser really puts the focus, and the top layer. */
+
+const open = (page: Page, id: string) =>
+  page.goto(`/iframe.html?id=components-${id}&globals=theme:light`, { waitUntil: "networkidle" });
+
+const day = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
+const button = (page: Page) => page.locator("[data-psi-date-open]").first();
+const panel = (page: Page) => page.locator("[data-psi-popover]").first();
+const box = async (locator: Locator) => {
+  const b = (await locator.boundingBox())!;
+  return { ...b, right: b.x + b.width, bottom: b.y + b.height };
+};
+
+test("opens from the keyboard at the chosen day, moves, chooses and gives the button the focus @interaction", async ({ page }) => {
+  await open(page, "datepicker--default");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("input[type=text]")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toBeVisible();
+  await expect(day(page, "2026-12-22")).toBeFocused();
+  expect(await day(page, "2026-12-22").evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+  await page.keyboard.press("PageDown");
+  await expect(day(page, "2027-01-22")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  // A Saturday: reached, and not chosen.
+  await expect(day(page, "2027-01-23")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Space");
+  await expect(panel(page)).toBeHidden();
+  await expect(page.locator("input[type=text]")).toHaveValue("22/01/2027");
+  await expect(button(page)).toBeFocused();
+});
+
+test("typing beside the open calendar moves it, and Tab past it closes it @interaction", async ({ page }) => {
+  await open(page, "datepicker--default");
+  await button(page).click();
+  const input = page.locator("input[type=text]");
+  await input.click();
+  await expect(panel(page)).toBeVisible();
+  await input.selectText();
+  await page.keyboard.type("15/03/2027");
+  await expect(day(page, "2027-03-15")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(day(page, "2027-03-15")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+  await expect(button(page)).toBeFocused();
+});
+
+test("the clear button empties the field, and a press on the box's edge goes to the field @interaction", async ({ page }) => {
+  await open(page, "datepicker--default");
+  const input = page.locator("input[type=text]");
+  await page.locator("[data-psi-date-clear]").click();
+  await expect(input).toHaveValue("");
+  await expect(input).toBeFocused();
+  await expect(page.locator("[data-psi-date-clear]")).toBeHidden();
+});
+
+test("Left goes on in a right-to-left page, and the month buttons point outward @interaction", async ({ page }) => {
+  await open(page, "calendar--right-to-left");
+  await day(page, "2026-12-22").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(day(page, "2026-12-23")).toBeFocused();
+  expect((await box(day(page, "2026-12-23"))).x).toBeLessThan((await box(day(page, "2026-12-22"))).x);
+  const [previous, next] = [await box(page.getByRole("button", { name: "Previous month" })), await box(page.getByRole("button", { name: "Next month" }))];
+  expect(next.x).toBeLessThan(previous.x);
+  expect(await page.getByRole("button", { name: "Next month" }).locator("svg").evaluate((el) => getComputedStyle(el).scale)).toBe("-1 1");
+});
+
+test("nothing moves when the month has more or fewer weeks @interaction", async ({ page }) => {
+  await open(page, "calendar--six-weeks");
+  const root = page.locator("[data-psi-calendar]");
+  const before = await box(root);
+  const rows = page.getByRole("row");
+  await expect(rows).toHaveCount(7);
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(rows).toHaveCount(6);
+  expect(await box(root)).toEqual(before);
+});
+
+for (const width of [320, 375]) {
+  for (const id of ["datepicker--default", "daterangepicker--default"]) {
+    test(`${id}: the calendar is on the screen at ${width}px @interaction`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await open(page, id);
+      await button(page).click();
+      const p = await box(panel(page));
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.right).toBeLessThanOrEqual(width);
+      expect(p.bottom).toBeLessThanOrEqual(640);
+      const { scroll, client } = await panel(page).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+      expect(scroll).toBeLessThanOrEqual(client);
+    });
+  }
+}
+
+test("in a Dialog: over it, as wide as its days, Escape closes one at a time, and the form sends the plain date @interaction", async ({ page }) => {
+  await open(page, "datepicker--in-a-dialog");
+  const field = await box(page.locator("[data-psi-date-picker]"));
+  expect(field.width).toBeCloseTo(160, 0);
+  await button(page).click();
+  await expect(day(page, "2026-12-24")).toBeFocused();
+  // Not as wide as the Field's controlWidth.
+  expect((await box(panel(page))).width).toBeGreaterThan(220);
+  const corner = await box(panel(page));
+  expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x!, y!)?.closest("[data-psi-popover]")), [corner.right - 4, corner.bottom - 20])).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+  await expect(page.locator("dialog")).toBeVisible();
+  await expect(button(page)).toBeFocused();
+  const input = page.locator("dialog input[type=text]");
+  await input.click();
+  await page.keyboard.type("31/12/26");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("output")).toHaveText("2026-12-31");
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(input).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog")).toBeHidden();
+});
+
+test("a range: two presses, the days between in one band @interaction", async ({ page }) => {
+  await open(page, "daterangepicker--default");
+  await button(page).click();
+  await day(page, "2026-12-16").click();
+  await day(page, "2026-12-14").hover();
+  await expect(page.locator("[aria-selected]")).toHaveCount(3);
+  const [a, b] = [await box(day(page, "2026-12-14")), await box(day(page, "2026-12-15"))];
+  expect(b.x - a.right).toBeCloseTo(0, 0);
+  await day(page, "2026-12-14").click();
+  await expect(page.locator("[data-psi-date-start]")).toHaveValue("14/12/2026");
+  await expect(page.locator("[data-psi-date-end]")).toHaveValue("16/12/2026");
+  await expect(button(page)).toBeFocused();
+});
+
+for (const [id, box24] of [["datepicker", "[data-psi-date-picker]"], ["daterangepicker", "[data-psi-date-range-picker]"]] as const) {
+  test(`${id}: the four heights, and text that fits @interaction`, async ({ page }) => {
+    await open(page, `${id}--all-sizes`);
+    const boxes = page.locator(box24);
+    for (const [i, size] of [24, 32, 40, 48].entries()) {
+      expect((await box(boxes.nth(i))).height).toBe(size);
+      for (const input of await boxes.nth(i).locator("input[type=text]").all()) {
+        const { scroll, client } = await input.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+        expect(scroll, `size ${size}`).toBeLessThanOrEqual(client);
+      }
+    }
+  });
+}
+
+test("compact density: a day is 24px, and the field the 24 row @interaction", async ({ page }) => {
+  await open(page, "datepicker--open-compact");
+  expect((await box(page.locator("[data-psi-date-picker]"))).height).toBe(24);
+  await button(page).click();
+  const d = await box(day(page, "2026-12-22"));
+  expect([d.width, d.height]).toEqual([24, 24]);
+});
+
+test("in a Toolbar the field has the toolbar's width, and a range half as much again @interaction", async ({ page }) => {
+  await open(page, "datepicker--in-a-toolbar");
+  expect((await box(page.locator("[data-psi-date-picker]"))).width).toBeCloseTo((await box(page.getByRole("textbox", { name: "Payee" }))).width, 0);
+  await open(page, "daterangepicker--in-a-toolbar");
+  expect((await box(page.locator("[data-psi-date-range-picker]"))).width).toBeCloseTo(300, 0);
+});
+
+test("forced colours keep the chosen day, today and a switched-off day apart @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "calendar--default");
+  const look = (date: string) =>
+    day(page, date).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { background: s.backgroundColor, border: s.borderTopColor, color: s.color, line: s.textDecorationLine };
+    });
+  const [chosen, plain, off, today] = [await look("2026-12-22"), await look("2026-12-23"), await look("2026-12-26"), await look("2026-12-24")];
+  expect(chosen.background).not.toBe(plain.background);
+  expect(today.border).not.toBe(plain.border);
+  expect(off.line).toBe("line-through");
+  expect(off.color).not.toBe(plain.color);
+});

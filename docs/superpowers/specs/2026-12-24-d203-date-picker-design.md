@@ -63,6 +63,9 @@ D203 was checked free on `main` and every remote branch at spec time.
   other. The field then shows all four digits.
 - Nothing is clamped. Problems: `unreadable`, `too-early`, `too-late`, `unavailable`, and `reversed` for a range whose
   end is before its start. They show as `NumberInput`'s do: once the field is left, until solved.
+- A phone shows its number keys with the separators (`inputMode="decimal"`).
+- `clearable` is one button that empties the box, the range's both ends, and no tab stop, as on `Input`.
+- `reversed` marks the end, whichever of the two was typed last.
 - Alt+Down in the field opens the calendar, as on a native `<select>`.
 
 #### 5. The calendar
@@ -97,12 +100,13 @@ D203 was checked free on `main` and every remote branch at spec time.
 `Calendar` has component tokens, `--psi-calendar-*`: 32px days, 24 in compact density. The chosen day is the solid
 accent, the days between its tint, both pairs the contrast gate holds. Today has a border, a switched-off day a line
 through it, so none relies on colour. The pickers' box is `Input`'s own, styles and tokens, so a theme that changes one
-changes both.
+changes both. In a `Toolbar` a `DatePicker` has the toolbar's control width and a range half as much again. A Field's
+`controlWidth` sizes the box and not the panel.
 
 #### 8. When the native field is enough
 
-`Input type="date"`: any day will do, the browser's language is fine, and nothing is marked. The docs say so on both
-pages, and the pattern `date-range-filter` keeps its two native fields.
+`Input type="date"`: any day will do, the browser's language is fine, and nothing is marked. The docs say so on `Input` and
+`DatePicker`, and the pattern `date-range-filter` keeps its two native fields.
 
 ## Not in this decision
 

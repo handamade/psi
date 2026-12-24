@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DateRangePicker, Field, type DateRange, type DateRangePickerProblem } from "@handamade/psi-react";
 
-export default function DateRangePickerBasic() {
+export default function DatePickerRange() {
   const [period, setPeriod] = useState<DateRange>({ start: "2026-12-01", end: "2026-12-18" });
   const [problem, setProblem] = useState<DateRangePickerProblem | null>(null);
   return (
