@@ -102,4 +102,9 @@ describe("named errors", () => {
     writeFileSync(join(dir, "c.css"), "--psi-ghost-bg: var(--psi-fill-accent);\n--psi-ghost-radius: var(--psi-radius-8);\n");
     expect(componentTokens("Ghost", join(dir, "c.css"))).toEqual(["--psi-ghost-bg  →  fill/accent"]);
   });
+  it("component tokens name the colour, not the fallback behind it (D202)", () => {
+    const dir = tmp();
+    writeFileSync(join(dir, "c.css"), "--psi-ghost-fg: var(--psi-fg-danger-on-tint, var(--psi-fg-danger));\n");
+    expect(componentTokens("Ghost", join(dir, "c.css"))).toEqual([expect.stringMatching(/^--psi-ghost-fg {2}→ {2}fg\/danger-on-tint$/)]);
+  });
 });

@@ -86,11 +86,11 @@ export function Toast({
       <span className={[styles.icon, variantIconClass[variant]].join(" ")}>
         <Icon size={20} aria-hidden="true" />
       </span>
-      <div className={styles.body}>
+      <div className={styles.body} data-psi-toast-body="">
         {prefix && <span className="psi-sr-only">{prefix}</span>}
         {children}
       </div>
-      {!rendersNothing(action) && <div className={styles.action}>{action}</div>}
+      {!rendersNothing(action) && <div className={styles.action} data-psi-toast-action="">{action}</div>}
       {onDismiss && (
         <CloseButton
           label={dismissLabel ?? words.dismissLabel ?? "Dismiss notification"}

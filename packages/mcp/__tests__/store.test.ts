@@ -249,6 +249,18 @@ describe("search", () => {
     expect(store.search("typography").some((b) => b.id === "tokens:typography")).toBe(true);
   });
 
+  it("finds how to tell that a theme file is out of date (D202)", () => {
+    for (const query of ["theme out of date", "out-of-date theme", "is my theme out of date", "outdated theme", "theme missing tokens after upgrade", "check theme file"]) {
+      expect(store.search(query)[0]?.id, query).toBe("guide:theming");
+    }
+    // Other questions with a theme in them, or one of the words alone, keep their answers.
+    expect(store.search("theme upgrade notes")[0]?.id).toBe("upgrade:all");
+    for (const query of ["themes", "date", "check", "check icon theme", "button missing theme color"]) {
+      expect(store.search(query)[0]?.id, query).not.toBe("guide:theming");
+    }
+    for (const id of ["guide:theming", "topic:themes"]) expect(store.get(id)!.markdown).toContain("psi-theme check");
+  });
+
   it("lists the guides and token pages in one index row each in the overview (D129)", () => {
     const overview = store.search("");
     const guides = overview.find((b) => b.id === "guide:*")!;
