@@ -22,6 +22,9 @@ describe("dialog tokens", () => {
       "header-gap": "var(--psi-space-12)",
       "heading-gap": "var(--psi-space-4)",
       "footer-gap": "var(--psi-space-8)",
+      // D201
+      edge: "color-mix(in oklab, currentColor 40%, transparent)",
+      "text-max-width": "640px",
     });
   });
 

@@ -1,13 +1,24 @@
-import React, { Activity, startTransition, useRef, useState } from "react";
+import React, { Activity, startTransition, useEffect, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Dialog } from "./Dialog.js";
-import type { DialogCloseReason } from "./Dialog.js";
+import type { DialogCloseReason, DialogPlacement } from "./Dialog.js";
 import { Button } from "../Button/Button.js";
 import { Field } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Menu } from "../Menu/Menu.js";
 import { MenuItem } from "../Menu/MenuItem.js";
+import {
+  LongList,
+  ScrollRegion,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "../index.js";
 import { Pagination } from "../Pagination/Pagination.js";
 
 const meta: Meta<typeof Dialog> = {
@@ -162,7 +173,7 @@ export const DrawerInlineStart: Story = {
   ),
 };
 
-/** Proves the panel scrolls internally so the footer stays reachable. */
+/** D201 — the body scrolls between the title and the footer, as in a centred dialog. */
 export const DrawerLongContent: Story = {
   render: () => (
     <Dialog
@@ -177,6 +188,229 @@ export const DrawerLongContent: Story = {
       ))}
     </Dialog>
   ),
+};
+
+const TERMS = [
+  "The service keeps a copy of every statement for seven years, as the law asks.",
+  "You can export the whole archive at any time, as one file for each year.",
+  "A payment that was sent cannot be taken back. A payment that waits for approval can.",
+  "Every member of the team sees the balance. Only an owner sees who changed a limit, and when.",
+  "We write to you thirty days before a fee changes.",
+];
+
+/** D201 — only the body scrolls. The title, the close button and the actions
+ * stay, and a line shows that there is more. */
+export const LongContent: Story = {
+  render: () => (
+    <Dialog
+      open
+      onClose={() => {}}
+      title="Terms of the account"
+      description="Read to the end before you accept."
+      footer={
+        <>
+          <Button variant="neutral" size={40}>Decline</Button>
+          <Button variant="accent" size={40}>Accept</Button>
+        </>
+      }
+    >
+      {Array.from({ length: 25 }, (_, i) => (
+        <p key={i} style={{ margin: 0 }}>
+          {i + 1}. {TERMS[i % TERMS.length]}
+        </p>
+      ))}
+    </Dialog>
+  ),
+};
+
+const PAYMENTS = [
+  ["2026-07-14", "Acme Corp", "Office supplies", "Marketing", "$1,240.00"],
+  ["2026-07-13", "Northwind", "Freight, second quarter", "Operations", "$8,905.50"],
+  ["2026-07-11", "Contoso", "Licences for the design team", "Design", "$2,310.00"],
+];
+
+function PaymentsTable() {
+  return (
+    <TableContainer>
+      <Table aria-label="Payments">
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Date</TableHeaderCell>
+            <TableHeaderCell>Supplier</TableHeaderCell>
+            <TableHeaderCell>What for</TableHeaderCell>
+            <TableHeaderCell>Team</TableHeaderCell>
+            <TableHeaderCell numeric>Amount</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {PAYMENTS.map((row) => (
+            <TableRow key={row[0]}>
+              {row.map((cell, i) => (
+                <TableCell key={cell} numeric={i === 4}>
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+}
+
+const wide = (width: 960 | 1200) => (
+  <Dialog
+    open
+    onClose={() => {}}
+    width={width}
+    title="Payments in this batch"
+    description="Check the suppliers and the amounts. The bank sends every payment in the batch on the same day, and none of them can be taken back after that."
+    footer={
+      <>
+        <Button variant="neutral" size={40}>Back</Button>
+        <Button variant="accent" size={40}>Send three payments</Button>
+      </>
+    }
+  >
+    <PaymentsTable />
+  </Dialog>
+);
+
+/** D201 — the table takes the whole width; the text stops at 640px. */
+export const Width960: Story = { render: () => wide(960) };
+
+/** D201 — in this 1000px window it keeps 16px free on each side. */
+export const Width1200: Story = { render: () => wide(1200) };
+
+interface ScrollHarnessProps {
+  placement: DialogPlacement;
+  width: 400 | 560 | 720 | 960 | 1200;
+  paragraphs: number;
+  dismissible: boolean;
+  footer: boolean;
+  longTitle: boolean;
+  inside: "nothing" | "field" | "list" | "region" | "nested" | "record" | "late" | "form" | "empty" | "hidden" | "popup";
+}
+
+const Nothing = () => null;
+
+/** D201 harness for apps/storybook/vr/dialog-scroll.interaction.spec.ts and
+ * dialog-exit.interaction.spec.ts: a dialog whose parts the spec picks through
+ * the story's args. The camera sees the controls alone. */
+function ScrollHarnessDemo({ placement, width, paragraphs, dismissible, footer, longTitle, inside }: ScrollHarnessProps) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(true);
+  const [record, setRecord] = useState<string | null>(null);
+  const [inner, setInner] = useState(false);
+  const [clicks, setClicks] = useState(0);
+  const [log, setLog] = useState<string[]>([]);
+  // As a search dialog does that drops its results once it is closed.
+  useEffect(() => {
+    if (!open && inside === "late") setRecord(null);
+  }, [open, inside]);
+  const show = () => {
+    setMounted(true);
+    setOpen(true);
+    setRecord("Acme Corp");
+  };
+  return (
+    <>
+      <Button onClick={show}>Open</Button>
+      <Button onClick={() => setClicks((n) => n + 1)}>Behind</Button>
+      <output aria-label="Clicks">{clicks}</output>
+      <output aria-label="Log">{log.join(",")}</output>
+      {mounted && (
+        <Dialog
+          open={open}
+          onClose={(reason) => {
+            setLog((prev) => [...prev, reason]);
+            setOpen(false);
+            if (inside === "record") setRecord(null);
+          }}
+          onFocusReturn={(event) => setLog((prev) => [...prev, `focus:${event.reason}`])}
+          placement={placement}
+          width={width}
+          dismissible={dismissible}
+          title={longTitle ? "A title that goes on for many lines ".repeat(30) : "Harness"}
+          footer={
+            footer ? (
+              <>
+                <Button variant="neutral" onClick={() => setMounted(false)}>Remove</Button>
+                <Button variant="accent" onClick={() => setOpen(false)}>Done</Button>
+              </>
+            ) : undefined
+          }
+        >
+          {inside === "empty" ? (
+            <Nothing />
+          ) : (
+            <>
+              {Array.from({ length: paragraphs }, (_, i) => (
+                <p key={i} style={{ margin: 0 }}>Paragraph {i + 1}. {TERMS[i % TERMS.length]}</p>
+              ))}
+              {inside === "field" && <Field label="Last field"><Input /></Field>}
+              {inside === "hidden" && <span className="psi-sr-only">Hidden words</span>}
+              {inside === "popup" && (
+                // Another library's popup: positioned, and not on the top layer.
+                <div style={{ position: "relative" }}>
+                  <div
+                    data-testid="popup"
+                    style={{ position: "absolute", top: 0, left: 0, width: 160, height: 80, zIndex: 1 }}
+                  />
+                </div>
+              )}
+              {inside === "form" && (
+                <form method="dialog">
+                  <Button type="submit">Send form</Button>
+                </form>
+              )}
+              {inside === "list" && (
+                <LongList aria-label="Rows">
+                  {Array.from({ length: 30 }, (_, i) => <li key={i}>Row {i + 1}</li>)}
+                </LongList>
+              )}
+              {inside === "region" && (
+                <ScrollRegion aria-label="Import log">
+                  {Array.from({ length: 40 }, (_, i) => <p key={i}>Line {i + 1}</p>)}
+                </ScrollRegion>
+              )}
+              {(inside === "record" || inside === "late") && record != null && <p>{record}: {TERMS.join(" ")}</p>}
+              {inside === "nested" && (
+                <>
+                  <Button onClick={() => setInner(true)}>Open inner</Button>
+                  <Dialog open={inner} onClose={() => setInner(false)} title="Inner" width={400}>
+                    {Array.from({ length: 40 }, (_, i) => <p key={i}>Inner line {i + 1}</p>)}
+                  </Dialog>
+                </>
+              )}
+            </>
+          )}
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export const ScrollHarness: StoryObj<ScrollHarnessProps> = {
+  args: {
+    placement: "center",
+    width: 560,
+    paragraphs: 40,
+    dismissible: true,
+    footer: true,
+    longTitle: false,
+    inside: "nothing",
+  },
+  argTypes: {
+    placement: { control: "select", options: ["center", "inline-start", "inline-end"] },
+    width: { control: "number" },
+    paragraphs: { control: "number" },
+    dismissible: { control: "boolean" },
+    footer: { control: "boolean" },
+    longTitle: { control: "boolean" },
+    inside: { control: "select", options: ["nothing", "field", "list", "region", "nested", "record", "late", "form", "empty", "hidden", "popup"] },
+  },
+  render: (args) => <ScrollHarnessDemo {...args} />,
 };
 
 /** D136 — a Dialog rendered as `{open && <Dialog open />}`. Every dismissal
