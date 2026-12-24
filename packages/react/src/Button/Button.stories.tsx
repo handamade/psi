@@ -304,3 +304,16 @@ export const BusyOnPress: Story = {
     );
   },
 };
+
+/** D206: an icon by its side, and a button as wide as its container, where a
+ * long label ends in an ellipsis. */
+export const FillAndIcons: Story = {
+  render: () => (
+    <div style={{ inlineSize: 240, display: "grid", gap: "var(--psi-space-12)" }}>
+      <Button fill variant="accent" iconEnd={<IconChevronRight />}>Continue</Button>
+      <Button fill iconStart={<IconPlus />}>Add another person to this account</Button>
+      <Button fill href="#next" variant="outline">Read the whole agreement before you sign</Button>
+      <div><Button iconStart={<IconPlus />} iconEnd={<IconChevronDown />}>Add</Button></div>
+    </div>
+  ),
+};

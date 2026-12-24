@@ -13,6 +13,11 @@ export interface NavGroupProps {
    * (`aria-hidden`), sized by `--psi-nav-tree-icon-size`, coloured with the
    * label. It stays when the group is closed: only the chevron turns. */
   icon?: ReactNode;
+  /** A `<Count>` after the label (D204), at the row's inline end before the
+   * chevron, as on a `NavItem`. Its text joins the button's name ("Reports 12").
+   * It shows whether the group is open or closed; to say what a closed group
+   * hides, pass it only while `open` is false. */
+  count?: ReactNode;
   /** Whether the group's items are shown. Controlled. */
   open: boolean;
   /** Called with the next state when the button is pressed. The group never
@@ -41,7 +46,7 @@ export interface NavGroupProps {
  *
  * Changed in 0.47.0: in the rail a group with `open` has `aria-expanded="false"`
  * and a `hidden` list. It said it was expanded. */
-export function NavGroup({ label, icon, open, onOpenChange, children, className }: NavGroupProps) {
+export function NavGroup({ label, icon, count, open, onOpenChange, children, className }: NavGroupProps) {
   const rootRef = useRef<HTMLLIElement>(null);
   const railed = useContext(RailContext);
   // A flyout or a dialog that the sidebar holds is not in the rail, wherever a
@@ -54,6 +59,7 @@ export function NavGroup({ label, icon, open, onOpenChange, children, className 
   const shown = open && !inRail;
   const listId = useId();
   const hasIcon = icon !== undefined && icon !== null && icon !== false;
+  const hasCount = count !== undefined && count !== null && count !== false;
   // D124: with an icon, the group's items line up under the label's text.
   const cls = [hasIcon ? styles.withIcon : null, className].filter(Boolean).join(" ") || undefined;
   return (
@@ -77,6 +83,12 @@ export function NavGroup({ label, icon, open, onOpenChange, children, className 
           </span>
         ) : null}
         <span className={styles.groupLabel}>{label}</span>
+        {hasCount ? (
+          <>
+            {" "}
+            <span className={styles.countSlot}>{count}</span>
+          </>
+        ) : null}
         <IconChevronDown size={16} className={styles.chevron} aria-hidden="true" />
       </button>
       <ul id={listId} className={styles.groupList} hidden={!shown}>

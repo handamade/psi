@@ -3,10 +3,10 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import {
-  Button, IconButton, Card, Panel, Stack, Grid, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, CheckboxGroup, Switch, Tag, StatusTag, Tooltip, PointTooltip, Popover, Toolbar,
-  Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuCheckboxItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
+  Button, IconButton, ButtonGroup, Card, CardAction, Chip, ChipGroup, Divider, Panel, Stack, Grid, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, CheckboxGroup, Switch, Tag, StatusTag, Tooltip, PointTooltip, Popover, Toolbar,
+  Menu, MenuItem, MenuSubmenu, MenuRadioGroup, MenuRadioItem, MenuCheckboxItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, Calendar, DatePicker, DateRangePicker, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AppShellBanner, Split, SplitPane,
+  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, Calendar, DatePicker, DateRangePicker, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, Breadcrumb, BreadcrumbItem, AppShell, AppShellBanner, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -50,6 +50,8 @@ const cases: Array<[string, React.ReactElement]> = [
   ["NavTree with icons and counts (D124)", <NavTree aria-label="Main"><NavItem href="#c" current icon={<IconSimCard />} count={<Count value={238} />}>Cards</NavItem><NavItem href="#s" count={<Count value={4} tone="attention" label="4 stuck" />}>Stuck</NavItem><NavGroup label="Settings" icon={<IconSimCard />} open={false} onOpenChange={() => {}}><NavItem href="#p">Profile</NavItem></NavGroup></NavTree>],
   ["NavTree in a dark sub-theme", <div data-psi-theme="dark"><NavTree aria-label="Main"><NavGroup label="Reports" open onOpenChange={() => {}}><NavItem><a href="#s" aria-current="page">Sales</a></NavItem><NavItem><a href="#t">Traffic</a></NavItem></NavGroup></NavTree></div>],
   ["Link inline and current (D119)", <Text>Read the <Link href="/terms">terms</Link> or go <Link href="/" current>home</Link>.</Text>],
+  ["Breadcrumb (D204)", <Breadcrumb><BreadcrumbItem href="#h">Home</BreadcrumbItem><BreadcrumbItem><a href="#c">Cards</a></BreadcrumbItem><BreadcrumbItem>Berlin</BreadcrumbItem><BreadcrumbItem current>Card 4021</BreadcrumbItem></Breadcrumb>],
+  ["Tabs that are links, with counts (D204)", <Tabs value="all" onValueChange={() => {}}><TabList aria-label="Cards"><Tab value="all" href="#all" count={<Count value={238} />}>All</Tab><Tab value="blocked" count={<Count value={4} label="4 blocked" />}><a href="#blocked">Blocked</a></Tab></TabList><TabPanel value="all"><a href="#x">A card</a></TabPanel><TabPanel value="blocked" lazy>Blocked cards</TabPanel></Tabs>],
   ["AppShell open", <AppShell skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<Button size={32} aria-expanded aria-controls="sidebar">Menu</Button>} />} sidebar={<NavTree aria-label="Main"><NavItem href="#o" current>Overview</NavItem></NavTree>}><h1>Page</h1></AppShell>],
   ["AppShell closed", <AppShell skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<Button size={32} aria-expanded={false} aria-controls="sidebar">Menu</Button>} />} sidebarOpen={false} sidebar={<NavTree aria-label="Main"><NavItem href="#o">Overview</NavItem></NavTree>}><h1>Page</h1></AppShell>],
   ["AppShell with a dark sidebar", <AppShell sidebarTheme="dark" skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<Button size={32} aria-expanded aria-controls="sidebar">Menu</Button>} />} sidebar={<NavTree aria-label="Main"><NavItem href="#o" current>Overview</NavItem><NavGroup label="Reports" open onOpenChange={() => {}}><NavItem href="#s">Sales</NavItem></NavGroup></NavTree>}><h1>Page</h1></AppShell>],
@@ -98,6 +100,13 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Checkbox with a description (D199)", <Checkbox description="One a week.">Summary</Checkbox>],
   ["CheckboxGroup in Field group with an error (D199)", <Field group label="Notify me by" required error="Pick one."><CheckboxGroup><Checkbox value="a" description="To your address.">Email</Checkbox><Checkbox value="b">Push</Checkbox></CheckboxGroup></Field>],
   ["CheckboxGroup in a Field (D199)", <Field label="Notify me by" description="Pick one or more."><CheckboxGroup><Checkbox value="a">Email</Checkbox></CheckboxGroup></Field>],
+  ["Chip (D206)", <Chip defaultSelected>Unread</Chip>],
+  ["ChipGroup (D206)", <ChipGroup aria-label="Status" defaultValue="open"><Chip value="open">Open <Count value={3} /></Chip><Chip value="paid" aria-disabled>Paid</Chip></ChipGroup>],
+  ["ChipGroup in a Field (D206)", <Field label="Status" description="Pick any."><ChipGroup multiple defaultValue={["open"]}><Chip value="open">Open</Chip></ChipGroup></Field>],
+  ["Divider (D206)", <Stack><Text>One</Text><Divider /><Text>Two</Text><Divider decorative /><Text>Three</Text></Stack>],
+  ["ButtonGroup (D206)", <ButtonGroup aria-label="Invoice"><Button iconEnd={<IconSimCard />}>Send</Button><IconButton aria-label="More"><IconSimCard aria-hidden="true" /></IconButton></ButtonGroup>],
+  ["Card pressed as a whole (D206)", <Card selected><Text as="h2"><CardAction onClick={() => {}}>Pro</CardAction></Text><Button>Compare</Button></Card>],
+  ["Card that is a link (D206)", <Card selected><Text as="h2"><CardAction href="#pro">Pro</CardAction></Text></Card>],
   ["Input with a prefix, clear and show password (D199)", <Field label="Password" description="12 characters."><Input type="password" prefix="#" clearable revealable defaultValue="a" /></Field>],
   ["RadioGroup standalone (D104)", <RadioGroup aria-label="Density" defaultValue="a"><Radio value="a">Compact</Radio><Radio value="b">Comfortable</Radio></RadioGroup>],
   ["RadioGroup in Field group with an error (D104)", <Field group label="Category" required error="Pick one."><RadioGroup><Radio value="a">Bug</Radio><Radio value="b">Idea</Radio></RadioGroup></Field>],
@@ -123,6 +132,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Menu with a text line (D99)", <Menu open onClose={() => {}} trigger={<Button size={32}>Account</Button>} aria-label="Account"><MenuItem onSelect={() => {}}>Profile</MenuItem><MenuSeparator /><MenuItem onSelect={() => {}}>Sign out</MenuItem><MenuSeparator /><MenuText>Build 1.4.2</MenuText></Menu>],
   ["Menu with a text line as its description (D99)", <Menu open onClose={() => {}} trigger={<Button size={32}>Account</Button>} aria-label="Account" aria-describedby="build"><MenuItem onSelect={() => {}}>Profile</MenuItem><MenuText id="build">Build 1.4.2</MenuText></Menu>],
   ["Menu with values to pick from (D193)", <Menu open onClose={() => {}} trigger={<Button size={32}>View</Button>}><MenuRadioGroup aria-label="Colour mode" value="light" onValueChange={() => {}}><MenuRadioItem value="light">Light</MenuRadioItem><MenuRadioItem value="dark">Dark</MenuRadioItem></MenuRadioGroup><MenuSeparator /><MenuCheckboxItem checked onCheckedChange={() => {}}>Grid lines</MenuCheckboxItem><MenuItem onSelect={() => {}}>Reset</MenuItem></Menu>],
+  ["Menu with links and an open submenu (D204)", <Menu open onClose={() => {}} trigger={<Button size={32}>Actions</Button>}><MenuItem href="#open">Open</MenuItem><MenuItem><a href="#log">Log</a></MenuItem><MenuItem href="#x" disabled>Archive</MenuItem><MenuSubmenu label="Move to"><MenuItem onSelect={() => {}}>Inbox</MenuItem><MenuCheckboxItem checked onCheckedChange={() => {}}>Notify</MenuCheckboxItem></MenuSubmenu></Menu>],
   ["Menu with a disabled item", <Menu open onClose={() => {}} trigger={<Button size={32}>Actions</Button>} aria-label="Actions"><MenuItem onSelect={() => {}}>Rename</MenuItem><MenuItem onSelect={() => {}} disabled>Archive</MenuItem></Menu>],
   ["Table plain", (
     <Table>

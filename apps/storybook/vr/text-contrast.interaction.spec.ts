@@ -73,3 +73,25 @@ for (const id of ["default", "choices"]) {
     }
   });
 }
+
+/** D206: a chip's label and all a card holds, chosen or not, at rest, under the
+ * pointer and pressed. */
+for (const [id, part] of [["chip--groups", "[data-psi-chip]"], ["card--selected", "[class*='_card_']"]] as const) {
+  test(`${id}: every text clears 4.5:1 at rest, hovered and pressed, in all four themes @interaction`, async ({ page }) => {
+    for (const theme of ["light", "dark", "acme", "ember"]) {
+      await page.mouse.move(990, 790);
+      await page.goto(`/iframe.html?id=components-${id}&globals=theme:${theme}`, { waitUntil: "networkidle" });
+      await page.addStyleTag({ content: "* { transition: none !important; }" });
+      const parts = page.locator(part);
+      expect(await parts.count()).toBeGreaterThan(2);
+      expect((await readText(page, "#storybook-root")).faint, `${theme}, at rest`).toEqual([]);
+      for (let i = 0; i < await parts.count(); i++) {
+        await parts.nth(i).hover({ position: { x: 6, y: 12 } });
+        expect((await readText(page, "#storybook-root")).faint, `${theme}, ${i} hovered`).toEqual([]);
+        await page.mouse.down();
+        expect((await readText(page, "#storybook-root")).faint, `${theme}, ${i} pressed`).toEqual([]);
+        await page.mouse.up();
+      }
+    }
+  });
+}

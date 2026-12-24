@@ -44,6 +44,20 @@
   flex: none;
 }
 
+/* D206: the container's width. An anchor is not border-box by itself. The label
+   gives way there, where its room is known, and ends in the same ellipsis. */
+.button.fill {
+  display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
+  /* Or a grid column would be as wide as the whole label. */
+  min-inline-size: 0;
+}
+.button.fill > span {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
 /* The look of :disabled where the attribute cannot be: aria-disabled="true",
    which keeps focus and pointer events (D179), and a disabled anchor. */
 .button.disabled {

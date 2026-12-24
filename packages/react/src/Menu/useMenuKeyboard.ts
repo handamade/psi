@@ -3,6 +3,7 @@ import type { KeyboardEvent, RefObject } from "react";
 import { handBackFocus, isFocusLost } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { triggerElement } from "../internal/popup/triggerElement.js";
+import { isOwn, itemsOf } from "./menuLevel.js";
 
 /** How long consecutive keystrokes accumulate into one typeahead query. */
 const TYPEAHEAD_RESET_MS = 500;
@@ -11,11 +12,16 @@ interface Options {
   popoverRef: RefObject<HTMLDivElement | null>;
   triggerRef: RefObject<HTMLDivElement | null>;
   open: boolean;
-  /** Which end to focus on open (D102); reset to "first" once read. */
-  openAtRef?: RefObject<"first" | "last">;
+  /** Which end to focus on open (D102), or "none" to leave focus where it is
+   * (D204); reset to `openAtDefault` once read. */
+  openAtRef?: RefObject<"first" | "last" | "none">;
+  /** @default "first" */
+  openAtDefault?: "first" | "none";
   onEsc: () => void;
   /** Tab or Shift Tab inside the open menu (D102). */
   onTab?: () => void;
+  /** A key moved focus to another item, so an open submenu closes (D204). */
+  onMove?: () => void;
   /** D147: the consumer's onFocusReturn, kept current by Menu. */
   onFocusReturnRef?: RefObject<((event: FocusReturnEvent<"close">) => void) | undefined>;
 }
@@ -24,19 +30,26 @@ interface Options {
  * Home/End, character typeahead, Esc, and focus return on close. Disabled
  * items are reachable by every one of these (D131, after the APG's advice
  * that disabled menu items stay focusable); MenuItem refuses to activate
- * them. Psi's first keyboard-navigation JS — a deliberate departure from D52,
+ * them. It moves in one menu: the items of a submenu, and the keys pressed
+ * there, are the submenu's own (D204). Psi's first keyboard-navigation JS — a deliberate departure from D52,
  * which refused role="toolbar" precisely to avoid it. */
-export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc, onTab, onFocusReturnRef }: Options) {
+export function useMenuKeyboard({
+  popoverRef,
+  triggerRef,
+  open,
+  openAtRef,
+  openAtDefault = "first",
+  onEsc,
+  onTab,
+  onMove,
+  onFocusReturnRef,
+}: Options) {
   const queryRef = useRef("");
   const queryAtRef = useRef(0);
 
   // D131: every item, disabled or not. A disabled item can be reached and
   // read; MenuItem's click handler is what refuses it.
-  const menuItems = useCallback((): HTMLElement[] => {
-    const root = popoverRef.current;
-    if (!root) return [];
-    return Array.from(root.querySelectorAll<HTMLElement>("[data-psi-menu-item]"));
-  }, [popoverRef]);
+  const menuItems = useCallback(() => itemsOf(popoverRef.current), [popoverRef]);
 
   const focusItem = useCallback(
     (item: HTMLElement | undefined) => {
@@ -67,9 +80,9 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
   useEffect(() => {
     if (!open) return;
     const items = menuItems();
-    const atLast = openAtRef?.current === "last";
-    if (openAtRef) openAtRef.current = "first";
-    focusItem(atLast ? items[items.length - 1] : items[0]);
+    const at = openAtRef?.current ?? openAtDefault;
+    if (openAtRef) openAtRef.current = openAtDefault;
+    if (at !== "none") focusItem(at === "last" ? items[items.length - 1] : items[0]);
     // D147: hand focus back only from a menu that still holds it, so a light
     // dismiss onto another control, or onto the page, is left alone.
     return () => {
@@ -81,7 +94,7 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
         onFocusReturn: onFocusReturnRef?.current,
       });
     };
-  }, [open, popoverRef, triggerRef, openAtRef, onFocusReturnRef, menuItems, focusItem]);
+  }, [open, popoverRef, triggerRef, openAtRef, openAtDefault, onFocusReturnRef, menuItems, focusItem]);
 
   // D131: a re-render that removes the focused item must not drop focus to
   // the page, where the menu's keyboard can no longer hear Esc or the arrows.
@@ -123,8 +136,12 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
     };
   }, [open, popoverRef, menuItems, focusItem]);
 
-  return useCallback(
+  const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
+      // Tab leaves the whole menu, from a submenu too (D204). Any other key
+      // pressed in a submenu is the submenu's.
+      if (event.key !== "Tab" && !isOwn(event)) return;
+
       // Checked first, ahead of the empty-items guard below: Esc must be
       // reportable even when a Menu has no MenuItem children (Task 3's own
       // tests render a Menu with plain text content), so it cannot be
@@ -157,11 +174,15 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
       const items = menuItems();
       if (items.length === 0) return;
       const current = items.indexOf(document.activeElement as HTMLElement);
+      const moveTo = (item: HTMLElement) => {
+        focusItem(item);
+        onMove?.();
+      };
 
       switch (event.key) {
         case "ArrowDown":
           event.preventDefault();
-          focusItem(items[(current + 1 + items.length) % items.length]);
+          moveTo(items[(current + 1 + items.length) % items.length]);
           return;
         case "ArrowUp":
           event.preventDefault();
@@ -169,15 +190,15 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
           // (`current === -1`) the modulo lands on the second-to-last item.
           // Both "wrapping off the first" and "starting from nothing" mean
           // the last item.
-          focusItem(items[current <= 0 ? items.length - 1 : current - 1]);
+          moveTo(items[current <= 0 ? items.length - 1 : current - 1]);
           return;
         case "Home":
           event.preventDefault();
-          focusItem(items[0]);
+          moveTo(items[0]);
           return;
         case "End":
           event.preventDefault();
-          focusItem(items[items.length - 1]);
+          moveTo(items[items.length - 1]);
           return;
         default:
           break;
@@ -196,9 +217,15 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
       );
       if (match) {
         event.preventDefault();
-        focusItem(match);
+        moveTo(match);
+      } else if (event.key === " " && items[current]?.tagName === "A") {
+        // A browser follows a focused link on Enter only (D204).
+        event.preventDefault();
+        items[current].click();
       }
     },
-    [menuItems, focusItem, onEsc, onTab],
+    [menuItems, focusItem, onEsc, onTab, onMove],
   );
+  const focusFirst = useCallback(() => focusItem(menuItems()[0]), [focusItem, menuItems]);
+  return { onKeyDown, focusFirst };
 }

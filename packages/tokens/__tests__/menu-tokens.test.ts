@@ -27,6 +27,8 @@ describe("menu tokens", () => {
       "item-padding-block": "var(--psi-space-8)",
       "item-padding-inline": "var(--psi-space-12)",
       "tick-gap": "var(--psi-space-8)",
+      // D204
+      "chevron-fg": "var(--psi-fg-secondary)",
     });
   });
 

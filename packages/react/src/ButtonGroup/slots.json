@@ -1,0 +1,10 @@
+{
+  "slots": [
+    {
+      "name": "body",
+      "accepts": { "components": ["Button", "IconButton", "CopyButton", "FileTrigger", "Menu", "Popover", "Tooltip"] },
+      "cardinality": "1..*",
+      "order": 1
+    }
+  ]
+}

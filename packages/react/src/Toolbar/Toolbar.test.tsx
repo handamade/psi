@@ -102,7 +102,7 @@ describe("align start (D92)", () => {
     );
   });
   it("drops an unlabelled button or link onto the control line by the action offset", () => {
-    expect(rule(".alignStart > :is(button, a)")).toMatch(
+    expect(rule(".alignStart > :is(button, a, [data-psi-button-group])")).toMatch(
       /margin-block-start:\s*var\(--psi-toolbar-action-offset\);/,
     );
   });

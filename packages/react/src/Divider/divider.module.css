@@ -1,0 +1,26 @@
+/* D206. An <hr> brings a margin, an inset border and overflow of its own. The
+   line is a border, not a background, so forced colours keep it. */
+.horizontal,
+.vertical {
+  flex: none;
+  /* As long as the column is wide, or the row tall, whatever the parent does
+     with its other items: an <hr> has no size of its own. */
+  align-self: stretch;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+}
+
+.horizontal {
+  block-size: 0;
+  border-block-start: var(--psi-border-width) solid var(--psi-divider-border);
+}
+
+.vertical {
+  display: inline-block;
+  inline-size: 0;
+  block-size: auto;
+  min-block-size: var(--psi-divider-min-height);
+  border-inline-start: var(--psi-border-width) solid var(--psi-divider-border);
+  vertical-align: middle;
+}

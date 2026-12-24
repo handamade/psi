@@ -14,6 +14,7 @@
 /* ── Popover surface ──────────────────────────────────────────── */
 
 .menu {
+  --_psi-menu-indent: 0px;
   min-width: 180px;
   /* Gap between trigger and menu (D53). Applies below the anchor floor too:
      the @supports block re-asserts this same value for the anchor-positioned
@@ -52,6 +53,7 @@
 
 .item {
   display: flex;
+  box-sizing: border-box; /* a link's is not, unlike a button's (D204) */
   width: 100%;
   align-items: center;
   padding: var(--psi-menu-item-padding-block) var(--psi-menu-item-padding-inline);
@@ -61,10 +63,13 @@
   color: var(--psi-menu-item-fg);
   font: inherit;
   text-align: start;
+  text-decoration: none; /* on a link (D204) */
   cursor: pointer;
 }
 
-.item:hover {
+/* The item of an open submenu keeps the look it had under the pointer. */
+.item:hover,
+.item[aria-expanded="true"] {
   background: var(--psi-menu-item-bg-hover);
 }
 
@@ -134,9 +139,50 @@
   margin-inline-end: var(--psi-menu-tick-gap);
 }
 
-.menu:has(.choice) .item:not(.choice),
-.menu:has(.choice) .text {
-  padding-inline-start: calc(var(--psi-menu-item-padding-inline) + 16px + var(--psi-menu-tick-gap));
+/* Inherited, so a submenu, which is inside this menu, has room of its own
+   (D204). For the same reason its ticks do not count here. */
+.menu:has(> .choice, > :not(.submenuBox) .choice) {
+  --_psi-menu-indent: calc(16px + var(--psi-menu-tick-gap));
+}
+
+.item:not(.choice),
+.text {
+  padding-inline-start: calc(var(--psi-menu-item-padding-inline) + var(--_psi-menu-indent, 0px));
+}
+
+/* ── Submenu (D204) ───────────────────────────────────────────── */
+
+.chevron {
+  flex: none;
+  box-sizing: content-box;
+  margin-inline-start: auto;
+  padding-inline-start: var(--psi-menu-item-padding-inline);
+  color: var(--psi-menu-chevron-fg);
+}
+
+/* The mirror swaps the padding's side too, so it starts on the other one. */
+.chevron:dir(rtl) {
+  scale: -1 1;
+  padding-inline: 0 var(--psi-menu-item-padding-inline);
+}
+
+.item[aria-disabled="true"] > .chevron {
+  color: inherit;
+}
+
+/* Beside its item, its first item level with it: up by its own padding and
+   border. The gap to the item is the menu's 4px, which ends on the menu's edge. */
+.submenu {
+  --_psi-submenu-gap: var(--psi-space-4);
+  --_psi-submenu-rise: calc(var(--psi-menu-padding) + var(--psi-border-width));
+  /* The rise and the 4px below are the margins; two paddings, two borders. */
+  --_psi-popup-chrome: calc(var(--psi-space-4) + var(--_psi-submenu-rise));
+  inset: auto;
+  margin: calc(-1 * var(--_psi-submenu-rise)) var(--psi-space-4) var(--psi-space-4);
+  /* Not the browser's fit-content, which near an edge wraps the labels into a
+     thin column where this one goes to the other side. */
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise));
 }
 
 /* ── Separator ────────────────────────────────────────────────── */
@@ -158,23 +204,49 @@
    (flip, then fit the room) are the shared popup.module.css's (D186). */
 
 @supports (anchor-name: --x) {
-  .menu {
-    margin: var(--psi-space-4);
-  }
+  /* "self-" reads the direction of the menu, not of the page, as Popover's do
+     (D198): a corner is right in a right-to-left part of a page too (D204). */
+  .menu[data-placement="bottom-start"] { position-area: self-block-end span-self-inline-end; }
+  .menu[data-placement="bottom-end"] { position-area: self-block-end span-self-inline-start; }
+  .menu[data-placement="top-start"] { position-area: self-block-start span-self-inline-end; }
+  .menu[data-placement="top-end"] { position-area: self-block-start span-self-inline-start; }
 
-  .menu[data-placement="bottom-start"] {
-    position-area: block-end span-inline-end;
+  /* Beside the item: the other side when that has no room, then up instead of
+     down. With no room beside it, as on a phone, under the item or over it,
+     which then stays in view. The last two fill the room. */
+  .submenu {
+    position-area: span-self-block-end self-inline-end;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-block flip-inline,
+      --psi-submenu-below,
+      --psi-submenu-above,
+      --psi-submenu-fit-below,
+      --psi-submenu-fit-above;
   }
+}
 
-  .menu[data-placement="bottom-end"] {
-    position-area: block-end span-inline-start;
-  }
+@position-try --psi-submenu-below {
+  position-area: bottom;
+  margin: var(--psi-space-4);
+}
 
-  .menu[data-placement="top-start"] {
-    position-area: block-start span-inline-end;
-  }
+@position-try --psi-submenu-above {
+  position-area: top;
+  margin: var(--psi-space-4);
+}
 
-  .menu[data-placement="top-end"] {
-    position-area: block-start span-inline-start;
-  }
+@position-try --psi-submenu-fit-below {
+  position-area: bottom;
+  margin: var(--psi-space-4);
+  height: calc(100% - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise));
+  min-height: calc((100dvh - anchor-size(height)) / 2 - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise) - 1px);
+}
+
+@position-try --psi-submenu-fit-above {
+  position-area: top;
+  margin: var(--psi-space-4);
+  height: calc(100% - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise));
+  min-height: calc((100dvh - anchor-size(height)) / 2 - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise) - 1px);
 }

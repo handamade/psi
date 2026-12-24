@@ -160,6 +160,26 @@ export const WithCounts: Story = {
   ),
 };
 
+/** A group's count (D204), closed and open, with and without an icon. */
+export const GroupCounts: Story = {
+  render: () => (
+    <Frame>
+      <NavTree aria-label="Main">
+        <NavGroup label="Cards" icon={<IconSimCard />} count={<Count value={238} />} open={false} onOpenChange={() => {}}>
+          <NavItem href="#all">All</NavItem>
+        </NavGroup>
+        <NavGroup label="Reviews" count={<Count value={4} tone="attention" label="4 waiting" />} open onOpenChange={() => {}}>
+          <NavItem href="#new" count={<Count value={3} />}>New</NavItem>
+          <NavItem href="#late" count={<Count value={1} />}>Late</NavItem>
+        </NavGroup>
+        <NavGroup label="Settings" open={false} onOpenChange={() => {}}>
+          <NavItem href="#s">General</NavItem>
+        </NavGroup>
+      </NavTree>
+    </Frame>
+  ),
+};
+
 /** D138: the look a theme's `componentOverrides` set, written here on the
  * sidebar's own element, which is where a sub-theme's overrides land too. No
  * CSS reaches into the tree. */

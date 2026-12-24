@@ -17,7 +17,7 @@
    other item. A button or link has no label: it drops by one label line and
    one field gap, onto the control line. */
 .alignStart { align-items: flex-start; }
-.alignStart > :is(button, a) { margin-block-start: var(--psi-toolbar-action-offset); }
+.alignStart > :is(button, a, [data-psi-button-group]) { margin-block-start: var(--psi-toolbar-action-offset); }
 
 /* D130: a bare Combobox sizes like a bare input or select, and so does a
    NumberInput's box (D178) and an Input's (D199). D175: so does the box of a control Psi did not

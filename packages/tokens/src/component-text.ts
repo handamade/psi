@@ -39,6 +39,9 @@ const SURFACES: Record<string, readonly string[]> = {
   "calendar-day-fg": ["bg-primary", "bg-secondary", "calendar-day-bg-hover", "calendar-day-bg-range"],
   "calendar-mark-fg": ["bg-primary", "bg-secondary", "calendar-day-bg-hover", "calendar-day-bg-range"],
   "checkbox-check-fg": ["checkbox-box-bg-checked"],
+  // D206: hovered and pressed. The selected tint is strongest pressed.
+  "chip-fg-hover": ["chip-bg-hover", "chip-bg-active"],
+  "chip-selected-fg": ["chip-selected-bg-active"],
   "radio-group-dot-fg": ["radio-group-circle-bg-checked"],
   "switch-thumb-fg-checked": ["switch-track-bg-checked"],
   "combobox-chevron-fg": ["combobox-bg"],

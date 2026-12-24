@@ -1,4 +1,8 @@
+import { useEffect, useMemo, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { IconCheck } from "../icons/IconCheck.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
+import { CardContext } from "./CardContext.js";
 import styles from "./card.module.css";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -17,31 +21,66 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
    * (D193). It is not said to a screen reader: put the state in words too, in a
    * `Tag` for one. @default "solid" */
   edge?: "solid" | "dashed";
-  /** Lift the card when the pointer is over it, or the keyboard on the link or button in it, or on the link around it: translateY(-6px) over the `emphasis` motion preset, --psi-motion-emphasis-duration (350ms) and -ease (D141). The card itself is not clickable.
+  /** Lift the card when the pointer is over it, or the keyboard on the link or button in it, or on the link around it: translateY(-6px) over the `emphasis` motion preset, --psi-motion-emphasis-duration (350ms) and -ease (D141). To make the whole card pressable, put a `CardAction` in it.
    * Changed in 0.47.0: a card with no link in it or around it, and no button that is not `disabled`, no longer lifts, even with an `onClick` of its own. @default false */
   hoverLift?: boolean;
+  /** Whether the card is chosen (D206), for picking one or several cards. Chosen,
+   * it has an accent edge, a light tint and a check mark in the top corner. Pass
+   * `false`, not nothing, for one that can be chosen and is not: the check mark's
+   * room is then kept, and nothing moves. The look is not said to a screen
+   * reader: a `CardAction` in the card says it, or a `Checkbox` or `Radio` of
+   * your own that is ticked with it. Development builds warn when nothing in the
+   * card is pressed, ticked or current. */
+  selected?: boolean;
   /** Forwarded ref to the root element. */
   ref?: Ref<HTMLDivElement>;
 }
 
+/** What says that a card is chosen: in it, or around it. */
+const SAYS_SELECTED = [
+  '[aria-pressed="true"]',
+  '[aria-current]:not([aria-current="false"])',
+  '[aria-checked="true"]',
+  '[aria-selected="true"]',
+].join(",");
+
 /** Content container with an optional edge-to-edge media slot; `stacked`
  * (media above body) or `featured` (media beside body) layout. For cards of one
- * width, put them in a `Grid`. */
+ * width, put them in a `Grid`. A `CardAction` around the title makes the whole
+ * card one link or button; `selected` shows that it is chosen (D206). */
 export function Card({
   variant = "stacked",
   media,
   edge = "solid",
   hoverLift = false,
+  selected,
   className,
   children,
   ref,
   ...rest
 }: CardProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const setRef = useMergedRef(rootRef, ref);
+  const context = useMemo(() => ({ selected }), [selected]);
+  useEffect(() => {
+    if (!selected || process.env.NODE_ENV === "production") return;
+    const card = rootRef.current;
+    if (!card || card.closest(SAYS_SELECTED) || card.querySelector(`${SAYS_SELECTED}, input:checked`)) return;
+    console.warn(
+      "Card: selected, but nothing in it says so to a screen reader. Put its title in a CardAction, " +
+        "or tick a Checkbox or a Radio in it.",
+    );
+  }, [selected]);
+
+  // Where the check mark would lie on the body's first line.
+  const markRoom = selected !== undefined && (media == null || variant === "featured");
   const cls = [
     styles.card,
     variant === "featured" ? styles.featured : styles.stacked,
     edge === "dashed" ? styles.dashed : undefined,
     hoverLift ? styles.hoverLift : undefined,
+    selected ? styles.selected : undefined,
+    markRoom ? styles.markRoom : undefined,
     className,
   ]
     .filter(Boolean)
@@ -55,9 +94,16 @@ export function Card({
   );
 
   return (
-    <div ref={ref} className={cls} {...rest}>
-      {/* A container query cannot style the element it measures. */}
-      {variant === "featured" ? <div className={styles.layout}>{parts}</div> : parts}
+    <div ref={setRef} className={cls} {...rest}>
+      <CardContext.Provider value={context}>
+        {/* A container query cannot style the element it measures. */}
+        {variant === "featured" ? <div className={styles.layout}>{parts}</div> : parts}
+      </CardContext.Provider>
+      {selected && (
+        <span className={styles.mark} data-psi-card-mark="" aria-hidden="true">
+          <IconCheck />
+        </span>
+      )}
     </div>
   );
 }

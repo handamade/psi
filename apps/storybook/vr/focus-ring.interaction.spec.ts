@@ -77,12 +77,15 @@ for (const s of stories) {
         // ring on the indicator that follows it. Combobox (D130) draws its
         // input's ring around the whole control, Tags and buttons included,
         // and makes the input's own outline transparent: read the control. A control
-        // Psi did not write (D155) does the same with .psi-control-input inside .psi-control.
+        // Psi did not write (D155) does the same with .psi-control-input inside .psi-control,
+        // and so does CardAction (D206), whose press is the whole card's.
         const host = el.matches("input[role=combobox]")
           ? el.closest("[data-psi-combobox]")
           : el.matches(".psi-control-input")
             ? el.closest(".psi-control")
-            : null;
+            : el.matches("[class*='_action_']")
+              ? el.closest("[class*='_card_']")
+              : null;
         const own = getComputedStyle(host ?? el);
         const next = el.nextElementSibling ? getComputedStyle(el.nextElementSibling) : null;
         const cs = !host && own.outlineStyle !== "solid" && next?.outlineStyle === "solid" ? next : own;
