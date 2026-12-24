@@ -183,10 +183,10 @@
   .map-hint { display: block; }
 }
 /* Below 960px one view shows at a time, and the section keeps one height (D209).
- * The ::after draws nothing: it is as tall as the map with its hint, and both
- * views share its cell. The trace fills that cell and scrolls inside it. */
+ * The ::after draws nothing and takes no taps: it is as tall as the map with its
+ * hint, and both views share its cell. The trace fills that cell and scrolls inside it. */
 .surfaces-narrow { display: grid; grid-template-columns: minmax(0, 1fr); }
-.surfaces-narrow::after { content: ""; inline-size: min(100%, 420px); aspect-ratio: 380 / 700; margin-block-end: var(--psi-space-24); }
+.surfaces-narrow::after { content: ""; inline-size: min(100%, 420px); aspect-ratio: 380 / 700; margin-block-end: var(--psi-space-24); pointer-events: none; }
 .surfaces-narrow::after, .surfaces-narrow > [role="tabpanel"] { grid-area: 2 / 1; }
 .surfaces-narrow > [role="tabpanel"]:has(> .trace) { position: relative; }
 .surfaces-narrow .trace { position: absolute; inset: 0; display: flex; flex-direction: column; }

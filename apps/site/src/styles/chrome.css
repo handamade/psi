@@ -1,5 +1,5 @@
 /* One chrome for every page (D133): header, phone bottom bar, Menu drawer.
- * 960px is `breakpoints.md` (D31), baked as in docs.css. */
+ * 960px is `breakpoints.md` (D31), baked as in home.css. */
 /* What content must leave clear under the fixed bottom bar: its 48px targets,
  * its padding and border, rounded up, plus the home indicator's inset. The one
  * place this number lives; each page that renders the bar pads its own end by it. */
@@ -39,7 +39,7 @@
     color: var(--psi-fg-secondary); text-decoration: none; background: none; border: 0; font: var(--psi-text-12-16-medium); cursor: pointer; }
   /* The current section: a bar as well as a colour, so it is not colour alone. */
   .site-bottom-bar a[aria-current] { position: relative; color: var(--psi-fg-accent); }
-  .site-bottom-bar a[aria-current]::before { content: ""; position: absolute; inset-block-start: 0; inline-size: var(--psi-space-32); block-size: var(--psi-space-2); background: var(--psi-fill-accent); }
+  .site-bottom-bar a[aria-current]::before { content: ""; position: absolute; inset-block-start: 0; inline-size: var(--psi-size-32); block-size: 2px; background: var(--psi-fill-accent); }
 }
 @media (forced-colors: active) {
   .site-bottom-bar a[aria-current]::before { background: Highlight; }

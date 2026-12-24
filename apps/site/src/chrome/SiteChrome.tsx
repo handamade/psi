@@ -4,6 +4,7 @@ import { Button, Dialog, IconButton, IconGitHub, IconMenu, IconMonitor, IconMoon
 import { releaseVersion } from "virtual:psi-facts";
 
 import { SearchDialog } from "../components/SearchDialog";
+import { OPEN_SEARCH_EVENT } from "../lib/search";
 import { REPO_URL, STORYBOOK_BASE } from "../lib/storybook";
 import { PsiLogo } from "../PsiLogo";
 import { useModePref, type ModePref } from "../theme";
@@ -85,6 +86,11 @@ export function SiteChrome({ currentPath, sidebar }: {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [apple]);
+  useEffect(() => {
+    const onOpen = () => setSearchOpen(true);
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SEARCH_EVENT, onOpen);
+  }, []);
 
   const closeMenu = () => {
     setMenuOpen(false);

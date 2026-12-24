@@ -31,6 +31,8 @@ test.describe("a wrong address", () => {
     await expect(page.getByRole("link", { name: /^Button/ }).first()).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Search" }).locator(".search-results")).toHaveCSS("list-style-type", "none");
     await expect(page.getByText(/^\d+ results$/)).toHaveCount(1);
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(page.locator("dialog[open]"), "the shortcut opens no second one").toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(open).toBeFocused();
   });
@@ -113,6 +115,20 @@ for (const width of [320, 375, 800]) {
   });
 }
 
+test("on a phone a new trace target starts at its top", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  const section = page.locator("section[aria-labelledby=surfaces-h]");
+  await section.scrollIntoViewIfNeeded();
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await section.getByRole("radio", { name: "Table" }).click();
+  const panel = section.locator(".trace [role=tabpanel]:not([hidden])");
+  await panel.evaluate((el) => { el.scrollTop = 3000; });
+  expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await section.getByRole("radio", { name: "Field" }).click();
+  expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
 /** Every theme and page background the page painted, in order, from its first frame. */
 async function recordPaints(page: Page) {
   await page.addInitScript(() => {
@@ -151,4 +167,19 @@ test("a reload paints a derived brand in the page's own mode from the first fram
   await page.evaluate(() => localStorage.setItem("psi-theme", "dark"));
   await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
   expect(await paints(), "after the visitor chose dark").toEqual(only("dark"));
+});
+
+test("the Canopy frame paints its own member of a stored brand from the first frame", async ({ page }) => {
+  const pair = deriveTheme(parsePrompt("midnight fintech, confident and calm"));
+  const brand = { vector: pair.vector, caches: { light: pair.light.customProperties, dark: pair.dark.customProperties } };
+  await page.addInitScript((b) => {
+    localStorage.setItem("psi-brand", JSON.stringify(b));
+    localStorage.setItem("psi-theme", "light");
+  }, brand);
+  await recordPaints(page);
+  for (const theme of ["dark", "light"] as const) {
+    await page.goto(`${BASE}/docs/examples/showcase/canopy/?theme=${theme}`, { waitUntil: "networkidle" });
+    const paints = await page.evaluate(() => (window as never as { paints: string[] }).paints);
+    expect(paints).toEqual([`${theme} ${pair[theme].customProperties["--psi-bg-primary"]}`]);
+  }
 });
