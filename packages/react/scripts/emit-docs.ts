@@ -104,6 +104,8 @@ for (const c of components) {
     NavBar: "navbar",
     NavGroup: "nav-tree",
     NavItem: "nav-tree",
+    BreadcrumbItem: "breadcrumb",
+    MenuSubmenu: "menu",
     SegmentedControl: "segmented",
     Segment: "segmented",
     StatusGlyph: "status-tag",

@@ -5,6 +5,7 @@ import type { TabsHandle } from "./Tabs.js";
 import { TabList } from "./TabList.js";
 import { Tab } from "./Tab.js";
 import { TabPanel } from "./TabPanel.js";
+import { Count } from "../Count/Count.js";
 import { TabsBar } from "./TabsBar.js";
 import { SegmentedControl } from "../SegmentedControl/SegmentedControl.js";
 import { Segment } from "../SegmentedControl/Segment.js";
@@ -183,3 +184,52 @@ function FocusDemo() {
 
 /** `handleRef` moves focus to a tab by its value (D182). */
 export const FocusByValue: Story = { render: () => <FocusDemo /> };
+
+function CountsDemo({ orientation }: { orientation?: "horizontal" | "vertical" }) {
+  const [value, setValue] = useState("all");
+  return (
+    <Tabs value={value} onValueChange={setValue} orientation={orientation}>
+      <TabList aria-label={`Cards ${orientation ?? ""}`}>
+        <Tab value="all" count={<Count value={1204} />}>All</Tab>
+        <Tab value="blocked" href="#blocked" count={<Count value={4} tone="attention" label="4 to check" />}>Blocked</Tab>
+        <Tab value="closed" count={<Count value={31} />} disabled>Closed</Tab>
+      </TabList>
+      <TabPanel value="all">Every card.</TabPanel>
+      <TabPanel value="blocked">The blocked ones.</TabPanel>
+      <TabPanel value="closed">The closed ones.</TabPanel>
+    </Tabs>
+  );
+}
+
+/** A count after a tab's label (D204), across, down and in compact density. */
+export const WithCounts: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 32 }}>
+      <CountsDemo />
+      <CountsDemo orientation="vertical" />
+      <div data-psi-density="compact"><CountsDemo /></div>
+    </div>
+  ),
+};
+
+function LinksDemo() {
+  const [value, setValue] = useState("overview");
+  return (
+    <Tabs value={value} onValueChange={setValue}>
+      <TabList aria-label="Account">
+        <Tab value="overview" href="#overview">Overview</Tab>
+        <Tab value="billing"><a href="#billing">Billing</a></Tab>
+        <Tab value="members" href="#members" disabled>Members</Tab>
+        <Tab value="log">Log</Tab>
+      </TabList>
+      <TabPanel value="overview">Your plan and usage.</TabPanel>
+      <TabPanel value="billing" lazy><a href="#invoice">The last invoice</a></TabPanel>
+      <TabPanel value="members">Members.</TabPanel>
+      <TabPanel value="log" lazy>What happened.</TabPanel>
+    </Tabs>
+  );
+}
+
+/** Tabs that are links (D204), the first three, look like the last, a button.
+ * The panel of Billing holds a link, so it is not a Tab stop itself. */
+export const Links: Story = { render: () => <LinksDemo /> };

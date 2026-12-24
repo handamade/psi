@@ -1,0 +1,11 @@
+{
+  "slots": [
+    { "name": "label", "accepts": {}, "cardinality": "0..1", "order": 1 },
+    {
+      "name": "body",
+      "accepts": { "components": ["MenuItem", "MenuSubmenu", "MenuRadioGroup", "MenuCheckboxItem", "MenuSeparator", "MenuText"] },
+      "cardinality": "1..*",
+      "order": 2
+    }
+  ]
+}

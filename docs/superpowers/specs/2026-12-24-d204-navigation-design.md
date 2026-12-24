@@ -112,8 +112,9 @@ stays open, the tab stays selected.
   plain text, for a level without a page.
 - **No room: levels go from the middle.** The second level goes first, then the next; the
   first one goes last, when the current page would have under 120px. They move into a
-  "…" button at their place, which opens a `Menu` with the same links. What is left too
-  long is cut with an ellipsis, the current page's last.
+  "…" button at their place, which opens a `Menu` with the same links. When only
+  the button and the current page are left and still too long, that page's name is cut
+  with an ellipsis.
 - **All levels stay in the page's markup**, the moved ones `hidden`. Without a script, and
   where nothing has a size (jsdom), the whole path shows and wraps.
 - It measures its own width, so it works in a header, a panel or a flex row.
