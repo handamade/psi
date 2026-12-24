@@ -30,7 +30,7 @@ describe("linkChild (D204)", () => {
 
   it("gives the label, also of a link whose children are a function of its state", () => {
     expect(linkLabel(linkChild(<a href="/">Home</a>)!)).toBe("Home");
-    const Nav = (_: { to: string; children: (s: { isActive: boolean }) => ReactNode }) => null;
+    const Nav: (props: { to: string; children: (s: { isActive: boolean }) => ReactNode }) => null = () => null;
     expect(linkLabel(linkChild(<Nav to="/">{({ isActive }) => (isActive ? "on" : "off")}</Nav>)!)).toBe("off");
   });
 
