@@ -95,13 +95,66 @@ test("a chosen day is round on its own, and a mark moves no number @interaction"
   expect(await textTop("2026-12-29")).toBeCloseTo(await textTop("2026-12-30"), 0);
 });
 
-test("the dash follows the start date, however wide the field @interaction", async ({ page }) => {
-  await open(page, "daterangepicker--in-a-toolbar");
-  const root = page.locator("[data-psi-date-range-picker]");
-  await root.evaluate((el) => { el.style.width = "600px"; });
-  const [start, end] = [await box(root.locator("[data-psi-date-start]")), await box(root.locator("[data-psi-date-end]"))];
-  expect(start.width).toBeLessThan(140);
-  expect(end.width).toBeGreaterThan(300);
+/** The space between the dash and the text on each side of it. */
+const besideTheDash = (root: Locator) =>
+  root.evaluate((el) => {
+    const [start, end] = ["start", "end"].map((name) => el.querySelector<HTMLInputElement>(`[data-psi-date-${name}]`)!) as [HTMLInputElement, HTMLInputElement];
+    const css = getComputedStyle(start);
+    const rtl = css.direction === "rtl";
+    const copy = document.createElement("span");
+    copy.style.cssText = `position:fixed;visibility:hidden;white-space:pre`;
+    // Not `font`: it is empty where the digits are of one width.
+    for (const name of ["font-family", "font-size", "font-weight", "font-variant-numeric", "letter-spacing"]) copy.style.setProperty(name, css.getPropertyValue(name));
+    copy.textContent = start.value || start.placeholder;
+    document.body.append(copy);
+    const width = copy.getBoundingClientRect().width;
+    copy.remove();
+    const range = document.createRange();
+    range.selectNodeContents(start.nextElementSibling!);
+    const dash = range.getBoundingClientRect();
+    const [a, b] = [start.getBoundingClientRect(), end.getBoundingClientRect()];
+    const [padStart, padEnd] = [parseFloat(css.paddingInlineStart), parseFloat(getComputedStyle(end).paddingInlineStart)];
+    return rtl
+      ? { before: a.right - padStart - width - dash.right, after: dash.left - (b.right - padEnd) }
+      : { before: dash.left - (a.left + padStart + width), after: b.left + padEnd - dash.right };
+  });
+
+for (const id of ["all-sizes", "default", "open-compact", "open-right-to-left"]) {
+  test(`${id}: the dash is midway between the two dates @interaction`, async ({ page }) => {
+    await open(page, `daterangepicker--${id}`);
+    for (const root of await page.locator("[data-psi-date-range-picker]").all()) {
+      for (const width of ["", "600px"]) {
+        await root.evaluate((el, w) => { el.style.width = w; }, width);
+        const { before, after } = await besideTheDash(root);
+        expect(Math.abs(before - after), `${before} and ${after}`).toBeLessThanOrEqual(1);
+        expect(before).toBeGreaterThan(3);
+        expect(before).toBeLessThan(16);
+      }
+    }
+  });
+}
+
+test("the end does not move while the start is typed, and no form is cut off @interaction", async ({ page }) => {
+  await open(page, "daterangepicker--states");
+  const root = page.locator("[data-psi-date-range-picker]").first();
+  const [start, end] = [root.locator("[data-psi-date-start]"), root.locator("[data-psi-date-end]")];
+  const fits = async () => {
+    const { scroll, client } = await start.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(scroll).toBeLessThanOrEqual(client);
+  };
+  const { x } = await box(end);
+  // The placeholder is no scrolling text, so its room is compared.
+  const empty = await besideTheDash(root);
+  expect(Math.abs(empty.before - empty.after)).toBeLessThanOrEqual(1);
+  await start.click();
+  for (const text of ["24/12/2026", "2026-12-24", "24-12-2026"]) {
+    await start.selectText();
+    for (const letter of text) {
+      await page.keyboard.type(letter);
+      expect((await box(end)).x).toBeCloseTo(x, 1);
+    }
+    await fits();
+  }
 });
 
 test("nothing moves when the month has more or fewer weeks @interaction", async ({ page }) => {

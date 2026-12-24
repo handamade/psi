@@ -105,7 +105,9 @@ D203 was checked free on `main` and every remote branch at spec time.
 `Calendar` has component tokens, `--psi-calendar-*`: 32px days, 24 high and 28 wide in compact density. The chosen day is the solid
 accent, the days between its tint, both pairs the contrast gate holds. Today has a border, a switched-off day a line
 through it, so none relies on colour. The pickers' box is `Input`'s own, styles and tokens, so a theme that changes one
-changes both. In a `Toolbar` a `DatePicker` has the toolbar's control width and a range half as much again. A Field's
+changes both. The dash of a range is midway between the two dates: the start is as
+wide as its text, and the dash centred in the rest of a room that holds the placeholder, a full date and `2026-12-31`,
+so the end stays put while the start is typed. In a `Toolbar` a `DatePicker` has the toolbar's control width and a range half as much again. A Field's
 `controlWidth` sizes the box and not the panel.
 
 #### 8. When the native field is enough

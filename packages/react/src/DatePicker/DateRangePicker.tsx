@@ -13,12 +13,15 @@ import { useFormat } from "../PsiProvider/useFormat.js";
 import input from "../Input/input.module.css";
 import { DateBox, useCalendarOpen } from "./DateBox.js";
 import type { DateFieldSize } from "./DateBox.js";
-import { patternOf, placeholderOf } from "./dateText.js";
+import { patternOf, placeholderOf, writeDate } from "./dateText.js";
 import { dateProblem, defaultProblemMessage } from "./problems.js";
 import type { DateRangePickerProblem } from "./problems.js";
 import { useDateEntry } from "./useDateEntry.js";
 import type { DateEntryHandle } from "./useDateEntry.js";
 import styles from "./date-picker.module.css";
+
+/** Two digits in every place, and the form that is read in every locale. */
+const SAMPLE = "2026-12-24";
 
 export type { DateRangePickerProblem } from "./problems.js";
 
@@ -235,6 +238,9 @@ export function DateRangePicker({
   const invalid = error || (field?.invalid ?? false);
   const marked = (problem: DateRangePickerProblem | null) => invalid || (showProblem && problem !== null);
   const pattern = placeholderOf(patternOf(locale, format), locale);
+  // As wide as the text, and while it is typed at least as a whole date.
+  const sample = writeDate(SAMPLE, patternOf(locale, format));
+  const startTexts = start.entry.text === "" ? [pattern] : start.entry.finished ? [start.entry.text] : [start.entry.text, sample];
   const needed = required || (field?.required ?? false);
 
   const inputProps = (entry: DateEntryHandle, problem: DateRangePickerProblem | null, label: string, className: string | undefined) => ({
@@ -324,9 +330,13 @@ export function DateRangePicker({
       className={className}
       data-psi-date-range-picker=""
     >
-      <input {...inputProps(start, shownFirst, startLabel ?? words.startLabel ?? "Start date", styles.start)} ref={startRef} data-psi-date-start="" />
-      <span className={input.affix} aria-hidden="true">
-        –
+      <span className={styles.room} data-room={[pattern, sample, SAMPLE].join("\n")}>
+        <span className={styles.first} data-text={startTexts.join("\n")}>
+          <input {...inputProps(start, shownFirst, startLabel ?? words.startLabel ?? "Start date", styles.start)} ref={startRef} data-psi-date-start="" />
+          <span className={`${input.affix} ${styles.dash}`} aria-hidden="true">
+            –
+          </span>
+        </span>
       </span>
       <input {...inputProps(end, shownLast, endLabel ?? words.endLabel ?? "End date", styles.end)} ref={endRef} data-psi-date-end="" />
       {startName !== undefined && <input ref={relayStart} type="hidden" name={startName} form={form} disabled={disabled} value={start.entry.value ?? ""} />}
