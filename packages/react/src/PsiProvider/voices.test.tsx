@@ -345,6 +345,29 @@ describe("toasts and the announcer (D180)", () => {
     expect(document.querySelectorAll("[data-psi-live-region]")).toHaveLength(0);
   });
 
+  it("without a provider a toast raised as a dialog opens is said once when the app moves the region into it (D202)", async () => {
+    const at = (open: boolean) => (
+      <>
+        <ToastRegion>{open && <Toast>Order filled</Toast>}</ToastRegion>
+        <Dialog open={open} onClose={() => {}} title="T">Body</Dialog>
+      </>
+    );
+    const { rerender } = render(at(false));
+    const region = screen.getByRole("region", { hidden: true });
+    const home = region.parentElement!;
+    rerender(at(true));
+    // Psi has heard of the toast, and has not written its copy yet.
+    await wait(20);
+    document.querySelector("dialog")!.append(region);
+    await wait(100);
+    expect(inDialog()).toEqual([]);
+    expect(region).toHaveTextContent("Order filled");
+    // The next one is the region's own to say, too.
+    await wait(2000);
+    expect(inDialog()).toEqual([]);
+    home.prepend(region); // where React looks for it
+  });
+
   it("a toast that only loses text is not said again", async () => {
     const onAnnounce = vi.fn();
     const at = (action: boolean) => (

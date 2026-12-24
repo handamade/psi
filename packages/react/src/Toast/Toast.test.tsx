@@ -48,6 +48,14 @@ describe("Toast", () => {
     expect(screen.getByText("still here")).toBeInTheDocument();
   });
 
+  it("has a hook on the message and on the action, and none without an action (D202)", () => {
+    const { container, rerender } = render(<Toast action={<button type="button">Undo</button>}>Voided</Toast>);
+    expect(container.querySelector("[data-psi-toast-body]")).toHaveTextContent(/^Voided$/);
+    expect(container.querySelector("[data-psi-toast-action]")).toHaveTextContent(/^Undo$/);
+    rerender(<Toast action={false}>Voided</Toast>);
+    expect(container.querySelector("[data-psi-toast-action]")).toBeNull();
+  });
+
   it("renders the action slot", () => {
     render(<Toast action={<button type="button">Undo</button>}>msg</Toast>);
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emitComponentVarsCSS } from "../scripts/emit-components.js";
+import { withFallbacks } from "../src/emit/fallbacks.js";
 import { buttonVars } from "../src/components/button.js";
 import { inputVars } from "../src/components/input.js";
 import { selectVars } from "../src/components/select.js";
@@ -79,7 +80,7 @@ describe("emitComponentVarsCSS", () => {
   it("emits every tagVars key as a prefixed --psi-tag-* declaration", () => {
     const css = emitComponentVarsCSS("tag", tagVars, scopes);
     for (const key of Object.keys(tagVars)) {
-      expect(css).toContain(`--psi-tag-${key}: ${tagVars[key]};`);
+      expect(css).toContain(`--psi-tag-${key}: ${withFallbacks(tagVars[key]!)};`);
     }
   });
 
