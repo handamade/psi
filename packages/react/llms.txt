@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-82 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop. Charts are not here: BarChart, LineChart, Sparkline, Stat and ChartTable come from @handamade/psi-charts (see packages/charts/llms.txt).
+87 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop. Charts are not here: BarChart, LineChart, Sparkline, Stat and ChartTable come from @handamade/psi-charts (see packages/charts/llms.txt).
 
 ## Machine-readable artifacts
 - dist/manifest.json: full component/prop inventory with types and defaults
@@ -31,9 +31,22 @@
 - An icon passed straight into a Button is sized by the button (D97): `--psi-button-{24,32,40,48}-icon-size` = half the height, 12/16/20/24, whatever the icon's `size` prop. Write `<Button size={32}><IconPlus aria-hidden="true" />Add</Button>` with no icon size. A wrapped icon is not sized. IconButton keeps its icon's own size.
 - A label wrapped in a direct `<span>` can be capped (D98): set `--psi-button-label-max-width` on your own class (default `none`) and the label ends in an ellipsis past it: `<Button className="account"><IconUser aria-hidden="true" /><span>{name}</span></Button>` with `.account { --psi-button-label-max-width: 12rem; }`. A bare text label is not capped. The full text stays the accessible name; Psi adds no `title`.
 
+- **Icons by side and full width** (D206): `<Button iconStart={<IconPlus />}>Add</Button>`, `iconEnd` for one after the label, such as a chevron. Button wraps the label, sizes the icon and sets the inset; `children` is the label alone. An icon as a child still works. `fill` makes the button as wide as its container, and a long label ends in an ellipsis.
+
+## ButtonGroup (D206)
+- `<ButtonGroup aria-label="Invoice"><Button>Send</Button><Menu open={open} onClose={close} trigger={<IconButton aria-label="More ways to send" onClick={toggle}><IconChevronDown size={16} aria-hidden="true" /></IconButton>}>…</Menu></ButtonGroup>`: buttons on one thing, joined. Takes Button, IconButton, CopyButton, FileTrigger, and a Menu, Popover or Tooltip around one; give them one `size`. It needs a name. `fill` shares the container's width between the Buttons. It does not wrap. For actions, never for a choice (SegmentedControl, ChipGroup).
+
+## Chip (D206)
+- `<ChipGroup aria-label="Status" value={status} onValueChange={setStatus}><Chip value="open">Open</Chip>…</ChipGroup>`: quick filters that act at once. One value or `null` by default (a second press clears it); `multiple` makes `value` a `string[]`. `size` and `disabled` on the group reach every chip. A `Count` may follow the label. It submits nothing: in a form use CheckboxGroup or RadioGroup. A `Chip` alone takes `selected`, `defaultSelected`, `onSelectedChange`.
+
+## Divider (D206)
+- `<Divider />` between things in a column, `<Divider orientation="vertical" />` between things in a row. No margin: the parent's gap spaces it. `decorative` hides it from a screen reader. In a Menu use MenuSeparator.
+
 ## Card
 - <Card variant="stacked" | "featured" media={...} hoverLift edge="solid" | "dashed">: stacked places media above the body, featured places media beside it (~1.6fr/1fr) from 640px of the card's own width, and above it in a narrower card (D193; it was the window's md breakpoint). A featured card in a parent that fits its content is 640px wide, or the room there is. Border uses --psi-border-faint.
-- `hoverLift` lifts a Card with a link or a button in it, or a link around it, under the pointer and while the keyboard focus is on that link or button (D193; a `disabled` button does not count): translateY(-6px) over the emphasis motion preset (--psi-motion-emphasis-duration, 350ms; D141). A card with nothing to press stays still. The card itself is not clickable.
+- `hoverLift` lifts a Card with a link or a button in it, or a link around it, under the pointer and while the keyboard focus is on that link or button (D193; a `disabled` button does not count): translateY(-6px) over the emphasis motion preset (--psi-motion-emphasis-duration, 350ms; D141). A card with nothing to press stays still.
+- **A card pressed as a whole** (D206): one `<CardAction>` around its title, `<Card><Text as="h3"><CardAction href="/plans/pro">Pro</CardAction></Text>…</Card>`. With `href` a link, with `onClick` a button, or your router's link as its only child. Its name is the title, and buttons, links and fields in the card still work. Do not wrap a Card in a link and do not put `onClick` on it.
+- **A card that can be chosen** (D206): `selected={true|false}` on Card draws an accent edge, a tint and a check mark; `CardAction onClick` announces it (`aria-pressed`). Pass `false`, not nothing, when it is not chosen.
 - `edge="dashed"` marks something planned, missing or empty (D193). A screen reader is not told, so say the state in words too, in a `Tag` for one. Do not write a border style of your own.
 - Cards in a row go in a `Grid`, never in your own `display: grid`.
 

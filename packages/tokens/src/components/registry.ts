@@ -4,6 +4,7 @@ import { bannerVars } from "./banner.js";
 import { inlineAlertVars } from "./inline-alert.js";
 import { linkVars } from "./link.js";
 import { buttonVars } from "./button.js";
+import { buttonGroupVars } from "./button-group.js";
 import { skeletonVars } from "./skeleton.js";
 import { skipLinkVars } from "./skip-link.js";
 import { navTreeVars } from "./nav-tree.js";
@@ -14,6 +15,7 @@ import { numberInputVars } from "./number-input.js";
 import { selectVars } from "./select.js";
 import { surfaceVars } from "./surface.js";
 import { checkboxVars } from "./checkbox.js";
+import { chipVars } from "./chip.js";
 import { comboboxVars } from "./combobox.js";
 import { switchVars } from "./switch.js";
 import { tableVars } from "./table.js";
@@ -28,6 +30,7 @@ import { countVars } from "./count.js";
 import { gridVars } from "./grid.js";
 import { paginationVars } from "./pagination.js";
 import { dialogVars } from "./dialog.js";
+import { dividerVars } from "./divider.js";
 import { navbarVars } from "./navbar.js";
 import { panelVars } from "./panel.js";
 import { pageHeadingVars } from "./page-heading.js";
@@ -54,13 +57,16 @@ export const componentVars: Record<string, Record<string, string>> = {
   "app-shell": appShellVars,
   banner: bannerVars,
   button: withDefaultSize("button", buttonVars, 32),
+  "button-group": buttonGroupVars,
   card: cardVars,
   chart: chartVars,
   checkbox: checkboxVars,
+  chip: withDefaultSize("chip", chipVars, 32),
   combobox: withDefaultSize("combobox", comboboxVars, 32),
   control: controlVars,
   count: countVars,
   dialog: dialogVars,
+  divider: dividerVars,
   field: fieldVars,
   "file-input": withDefaultSize("file-input", fileInputVars, 32),
   input: withDefaultSize("input", inputVars, 32),

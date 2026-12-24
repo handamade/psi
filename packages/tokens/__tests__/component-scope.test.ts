@@ -88,6 +88,7 @@ describe("overrideDependents (D139)", () => {
       "button-default-height",
       "button-default-icon-size",
       "chart-table-row-height",
+      "chip-default-height",
       "combobox-default-height",
       "file-input-default-height",
       "input-default-height",
@@ -97,7 +98,7 @@ describe("overrideDependents (D139)", () => {
       "select-default-height",
     ]);
     expect(reached("button-32-height")).toEqual(["button-default-height", "button-default-icon-size", "navbar-brand-inset"]);
-    expect(reached("control-32-font")).toEqual(["button-default-font", "field-label-font", "segmented-default-font"]);
+    expect(reached("control-32-font")).toEqual(["button-default-font", "chip-default-font", "field-label-font", "segmented-default-font"]);
     expect(reached("border-width")).toEqual(["chart-table-cell-padding-y", "segmented-default-line-width", "table-default-cell-padding-y"]);
   });
 

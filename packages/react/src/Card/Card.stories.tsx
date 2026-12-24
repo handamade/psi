@@ -2,7 +2,21 @@ import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Link } from "../Link/Link.js";
 import { Stack } from "../Stack/Stack.js";
+import { Button } from "../Button/Button.js";
+import { ButtonGroup } from "../ButtonGroup/ButtonGroup.js";
+import { ScrollRegion } from "../ScrollRegion/ScrollRegion.js";
+import { Table } from "../Table/Table.js";
+import { TableBody } from "../Table/TableBody.js";
+import { TableCell } from "../Table/TableCell.js";
+import { TableHead } from "../Table/TableHead.js";
+import { TableHeaderCell } from "../Table/TableHeaderCell.js";
+import { TableRow } from "../Table/TableRow.js";
+import { Grid } from "../Grid/Grid.js";
+import { StatusTag } from "../StatusTag/StatusTag.js";
+import { Tag } from "../Tag/Tag.js";
+import { Text } from "../Text/Text.js";
 import { Card } from "./Card.js";
+import { CardAction } from "./CardAction.js";
 
 const meta: Meta<typeof Card> = {
   title: "Components/Card",
@@ -93,6 +107,94 @@ export const Edges: Story = {
     <Stack gap={16}>
       <Card>Booked</Card>
       <Card edge="dashed">Not booked yet</Card>
+    </Stack>
+  ),
+};
+
+/** D206: the whole card is one link or button, and the button in it still works. */
+export const Pressable: Story = {
+  render: () => (
+    <Grid>
+      <Card>
+        <Text as="h3" weight="medium"><CardAction href="#sales">Sales</CardAction></Text>
+        <Text tone="secondary">Orders and refunds, by month.</Text>
+        <div><Button>Download</Button></div>
+      </Card>
+      <Card hoverLift media={<MediaPlaceholder height={80} />}>
+        <Text as="h3" weight="medium"><CardAction onClick={() => {}}>Stock</CardAction></Text>
+        <Text tone="secondary">What is running low.</Text>
+      </Card>
+      <Card>
+        <Text as="h3" weight="medium"><CardAction disabled onClick={() => {}}>Staff</CardAction></Text>
+        <Text tone="secondary">You have no access.</Text>
+      </Card>
+    </Grid>
+  ),
+};
+
+function Plans() {
+  const [plan, setPlan] = React.useState("team");
+  return (
+    <Grid role="group" aria-label="Plan">
+      <Card selected={plan === "basic"}>
+        <Text weight="medium"><CardAction onClick={() => setPlan("basic")}>Basic</CardAction></Text>
+        <Text tone="secondary">One person, 3 projects.</Text>
+      </Card>
+      <Card selected={plan === "team"}>
+        <Text weight="medium"><CardAction onClick={() => setPlan("team")}>Team</CardAction></Text>
+        <Text tone="secondary">Ten people, any number of projects.</Text>
+        <Stack direction="row" gap={8}>
+          <Tag variant="accent" subtle>New</Tag>
+          <StatusTag status="success">Paid</StatusTag>
+          <StatusTag status="warning">Ends soon</StatusTag>
+          <StatusTag status="danger">Failed</StatusTag>
+        </Stack>
+      </Card>
+      <Card selected={plan === "photo"} media={<MediaPlaceholder height={80} />}>
+        <Text weight="medium"><CardAction onClick={() => setPlan("photo")}>With a picture</CardAction></Text>
+      </Card>
+    </Grid>
+  );
+}
+
+/** D206: what else a pressable card may hold. A status is part of the press; a
+ * group, a table with a sticky header and a menu are not. */
+export const PressableContents: Story = {
+  render: () => (
+    <div style={{ inlineSize: 360 }}>
+      <Card>
+        <ButtonGroup aria-label="Report"><Button variant="outline">Copy</Button><Button variant="outline">Move</Button></ButtonGroup>
+        <Text as="h3" weight="medium" tabIndex={-1}><CardAction href="#report">Report</CardAction></Text>
+        <div><StatusTag status="success">Ready</StatusTag></div>
+        <ScrollRegion aria-label="Rows" maxBlockSize={96}>
+          <Table stickyHeader aria-label="Rows">
+            <TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell></TableRow></TableHead>
+            <TableBody>
+              {["One", "Two", "Three", "Four"].map((name) => (
+                <TableRow key={name}><TableCell><Button size={24}>{name}</Button></TableCell></TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ScrollRegion>
+        <Text>The rest of the card.</Text>
+      </Card>
+    </div>
+  ),
+};
+
+/** D206: chosen by an edge, a tint and a check mark; its action announces it. */
+export const Selected: Story = { render: () => <Plans /> };
+
+export const SelectedCompact: Story = {
+  render: () => <div data-psi-density="compact"><Plans /></div>,
+};
+
+/** D206: the check mark over a picture, and beside one. */
+export const SelectedWithMedia: Story = {
+  render: () => (
+    <Stack>
+      <Card selected media={<MediaPlaceholder height={80} />}><CardAction onClick={() => {}}>Above</CardAction></Card>
+      <Card selected variant="featured" media={<MediaPlaceholder height={120} />}><CardAction onClick={() => {}}>Beside</CardAction></Card>
     </Stack>
   ),
 };

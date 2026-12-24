@@ -135,7 +135,7 @@ describe("check: the API rules", () => {
     expect(md).toContain("did you mean `onChange`?");
     expect(md).not.toContain("onVolumeChange");
     expect(md).not.toContain("onInputChange");
-    expect(md).toContain("it is a prop of `CheckboxGroup`, `RadioGroup`");
+    expect(md).toContain("it is a prop of `CheckboxGroup`, `ChipGroup`, `RadioGroup`");
   });
 
   it("still hints a plain typo of a DOM attribute, and no far one", () => {

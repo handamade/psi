@@ -160,7 +160,7 @@ describe("search", () => {
     // patterns and falls to a word at 35 (scripts/measure-overview-envelope.ts;
     // D169 paid for its four patterns by dropping the topic rows' titles, D182
     // for its one by fitting the intros to the last character, D198 for its one by
-    // shorter topic rows).
+    // shorter topic rows, as D206 did for five component names).
     // The synthetic count is what you lower when the real catalog grows.
     //
     // The envelope is a function of per-pattern *cost*, not pattern count:

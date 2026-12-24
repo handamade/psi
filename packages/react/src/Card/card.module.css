@@ -3,6 +3,8 @@
   border: var(--psi-border-width) solid var(--psi-card-border);
   border-radius: var(--psi-card-radius);
   overflow: hidden;
+  /* D206: the selected card's second line, under any shadow it lifts with. */
+  --_psi-card-ring: 0 0 transparent;
 }
 
 /* D193: only the line's style and the colour that lets it show. Its width, and a
@@ -72,4 +74,127 @@
    takes the focus, and a busy Button is one for a moment. */
 .hoverLift:hover:has(:is(a[href], button:not(:disabled))),
 .hoverLift:has(:is(a[href], button:not(:disabled)):focus-visible),
-a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box-shadow: var(--psi-card-hover-shadow); }
+a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box-shadow: var(--_psi-card-ring), var(--psi-card-hover-shadow); }
+
+/* ── Pressed as a whole (D206) ────────────────────────────────── */
+
+/* CardAction is the card's one link or button. It looks like the text it is in,
+   and its ::after lies over the card: the card is the nearest positioned box. */
+.action {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* Over all that is positioned in the card too: a StatusTag, a Skeleton. */
+.action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--psi-z-sticky);
+}
+.action:disabled,
+.actionOff {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.card:has(.action) {
+  position: relative;
+  isolation: isolate;
+}
+
+/* What else can be pressed, typed in or scrolled lies above that. No
+   specificity, so a control that positions itself keeps its own position. A box
+   around the action itself stays down, or the press would stop at its edge. A
+   table, a ScrollRegion and a ButtonGroup come up whole, and keep their own
+   order inside: a sticky header over its rows, a focus ring over its neighbour. */
+:where(.card:has(.action)) :where(a[href], button, input, select, textarea, label, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable], table, [data-psi-scroll-region], [data-psi-button-group]):where(:not(.action, :has(.action), [popover], dialog, .card:has(.action) :is(table, [data-psi-scroll-region], [data-psi-button-group]) *)),
+:where(.card:has(.action)) :where(.card:has(.action)) {
+  position: relative;
+  z-index: calc(var(--psi-z-sticky) + 1);
+}
+
+/* Hovering the cover is hovering the action, so a button in the card does not
+   light the card up. A card around a card with an action is not that action's. */
+.card:has(.action:hover:not(:disabled, .actionOff)):not(.selected, :has(.card .action)) {
+  background: var(--psi-card-bg-hover);
+}
+.card:has(.action:active:not(:disabled, .actionOff)):not(.selected, :has(.card .action)) {
+  background: var(--psi-card-bg-active);
+}
+
+/* The ring goes around what is pressed: the card. */
+.card:has(.action:focus-visible):not(:has(.card .action)) {
+  outline: var(--psi-focus-ring-width) solid var(--psi-card-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset);
+}
+.action:focus-visible {
+  /* stylelint-disable-next-line psi/focus-ring -- the card draws the ring */
+  outline: none;
+}
+
+/* ── Selected (D206) ──────────────────────────────────────────── */
+
+/* Two lines wide: the border, and a ring outside it, which takes no room. The
+   tint is the same under the pointer, because a card holds any text and any
+   Tag; the ring grows instead. */
+.selected {
+  position: relative;
+  border-style: solid;
+  border-color: var(--psi-card-selected-border);
+  background: var(--psi-card-selected-bg);
+  --_psi-card-ring: 0 0 0 var(--psi-border-width) var(--psi-card-selected-border);
+  box-shadow: var(--_psi-card-ring);
+}
+.selected:has(.action:hover:not(:active, :disabled, .actionOff)) {
+  --_psi-card-ring: 0 0 0 calc(var(--psi-border-width) * 2) var(--psi-card-selected-border);
+}
+
+/* The part that does not depend on colour. */
+.mark {
+  position: absolute;
+  inset-block-start: var(--psi-card-gap);
+  inset-inline-end: var(--psi-card-gap);
+  z-index: calc(var(--psi-z-sticky) + 1);
+  display: grid;
+  place-items: center;
+  inline-size: var(--psi-card-selected-mark-size);
+  block-size: var(--psi-card-selected-mark-size);
+  border-radius: var(--psi-radius-full);
+  background: var(--psi-card-selected-mark-bg);
+  color: var(--psi-card-selected-mark-fg);
+  pointer-events: none;
+}
+.mark > svg {
+  inline-size: 60%;
+  block-size: 60%;
+}
+
+/* The mark's room, kept whether it is there or not. */
+.markRoom > .body > :first-child,
+.markRoom > .layout > .body > :first-child {
+  margin-inline-end: calc(var(--psi-card-selected-mark-size) + var(--psi-space-8));
+}
+.markRoom > .body:not(:has(> *)),
+.markRoom > .layout > .body:not(:has(> *)) {
+  padding-inline-end: calc(var(--psi-card-gap) + var(--psi-card-selected-mark-size) + var(--psi-space-8));
+}
+
+@media (forced-colors: active) {
+  .selected {
+    border-color: Highlight;
+  }
+  .mark {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -78,17 +78,17 @@ const RESPONSE_BUDGET = 6000;
  * component briefs fill whatever budget remains after them. */
 
 const TOPIC_SUMMARIES: Record<string, string> = {
-  variants: "When to use each of the 8 variants",
-  statusVariants: "Success, warning and danger on a status",
+  variants: "When to use each variant",
+  statusVariants: "Success, warning, danger",
   rules: "Accent budget, sizing, color binding",
   states: "hover, active, disabled, focus formulas",
-  typographyDefaults: "Default type combos per role",
-  fonts: "Font roles and brand stacks",
-  motion: "Durations, easings, reduced motion",
+  typographyDefaults: "Type combos per role",
+  fonts: "Font roles, stacks",
+  motion: "Durations, easings",
   layout: "Breakpoints, container, z-index",
   recipes: "Recipes: mediaTint, sectionHeader",
   tags: "Tag, StatusTag and badge rules",
-  "getting-started": "Install, CSS imports, theme attribute",
+  "getting-started": "Install, CSS imports",
   themes: "light|dark|acme|ember, customer themes",
   scales: "Space, size, radius, layout in px",
   charts: "Chart colours. Data: type:TypedTable",
