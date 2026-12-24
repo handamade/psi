@@ -43,6 +43,10 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
    `-fg-active` mix 15% and 30% of `fgPrimary` into the label. The least that clears 4.5 on all four surfaces in every
    theme, in steps of 5%: 4.64 hovered, 4.61 pressed. The background does not change. A label a theme sets itself is the
    label in every state, unless the theme sets those too: white on a solid fill must not be mixed with dark ink.
+   The label of a `danger-subtle` button does the same, added after the sixteen: `--psi-button-danger-subtle-fg-hover` and
+   `-fg-active` mix in 30% and 45%, the least in steps of 5%. It read 4.49 hovered and 4.00 pressed in light on the page, and
+   4.09 and 3.63 on a selected row; in 360 generated themes for each mode, 3.44 and 3.15 there. Now the lowest is 4.58 and 4.64.
+   `IconButton` has neither variant.
 4. **The pressed `danger` menu item is gated**, with no colour changed.
 5. **Forced colours.** Every `Tag` has a 1px edge inside its box, as in a `Combobox`. The menu item under the pointer, or whose submenu is open, takes
    `Highlight`. A disabled `Select` is not faded as well as grey. `StatusTag` is left as it is: its shape shows.
@@ -102,5 +106,6 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 
 ## Follow-ups
 
-- The label of a `danger-subtle` button on hover and press is under 4.5: 4.49 and 4.00 in light on the page, and down to 2.93
-  in a generated dark theme on a selected row. Found while measuring, not one of the sixteen.
+- At rest the label of a `danger-subtle` button is `fgDanger` on its tint, and no gate holds it on a row. Psi's own themes pass
+  (4.54 and more). Generated ones do not: down to 4.26 on a hovered row and 4.02 on a selected one in light, 4.13 and 3.59 in
+  dark. `fgDangerOnTint`, as in `Tag`, is the ink to try. It changes the look at rest.

@@ -92,6 +92,15 @@ describe("Button", () => {
     }
   });
 
+  it.each([["accentSubtle", "accent-subtle"], ["dangerSubtle", "danger-subtle"]])("%s: the label changes with the background when hovered and pressed (D207)", (cls, token) => {
+    const css = readFileSync(join(import.meta.dirname, "button.module.css"), "utf8");
+    for (const state of ["hover", "active"]) {
+      const body = new RegExp(`\\.${cls}:${state}[^{]*\\{([^}]*)\\}`).exec(css)![1];
+      expect(body).toContain(`background: var(--psi-button-${token}-bg-${state});`);
+      expect(body).toContain(`color: var(--psi-button-${token}-fg-${state});`);
+    }
+  });
+
   it("applies all size classes without error", () => {
     const sizes = [24, 32, 40, 48] as const;
     for (const size of sizes) {
