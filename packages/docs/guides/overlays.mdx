@@ -17,7 +17,7 @@ Psi has four parts that open over the page. Two questions pick one: what is insi
 
 **Tooltip** names or explains the control it is on. It opens on hover and focus, and nobody can press anything in it. On a touch screen it is easy to miss, so never put there what people need in order to go on. If the hint needs a link, it is a `Popover`.
 
-**Menu** is a list of actions, or of values with one ticked. The arrow keys move through it, and choosing closes it. A field or a paragraph does not belong in it: the arrow keys would not work, and a screen reader does not expect it.
+**Menu** is a list of actions, or of values with one ticked. The arrow keys move through it, and choosing closes it. Where a reader sets several settings in one go, such as which columns a table shows, `closeOnSelect={false}` on each `MenuCheckboxItem` or `MenuRadioItem` keeps it open. An item that goes to a page is a link: `<MenuItem href>`. A few related actions can sit one level down, in a `MenuSubmenu`. A field or a paragraph does not belong in it: the arrow keys would not work, and a screen reader does not expect it.
 
 **Popover** belongs to one button and stays open while the reader works in it: a filter form, a colour choice, an explanation with a link. The page behind is live. A press outside closes the popover and still does what it was aimed at, so an unsaved draft inside is easy to lose. Keep it short.
 
@@ -30,7 +30,7 @@ Psi has four parts that open over the page. Two questions pick one: what is insi
 | The name of an icon button | `Tooltip` |
 | Actions for a table row | `Menu` |
 | "Sort by" with three choices | `Menu` with a `MenuRadioGroup` |
-| A value in a form | `Select` or `Combobox`, not an overlay of your own |
+| A value in a form | `Select`, `Combobox` or `DatePicker`, not an overlay of your own |
 | "Filters", with fields and an Apply button | `Popover`: the `filter-popover` pattern |
 | "What does this mean?", with a link | `Popover` |
 | "Delete 12 payments?" | `Dialog` |

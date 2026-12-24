@@ -1,6 +1,14 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Calendar } from "../Calendar/Calendar.js";
+import { DatePicker } from "../DatePicker/DatePicker.js";
+import { DateRangePicker } from "../DatePicker/DateRangePicker.js";
+import { Input } from "../Input/Input.js";
 import { Link } from "../Link/Link.js";
+import { Menu } from "../Menu/Menu.js";
+import { MenuItem } from "../Menu/MenuItem.js";
+import { MenuSubmenu } from "../Menu/MenuSubmenu.js";
+import { NumberInput } from "../NumberInput/NumberInput.js";
 import { Stack } from "../Stack/Stack.js";
 import { Button } from "../Button/Button.js";
 import { ButtonGroup } from "../ButtonGroup/ButtonGroup.js";
@@ -13,6 +21,10 @@ import { TableHeaderCell } from "../Table/TableHeaderCell.js";
 import { TableRow } from "../Table/TableRow.js";
 import { Grid } from "../Grid/Grid.js";
 import { StatusTag } from "../StatusTag/StatusTag.js";
+import { Tab } from "../Tabs/Tab.js";
+import { TabList } from "../Tabs/TabList.js";
+import { TabPanel } from "../Tabs/TabPanel.js";
+import { Tabs } from "../Tabs/Tabs.js";
 import { Tag } from "../Tag/Tag.js";
 import { Text } from "../Text/Text.js";
 import { Card } from "./Card.js";
@@ -181,6 +193,41 @@ export const PressableContents: Story = {
     </div>
   ),
 };
+
+const TABS = ["Overview", "Payments", "Statements", "Documents", "Settings"];
+
+function CardOfControls() {
+  const [open, setOpen] = React.useState(false);
+  const [tab, setTab] = React.useState("Overview");
+  const [presses, setPresses] = React.useState(0);
+  const dates = { locale: "en-GB", today: "2026-12-24" };
+  return (
+    <div style={{ inlineSize: 340 }}>
+      <Card>
+        <Text as="h3" weight="medium"><CardAction data-presses={presses} onClick={() => setPresses(presses + 1)}>Account</CardAction></Text>
+        <Menu open={open} onClose={() => setOpen(false)} trigger={<Button onClick={() => setOpen(!open)}>More</Button>}>
+          <MenuItem href="#statement">Statement</MenuItem>
+          <MenuSubmenu label="Move to"><MenuItem href="#archive">Archive</MenuItem></MenuSubmenu>
+        </Menu>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabList aria-label="Parts">
+            {TABS.map((name) => <Tab key={name} value={name} href={`#${name}`}>{name}</Tab>)}
+          </TabList>
+          {TABS.map((name) => <TabPanel key={name} value={name}>{name} of the account</TabPanel>)}
+        </Tabs>
+        <Input aria-label="Reference" prefix="REF" clearable defaultValue="1042" />
+        <NumberInput aria-label="Limit" unit="EUR" defaultValue="500" />
+        <DatePicker {...dates} aria-label="Due" defaultValue="2026-12-16" clearable />
+        <DateRangePicker {...dates} aria-label="Period" defaultValue={{ start: "2026-12-10", end: "2026-12-22" }} />
+        <Calendar {...dates} aria-label="Paid" defaultValue="2026-12-16" />
+      </Card>
+    </div>
+  );
+}
+
+/** D206: menus and tabs that are links, and fields with parts of their own, each
+ * keep their own press. An interaction spec drives it. */
+export const PressableControls: Story = { tags: ["no-vr"], render: () => <CardOfControls /> };
 
 /** D206: chosen by an edge, a tint and a check mark; its action announces it. */
 export const Selected: Story = { render: () => <Plans /> };

@@ -52,7 +52,7 @@ describe("loadSlotContracts", () => {
 
   it("real src: Dialog carries its three authored slots, leaves get []", () => {
     const src = join(fileURLToPath(new NodeURL("..", import.meta.url)), "src");
-    const names = ["Button", "IconButton", "Card", "Input", "Select", "Field", "Dialog", "Checkbox", "Switch", "Tag", "StatusTag", "Tooltip", "NavBar", "AspectRatio", "Menu", "MenuItem", "MenuSeparator", "MenuText", "MenuRadioGroup", "MenuRadioItem", "MenuCheckboxItem", "Textarea", "RadioGroup", "Radio", "Stack", "Text", "FieldStack", "PageHeading", "Link"];
+    const names = ["Button", "IconButton", "Card", "Input", "Select", "Field", "Dialog", "Checkbox", "Switch", "Tag", "StatusTag", "Tooltip", "NavBar", "AspectRatio", "Menu", "MenuItem", "MenuSubmenu", "MenuSeparator", "MenuText", "MenuRadioGroup", "MenuRadioItem", "MenuCheckboxItem", "Textarea", "RadioGroup", "Radio", "Stack", "Text", "FieldStack", "PageHeading", "Link"];
     const out = loadSlotContracts(src, names);
     expect(out.Dialog.map((s) => s.name)).toEqual(["title", "body", "footer"]);
     expect(out.Button).toEqual([]);
@@ -101,20 +101,20 @@ describe("loadSlotContracts", () => {
 
   it("real src: NavItem and NavGroup carry their D124 slots; NavTree keeps its body", () => {
     const src = join(fileURLToPath(new NodeURL("..", import.meta.url)), "src");
-    const out = loadSlotContracts(src, ["NavTree", "NavGroup", "NavItem", "Count", "Button", "IconButton", "Menu", "MenuItem", "MenuSeparator", "MenuText", "MenuRadioGroup", "MenuRadioItem", "MenuCheckboxItem", "Tag", "StatusTag"], { NavGroup: "NavTree", NavItem: "NavTree" });
+    const out = loadSlotContracts(src, ["NavTree", "NavGroup", "NavItem", "Count", "Button", "IconButton", "Menu", "MenuItem", "MenuSubmenu", "MenuSeparator", "MenuText", "MenuRadioGroup", "MenuRadioItem", "MenuCheckboxItem", "Tag", "StatusTag"], { NavGroup: "NavTree", NavItem: "NavTree" });
     expect(out.NavTree.map((s) => s.name)).toEqual(["body"]);
     expect(out.NavItem.map((s) => s.name)).toEqual(["icon", "body", "count"]);
     expect(out.NavItem.find((s) => s.name === "count")).toMatchObject({ accepts: { components: ["Count"] }, cardinality: "0..1" });
     // body is 0..* because a preset fills an entry through `content`, and the
     // pattern check counts an unfilled slot as 0.
     expect(out.NavItem.find((s) => s.name === "body")?.cardinality).toBe("0..*");
-    expect(out.NavGroup.map((s) => s.name)).toEqual(["label", "icon", "body"]);
+    expect(out.NavGroup.map((s) => s.name)).toEqual(["label", "icon", "count", "body"]);
     expect(out.Count).toEqual([]);
   });
 
   it("real src: TableContainer holds one Table in its D126 body slot; Table keeps its body", () => {
     const src = join(fileURLToPath(new NodeURL("..", import.meta.url)), "src");
-    const out = loadSlotContracts(src, ["Table", "TableContainer", "TableCaption", "TableHead", "TableBody", "Button", "IconButton", "Menu", "MenuItem", "MenuSeparator", "MenuText", "MenuRadioGroup", "MenuRadioItem", "MenuCheckboxItem", "Tag", "StatusTag"], { TableContainer: "Table", TableCaption: "Table", TableHead: "Table", TableBody: "Table" });
+    const out = loadSlotContracts(src, ["Table", "TableContainer", "TableCaption", "TableHead", "TableBody", "Button", "IconButton", "Menu", "MenuItem", "MenuSubmenu", "MenuSeparator", "MenuText", "MenuRadioGroup", "MenuRadioItem", "MenuCheckboxItem", "Tag", "StatusTag"], { TableContainer: "Table", TableCaption: "Table", TableHead: "Table", TableBody: "Table" });
     expect(out.TableContainer).toEqual([{ name: "body", accepts: { components: ["Table"] }, cardinality: "1..1", order: 1 }]);
     expect(out.Table.map((s) => s.name)).toEqual(["body"]);
   });

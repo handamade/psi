@@ -100,6 +100,12 @@ export { Menu, MenuContext } from "./Menu/Menu.js";
 export type { MenuProps, MenuPlacement, MenuContextValue, MenuCloseReason, MenuFocusReturnReason } from "./Menu/Menu.js";
 export { MenuItem } from "./Menu/MenuItem.js";
 export type { MenuItemProps } from "./Menu/MenuItem.js";
+export { Breadcrumb } from "./Breadcrumb/Breadcrumb.js";
+export type { BreadcrumbProps } from "./Breadcrumb/Breadcrumb.js";
+export { BreadcrumbItem } from "./Breadcrumb/BreadcrumbItem.js";
+export type { BreadcrumbItemProps } from "./Breadcrumb/BreadcrumbItem.js";
+export { MenuSubmenu } from "./Menu/MenuSubmenu.js";
+export type { MenuSubmenuProps } from "./Menu/MenuSubmenu.js";
 export { MenuRadioGroup } from "./Menu/MenuRadioGroup.js";
 export type { MenuRadioGroupProps } from "./Menu/MenuRadioGroup.js";
 export { MenuRadioItem } from "./Menu/MenuRadioItem.js";
@@ -155,6 +161,12 @@ export { FileInput } from "./FileInput/FileInput.js";
 export type { FileInputProps } from "./FileInput/FileInput.js";
 export { NumberInput } from "./NumberInput/NumberInput.js";
 export type { NumberInputProps, NumberInputProblem } from "./NumberInput/NumberInput.js";
+export { Calendar } from "./Calendar/Calendar.js";
+export type { CalendarProps, DateMark, Weekday } from "./Calendar/Calendar.js";
+export { DatePicker } from "./DatePicker/DatePicker.js";
+export type { DatePickerProps, DatePickerProblem } from "./DatePicker/DatePicker.js";
+export { DateRangePicker } from "./DatePicker/DateRangePicker.js";
+export type { DateRangePickerProps, DateRangePickerProblem, DateRange } from "./DatePicker/DateRangePicker.js";
 export { FileTrigger } from "./FileTrigger/FileTrigger.js";
 export type { FileTriggerProps } from "./FileTrigger/FileTrigger.js";
 export { Split } from "./Split/Split.js";
@@ -239,6 +251,7 @@ export {
   IconScrollText,
   IconActivity,
   IconDownload,
+  IconCalendar,
   IconColumns,
   IconArrowUp,
 } from "./icons/index.js";

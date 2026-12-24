@@ -2,7 +2,7 @@ export { parsePrompt, fnv1a, seededRandom } from "./prompt.js";
 export { buildBrandPalette, ACCENT_CHROMA } from "./palette.js";
 export { describeBackground, type ContrastResult } from "../contrast-matrix.js";
 export { hexFor, contrastOf, solveL, parseColor } from "./solve.js";
-export { deriveTheme, contrastReport, type DerivedTheme, type DerivedPair } from "./derive.js";
+export { deriveTheme, contrastReport, ContrastSolveError, type DerivedTheme, type DerivedPair } from "./derive.js";
 export { serializeCustomerTheme } from "./serialize.js";
 export {
   isBrandVector,

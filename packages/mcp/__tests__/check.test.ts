@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { CheckInputError, MAX_CODE, checkMarkdown } from "../src/check/index.js";
-import { literalUnion } from "../src/check/rules.js";
+import { literalUnion } from "../src/check/literal.js";
 import type { PsiIndex } from "../src/types.js";
 import { loadTestIndex } from "./test-index.js";
 

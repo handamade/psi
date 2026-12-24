@@ -1,0 +1,112 @@
+/* packages/react/src/Breadcrumb/breadcrumb.module.css */
+/* One module serves Breadcrumb and BreadcrumbItem (D204). */
+
+.breadcrumb {
+  min-inline-size: 0;
+}
+
+/* Until the script has measured it, the path wraps. */
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--psi-breadcrumb-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--psi-breadcrumb-fg);
+  font: var(--psi-breadcrumb-font);
+}
+
+.list[data-measured] {
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  inline-size: var(--_psi-breadcrumb-natural);
+  max-inline-size: 100%;
+}
+
+.item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--psi-breadcrumb-gap);
+  max-inline-size: 100%;
+}
+
+/* Not on the "…" item: its menu is inside it, and long names wrap there. */
+.list[data-measured] > .item:not(.more) {
+  white-space: nowrap;
+}
+
+/* The current page gives way when nothing else is left to. */
+.list[data-measured] > .item:last-child {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+/* Important, or an app's own unlayered display would show it (D192). */
+.item[hidden] {
+  display: none !important;
+}
+
+.list[data-measuring] > .item {
+  display: flex !important;
+  flex: none !important;
+  max-inline-size: none !important;
+}
+
+/* ── Separator ────────────────────────────────────────────────── */
+
+.separator {
+  flex: none;
+  color: var(--psi-breadcrumb-separator-fg);
+}
+
+.separator:dir(rtl) {
+  scale: -1 1;
+}
+
+/* None before what the path begins with. */
+.item:first-child > .separator {
+  display: none;
+}
+
+/* Not while it measures: the button's width must not follow the cut, or two cuts
+   call for each other. */
+.list:not([data-measuring]) > .item:first-child[hidden] + .more > .separator {
+  display: none !important;
+}
+
+/* ── Level ────────────────────────────────────────────────────── */
+
+/* Never lower than 24px, the least a target may be: it is not in a sentence.
+   `:not(.more)`, or these would dress the links in the "…" button's menu. */
+.item:not(.more) a,
+.text {
+  min-inline-size: 0;
+  padding-block: max(0px, (24px - 1lh) / 2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.item:not(.more) a {
+  border-radius: var(--psi-radius-4);
+  color: inherit;
+  text-decoration: none;
+}
+
+.item:not(.more) a:hover {
+  color: var(--psi-breadcrumb-fg-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.item:not(.more) a:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-breadcrumb-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+.item [aria-current="page"] {
+  color: var(--psi-breadcrumb-fg-current);
+}

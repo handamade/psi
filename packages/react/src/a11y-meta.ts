@@ -238,7 +238,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Home / End", behavior: "Jumps to the first or last item." },
       { keys: "Any single printable key", behavior: "Typeahead — focuses the first item whose label starts with the typed prefix; the prefix resets after 500ms. Keystrokes with Meta/Ctrl/Alt held are ignored." },
       { keys: "Esc", behavior: "Suppresses the platform's own dismissal and reports onClose(\"esc\"); the menu stays open until the consumer flips `open` (D50)." },
-      { keys: "Enter / Space", behavior: "Activates the focused item (native button behavior)." },
+      { keys: "Enter / Space", behavior: "Activates the focused item (native button behavior), or follows it when it is a link (D204)." },
       { keys: "Arrow Down / Arrow Up on the closed trigger", behavior: "Opens the menu on its first / last item by clicking the trigger, since Menu cannot open itself; the consumer's onClick flips `open` (D102)." },
       { keys: "Tab / Shift Tab", behavior: "Reports onClose(\"tab\") and lets focus move on to the next control; the consumer flips `open`, and focus is not pulled back to the trigger (D102)." },
     ],
@@ -246,9 +246,22 @@ export const a11yMeta: Record<string, A11yEntry> = {
       "Opens on the native top layer via popover=\"auto\", which supplies light dismiss. Controlled-only: every dismissal path (esc, item-select, outside) only reports onClose(reason) — the consumer must flip `open` to actually close it; outside is the one path the platform has already acted on by the time it is reported. Opening moves focus to the first item — Menu takes focus off the trigger as soon as `open` becomes true. A re-render that removes the focused item moves focus to the item now at its position, or the last item; an emptied menu holds focus itself (tabindex=-1, never a Tab stop), so Esc and Tab still report their own reasons (D131). Focus returns to the trigger when the menu actually closes, and only if focus is still inside the menu, so a light dismiss onto another control does not steal focus back. The menu is named by its trigger through aria-labelledby (D179): its visible label, or an icon-only trigger's aria-label. Pass aria-label or aria-labelledby only to say something else. Placement uses CSS anchor positioning where supported and a JS fallback below that floor; below it there is no collision flip. Past --psi-menu-max-height (the shared --psi-popup-max-height, 320px) the menu scrolls and the focused item stays in view; a menu taller than the room on both sides of its trigger opens on the larger side and fills it (D131). onFocusReturn reports the return of focus to the trigger, reason \"close\", and can take it over or decline it (D147).",
   },
   MenuItem: {
-    keyboard: [{ keys: "Enter / Space", behavior: "Activates; Menu reports onClose(\"item-select\") but does not close itself." }],
+    keyboard: [
+      { keys: "Enter / Space", behavior: "Activates; Menu reports onClose(\"item-select\") but does not close itself. A link is followed by both keys." },
+      { keys: "Ctrl / Cmd / Shift + press", behavior: "On a link: the browser opens it elsewhere. Nothing is reported, and the menu stays open." },
+    ],
     notes:
-      "Renders a real <button>. disabled sets aria-disabled (not the disabled attribute) so the item stays focusable and discoverable: the arrow keys, Home, End and typeahead reach it (D131), and activating it does nothing and reports nothing. variant=\"danger\" is for destructive actions only.",
+      "Renders a real <button>, or an <a role=\"menuitem\"> with href or your router's link as the only child (D204), which can be opened in a new tab or copied. A disabled link has no href. disabled sets aria-disabled (not the disabled attribute) so the item stays focusable and discoverable: the arrow keys, Home, End and typeahead reach it (D131), and activating it does nothing and reports nothing. variant=\"danger\" is for destructive actions only.",
+  },
+  MenuSubmenu: {
+    keyboard: [
+      { keys: "Arrow Right / Enter / Space", behavior: "Opens the submenu on its first item. In right-to-left, Arrow Left." },
+      { keys: "Arrow Left / Esc", behavior: "In the submenu: closes it and returns to its item; the menu stays open. In right-to-left, Arrow Right." },
+      { keys: "Arrow Down / Arrow Up / Home / End / a letter", behavior: "Move within the level that has focus. A submenu the pointer opened closes when focus moves on from its item." },
+      { keys: "Tab / Shift Tab", behavior: "Leaves the whole menu: Menu reports onClose(\"tab\")." },
+    ],
+    notes:
+      "The item is a <button role=\"menuitem\"> with aria-haspopup=\"menu\", aria-expanded and aria-controls, and it names its submenu (D204). The chevron is aria-hidden. A pointer that rests on the item for 100ms opens the submenu and leaves focus on the menu; a press opens it at once, and on a touch screen the next press closes it. While the pointer is on its way into the submenu, the items it passes do not close it. Choosing an item in it closes everything through Menu's onClose(\"item-select\"). It opens at the inline end, first item level with its own; without room there at the other side, then under or over its item, as on a phone.",
   },
   MenuRadioGroup: {
     keyboard: [
@@ -258,12 +271,12 @@ export const a11yMeta: Record<string, A11yEntry> = {
       "role=\"group\" around its role=\"menuitemradio\" items (D193). Name it with aria-label or aria-labelledby when the menu holds more than this group.",
   },
   MenuRadioItem: {
-    keyboard: [{ keys: "Enter / Space", behavior: "Sets the group's value and Menu reports onClose(\"item-select\"). On the value the group already has, only the second." }],
+    keyboard: [{ keys: "Enter / Space", behavior: "Sets the group's value and Menu reports onClose(\"item-select\"). On the value the group already has, only the second. With closeOnSelect={false} (D204) the menu stays open and focus stays on the item." }],
     notes:
       "Renders a real <button> with role=\"menuitemradio\" and aria-checked (D193). The tick is aria-hidden: aria-checked says it. disabled works as on MenuItem.",
   },
   MenuCheckboxItem: {
-    keyboard: [{ keys: "Enter / Space", behavior: "Reports the other state and Menu reports onClose(\"item-select\")." }],
+    keyboard: [{ keys: "Enter / Space", behavior: "Reports the other state and Menu reports onClose(\"item-select\"). With closeOnSelect={false} (D204) the menu stays open and focus stays on the item." }],
     notes:
       "Renders a real <button> with role=\"menuitemcheckbox\" and aria-checked (D193). The tick is aria-hidden: aria-checked says it. disabled works as on MenuItem.",
   },
@@ -289,7 +302,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Not a tab stop. With tabIndex={-1} the consumer moves focus to it after a page change, and the shared ring is drawn inside the caption." },
     ],
     notes:
-      "Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` (\"Rows 51–100 of more than 100,000\") so that moving focus to the caption after a token-paged page change reads the new range (D85). sticky keeps both lines in view while the table scrolls sideways (D200). Remaining attributes land on the element.",
+      "Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` (\"Rows 51–100 of more than 100,000\") so that moving focus to the caption after a token-paged page change reads the new range (D85). sticky keeps both lines in view while the table scrolls sideways (D200). Remaining attributes land on the element. A count (D204) joins the name (\"Cards 238\").",
   },
   TableContainer: {
     keyboard: [
@@ -409,6 +422,39 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "A text input, never type=number: the mouse wheel changes nothing (D178). With step it is role=spinbutton with aria-valuenow, aria-valuetext, aria-valuemin and aria-valuemax, each only when there is one; without step it is a plain text box, because its arrow keys change nothing. The unit is aria-hidden and is the first part of the description, so it is read once and is not in the name; unitLabel replaces a symbol that reads badly. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; with showProblem={false} it never does, and the form decides when to show the Field's error (D199). The field does not say what is wrong: put the words for onProblemChange in the Field's error. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: unitLabel, problemMessage.",
   },
+  Calendar: {
+    keyboard: [
+      { keys: "Tab", behavior: "Goes through the two month buttons to one day: the chosen one, else today." },
+      { keys: "Arrow keys", behavior: "Move by a day and by a week, into the next month too. Left and Right follow the text direction." },
+      { keys: "Home / End", behavior: "First and last day of the week." },
+      { keys: "Page Up / Page Down", behavior: "The month before and after; with Shift, the year." },
+      { keys: "Enter / Space", behavior: "Chooses the day. On a switched-off day: nothing." },
+    ],
+    notes:
+      "role=grid, named by its month, with a row of columnheaders whose full names are read (D203). Each day is a <button role=gridcell> with the full date as its name, and after it the words of its mark. aria-selected is on the chosen day only, aria-current=date on today. A switched-off day has aria-disabled and stays reachable, so its date can be heard. With aria-label or aria-labelledby the root is a named group. The month buttons say the new month politely, through the PsiProvider or a live region of its own; announce={false} drops that. The marks are the grid's description. Translatable: previousLabel, nextLabel, and the labels in marks.",
+  },
+  DatePicker: {
+    keyboard: [
+      { keys: "Tab", behavior: "The field, then its calendar button. The clear button is not a tab stop." },
+      { keys: "Alt+Arrow Down", behavior: "In the field: opens the calendar, with the focus on the chosen day, else today." },
+      { keys: "Enter", behavior: "In the field: shows a problem in the text, then submits the form as natively. On a day: chooses it and closes the calendar." },
+      { keys: "Esc", behavior: "Closes the calendar and changes nothing. A Dialog around it closes on the next Escape." },
+      { keys: "In the calendar", behavior: "As in Calendar." },
+    ],
+    notes:
+      "A text input, and a button that opens a non-modal role=dialog with the Calendar in it (D203). The button and the dialog are named \"Choose date\" and the field's name; the button's description is the chosen date in full, so choosing a day, which hands the focus back to the button, is heard. The placeholder shows the form of a date and is not the only place to say it: put an unusual one in the Field's description. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; put the words for onProblemChange in the Field's error. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: openLabel, clearLabel, problemMessage.",
+  },
+  DateRangePicker: {
+    keyboard: [
+      { keys: "Tab", behavior: "The start, the end, then the calendar button." },
+      { keys: "Alt+Arrow Down", behavior: "In either field: opens the calendar." },
+      { keys: "Enter / Space", behavior: "On a day: the first press is one end, the second the other, in either order, and closes the calendar." },
+      { keys: "Esc", behavior: "Closes the calendar and keeps the range there was." },
+      { keys: "In the calendar", behavior: "As in Calendar." },
+    ],
+    notes:
+      "role=group around two text inputs named startLabel and endLabel, and one calendar button (D203). Name the group with a Field's label, aria-label or aria-labelledby; in a group Field the fieldset names it. The grid has aria-multiselectable, every day of the range aria-selected, and its first and last day say which they are. The line that asks for the start or the end is the grid's description, and a change of it is announced. A problem marks the field it is in, \"reversed\" the end. Translatable: startLabel, endLabel, startHint, endHint, openLabel, clearLabel, problemMessage.",
+  },
   FileInput: {
     keyboard: [{ keys: "Enter / Space", behavior: "Opens the browser's file picker. One tab stop: the native input." }],
     notes:
@@ -457,7 +503,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Activates the group's native button, which asks the parent to open or close the group through onOpenChange." },
     ],
     notes:
-      "Controlled-only: open and onOpenChange are required and the group never changes its own state. Renders a <button type=\"button\"> with aria-expanded and aria-controls naming its <ul>, which carries `hidden` when closed, so the links leave the layout and the accessibility tree while aria-controls still resolves. In an AppShell's rail no group's entries are drawn, so there every group is aria-expanded=\"false\" with a hidden list, whatever open is (D192). The chevron is aria-hidden and turns on a duration token; the label and aria-expanded carry the meaning. An icon (D124) sits before the label in an aria-hidden span; the label stays the button's name, and the icon stays when the group is closed.",
+      "Controlled-only: open and onOpenChange are required and the group never changes its own state. Renders a <button type=\"button\"> with aria-expanded and aria-controls naming its <ul>, which carries `hidden` when closed, so the links leave the layout and the accessibility tree while aria-controls still resolves. In an AppShell's rail no group's entries are drawn, so there every group is aria-expanded=\"false\" with a hidden list, whatever open is (D192). The chevron is aria-hidden and turns on a duration token; the label and aria-expanded carry the meaning. An icon (D124) sits before the label in an aria-hidden span; the label stays the button's name, and the icon stays when the group is closed. A count (D204) joins the name (\"Reports 12\"), open or closed; it is not a live region.",
   },
   NavItem: {
     keyboard: [
@@ -465,6 +511,19 @@ export const a11yMeta: Record<string, A11yEntry> = {
     ],
     notes:
       "An <li> that styles the one anchor inside it. Router apps pass their own link as the child; current clones it with aria-current=\"page\" (D93), and without current the child keeps its own aria-current; with href the NavItem renders the anchor itself (for plain links and presets) and current sets aria-current=\"page\" on it. The current page is marked by weight, a raised surface and an inline-start bar, never by colour alone, and the focus ring is drawn inset on the anchor. icon and count (D124) go inside the link: icon (aria-hidden), label, count. The count's text joins the link's name (\"Cards 238\"), or its label does; it is not a live region. A router link is cloned to hold them, and its label must be its children: with an icon set and a child link that has no children (its label passed as a prop such as label= or title=), development warns to pass the label as children. A child that is not one link element gets neither, with a development warning. A router link whose children is a function keeps it: NavItem wraps the function so its result becomes the label.",
+  },
+  Breadcrumb: {
+    keyboard: [
+      { keys: "Tab / Shift+Tab", behavior: "Moves through the links that show, and the \"…\" button in the place of those that do not. There are no arrow keys: it is a list of links." },
+      { keys: "Enter / Space on \"…\"", behavior: "Opens a Menu with the levels that had no room, as links." },
+    ],
+    notes:
+      "A <nav> named \"Breadcrumb\" (aria-label, or words.Breadcrumb on PsiProvider) around an <ol> (D204). Separators are aria-hidden. Levels that do not fit stay in the list with `hidden`, so a screen reader reads what is shown: the button says how many it holds (\"Show 3 more levels\", moreLabel). When a level with focus moves behind the button, focus goes to the button; when the button goes, to the first level that came back. A row is at least 24px high.",
+  },
+  BreadcrumbItem: {
+    keyboard: [{ keys: "Enter", behavior: "Follows the link (native anchor behavior)." }],
+    notes:
+      "An <li> around one link (href, or your router's link as the only child), or around text for a level that has no page. current sets aria-current=\"page\" on either. The current page's name is cut with an ellipsis when the row is too narrow for it; its full text stays in the page for assistive tech, and belongs in the page's heading for everyone.",
   },
   AppShell: {
     keyboard: [
@@ -516,16 +575,16 @@ export const a11yMeta: Record<string, A11yEntry> = {
       "Renders role=\"tablist\" with aria-orientation. Requires an accessible name — pass aria-label, which is promoted onto its own props interface (D60) so the manifest shows it. Owns the roving tabindex: exactly one tab is in the page tab order at a time. A horizontal list that does not fit scrolls sideways in one row and never wraps (D182): the selected tab and the focused tab are scrolled into view, and an edge with more tabs behind it fades. An arrow at that edge scrolls to them: `>` while tabs are hidden at the end, `<`, back to the start, once the end is reached. It is a plain element beside the tablist with aria-hidden, for the pointer only; it takes no focus and changes no selection. The list then takes tabindex=\"-1\", so the scroll area is not a second tab stop; the arrow keys already reach every tab.",
   },
   Tab: {
-    keyboard: [{ keys: "Enter / Space", behavior: "Activates (native button behavior); arrow keys already select on focus." }],
+    keyboard: [{ keys: "Enter / Space", behavior: "Selects the tab; arrow keys already select on focus. A tab that is a link does the same (D204)." }],
     notes:
-      "Renders a real <button> with role=\"tab\", aria-selected and aria-controls. disabled sets aria-disabled (not the disabled attribute) so the tab stays focusable and discoverable: the arrow keys reach it (D131), and it is refused for selection — the same choice MenuItem made in D53.",
+      "Renders a real <button> with role=\"tab\", aria-selected and aria-controls. disabled sets aria-disabled (not the disabled attribute) so the tab stays focusable and discoverable: the arrow keys reach it (D131), and it is refused for selection — the same choice MenuItem made in D53. With href, or your router's link as the only child, it is an <a role=\"tab\"> (D204): a plain press selects and does not follow the link; one with Ctrl, Cmd, Shift or the middle button is the browser's and selects nothing. A count joins the tab's name (\"Blocked 4\").",
   },
   TabPanel: {
     keyboard: [
-      { keys: "Tab", behavior: "The panel itself is a tab stop (tabIndex=0), so a panel whose content has no focusable element is still reachable." },
+      { keys: "Tab", behavior: "Goes to the first control in the panel. A panel without one is a tab stop itself (tabIndex=0), so its text is still reachable (D204)." },
     ],
     notes:
-      "Renders role=\"tabpanel\" with aria-labelledby pointing back at its tab. Unselected panels stay in the DOM with `hidden`. Its content does not see its Tabs (D132): a panel renders its children under an empty TabsContext, so a Tab, TabList or SegmentedControl in a panel never wires itself to the outer tab set.",
+      "Renders role=\"tabpanel\" with aria-labelledby pointing back at its tab. Unselected panels stay in the DOM with `hidden`; with lazy, empty until they are first selected (D204). Its content does not see its Tabs (D132): a panel renders its children under an empty TabsContext, so a Tab, TabList or SegmentedControl in a panel never wires itself to the outer tab set.",
   },
   TabsBar: {
     keyboard: [],

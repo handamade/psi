@@ -8,6 +8,7 @@ interface MenuChoiceProps {
   role: "menuitemradio" | "menuitemcheckbox";
   checked: boolean;
   disabled: boolean;
+  closeOnSelect: boolean;
   /** Runs before the menu is asked to close. */
   onChoose: () => void;
   children: ReactNode;
@@ -15,7 +16,7 @@ interface MenuChoiceProps {
 
 /** What MenuRadioItem and MenuCheckboxItem share (D193): MenuItem's button with
  * a 16px slot before the label, and the tick in it. Not exported. */
-export function MenuChoice({ role, checked, disabled, onChoose, children }: MenuChoiceProps) {
+export function MenuChoice({ role, checked, disabled, closeOnSelect, onChoose, children }: MenuChoiceProps) {
   const { close } = useContext(MenuContext);
   return (
     <button
@@ -26,10 +27,12 @@ export function MenuChoice({ role, checked, disabled, onChoose, children }: Menu
       aria-disabled={disabled || undefined}
       tabIndex={-1}
       className={`${styles.item} ${styles.choice}`}
-      onClick={() => {
+      onClick={(event) => {
         if (disabled) return;
         onChoose();
-        close("item-select");
+        if (closeOnSelect) close("item-select");
+        // Safari does not focus a pressed button, and the arrows start here.
+        else event.currentTarget.focus();
       }}
     >
       <span className={styles.tick} aria-hidden="true">

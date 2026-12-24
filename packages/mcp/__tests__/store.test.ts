@@ -244,6 +244,44 @@ describe("search", () => {
     expect(store.search("").some((b) => b.kind === "type")).toBe(false);
   });
 
+  it("finds a utility class by its name, with or without the dot, and by what it is for (D205)", () => {
+    for (const q of ["psi-sr-only", ".psi-sr-only", "sr-only"]) {
+      expect(store.search(q)[0], q).toMatchObject({ id: "utility:psi-sr-only", kind: "utility" });
+    }
+    for (const q of ["visually hidden", "visually hidden screen reader"]) {
+      expect(store.search(q).slice(0, 3).map((b) => b.id), q).toContain("utility:psi-sr-only");
+    }
+    expect(store.search(".psi-gap-8")[0].id).toBe("utility:psi-gap-*");
+    expect(store.search("struck")[0].id).toBe("utility:psi-struck");
+    expect(store.search("...")).toEqual([]);
+    // What had an answer keeps it.
+    expect(store.search("link")[0].id).toBe("component:Link");
+    expect(store.search("text")[0].id).toBe("component:Text");
+    expect(store.search("").some((b) => b.kind === "utility")).toBe(false);
+  });
+
+  it("finds the guides about density for 'compact' (D205)", () => {
+    for (const q of ["compact", "compact density"]) {
+      const ids = store.search(q).map((b) => b.id);
+      expect(ids, q).toContain("guide:sizes-and-variants");
+      expect(ids, q).toContain("guide:remember-choices");
+    }
+  });
+
+  it("does not list every icon for the word 'icon' beside another (D205)", () => {
+    const icons = (q: string) => store.search(q).filter((b) => b.kind === "icon").map((b) => b.id);
+    expect(icons("payment icon")).toEqual([]);
+    expect(store.search("payment icon").some((b) => b.id === "icons:all")).toBe(true);
+    expect(store.search("trash icon")[0].id).toBe("icon:IconTrash");
+    expect(icons("trash icon")).toEqual(["icon:IconTrash"]);
+    expect(store.search("icon button")[0].id).toBe("component:IconButton");
+    expect(icons("icon").length).toBeGreaterThan(10);
+  });
+
+  it("says something about every topic (D205)", () => {
+    for (const b of store.search("").filter((b) => b.kind === "topic")) expect(b.summary, b.id).not.toBe("Guidance topic");
+  });
+
   it("finds guides and token pages by keyword", () => {
     expect(store.search("theming").some((b) => b.id === "guide:theming")).toBe(true);
     expect(store.search("typography").some((b) => b.id === "tokens:typography")).toBe(true);
@@ -342,6 +380,72 @@ describe("get", () => {
 
   it("suggests icon ids for a misspelt one (D145)", () => {
     expect(store.suggest("IconTrsh")).toContain("icon:IconTrash");
+  });
+
+  it("returns a utility class's family, by any of its names (D205)", () => {
+    const page = store.get("utility:psi-sr-only")!;
+    expect(page).toMatchObject({ id: "utility:psi-sr-only", kind: "utility", title: "psi-sr-only" });
+    expect(page.markdown).toContain("utilities.css");
+    for (const id of ["psi-sr-only", ".psi-sr-only", "utility:.psi-sr-only"]) expect(store.get(id), id).toEqual(page);
+    expect(store.get("psi-gap-8")!.id).toBe("utility:psi-gap-*");
+    for (const id of ["utility:gap", "utility:psi-gap"]) expect(store.get(id)!.id, id).toBe("utility:psi-gap-*");
+    expect(store.get("gap")).toBeNull();
+    expect(store.get("utility:psi-gap-*")!.markdown).toContain("`psi-gap-8`");
+    expect(store.suggest("psi-sr-onyl")[0]).toBe("utility:psi-sr-only");
+  });
+
+  it("lists a kind's ids for every id the overview shows with a star, and the other kinds (D205)", () => {
+    for (const { id } of store.search("")) expect(store.get(id), id).not.toBeNull();
+    const guides = store.get("guide:*")!;
+    expect(guides).toMatchObject({ id: "guide:*", kind: "guide", title: "Guides" });
+    for (const id of Object.keys(index.docs.guides)) expect(guides.markdown).toContain(`- \`guide:${id}\` — `);
+    for (const kind of ["component", "tokens", "token", "pattern", "topic", "hook", "type", "utility"]) {
+      const { markdown } = store.get(`${kind}:*`)!;
+      const rows = markdown.split("\n").filter((l) => l.startsWith("- "));
+      expect(rows.length, kind).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.length, row).toBeLessThan(250);
+        expect(store.get(row.match(/`([^`]+)`/)![1]), row).not.toBeNull();
+      }
+    }
+    expect(store.get("icon:*")).toEqual(store.get("icons:all"));
+    expect(store.get("upgrade:*")).toEqual(store.get("upgrade:all"));
+    expect(store.get("nope:*")).toBeNull();
+    expect(store.get("constructor:*")).toBeNull();
+  });
+
+  it("suggests the kind that was asked for first, and an exact name of another kind (D205)", () => {
+    expect(store.suggest("tokens:motio")[0]).toBe("tokens:motion");
+    expect(store.suggest("topic:motio")[0]).toBe("topic:motion");
+    expect(store.suggest("guide:motion")).toEqual(expect.arrayContaining(["topic:motion", "tokens:motion"]));
+  });
+
+  it("says on a component's page what happens to an attribute it does not list (D205)", () => {
+    expect(store.get("Button")!.markdown).toMatch(/reaches its element too, such as `onClick`/);
+    expect(store.get("Stat")!.markdown).toContain("does not reach the page");
+  });
+
+  it("answers as it always did for a token, a topic, a pattern and nothing at all", () => {
+    expect(store.get("BGPRIMARY")!.id).toBe("token:bgPrimary");
+    const token = store.get("token:bgPrimary")!.markdown;
+    for (const theme of ["light", "dark", "acme", "ember"]) expect(token).toContain(`| ${theme} | oklch(`);
+    expect(token).toContain("slot(canvas)");
+    const started = store.get("topic:getting-started")!.markdown;
+    for (const file of ["base.css", "components.css", "utilities.css", "@handamade/psi-react/styles"]) expect(started).toContain(file);
+    const pattern = index.patterns.find((p) => p.id === "destructive-confirm")!;
+    expect(pattern.parameters.length).toBeGreaterThan(0);
+    for (const p of pattern.parameters) expect(store.get("pattern:destructive-confirm")!.markdown).toContain(p.ask);
+    expect(store.get("nope:nothing")).toBeNull();
+  });
+
+  it("works on an index from before the utilities had words (D205)", () => {
+    const old = index.topics.utilities as { families: object[] };
+    const families = old.families.map((f) => ({ ...f, description: undefined }));
+    const older = createStore({ ...index, topics: { ...index.topics, utilities: { ...old, families } } });
+    expect(older.get("psi-gap-8")!.markdown).toContain("Sets gap.");
+    const topics = { ...index.topics };
+    delete topics.utilities;
+    expect(createStore({ ...index, topics }).get("utility:*")).toBeNull();
   });
 
   it("returns the page that holds a member export", () => {

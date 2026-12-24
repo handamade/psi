@@ -103,6 +103,12 @@ group.
   card, and the other controls in the card lie above it and work. Positioned
   content, such as a `StatusTag`, lies under it. A table or a `ScrollRegion` comes
   up whole, because it has to scroll, so it is not part of the press.
+- **With D203 and D204 in the tree** (found when the branches met): the box of a
+  text, number or date field, a `Combobox`, a `Calendar` and a `TabList` come up
+  whole too, because a press between their parts went to the card, and the arrow
+  over a tab list lay under it. A `TabPanel` is never part of the press; it was
+  one only while it held no control. What a popover holds is left alone: raised
+  days of a calendar covered each other's focus ring.
 - **Why a part and not `href` on `Card`.** Card cannot know which of its children
   is the name, and a link around it forbids controls inside.
 - The focus ring is drawn around the card. Hover and press take
@@ -143,6 +149,17 @@ The two rows below 4.5 are status text in a dark generated theme, which those
 themes already have on any neutral fill; no new gate stops such a theme. On a
 Panel, a selected card reads 5.08 in the shipped themes and 4.30 in the lowest
 generated one, for the same reason.
+
+#### 7. The MCP overview
+
+`search("")` may answer with 6,000 characters. The five names of this decision
+join the six of D203 and D204 there: 98 components with the charts. Words were
+enough again: `statusVariants`, `fonts` and `motion` lost a few, and `component:*`
+says only `get component:<Name>`. The limit is as it was, and every name is still
+written in full. Every pattern keeps at least 25 characters of its own words, and
+16 up to 34 patterns, one more than the test asks. If words no longer do for a
+later component: the space after each comma in the list of names is 97 characters
+that no name needs.
 
 ## Not in this decision
 

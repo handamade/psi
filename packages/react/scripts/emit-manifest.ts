@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { withCustomConfig } from "react-docgen-typescript";
 import { a11yMeta } from "../src/a11y-meta.js";
+import { assertPassThrough, forwardsRest } from "./pass-through.js";
 import { loadSlotContracts } from "./slots.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -48,6 +49,8 @@ const COMPONENTS = [
   "NavTree",
   "NavGroup",
   "NavItem",
+  "Breadcrumb",
+  "BreadcrumbItem",
   "AppShell",
   "AppShellBanner",
   "Split",
@@ -55,6 +58,7 @@ const COMPONENTS = [
   "AspectRatio",
   "Menu",
   "MenuItem",
+  "MenuSubmenu",
   "MenuRadioGroup",
   "MenuRadioItem",
   "MenuCheckboxItem",
@@ -85,6 +89,9 @@ const COMPONENTS = [
   "CopyButton",
   "FileInput",
   "NumberInput",
+  "Calendar",
+  "DatePicker",
+  "DateRangePicker",
   "FileTrigger",
   "Count",
   "Meter",
@@ -153,6 +160,7 @@ const COMPONENT_DIR: Record<string, string> = {
   Segment: "SegmentedControl",
   DescriptionItem: "DescriptionList",
   MenuItem: "Menu",
+  MenuSubmenu: "Menu",
   MenuRadioGroup: "Menu",
   MenuRadioItem: "Menu",
   MenuCheckboxItem: "Menu",
@@ -176,8 +184,10 @@ const COMPONENT_DIR: Record<string, string> = {
   NavTree: "NavTree",
   NavGroup: "NavTree",
   NavItem: "NavTree",
+  BreadcrumbItem: "Breadcrumb",
   SplitPane: "Split",
   AppShellBanner: "AppShell",
+  DateRangePicker: "DatePicker",
 };
 
 // Components with zero props by design (documented as such in their own
@@ -321,12 +331,16 @@ const manifest = COMPONENTS.map((name) => {
       `emit-manifest: no props extracted for ${name} — file moved/renamed or docgen parse failure`,
     );
   }
+  // D205: an attribute the table does not list reaches the element, or is lost.
+  const forwards = forwardsRest(join(root, "src", dir, `${name}.tsx`), name);
+  assertPassThrough(name, forwards, [...(inherited[name]?.names ?? [])]);
   return {
     name,
     // Collapse TSDoc line wrapping — the manifest description is a one-liner.
     description: (doc.description ?? "").replace(/\s+/g, " ").trim(),
     slots: slotsByComponent[name],
     attributes: attributesOf(name),
+    forwardsRest: forwards,
     accessibleName: a11yMeta[name]?.accessibleName ?? null,
     props: Object.values(doc.props ?? {}).map((p) => ({
       name: p.name,

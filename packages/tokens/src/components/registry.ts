@@ -3,6 +3,7 @@
 import { bannerVars } from "./banner.js";
 import { inlineAlertVars } from "./inline-alert.js";
 import { linkVars } from "./link.js";
+import { breadcrumbVars } from "./breadcrumb.js";
 import { buttonVars } from "./button.js";
 import { buttonGroupVars } from "./button-group.js";
 import { skeletonVars } from "./skeleton.js";
@@ -23,6 +24,7 @@ import { tagVars } from "./tag.js";
 import { toolbarVars } from "./toolbar.js";
 import { textVars } from "./text.js";
 import { tooltipVars } from "./tooltip.js";
+import { calendarVars } from "./calendar.js";
 import { cardVars } from "./card.js";
 import { chartVars } from "./chart.js";
 import { controlVars } from "./control.js";
@@ -56,8 +58,10 @@ import { statusTagVars } from "./status-tag.js";
 export const componentVars: Record<string, Record<string, string>> = {
   "app-shell": appShellVars,
   banner: bannerVars,
+  breadcrumb: breadcrumbVars,
   button: withDefaultSize("button", buttonVars, 32),
   "button-group": buttonGroupVars,
+  calendar: calendarVars,
   card: cardVars,
   chart: chartVars,
   checkbox: checkboxVars,

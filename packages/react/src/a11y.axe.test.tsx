@@ -4,9 +4,9 @@ import { fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import {
   Button, IconButton, ButtonGroup, Card, CardAction, Chip, ChipGroup, Divider, Panel, Stack, Grid, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, CheckboxGroup, Switch, Tag, StatusTag, Tooltip, PointTooltip, Popover, Toolbar,
-  Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuCheckboxItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
+  Menu, MenuItem, MenuSubmenu, MenuRadioGroup, MenuRadioItem, MenuCheckboxItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AppShellBanner, Split, SplitPane,
+  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, Calendar, DatePicker, DateRangePicker, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, Breadcrumb, BreadcrumbItem, AppShell, AppShellBanner, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -50,6 +50,8 @@ const cases: Array<[string, React.ReactElement]> = [
   ["NavTree with icons and counts (D124)", <NavTree aria-label="Main"><NavItem href="#c" current icon={<IconSimCard />} count={<Count value={238} />}>Cards</NavItem><NavItem href="#s" count={<Count value={4} tone="attention" label="4 stuck" />}>Stuck</NavItem><NavGroup label="Settings" icon={<IconSimCard />} open={false} onOpenChange={() => {}}><NavItem href="#p">Profile</NavItem></NavGroup></NavTree>],
   ["NavTree in a dark sub-theme", <div data-psi-theme="dark"><NavTree aria-label="Main"><NavGroup label="Reports" open onOpenChange={() => {}}><NavItem><a href="#s" aria-current="page">Sales</a></NavItem><NavItem><a href="#t">Traffic</a></NavItem></NavGroup></NavTree></div>],
   ["Link inline and current (D119)", <Text>Read the <Link href="/terms">terms</Link> or go <Link href="/" current>home</Link>.</Text>],
+  ["Breadcrumb (D204)", <Breadcrumb><BreadcrumbItem href="#h">Home</BreadcrumbItem><BreadcrumbItem><a href="#c">Cards</a></BreadcrumbItem><BreadcrumbItem>Berlin</BreadcrumbItem><BreadcrumbItem current>Card 4021</BreadcrumbItem></Breadcrumb>],
+  ["Tabs that are links, with counts (D204)", <Tabs value="all" onValueChange={() => {}}><TabList aria-label="Cards"><Tab value="all" href="#all" count={<Count value={238} />}>All</Tab><Tab value="blocked" count={<Count value={4} label="4 blocked" />}><a href="#blocked">Blocked</a></Tab></TabList><TabPanel value="all"><a href="#x">A card</a></TabPanel><TabPanel value="blocked" lazy>Blocked cards</TabPanel></Tabs>],
   ["AppShell open", <AppShell skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<Button size={32} aria-expanded aria-controls="sidebar">Menu</Button>} />} sidebar={<NavTree aria-label="Main"><NavItem href="#o" current>Overview</NavItem></NavTree>}><h1>Page</h1></AppShell>],
   ["AppShell closed", <AppShell skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<Button size={32} aria-expanded={false} aria-controls="sidebar">Menu</Button>} />} sidebarOpen={false} sidebar={<NavTree aria-label="Main"><NavItem href="#o">Overview</NavItem></NavTree>}><h1>Page</h1></AppShell>],
   ["AppShell with a dark sidebar", <AppShell sidebarTheme="dark" skipLink={<SkipLink href="#main">Skip to content</SkipLink>} header={<NavBar fluid brand={<Button size={32} aria-expanded aria-controls="sidebar">Menu</Button>} />} sidebar={<NavTree aria-label="Main"><NavItem href="#o" current>Overview</NavItem><NavGroup label="Reports" open onOpenChange={() => {}}><NavItem href="#s">Sales</NavItem></NavGroup></NavTree>}><h1>Page</h1></AppShell>],
@@ -130,6 +132,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Menu with a text line (D99)", <Menu open onClose={() => {}} trigger={<Button size={32}>Account</Button>} aria-label="Account"><MenuItem onSelect={() => {}}>Profile</MenuItem><MenuSeparator /><MenuItem onSelect={() => {}}>Sign out</MenuItem><MenuSeparator /><MenuText>Build 1.4.2</MenuText></Menu>],
   ["Menu with a text line as its description (D99)", <Menu open onClose={() => {}} trigger={<Button size={32}>Account</Button>} aria-label="Account" aria-describedby="build"><MenuItem onSelect={() => {}}>Profile</MenuItem><MenuText id="build">Build 1.4.2</MenuText></Menu>],
   ["Menu with values to pick from (D193)", <Menu open onClose={() => {}} trigger={<Button size={32}>View</Button>}><MenuRadioGroup aria-label="Colour mode" value="light" onValueChange={() => {}}><MenuRadioItem value="light">Light</MenuRadioItem><MenuRadioItem value="dark">Dark</MenuRadioItem></MenuRadioGroup><MenuSeparator /><MenuCheckboxItem checked onCheckedChange={() => {}}>Grid lines</MenuCheckboxItem><MenuItem onSelect={() => {}}>Reset</MenuItem></Menu>],
+  ["Menu with links and an open submenu (D204)", <Menu open onClose={() => {}} trigger={<Button size={32}>Actions</Button>}><MenuItem href="#open">Open</MenuItem><MenuItem><a href="#log">Log</a></MenuItem><MenuItem href="#x" disabled>Archive</MenuItem><MenuSubmenu label="Move to"><MenuItem onSelect={() => {}}>Inbox</MenuItem><MenuCheckboxItem checked onCheckedChange={() => {}}>Notify</MenuCheckboxItem></MenuSubmenu></Menu>],
   ["Menu with a disabled item", <Menu open onClose={() => {}} trigger={<Button size={32}>Actions</Button>} aria-label="Actions"><MenuItem onSelect={() => {}}>Rename</MenuItem><MenuItem onSelect={() => {}} disabled>Archive</MenuItem></Menu>],
   ["Table plain", (
     <Table>
@@ -203,6 +206,10 @@ const cases: Array<[string, React.ReactElement]> = [
   ["FileInput on its own (D158)", <FileInput aria-label="Card file" file={{ name: "cards.csv" }} />],
   ["NumberInput in a Field (D178)", <Field label="Threshold" required error="Enter 100 or less."><NumberInput unit="%" max={100} defaultValue="120" name="threshold" /></Field>],
   ["NumberInput with a step (D178)", <NumberInput aria-label="Weight" step={0.5} min={0} unit="kg" unitLabel="kilograms" defaultValue="12.5" />],
+  ["Calendar with a mark and weekends off (D203)", <Calendar aria-label="Trade date" today="2026-12-24" defaultValue="2026-12-23" marks={[{ date: "2026-12-28", label: "Settlement date" }]} isDateUnavailable={(_, weekday) => weekday === 0 || weekday === 6} />],
+  ["DatePicker in a Field (D203)", <Field label="Trade date" required error="Enter a date."><DatePicker clearable name="trade" defaultValue="2026-12-24" /></Field>],
+  ["DateRangePicker in a Field (D203)", <Field label="Period" error="Enter both dates."><DateRangePicker clearable defaultValue={{ start: "2026-12-01", end: "2026-12-24" }} /></Field>],
+  ["DateRangePicker in a group Field (D203)", <Field group label="Period"><DateRangePicker /></Field>],
   ["FileTrigger (D158)", <FileTrigger onFileSelect={() => {}}>Restore a backup</FileTrigger>],
   ["Count neutral and attention (D124)", <Text>Cards <Count value={238} /> stuck <Count value={4} tone="attention" label="4 stuck" /></Text>],
   ["Meter limit at each level (D165)", <div><Meter label="Groceries" value={340} max={500} valueText="€340 of €500" /><Meter label="Transport" value={460} max={500} /><Meter label="Dining" value={540} max={500} valueText="€540 of €500, €40 over" /></div>],

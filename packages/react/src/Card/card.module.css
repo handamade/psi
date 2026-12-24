@@ -113,10 +113,12 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
 
 /* What else can be pressed, typed in or scrolled lies above that. No
    specificity, so a control that positions itself keeps its own position. A box
-   around the action itself stays down, or the press would stop at its edge. A
-   table, a ScrollRegion and a ButtonGroup come up whole, and keep their own
-   order inside: a sticky header over its rows, a focus ring over its neighbour. */
-:where(.card:has(.action)) :where(a[href], button, input, select, textarea, label, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable], table, [data-psi-scroll-region], [data-psi-button-group]):where(:not(.action, :has(.action), [popover], dialog, .card:has(.action) :is(table, [data-psi-scroll-region], [data-psi-button-group]) *)),
+   around the action itself stays down, or the press would stop at its edge.
+   Some come up whole and keep their own order inside: a table's sticky header is
+   over its rows, a group's focus ring over its neighbour, a field's box with its
+   own buttons, a tab list with its arrow, a calendar with the gaps between its
+   days. What a popover or a dialog holds is over the card already. */
+:where(.card:has(.action)) :where(a[href], button, input, select, textarea, label, summary, iframe, audio[controls], video[controls], [tabindex], [contenteditable], [role="tabpanel"], table, [data-psi-scroll-region], [data-psi-button-group], [data-psi-tablist], [data-psi-calendar], [data-psi-input-box], [data-psi-number-input], [data-psi-combobox]):where(:not(.action, :has(.action), [popover], dialog, .card:has(.action) :is([popover], dialog, table, [data-psi-scroll-region], [data-psi-button-group], [data-psi-tablist], [data-psi-calendar], [data-psi-input-box], [data-psi-number-input], [data-psi-combobox]) *)),
 :where(.card:has(.action)) :where(.card:has(.action)) {
   position: relative;
   z-index: calc(var(--psi-z-sticky) + 1);

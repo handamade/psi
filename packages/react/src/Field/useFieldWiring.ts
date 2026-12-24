@@ -11,8 +11,8 @@ export interface OwnWiring {
 }
 
 /** What a native control Psi writes puts on its element inside a Field (D135).
- * Internal: Input, NumberInput, Select, Textarea, FileInput, Combobox, Checkbox and Switch spread it
- * after the caller's props. RadioGroup and SegmentedControl build on it through
+ * Internal: Input, NumberInput, DatePicker, Select, Textarea, FileInput, Combobox, Checkbox and Switch spread it
+ * after the caller's props. RadioGroup, SegmentedControl and DateRangePicker build on it through
  * useGroupWiring (D191).
  *
  * The Field's wiring wins: its id (the one its <label for> points at), and

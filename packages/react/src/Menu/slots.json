@@ -8,7 +8,7 @@
     },
     {
       "name": "body",
-      "accepts": { "components": ["MenuItem", "MenuRadioGroup", "MenuCheckboxItem", "MenuSeparator", "MenuText"] },
+      "accepts": { "components": ["MenuItem", "MenuSubmenu", "MenuRadioGroup", "MenuCheckboxItem", "MenuSeparator", "MenuText"] },
       "cardinality": "1..*",
       "order": 2
     }

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { componentPages, tokenPages } from "../src/pages";
-import { componentPageMd, guideMd, iconMd, iconsPageMd, overviewMd, tokenPageMd } from "../src/markdown";
+import { componentPageMd, guideMd, iconMd, iconsPageMd, overviewMd, tokenPageMd, topicMd } from "../src/markdown";
 import { loadDocsInput } from "../src/node";
 import type { GuideSource } from "../src/types";
 
@@ -170,6 +170,20 @@ describe("hooks on component pages (D145)", () => {
     expect(tabs).not.toMatch(/^## use/m);
     const hooked = componentPages.flatMap((p) => p.hooks ?? []);
     expect(hooked.sort()).toEqual(input.hooks.map((h) => h.name).sort());
+  });
+});
+
+describe("a line break in a value (D205)", () => {
+  it("does not end a table row", () => {
+    const page = componentPages.find((p) => p.slug === "toast")!;
+    const hooks = input.hooks.map((h) => ({ ...h, members: h.members.map((m) => ({ ...m, description: "one\n  two | three" })) }));
+    const md = componentPageMd({ ...input, hooks }, page);
+    expect(md).toContain("one two \\| three |");
+    expect(md).not.toMatch(/\bone$/m);
+  });
+
+  it("does not end a list item of a topic", () => {
+    expect(topicMd("t", { a: "one\ntwo", b: ["three\n four"] })).toBe("# Topic: t\n\n- **a**: one two\n- **b**:\n  - three four\n");
   });
 });
 

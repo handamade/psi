@@ -1,0 +1,152 @@
+import { createRef } from "react";
+import type { ComponentProps, ReactElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Count } from "../Count/Count.js";
+import { Tab } from "./Tab.js";
+import { TabList } from "./TabList.js";
+import { TabPanel } from "./TabPanel.js";
+import { Tabs } from "./Tabs.js";
+
+/** A router's link: it goes by itself, unless something prevented the press. */
+const went = vi.fn();
+function Link({ to, onClick, ...rest }: { to: string } & ComponentProps<"a">) {
+  return (
+    <a
+      {...rest}
+      href={to}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) went(to);
+        event.preventDefault();
+      }}
+    />
+  );
+}
+
+function setup(second: ReactElement, onValueChange = vi.fn()) {
+  render(
+    <Tabs value="all" onValueChange={onValueChange}>
+      <TabList aria-label="Cards">
+        <Tab value="all" href="/cards">All</Tab>
+        {second}
+      </TabList>
+      <TabPanel value="all">All cards</TabPanel>
+      <TabPanel value="blocked">Blocked cards</TabPanel>
+    </Tabs>,
+  );
+  return { onValueChange, tab: screen.getByRole("tab", { name: /Blocked/ }) };
+}
+
+/** Fires a click and says whether the browser would follow the link. */
+function press(el: Element, init: MouseEventInit = {}) {
+  const event = createEvent.click(el, { button: 0, ...init });
+  fireEvent(el, event);
+  return !event.defaultPrevented;
+}
+
+afterEach(() => {
+  went.mockClear();
+  vi.restoreAllMocks();
+});
+
+describe("Tab as a link (D204)", () => {
+  it.each([
+    ["href", <Tab key="b" value="blocked" href="/cards/blocked">Blocked</Tab>],
+    ["a router's link", <Tab key="b" value="blocked"><Link to="/cards/blocked">Blocked</Link></Tab>],
+  ])("with %s is an anchor with the tab's role, wiring and address", (_how, second) => {
+    const { tab } = setup(second);
+    expect(tab.tagName).toBe("A");
+    expect(tab).toHaveAttribute("href", "/cards/blocked");
+    expect(tab).toHaveAttribute("aria-selected", "false");
+    expect(tab).toHaveAttribute("tabindex", "-1");
+    expect(document.getElementById(tab.getAttribute("aria-controls")!)).toHaveAttribute("aria-labelledby", tab.id);
+  });
+
+  it("a plain press selects, and does not follow the link", () => {
+    const { tab, onValueChange } = setup(<Tab value="blocked" href="/cards/blocked">Blocked</Tab>);
+    expect(press(tab)).toBe(false);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("blocked");
+  });
+
+  it("a router's link does not go by itself; its own onClick runs", () => {
+    const own = vi.fn();
+    const { tab, onValueChange } = setup(
+      <Tab value="blocked"><Link to="/cards/blocked" onClick={own}>Blocked</Link></Tab>,
+    );
+    press(tab);
+    expect(own).toHaveBeenCalledOnce();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("blocked");
+    expect(went).not.toHaveBeenCalled();
+  });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }])("a press with %o is the browser's", (init) => {
+    const { tab, onValueChange } = setup(<Tab value="blocked" href="/cards/blocked">Blocked</Tab>);
+    expect(press(tab, init)).toBe(true);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("arrows, Enter and Space select", async () => {
+    const { tab, onValueChange } = setup(<Tab value="blocked" href="/cards/blocked">Blocked</Tab>);
+    screen.getByRole("tab", { name: "All" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab).toHaveFocus();
+    expect(onValueChange).toHaveBeenLastCalledWith("blocked");
+    await userEvent.keyboard(" ");
+    expect(onValueChange).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["href", <Tab key="b" value="blocked" disabled href="/cards/blocked">Blocked</Tab>],
+    ["a router's link", <Tab key="b" value="blocked" disabled><Link to="/cards/blocked">Blocked</Link></Tab>],
+  ])("disabled with %s has no address and selects nothing", async (_how, second) => {
+    const { tab, onValueChange } = setup(second);
+    expect(tab).toHaveAttribute("aria-disabled", "true");
+    expect(tab).not.toHaveAttribute("href");
+    await userEvent.click(tab);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(went).not.toHaveBeenCalled();
+  });
+
+  it("fills its ref and the link's own, and keeps both classes", () => {
+    const ref = createRef<HTMLAnchorElement>();
+    const own = createRef<HTMLAnchorElement>();
+    const { tab } = setup(
+      <Tab value="blocked" ref={ref} className="mine"><Link to="/b" ref={own} className="theirs">Blocked</Link></Tab>,
+    );
+    expect(ref.current).toBe(tab);
+    expect(own.current).toBe(tab);
+    expect(tab).toHaveClass("mine", "theirs");
+  });
+
+  it("an element that is no link stays a label in a button", () => {
+    const { tab } = setup(<Tab value="blocked"><span>Blocked</span></Tab>);
+    expect(tab.tagName).toBe("BUTTON");
+  });
+
+  it("warns when a link ends up inside the button", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const Wrapped = () => <a href="/b">Blocked</a>;
+    setup(<Tab value="blocked"><Wrapped /></Tab>);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Psi Tab"));
+  });
+});
+
+describe("Tab count (D204)", () => {
+  const count = <Count value={4} label="4 to check" />;
+  it.each([
+    ["a button", <Tab key="b" value="blocked" count={count}>Blocked</Tab>],
+    ["href", <Tab key="b" value="blocked" count={count} href="/b">Blocked</Tab>],
+    ["a router's link", <Tab key="b" value="blocked" count={count}><Link to="/b">Blocked</Link></Tab>],
+    ["a disabled router's link", <Tab key="b" value="blocked" disabled count={count}><Link to="/b">Blocked</Link></Tab>],
+  ])("on %s joins the name", (_how, second) => {
+    expect(setup(second).tab).toHaveAccessibleName("Blocked 4 to check");
+  });
+
+  it("without one the markup is unchanged", () => {
+    expect(setup(<Tab value="blocked">Blocked</Tab>).tab.innerHTML).toBe("Blocked");
+  });
+});

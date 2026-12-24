@@ -37,8 +37,8 @@ const join = (...names: (string | undefined | false)[]) => names.filter(Boolean)
  * With `href` it is a link, with `onClick` a button, and a router app passes its
  * own link as the only child, as with `Link`. One to a card. In a card with
  * `selected`, a button says so with `aria-pressed` and a link with
- * `aria-current`. A `Table` or a `ScrollRegion` in the card scrolls and is not
- * part of the press. In your own CSS, an element between the action and the card
+ * `aria-current`. A `Table`, a `ScrollRegion`, a `Calendar`, a `TabList` or a
+ * `TabPanel` in the card is not part of the press. In your own CSS, an element between the action and the card
  * must not be positioned (`position: relative`), or the press stops at its edge;
  * and a box around another control must have no `opacity`, `transform`,
  * `isolation` or `z-index`, or the press covers the control. Outside a `Card`,

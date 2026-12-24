@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-87 React 19 components consuming @handamade/psi-tokens. Zero runtime dependencies, CSS Modules, full TypeScript support.
+93 React 19 components consuming @handamade/psi-tokens. Zero runtime dependencies, CSS Modules, full TypeScript support.
 
 Charts (bar, line, sparkline, Stat, ChartTable) live in [`@handamade/psi-charts`](../charts/README.md), not here: this package keeps no runtime dependencies.
 

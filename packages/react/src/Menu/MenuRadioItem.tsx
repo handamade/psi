@@ -10,12 +10,17 @@ export interface MenuRadioItemProps {
   value: string;
   /** Stays reachable by the keyboard, and does nothing when chosen. @default false */
   disabled?: boolean;
+  /** Ask the menu to close (`onClose("item-select")`) when the item is chosen.
+   * Pass `false` where it is one of several settings that a reader sets in one
+   * go (D204).
+   * @default true */
+  closeOnSelect?: boolean;
 }
 
 /** One value in a MenuRadioGroup (D193). It has a tick when the group has its
  * value; the slot for the tick is there either way, so the labels start on one
  * line. */
-export function MenuRadioItem({ children, value, disabled = false }: MenuRadioItemProps) {
+export function MenuRadioItem({ children, value, disabled = false, closeOnSelect = true }: MenuRadioItemProps) {
   const group = useContext(MenuRadioGroupContext);
   const inGroup = group !== null;
   useEffect(() => {
@@ -28,6 +33,7 @@ export function MenuRadioItem({ children, value, disabled = false }: MenuRadioIt
       role="menuitemradio"
       checked={checked}
       disabled={disabled}
+      closeOnSelect={closeOnSelect}
       onChoose={() => {
         if (!checked) group?.onValueChange(value);
       }}

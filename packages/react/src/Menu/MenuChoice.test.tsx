@@ -73,6 +73,25 @@ describe("MenuRadioGroup (D193)", () => {
   });
 });
 
+describe("closeOnSelect (D204)", () => {
+  it("false leaves the menu open, on either kind, with focus on the item", async () => {
+    const calls: string[] = [];
+    render(
+      <Menu open onClose={(reason) => calls.push(reason)} trigger={trigger}>
+        <MenuRadioGroup aria-label="Mode" value="a" onValueChange={(v) => calls.push(v)}>
+          <MenuRadioItem value="b" closeOnSelect={false}>Beta</MenuRadioItem>
+        </MenuRadioGroup>
+        <MenuCheckboxItem checked={false} onCheckedChange={(on) => calls.push(String(on))} closeOnSelect={false}>Grid</MenuCheckboxItem>
+      </Menu>,
+    );
+    await userEvent.click(radio("Beta"));
+    expect(calls).toEqual(["b"]);
+    await userEvent.click(box("Grid"));
+    expect(calls).toEqual(["b", "true"]);
+    expect(box("Grid")).toHaveFocus();
+  });
+});
+
 describe("MenuCheckboxItem (D193)", () => {
   it("reports the other state, then asks to close", async () => {
     const calls: string[] = [];
@@ -136,6 +155,8 @@ describe("the tick's slot (D193)", () => {
 
   it("other items make the same room, only in a menu that has a tick slot", () => {
     const css = readFileSync(join(import.meta.dirname, "menu.module.css"), "utf8");
-    expect(css).toMatch(/\.menu:has\(\.choice\) \.item:not\(\.choice\),\s*\.menu:has\(\.choice\) \.text\s*\{\s*padding-inline-start:/);
+    // The room is a property the menu sets, so a submenu has its own (D204).
+    expect(css).toMatch(/\.menu \{\s*--_psi-menu-indent: 0px;/);
+    expect(css).toMatch(/\.menu:has\(> \.choice, > :not\(\.submenuBox\) \.choice\)\s*\{\s*--_psi-menu-indent: calc\(16px/);
   });
 });

@@ -11,8 +11,10 @@ import type {
   PatternNodeLike,
 } from "./types.js";
 
+/** One line: a line break ends a table row or a list item (D205). */
+const oneLine = (v: unknown) => String(v).replace(/\s*\n\s*/g, " ");
 /** A table cell value: a literal "|" would split the cell. */
-const cell = (v: unknown) => String(v).replace(/\|/g, "\\|");
+const cell = (v: unknown) => oneLine(v).replace(/\|/g, "\\|");
 /** One GFM table as one string, so blocks joined by blank lines never split it. */
 const table = (header: string[], rows: unknown[][]) =>
   [
@@ -109,6 +111,7 @@ function iconPropsMd(input: DocsInput): string {
 const ICON_A11Y =
   'Every icon renders `aria-hidden="true"`: it is decorative, and the control it sits in carries the name. ' +
   "An IconButton takes `aria-label`; a Button's or a NavItem's text names it. " +
+  'An icon that stands alone and means something needs all three of `aria-hidden={false}`, `role="img"` and `aria-label`. ' +
   "An icon is drawn in `currentColor`, so it takes the colour of the text around it.";
 
 /** D145: every icon, its keywords, and the props they share. */
@@ -401,11 +404,11 @@ const isScalar = (v: unknown): v is string | number | boolean => ["string", "num
 function topicList(v: unknown, indent: string): string {
   if (Array.isArray(v)) {
     if (v.length === 0) return `${indent}- (none)`;
-    return v.map((x) => (isScalar(x) ? `${indent}- ${x}` : `${indent}-\n${topicList(x, `${indent}  `)}`)).join("\n");
+    return v.map((x) => (isScalar(x) ? `${indent}- ${oneLine(x)}` : `${indent}-\n${topicList(x, `${indent}  `)}`)).join("\n");
   }
   if (v !== null && typeof v === "object") {
     return Object.entries(v)
-      .map(([k, x]) => (isScalar(x) ? `${indent}- **${k}**: ${x}` : `${indent}- **${k}**:\n${topicList(x, `${indent}  `)}`))
+      .map(([k, x]) => (isScalar(x) ? `${indent}- **${k}**: ${oneLine(x)}` : `${indent}- **${k}**:\n${topicList(x, `${indent}  `)}`))
       .join("\n");
   }
   return `${indent}- ${isScalar(v) ? v : "(none)"}`;

@@ -1,7 +1,8 @@
 import { Split, SplitPane, Text } from "@handamade/psi-react";
-import { defineSpecimen, type Axes } from "../src/specimen";
+import type { ComponentProps } from "react";
+import { defineSpecimen } from "../src/specimen";
 
-type P = Axes<typeof Split, "orientation">;
+type P = Pick<ComponentProps<typeof Split>, "orientation">;
 
 export default defineSpecimen<P>({
   columns: "orientation",

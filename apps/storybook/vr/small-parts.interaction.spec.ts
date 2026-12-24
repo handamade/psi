@@ -70,6 +70,66 @@ test("a status in the card is part of the press; a group and a scrolling table a
   }
 });
 
+test("links in a menu, tabs and date fields in a card keep their own press @interaction", async ({ page }) => {
+  await open(page, "card--pressable-controls");
+  const action = page.getByRole("button", { name: "Account" });
+  const presses = async () => Number(await action.getAttribute("data-presses"));
+  const hash = () => page.evaluate(() => location.hash);
+
+  // A menu's link and a submenu's: each is followed, and the card is not pressed.
+  const more = page.getByRole("button", { name: "More" });
+  await more.click();
+  await page.getByRole("menuitem", { name: "Statement" }).click();
+  await expect.poll(hash).toBe("#statement");
+  await more.click();
+  await page.getByRole("menuitem", { name: "Move to" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect.poll(hash).toBe("#archive");
+
+  // A tab, the arrow over the tabs that do not fit, and the panel's text.
+  await page.getByRole("tab", { name: "Payments" }).click();
+  await expect(page.getByRole("tab", { name: "Payments" })).toHaveAttribute("aria-selected", "true");
+  const list = page.getByRole("tablist");
+  const from = await list.evaluate((e) => e.scrollLeft);
+  const arrow = await box(page.locator("[data-psi-tablist-arrow]"));
+  await page.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
+  await expect.poll(() => list.evaluate((e) => e.scrollLeft)).not.toBe(from);
+  await page.getByText("Payments of the account").click();
+  expect(await presses()).toBe(0);
+
+  // Every point of a field's box is the field's, its edges and gaps too.
+  for (const selector of ["[data-psi-input-box]", "[data-psi-number-input]", "[data-psi-calendar]"]) {
+    for (const el of await page.locator(`${selector}:visible`).all()) {
+      const outside = await el.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        const missed: string[] = [];
+        for (let x = r.left + 2; x < r.right - 2; x += 6) {
+          for (let y = r.top + 2; y < r.bottom - 2; y += 6) {
+            if (!e.contains(document.elementFromPoint(x, y))) missed.push(`${Math.round(x)},${Math.round(y)}`);
+          }
+        }
+        return missed;
+      });
+      expect(outside, selector).toEqual([]);
+    }
+  }
+
+  // A date is chosen in the panel, whose days stay as they are elsewhere: a
+  // positioned day would cover its neighbour's focus ring.
+  await page.locator("[data-psi-date-open]").first().click();
+  const day = page.locator("[data-psi-popover]:popover-open [role=gridcell]").filter({ hasText: /^17$/ });
+  expect(await css(day, "position")).toBe("static");
+  expect(await css(page.locator("[data-psi-calendar]:visible [role=gridcell]").filter({ hasText: /^17$/ }).last(), "position")).toBe("static");
+  await day.click();
+  await expect(page.getByRole("textbox", { name: "Due" })).toHaveValue(/17/);
+  expect(await presses()).toBe(0);
+
+  // And the card's own room is still the card's.
+  const c = await box(page.locator("[class*='_card_']"));
+  await page.mouse.click(c.x + 4, c.y + c.height - 4);
+  expect(await presses()).toBe(1);
+});
+
 test("the ring is drawn around the card, for the keyboard @interaction", async ({ page }) => {
   await open(page, "card--pressable");
   await page.keyboard.press("Tab");

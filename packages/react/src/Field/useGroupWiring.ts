@@ -15,7 +15,7 @@ export interface GroupWiring extends OwnGroupWiring {
 }
 
 /** What a group of choices takes from the Field around it (D191). Internal:
- * RadioGroup, SegmentedControl and CheckboxGroup. A `<label for>` cannot name a `<div>`, so
+ * RadioGroup, SegmentedControl, CheckboxGroup and DateRangePicker. A `<label for>` cannot name a `<div>`, so
  * the group points at the label instead; the message and the state follow
  * useFieldWiring's rule for a choice control: in a group Field, where the
  * fieldset holds the label and the message, only aria-invalid.

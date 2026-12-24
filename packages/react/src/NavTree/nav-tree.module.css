@@ -272,3 +272,8 @@
   margin-inline-start: auto;
   padding-inline-start: var(--psi-nav-tree-icon-gap);
 }
+
+/* D204: a group's count takes the free room, and the chevron follows it. */
+.countSlot + .chevron {
+  margin-inline-start: 0;
+}

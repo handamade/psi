@@ -6,6 +6,7 @@ import { TableBody } from "./TableBody.js";
 import { TableRow } from "./TableRow.js";
 import { TableCell } from "./TableCell.js";
 import { TableCaption } from "./TableCaption.js";
+import { Count } from "../Count/Count.js";
 
 describe("TableCaption (D85)", () => {
   it("renders a <caption> as the table's first child, with a detail line", () => {
@@ -81,5 +82,27 @@ describe("TableCaption (D85)", () => {
     expect(caption.firstElementChild!.textContent).toBe("ApplicationsRows 1–50");
     expect(caption.hasAttribute("sticky")).toBe(false);
     expect(screen.getByRole("table", { name: /Applications/ })).toBeTruthy();
+  });
+});
+
+describe("TableCaption count (D204)", () => {
+  it("joins the table's name, between the name and the detail", () => {
+    render(
+      <Table>
+        <TableCaption count={<Count value={238} />} detail="Newest first">Cards</TableCaption>
+        <TableBody><TableRow><TableCell>1</TableCell></TableRow></TableBody>
+      </Table>,
+    );
+    expect(screen.getByRole("table", { name: /^Cards 238 ?Newest first$/ })).toBeInTheDocument();
+  });
+
+  it("without one the caption is unchanged", () => {
+    render(
+      <Table>
+        <TableCaption>Cards</TableCaption>
+        <TableBody><TableRow><TableCell>1</TableCell></TableRow></TableBody>
+      </Table>,
+    );
+    expect(document.querySelector("caption")!.innerHTML).toBe("Cards");
   });
 });

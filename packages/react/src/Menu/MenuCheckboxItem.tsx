@@ -7,19 +7,34 @@ export interface MenuCheckboxItemProps {
   children: ReactNode;
   /** Whether it is on (controlled). */
   checked: boolean;
-  /** Called with the other state when the user chooses the item, before the
-   * menu is asked to close. */
+  /** Called with the other state when the user chooses the item. */
   onCheckedChange: (checked: boolean) => void;
   /** Stays reachable by the keyboard, and does nothing when chosen. @default false */
   disabled?: boolean;
+  /** Ask the menu to close (`onClose("item-select")`) when the item is chosen.
+   * Pass `false` on each of several settings that a reader sets in one go
+   * (D204). @default true */
+  closeOnSelect?: boolean;
 }
 
 /** A Menu item that turns one thing on or off (D193): a tick shows that it is
- * on. Choosing it closes the menu, like any item, so for several settings that
- * are changed together use Checkboxes in a Dialog or a Panel. */
-export function MenuCheckboxItem({ children, checked, onCheckedChange, disabled = false }: MenuCheckboxItemProps) {
+ * on. Choosing it closes the menu, like any item. Where the menu holds several
+ * settings that are changed together, pass `closeOnSelect={false}` on each. */
+export function MenuCheckboxItem({
+  children,
+  checked,
+  onCheckedChange,
+  disabled = false,
+  closeOnSelect = true,
+}: MenuCheckboxItemProps) {
   return (
-    <MenuChoice role="menuitemcheckbox" checked={checked} disabled={disabled} onChoose={() => onCheckedChange(!checked)}>
+    <MenuChoice
+      role="menuitemcheckbox"
+      checked={checked}
+      disabled={disabled}
+      closeOnSelect={closeOnSelect}
+      onChoose={() => onCheckedChange(!checked)}
+    >
       {children}
     </MenuChoice>
   );
