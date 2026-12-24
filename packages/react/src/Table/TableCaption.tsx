@@ -6,6 +6,9 @@ import { TableContainerContext } from "./TableContext.js";
 export interface TableCaptionProps extends Omit<HTMLAttributes<HTMLTableCaptionElement>, "children"> {
   /** The name line — what the table lists. Also the table's accessible name. */
   children: ReactNode;
+  /** A `<Count>` after the name (D204): how many rows there are. Its text joins
+   * the table's accessible name ("Cards 238"). */
+  count?: ReactNode;
   /** An optional second line: the range shown, say — "Rows 51–100 of more
    * than 100,000". */
   detail?: ReactNode;
@@ -24,7 +27,7 @@ export interface TableCaptionProps extends Omit<HTMLAttributes<HTMLTableCaptionE
  * drawn inside the caption's box. Remaining attributes land on the element.
  *
  * Inside a TableContainer it also names the scrolling region (D126). */
-export function TableCaption({ children, detail, className, id, ref, ...rest }: TableCaptionProps) {
+export function TableCaption({ children, count, detail, className, id, ref, ...rest }: TableCaptionProps) {
   const container = useContext(TableContainerContext);
   // An empty id names nothing: treat it as absent (D128), as the container
   // treats an empty aria-label.
@@ -44,6 +47,12 @@ export function TableCaption({ children, detail, className, id, ref, ...rest }: 
       className={[styles.caption, className].filter(Boolean).join(" ")}
     >
       {children}
+      {count != null && count !== false && (
+        <>
+          {" "}
+          {count}
+        </>
+      )}
       {detail != null && <span className={styles.captionDetail}>{detail}</span>}
     </caption>
   );

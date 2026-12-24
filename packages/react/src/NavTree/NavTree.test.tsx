@@ -728,3 +728,26 @@ describe("the menu's own tokens (D189)", () => {
     expect(iconed.className).not.toMatch(/undefined/);
   });
 });
+
+describe("NavGroup count (D204)", () => {
+  const group = (open: boolean, count?: ReactNode) => (
+    <NavTree aria-label="Main">
+      <NavGroup label="Reports" count={count} open={open} onOpenChange={() => {}}>
+        <NavItem href="/a">A</NavItem>
+      </NavGroup>
+    </NavTree>
+  );
+
+  it("joins the button's name, open or closed, and sits before the chevron", () => {
+    const { rerender } = render(group(false, <Count value={12} />));
+    const button = screen.getByRole("button", { name: "Reports 12" });
+    expect(button.lastElementChild!.tagName).toBe("svg");
+    rerender(group(true, <Count value={12} />));
+    expect(screen.getByRole("button", { name: "Reports 12" })).toBe(button);
+  });
+
+  it("without one the button is unchanged", () => {
+    render(group(true));
+    expect(screen.getByRole("button", { name: "Reports" }).childElementCount).toBe(2);
+  });
+});

@@ -199,6 +199,15 @@
   transition: color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
 }
 
+/* A link (D204), laid out as the button beside it. */
+a.tab {
+  display: block;
+  box-sizing: border-box;
+  padding-block: calc((var(--psi-tabs-default-height) - 1lh) / 2);
+  text-align: center;
+  text-decoration: none;
+}
+
 .tab:hover:not([aria-disabled="true"]) {
   background: var(--psi-tabs-bg-hover);
 }
@@ -230,7 +239,8 @@
   background: var(--psi-tabs-indicator);
 }
 
-.tab[data-orientation="vertical"] {
+.tab[data-orientation="vertical"],
+a.tab[data-orientation="vertical"] {
   text-align: start;
 }
 

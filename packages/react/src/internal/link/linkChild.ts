@@ -31,6 +31,12 @@ export function linkLabel({ props: { children } }: LinkElement): ReactNode {
     : children;
 }
 
+/** The link's children with something added to them, such as a count: a
+ * function of the link's state stays one. */
+export function fillLink({ props: { children } }: LinkElement, fill: (label: ReactNode) => ReactNode) {
+  return typeof children === "function" ? (state: never) => fill(children(state)) : fill(children);
+}
+
 const join = (...names: (string | undefined)[]) => names.filter(Boolean).join(" ");
 
 /** Psi's class and the link's own, which a router may take as a function. */
