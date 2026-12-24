@@ -16,6 +16,8 @@ export const TOKEN_FALLBACKS: Readonly<Record<string, string>> = {
   // D197, 0.47.0
   "--psi-fg-accent-on-tint": "--psi-fg-accent",
   "--psi-fill-tint-neutral": "--psi-fill-neutral2",
+  // D207, 0.48.0
+  "--psi-fill-tint-neutral-strong": "--psi-fill-neutral3",
 };
 
 export function withFallbacks(value: string): string {

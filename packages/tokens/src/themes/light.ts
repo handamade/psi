@@ -70,6 +70,9 @@ const lightBase: ThemeDef = {
    * step of the grey ramp: every step is the colour of one row or another, and
    * a tint shows on all of them (tintSeparationPairs). */
   fillTintNeutral: token({ from: ref.fgPrimary, alpha: 0.06, scopes: ["surface"] }),
+  /** D207: the background of a solid neutral Tag and StatusTag, twice the subtle
+   * one's. `fillNeutral3` was a hovered row's own colour. */
+  fillTintNeutralStrong: token({ from: ref.fgPrimary, alpha: 0.12, scopes: ["surface"] }),
 
   /** D46: the static-white SURFACE (switch thumb) — pure ref, byte-identical
    * with fgStaticWhite; scoped for what it is. */

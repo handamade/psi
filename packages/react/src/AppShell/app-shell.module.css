@@ -258,14 +258,15 @@
 /* The names go transparent and stay in the accessibility tree: no display or
    visibility here. What follows the leading icon is the name, a count and a
    chevron. A menu that an entry opens is inside the nav too, in a popover, and
-   none of this is about it. */
-.rail .sidebar nav :is(a, button):not(:is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
+   none of this is about it. A dialog or a popover around the whole shell is no
+   such menu, so only one inside the sidebar counts (D207). */
+.rail .sidebar nav :is(a, button):not(:where(.sidebar) :is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
   opacity: 0;
 }
 
 /* Sliding, they fade. Both properties, because this is also the chevron's list,
    which turns with NavTree's own timing. */
-.slide.canRail .sidebar nav :is(a, button):not(:is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
+.slide.canRail .sidebar nav :is(a, button):not(:where(.sidebar) :is([popover], dialog) *) > [aria-hidden="true"]:first-child ~ * {
   transition:
     opacity var(--psi-app-shell-sidebar-duration) var(--psi-app-shell-sidebar-ease),
     transform var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
@@ -282,7 +283,7 @@
   white-space: normal;
 }
 
-.rail .sidebar nav ul ul:not(:is([popover], dialog) *) {
+.rail .sidebar nav ul ul:not(:where(.sidebar) :is([popover], dialog) *) {
   display: none !important;
 }
 

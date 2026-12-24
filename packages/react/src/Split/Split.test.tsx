@@ -467,3 +467,40 @@ describe("Split (D171)", () => {
     expect(ref.current).toHaveAttribute("data-psi-split");
   });
 });
+
+describe("Split says what it cannot use, and can be named (D207)", () => {
+  const split = (min: number | undefined, props = {}) => (
+    <Split orientation="horizontal" label="Resize" {...props}>
+      <SplitPane label="A" minSize={min}>a</SplitPane>
+      <SplitPane label="B">b</SplitPane>
+    </Split>
+  );
+
+  it.each([
+    [Number.NaN, "got NaN. Psi uses 10"],
+    [12.4, "got 12.4. Psi uses 12"],
+    [80, "got 80. Psi uses 50"],
+    [-5, "got -5. Psi uses 0"],
+    [Number.POSITIVE_INFINITY, "got Infinity. Psi uses 50"],
+  ])("a minSize of %s warns, with what is used instead", (min, line) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(split(min));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(line));
+    warn.mockRestore();
+  });
+
+  it("a whole one from 0 to 50, and none, say nothing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const min of [0, 20, 50, undefined]) render(split(min)).unmount();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("groupLabel names the whole; without it the root has no role", () => {
+    const { container, rerender } = render(split(20));
+    expect(container.querySelector("[data-psi-split]")).not.toHaveAttribute("role");
+    rerender(split(20, { groupLabel: "Orders and detail" }));
+    expect(screen.getByRole("group", { name: "Orders and detail" })).toBe(container.querySelector("[data-psi-split]"));
+    expect(screen.getByRole("separator")).toHaveAccessibleName("Resize");
+  });
+});

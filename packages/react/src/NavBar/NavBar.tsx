@@ -1,5 +1,7 @@
-import { Children } from "react";
+import { Children, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { useMergedRef } from "../internal/useMergedRef.js";
+import { useOwnWidth } from "./useOwnWidth.js";
 import styles from "./navbar.module.css";
 
 export interface NavBarProps extends HTMLAttributes<HTMLElement> {
@@ -35,13 +37,17 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
 
 /** Top navigation bar with brand, nav-link, and trailing-action slots. Plain text
  * in a slot takes `--psi-navbar-fg`, the foreground of the theme on the bar, so
- * `data-psi-theme` on the `NavBar` reaches it (D111). */
+ * `data-psi-theme` on the `NavBar` reaches it (D111). Under 320px wide the
+ * actions wrap and the bar grows with them, wherever it stands (D189, D207). */
 export function NavBar({ brand, actions, children, navLabel, fluid = false, brandAlign, className, ref, ...rest }: NavBarProps) {
+  const barRef = useRef<HTMLElement | null>(null);
+  const setRef = useMergedRef(barRef, ref);
+  useOwnWidth(barRef);
   const alignSidebar = brandAlign === "sidebar";
   const cls = [styles.navbar, alignSidebar && styles.brandSidebar, className].filter(Boolean).join(" ");
   const hasLinks = Children.toArray(children).length > 0;
   return (
-    <header ref={ref} className={cls} {...rest}>
+    <header ref={setRef} className={cls} {...rest}>
       <div className={`${fluid || alignSidebar ? styles.fluid : "psi-container"} ${styles.inner}`}>
         {brand != null && <div className={styles.brand}>{brand}</div>}
         {hasLinks && (

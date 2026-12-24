@@ -61,7 +61,7 @@ test("F6 walks the header and the three panes of an AppShell @interaction", asyn
     await page.keyboard.press("F6");
     names.push(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.tagName ?? ""));
   }
-  expect(names).toEqual(["DIV", "Positions", "Prices", "Charts"]);
+  expect(names).toEqual(["Header", "Positions", "Prices", "Charts"]);
   const ring = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
   expect(ring).toBe("solid");
 });
@@ -178,7 +178,7 @@ test("F6 goes on from a handle, passes what cannot be reached, and works beside 
   await prices.evaluate((el: HTMLElement) => (el.style.visibility = "hidden"));
   await page.locator('[aria-label="Charts"]').evaluate((el) => el.setAttribute("inert", ""));
   await page.locator('[aria-label="Positions"]').focus();
-  expect(await press("F6"), "past both, round to the header").toBe("DIV");
+  expect(await press("F6"), "past both, round to the header").toBe("Header");
   expect(await press("F6")).toBe("Positions");
 
   const dialog = (open: "show" | "showModal") =>
@@ -191,7 +191,7 @@ test("F6 goes on from a handle, passes what cannot be reached, and works beside 
       el.querySelector("button")!.focus();
     }, open);
   await dialog("show");
-  expect(await press("F6")).toBe("DIV");
+  expect(await press("F6")).toBe("Header");
   await dialog("showModal");
   expect(await press("F6")).toBe("Find");
 });

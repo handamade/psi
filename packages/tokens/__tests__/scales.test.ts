@@ -201,7 +201,8 @@ describe("emitScaleVarsCSS", () => {
   const css = emitScaleVarsCSS();
 
   it("emits spacing vars", () => {
-    expect(css).toContain("--psi-space-0: 0;");
+    // With its unit (D207): calc() drops a declaration that adds a bare 0 to a length.
+    expect(css).toContain("--psi-space-0: 0px;");
     expect(css).toContain("--psi-space-8: 0.5rem;");
     expect(css).toContain("--psi-space-16: 1rem;");
     expect(css).toContain("--psi-space-80: 5rem;");

@@ -9,6 +9,9 @@ export interface SplitLimits {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** A pane's minimum as the handle can use it: whole percent, 0–50, default 10. */
+export const cleanMin = (v: number | undefined) => (v == null || Number.isNaN(v) ? 10 : clamp(Math.round(v), 0, 50));
+
 /** The handle's lowest and highest values: a collapsible pane's end is reachable. */
 export function sizeRange(l: SplitLimits): [number, number] {
   return [l.firstCollapsible ? 0 : l.firstMin, l.secondCollapsible ? 100 : 100 - l.secondMin];

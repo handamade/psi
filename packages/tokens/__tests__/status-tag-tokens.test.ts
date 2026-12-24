@@ -7,7 +7,7 @@ import { lightTheme } from "../src/themes/light.js";
 describe("status-tag tokens (D173)", () => {
   it("declares bg, fg and glyph for the four statuses, tinted and solid", () => {
     expect(componentVars["status-tag"]).toEqual({
-      "neutral-bg": "var(--psi-fill-neutral3)",
+      "neutral-bg": "var(--psi-fill-tint-neutral-strong)",
       "neutral-fg": "var(--psi-fg-primary)",
       "neutral-glyph": "var(--psi-fg-primary)",
       "success-bg": "var(--psi-fill-success)",

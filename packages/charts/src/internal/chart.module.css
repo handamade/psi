@@ -44,6 +44,31 @@
   padding: var(--psi-chart-tick-gap) var(--psi-chart-tick-offset) var(--psi-chart-plot-padding) var(--psi-chart-plot-end);
 }
 
+/* D207: a server draws a chart of a fixed width with the default layout, and the
+   page may have another, compact density's for one: it would move as React takes
+   over. So for as long as no script has read the tokens, it is clipped away if any
+   of them differs from the default useChartLayout.tsx draws with. No difference
+   clips nothing. An animation, because a page may never run React: then the chart
+   shows after 4 seconds, and at once where there is no script. */
+@media (scripting: enabled) {
+  .plot:has(> [data-psi-chart-unread]) > .svg {
+    --_chart-off: calc(
+    max(var(--psi-chart-axis-width) - 56px, 56px - var(--psi-chart-axis-width)) +
+    max(var(--psi-chart-axis-height) - 24px, 24px - var(--psi-chart-axis-height)) +
+    max(var(--psi-chart-tick-gap) - 8px, 8px - var(--psi-chart-tick-gap)) +
+    max(var(--psi-chart-tick-offset) - 16px, 16px - var(--psi-chart-tick-offset)) +
+    max(var(--psi-chart-plot-padding) - 8px, 8px - var(--psi-chart-plot-padding)) +
+    max(var(--psi-chart-plot-end) - 16px, 16px - var(--psi-chart-plot-end))
+    );
+    /* stylelint-disable-next-line psi/component-tokens-only -- a wait, not motion */
+    animation: chart-unread 4s step-end;
+  }
+}
+
+@keyframes chart-unread {
+  from { clip-path: inset(calc(var(--_chart-off) * 9999 - 99px)); }
+}
+
 .tick, .directLabel { fill: var(--psi-chart-axis); font: var(--psi-text-12-16-regular); font-variant-numeric: tabular-nums; }
 .grid { stroke: var(--psi-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
 .baseline, .crosshair { stroke: var(--psi-chart-baseline); stroke-width: 1; shape-rendering: crispEdges; }

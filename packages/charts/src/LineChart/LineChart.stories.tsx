@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect, useRef, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { hourlyPrices, intradayRate, monthlySpend, singleWithCompare } from "../fixtures";
 import { LineChart } from "./LineChart";
 
@@ -39,4 +42,29 @@ export const Intraday: Story = {
 /** Four days by the hour: the date where the day changes. Money fits its data only when asked (D187). */
 export const SeveralDays: Story = {
   args: { data: hourlyPrices, label: "Share price", x: "at", series: ["bid", "ask"], valueRange: "data", width: 640 },
+};
+
+/** The HTML a server sends for a chart with a fixed width, until a `psi-hydrate`
+ * event on the window lets React take it over (D207). Drives
+ * apps/storybook/vr/charts.interaction.spec.ts. */
+export const ServerDrawn: Story = {
+  tags: ["no-vr"],
+  args: { data: monthlySpend, label: "Spending by category", x: "month", series: ["rent", "food", "travel"] },
+  render: function ServerDrawnStory(args) {
+    const box = useRef<HTMLDivElement>(null);
+    const [chart] = useState(() => <LineChart {...args} />);
+    const [html] = useState(() => renderToString(chart));
+    useEffect(() => {
+      let root: ReturnType<typeof hydrateRoot> | undefined;
+      const start = () => {
+        root ??= hydrateRoot(box.current!, chart);
+      };
+      window.addEventListener("psi-hydrate", start);
+      return () => {
+        window.removeEventListener("psi-hydrate", start);
+        setTimeout(() => root?.unmount());
+      };
+    }, [chart]);
+    return <div ref={box} dangerouslySetInnerHTML={{ __html: html }} />;
+  },
 };

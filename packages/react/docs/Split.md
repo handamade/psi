@@ -9,6 +9,7 @@ Two panes and a handle between them that resizes them (D171), on the ARIA window
 |---|---|---|---|---|
 | `orientation` | `"horizontal" \| "vertical"` | — | yes | `"horizontal"` puts the panes side by side, `"vertical"` one above the other (D171). No default: neither reads as obvious. |
 | `label` | `string` | — | no | Names the handle, such as "Resize orders and detail". Or pass `aria-labelledby`. |
+| `groupLabel` | `string` | — | no | Names the split as a whole, for a screen reader (D207): the root becomes a `group`. Worth it where a page has several; the panes have names already. |
 | `aria-labelledby` | `string` | — | no | Names the handle by another element's id. |
 | `size` | `number` | — | no | The first pane's share in whole percent. Controlled: pair with `onSizeChange`. A value outside the panes' limits is clamped when drawn. |
 | `defaultSize` | `number` | 50 | no | The first pane's share when uncontrolled. |
@@ -29,7 +30,7 @@ Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `i
 | Home / End | Moves the handle to its lowest or highest value, a collapsed end included. |
 | Enter | Collapses the collapsible pane (the first when both are), and restores the one that is collapsed, to the last size it had open, however it was collapsed, held within the panes' minimums. After a drag that is the size from before the drag (D192). |
 
-Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext "55%" or "Collapsed", which valueText replaces (words.Split on PsiProvider for a whole app, D192). A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would. Dragging has the keyboard as its alternative but no single-pointer one built in (WCAG 2.5.7): an app that needs one adds a control that sets size, such as a button that collapses a pane.
+Requires an accessible name: label or aria-labelledby. The handle is role=separator on the ARIA window-splitter pattern (D171): aria-controls names the first pane, aria-orientation is the line's (vertical for side-by-side panes), and aria-valuenow is the first pane's whole percent, with aria-valuetext "55%" or "Collapsed", which valueText replaces (words.Split on PsiProvider for a whole app, D192). A collapsed pane is hidden; if focus was inside it, focus moves to the handle. Pointer drag works on the handle only. A size you pass that is below half a collapsible pane's minimum collapses it, as a drag to that point would. Dragging has the keyboard as its alternative but no single-pointer one built in (WCAG 2.5.7): an app that needs one adds a control that sets size, such as a button that collapses a pane. groupLabel makes the whole a named group (D207); without it the root has no role.
 
 ## Theming
 

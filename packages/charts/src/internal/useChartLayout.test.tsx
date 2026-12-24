@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToString } from "react-dom/server";
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LAYOUT, LayoutProbe, useChartLayout, type ChartLayout } from "./useChartLayout";
@@ -48,5 +51,25 @@ describe("useChartLayout (D196)", () => {
   it("is hidden from assistive technology", () => {
     const { container } = render(<Probe />);
     expect(container.querySelector("[data-psi-chart-layout]")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("a chart a server drew (D207)", () => {
+  const css = readFileSync(join(__dirname, "chart.module.css"), "utf8");
+
+  it("says that its layout is not read yet, until it is", () => {
+    expect(renderToString(<Probe />)).toContain("data-psi-chart-unread");
+    const { container } = render(<Probe />);
+    expect(container.querySelector("[data-psi-chart-unread]")).toBeNull();
+  });
+
+  it("the stylesheet compares each token with the default the server drew with", () => {
+    const names: Record<keyof ChartLayout, string> = {
+      axisWidth: "axis-width", axisHeight: "axis-height", tickGap: "tick-gap", tickOffset: "tick-offset", plotPadding: "plot-padding", plotEnd: "plot-end",
+    };
+    for (const [key, name] of Object.entries(names)) {
+      const px = DEFAULT_LAYOUT[key as keyof ChartLayout];
+      expect(css).toContain(`max(var(--psi-chart-${name}) - ${px}px, ${px}px - var(--psi-chart-${name}))`);
+    }
   });
 });

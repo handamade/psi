@@ -5,7 +5,7 @@ import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
 import { validate } from "../dsl/validator.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutWarnings } from "../gamut.js";
-import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, tintSeparationPairs, type ContrastResult } from "../contrast-matrix.js";
+import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, tintSeparationPairs, solidNeutralPairs, alertTextPairs, type ContrastResult } from "../contrast-matrix.js";
 import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
@@ -60,6 +60,10 @@ export class ThemeGateError extends Error {
   }
 }
 
+/** D207: the background a solid neutral tag had until then. */
+const FORMER_TAG_BG = { "tag-neutral-bg": "var(--psi-fill-neutral3)", "status-tag-neutral-bg": "var(--psi-fill-neutral3)" };
+const NEUTRAL_TAG_INKS: readonly string[] = ["--psi-tag-neutral-fg", "--psi-status-tag-neutral-fg"];
+
 const MARKET_INKS: readonly string[] = ["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`);
 
 export interface GatedTheme {
@@ -81,8 +85,8 @@ export interface GateOptions {
    * consumer theme, which built before these colours existed. */
   direction?: "fail" | "warn";
   /** D197 — what secondary text or an accent label under 4.5:1 on a tint, a
-   * danger label under it on a menu row, or a neutral tint that cannot be told
-   * from its surface, does. "fail" (the
+   * danger label under it on a menu row, a link or an error under it in an alert
+   * (D207), or a neutral tint that cannot be told from its surface, does. "fail" (the
    * default) holds Psi's shipped themes to it; "warn" is for a consumer theme,
    * which was never held to it before. */
   tints?: "fail" | "warn";
@@ -117,6 +121,12 @@ export function gateTheme(
     }
     contrastFailures.splice(0, contrastFailures.length, ...contrastFailures.filter((r) => !onTint(r)));
   }
+  // D207: held for Psi's themes, said of a consumer's, which built before.
+  for (const [what, pairs] of [["tints", solidNeutralPairs], ["alerts", alertTextPairs]] as const) {
+    const missed = checkContrast(resolved, pairs).filter((r) => !r.pass);
+    if (options.tints !== "warn") contrastFailures.push(...missed);
+    else warnings.push(...missed.map((r) => `${what} in "${name}": ${r.fg} on ${describeBackground(r)} is ${r.ratio} (need ${r.minRatio})`));
+  }
   // D175 — what each component's text token resolves to, on its own surface.
   const componentText = checkComponentText(resolved, componentVars, componentOverrides);
   // D194: for a consumer theme a market ink on a row it recoloured is a
@@ -124,10 +134,15 @@ export function gateTheme(
   const marketInk = (r: ContrastResult) => options.direction === "warn"
     && MARKET_INKS.includes(r.fg) && !(r.fg.slice("--psi-".length) in componentOverrides);
   // D197: so is its danger label on a menu row, unless it set the menu's colours.
-  const menuDanger = (r: ContrastResult) => options.tints === "warn"
-    && r.fg === "--psi-menu-item-fg-danger" && ![r.fg, r.bg].some((name) => name.slice("--psi-".length) in componentOverrides);
-  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r)));
-  for (const r of componentText.failures.filter(menuDanger)) {
+  // On the pressed row always: nothing held it there before D207.
+  const menuDanger = (r: ContrastResult) => options.tints === "warn" && r.fg === "--psi-menu-item-fg-danger"
+    && (r.bg === "--psi-menu-item-bg-active" || ![r.fg, r.bg].some((name) => name.slice("--psi-".length) in componentOverrides));
+  // D207: and its label on a solid neutral tag, if it read on the tag's former
+  // background.
+  const formerly = new Set(checkComponentText(resolved, componentVars, { ...FORMER_TAG_BG, ...componentOverrides }).failures.map((r) => r.fg));
+  const neutralTag = (r: ContrastResult) => options.tints === "warn" && NEUTRAL_TAG_INKS.includes(r.fg) && !formerly.has(r.fg);
+  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r) && !neutralTag(r)));
+  for (const r of componentText.failures.filter((r) => menuDanger(r) || neutralTag(r))) {
     warnings.push(`tints in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
   }
   for (const r of componentText.failures.filter(marketInk)) {

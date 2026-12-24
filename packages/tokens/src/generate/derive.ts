@@ -1,4 +1,5 @@
 import {
+  alertTextPairs,
   checkContrast,
   componentLabelPairs,
   describeBackground,
@@ -64,8 +65,8 @@ function withAlpha(hex: string, alpha: number): string {
 
 /**
  * The gate, and it must be the SAME set `scripts/build.ts` runs over every
- * committed theme: `[...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs]`,
- * 101 pairs (87 until D197's accent labels and secondary text on tints; 85 until D191's `fillAccent` on both surfaces; 81 until D175's `borderFocus` on the four alert fills; 61 until
+ * committed theme: `[...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs, ...alertTextPairs]`,
+ * 115 pairs (101 until D207's links and errors in an alert; 87 until D197's accent labels and secondary text on tints; 85 until D191's `fillAccent` on both surfaces; 81 until D175's `borderFocus` on the four alert fills; 61 until
  * D173's status labels and shapes on their tags; 49 until
  * D162's six chart series on both surfaces; 33 until D106, 38 until D120, 40 until D122, 46 until D119's
  * fgAccent on bgSecondary, 47 until D146's `borderFocus` on both surfaces; D62
@@ -94,7 +95,7 @@ function withAlpha(hex: string, alpha: number): string {
  * `accentLightness` there for why the fix has to be upstream of this loop
  * rather than another escalating target inside it).
  */
-const AA_MATRIX = [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs];
+const AA_MATRIX = [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs, ...alertTextPairs];
 
 const BASE_TARGET = 4.5;
 const TARGET_ESCALATION = 0.1;

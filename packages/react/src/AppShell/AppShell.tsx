@@ -3,7 +3,7 @@ import type { HTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode, Ref } fr
 import styles from "./app-shell.module.css";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
-import { activeIn, f6Stops, nextStop } from "./paneCycle.js";
+import { activeIn, f6Stops, nextStop, focusNamed } from "./paneCycle.js";
 import { hasOpenModal } from "../Dialog/modalStack.js";
 import { AppShellBannerContext, isNothing } from "./AppShellBannerContext.js";
 import { RailContext } from "./RailContext.js";
@@ -272,7 +272,7 @@ export function AppShell({
   const scrimRef = useRef<HTMLButtonElement>(null);
   const words = useWords("AppShell");
   // D171, D188: under a sidebar that lies over the page, F6 has nowhere to go.
-  const paneRef = useLatestRef({ showSidebar, overlaid });
+  const paneRef = useLatestRef({ showSidebar, overlaid, words });
   const onFocusReturnRef = useLatestRef(onFocusReturn);
 
   useSidebarOverlay({ active: overlaid, sidebarRef, scrimRef, onClose: () => onSidebarOpenChange?.(false) });
@@ -346,7 +346,11 @@ export function AppShell({
       const target = nextStop(stops, activeIn(doc), e.shiftKey);
       if (!target) return;
       e.preventDefault();
-      target.focus();
+      // D207: the two stops with no name of their own say where focus is.
+      const { headerLabel = "Header", sidebarLabel = "Sidebar" } = paneRef.current.words;
+      if (target === headerRef.current) focusNamed(target, headerLabel);
+      else if (target === sidebarRef.current) focusNamed(target, sidebarLabel);
+      else target.focus();
     };
     doc.addEventListener("keydown", onKeyDown);
     return () => doc.removeEventListener("keydown", onKeyDown);

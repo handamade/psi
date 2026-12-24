@@ -406,3 +406,19 @@ test("a Field names and describes a RadioGroup and a SegmentedControl, collapsed
   await page.getByText("Range, narrow", { exact: true }).click();
   await expect(select).toBeFocused();
 });
+
+for (const id of ["components-radiogroup--in-field", "components-checkbox--default"]) {
+  test(`${id}: the hidden inputs below the fold of a scrolling box do not stretch the page (D207) @interaction`, async ({ page }) => {
+    await open(page, id);
+    const extra = await page.locator("label:has(input)").first().evaluate((label) => {
+      const pane = document.createElement("div");
+      pane.style.cssText = "height:300px;overflow:auto";
+      const space = document.createElement("div");
+      space.style.height = "3000px";
+      pane.append(space, label);
+      document.body.replaceChildren(pane);
+      return document.documentElement.scrollHeight - innerHeight;
+    });
+    expect(extra).toBe(0);
+  });
+}

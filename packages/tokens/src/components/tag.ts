@@ -4,7 +4,7 @@
  * status or accent label is fg-*-on-tint, gated over every table row, and the
  * subtle neutral background is a tint, which shows on all of them (D173, D197). */
 export const tagVars: Record<string, string> = {
-  "neutral-bg": "var(--psi-fill-neutral3)",
+  "neutral-bg": "var(--psi-fill-tint-neutral-strong)",
   "neutral-fg": "var(--psi-fg-primary)",
 
   "accent-bg": "var(--psi-fill-accent)",

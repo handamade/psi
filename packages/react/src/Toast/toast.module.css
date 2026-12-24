@@ -105,12 +105,13 @@
 
 /* D190: toasts that stay can be more than the window holds. Then the region
    scrolls, by a wheel over a toast or by focus. Not always, because a scroller
-   clips the shadows: from the fourth toast in both halves together, and in a
-   low window. */
+   clips the shadows: from the fourth toast in both halves together, in a low
+   window, and while useTallStack finds it taller than the window (D207). */
 .region:has(> .live > .toast ~ .toast ~ .toast ~ .toast),
 .region:has(> .live:first-child > .toast):has(> .live:last-child > .toast ~ .toast ~ .toast),
 .region:has(> .live:first-child > .toast ~ .toast):has(> .live:last-child > .toast ~ .toast),
-.region:has(> .live:first-child > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast) {
+.region:has(> .live:first-child > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast),
+.region[data-psi-tall] {
   max-block-size: 100dvh;
   overflow-y: auto;
   scroll-padding-block: 16px; /* the region's padding: the whole toast, not only its button */
@@ -124,8 +125,8 @@
   }
 }
 
-/* D136: the region takes focus only as the last resort for a removed toast's
-   focus (tabindex=-1, never in the Tab order). Keyboard focus there gets the
+/* D136: the region takes focus as the last resort for a removed toast's focus,
+   and on its key (D207); tabindex=-1, never in the Tab order. Keyboard focus there gets the
    same ring as a focused Menu (D131), so a sighted keyboard user sees where
    focus went. */
 .region:focus-visible {

@@ -36,6 +36,9 @@ function read(el: HTMLElement): ChartLayout {
   return layout;
 }
 
+/** On the probe of a chart whose layout no script has read (D207). A constant in the render, so React never puts it back. */
+const UNREAD = "data-psi-chart-unread";
+
 const same = (a: ChartLayout, b: ChartLayout) => (Object.keys(a) as (keyof ChartLayout)[]).every((k) => a[k] === b[k]);
 
 /** The layout tokens where the chart stands, for a plot drawn by script (D196). The browser resolves them into the box of a hidden element, so a density, a theme or an app's own value all count, and an observer on that box draws the chart again when the box changes size. */
@@ -43,9 +46,10 @@ export function useChartLayout(): [RefCallback<HTMLSpanElement>, ChartLayout] {
   const [node, setNode] = useState<HTMLSpanElement | null>(null);
   const [layout, setLayout] = useState(DEFAULT_LAYOUT);
   const ref = useCallback((el: HTMLSpanElement | null) => setNode(el), []);
-  // Before the first paint, but for one case: a chart with a fixed width that a server drew has the default layout until this runs.
+  // Before the first paint, but for one case: a chart with a fixed width that a server drew has the default layout until this runs. The mark hides it where that is not the page's layout (D207).
   useLayoutEffect(() => {
     if (!node) return;
+    node.parentElement?.removeAttribute(UNREAD);
     const update = () => {
       const next = read(node);
       setLayout((now) => (same(now, next) ? now : next));
@@ -62,7 +66,7 @@ export function useChartLayout(): [RefCallback<HTMLSpanElement>, ChartLayout] {
 /** The element useChartLayout reads. It takes no room and shows nothing. */
 export function LayoutProbe({ probeRef }: { probeRef: Ref<HTMLSpanElement> }) {
   return (
-    <span className={styles.layout} aria-hidden="true" data-psi-chart-layout="">
+    <span className={styles.layout} aria-hidden="true" data-psi-chart-layout="" {...{ [UNREAD]: "" }}>
       <span ref={probeRef} />
     </span>
   );

@@ -83,6 +83,7 @@
 
   .select:disabled {
     --psi-select-chevron-fg: GrayText;
+    opacity: 1; /* GrayText says it, and 0.4 of it is 2.6 to 1 (D207) */
     border-color: GrayText !important;
     color: GrayText !important;
   }
