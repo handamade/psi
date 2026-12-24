@@ -33,12 +33,12 @@ export function toDecimal(input: string | number): string | null {
 /** How many decimal places a canonical decimal is written with. */
 export const fractionLength = (value: string): number => value.split(".")[1]?.length ?? 0;
 
-/** Exactly `digits` decimal places, or more when cutting would lose a digit
- * other than a trailing zero. */
-export function padFraction(value: string, digits: number | undefined): string {
-  if (digits === undefined) return value;
+/** At least `least` decimal places, filled up with zeros. Zeros past `most` go;
+ * any other digit there stays, so that it can be reported. */
+export function padFraction(value: string, least: number | undefined, most = least): string {
+  if (most === undefined) return value;
   const [integer, fraction = ""] = value.split(".");
-  const kept = fraction.slice(0, digits).padEnd(digits, "0") + fraction.slice(digits).replace(/0+$/, "");
+  const kept = (fraction.slice(0, most) + fraction.slice(most).replace(/0+$/, "")).padEnd(least ?? 0, "0");
   return integer + (kept && `.${kept}`);
 }
 

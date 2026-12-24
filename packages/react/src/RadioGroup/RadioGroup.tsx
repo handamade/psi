@@ -1,7 +1,8 @@
-import { createContext, useContext, useId, useState } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useGroupWiring } from "../Field/useGroupWiring.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./radio-group.module.css";
 
 /** What a RadioGroup gives its Radios (D104). */
@@ -68,7 +69,12 @@ export function RadioGroup({
   const selected = value !== undefined ? value : uncontrolled;
   const inFieldGroup = field?.group === true;
   // aria-invalid and required stay on the radios, where they already are.
-  const wiring = useGroupWiring("RadioGroup", rest);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const setRef = useMergedRef(rootRef, ref);
+  const wiring = useGroupWiring("RadioGroup", rest, () => {
+    const radio = (state: string) => rootRef.current?.querySelector<HTMLElement>(`input[type="radio"]${state}:not(:disabled)`);
+    (radio(":checked") ?? radio(""))?.focus();
+  });
 
   const select = (next: string) => {
     if (value === undefined) setUncontrolled(next);
@@ -85,7 +91,7 @@ export function RadioGroup({
       aria-label={wiring["aria-label"]}
       aria-labelledby={wiring["aria-labelledby"]}
       aria-describedby={wiring["aria-describedby"]}
-      ref={ref}
+      ref={setRef}
       className={cls}
       role={inFieldGroup ? undefined : "radiogroup"}
       data-psi-radio-group

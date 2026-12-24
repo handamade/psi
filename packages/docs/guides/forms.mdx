@@ -1,0 +1,108 @@
+---
+title: Forms
+description: When a form shows its errors, how it moves the focus to the first wrong field, and how to bind NumberInput, Combobox and CheckboxGroup to a form library.
+order: 14
+---
+
+Psi has no form library and needs none. Every control works with a native form, with state of your own, or with a library. This page covers the three places where they meet.
+
+## When to show an error
+
+`NumberInput` marks itself in red once it is left with text it cannot use. The other controls never mark themselves. To hold every error back until the form is sent, turn that off with `showProblem={false}` and let the `Field` say it:
+
+```tsx
+function ShareForm({ save }: { save: (share: string) => void }) {
+  const [share, setShare] = useState<string | null>(null);
+  const [problem, setProblem] = useState<NumberInputProblem | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const shareRef = useRef<HTMLInputElement>(null);
+
+  const error = problem ? "Enter a number from 0 to 100." : share === null ? "Enter a share." : undefined;
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(true);
+        if (error) shareRef.current?.focus();
+        else save(share!);
+      }}
+    >
+      <FieldStack>
+        <Field label="Share" error={submitted ? error : undefined} required>
+          <NumberInput
+            ref={shareRef}
+            unit="%"
+            maxFractionDigits={2}
+            min={0}
+            max={100}
+            showProblem={false}
+            value={share}
+            onValueChange={(value, now) => {
+              setShare(value);
+              setProblem(now);
+            }}
+          />
+        </Field>
+        <Button type="submit">Save</Button>
+      </FieldStack>
+    </form>
+  );
+}
+```
+
+`noValidate` stops the browser's own message, which would appear before yours. Without it, a problem in a `NumberInput` stops the form and the browser says so.
+
+The second argument of `onValueChange` is the problem at that moment. Text the field cannot read gives the value `null`, as an empty field does, so look at both.
+
+## Bind a control to a form library
+
+A library that binds a plain field by its `name` reads the text of an `<input>`. That is right for `Input` and `Textarea`. It is wrong for `NumberInput` and `Combobox`: their text is what the reader sees, such as `1,234.50`, and their value is something else, such as `"1234.50"`. **Give these two their value and take it from their callback.**
+
+| Control | Value | Callback |
+| --- | --- | --- |
+| `Input`, `Textarea`, `Select` | `value` | `onChange`, with an event |
+| `NumberInput` | `value`, a decimal string or `null` | `onValueChange` |
+| `Combobox` | `value`, a string or `null`; with `multiple`, a list | `onChange`, with the value |
+| `RadioGroup` | `value`, a string | `onValueChange` |
+| `CheckboxGroup` | `value`, a list of strings | `onValueChange` |
+
+With React Hook Form, use `Controller` for them, not `register`:
+
+```tsx
+<Controller
+  name="share"
+  control={control}
+  rules={{ required: "Enter a share." }}
+  render={({ field, fieldState }) => (
+    <Field label="Share" error={fieldState.error?.message}>
+      <NumberInput
+        ref={field.ref}
+        name={field.name}
+        value={field.value}
+        onValueChange={(value) => field.onChange(value)}
+        onBlur={field.onBlur}
+        unit="%"
+        showProblem={false}
+      />
+    </Field>
+  )}
+/>
+```
+
+## Move the focus to the first error
+
+`ref` is the visible field on `Input`, `Textarea`, `Select`, `NumberInput` and `Combobox`, so `ref.current.focus()` works on each, and a library that keeps the `ref` moves the focus by itself.
+
+A form can also find a field by its name. `NumberInput` and `Combobox` submit through a hidden input of that name, and `focus()` on it goes to the visible field:
+
+```tsx
+const found = form.elements.namedItem("share");
+const field = found instanceof RadioNodeList ? found[0] : found;
+if (field instanceof HTMLElement) field.focus();
+```
+
+Read a value from `FormData`, not from that element's text. A group of radios or checkboxes, and a `Combobox` with several values, have several elements of one name. That is the `RadioNodeList` above, and the first of them takes the focus.
+
+Changed in 0.48.0: `focus()` on the hidden input did nothing.

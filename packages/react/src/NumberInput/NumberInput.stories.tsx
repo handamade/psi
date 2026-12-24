@@ -143,3 +143,41 @@ export const BesideInput: Story = {
     </div>
   ),
 };
+
+function OnSubmitForm() {
+  // Wrong until a number is given: an empty field has a null value and no problem.
+  const [wrong, setWrong] = useState(true);
+  const [submitted, setSubmitted] = useState(false);
+  return (
+    <form
+      style={narrow}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(true);
+        if (wrong) event.currentTarget.querySelector<HTMLInputElement>('[name="share"]')?.focus();
+      }}
+    >
+      <FieldStack>
+        <Field label="Share" description="Up to three decimals." error={submitted && wrong ? "Enter a number from 0 to 100." : undefined}>
+          <NumberInput
+            name="share"
+            locale="en"
+            unit="%"
+            maxFractionDigits={3}
+            min={0}
+            max={100}
+            showProblem={false}
+            onValueChange={(value, problem) => setWrong(value === null || problem !== null)}
+          />
+        </Field>
+        <Button type="submit">Save</Button>
+      </FieldStack>
+    </form>
+  );
+}
+
+/** D199: `showProblem={false}` leaves the error look to the form, and
+ * `maxFractionDigits` allows decimals without filling them up with zeros. The
+ * form finds the field by its name and moves the focus to it. */
+export const ErrorsOnSubmit: Story = { render: () => <OnSubmitForm /> };

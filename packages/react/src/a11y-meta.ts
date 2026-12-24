@@ -28,9 +28,12 @@ export const a11yMeta: Record<string, A11yEntry> = {
       "Requires an accessible name — pass aria-label. IconButton does not hide its icon for you; mark the icon aria-hidden yourself. aria-disabled=\"true\" keeps focus and blocks the press, as on Button (D179), and so does busy, which swaps the icon for a loader and describes the button as \"In progress\" (D184).",
   },
   Input: {
-    keyboard: [{ keys: "Tab", behavior: "Focuses the native <input>; focus ring on the field." }],
+    keyboard: [
+      { keys: "Tab", behavior: "Focuses the native <input>; focus ring on the field. With revealable, the next stop is the show-password button." },
+      { keys: "Space / Enter", behavior: "On the show-password button: shows or hides the password." },
+    ],
     notes:
-      "error sets a red border only. Inside a Field, aria-invalid and aria-describedby are wired automatically (D49); standalone, pair them yourself.",
+      "error draws the error look and sets aria-invalid (D175). Inside a Field, id, aria-invalid, aria-describedby and required are wired automatically (D49); standalone, write the message and point aria-describedby at it. A prefix or suffix of text is aria-hidden and is the first part of the description, so it is read once and is not in the name; an icon or a button is given as it is (D199). The clear button is not a tab stop, as in Combobox, because the keyboard already empties a field; it empties it as typing does, so the browser can undo it, and the focus stays in the field. The show-password button's name says what a press will do, so it has no pressed state. The password is never copied out of the field: spelling, correction and capitals are off, and submitting the form hides it first. Translatable: clearLabel, showPasswordLabel, hidePasswordLabel.",
   },
   Select: {
     keyboard: [
@@ -60,7 +63,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Focus moves to the wrapped control; the label is announced with it." },
     ],
     notes:
-      "Wires label association, aria-describedby, aria-invalid and required into a wrapped Input, NumberInput, Select, Textarea, FileInput, Checkbox or Switch automatically (a RadioGroup and a SegmentedControl take the label through aria-labelledby and the message, and keep their own id, D191), and the Field's id, aria-invalid and required win over the control's own props, so a caller's id cannot disconnect the label (set a known id with htmlFor) and a caller's aria-invalid={false} cannot hide the error (D135). A Checkbox or Switch in a Field that is not a group is named by the Field's label and its own; in group mode it takes aria-invalid only (D108). The error line is aria-live=polite; under a PsiProvider with announce={false} it is not live, and the provider's onAnnounce gets each new error (D180). Group mode renders fieldset/legend; with labelPosition=\"start\" it renders `<div role=\"group\">` named by its label through aria-labelledby, because a fieldset cannot share a FieldStack's columns (D115). required marks the label with an aria-hidden asterisk and flows required to the control; requiredText replaces the asterisk with a visible word such as \"(Required)\", also aria-hidden, because the control's required/aria-required is what assistive tech reads (D84). A control Psi did not write joins the same wiring through useFieldControl(): spread its result — id, aria-labelledby (a label-for names only a labelable element, and a custom control is usually not one), aria-describedby, aria-invalid, aria-required, required, each present only when the Field sets it — onto the element that takes focus (D84). For a native input, select or textarea, useFieldControl({ native: true }) leaves out aria-labelledby, which would replace the control's own label, and aria-required, which repeats required (D155). labelPosition=\"start\" puts the label beside the control, with the message under the control (D115); only the visual position changes.",
+      "Wires label association, aria-describedby, aria-invalid and required into a wrapped Input, NumberInput, Select, Textarea, FileInput, Checkbox or Switch automatically (a RadioGroup, a CheckboxGroup and a SegmentedControl take the label through aria-labelledby and the message, and keep their own id, D191; a press on the label moves the focus into them, as it does for a Select, D199), and the Field's id, aria-invalid and required win over the control's own props, so a caller's id cannot disconnect the label (set a known id with htmlFor) and a caller's aria-invalid={false} cannot hide the error (D135). A Checkbox or Switch in a Field that is not a group is named by the Field's label and its own; in group mode it takes aria-invalid only (D108). The error line is aria-live=polite; under a PsiProvider with announce={false} it is not live, and the provider's onAnnounce gets each new error (D180). Group mode renders fieldset/legend; with labelPosition=\"start\" it renders `<div role=\"group\">` named by its label through aria-labelledby, because a fieldset cannot share a FieldStack's columns (D115). required marks the label with an aria-hidden asterisk and flows required to the control; requiredText replaces the asterisk with a visible word such as \"(Required)\", also aria-hidden, because the control's required/aria-required is what assistive tech reads (D84). A control Psi did not write joins the same wiring through useFieldControl(): spread its result — id, aria-labelledby (a label-for names only a labelable element, and a custom control is usually not one), aria-describedby, aria-invalid, aria-required, required, each present only when the Field sets it — onto the element that takes focus (D84). For a native input, select or textarea, useFieldControl({ native: true }) leaves out aria-labelledby, which would replace the control's own label, and aria-required, which repeats required (D155). labelPosition=\"start\" puts the label beside the control, with the message under the control (D115); only the visual position changes.",
   },
   FieldStack: {
     keyboard: [
@@ -80,11 +83,21 @@ export const a11yMeta: Record<string, A11yEntry> = {
   },
   Checkbox: {
     keyboard: [{ keys: "Space", behavior: "Toggles. Native <input type=checkbox> underneath (visually hidden)." }],
+    notes:
+      "description is the box's description and not part of its name; it is inside the label, so a press on it toggles the box (D199). With no visible label the box answers to a press 24 by 24px around it (WCAG 2.5.8), and needs aria-label or aria-labelledby.",
+  },
+  CheckboxGroup: {
+    keyboard: [
+      { keys: "Tab", behavior: "Each box is its own stop, as native checkboxes are." },
+      { keys: "Space", behavior: "Toggles the focused box." },
+    ],
+    notes:
+      "Native checkboxes whose ticked values are one list (D199). Inside Field group the fieldset and legend form and name the group, so it adds no role; elsewhere it is role=\"group\" and takes the Field's label and message, or needs aria-label or aria-labelledby. A Field's error marks every box aria-invalid. A required Field asks for at least one box: a native submit is stopped with the browser's own message on the first box. No role says that a group is required, so say it in the Field's description.",
   },
   Textarea: {
     keyboard: [{ keys: "Tab", behavior: "A native <textarea>; Enter adds a line, it does not submit the form." }],
     notes:
-      "Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input (D104). minLength and maxLength are native. With maxLength, a counter under the control shows {length} / {maxLength}; it is not a live region, and it joins aria-describedby so it is read with the field on focus, with a visually hidden \"characters\".",
+      "Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input (D104). minLength and maxLength are native. With maxLength, a counter under the control shows {length} / {maxLength}; it is not a live region, and it joins aria-describedby so it is read with the field on focus, with a visually hidden \"characters\". With maxRows it grows with its text and then scrolls (D199); the page does not move.",
   },
   RadioGroup: {
     keyboard: [
@@ -96,7 +109,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   },
   Radio: {
     keyboard: [{ keys: "Space", behavior: "Selects the focused radio when none is selected." }],
-    notes: "Native <input type=radio> underneath (visually hidden), drawn like Checkbox on a circle. Takes its name, checked state, required and aria-invalid from its RadioGroup.",
+    notes: "Native <input type=radio> underneath (visually hidden), drawn like Checkbox on a circle. Takes its name, checked state, required and aria-invalid from its RadioGroup. description is its description and not part of its name, and a press on it picks the option (D199).",
   },
   Switch: {
     keyboard: [{ keys: "Space", behavior: "Toggles. Native checkbox input with role=\"switch\"; announced as a switch, not a checkbox." }],
@@ -375,7 +388,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter", behavior: "Shows a problem in the text, then submits the form as natively; a problem stops the submit." },
     ],
     notes:
-      "A text input, never type=number: the mouse wheel changes nothing (D178). With step it is role=spinbutton with aria-valuenow, aria-valuetext, aria-valuemin and aria-valuemax, each only when there is one; without step it is a plain text box, because its arrow keys change nothing. The unit is aria-hidden and is the first part of the description, so it is read once and is not in the name; unitLabel replaces a symbol that reads badly. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved. The field does not say what is wrong: put the words for onProblemChange in the Field's error. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: unitLabel, problemMessage.",
+      "A text input, never type=number: the mouse wheel changes nothing (D178). With step it is role=spinbutton with aria-valuenow, aria-valuetext, aria-valuemin and aria-valuemax, each only when there is one; without step it is a plain text box, because its arrow keys change nothing. The unit is aria-hidden and is the first part of the description, so it is read once and is not in the name; unitLabel replaces a symbol that reads badly. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; with showProblem={false} it never does, and the form decides when to show the Field's error (D199). The field does not say what is wrong: put the words for onProblemChange in the Field's error. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: unitLabel, problemMessage.",
   },
   FileInput: {
     keyboard: [{ keys: "Enter / Space", behavior: "Opens the browser's file picker. One tab stop: the native input." }],

@@ -9,6 +9,7 @@ One choice in a RadioGroup (D104): a native radio with a built-in label, drawn l
 |---|---|---|---|---|
 | `value` | `string` | — | yes | The value this radio selects. |
 | `children` | `ReactNode` | — | no | Label text. |
+| `description` | `ReactNode` | — | no | A line under the label, such as what the option includes (D199). It is the radio's description, not part of its name, and pressing it chooses the option. |
 | `disabled` | `boolean` | — | no | Disables this radio; a disabled RadioGroup disables all of them. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the underlying `<input type="radio">` element. |
@@ -19,7 +20,7 @@ One choice in a RadioGroup (D104): a native radio with a built-in label, drawn l
 |---|---|
 | Space | Selects the focused radio when none is selected. |
 
-Native <input type=radio> underneath (visually hidden), drawn like Checkbox on a circle. Takes its name, checked state, required and aria-invalid from its RadioGroup.
+Native <input type=radio> underneath (visually hidden), drawn like Checkbox on a circle. Takes its name, checked state, required and aria-invalid from its RadioGroup. description is its description and not part of its name, and a press on it picks the option (D199).
 
 ## Theming
 

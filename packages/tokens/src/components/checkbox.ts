@@ -1,6 +1,8 @@
 /** Checkbox component tokens (--psi-checkbox-*). */
 export const checkboxVars: Record<string, string> = {
   fg: "var(--psi-fg-primary)",
+  // D199: the line under the label. Text the user reads, gated at 4.5.
+  "description-fg": "var(--psi-fg-secondary)",
   "box-bg": "var(--psi-bg-primary)",
   "box-border": "var(--psi-border-control)",
   "box-bg-checked": "var(--psi-fill-accent)",

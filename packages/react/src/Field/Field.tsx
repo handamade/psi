@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useId, useRef } from "react";
-import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef } from "react";
+import type { HTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 import { FieldStackContext } from "../FieldStack/FieldStackContext.js";
 import type { FieldLabelPosition } from "../FieldStack/FieldStackContext.js";
 import { AnnouncerContext } from "../internal/announcer/AnnouncerContext.js";
@@ -10,7 +10,7 @@ import styles from "./field.module.css";
 /** Wiring a Field provides to its control (D49): Input, NumberInput, Select, Textarea,
  * FileInput, Combobox, Checkbox and Switch consume it through useFieldWiring, where the
  * Field's values win over the caller's (D135). RadioGroup and SegmentedControl
- * consume it through useGroupWiring (D191). */
+ * consume it through useGroupWiring (D191), and so does CheckboxGroup (D199). */
 export interface FieldContextValue {
   /** Generated (or htmlFor-overridden) id the label points at. */
   id: string;
@@ -27,6 +27,10 @@ export interface FieldContextValue {
   /** True in group mode (D104): the <fieldset> and <legend> already form and
    * name the group, so a group control such as RadioGroup adds no role. */
   group?: boolean;
+  /** Runs `focus` when the label is pressed and it has no control of its own
+   * (D199): for a group, which a <label for> cannot name or focus. Returns the
+   * way out. */
+  onLabelPress?: (focus: () => void) => () => void;
 }
 
 export const FieldContext = createContext<FieldContextValue | null>(null);
@@ -109,8 +113,12 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
  * `announce={false}`; the description is not one, D175).
  * Auto-wires id/aria-describedby/aria-invalid/required into Input, NumberInput, Select,
  * Textarea, FileInput, Combobox, Checkbox and Switch (D49, D135); the Field's values win over the
- * control's own props (D135). A RadioGroup or a SegmentedControl takes the
- * label and the message, and keeps its own id (D191).
+ * control's own props (D135). A RadioGroup, a SegmentedControl or a
+ * CheckboxGroup takes the label and the message, and keeps its own id (D191).
+ *
+ * Changed in 0.48.0: a press on the label moves the focus into a RadioGroup or a
+ * SegmentedControl, and chooses nothing; before, it did nothing.
+ *
  * Overriding `--psi-field-gap` or `--psi-field-label-height` on a narrower
  * scope than the theme root, inside a `Toolbar align="start"` row, also needs
  * `--psi-toolbar-action-offset` set on that same scope, or the row's button
@@ -164,6 +172,27 @@ export function Field({
     if (isNew && announce === undefined) announcer.report(text, { politeness: "polite" });
   });
 
+  // D199: the groups the label names, in the order they mounted.
+  const groups = useRef(new Set<() => void>());
+  const onLabelPress = useCallback((focus: () => void) => {
+    groups.current.add(focus);
+    return () => void groups.current.delete(focus);
+  }, []);
+  const handleLabelClick = (event: MouseEvent<HTMLLabelElement>) => {
+    const pressed = event.currentTarget;
+    const target = event.target as Element;
+    // The browser focuses a control the label is `for`, and leaves a link or a
+    // button in the label to itself. So does this.
+    if (event.defaultPrevented || pressed.control || !pressed.contains(target)) return;
+    const own = target.closest("a[href], button, input, select, textarea, summary, [tabindex]");
+    if (own && own !== pressed && pressed.contains(own)) return;
+    // Nor does it move the focus after a drag that selected the label's text.
+    const selection = pressed.ownerDocument.getSelection();
+    if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(pressed)) return;
+    const [first] = groups.current;
+    first?.();
+  };
+
   const cls = [styles.field, invalid && styles.invalid, className].filter(Boolean).join(" ");
 
   const labelContent =
@@ -200,11 +229,11 @@ export function Field({
             <legend className={styles.label} data-long-word={labelLongWord}>{labelContent}</legend>
           )
         ) : (
-          <label id={labelId} className={styles.label} data-long-word={labelLongWord} htmlFor={id}>
+          <label id={labelId} className={styles.label} data-long-word={labelLongWord} htmlFor={id} onClick={handleLabelClick}>
             {labelContent}
           </label>
         ))}
-      <FieldContext.Provider value={{ id, labelId, describedBy: messageId, invalid, required, group }}>
+      <FieldContext.Provider value={{ id, labelId, describedBy: messageId, invalid, required, group, onLabelPress }}>
         {children}
       </FieldContext.Provider>
       {described && (

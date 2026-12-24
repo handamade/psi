@@ -1,5 +1,5 @@
-/** Input component tokens (--psi-input-*). */
-export const inputVars: Record<string, string> = {
+/** What Input and NumberInput share. */
+export const textFieldVars: Record<string, string> = {
   bg: "var(--psi-bg-primary)",
   fg: "var(--psi-fg-primary)",
   // D175: a placeholder is text the user reads, so 4.5:1, which fg-tertiary
@@ -30,4 +30,25 @@ export const inputVars: Record<string, string> = {
   "32-font": "var(--psi-control-value-32-font)",
   "40-font": "var(--psi-control-value-40-font)",
   "48-font": "var(--psi-control-value-48-font)",
+};
+
+/** Input component tokens (--psi-input-*). */
+export const inputVars: Record<string, string> = {
+  ...textFieldVars,
+
+  // ── prefix, suffix and the buttons (D199) ──
+  "affix-fg": "var(--psi-fg-secondary)",
+  "affix-gap": "var(--psi-space-4)",
+  "button-fg": "var(--psi-fg-secondary)",
+
+  // As Combobox's: a 24px control has room for 20px buttons at its very end, and
+  // sets their 24px targets that much further apart.
+  "24-button-trim": "4px",
+  "32-button-trim": "0px",
+  "40-button-trim": "0px",
+  "48-button-trim": "0px",
+  "24-padding-inline-end": "0px",
+  "32-padding-inline-end": "var(--psi-space-4)",
+  "40-padding-inline-end": "var(--psi-space-4)",
+  "48-padding-inline-end": "var(--psi-space-4)",
 };
