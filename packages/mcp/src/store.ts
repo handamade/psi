@@ -78,15 +78,15 @@ const RESPONSE_BUDGET = 6000;
  * component briefs fill whatever budget remains after them. */
 
 const TOPIC_SUMMARIES: Record<string, string> = {
-  variants: "When to use each of the 8 variants",
+  variants: "When to use each variant",
   statusVariants: "Success, warning and danger on a status",
   rules: "Accent budget, sizing, color binding",
-  states: "hover, active, disabled, focus formulas",
-  typographyDefaults: "Default type combos per role",
+  states: "Hover, active, disabled, focus",
+  typographyDefaults: "Default type per role",
   fonts: "Font roles and brand stacks",
   motion: "Durations, easings, reduced motion",
   layout: "Breakpoints, container, z-index",
-  recipes: "Recipes: mediaTint, sectionHeader",
+  recipes: "mediaTint, sectionHeader",
   tags: "Tag, StatusTag and badge rules",
   "getting-started": "Install, CSS imports, theme attribute",
   themes: "light|dark|acme|ember, customer themes",
@@ -324,13 +324,13 @@ export function createStore(index: PsiIndex): Store {
           id: "component:*",
           kind: "component",
           title: "Components",
-          summary: `${index.components.length} components — get component:<Name>, or search one for its sizes: ${index.components.map((c) => c.name).join(", ")}`,
+          summary: `${index.components.length} components — get component:<Name>; search one for its sizes: ${index.components.map((c) => c.name).join(", ")}`,
         },
         {
           id: "icons:all",
           kind: "icons",
           title: "Icons",
-          summary: `${index.icons.names.length} icons — or search what one shows: "delete" finds IconTrash`,
+          summary: `${index.icons.names.length} icons — search what one shows: "delete" finds IconTrash`,
         },
       ];
       const patterns = briefs.filter((b) => b.kind === "pattern");
