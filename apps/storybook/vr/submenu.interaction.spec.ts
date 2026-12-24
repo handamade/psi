@@ -106,18 +106,21 @@ test("the pointer goes to a lower entry straight over the other items @interacti
 
 test("resting on another item changes the submenu, and leaves focus alone @interaction", async ({ page }) => {
   await open(page);
+  // The press that opened the first one left it there.
   const focused = page.locator(":focus");
-  await expect(focused).toHaveText("Rename");
+  await expect(focused).toHaveText("Move to");
   await item(page, "Share").hover();
   await expect(submenu(page, "Share")).toBeVisible();
   await expect(submenu(page)).toBeHidden();
-  await expect(focused).toHaveText("Rename");
+  await expect(focused).toHaveText("Move to");
   await item(page, "Rename").hover();
   await expect(submenu(page, "Share")).toBeHidden();
 });
 
 test("the keyboard goes in and out, one level at a time @interaction", async ({ page }) => {
   await open(page);
+  await page.keyboard.press("Home");
+  await expect(submenu(page)).toBeHidden();
   await page.keyboard.press("ArrowDown");
   await expect(item(page, "Move to")).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -169,8 +172,8 @@ test("a setting with closeOnSelect={false} changes and leaves both menus open @i
 
 test("Tab in a submenu leaves the menu @interaction", async ({ page }) => {
   await open(page);
-  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
+  await expect(item(page, "Inbox")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(menu(page)).toBeHidden();
   await expect(submenu(page)).toBeHidden();
