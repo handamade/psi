@@ -347,9 +347,11 @@
 }
 .dangerSubtle:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-subtle-bg-hover);
+  color: var(--psi-button-danger-subtle-fg-hover);
 }
 .dangerSubtle:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-danger-subtle-bg-active);
+  color: var(--psi-button-danger-subtle-fg-active);
 }
 
 /* Outline — ghost-bordered CTA (WS5). Hover fills accent. */

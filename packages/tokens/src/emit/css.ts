@@ -117,14 +117,16 @@ function directionSources(theme: ThemeDef, palette: Palette, slots: SlotMap): st
   );
 }
 
-/** D207: an accent-subtle label grows stronger under the pointer by a mix with
+const SUBTLE_LABELS = ["button-accent-subtle-fg", "button-danger-subtle-fg"];
+
+/** D207: a subtle button's label grows stronger under the pointer by a mix with
  * the text colour, which is right for Psi's label on Psi's tint. One a theme
  * set itself, such as white on a solid fill, stays what it is in every state,
  * unless the theme sets those too. */
 function withOwnLabel(overrides: Record<string, string>): Record<string, string> {
-  const label = "button-accent-subtle-fg";
-  if (!(label in overrides)) return overrides;
-  return { [`${label}-hover`]: `var(--psi-${label})`, [`${label}-active`]: `var(--psi-${label})`, ...overrides };
+  const own = SUBTLE_LABELS.filter((label) => label in overrides)
+    .flatMap((label) => ["hover", "active"].map((state) => [`${label}-${state}`, `var(--psi-${label})`]));
+  return own.length > 0 ? { ...Object.fromEntries(own), ...overrides } : overrides;
 }
 
 /** The rules that pick a preset. Each preset has a switch: `initial` makes

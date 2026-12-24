@@ -57,6 +57,11 @@ export const buttonVars: Record<string, string> = {
   "danger-subtle-bg-hover": "oklch(from var(--psi-button-danger-subtle-bg) l c h / 0.18)",
   "danger-subtle-bg-active": "oklch(from var(--psi-button-danger-subtle-bg) l c h / 0.24)",
   "danger-subtle-fg": "var(--psi-fg-danger)",
+  // D207: as accent-subtle above. This label read 4.09 hovered and 3.63 pressed
+  // on a selected row, 3.44 and 3.15 in a generated theme. It starts lower than
+  // the accent one, so it takes more to clear 4.5 in every theme.
+  "danger-subtle-fg-hover": "color-mix(in oklab, var(--psi-button-danger-subtle-fg) 70%, var(--psi-fg-primary))",
+  "danger-subtle-fg-active": "color-mix(in oklab, var(--psi-button-danger-subtle-fg) 55%, var(--psi-fg-primary))",
 
   "outline-bg": "var(--psi-transparent)",
   "outline-bg-hover": "var(--psi-fill-accent)",
