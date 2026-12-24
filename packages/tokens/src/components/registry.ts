@@ -33,6 +33,7 @@ import { panelVars } from "./panel.js";
 import { pageHeadingVars } from "./page-heading.js";
 import { mediaVars } from "./media.js";
 import { menuVars } from "./menu.js";
+import { popoverVars } from "./popover.js";
 import { meterVars } from "./meter.js";
 import { popupVars } from "./popup.js";
 import { toastVars } from "./toast.js";
@@ -74,6 +75,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   "number-input": withDefaultSize("number-input", numberInputVars, 32),
   "page-heading": pageHeadingVars,
   panel: panelVars,
+  popover: popoverVars,
   popup: popupVars,
   "radio-group": radioGroupVars,
   "scroll-region": scrollRegionVars,

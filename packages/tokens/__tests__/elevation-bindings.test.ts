@@ -28,6 +28,8 @@ describe("components bind an elevation level (D161)", () => {
     expect(componentVars.popup.shadow).toBe("var(--psi-shadow-overlay)");
     expect(componentVars.menu.shadow).toBe("var(--psi-popup-shadow)");
     expect(componentVars.combobox["popup-shadow"]).toBe("var(--psi-popup-shadow)");
+    expect(componentVars.popover.shadow).toBe("var(--psi-popup-shadow)");
+    expect(css("Popover/popover.module.css")).toContain("box-shadow: var(--psi-popover-shadow);");
     expect(css("Menu/menu.module.css")).toContain("box-shadow: var(--psi-menu-shadow);");
     expect(css("Combobox/combobox.module.css")).toContain("box-shadow: var(--psi-combobox-popup-shadow);");
   });
