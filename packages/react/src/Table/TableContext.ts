@@ -17,19 +17,43 @@ export interface TableContextValue {
   /** Read by TableHead, which reports its size to a TableContainer (D128). */
   stickyHeader: boolean;
   sortable: boolean;
-  sort: TableSortState | null;
+  /** The sorted columns, the first one first: none or one of them with `sort`
+   * (D200). */
+  sorts: readonly TableSortState[];
+  /** `sorts` was given: several columns can be sorted at once. */
+  multiSort: boolean;
+  /** A press can take a column out of the sort: `onSortClear`, or `sorts`. */
+  sortClears: boolean;
+  /** What a header's button is described by while several are sorted. */
+  sortOrderLabel: (position: number, count: number, direction: "asc" | "desc") => string;
   selectable: boolean;
   /** The select-all checkbox's name (D128). */
   selectAllLabel: string;
+  /** The column of buttons that open rows (D200). */
+  expandable: boolean;
+  /** Whether the header has the button that opens every row. */
+  expandAll: boolean;
+  expandAllLabel: string;
 }
+
+export const defaultSortOrderLabel = (position: number, count: number, direction: "asc" | "desc"): string =>
+  `Sorted ${position} of ${count}, ${direction === "asc" ? "ascending" : "descending"}`;
+
+export const NO_SORTS: readonly TableSortState[] = [];
 
 export const TableContext = createContext<TableContextValue>({
   size: "default",
   stickyHeader: false,
   sortable: false,
-  sort: null,
+  sorts: NO_SORTS,
+  multiSort: false,
+  sortClears: false,
+  sortOrderLabel: defaultSortOrderLabel,
   selectable: false,
   selectAllLabel: "Select all rows",
+  expandable: false,
+  expandAll: true,
+  expandAllLabel: "Details of every row",
 });
 
 /** What every TableRow reads (D172). Kept apart from TableContext so a sort,
@@ -38,18 +62,45 @@ export interface TableRowsContextValue {
   selectable: boolean;
   /** The start of every row checkbox's name (D128). */
   selectRowLabel: string;
+  expandable: boolean;
+  /** The start of the name of every row's open button (D200). */
+  expandRowLabel: string;
 }
 
 export const TableRowsContext = createContext<TableRowsContextValue>({
   selectable: false,
   selectRowLabel: "Select row",
+  expandable: false,
+  expandRowLabel: "Details of row",
 });
 
-/** Selection, rows and the two callbacks, held outside React's context so
+/** A row's own state, as one number: a row has one subscription, whatever it
+ * can do (D172, D200). */
+export const ROW_SELECTED = 1;
+export const ROW_EXPANDED = 2;
+
+/** Of the rows a header control speaks for, how many are on. */
+export type Share = "all" | "some" | "none";
+
+/** What Table hands its store on every render. */
+export interface TableStoreProps {
+  selected: ReadonlySet<string>;
+  onSelectionChange?: (selected: ReadonlySet<string>) => void;
+  expanded: ReadonlySet<string>;
+  onExpandedChange?: (expanded: ReadonlySet<string>) => void;
+  sorts: readonly TableSortState[];
+  onSortChange?: (sort: TableSortState) => void;
+  onSortClear?: () => void;
+  /** With `sorts` only: it takes the place of the two above. */
+  onSortsChange?: (sorts: TableSortState[]) => void;
+  multiSort: boolean;
+}
+
+/** Selection, open rows, rows and the callbacks, held outside React's context so
  * a row can listen for its own state alone (D172). A context value is all or
  * nothing: a new `selected` set would wake every row that reads it, though one
  * row changed. Through the store a row subscribes with useSyncExternalStore to
- * one boolean, its own, and renders only when that flips.
+ * one number, its own state, and renders only when that changes.
  *
  * Table writes the latest props while it renders, so rows rendering in the
  * same pass read them, and TableStoreSync notifies listeners after the commit,
@@ -62,26 +113,31 @@ export const TableRowsContext = createContext<TableRowsContextValue>({
  * Table could read off its children, stands in for them. */
 export interface TableStore {
   subscribe: (listener: () => void) => () => void;
-  isSelected: (rowId: string) => boolean;
-  /** 1-based position among the table's selectable rows; 0 when not known. */
+  /** ROW_SELECTED and ROW_EXPANDED, added up. */
+  rowState: (rowId: string) => number;
+  /** 1-based position among the rows that registered; 0 when not known. */
   positionOf: (rowId: string) => number;
-  selectAll: () => "all" | "some" | "none";
+  selectAll: () => Share;
   toggle: (rowId: string) => void;
   toggleAll: () => void;
-  sortChange: (sort: TableSortState) => void;
-  /** A selectable row's own: adds it, and returns the function that removes it. */
+  /** Of the rows that have a detail (D200). */
+  expandAll: () => Share;
+  toggleExpanded: (rowId: string) => void;
+  toggleExpandedAll: () => void;
+  /** One column's next direction; null takes it out of the sort (D200). */
+  sortBy: (key: string, direction: "asc" | "desc" | null) => void;
+  /** A row's first own cell, the checkbox's or the open button's: adds the row,
+   * and returns the function that removes it. */
   register: (rowId: string, cell: HTMLTableCellElement) => () => void;
+  /** The same for a row that has a detail, by its open button's cell (D200). */
+  registerDetail: (rowId: string, cell: HTMLTableCellElement) => () => void;
   /** A selectable row's own, while its position names it. Positions are kept
    * current only while some row does this: they cost a pass over the rows after
    * each commit. Apart from `subscribe`, which React calls after the first
    * flush. */
   watchPositions: () => () => void;
   /** Table's own: the latest props. */
-  update: (next: {
-    selected: ReadonlySet<string>;
-    onSelectionChange?: (selected: ReadonlySet<string>) => void;
-    onSortChange?: (sort: TableSortState) => void;
-  }) => void;
+  update: (next: TableStoreProps) => void;
   /** TableStoreSync's own: called when rows come or go, once until the next
    * flush. */
   setWake: (wake: (() => void) | null) => void;
@@ -103,28 +159,80 @@ const numbered = (ids: Iterable<string>): Map<string, number> => {
   return positions;
 };
 
-export function createTableStore(seed: readonly string[] = []): TableStore {
-  let selected: ReadonlySet<string> = EMPTY_SELECTION;
-  // The checkbox cell of each mounted row, and its row's id.
+/** How many of `ids` are in `on`. */
+function shareOf(ids: Iterable<string>, on: ReadonlySet<string>): Share {
+  let any = false;
+  let every = true;
+  let count = 0;
+  for (const id of ids) {
+    count++;
+    if (on.has(id)) any = true;
+    else every = false;
+  }
+  return count > 0 && every ? "all" : any ? "some" : "none";
+}
+
+function toggled(on: ReadonlySet<string>, id: string): Set<string> {
+  const next = new Set(on);
+  if (!next.delete(id)) next.add(id);
+  return next;
+}
+
+/** `on` is the consumer's global set, but the rows are only the ones rendered
+ * now (a page, say): act on those with set algebra rather than replacing the
+ * set, or a paginated table's select-all discards the selection made on other
+ * pages (final review finding, D62). */
+function toggledAll(ids: Iterable<string>, on: ReadonlySet<string>): Set<string> {
+  const all = [...ids];
+  const next = new Set(on);
+  const clear = shareOf(all, on) === "all";
+  for (const id of all) {
+    if (clear) next.delete(id);
+    else next.add(id);
+  }
+  return next;
+}
+
+/** `sorts` with one column's direction set, in its place or last, or removed. */
+function sortsWith(sorts: readonly TableSortState[], key: string, direction: "asc" | "desc" | null): TableSortState[] {
+  if (direction === null) return sorts.filter((s) => s.key !== key);
+  if (sorts.some((s) => s.key === key)) return sorts.map((s) => (s.key === key ? { key, direction } : s));
+  return [...sorts, { key, direction }];
+}
+
+/** `seed`: the ids Table could read off its children; `detailSeed`: those of
+ * them with a detail. */
+export function createTableStore(seed: readonly string[] = [], detailSeed: readonly string[] = []): TableStore {
+  let props: TableStoreProps = { selected: EMPTY_SELECTION, expanded: EMPTY_SELECTION, sorts: NO_SORTS, multiSort: false };
+  // The first own cell of each mounted row, and its row's id.
   const rows = new Map<HTMLTableCellElement, string>();
-  // False until the first flush, when the mounted rows replace the seed.
+  const details = new Map<HTMLTableCellElement, string>();
+  // False until the first flush, when the mounted rows replace the seeds.
   let live = false;
   let positions: ReadonlyMap<string, number> = numbered(seed);
   let positionWatchers = 0;
-  let onSelectionChange: ((selected: ReadonlySet<string>) => void) | undefined;
-  let onSortChange: ((sort: TableSortState) => void) | undefined;
   let wake: (() => void) | null = null;
   let rowsChanged = false;
   // What listeners last heard. flush compares against it.
-  let flushedSelected = selected;
+  let flushed = props;
   const listeners = new Set<() => void>();
 
   const rowIds = (): Iterable<string> => (live ? rows.values() : seed);
+  const detailIds = (): Iterable<string> => (live ? details.values() : detailSeed);
 
   const rowsMoved = () => {
     if (rowsChanged) return;
     rowsChanged = true;
     wake?.();
+  };
+
+  const join = (into: Map<HTMLTableCellElement, string>) => (rowId: string, cell: HTMLTableCellElement) => {
+    into.set(cell, rowId);
+    rowsMoved();
+    return () => {
+      into.delete(cell);
+      rowsMoved();
+    };
   };
 
   /** The mounted rows in the page's order. `table.rows` leaves out the rows of
@@ -141,54 +249,26 @@ export function createTableStore(seed: readonly string[] = []): TableStore {
     return ids;
   };
 
-  const selectAll = (): "all" | "some" | "none" => {
-    let any = false;
-    let every = true;
-    let count = 0;
-    for (const id of rowIds()) {
-      count++;
-      if (selected.has(id)) any = true;
-      else every = false;
-    }
-    return count > 0 && every ? "all" : any ? "some" : "none";
-  };
-
   return {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    isSelected: (rowId) => selected.has(rowId),
+    rowState: (rowId) => (props.selected.has(rowId) ? ROW_SELECTED : 0) + (props.expanded.has(rowId) ? ROW_EXPANDED : 0),
     positionOf: (rowId) => positions.get(rowId) ?? 0,
-    selectAll,
-    toggle(rowId) {
-      const next = new Set(selected);
-      if (next.has(rowId)) next.delete(rowId);
-      else next.add(rowId);
-      onSelectionChange?.(next);
+    selectAll: () => shareOf(rowIds(), props.selected),
+    toggle: (rowId) => props.onSelectionChange?.(toggled(props.selected, rowId)),
+    toggleAll: () => props.onSelectionChange?.(toggledAll(rowIds(), props.selected)),
+    expandAll: () => shareOf(detailIds(), props.expanded),
+    toggleExpanded: (rowId) => props.onExpandedChange?.(toggled(props.expanded, rowId)),
+    toggleExpandedAll: () => props.onExpandedChange?.(toggledAll(detailIds(), props.expanded)),
+    sortBy(key, direction) {
+      if (props.multiSort) props.onSortsChange?.(sortsWith(props.sorts, key, direction));
+      else if (direction === null) props.onSortClear?.();
+      else props.onSortChange?.({ key, direction });
     },
-    // `selected` is the consumer's global set, but the rows are only the ones
-    // rendered now (a page, say): act on those with set algebra rather than
-    // replacing the set, or a paginated table's select-all discards the
-    // selection made on other pages (final review finding, D62).
-    toggleAll() {
-      const next = new Set(selected);
-      const clear = selectAll() === "all";
-      for (const id of rowIds()) {
-        if (clear) next.delete(id);
-        else next.add(id);
-      }
-      onSelectionChange?.(next);
-    },
-    sortChange: (sort) => onSortChange?.(sort),
-    register(rowId, cell) {
-      rows.set(cell, rowId);
-      rowsMoved();
-      return () => {
-        rows.delete(cell);
-        rowsMoved();
-      };
-    },
+    register: join(rows),
+    registerDetail: join(details),
     watchPositions() {
       positionWatchers++;
       rowsMoved();
@@ -197,16 +277,14 @@ export function createTableStore(seed: readonly string[] = []): TableStore {
       };
     },
     update(next) {
-      selected = next.selected;
-      onSelectionChange = next.onSelectionChange;
-      onSortChange = next.onSortChange;
+      props = next;
     },
     setWake(next) {
       wake = next;
     },
     flush() {
       live = true;
-      let changed = rowsChanged || selected !== flushedSelected;
+      let changed = rowsChanged || props.selected !== flushed.selected || props.expanded !== flushed.expanded;
       // Rows can change places without coming or going, so the order is read
       // after every commit, for as long as somebody shows a position.
       if (positionWatchers > 0) {
@@ -218,7 +296,7 @@ export function createTableStore(seed: readonly string[] = []): TableStore {
       }
       rowsChanged = false;
       if (!changed) return;
-      flushedSelected = selected;
+      flushed = props;
       listeners.forEach((l) => l());
     },
   };
@@ -243,10 +321,17 @@ export interface TableContainerContextValue {
 
 export const TableContainerContext = createContext<TableContainerContextValue | undefined>(undefined);
 
-/** What a selectable TableRow offers its row-header cell (D128): an id for a
+/** Asks the nearest TableContainer to keep the width of its visible part in
+ * `--_psi-table-view-size`, for as long as something is held in view while the
+ * table scrolls sideways: a sticky caption, an open row's detail (D200). It
+ * returns the function that stops asking. Apart from the context above, which
+ * TableBody withdraws from the rows. undefined outside a container. */
+export const TableViewContext = createContext<(() => () => void) | undefined>(undefined);
+
+/** What a TableRow that can be selected or opened offers its row-header cell (D128, D200): an id for a
  * cell that has none, and `register`, through which the cell reports the id it
- * ends up with, so the row's checkbox can be labelled by it. undefined outside
- * a selectable table: no row header gets a generated id there. */
+ * ends up with, so the row's checkbox and open button can be labelled by it.
+ * undefined in any other table: no row header gets a generated id there. */
 export interface TableRowContextValue {
   offeredHeaderId: string;
   registerHeader: (id: string | undefined) => void;

@@ -26,9 +26,19 @@
   table-layout: fixed;
 }
 
-.fixed .cell,
-.fixed .headerCell {
+.fixed > * > * > .cell,
+.fixed > * > * > .headerCell {
   overflow-wrap: anywhere;
+}
+
+/* D200: every rule here that reaches into a table does it by child combinators,
+   so a table in a cell, or in an open row, keeps its own size, header and edges.
+   What it would take by inheritance, from a numeric or a breaking cell, it
+   starts afresh. */
+:where(.cell, .detailCell) .table {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: normal;
 }
 
 /* ── Caption (D85) ───────────────────────────────────────────────
@@ -49,6 +59,16 @@
   display: block;
   color: var(--psi-table-header-fg);
   font: var(--psi-text-12-16-regular);
+}
+
+/* D200: what stays in view while the table scrolls sideways is in the caption,
+   which is as wide as the table and so has nowhere to stay. As wide at most as
+   the visible part, which TableContainer measures; 100% without one. */
+.captionSticky {
+  position: sticky;
+  inset-inline-start: var(--_psi-table-cell-x);
+  inline-size: fit-content;
+  max-inline-size: calc(var(--_psi-table-view-size, 100% + 2 * var(--_psi-table-cell-x)) - 2 * var(--_psi-table-cell-x));
 }
 
 .caption:focus-visible {
@@ -97,11 +117,11 @@
 /* The last row's bottom edge is the table's own border (D126). With several
    bodies only the last one's last row; with no body rows, the header's last
    row meets it instead. */
-.body:last-of-type .row:last-child > * {
+.body:last-of-type > .row:last-child > * {
   border-bottom: 0;
 }
 
-.table:not(:has(.body .row)) .head .row:last-child > * {
+.table:not(:has(> .body > .row)) > .head > .row:last-child > * {
   border-bottom: 0;
 }
 
@@ -109,35 +129,35 @@
    Bottom: the last body's last row, or the head's when the body is empty. A
    cell that is both first and last (colSpan) takes both. The :has() cases are
    their own rules: an engine without :has() drops only those. */
-.head .row:first-child > :first-child {
+.head > .row:first-child > :first-child {
   border-start-start-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.head)) .body:first-of-type .row:first-child > :first-child {
+.table:not(:has(> .head)) > .body:first-of-type > .row:first-child > :first-child {
   border-start-start-radius: var(--_psi-table-corner);
 }
 
-.head .row:first-child > :last-child {
+.head > .row:first-child > :last-child {
   border-start-end-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.head)) .body:first-of-type .row:first-child > :last-child {
+.table:not(:has(> .head)) > .body:first-of-type > .row:first-child > :last-child {
   border-start-end-radius: var(--_psi-table-corner);
 }
 
-.body:last-of-type .row:last-child > :first-child {
+.body:last-of-type > .row:last-child > :first-child {
   border-end-start-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:last-child > :first-child {
+.table:not(:has(> .body > .row)) > .head > .row:last-child > :first-child {
   border-end-start-radius: var(--_psi-table-corner);
 }
 
-.body:last-of-type .row:last-child > :last-child {
+.body:last-of-type > .row:last-child > :last-child {
   border-end-end-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:last-child > :last-child {
+.table:not(:has(> .body > .row)) > .head > .row:last-child > :last-child {
   border-end-end-radius: var(--_psi-table-corner);
 }
 
@@ -146,48 +166,56 @@
    cell always does, whatever the number of rows. A cell of the app's own does
    when its rowSpan is the rows left, which a selector has to spell out for each
    number: two to four. */
-.table:not(:has(.body .row)) .head .row > .selectCell {
+.table:not(:has(> .body > .row)) > .head > .row > .selectCell {
   border-bottom: 0;
   border-end-start-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:nth-last-child(2) > [rowspan="2"] {
+.table:not(:has(> .body > .row)) > .head > .row > .expandCell {
   border-bottom: 0;
 }
 
-.table:not(:has(.body .row)) .head .row:nth-last-child(3) > [rowspan="3"] {
-  border-bottom: 0;
-}
-
-.table:not(:has(.body .row)) .head .row:nth-last-child(4) > [rowspan="4"] {
-  border-bottom: 0;
-}
-
-.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(3) > [rowspan="3"]:first-child {
+.table:not(:has(> .body > .row)) > .head > .row > .expandCell:first-child {
   border-end-start-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(4) > [rowspan="4"]:first-child {
+.table:not(:has(> .body > .row)) > .head > .row:nth-last-child(2) > [rowspan="2"] {
+  border-bottom: 0;
+}
+
+.table:not(:has(> .body > .row)) > .head > .row:nth-last-child(3) > [rowspan="3"] {
+  border-bottom: 0;
+}
+
+.table:not(:has(> .body > .row)) > .head > .row:nth-last-child(4) > [rowspan="4"] {
+  border-bottom: 0;
+}
+
+.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(3) > [rowspan="3"]:first-child {
   border-end-start-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(3) > [rowspan="3"]:last-child {
+.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(4) > [rowspan="4"]:first-child {
+  border-end-start-radius: var(--_psi-table-corner);
+}
+
+.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(3) > [rowspan="3"]:last-child {
   border-end-end-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(4) > [rowspan="4"]:last-child {
+.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(4) > [rowspan="4"]:last-child {
   border-end-end-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]) {
+.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]) {
   border-bottom: 0;
 }
 
-.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]):first-child {
+.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]):first-child {
   border-end-start-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]):last-child {
+.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"]):last-child {
   border-end-end-radius: var(--_psi-table-corner);
 }
 
@@ -196,23 +224,23 @@
    no head, the first) body is empty: the edge then belongs to the body with
    rows beside it. :has() rules, each its own rule, so an engine without
    :has() keeps the rules above and drops only these. */
-.body:not(:has(~ .body .row)) .row:last-child > * {
+.body:not(:has(~ .body > .row)) > .row:last-child > * {
   border-bottom: 0;
 }
 
-.body:not(:has(~ .body .row)) .row:last-child > :first-child {
+.body:not(:has(~ .body > .row)) > .row:last-child > :first-child {
   border-end-start-radius: var(--_psi-table-corner);
 }
 
-.body:not(:has(~ .body .row)) .row:last-child > :last-child {
+.body:not(:has(~ .body > .row)) > .row:last-child > :last-child {
   border-end-end-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.head)) .body:not(.body:has(.row) ~ .body) .row:first-child > :first-child {
+.table:not(:has(> .head)) > .body:not(.body:has(> .row) ~ .body) > .row:first-child > :first-child {
   border-start-start-radius: var(--_psi-table-corner);
 }
 
-.table:not(:has(.head)) .body:not(.body:has(.row) ~ .body) .row:first-child > :last-child {
+.table:not(:has(> .head)) > .body:not(.body:has(> .row) ~ .body) > .row:first-child > :last-child {
   border-start-end-radius: var(--_psi-table-corner);
 }
 
@@ -246,6 +274,20 @@
   outline-offset: var(--psi-focus-ring-offset);
 }
 
+/* D200: one way only, sorted, and no way back: a press does nothing. It still
+   heads the column, so it does not fade. */
+.sortButton[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* D200: a column's place among several sorted ones. Its room is there before it
+   is. */
+.sortPosition {
+  min-inline-size: 1ch;
+  color: var(--psi-table-sort-indicator-fg);
+  font-variant-numeric: var(--psi-font-variant-numeric);
+}
+
 /* At rest the two-way mark takes the header's own colour (currentColor,
    --psi-table-header-fg, already gated as text); a sorted column's arrow is
    the accent (D126). Table's own button centres it; in a line of text, where
@@ -275,76 +317,80 @@
 .table[data-size="24"] {
   font: var(--psi-table-24-font);
   --_psi-table-cell-y: var(--psi-table-24-cell-padding-y);
+  --_psi-table-cell-x: var(--psi-table-24-cell-padding-x);
 }
 
-.table[data-size="24"] .cell,
-.table[data-size="24"] .headerCell {
+.table[data-size="24"] > * > * > .cell,
+.table[data-size="24"] > * > * > .headerCell {
   height: var(--psi-table-24-row-height);
   padding-inline: var(--psi-table-24-cell-padding-x);
 }
 
-.table[data-size="24"] :where(.headerCell, .rowHeader) {
+.table[data-size="24"] > * > * > :where(.headerCell, .rowHeader) {
   font: var(--psi-table-24-header-font);
 }
 
-.table[data-size="24"] .caption {
+.table[data-size="24"] > .caption {
   padding-inline: var(--psi-table-24-cell-padding-x);
 }
 
 .table[data-size="32"] {
   font: var(--psi-table-32-font);
   --_psi-table-cell-y: var(--psi-table-32-cell-padding-y);
+  --_psi-table-cell-x: var(--psi-table-32-cell-padding-x);
 }
 
-.table[data-size="32"] .cell,
-.table[data-size="32"] .headerCell {
+.table[data-size="32"] > * > * > .cell,
+.table[data-size="32"] > * > * > .headerCell {
   height: var(--psi-table-32-row-height);
   padding-inline: var(--psi-table-32-cell-padding-x);
 }
 
-.table[data-size="32"] :where(.headerCell, .rowHeader) {
+.table[data-size="32"] > * > * > :where(.headerCell, .rowHeader) {
   font: var(--psi-table-32-header-font);
 }
 
-.table[data-size="32"] .caption {
+.table[data-size="32"] > .caption {
   padding-inline: var(--psi-table-32-cell-padding-x);
 }
 
 .table[data-size="40"] {
   font: var(--psi-table-40-font);
   --_psi-table-cell-y: var(--psi-table-40-cell-padding-y);
+  --_psi-table-cell-x: var(--psi-table-40-cell-padding-x);
 }
 
-.table[data-size="40"] .cell,
-.table[data-size="40"] .headerCell {
+.table[data-size="40"] > * > * > .cell,
+.table[data-size="40"] > * > * > .headerCell {
   height: var(--psi-table-40-row-height);
   padding-inline: var(--psi-table-40-cell-padding-x);
 }
 
-.table[data-size="40"] :where(.headerCell, .rowHeader) {
+.table[data-size="40"] > * > * > :where(.headerCell, .rowHeader) {
   font: var(--psi-table-40-header-font);
 }
 
-.table[data-size="40"] .caption {
+.table[data-size="40"] > .caption {
   padding-inline: var(--psi-table-40-cell-padding-x);
 }
 
 .table[data-size="48"] {
   font: var(--psi-table-48-font);
   --_psi-table-cell-y: var(--psi-table-48-cell-padding-y);
+  --_psi-table-cell-x: var(--psi-table-48-cell-padding-x);
 }
 
-.table[data-size="48"] .cell,
-.table[data-size="48"] .headerCell {
+.table[data-size="48"] > * > * > .cell,
+.table[data-size="48"] > * > * > .headerCell {
   height: var(--psi-table-48-row-height);
   padding-inline: var(--psi-table-48-cell-padding-x);
 }
 
-.table[data-size="48"] :where(.headerCell, .rowHeader) {
+.table[data-size="48"] > * > * > :where(.headerCell, .rowHeader) {
   font: var(--psi-table-48-header-font);
 }
 
-.table[data-size="48"] .caption {
+.table[data-size="48"] > .caption {
   padding-inline: var(--psi-table-48-cell-padding-x);
 }
 
@@ -360,15 +406,16 @@
    the same default tokens. */
 .table[data-size="default"] {
   --_psi-table-cell-y: var(--psi-table-default-cell-padding-y);
+  --_psi-table-cell-x: var(--psi-table-default-cell-padding-x);
 }
 
-.table[data-size="default"] .cell,
-.table[data-size="default"] .headerCell {
+.table[data-size="default"] > * > * > .cell,
+.table[data-size="default"] > * > * > .headerCell {
   height: var(--psi-table-default-row-height);
   padding-inline: var(--psi-table-default-cell-padding-x);
 }
 
-.table[data-size="default"] .caption {
+.table[data-size="default"] > .caption {
   padding-inline: var(--psi-table-default-cell-padding-x);
 }
 
@@ -384,34 +431,45 @@
 /* Only the two properties the checkbox column needs beyond the shared
    `.cell`/`.headerCell` rules (border, height, padding-inline, header
    fg/weight) it now also carries via those classes. Matched in specificity
-   to the size-ramp block above (`.table[data-size] .cell` = class+attr+class)
+   to the size-ramp block above (`.table[data-size] > * > * > .cell` = class+attr+class)
    and placed after it in source order, so this padding-inline-end override
    wins the cascade tie against the ramp's padding-inline shorthand. */
-.table[data-size] .selectCell {
+.table[data-size] > * > * > .selectCell {
   width: 1%;
   padding-inline-end: 0;
+}
+
+/* D200: the column of buttons that open rows, as the checkbox column is. */
+.table[data-size] > * > * > .expandCell {
+  width: 1%;
+  padding-inline-end: 0;
+}
+
+/* The button is 24px. */
+.fixed[data-size] > * > * > .expandCell {
+  width: calc(var(--_psi-table-cell-x) + 24px);
 }
 
 /* D181: in the fixed layout 1% would be taken as said, so the column gets the
    width the auto layout shrinks it to: the inset, then the 18px box, whose
    border is inside it (D177). */
-.fixed[data-size="24"] .selectCell {
+.fixed[data-size="24"] > * > * > .selectCell {
   width: calc(var(--psi-table-24-cell-padding-x) + 18px);
 }
 
-.fixed[data-size="32"] .selectCell {
+.fixed[data-size="32"] > * > * > .selectCell {
   width: calc(var(--psi-table-32-cell-padding-x) + 18px);
 }
 
-.fixed[data-size="40"] .selectCell {
+.fixed[data-size="40"] > * > * > .selectCell {
   width: calc(var(--psi-table-40-cell-padding-x) + 18px);
 }
 
-.fixed[data-size="48"] .selectCell {
+.fixed[data-size="48"] > * > * > .selectCell {
   width: calc(var(--psi-table-48-cell-padding-x) + 18px);
 }
 
-.fixed[data-size="default"] .selectCell {
+.fixed[data-size="default"] > * > * > .selectCell {
   width: calc(var(--psi-table-default-cell-padding-x) + 18px);
 }
 
@@ -422,34 +480,110 @@
    and it aligns to the middle, so the label stays on its row. The taller rows'
    inset is 0 and their alignment the baseline, which Checkbox keeps in the
    middle of the line in every state (D191): their label is the box. */
-.table[data-size="24"] .selectCell > label {
+.table[data-size="24"] > * > * > .selectCell > label {
   padding: var(--psi-table-24-select-hit-inset);
   margin: calc(var(--psi-table-24-select-hit-inset) * -1);
   vertical-align: var(--psi-table-24-select-align);
 }
 
-.table[data-size="32"] .selectCell > label {
+.table[data-size="32"] > * > * > .selectCell > label {
   padding: var(--psi-table-32-select-hit-inset);
   margin: calc(var(--psi-table-32-select-hit-inset) * -1);
   vertical-align: var(--psi-table-32-select-align);
 }
 
-.table[data-size="40"] .selectCell > label {
+.table[data-size="40"] > * > * > .selectCell > label {
   padding: var(--psi-table-40-select-hit-inset);
   margin: calc(var(--psi-table-40-select-hit-inset) * -1);
   vertical-align: var(--psi-table-40-select-align);
 }
 
-.table[data-size="48"] .selectCell > label {
+.table[data-size="48"] > * > * > .selectCell > label {
   padding: var(--psi-table-48-select-hit-inset);
   margin: calc(var(--psi-table-48-select-hit-inset) * -1);
   vertical-align: var(--psi-table-48-select-align);
 }
 
-.table[data-size="default"] .selectCell > label {
+.table[data-size="default"] > * > * > .selectCell > label {
   padding: var(--psi-table-default-select-hit-inset);
   margin: calc(var(--psi-table-default-select-hit-inset) * -1);
   vertical-align: var(--psi-table-default-select-align);
+}
+
+/* ── Rows that open (D200) ────────────────────────────────────────
+   A 24 × 24 target at every size. In a 24 row its margins take back what the
+   row's line takes from the cell. */
+
+.expandButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-block: -1px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--psi-radius-6);
+  background: none;
+  color: var(--psi-table-expand-fg);
+  cursor: pointer;
+  transition: background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+.expandButton:hover {
+  background: var(--psi-table-expand-bg-hover);
+}
+
+.expandButton:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-table-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+.expandButton > svg {
+  transition: rotate var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+.expandButton[aria-expanded="true"] > svg {
+  rotate: 90deg;
+}
+
+/* Mirrored it points the way the text runs, and turns down the other way. */
+.expandButton:dir(rtl) > svg {
+  scale: -1 1;
+}
+
+.expandButton[aria-expanded="true"]:dir(rtl) > svg {
+  rotate: -90deg;
+}
+
+/* A row and its detail are one: no line between them. The line keeps its pixel,
+   so the row's text stays where it was. */
+.row[data-expanded] > * {
+  border-bottom-color: transparent;
+}
+
+/* The detail starts where the text of the first column of the app's own does. */
+.detailCell {
+  --_psi-table-detail-start: calc(2 * var(--_psi-table-cell-x) + 24px);
+  box-sizing: border-box;
+  padding-block: var(--psi-table-detail-padding-block-start) var(--psi-table-detail-padding-block-end);
+  padding-inline: var(--_psi-table-detail-start) var(--_psi-table-cell-x);
+  border-bottom: var(--psi-border-width) solid var(--psi-table-cell-border);
+  text-align: start;
+}
+
+.detailAfterCheckbox {
+  --_psi-table-detail-start: calc(3 * var(--_psi-table-cell-x) + 24px + 18px);
+}
+
+/* Its own width is not counted, so no column moves when a row opens. Where the
+   table scrolls sideways it stays in view, as wide as the visible part. */
+.detail {
+  contain: inline-size;
+  position: sticky;
+  inset-inline-start: var(--_psi-table-detail-start);
+  max-inline-size: calc(var(--_psi-table-view-size, 100% + var(--_psi-table-detail-start) + var(--_psi-table-cell-x)) - var(--_psi-table-detail-start) - var(--_psi-table-cell-x));
 }
 
 /* ── Row states ───────────────────────────────────────────────────
@@ -466,7 +600,7 @@
   background: var(--psi-table-row-bg);
 }
 
-:where(.body .row:hover) > * {
+:where(.body > .row:hover) > * {
   background: var(--psi-table-row-bg-hover);
 }
 
@@ -474,8 +608,13 @@
   background: var(--psi-table-row-bg-selected);
 }
 
-:where(.body .row[data-selected]:hover) > * {
+:where(.body > .row[data-selected]:hover) > * {
   background: var(--psi-table-row-bg-selected);
+}
+
+/* A detail is not a row to point at (D200). */
+:where(.body > .detailRow:hover) > * {
+  background: var(--psi-table-row-bg);
 }
 
 /* ── Market cells (D194) ──────────────────────────────────────────
@@ -574,13 +713,13 @@
    second header row on top of the first. The background stays the cells', which
    carry the corner radii. */
 
-.sticky .head {
+.sticky > .head {
   position: sticky;
   inset-block-start: 0;
   z-index: var(--psi-z-sticky);
 }
 
-.sticky .headerCell {
+.sticky > :where(.head) > * > .headerCell {
   background: var(--psi-table-bg);
 }
 
@@ -594,6 +733,9 @@
    that focus scrolls into view lands below the header, not under it (WCAG
    2.4.11). 0px when nothing sticks. */
 .container {
+  /* Hidden text in the cells scrolls with them instead of stretching the page
+     (D200), as in ScrollRegion. */
+  position: relative;
   overflow: auto;
   scroll-padding-block-start: var(--_psi-table-head-size, 0px);
   background: var(--psi-table-bg);
@@ -610,4 +752,29 @@
   border: 0;
   border-radius: 0;
   --_psi-table-corner: 0px;
+}
+
+/* D200: these are measured for one container, not for one in its rows. */
+.container .container {
+  --_psi-table-head-size: 0px;
+  --_psi-table-view-size: initial;
+}
+
+/* D200: paper does not scroll. The table prints whole and breaks across sheets,
+   as a ScrollRegion does (D193). Important, because maxBlockSize is an inline
+   style and an app may give the box a height. A sticky header would lie over the
+   rows; as part of the flow it is drawn at the top of every sheet. */
+@media print {
+  .container {
+    block-size: auto !important;
+    max-block-size: none !important;
+    overflow: visible;
+    --_psi-table-view-size: initial !important;
+  }
+
+  .sticky > .head,
+  .captionSticky,
+  .detail {
+    position: static;
+  }
 }

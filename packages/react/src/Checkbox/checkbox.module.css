@@ -21,6 +21,12 @@
   cursor: not-allowed;
 }
 
+/* The hidden input's containing block (D200). Without one the input of a row
+   below the fold of a scrolling box stretched the page. */
+.label {
+  position: relative;
+}
+
 /* Hidden visually via the shared .psi-sr-only utility (D80), applied in
    Checkbox.tsx. This class carries no declarations of its own any more --
    it exists only as the sibling-selector anchor below (:checked,

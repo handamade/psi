@@ -269,3 +269,58 @@ describe("TableContainer scroll padding under a sticky header (D128)", () => {
     expect(observed).toEqual([]);
   });
 });
+
+describe("TableContainer's visible width (D200)", () => {
+  let callbacks: (() => void)[] = [];
+  let watching = 0;
+  let width = 300;
+
+  beforeEach(() => {
+    callbacks = [];
+    watching = 0;
+    width = 300;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) { callbacks.push(cb); }
+        observe() { watching++; }
+        unobserve() {}
+        disconnect() { watching--; }
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const view = () => screen.getByRole("region").style.getPropertyValue("--_psi-table-view-size");
+  const table = (open: boolean, sticky = false) => (
+    <TableContainer aria-label="Payments">
+      <Table expandable expanded={new Set(open ? ["a"] : [])} onExpandedChange={() => {}}>
+        <TableCaption sticky={sticky}>Payments</TableCaption>
+        <TableBody><TableRow rowId="a" detail="more"><TableCell>a</TableCell></TableRow></TableBody>
+      </Table>
+    </TableContainer>
+  );
+
+  it("measures nothing while nothing is held in view", () => {
+    render(table(false));
+    expect(view()).toBe("");
+    expect(watching).toBe(0);
+  });
+
+  it("follows its width while a row is open, and stops when it closes", () => {
+    const { rerender } = render(table(true));
+    expect(view()).toBe("300px");
+    width = 200;
+    act(() => callbacks.forEach((cb) => cb()));
+    expect(view()).toBe("200px");
+    rerender(table(false));
+    expect(view()).toBe("");
+    expect(watching).toBe(0);
+  });
+
+  it("measures for a sticky caption", () => {
+    render(table(false, true));
+    expect(view()).toBe("300px");
+  });
+});

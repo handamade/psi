@@ -64,4 +64,22 @@ describe("TableCaption (D85)", () => {
     expect(caption.className.split(" ")).toContain("mine");
     expect(caption.className.split(" ").length).toBeGreaterThan(1);
   });
+
+  it("adds nothing without sticky", () => {
+    render(<Table><TableCaption data-testid="caption">Applications</TableCaption></Table>);
+    expect(screen.getByTestId("caption").childElementCount).toBe(0);
+  });
+
+  it("with sticky holds the name and the detail in one box, and still names the table (D200)", () => {
+    render(
+      <Table>
+        <TableCaption sticky detail="Rows 1–50" data-testid="caption">Applications</TableCaption>
+      </Table>,
+    );
+    const caption = screen.getByTestId("caption");
+    expect(caption.childElementCount).toBe(1);
+    expect(caption.firstElementChild!.textContent).toBe("ApplicationsRows 1–50");
+    expect(caption.hasAttribute("sticky")).toBe(false);
+    expect(screen.getByRole("table", { name: /Applications/ })).toBeTruthy();
+  });
 });

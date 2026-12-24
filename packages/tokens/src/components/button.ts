@@ -24,7 +24,9 @@ export const buttonVars: Record<string, string> = {
   "accent-subtle-bg": "var(--psi-fill-tint-accent)",
   "accent-subtle-bg-hover": "oklch(from var(--psi-button-accent-subtle-bg) l c h / 0.18)",
   "accent-subtle-bg-active": "oklch(from var(--psi-button-accent-subtle-bg) l c h / 0.24)",
-  "accent-subtle-fg": "var(--psi-fg-accent)",
+  // D200: the ink a subtle accent Tag has (D197). --psi-fg-accent was 4.47 on
+  // the tint in a selected table row, and 4.45 on the hover tint on the page.
+  "accent-subtle-fg": "var(--psi-fg-accent-on-tint)",
 
   "neutral-bg": "var(--psi-fill-neutral3)",
   "neutral-bg-hover": "oklch(from var(--psi-button-neutral-bg) calc(l - 0.04) c h)",

@@ -20,8 +20,8 @@ describe("table.module.css (D126)", () => {
   });
 
   it("drops the bottom border where it would double the table's own", () => {
-    expect(rule(".body:last-of-type .row:last-child > *")).toMatch(/border-bottom:\s*0/);
-    expect(rule(".table:not(:has(.body .row)) .head .row:last-child > *")).toMatch(/border-bottom:\s*0/);
+    expect(rule(".body:last-of-type > .row:last-child > *")).toMatch(/border-bottom:\s*0/);
+    expect(rule(".table:not(:has(> .body > .row)) > .head > .row:last-child > *")).toMatch(/border-bottom:\s*0/);
   });
 
   it("rounds the four corner cells with the inner radius", () => {
@@ -33,9 +33,9 @@ describe("table.module.css (D126)", () => {
 
   it("paints row states on the cells, not the tr, at specificity 0", () => {
     expect(rule(":where(.row) > *")).toMatch(/background:\s*var\(--psi-table-row-bg\)/);
-    expect(rule(":where(.body .row:hover) > *")).toMatch(/var\(--psi-table-row-bg-hover\)/);
+    expect(rule(":where(.body > .row:hover) > *")).toMatch(/var\(--psi-table-row-bg-hover\)/);
     expect(rule(":where(.row[data-selected]) > *")).toMatch(/var\(--psi-table-row-bg-selected\)/);
-    expect(rule(":where(.body .row[data-selected]:hover) > *")).toMatch(/var\(--psi-table-row-bg-selected\)/);
+    expect(rule(":where(.body > .row[data-selected]:hover) > *")).toMatch(/var\(--psi-table-row-bg-selected\)/);
     expect(rule(".row")).toBe("");
     for (const m of css.matchAll(/([^{}]+)\{[^}]*--psi-table-row-bg[^}]*\}/g)) {
       expect(m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim()).toMatch(/^:where\(/);
@@ -43,7 +43,7 @@ describe("table.module.css (D126)", () => {
   });
 
   it("keeps the sticky header's own background over the row-state rules", () => {
-    expect(rule(".sticky .headerCell")).toMatch(/background:\s*var\(--psi-table-bg\)/);
+    expect(rule(".sticky > :where(.head) > * > .headerCell")).toMatch(/background:\s*var\(--psi-table-bg\)/);
   });
 
   it("limits last-row and corner rules to the last or first body, and keeps :has() rules apart", () => {
@@ -58,7 +58,7 @@ describe("table.module.css (D126)", () => {
   });
 
   it("draws the sticky header's edge with its border, not a box-shadow", () => {
-    expect(rule(".sticky .head")).toMatch(/position:\s*sticky/);
+    expect(rule(".sticky > .head")).toMatch(/position:\s*sticky/);
     expect(css).not.toMatch(/box-shadow/);
   });
 
@@ -78,8 +78,8 @@ describe("table.module.css (D126)", () => {
 });
 
 describe("table.module.css follow-ups (D128)", () => {
-  const LAST = ".body:not(:has(~ .body .row)) .row:last-child";
-  const FIRST = ".table:not(:has(.head)) .body:not(.body:has(.row) ~ .body) .row:first-child";
+  const LAST = ".body:not(:has(~ .body > .row)) > .row:last-child";
+  const FIRST = ".table:not(:has(> .head)) > .body:not(.body:has(> .row) ~ .body) > .row:first-child";
 
   it("drops the bottom border on the last body that has rows, not only the last body", () => {
     expect(rule(`${LAST} > *`)).toMatch(/border-bottom:\s*0/);
@@ -96,8 +96,8 @@ describe("table.module.css follow-ups (D128)", () => {
   });
 
   it("keeps the D126 rules for an engine without :has()", () => {
-    expect(rule(".body:last-of-type .row:last-child > *")).toMatch(/border-bottom:\s*0/);
-    expect(rule(".body:last-of-type .row:last-child > :first-child")).toMatch(/border-end-start-radius/);
+    expect(rule(".body:last-of-type > .row:last-child > *")).toMatch(/border-bottom:\s*0/);
+    expect(rule(".body:last-of-type > .row:last-child > :first-child")).toMatch(/border-end-start-radius/);
   });
 
   it("keeps a sticky header's measured size clear at the container's top", () => {
@@ -109,15 +109,15 @@ describe("table.module.css follow-ups (D128)", () => {
 describe("table.module.css size ramp (D174)", () => {
   it("gives every size its row, inset and fonts, and the default row the default tokens", () => {
     for (const n of ["24", "32", "40", "48", "default"]) {
-      const row = rule(`.table[data-size="${n}"] .cell, .table[data-size="${n}"] .headerCell`);
+      const row = rule(`.table[data-size="${n}"] > * > * > .cell, .table[data-size="${n}"] > * > * > .headerCell`);
       expect(row).toContain(`height: var(--psi-table-${n}-row-height)`);
       expect(row).toContain(`padding-inline: var(--psi-table-${n}-cell-padding-x)`);
-      expect(rule(`.table[data-size="${n}"] .caption`)).toContain(`padding-inline: var(--psi-table-${n}-cell-padding-x)`);
+      expect(rule(`.table[data-size="${n}"] > .caption`)).toContain(`padding-inline: var(--psi-table-${n}-cell-padding-x)`);
     }
     // An explicit size keeps its own text inside a compact region.
     for (const n of ["24", "32", "40", "48"]) {
       expect(rule(`.table[data-size="${n}"]`)).toContain(`font: var(--psi-table-${n}-font)`);
-      expect(rule(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toContain(
+      expect(rule(`.table[data-size="${n}"] > * > * > :where(.headerCell, .rowHeader)`)).toContain(
         `font: var(--psi-table-${n}-header-font)`,
       );
     }
@@ -136,7 +136,7 @@ describe("table.module.css size ramp (D174)", () => {
     const at = css.indexOf(".table .rowHeader {");
     for (const n of ["24", "32", "40", "48"]) {
       // A class and an attribute: the same specificity, so the later one wins.
-      expect(css.indexOf(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toBeLessThan(at);
+      expect(css.indexOf(`.table[data-size="${n}"] > * > * > :where(.headerCell, .rowHeader)`)).toBeLessThan(at);
     }
   });
 
@@ -147,8 +147,8 @@ describe("table.module.css size ramp (D174)", () => {
     const at = css.indexOf(".cell[data-numeric],\n.headerCell[data-numeric]");
     for (const n of ["24", "32", "40", "48"]) {
       // class + attribute, the numeric rule's own specificity: not .headerCell after it (0,3,0).
-      expect(css).not.toContain(`.table[data-size="${n}"] .headerCell,\n.table[data-size="${n}"] .rowHeader`);
-      expect(css.indexOf(`.table[data-size="${n}"] :where(.headerCell, .rowHeader)`)).toBeLessThan(at);
+      expect(css).not.toContain(`.table[data-size="${n}"] > * > * > .headerCell,\n.table[data-size="${n}"] > * > * > .rowHeader`);
+      expect(css.indexOf(`.table[data-size="${n}"] > * > * > :where(.headerCell, .rowHeader)`)).toBeLessThan(at);
     }
     // Every other rule that sets `font` on a cell is a single class, below the numeric rule.
     for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
@@ -160,15 +160,15 @@ describe("table.module.css size ramp (D174)", () => {
   });
 
   it("keeps the checkbox column's override after every size row's cell rule", () => {
-    const select = css.indexOf(".table[data-size] .selectCell");
+    const select = css.indexOf(".table[data-size] > * > * > .selectCell");
     for (const n of ["24", "32", "40", "48", "default"]) {
-      expect(css.lastIndexOf(`.table[data-size="${n}"] .cell`)).toBeLessThan(select);
+      expect(css.lastIndexOf(`.table[data-size="${n}"] > * > * > .cell`)).toBeLessThan(select);
     }
   });
 
   it("grows the checkbox's label by its row's inset, gives it back as a margin, and aligns it by its row's token", () => {
     for (const n of ["24", "32", "40", "48", "default"]) {
-      const label = rule(`.table[data-size="${n}"] .selectCell > label`);
+      const label = rule(`.table[data-size="${n}"] > * > * > .selectCell > label`);
       expect(label).toContain(`padding: var(--psi-table-${n}-select-hit-inset)`);
       expect(label).toContain(`margin: calc(var(--psi-table-${n}-select-hit-inset) * -1)`);
       expect(label).toContain(`vertical-align: var(--psi-table-${n}-select-align)`);
@@ -180,28 +180,76 @@ describe("table.module.css size ramp (D174)", () => {
 describe("table.module.css columns and headers (D181)", () => {
   it("fixes the layout only under .fixed, and breaks a long word inside its cell there", () => {
     expect(rule(".fixed")).toMatch(/table-layout:\s*fixed/);
-    expect(rule(".fixed .cell, .fixed .headerCell")).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(rule(".fixed > * > * > .cell, .fixed > * > * > .headerCell")).toMatch(/overflow-wrap:\s*anywhere/);
     expect(rule(".table")).not.toMatch(/table-layout/);
   });
 
   it("gives the checkbox column the box and its inset in a fixed layout, at every size", () => {
-    const base = css.indexOf(".table[data-size] .selectCell");
+    const base = css.indexOf(".table[data-size] > * > * > .selectCell");
     for (const n of ["24", "32", "40", "48", "default"]) {
-      expect(rule(`.fixed[data-size="${n}"] .selectCell`)).toContain(
+      expect(rule(`.fixed[data-size="${n}"] > * > * > .selectCell`)).toContain(
         `width: calc(var(--psi-table-${n}-cell-padding-x) + 18px)`,
       );
-      expect(css.indexOf(`.fixed[data-size="${n}"] .selectCell`)).toBeGreaterThan(base);
+      expect(css.indexOf(`.fixed[data-size="${n}"] > * > * > .selectCell`)).toBeGreaterThan(base);
     }
   });
 
   it("sticks the header as one piece, so a second row stays under the first", () => {
-    expect(rule(".sticky .head")).toMatch(/inset-block-start:\s*0/);
-    expect(rule(".sticky .headerCell")).not.toMatch(/position/);
+    expect(rule(".sticky > .head")).toMatch(/inset-block-start:\s*0/);
+    expect(rule(".sticky > :where(.head) > * > .headerCell")).not.toMatch(/position/);
   });
 
   it("gives a header cell spanning two rows the bottom edge when there are no body rows", () => {
-    const SPAN = '.table:not(:has(.body .row)) .head .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"])';
+    const SPAN = '.table:not(:has(> .body > .row)) > .head > .row:first-child:nth-last-child(2) > [rowspan]:not([rowspan="1"])';
     expect(rule(SPAN)).toMatch(/border-bottom:\s*0/);
     expect(rule(`${SPAN}:first-child`)).toMatch(/border-end-start-radius:\s*var\(--_psi-table-corner\)/);
+  });
+});
+
+describe("table.module.css rows that open, nesting and paper (D200)", () => {
+  const selectors = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith("@"));
+
+  it("reaches into a table by child combinators only, so a nested table keeps its own", () => {
+    // The two that mean to reach a nested one: its fresh start, and a nested container's.
+    const meant = [":where(.cell, .detailCell) .table", ".container .container", ".table .rowHeader"];
+    for (const selector of selectors) {
+      if (meant.includes(selector)) continue;
+      let flat = selector;
+      while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, "");
+      for (const one of flat.split(",")) {
+        expect(one.trim().replace(/\s*[>~+]\s*/g, ">"), selector).not.toMatch(/\s/);
+      }
+    }
+  });
+
+  it("starts a nested table's text afresh", () => {
+    const nested = rule(":where(.cell, .detailCell) .table");
+    expect(nested).toMatch(/text-align:\s*start/);
+    expect(nested).toMatch(/white-space:\s*normal/);
+    expect(nested).toMatch(/overflow-wrap:\s*normal/);
+  });
+
+  it("does not count a detail's width, and keeps it in view", () => {
+    const detail = rule(".detail");
+    expect(detail).toMatch(/contain:\s*inline-size/);
+    expect(detail).toMatch(/position:\s*sticky/);
+    expect(detail).toContain("--_psi-table-view-size");
+  });
+
+  it("gives the open button a 24px target that adds nothing to a 24 row", () => {
+    const button = rule(".expandButton");
+    expect(button).toMatch(/inline-size:\s*24px/);
+    expect(button).toMatch(/block-size:\s*24px/);
+    expect(button).toMatch(/margin-block:\s*-1px/);
+  });
+
+  it("holds hidden text in the cells", () => {
+    expect(rule(".container")).toMatch(/position:\s*relative/);
+  });
+
+  it("prints whole", () => {
+    const print = css.slice(css.indexOf("@media print"));
+    expect(print).toMatch(/\.container\s*\{[^}]*max-block-size:\s*none !important[^}]*overflow:\s*visible/);
+    expect(print).toMatch(/\.sticky > \.head,\s*\.captionSticky,\s*\.detail\s*\{\s*position:\s*static/);
   });
 });
