@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
+import { DatePicker } from "../DatePicker/DatePicker.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { Input } from "../Input/Input.js";
 import { Announcement } from "./Announcement.js";
@@ -279,6 +280,7 @@ function ReachDemo() {
       <Button onClick={() => void toast.show({ variant: "danger", message: "Order 7 was rejected." })}>Short</Button>
       <Input aria-label="Note" />
       <Checkbox aria-label="Agree" />
+      <DatePicker aria-label="Due" locale="en-GB" today="2026-12-24" defaultValue="2026-12-24" />
     </div>
   );
 }

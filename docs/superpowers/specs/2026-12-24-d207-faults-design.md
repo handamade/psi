@@ -44,7 +44,7 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
    theme, in steps of 5%: 4.64 hovered, 4.61 pressed. The background does not change. A label a theme sets itself is the
    label in every state, unless the theme sets those too: white on a solid fill must not be mixed with dark ink.
 4. **The pressed `danger` menu item is gated**, with no colour changed.
-5. **Forced colours.** Every `Tag` has a 1px edge inside its box, as in a `Combobox`. The menu item under the pointer takes
+5. **Forced colours.** Every `Tag` has a 1px edge inside its box, as in a `Combobox`. The menu item under the pointer, or whose submenu is open, takes
    `Highlight`. A disabled `Select` is not faded as well as grey. `StatusTag` is left as it is: its shape shows.
 
 #### The app frame

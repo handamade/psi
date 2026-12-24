@@ -17,8 +17,6 @@ One action in a Menu, or one link (D204). An action is a real <button>, so activ
 
 An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
 
-An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
-
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

@@ -56,6 +56,26 @@ test("F8 goes to the stack with a ring, Tab goes to its first button, and nothin
   await expect(page.getByRole("checkbox")).toBeFocused();
 });
 
+test("F8 goes to the stack from the calendar of a DatePicker, which stays open and gets focus back @interaction", async ({ page }) => {
+  await open(page);
+  await press(page, "Short");
+  const calendar = page.locator("[data-psi-popover]");
+  const day = page.locator('[data-date="2026-12-24"]');
+  await page.locator("[data-psi-date-open]").click();
+  await expect(day).toBeFocused();
+  await page.keyboard.press("F8");
+  await expect(region(page)).toBeFocused();
+  await expect(calendar).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(toasts(page)).toHaveCount(0);
+  await expect(day).toBeFocused();
+  await expect(calendar).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(calendar).toBeHidden();
+  await expect(page.locator("[data-psi-date-open]")).toBeFocused();
+});
+
 test("F8 does nothing in a text field @interaction", async ({ page }) => {
   await open(page);
   await press(page, "Short");

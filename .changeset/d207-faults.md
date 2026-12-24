@@ -26,7 +26,7 @@ Known faults fixed: contrast, forced colours, the app frame, long notifications 
 - `ToastRegion`: it can have the attribute `data-psi-tall`, and scrolls then.
 - `AppShell`: the wrapper of the header or the sidebar has `role="group"` and an `aria-label` while F6 has focus on it.
 - `NavBar`: under 320px of its own width it wraps its actions and grows, in any window. It then has the attribute `data-psi-small`.
-- `Tag`: in forced colours it has an outline. `MenuItem` is in the system's highlight colour under the pointer.
+- `Tag`: in forced colours it has an outline. `MenuItem` is in the system's highlight colour under the pointer, and so is the item of an open submenu.
 - `Radio`: its `<label>` is `position: relative`.
 - `--psi-space-0` is `0px`. It was `0`. Used as a plain number, for `flex-grow`, `order` or `z-index`, it no longer works: write `0`.
 - `LineChart`, `BarChart`: HTML from a server for a chart with a fixed `width`, in compact density or with layout tokens of your own, stays blank until React runs, for 4 seconds at most.

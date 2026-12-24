@@ -15,8 +15,6 @@ A Menu item that turns one thing on or off (D193): a tick shows that it is on. C
 
 An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
 
-An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
-
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

@@ -64,6 +64,17 @@ describe("a solid neutral tag (D207)", () => {
     }
   });
 
+  it.each(themes)("%s: shows and reads in a Card that is hovered, pressed or selected (D206)", (_name, r) => {
+    const half = compositeHex(r.fillTintAccent!.hex, r.fillTintAccent!.oklch.alpha! / 2, r.bgPrimary!.hex);
+    expect(componentVars.card!["selected-bg"]).toContain("var(--psi-fill-tint-accent) l c h / calc(alpha * 0.5)");
+    expect([componentVars.card!["bg-hover"], componentVars.card!["bg-active"]]).toEqual(["var(--psi-fill-neutral3)", "var(--psi-fill-neutral4)"]);
+    for (const [state, ground] of Object.entries({ hovered: drawn(r, "fillNeutral3"), pressed: drawn(r, "fillNeutral4"), selected: half })) {
+      const tag = compositeHex(r.fillTintNeutralStrong!.hex, r.fillTintNeutralStrong!.oklch.alpha!, ground);
+      expect(wcagContrast(tag, ground), `${state}: the tag`).toBeGreaterThanOrEqual(1.2);
+      expect(wcagContrast(r.fgPrimary!.hex, tag), `${state}: its label`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   const faint = token({ from: ref.fgPrimary, alpha: 0.01, scopes: ["surface"] });
 
   it("stops one of Psi's own themes when it does not show, and warns a consumer's", () => {

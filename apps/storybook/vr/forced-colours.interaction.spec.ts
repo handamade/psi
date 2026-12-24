@@ -225,4 +225,20 @@ for (const colorScheme of ["light", "dark"] as const) {
     await off.hover();
     expect(String(await ground(off))).toBe(String(rest));
   });
+
+  test(`the item of an open submenu stands out in ${colorScheme} forced colours, its arrow with it (D207) @interaction`, async ({ page }) => {
+    await open(page, "menu--submenu");
+    const item = page.getByRole("menuitem", { name: "Move to", exact: true });
+    await expect(item).toHaveAttribute("aria-expanded", "true");
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    const at = await box(item);
+    const [ground] = await pixels(page, { x: at.x + 3, y: at.y + at.height / 2, width: 1, height: 1 });
+    expect(String(ground)).toBe(String(await system(page, "Highlight")));
+    expect(await item.locator("svg").evaluate((el) => getComputedStyle(el).color)).toBe(await item.evaluate((el) => getComputedStyle(el).color));
+    // The items of the submenu itself are at rest.
+    const inside = await box(page.getByRole("menuitem", { name: "Archive", exact: true }));
+    const [rest] = await pixels(page, { x: inside.x + 3, y: inside.y + inside.height / 2, width: 1, height: 1 });
+    expect(String(rest)).toBe(String(await system(page, "Canvas")));
+  });
 }

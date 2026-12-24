@@ -99,9 +99,9 @@
 }
 
 /* Forced colours drop the hover fill, and a pointer showed nothing (D207). The
-   system's own pair for a hovered item. */
+   system's own pair for a hovered item, and for one whose submenu is open. */
 @media (forced-colors: active) {
-  .item:hover:not([aria-disabled="true"]) {
+  .item:is(:hover, [aria-expanded="true"]):not([aria-disabled="true"]) {
     --psi-menu-focus-ring: HighlightText;
     forced-color-adjust: none;
     background: Highlight;
@@ -109,7 +109,7 @@
   }
 
   /* What it holds, a Tag or a second line, keeps no colour of its own there. */
-  .item:hover:not([aria-disabled="true"]) * {
+  .item:is(:hover, [aria-expanded="true"]):not([aria-disabled="true"]) * {
     border-color: currentColor;
     background: transparent;
     color: inherit;

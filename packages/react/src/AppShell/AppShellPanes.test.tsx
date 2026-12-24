@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AppShell } from "./AppShell.js";
+import { DatePicker } from "../DatePicker/DatePicker.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { Split } from "../Split/Split.js";
 import { SplitPane } from "../Split/SplitPane.js";
@@ -49,6 +50,23 @@ describe("AppShell F6 (D171)", () => {
     screen.getByRole("link", { name: "Overview" }).focus();
     await userEvent.keyboard("{F6}");
     expect(region("Positions")).toHaveFocus();
+  });
+
+  it("leaves the open calendar of a DatePicker, which belongs to the pane around it (D207)", async () => {
+    render(
+      <AppShell header={<Header />} sidebar={<Nav />}>
+        <DatePicker aria-label="Due" locale="en-GB" today="2026-12-24" defaultValue="2026-12-24" />
+      </AppShell>,
+    );
+    await userEvent.click(document.querySelector("[data-psi-date-open]")!);
+    const day = document.querySelector<HTMLElement>('[data-date="2026-12-24"]')!;
+    day.focus();
+    expect(day).toHaveFocus();
+    await userEvent.keyboard("{F6}");
+    expect(header()).toHaveFocus();
+    day.focus();
+    await userEvent.keyboard("{Shift>}{F6}{/Shift}");
+    expect(sidebar()).toHaveFocus();
   });
 
   it("skips a closed sidebar and a collapsed pane", async () => {
