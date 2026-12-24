@@ -261,3 +261,31 @@ export const Timers: StoryObj<typeof ToastProvider> = {
     </ToastProvider>
   ),
 };
+
+/** D207 — a toast of many lines, and the key that goes to the stack. Drives
+ * apps/storybook/vr/toast-reach.interaction.spec.ts. */
+function ReachDemo() {
+  const toast = useToast();
+  const long = () =>
+    toast.show({
+      variant: "danger",
+      message: Array.from({ length: 10 }, (_, i) => <span key={i} style={{ display: "block" }}>Line {i + 1} of what went wrong.</span>),
+    });
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <Button onClick={() => void long()}>Long</Button>
+      <Button onClick={() => void toast.show({ variant: "danger", message: "Order 7 was rejected." })}>Short</Button>
+      <input aria-label="Note" />
+      <input type="checkbox" aria-label="Agree" />
+    </div>
+  );
+}
+
+export const Reach: StoryObj<typeof ToastProvider> = {
+  tags: ["no-vr"],
+  render: () => (
+    <ToastProvider>
+      <ReachDemo />
+    </ToastProvider>
+  ),
+};

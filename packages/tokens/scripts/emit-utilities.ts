@@ -13,7 +13,8 @@ import { lightTheme } from "../src/themes/light.js";
 // ── Helpers ───────────────────────────────────────────────────────
 
 function pxToRem(px: number): string {
-  if (px === 0) return "0";
+  // With its unit (D207): calc() drops a declaration that adds a bare 0 to a length.
+  if (px === 0) return "0px";
   return `${px / 16}rem`;
 }
 

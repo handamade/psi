@@ -139,7 +139,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(hovered[0], "hover").toEqual(hovered[1]);
     expect(hovered[0]!.hover).toBe(true);
     await open(page, "select--disabled");
-    await chevron("GrayText", 0.15); // at the disabled opacity, as its text
+    await chevron("GrayText", 0.6);
+    // GrayText is the disabled look; an opacity on top of it was too faint (D207).
+    expect(await select.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     const { psi, plain } = await paint(false);
     expect(psi).toEqual(plain);
   });
@@ -171,5 +173,44 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(distinct(await pixels(page, { ...middle, y: Math.round(y + height) - 1 }))).toEqual([String(ink)]);
       expect(distinct(await pixels(page, { ...middle, y: Math.round(y) + 2 }))).toEqual([String(canvas)]);
     }
+  });
+
+  test(`every Tag has an edge and keeps its size in ${colorScheme} forced colours (D207) @interaction`, async ({ page }) => {
+    for (const id of ["tag--all-variants", "tag--subtle-variants", "tag--dismissible"]) {
+      await open(page, id, false);
+      const sizes = () => page.locator("[data-psi-tag]").evaluateAll((tags) =>
+        tags.map((tag) => { const r = tag.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+      const plain = await sizes();
+      expect(plain.length).toBeGreaterThan(0);
+      await open(page, id);
+      expect(await sizes()).toEqual(plain);
+      const ink = await system(page, "CanvasText");
+      for (const [x, y, width, height] of plain as [number, number, number, number][]) {
+        const middle = { x: Math.round(x + width / 3), width: Math.floor(width / 3), height: 1 };
+        expect(distinct(await pixels(page, { ...middle, y: Math.round(y) })), id).toEqual([String(ink)]);
+        expect(distinct(await pixels(page, { ...middle, y: Math.round(y + height) - 1 })), id).toEqual([String(ink)]);
+      }
+    }
+  });
+
+  test(`the menu item under the pointer stands out in ${colorScheme} forced colours, and a disabled one does not (D207) @interaction`, async ({ page }) => {
+    await open(page, "menu--with-disabled-item");
+    if ((await page.getByRole("menuitem").count()) === 0) await page.getByRole("button").first().click();
+    const ground = async (item: Locator) => {
+      const at = await box(item);
+      return (await pixels(page, { x: at.x + 3, y: at.y + at.height / 2, width: 1, height: 1 }))[0]!;
+    };
+    const live = page.locator('[role="menuitem"]:not([aria-disabled="true"], :disabled)').first();
+    const off = page.locator('[role="menuitem"]:is([aria-disabled="true"], :disabled)').first();
+    await page.mouse.move(0, 0);
+    const rest = await ground(live);
+    await live.hover();
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    expect(String(await ground(live))).toBe(String(await system(page, "Highlight")));
+    expect(await live.evaluate((el) => getComputedStyle(el).color)).toBe(
+      await page.evaluate(() => { const p = document.createElement("i"); p.style.color = "HighlightText"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }),
+    );
+    await off.hover();
+    expect(String(await ground(off))).toBe(String(rest));
   });
 }

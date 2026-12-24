@@ -271,9 +271,11 @@
 }
 .accentSubtle:hover:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-subtle-bg-hover);
+  color: var(--psi-button-accent-subtle-fg-hover);
 }
 .accentSubtle:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-accent-subtle-bg-active);
+  color: var(--psi-button-accent-subtle-fg-active);
 }
 
 /* Neutral */

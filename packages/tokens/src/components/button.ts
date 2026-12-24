@@ -27,6 +27,11 @@ export const buttonVars: Record<string, string> = {
   // D200: the ink a subtle accent Tag has (D197). --psi-fg-accent was 4.47 on
   // the tint in a selected table row, and 4.45 on the hover tint on the page.
   "accent-subtle-fg": "var(--psi-fg-accent-on-tint)",
+  // D207: a stronger tint asks for a stronger label. On a selected row the label
+  // above read 4.27 hovered and 3.88 pressed. The least that clears 4.5 in every
+  // theme, in steps of 5%.
+  "accent-subtle-fg-hover": "color-mix(in oklab, var(--psi-button-accent-subtle-fg) 85%, var(--psi-fg-primary))",
+  "accent-subtle-fg-active": "color-mix(in oklab, var(--psi-button-accent-subtle-fg) 70%, var(--psi-fg-primary))",
 
   "neutral-bg": "var(--psi-fill-neutral3)",
   "neutral-bg-hover": "oklch(from var(--psi-button-neutral-bg) calc(l - 0.04) c h)",

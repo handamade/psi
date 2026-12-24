@@ -65,6 +65,8 @@ const darkBase: ThemeDef = {
   fillTintDanger: token({ from: ref.fgDanger, alpha: 0.15, scopes: ["surface"] }),
   /** D197: the background of a subtle neutral Tag and StatusTag (see light.ts). */
   fillTintNeutral: token({ from: ref.fgPrimary, alpha: 0.06, scopes: ["surface"] }),
+  /** D207: the background of a solid neutral Tag and StatusTag (see light.ts). */
+  fillTintNeutralStrong: token({ from: ref.fgPrimary, alpha: 0.12, scopes: ["surface"] }),
 
   /** D46: the static-white SURFACE (switch thumb) — pure ref, byte-identical
    * with fgStaticWhite; scoped for what it is. */

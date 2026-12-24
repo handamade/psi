@@ -348,3 +348,95 @@ test("the back-button recipe: main goes back to where it was, a new page starts 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Order 25");
   expect(await top()).toBe(300);
 });
+
+for (const [what, tag] of [["a dialog", "dialog"], ["a popover", "div"]] as const) {
+  test(`the rail inside ${what} hides its names too (D207) @interaction`, async ({ page }) => {
+    await open(page, "rail");
+    const shown = await page.evaluate((tag) => {
+      const layer = document.createElement(tag);
+      if (tag === "div") layer.setAttribute("popover", "manual");
+      const root = document.getElementById("storybook-root")!;
+      root.replaceWith(layer);
+      layer.append(root);
+      if (layer instanceof HTMLDialogElement) layer.showModal();
+      else layer.showPopover();
+      return {
+        names: [...document.querySelectorAll("#sidebar nav > ul > li > :is(a, button) > :not(:first-child)")].map((el) => getComputedStyle(el).opacity),
+        lists: [...document.querySelectorAll("#sidebar nav ul ul")].map((el) => getComputedStyle(el).display),
+      };
+    }, tag);
+    expect(new Set(shown.names)).toEqual(new Set(["0"]));
+    expect(new Set(shown.lists)).toEqual(new Set(["none"]));
+  });
+}
+
+test("a dialog in the sidebar of a shell that is in a dialog still shows its own entries whole (D207) @interaction", async ({ page }) => {
+  await open(page, "rail");
+  const opacity = await page.evaluate(() => {
+    const nav = document.querySelector("#sidebar nav")!;
+    nav.insertAdjacentHTML("beforeend", '<div popover="manual"><a href="#x"><i aria-hidden="true"></i><span id="own">Rename</span></a></div>');
+    const own = document.getElementById("own")!;
+    own.closest<HTMLElement>("[popover]")!.showPopover();
+    const layer = document.createElement("dialog");
+    const root = document.getElementById("storybook-root")!;
+    root.replaceWith(layer);
+    layer.append(root);
+    layer.showModal();
+    return getComputedStyle(own).opacity;
+  });
+  expect(opacity).toBe("1");
+});
+
+/** Another library's modal, in the page or in a shadow root in it. */
+const openTheirs = (page: Page, shadow: boolean) =>
+  page.evaluate((shadow) => {
+    const main = document.getElementById("main")!;
+    const holder = document.createElement("div");
+    holder.id = "holder";
+    main.append(holder);
+    const root = shadow ? holder.attachShadow({ mode: "open" }) : holder;
+    root.innerHTML = '<dialog><button>OK</button></dialog>';
+    root.querySelector("dialog")!.showModal();
+  }, shadow);
+const theirs = (page: Page) =>
+  page.evaluate(() => {
+    const holder = document.getElementById("holder")!;
+    const root = holder.shadowRoot ?? holder;
+    const dialog = root.querySelector("dialog")!;
+    const button = root.querySelector("button")!;
+    const r = button.getBoundingClientRect();
+    const tree = holder.shadowRoot ?? document;
+    return {
+      open: dialog.open,
+      focus: tree.activeElement === button,
+      pressed: tree.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button,
+      inert: document.getElementById("main")!.hasAttribute("inert"),
+    };
+  });
+
+for (const shadow of [false, true]) {
+  const where = shadow ? "in a shadow root" : "in main";
+  test(`another library's dialog ${where}, opened under the overlay, can be used, and Escape closes it first (D207) @interaction`, async ({ page }) => {
+    await phone(page);
+    await open(page, "overlay");
+    await menu(page).click();
+    await expect(page.locator('#sidebar a[href="#overview"]')).toBeFocused();
+    await openTheirs(page, shadow);
+    await expect.poll(() => theirs(page)).toEqual({ open: true, focus: true, pressed: true, inert: false });
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await theirs(page)).open).toBe(false);
+    expect(await state(page)).toBe("open");
+    // The page is covered again, and the sidebar closes as it did.
+    await expect.poll(async () => (await theirs(page)).inert).toBe(true);
+    await page.keyboard.press("Escape");
+    expect(await state(page)).toBe("closed");
+  });
+
+  test(`F6 leaves the key alone under another library's modal ${where} (D207) @interaction`, async ({ page }) => {
+    await open(page, "plain");
+    await openTheirs(page, shadow);
+    const prevented = await page.evaluate(() => !document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "F6", bubbles: true, cancelable: true })));
+    expect(prevented).toBe(false);
+    expect((await theirs(page)).focus).toBe(true);
+  });
+}

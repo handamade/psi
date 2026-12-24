@@ -4,14 +4,21 @@ import type { Page } from "@playwright/test";
 /** D189 — a NavBar in a window under 320px. A brand and two 32px buttons need
  * 237px at the 24px gap, so below that they ran past the edge. From 320px up
  * the bar is what it was. jsdom lays nothing out, so this measures it. */
-const measure = async (page: Page, width: number, buttons = 2) => {
+const measure = async (page: Page, width: number, buttons = 2, box?: number) => {
   await page.setViewportSize({ width, height: 400 });
   await page.goto("/iframe.html?id=components-navbar--no-links&globals=theme:light", { waitUntil: "networkidle" });
-  return page.locator("header").evaluate((header, count) => {
+  return page.locator("header").evaluate(async (header, { count, box }) => {
     // Out of the padding Storybook puts around a story, so the bar is as wide
     // as the window.
     document.body.style.cssText = "padding:0;margin:0";
     document.body.prepend(header);
+    // Or as wide as a box in the window (D207).
+    if (box !== undefined) {
+      const pane = document.createElement("div");
+      pane.style.width = `${box}px`;
+      header.replaceWith(pane);
+      pane.append(header);
+    }
     const inner = header.firstElementChild!;
     const actions = inner.lastElementChild!;
     // The story's one text button, replaced by square 32px ones.
@@ -22,6 +29,8 @@ const measure = async (page: Page, width: number, buttons = 2) => {
         return b;
       }),
     );
+    // Two frames: an observer answers in the first.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const bar = header.getBoundingClientRect();
     const boxes = [...actions.children].map((b) => b.getBoundingClientRect());
     const pad = parseFloat(getComputedStyle(inner).paddingInlineEnd);
@@ -34,7 +43,7 @@ const measure = async (page: Page, width: number, buttons = 2) => {
       above: Math.min(...boxes.map((b) => b.top)) - bar.top,
       below: bar.bottom - Math.max(...boxes.map((b) => b.bottom)),
     };
-  }, buttons);
+  }, { count: buttons, box });
 };
 
 test("from 320px up the bar is one row at its own height @interaction", async ({ page }) => {
@@ -58,4 +67,17 @@ test("under 320px the gap shrinks, and the actions wrap and stay inside the bar 
     expect(m.below, `${width}: below`).toBeGreaterThanOrEqual(0);
   }
   expect((await measure(page, 120)).rows).toBe(2);
+});
+
+test("a bar under 320px wide in a wide window does the same, and one of 320px does not (D207) @interaction", async ({ page }) => {
+  for (const width of [220, 160, 120]) {
+    const m = await measure(page, 1000, 2, width);
+    expect(m.width).toBe(width);
+    expect(m.past, `${width}: past the padding`).toBeLessThanOrEqual(0);
+    expect(m.above, `${width}: above`).toBeGreaterThanOrEqual(0);
+    expect(m.below, `${width}: below`).toBeGreaterThanOrEqual(0);
+  }
+  expect((await measure(page, 1000, 2, 120)).rows).toBe(2);
+  const whole = await measure(page, 1000, 6, 320);
+  expect([whole.gap, whole.height, whole.rows]).toEqual(["24px", 64, 1]);
 });

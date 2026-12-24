@@ -114,3 +114,27 @@ test("forced colours keep the zero line, the crosshair and the grid @interaction
   await page.keyboard.press("ArrowRight");
   expect(await strokes()).toEqual(["CanvasText", "GrayText"]);
 });
+
+for (const density of ["default", "compact"]) {
+  test(`a server-drawn chart of a fixed width does not move when React takes over, ${density} (D207) @interaction`, async ({ page }) => {
+    await page.goto("/iframe.html?id=charts-linechart--server-drawn&globals=theme:light", { waitUntil: "networkidle" });
+    await page.evaluate((density) => document.getElementById("storybook-root")!.setAttribute("data-psi-density", density), density);
+    const at = (await page.locator("figure svg[width='480']").boundingBox())!;
+    const shot = async () => (await page.screenshot({ clip: at })).toString("base64");
+    const blank = await page.evaluate(async () => {
+      const svg = document.querySelector<SVGElement>("figure svg[width='480']")!;
+      svg.style.visibility = "hidden";
+      await new Promise((done) => requestAnimationFrame(done));
+      return true;
+    }) && await shot();
+    await page.evaluate(() => (document.querySelector<SVGElement>("figure svg[width='480']")!.style.visibility = ""));
+    const before = await shot();
+    await page.evaluate(() => window.dispatchEvent(new Event("psi-hydrate")));
+    await expect(page.locator("figure path").first()).toBeVisible();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const after = await shot();
+    expect(after).not.toBe(blank);
+    // Drawn where it stays, or, where the layout is not the default one, not yet drawn.
+    expect(before).toBe(density === "default" ? after : blank);
+  });
+}
