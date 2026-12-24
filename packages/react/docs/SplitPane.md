@@ -8,7 +8,7 @@ One of a `Split`'s two panes (D171): a `<section>` that scrolls on its own, name
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `label` | `string` | — | no | Names the pane, which makes it a region landmark (D171). In `AppShell` every pane that holds no `Split` is an F6 stop, named or not. A pane that holds a `Split` is a frame and no F6 stop: leave it unnamed. |
-| `minSize` | `number` | 10 | no | The smallest share of the split, in percent, this pane can be dragged to. |
+| `minSize` | `number` | 10 | no | The smallest share of the split, in whole percent from 0 to 50, this pane can be dragged to. |
 | `collapsible` | `boolean` | false | no | Enter on the handle, or a drag below half of `minSize`, collapses this pane; the handle stays to bring it back. |
 | `children` | `ReactNode` | — | no | The pane's content, or a nested `Split`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
