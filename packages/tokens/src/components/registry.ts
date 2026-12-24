@@ -3,6 +3,7 @@
 import { bannerVars } from "./banner.js";
 import { inlineAlertVars } from "./inline-alert.js";
 import { linkVars } from "./link.js";
+import { breadcrumbVars } from "./breadcrumb.js";
 import { buttonVars } from "./button.js";
 import { skeletonVars } from "./skeleton.js";
 import { skipLinkVars } from "./skip-link.js";
@@ -54,6 +55,7 @@ import { statusTagVars } from "./status-tag.js";
 export const componentVars: Record<string, Record<string, string>> = {
   "app-shell": appShellVars,
   banner: bannerVars,
+  breadcrumb: breadcrumbVars,
   button: withDefaultSize("button", buttonVars, 32),
   calendar: calendarVars,
   card: cardVars,

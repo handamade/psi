@@ -1,26 +1,41 @@
 import { useCallback } from "react";
 import type { Ref, RefCallback, RefObject } from "react";
 
-/** D182: one ref callback that fills a component's own ref and its caller's.
+/** Fills one ref and returns what undoes it: the cleanup the callback returned
+ * (React 19), or, when it returned none, a call with `null`. */
+function attach<T>(ref: Ref<T> | undefined, node: T): () => void {
+  if (typeof ref === "function") {
+    const cleanup = ref(node);
+    return typeof cleanup === "function" ? cleanup : () => void ref(null);
+  }
+  if (ref) ref.current = node;
+  return () => {
+    if (ref) ref.current = null;
+  };
+}
+
+/** D182: one ref callback that fills a component's own ref and its caller's,
+ * and a third one, such as that of an element Psi clones (D204).
  *
- * It is the same function while the caller's ref is the same, so a re-render
- * does not detach and attach again. It always returns a cleanup: that clears
- * `own`, then does what React does for a single ref, which is to run the
- * cleanup the caller's callback returned (React 19), or, when it returned
- * none, to call it with `null`. */
-export function useMergedRef<T>(own: RefObject<T | null>, ref: Ref<T> | undefined): RefCallback<T> {
+ * It is the same function while the refs are the same, so a re-render does not
+ * detach and attach again. It always returns a cleanup: that clears `own`, then
+ * does what React does for a single ref (`attach`). */
+export function useMergedRef<T>(
+  own: RefObject<T | null>,
+  ref: Ref<T> | undefined,
+  also?: Ref<T> | undefined,
+): RefCallback<T> {
   return useCallback(
     (node: T) => {
       own.current = node;
-      const cleanup = typeof ref === "function" ? ref(node) : undefined;
-      if (ref && typeof ref === "object") ref.current = node;
+      const detach = attach(ref, node);
+      const detachAlso = attach(also, node);
       return () => {
         own.current = null;
-        if (typeof cleanup === "function") cleanup();
-        else if (typeof ref === "function") ref(null);
-        else if (ref) ref.current = null;
+        detach();
+        detachAlso();
       };
     },
-    [own, ref],
+    [own, ref, also],
   );
 }

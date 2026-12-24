@@ -150,6 +150,9 @@ export const COMPACT_TOKENS = [
   "calendar-font",
   "calendar-title-font",
   "calendar-gap",
+  // D204
+  "breadcrumb-font",
+  "breadcrumb-gap",
 ] as const;
 
 /** Values stated, not derived, each pinned by a test: a label's height is the

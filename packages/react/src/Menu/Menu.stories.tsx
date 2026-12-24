@@ -5,6 +5,7 @@ import { MenuCheckboxItem } from "./MenuCheckboxItem.js";
 import { MenuItem } from "./MenuItem.js";
 import { MenuRadioGroup } from "./MenuRadioGroup.js";
 import { MenuRadioItem } from "./MenuRadioItem.js";
+import { MenuSubmenu } from "./MenuSubmenu.js";
 import { MenuSeparator } from "./MenuSeparator.js";
 import { MenuText } from "./MenuText.js";
 import { IconUser } from "../icons/IconUser.js";
@@ -309,3 +310,86 @@ function ChoicesDemo() {
 export const Choices: Story = {
   render: () => <ChoicesDemo />,
 };
+
+/** Opens the menu's submenu as a pointer does, once the menu shows: a submenu
+ * keeps its own state, so a story cannot pass it. */
+function OpenSubmenu({ children, name }: { children: React.ReactNode; name: string }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const item = Array.from(ref.current!.querySelectorAll("[aria-haspopup='menu'][role='menuitem']")).find(
+      (el) => el.textContent === name,
+    );
+    if (item?.getAttribute("aria-expanded") === "false") item.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  }, [name]);
+  return <div ref={ref}>{children}</div>;
+}
+
+function SubmenuDemo({ onSelect = () => {} }: { onSelect?: (what: string) => void }) {
+  const [open, setOpen] = React.useState(true);
+  const [notify, setNotify] = React.useState(true);
+  return (
+    <Menu open={open} onClose={() => setOpen(false)} trigger={<Button onClick={() => setOpen(!open)}>Actions</Button>}>
+      <MenuItem onSelect={() => onSelect("Rename")}>Rename</MenuItem>
+      <MenuSubmenu label="Move to">
+        <MenuItem onSelect={() => onSelect("Inbox")}>Inbox</MenuItem>
+        <MenuItem onSelect={() => onSelect("Archive")}>Archive</MenuItem>
+        <MenuItem onSelect={() => onSelect("Waiting for a reply")}>Waiting for a reply</MenuItem>
+        <MenuSeparator />
+        <MenuCheckboxItem checked={notify} onCheckedChange={setNotify} closeOnSelect={false}>Tell the team</MenuCheckboxItem>
+      </MenuSubmenu>
+      <MenuSubmenu label="Share">
+        <MenuItem onSelect={() => onSelect("By email")}>By email</MenuItem>
+        <MenuItem onSelect={() => onSelect("Copy link")}>Copy link</MenuItem>
+      </MenuSubmenu>
+      <MenuSubmenu label="Export" disabled>
+        <MenuItem onSelect={() => {}}>CSV</MenuItem>
+      </MenuSubmenu>
+      <MenuSeparator />
+      <MenuItem variant="danger" onSelect={() => onSelect("Delete")}>Delete</MenuItem>
+    </Menu>
+  );
+}
+
+/** An item that opens another menu beside it (D204). */
+export const Submenu: Story = {
+  render: () => (
+    <OpenSubmenu name="Move to">
+      <div style={{ minHeight: 280 }}><SubmenuDemo /></div>
+    </OpenSubmenu>
+  ),
+};
+
+export const SubmenuCompact: Story = {
+  render: () => (
+    <OpenSubmenu name="Move to">
+      <div data-psi-density="compact" style={{ minHeight: 240 }}><SubmenuDemo /></div>
+    </OpenSubmenu>
+  ),
+};
+
+/** In right-to-left the submenu is on the left, and so is the chevron's point. */
+export const SubmenuRightToLeft: Story = {
+  render: () => (
+    <OpenSubmenu name="Move to">
+      <div dir="rtl" style={{ minHeight: 280 }}><SubmenuDemo /></div>
+    </OpenSubmenu>
+  ),
+};
+
+/** Items that are links (D204) look like the others: they can be opened in a new
+ * browser tab, and copied. */
+function LinksDemo() {
+  const [open, setOpen] = React.useState(true);
+  return (
+    <div style={{ minHeight: 220 }}>
+      <Menu open={open} onClose={() => setOpen(false)} trigger={<Button onClick={() => setOpen(!open)}>Card</Button>}>
+        <MenuItem href="#open">Open the card</MenuItem>
+        <MenuItem><a href="#log">See the log</a></MenuItem>
+        <MenuItem href="#limits" disabled>Change the limits</MenuItem>
+        <MenuSeparator />
+        <MenuItem onSelect={() => {}}>Rename</MenuItem>
+      </Menu>
+    </div>
+  );
+}
+export const Links: Story = { render: () => <LinksDemo /> };

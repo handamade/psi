@@ -37,6 +37,7 @@ export interface PsiWords {
    * (D188), which is a button. It has no prop. @default "Close sidebar" */
   AppShell?: { closeSidebarLabel?: string };
   Banner?: { dismissLabel?: string };
+  Breadcrumb?: { "aria-label"?: string; moreLabel?: (hidden: number) => string };
   /** Also the month buttons of `DatePicker` and `DateRangePicker` (D203). */
   Calendar?: { previousLabel?: string; nextLabel?: string };
   Combobox?: {

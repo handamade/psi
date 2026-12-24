@@ -20,6 +20,7 @@ import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import type { PopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { triggerElement } from "../internal/popup/triggerElement.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { MenuLevelContext, useMenuLevel } from "./menuLevel.js";
 
 export type MenuPlacement = PopupPlacement;
 
@@ -88,7 +89,7 @@ export interface MenuProps {
   /** The id of a `MenuText` (or any element) that describes the menu (D99).
    * Unset by default: a description may be spoken every time the menu opens. */
   "aria-describedby"?: string;
-  /** MenuItem, MenuRadioGroup, MenuCheckboxItem, MenuSeparator and MenuText children. */
+  /** MenuItem, MenuSubmenu, MenuRadioGroup, MenuCheckboxItem, MenuSeparator and MenuText children. */
   children: ReactNode;
   className?: string;
   /** Forwarded ref to the popover element. */
@@ -115,6 +116,9 @@ export interface MenuProps {
  * consumer (`open` true -> false) runs through the sync effect's own
  * hidePopover(), which raises a `toggle` too — that one is suppressed, because
  * a programmatic close is not a dismissal and must not call onClose.
+ *
+ * Changed in 0.48.0: `placement` follows the reading direction of the part of the
+ * page the menu is in, not of the page (D204).
  *
  * Changed in 0.47.0: under `data-psi-density="compact"` an item is 28px tall, not
  * 36, with 12px text. For the old look there, put `data-psi-density="default"` on
@@ -159,13 +163,15 @@ export function Menu({
   // and Esc. Esc's own preventDefault() (inside the hook) suppresses the
   // platform's native popover Escape dismissal, so the popover stays open
   // until the consumer flips `open`.
-  const handleKeyDown = useMenuKeyboard({
+  const { level, pointerProps } = useMenuLevel(open);
+  const { onKeyDown: handleKeyDown } = useMenuKeyboard({
     popoverRef,
     triggerRef,
     open,
     openAtRef,
     onEsc: () => onClose("esc"),
     onTab: () => onClose("tab"),
+    onMove: () => level.show(null),
     onFocusReturnRef,
   });
 
@@ -248,6 +254,7 @@ export function Menu({
         id={menuId}
         ref={setRef}
         {...popupProps}
+        {...pointerProps}
         role="menu"
         // D131: an emptied menu takes focus itself, so its keyboard still
         // hears Esc and Tab. Never a Tab stop.
@@ -257,7 +264,9 @@ export function Menu({
         className={[popup.popup, styles.menu, className].filter(Boolean).join(" ")}
         onKeyDown={handleKeyDown}
       >
-        <MenuContext.Provider value={{ close }}>{children}</MenuContext.Provider>
+        <MenuContext.Provider value={{ close }}>
+          <MenuLevelContext.Provider value={level}>{children}</MenuLevelContext.Provider>
+        </MenuContext.Provider>
       </div>
     </>
   );

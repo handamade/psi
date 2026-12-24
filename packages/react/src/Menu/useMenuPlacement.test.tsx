@@ -103,12 +103,13 @@ describe("useMenuPlacement", () => {
       ({ placement, dir, pinned }) => {
         renderMenuInDir(dir, placement);
         const popover = document.querySelector<HTMLElement>("[data-psi-menu]")!;
+        // "auto": left empty, the browser's own `inset: 0` for a popover wins (D204).
         if (pinned === "left") {
           expect(popover.style.left).toBe("100px"); // trigger's physical left
-          expect(popover.style.right).toBe("");
+          expect(popover.style.right).toBe("auto");
         } else {
           expect(popover.style.right).toBe(`${window.innerWidth - 180}px`); // trigger's physical right
-          expect(popover.style.left).toBe("");
+          expect(popover.style.left).toBe("auto");
         }
       },
     );
@@ -120,7 +121,7 @@ describe("useMenuPlacement", () => {
       renderMenuInDir("rtl", "bottom-start");
       const popover = document.querySelector<HTMLElement>("[data-psi-menu]")!;
       expect(popover.style.right).toBe(`${window.innerWidth - 180}px`);
-      expect(popover.style.left).toBe("");
+      expect(popover.style.left).toBe("auto");
     });
   });
 });

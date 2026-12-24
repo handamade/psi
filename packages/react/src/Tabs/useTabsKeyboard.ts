@@ -120,6 +120,14 @@ export function useTabsKeyboard({
           e.preventDefault();
           activate(tabs[0]);
           break;
+        case " ": {
+          // A browser presses a focused link with Enter only (D204).
+          const link = all[current];
+          if (link?.tagName !== "A") break;
+          e.preventDefault();
+          link.click();
+          break;
+        }
         case "End":
           e.preventDefault();
           activate(tabs[tabs.length - 1]);

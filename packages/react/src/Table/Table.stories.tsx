@@ -7,6 +7,7 @@ import { TableRow } from "./TableRow.js";
 import { TableCell } from "./TableCell.js";
 import { TableHeaderCell } from "./TableHeaderCell.js";
 import { TableCaption } from "./TableCaption.js";
+import { Count } from "../Count/Count.js";
 import { TableContainer } from "./TableContainer.js";
 import { TableSortMark } from "./TableSortMark.js";
 import type { TableSize, TableSortState } from "./Table.js";
@@ -184,6 +185,23 @@ export const WithCaption: Story = {
         <TableRow>
           <TableCell colSpan={3}>No more applications match these filters.</TableCell>
         </TableRow>
+      </TableBody>
+    </Table>
+  ),
+};
+
+/** A count after the table's name (D204). */
+export const CaptionCount: Story = {
+  render: () => (
+    <Table>
+      <TableCaption count={<Count value={238} />} detail="Newest first">Applications</TableCaption>
+      <TableBody>
+        {ROWS.map((r, i) => (
+          <TableRow key={r.id}>
+            <TableCell rowHeader>APP-{1042 + i}</TableCell>
+            <TableCell>{r.payee}</TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   ),

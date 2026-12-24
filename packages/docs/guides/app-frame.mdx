@@ -48,6 +48,10 @@ In a window of 960px or wider the sidebar starts open. In a narrower one it star
 
 You can keep the state yourself with `sidebarOpen`. `true` and `false` hold at every width.
 
+## Say where the page is
+
+The sidebar shows the sections. For a page inside one, such as a record in a list, put a [Breadcrumb](/docs/components/breadcrumb/) over its heading. Give it every level: it shortens itself on a phone. The sidebar's entry for the section takes `aria-current="true"`.
+
 ## The first paint on a phone
 
 A server does not know how wide the window is. When `sidebarOpen` is left out, as the hook does until someone presses the button, the shell's CSS leaves the sidebar out of a window narrower than 960px. A phone gets the page alone from the first paint, and nothing moves when React takes over.

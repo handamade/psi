@@ -34,4 +34,6 @@ export const menuVars: Record<string, string> = {
   "item-padding-block": "var(--psi-space-8)",
   "item-padding-inline": "var(--psi-space-12)",
   "tick-gap": "var(--psi-space-8)",
+  // D204 — the arrow on an item that opens a submenu.
+  "chevron-fg": "var(--psi-fg-secondary)",
 };

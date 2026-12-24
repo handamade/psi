@@ -7,6 +7,7 @@ import type { InitialFocus, RescueHost } from "../Dialog/useFocusRescue.js";
 import { afterNextFrame } from "../internal/afterNextFrame.js";
 import { handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { TAB_STOP } from "../internal/focus/tabStop.js";
 import { isPopoverOpen } from "../internal/popup/isPopoverOpen.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
@@ -21,11 +22,6 @@ export type PopoverCloseReason = "esc" | "outside" | "trigger" | "tab";
 /** Why Popover moves focus (D198): it closes, or the focused control inside was
  * removed or disabled while it stays open. */
 export type PopoverFocusReturnReason = "close" | "rescue";
-
-/** What can take focus with Tab. Whether it does is asked of the browser, which
- * also knows what CSS hides. */
-const TAB_STOP =
-  'a[href], area[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
 
 /** False in jsdom, whose own stylesheet hides every `[popover]` it can never
  * open. True on a server, which renders for a browser. */
