@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { useEffect, useState } from "react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { startTransition, useEffect, useState } from "react";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
@@ -660,4 +660,39 @@ describe("Pagination while a page loads (D200)", () => {
     expect(next).not.toHaveAttribute("aria-disabled");
     expect(document.querySelector("[data-psi-pagination-status]")).toBeEmptyDOMElement();
   });
+});
+
+describe("Pagination in a transition (D200)", () => {
+  // A Dialog around the pager rescues lost focus a frame later, so the pager has
+  // to be done in the task that disabled the arrow. `act` would hide the gap.
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  let was: boolean | undefined;
+  beforeEach(() => { was = env.IS_REACT_ACT_ENVIRONMENT; });
+  afterEach(() => { env.IS_REACT_ACT_ENVIRONMENT = was; });
+
+  for (const late of [false, true]) {
+    it(late ? "leaves focus on the arrow when busy comes from an effect" : "moves focus on in the task that ends the arrow", async () => {
+      function App() {
+        const [page, setPage] = useState(1);
+        const [busy, setBusy] = useState(false);
+        useEffect(() => {
+          if (late && page === 2) setBusy(true);
+        }, [page]);
+        return <Pagination page={page} pageCount={2} busy={busy} onPageChange={(next) => startTransition(() => setPage(next))} />;
+      }
+      render(<App />);
+      const next = button("Next page");
+      next.focus();
+      env.IS_REACT_ACT_ENVIRONMENT = false;
+      const focused = await new Promise<Element | null>((resolve) => {
+        new MutationObserver((_, observer) => {
+          observer.disconnect();
+          resolve(document.activeElement);
+        }).observe(next, { attributes: true, attributeFilter: ["disabled", "aria-busy", "class"] });
+        next.click();
+      });
+      expect(focused).toBe(late ? next : button("2"));
+      if (late) expect(isBusy(next)).toBe(true);
+    });
+  }
 });

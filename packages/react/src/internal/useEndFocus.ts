@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FocusEvent } from "react";
 import { isFocusLost } from "./focus/focusReturn.js";
 
@@ -15,8 +15,10 @@ import { isFocusLost } from "./focus/focusReturn.js";
  * then for any arrow focus was on: the others can take focus while a page loads.
  *
  * It acts a render after the change, when an app that sets `busy` from an effect
- * has set it. Call it before `usePageAnnouncement`, which acts in that render
- * too and stays silent when focus has left the arrow.
+ * has set it. A layout effect asks for that render, so React does it, and the
+ * app's effects before it, in the same task: a Dialog around the pager rescues
+ * lost focus a frame later and must find it placed. Call this before
+ * `usePageAnnouncement`, which stays silent when focus has left the arrow.
  *
  * `shown` changes when the arrows' ends may have. */
 export function useEndFocus(busy: boolean, shown: string, landing: (ended: HTMLButtonElement) => HTMLElement | null | undefined) {
@@ -25,7 +27,7 @@ export function useEndFocus(busy: boolean, shown: string, landing: (ended: HTMLB
   const waited = useRef(false);
   const [turn, setTurn] = useState(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (busy) waited.current = true;
     else if (pressed.current || waited.current) setTurn((n) => n + 1);
   }, [shown, busy]);
