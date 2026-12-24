@@ -1,5 +1,336 @@
 # @handamade/psi-react
 
+## 0.47.0
+
+### Minor Changes
+
+- 5ed52c0: Busy buttons and a progress indicator (D184).
+
+  - **`busy` on `Button` and `IconButton`**, for an action in flight, with any `type` and with `href`; `FileTrigger` takes it too. A loader takes the icon's place, or the label's when there is no icon. The button keeps its width, its name, its colours and the focus, and a second press, Enter in the form's field or a click on the link does nothing. A screen reader finds "In progress" as its description. It announces nothing: say the outcome yourself. If you drew a loader and blocked presses by hand, this replaces it.
+  - **`Spinner`**, for a background task whose length nobody knows: a loader with a text beside it, or a hidden one, on its own, in a sentence or in a `StatusTag`. The text is said to a screen reader once when it appears and when it changes, through the `PsiProvider` or a live region of its own.
+  - **`words.busy`** on `PsiProvider` translates "In progress" for both.
+  - Under reduced motion the loader stands still, and its shaded spokes still read as a turn.
+
+  - **A link that turns itself off with `aria-disabled` in its own `onClick` opens on that press.** It lost its `href` before the browser followed it, so the press did nothing.
+  - The `export-menu` and `table-toolbar` patterns use `busy`.
+
+  **Upgrade notes:**
+
+  - `Button`, `IconButton`: each calls React's `useId`, so generated ids after them on the page shift. A DOM snapshot that holds one changes.
+  - `Button`, `IconButton`: with `href`, a link that turns `aria-disabled` loses its `href` one task later than before. A link rendered `aria-disabled` has none from the start, as before.
+
+- a9591f0: One theme for the whole app frame: `<AppShell frameTheme="dark">` puts the header, the sidebar and the surface around the page in one theme and one opaque colour, with no line under the header and the page as a rounded surface. The `NavBar` needs no settings, and the focus rings on the frame show on its colour. `--psi-app-shell-frame-bg`, `--psi-app-shell-frame-main-bg` and `--psi-app-shell-frame-main-radius` tune it. (D185)
+
+  `AppShellBanner` is a page's own banner: render it anywhere in the page and its content shows in the shell's banner slot, and leaves with the page. Several banners stack, `--psi-app-shell-banner-gap` apart.
+
+  `--psi-navbar-56-height` names a 56px bar. A dark theme's greys now follow its ink colour, so a neutral ink gives neutral greys. `scale()` joins the theme formulas. When the theme gate refuses a palette colour, it names it in full and says what to use instead. The Installation page's root rules include `margin: 0` on `body`.
+
+  **Upgrade notes:**
+
+  - `AppShell`: the `banner` wrapper is a flex column, so vertical margins on banners inside it no longer collapse. `--psi-app-shell-banner-gap` spaces them.
+  - `AppShell`: `banner={false}` (and `true` or an empty string) renders no wrapper. It used to leave an empty, hidden `<div>` at the start of `main`.
+  - `ember` theme: the grey surfaces `--psi-fill-neutral1` to `6` lose some of their brown, such as `#2a2319` to `#27231e`. `light`, `dark` and `acme` do not change.
+  - Your own `base: "dark"` theme: its greys change when the ink's chroma is not 0.02, and so do the page and raised surfaces unless the theme sets them.
+  - Breaking, `buildThemeCss` and `psi-theme`: a dark theme that a past release derived and you keep in a file can now be refused, because a text colour lands at 4.46 to 4.49 where 4.5 is needed. Derive it again, or raise the named colour's `l` by 0.005.
+
+- eb3c18c: Charts by the hour, one format for every number, and chart fixes (D187)
+
+  **Numbers and dates**
+
+  - `useFormat()` and `formatValue()` write money, counts, rates, percentages and times in a table or a text of your own, as the charts do. They keep the formatters they make, so a live table can call them for every cell.
+  - `kind: "rate"` for exchange rates, with set `decimals`. `notation: "short"` for +5.00m and 250k, `"compact"` for the locale's own shorthand, and `decimals` for money in whole units.
+  - `<PsiProvider formats>` sets the locale, the time zone and your defaults once, for the charts, `useFormat` and `NumberInput`. Pass `locale` there when you render on a server.
+
+  **Charts**
+
+  - `grain` takes `hour`, `minute` and `second`, and a column takes a `timeZone`. The axis marks round times, and the date where the day changes.
+  - `LineChart valueRange="data"` fits the value axis to the data. A line of a `rate` does so unless told otherwise. A bar still starts at zero.
+  - `<PsiProvider words={{ charts }}>` sets the charts' own words once.
+  - An arrow key in a chart of 120 rows and 4 series costs about 1 ms. It was 18.
+  - Series of different kinds or currencies on one axis, two columns with one key, and a time that cannot be read warn in development.
+
+  **MCP**
+
+  - `get TypedTable` returns the shape of a chart's data, with its kinds, grains and formats, and `search` finds it. Each chart's docs page has it too.
+
+  **Upgrade notes:**
+
+  - `formatCell` and every chart: a negative number without `signed` has a true minus (−, U+2212). It was a hyphen in most locales.
+  - `formatCell` and every chart: a percentage is written the locale's way, so German has a space before the sign ("12,5 %"). It was "12,5%".
+  - `formatCell` and every chart: a value that is not finite, or that its column cannot read, prints "–". It printed "NaN" or "Invalid Date", or threw.
+  - `BarChart`, `LineChart`: the plot starts further in when the value labels are wider than 48px, such as "100.000 €". They ran past the edge.
+  - `BarChart`, `LineChart`: the labels of a percentage axis have the decimals that tell them apart. They could repeat.
+  - `LineChart`: the labels at the line ends get the room their text takes, so the plot can be a few px narrower, and a label close to the limit moves to the legend.
+  - `BarChart`, `LineChart`: a number written as a string is drawn at its value, and a text that is no number is a gap. Both were drawn at 0.
+  - Every chart, in development: a warning for series of different kinds or currencies on one axis, two columns with one key, or a time that cannot be read. A test that fails on `console.warn` can find one.
+  - `BarChart`: the first and last bars answer the pointer up to the plot's edges.
+  - `BarChart`: a stacked slice of 2px or less stays visible, bars in a very narrow band no longer spill past it, and an outline too thin to have an inside is filled.
+  - `BarChart`: bars no longer carry `data-y` and `data-h`.
+  - `LineChart`: a comparison is dotted, not dashed, at an incomplete row.
+  - `LineChart`: lines that end at different rows get the legend instead of labels at the line ends.
+  - `BarChart`, `LineChart`: only a key press is spoken. New data under a chosen point was spoken too.
+  - `BarChart`, `LineChart`: a point past the last row is cleared, and does not come back when the rows do.
+  - `BarChart`, `LineChart`: the table in the hidden view is not updated until it is shown.
+  - `BarChart`, `LineChart`: the legend has `role="list"`.
+  - `Stat`: it is a `role="group"` named by its label.
+  - `Sparkline`: its name adds "no value yet for …" when the current period is empty.
+  - Every chart: a key such as `lastYear` is headed "Last year" when `labels` does not name it. It was "LastYear".
+  - Every chart, with forced colours: the zero line and the crosshair are `CanvasText`, and the grid is `GrayText`.
+  - `ColumnKind` has `rate`, and `Column["grain"]` has `hour`, `minute` and `second`: a `switch` or a `Record` over all of them needs the new ones.
+  - `Meter`: the default text prints "–" for a value or `max` that is not finite. A `warnAt` out of range no longer warns with `kind="goal"`, which does not use it.
+
+- 91fba50: An icon rail, a sidebar over the page on a phone, and names to find the shell's parts by (D188).
+
+  - **`sidebarCollapse="rail"` on `AppShell`**: a closed sidebar stays as a 56px column of icons. Each name shows beside its icon on hover and on focus, and a screen reader still reads it. Pressing a group opens the sidebar there.
+  - **`sidebarNarrow="overlay"`**: in a window narrower than 960px an open sidebar lies over the page. It holds the keyboard, and Escape, a press beside it or a followed link closes it. Focus goes back to the menu button.
+  - **`useAppShellSidebar()`** keeps the open state for both and for the menu button, and `onSidebarOpenChange` is how the shell asks.
+  - **Breaking: `sidebarOpen` left out means open from 960px up and closed below.** A phone's first paint no longer has half its width taken by a sidebar. Pass `sidebarOpen` to keep it there.
+  - **Attributes for tests and CSS**: `data-psi-app-shell`, `data-psi-sidebar-state`, `data-psi-sidebar-motion`, `data-psi-app-shell-banner` and `data-psi-app-shell-sidebar-scroller`, and `data-psi-icon` with its name on every icon.
+  - **An App frame guide**, with a recipe that makes the back button return to where the page was scrolled. The Theming guide shows a class that sets component tokens and reaches a part in another theme.
+
+  **Upgrade notes:**
+
+  - `AppShell`: without `sidebarOpen`, the sidebar is closed in a window narrower than 960px. It was open.
+  - `AppShell`: without `sidebarOpen`, making the window narrower than 960px closes the sidebar. Focus inside it then moves to the toggle or to `main`, and `onFocusReturn` runs.
+  - `AppShell`: the root, the banners' wrapper and the sidebar's scroller carry new `data-psi-` attributes.
+  - `AppShell`: with `sidebarMotion="slide"`, a closed sidebar is `inert` once the close ends. A test in jsdom can now see that it is closed.
+  - Every icon's `<svg>` carries `data-psi-icon`. A DOM snapshot that holds one changes.
+
+- 0dc920b: More of the sidebar menu's look is in tokens, "off" is a token, and nested corners have a rule (D189).
+
+  - **`NavTree`** takes six more tokens, each at today's look until a theme sets it: `--psi-nav-tree-item-fg-parent` (the entry the current screen sits under), `--psi-nav-tree-item-bg-current-hover`, `--psi-nav-tree-item-icon-fg-current`, `--psi-nav-tree-item-padding-inline`, `--psi-nav-tree-gap` between top-level rows, and `--psi-nav-tree-chevron-fg`. The guide line and a `NavBar`'s `brandAlign="sidebar"` follow the padding. A theme's own parent and hover colours are checked for contrast.
+  - **`--psi-radius-0` and `--psi-transparent`** turn a rounding or a paint off without a literal value. Psi's own defaults use them.
+  - **`--psi-radius-16`**, and the rule for a surface inside a surface: outer radius = inner radius + padding. The pairs are on the Spacing tokens page and in `guidance.json`.
+  - **`NavBar`** in a window under 320px: the gap shrinks, the actions wrap and the bar grows with them. Its links do not wrap.
+  - **`NavGroup`**'s `<li>` carries `data-psi-nav-group`.
+
+  **Upgrade notes:**
+
+  - `NavGroup`: the `<li>` has a `data-psi-nav-group` attribute, and no `class` attribute when the group has no icon and no `className`. It was `class=""`.
+  - `NavTree`: `--psi-nav-tree-item-fg-current` set in CSS on an element with no `data-psi-theme` no longer reaches the `aria-current="true"` entry. Set `--psi-nav-tree-item-fg-parent` beside it. In a theme or at `:root` nothing changes.
+  - `NavTree`: `--psi-nav-tree-item-bg-current` set in CSS on an element with no `data-psi-theme` no longer reaches the current entry under the pointer. Set `--psi-nav-tree-item-bg-current-hover` beside it. In a theme or at `:root` nothing changes.
+  - `NavBar`: in a window under 320px the actions can wrap and the bar can be taller than `--psi-navbar-height`.
+  - Tokens whose value was `transparent` (`--psi-card-bg`, `--psi-button-ghost-bg`, `--psi-button-outline-bg`, `--psi-menu-item-bg`, `--psi-combobox-option-bg`, `--psi-table-row-bg`, `--psi-app-shell-bg`, `--psi-app-shell-main-bg`) are now `var(--psi-transparent)`, and `--psi-app-shell-main-radius` and `ember`'s `--psi-card-radius` are `var(--psi-radius-0)`. They look the same. The five stylesheets must be of one version: `components.css` reads names that only the new `base.css` has.
+  - `resolved/*.json` and `dtcg/*.json`: the radius scale starts at 0 and ends at 16.
+
+- 0385557: Toasts that wait for the reader (D190)
+
+  **Toasts**
+
+  - A `danger` toast and a toast with an action stay until they are dismissed. Every toast has a dismiss button.
+  - `show({ duration })` sets the time of one toast, and `null` means no timer. `ToastProvider` takes `null` too, and has a new `dangerDuration`.
+  - `show({ key })` merges a burst: the toast with that key is replaced where it stands, and its timer starts again.
+  - `limit` pushes out only toasts that would leave by themselves, so an error is never lost to a later toast.
+  - The pointer and keyboard focus pause the timers each by itself. A tap on a toast's text, or a toast dismissed with the mouse, no longer leaves them paused for good.
+  - A stack of four or more scrolls when the window cannot hold it, and a new toast is brought into view unless the pointer or keyboard focus is in the stack.
+
+  **Alignment**
+
+  - `Dialog closeLabel`: the text button ends in line with the content.
+  - `Toast`: a filled action at the end, with no dismiss button after it, ends at the padding.
+
+  **Announcements**
+
+  - While another library's native modal is open over a Psi `Dialog`, Psi's lines are spoken inside that modal. They were lost.
+
+  **Upgrade notes:**
+
+  - `ToastProvider`: `danger` toasts and toasts with an action no longer leave by themselves. They left after 5 and 10 seconds. `<ToastProvider actionDuration={10000} dangerDuration={5000}>` brings the old times back.
+  - `useToast`: a toast stays after its action is pressed, unless the handler calls `dismiss(id)`. The timer used to clear it.
+  - `ToastProvider`: `limit` can be exceeded by toasts that stay. A test that counts toasts after several errors finds them all.
+  - `ToastProvider`: only keyboard focus (what the browser draws a focus ring for) pauses the timers. Focus from a mouse click or a tap on a toast did too. In jsdom, a test needs a key event for that.
+  - `ToastProvider`, `Toast`: an `action` that renders nothing, such as `false`, is no action. It left an empty box, and the toast stayed 10 seconds.
+  - `ToastProvider`: a duration of `Infinity`, or one longer than a browser can time (about 24 days), means no timer. The toast used to leave at once.
+  - `ToastRegion`: from the fourth toast, and in a window up to 480px high, the region is at most as high as the window and scrolls, and it clips the toasts' shadows at its edge.
+  - `ToastRegion`: on a phone the padding counts in the width, so a wide toast is up to 32px narrower and no longer runs off the edge.
+  - `Toast`: a filled action with no dismiss button after it sits 12px further out.
+  - `Dialog`: the `closeLabel` button sits up to 12px further out, and at the end, not the start, when there is no title.
+  - `Dialog`, with `PsiProvider` or toasts: once a line is spoken over it in another library's native modal, a hidden `<div>` of Psi's stands at the end of that modal, until the next line elsewhere or until Psi's dialog closes.
+
+- c4e9a33: Selects, choice controls and right to left (D191). A `Checkbox`, `Radio` or `Switch` label that wraps keeps its mark beside the first line. A box without a label no longer moves in its table cell when it is ticked. A `Switch` in error has a danger outline, and its thumb reads on a light accent. A `Field` around a `RadioGroup` or a `SegmentedControl` names and describes it. `Combobox` takes `valueLabels` for preset values in multi-select, its Tags have an edge, and at size 24 both its buttons are 24px targets. `Select` no longer starts at an empty option further down its list while it loads, and `form.reset()` returns to a `defaultValue` that arrived after a pick.
+
+  In forced colours the dash, the dot and the `Switch` are visible again. In a right-to-left page the `Select` chevron, the `Switch` thumb, the pagers' chevrons and the toast region are on the correct side, and the arrow keys of `Tabs` and `SegmentedControl` follow the text.
+
+  **Upgrade notes:**
+
+  - `Checkbox`, `Radio`, `Switch`: the label is an inline grid. It was an inline flex row. With a wrapped label the mark is beside the first line, not in the middle; a one-line label in a flex or grid parent looks as before, unless it holds something taller than its line of text. A `className` that sets `display: flex` on the label needs `align-items: center` as well, and one that sets only `flex-direction: row-reverse` no longer does anything.
+  - `Checkbox`, `Radio`, `Switch`: in a line of text, or in a `Table`'s selection cell, the mark is level with the middle of the line in every state. An empty box sat up to 3px higher, and moved when it was ticked. A 20px line of text that holds one is now 20px high; it was 24 with an empty `Checkbox` and 25 with a `Switch`, so what is below moves up. A test that compares screenshots of a selectable table will differ.
+  - `Checkbox`, `Switch`, `RadioGroup`: in a `Field` with `labelPosition="start"` the row is 20px high, where it was 24, 25 and 22 or 23, and the label beside it moves up by 3 to 5px, level with the control's text.
+  - `Switch`: while on, the thumb is `--psi-switch-thumb-fg-checked` (`--psi-fg-on-accent`). It is dark in a theme with a light accent, such as Ember. An override of `--psi-switch-thumb-bg` now changes the thumb only while the Switch is off.
+  - `Switch`: with `aria-invalid`, or in a `Field` with an error, the track has a danger outline 3px outside it.
+  - `Combobox`: a Tag inside it has a 1px neutral edge, inside its own box.
+  - `Combobox`: disabled while open, it calls `onOpenChange(false)` and stays closed when it is enabled again. The list came back by itself.
+  - `Combobox`: at size 24 the text has 3px less room, and 7px less with `clearable`.
+  - `Select`: with `loading`, no `value` and no `defaultValue`, it starts at the first option that can be picked when its empty option is not the first one. It started at the empty one.
+  - `Select`: after a load, `form.reset()` returns to the `defaultValue` also when the user picked something else before its option arrived.
+  - `Combobox`: disabled during an unfinished edit, a single-select shows its picked label again. The typed text stayed.
+  - `RadioGroup`: in a `Field` that is not a group it has the Field's `aria-labelledby` and `aria-describedby`. The Field's label replaces its `aria-label`.
+  - `SegmentedControl`: as a radio group in a `Field` it has the Field's `aria-labelledby` and `aria-describedby`, and `aria-invalid` and `aria-required` when the Field has an error or is required. The Field's label replaces its `aria-label`. In a group `Field` it takes `aria-invalid` only, and so does the `Select` it becomes with `overflow="select"`, which took the fieldset's `id`, message and `required`.
+  - `Tabs`, `SegmentedControl`: in a right-to-left page Arrow Left moves to the next item and Arrow Right to the previous one.
+  - `Select`, `Switch`, `Pagination`, `CursorPagination`: in a right-to-left page the chevrons and the thumb are mirrored.
+  - `ToastProvider`, `ToastRegion`: in a right-to-left page a `start` placement is at the right edge and an `end` placement at the left.
+  - `.psi-control`: with `aria-disabled="true"` and keyboard focus, its opacity is 0.7, so that the focus ring is visible. It was 0.4.
+  - Themes: a theme whose accent has less than 3:1 contrast with its page or its secondary background no longer builds, because a `Switch` that is on is told by that fill.
+
+- 2244f17: Panels that come back at the size they had, F6 that goes on from where you are, and hidden parts that stay hidden (D192).
+
+  - **`Split`: Enter brings back the pane that is collapsed**, also when both can collapse, and after a drag at the size it had before the drag.
+  - **`Split`: a drag ends when it should**: when the browser takes the pointer away, or no button is down. The whole page shows the resize cursor and selects no text meanwhile, and `onSizeChange` never gets the same value twice in a row.
+  - **`valueText` on `Split`** replaces the handle's "55%" and "Collapsed", for another language or to name the pane. `words.Split.valueText` on `PsiProvider` sets it for a whole app.
+  - **F6 goes to the next region from anywhere in the page**: from a `Split`'s handle to the pane after it. It passes over what is `inert` or not visible, only a modal dialog, or a sidebar lying over the page, stops it, and it finds focus inside a web component.
+  - **A group in the icon rail says it is closed**, since its entries are not drawn there, and open again when the sidebar opens.
+  - **A closed part stays closed** when your own CSS sets `display` on it: `AppShell`'s sidebar, a `NavGroup`'s list, `Combobox`, `Menu`, `TabPanel`, `Dialog`, `SegmentedControl`, `Pagination`'s other form, the arrow of a `TabList` that fits, and the hidden input of `FileTrigger`.
+  - **`Split`'s examples** name each pane by its visible heading, and the one that stores its size loads at that size without a jump.
+
+  **Upgrade notes:**
+
+  - `Split`: Enter after a drag that collapsed a pane restores the size from before the drag. It restored a size near the pane's minimum.
+  - `Split`: with both panes `collapsible` and the second collapsed, Enter restores it. It collapsed the first.
+  - `Split`: a pointer move with no button down ends a drag. A test that drags with events of its own must set `buttons: 1` on its moves.
+  - `Split`: during a drag `onSizeChange` no longer repeats a value to an app that ignores it.
+  - `AppShell`: F6 with focus outside every region goes to the next one in the document. It went to the first.
+  - `AppShell`: F6 passes over a region that is `inert` or not visible, and works while a `<dialog>` that is not modal is open.
+  - `NavGroup`: in the rail a group with `open` has `aria-expanded="false"` and a `hidden` list. Pressing it there opens the sidebar.
+  - `AppShell`, `NavGroup`, `Combobox`, `Menu`, `TabPanel`, `TabList`, `Pagination`, `Dialog`, `SegmentedControl`: a `display` in your own CSS no longer shows a closed part.
+  - `FileTrigger` and `NumberInput`: a hidden element inside them has `style="display: none"`.
+
+- 87cecb5: A grid, cards that read their own width, menus that tick a value, and long lists that print whole (D193).
+
+  - **`Grid`**: equal columns that wrap, for cards, tiles and short columns of text. Give it the least width of a column (`minColumnWidth`, 240px by default) and a gap from the space scale. The columns share the width, the items of a row share a height, and a grid narrower than one column has one column as wide as itself. `as="ul"` or `"ol"` makes it a list.
+  - **`Stack direction="row"`**: a row of tags or buttons that wraps, in place of a flex `div` of your own.
+  - **`Text size={24}`**, for a headline figure, with the text style `--psi-text-24-32-regular` beside the medium one. An `h2` to `h4` at this size is in the heading font, as at the others (`--psi-text-heading-24-32-regular` and `-medium`).
+  - **`Card edge="dashed"`**, for something planned, missing or empty. Say the state in words too: a screen reader is not told.
+  - **A `featured` card stacks by its own width**, so it no longer squeezes in a narrow column of a wide window.
+  - **`hoverLift` lifts only a card with something to press**, a link or a button in it or a link around it, and lifts it for the keyboard focus as well as the pointer.
+  - **`MenuRadioGroup`, `MenuRadioItem` and `MenuCheckboxItem`**: a menu that picks one value, or turns a setting on. The chosen item has a tick, a screen reader hears which one is chosen, and every label in the menu starts on one line. Choosing one closes the menu.
+  - **An open `LongList` and a `ScrollRegion` print all of their content**, and so does an open `Dialog` or drawer. Paper used to show only the part in view.
+  - The `summary-tiles` pattern is a `Grid` of cards of one width and height, with the figure at size 24 in tabular figures.
+
+  **Upgrade notes:**
+
+  - `Card variant="featured"`: the media sits beside the body from 640px of the card's own width, not from 960px of the window's.
+  - `Card variant="featured"`: in a parent that fits its content the card is 640px wide, or the room there is; it was as wide as its content.
+  - `Card variant="featured"`: with no `media`, the body fills the card.
+  - `Card variant="featured"`: the media and the body have one more `<div>` around them. A DOM snapshot changes, and CSS of your own that set the card's columns, gap or alignment no longer reaches them. An unnamed `@container` rule inside the card now measures the card.
+  - `Card hoverLift`: a card with no link in it or around it, and no button that is not `disabled`, no longer lifts, even with an `onClick` or `tabIndex` of its own. The others lift on keyboard focus too.
+  - `LongList`, `ScrollRegion`: a printed page can be longer, because all of the content is on it.
+  - `Dialog`: on paper an open dialog or drawer starts on the first sheet and runs over as many as it needs.
+
+- b6d200c: Market colours, live cells and table faults (D194)
+
+  **Colours**
+
+  - Up, down, buy and sell are colours of the system, with a tint each: `--psi-data-up`, `--psi-fg-up`, `--psi-fill-tint-up`, and the same for `-down`, `-buy` and `-sell`. Text in them is readable on every table row and on every one of the tints. The utilities `.psi-fg-up`, `-down`, `-buy` and `-sell` come with them.
+  - `data-psi-direction="red-up"` or `"blue-up"` on `<html>` changes up and down for tables and charts at once: red for up, or blue and orange for readers who cannot tell green from red.
+
+  **Table**
+
+  - `<TableCell tone>` colours a cell's text as up, down, buy or sell.
+  - `<TableCell flash={price}>` tints a cell for a moment when its number rises or falls. Only cells in view are tinted, so a table of 1,000 rows keeps up.
+  - `<TableCell bar={0.4}>` draws a share behind the number, from either side.
+  - `<TableCell wrap="anywhere">` breaks a long string with no spaces instead of widening the column.
+  - Text that wraps keeps clear of the row's lines.
+  - A table inside a cell no longer takes ids and names from the table around it.
+  - The select-all cell gives its line and corner to the table's edge under three or more header rows with no body.
+
+  **Upgrade notes:**
+
+  - `Table`: a row whose text wraps is up to 6px taller, 2px in a 24 row. A row of one line, and a row whose height comes from a control, a tag or a block of your own, keeps its height. A row whose height comes from a `span` that your CSS makes tall can grow by the same 6px; set `padding-block: 0` on that cell.
+  - `Table`: a table inside a cell has its own ids. A `rowHeader` in it had the outer row's id, and its `TableCaption` had the id that names the outer `TableContainer`.
+  - `Table`: with three or more header rows and no body rows, a selectable table's select-all cell has no line under it.
+  - Charts, `Stat`: up and down no longer follow `--psi-fg-success` and `--psi-fg-danger` when you override those in CSS. Override `--psi-data-up` and `--psi-data-down`, or `--psi-chart-up` and `--psi-chart-down`. The colours of the four built-in themes are the same.
+  - A theme built with `buildThemeCss` or `psi-theme` on an earlier version: build it again. Until then it shows the default theme's up, down, buy and sell, and none on a page that loads no built-in theme. The same goes for a theme saved from the MCP's `theme` tool: ask for it again.
+  - `buildThemeCss`: its `warnings` can name an up, down, buy or sell colour that your canvas leaves too faint or too close to its pair, or that a row colour from `componentOverrides` makes hard to read.
+
+- 93ff163: A font for headings, and fonts an app can set (D195)
+
+  **Fonts**
+
+  - New font role `--psi-font-heading`, the font of every title below the page title: `Text` as `h2` to `h4`, `TableCaption`, `TableHeaderCell`, and the titles of `Dialog`, `InlineAlert`, `Banner` and the charts. It is the body font until you set it. The page title stays in `--psi-font-display`.
+  - A theme sets it in `fonts.heading`. An app can set any font role itself, on `:root`, for example for a font picker. The theming guide has a new "Fonts" section.
+  - New text styles `--psi-text-heading-*`, each with its utility class, for a title of your own.
+  - New tokens for one title at a time: `--psi-dialog-title-font`, `--psi-inline-alert-title-font`, `--psi-banner-title-font`, `--psi-chart-title-font` and `--psi-table-caption-font`.
+
+  **Text styles in parts**
+
+  - Every `--psi-text-*` style also has `-size`, `-line` and `-weight`, such as `--psi-text-14-20-medium-size`, for a data grid or a chart library that takes them apart.
+
+  **Fix**
+
+  - `Textarea` in a nested theme keeps the page's font, as every other field does.
+
+  **Upgrade notes:**
+
+  - `Textarea`: inside a nested theme that names its own fonts, the text goes back to the page's font.
+  - `Textarea`: a `--psi-textarea-font` that names another family now applies. The family was ignored.
+  - `TableCell rowHeader`: under a theme or a rule that points `--psi-table-24-header-font` (or 32, 40, 48) at another family, row headers keep the table's font. The column headers still take it.
+  - `TableCell rowHeader`: where a table's body text is in another font, through `--psi-table-40-font` or a `font-family` of your own, row headers are now in it too. They stayed in the page's font.
+  - Titles: an app that redefines a text style such as `--psi-text-14-20-medium` no longer changes `Text` as `h2` to `h4`, `TableHeaderCell`, `TableCaption`, or the title of a `Dialog`, `InlineAlert`, `Banner` or chart. Redefine `--psi-text-heading-14-20-medium` as well.
+  - `guidance.json`: the default style for a heading is `heading-24-32-medium`. It was `24-32-medium`. The two look the same until a heading font is set.
+
+- 420304a: The rest of compact density, and a guide for keeping a person's theme and density (D196).
+
+  - **These follow `data-psi-density="compact"` now too**: `FieldStack`, `Grid`, `Tag`, `StatusTag`, `Combobox`, `Pagination`, `CursorPagination`, `Dialog`, `Menu`, `Banner`, `InlineAlert`, `Toast`, `NavTree`'s inline padding with the icon rail, and the charts. A dense screen no longer passes `size={20}` to each tag. A `size` or a `gap` you pass still wins, and everything a person presses still answers to 24 by 24 pixels.
+  - **`Combobox` is 24px in compact**, with `multiple` too, beside the inputs that were already 24.
+  - **Charts in compact** have a 12px title, less room for the axes and 24px table rows. The chart keeps the height you give it, so the plot is larger.
+  - **New guide, Remember theme and density**: the script that sets both before the first paint, one module that stores a change and follows the app's other windows, and a control with a "System" choice. It is code to copy; Psi still stores nothing.
+
+  **Upgrade notes:**
+
+  - Outside compact density nothing changes size. The notes below up to `Chart tables` are for screens with `data-psi-density="compact"`.
+  - `FieldStack` with no `gap`: 16px between fields, not 24.
+  - `Tag`: 20px tall with 6px at each side, not 24 and 8.
+  - `StatusTag` with no `size`: 20px tall, not 24.
+  - `Combobox` with no `size`: 24px tall with 12px text, not 32 and 14. Its list has 12px text and 28px options. With a `size`, its Tags are 20px.
+  - `Pagination`, and `CursorPagination` with no `size`: buttons are 8px shorter, `Pagination`'s 8px narrower too, with 12px text, not 14.
+  - `Dialog`: 16px padding, a 14px title and less space between its parts; its close button is 24px.
+  - `Menu`: items are 28px tall with 12px text, not 36 and 14.
+  - `Banner`, `InlineAlert`, `Toast`: 8 by 12 padding, not 12 by 16; the close button is 24px. A toast follows the density where its region stands, so set the density on `<html>`.
+  - `NavTree`: 8px beside an entry's label, not 12. A `NavBar` with `brandAlign="sidebar"` lines up with it.
+  - Charts: the title is 12px, a `Stat`'s figure is 18px, the axes and gaps take less room.
+  - Chart tables: `data-size` on a chart's table reads `default`, not `32`, in both densities. Its rows are 32px, or 24px in compact.
+  - Chart tables: they read `--psi-chart-table-*`, which start as the `--psi-table-32-*` values. A `--psi-table-32-*` value of your own still reaches them from `:root` or a theme; on any other wrapper set `--psi-chart-table-*` instead.
+  - `BarChart`, `LineChart`: two more hidden, empty `<span>` elements in the plot, one with `data-psi-chart-layout`. A DOM snapshot changes.
+  - `Combobox`, `StatusTag`, `FieldStack` and the pagers' buttons: the generated class name differs when the prop is left out. `Combobox`'s `data-size` still reads `32` then.
+  - Token overrides, in both densities: `--psi-combobox-32-*` or `--psi-button-32-*` set on an element below `<html>` no longer reaches a `Combobox` with no `size`, a pager, or the close button of `Banner`, `Toast` and `Dialog`. Set the `-default-*` token of the same name there too. A value on `:root` or in a theme still reaches them.
+  - `@handamade/psi-charts` needs `@handamade/psi-tokens` 0.47.0 or later.
+
+- e70de38: Contrast and forced-colour faults (D197). The label of a subtle `accent` `Tag` passes AA on a hovered and a selected table row. A subtle `neutral` `Tag` or `StatusTag` has a background you can see on the page and on every row; it was the page's own colour in light and a row's own in dark. Secondary text, such as a `Field`'s description, passes AA inside an `InlineAlert` or a `Banner`. A hovered `danger` `MenuItem` passes in themes generated from a brand colour. New tokens: `--psi-fg-accent-on-tint` and `--psi-fill-tint-neutral`. The contrast gate holds all of these, for Psi's themes and for yours.
+
+  In forced colours (a Windows contrast theme) the selected `Tab` has its marker, `Select` has its chevron, and each `Tag` in a `Combobox` has an edge.
+
+  **Upgrade notes:**
+
+  - Themes: `--psi-fg-secondary` is 72% of the primary text colour in light and acme, and in a theme built on the light base that does not set `fgSecondary`. It was 70%, so secondary text is slightly darker everywhere. Dark and ember do not change.
+  - `Tag`, `StatusTag`: a subtle `neutral` tag has a visible grey background, `--psi-fill-tint-neutral`. It was `--psi-fill-neutral2`. In a theme that sets a paler `fgSecondary` than 72% on the light base, that background is fainter, so that the label still reads.
+  - `Tag`: the label of a subtle `accent` tag is `--psi-fg-accent-on-tint`, slightly darker in light and acme. It was `--psi-fg-accent`. CSS that sets `--psi-fg-accent` directly no longer colours it: set `--psi-fg-accent-on-tint` too.
+  - `MenuItem`: a `danger` item's text is `--psi-fg-danger-on-tint`, slightly darker in light and acme. It was `--psi-fg-danger`. CSS that sets `--psi-fg-danger` directly no longer colours it: set `--psi-fg-danger-on-tint` too.
+  - Themes: a theme file built with an earlier version does not have the two new tokens, and takes those of the Psi theme loaded on the page. Build it again with `buildThemeCss`, `psi-theme` or the MCP's `theme`.
+  - Themes: `buildThemeCss` can return new warnings: `fgSecondary` under 4.5:1 on a tint, when the theme sets its own; an accent label under 4.5:1 there, when the theme's accent tint is too strong for any; a danger label under it on a menu row, when the theme sets `fgDangerOnTint`; and a neutral tag that cannot be told from its surface. The theme still builds.
+  - Themes: a theme whose `componentOverrides` set `menu-item-bg-hover` or `menu-item-fg-danger` so that a danger item is under 4.5:1 on a hovered row no longer builds.
+  - `Tabs`, `Select`, `Combobox`: in forced colours the selected tab's marker is `Highlight`, `Select` has a chevron in its text's colour and sets `forced-color-adjust: none`, with the same system colours as before, and a Tag in a `Combobox` has a 1px outline inside its own box.
+
+- 4795026: Tooltips are no longer cut off (D186). `Tooltip` is in the top layer, so a scrolling or clipping box around its trigger does not hide it. It opens on the opposite side when there is no room, slides to stay in the window, and wraps text wider than the new `--psi-tooltip-max-width` (280px). `placement` also takes `"start"` and `"end"`, which mirror in right-to-left; `"left"` and `"right"` stay where they are.
+
+  Escape closes a `Tooltip` or a `PointTooltip` and not the `Dialog` around it. A `Tooltip` adds to its trigger's `aria-describedby` instead of replacing it, and around a `Menu`'s trigger it no longer drops `aria-haspopup`, `aria-expanded` and `aria-controls`. `PointTooltip` stays inside its plot when the plot changes size.
+
+  **Upgrade notes:**
+
+  - `Tooltip`: the hint opens on the opposite side of its trigger, or slid along it, where it used to run out of the window.
+  - `Tooltip`: text wider than 280px, padding included, wraps. It was one line of any length.
+  - `Tooltip`: the `role="tooltip"` element is a `popover="manual"` in the top layer, 4px larger than the bubble on every side, and the bubble is a `<span>` inside it. That edge takes presses. An ancestor's `z-index`, `overflow` and `transform` no longer reach it. In a jsdom test that polyfills the Popover API, find it with `{ hidden: true }`.
+  - `Tooltip`: a press outside the hint hides it, also when focus stays on the trigger.
+  - `Tooltip`: the hint closes when its trigger scrolls out of view.
+  - `Tooltip`: the Escape that hides a hint has its default prevented when your handlers get it, so a `Dialog` around it closes on the next Escape. A handler of yours that closes something on Escape should skip a prevented key. An open `Combobox`, or `Menu` with focus in it, still closes on the same Escape.
+  - `Tooltip`: what the browser does on Escape waits for the next one too, while a hint shows: closing a native `<dialog>` or a `popover="auto"` of yours, or clearing a search input.
+  - `Tooltip` on a `Menu`'s trigger inside a `Dialog`: after Escape closes the menu, focus returns to the trigger and its hint shows, so the `Dialog` closes one Escape later than before.
+  - `Tooltip`: the wrapper around the trigger gets an inline `anchor-name` while the hint shows.
+  - `Tooltip`: `aria-describedby` on the trigger keeps the trigger's own ids, with the tooltip's added while it shows.
+  - `Tooltip`: any `aria-*` given to it goes to its trigger, so a `Menu` whose `trigger` is a `Tooltip` now has `aria-haspopup`, `aria-expanded` and `aria-controls` on the button.
+  - `PointTooltip`: the Escape that calls `onDismiss` has its default prevented when your handlers get it, so a `Dialog` around the plot closes on the next one. Close the tooltip in `onDismiss`. `BarChart` and `LineChart` pass it: while a category is active, a `Dialog` around the chart closes on the second Escape.
+  - `PointTooltip`: the bubble moves when the plot changes size, without a render.
+  - `Menu`, `Combobox`: the popup has one more class. Nothing looks or behaves differently.
+
 ## 0.46.0
 
 ### Minor Changes
