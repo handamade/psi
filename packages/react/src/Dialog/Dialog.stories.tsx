@@ -289,7 +289,7 @@ interface ScrollHarnessProps {
   dismissible: boolean;
   footer: boolean;
   longTitle: boolean;
-  inside: "nothing" | "field" | "list" | "region" | "nested" | "record" | "late" | "form" | "empty";
+  inside: "nothing" | "field" | "list" | "region" | "nested" | "record" | "late" | "form" | "empty" | "hidden" | "popup";
 }
 
 const Nothing = () => null;
@@ -349,6 +349,16 @@ function ScrollHarnessDemo({ placement, width, paragraphs, dismissible, footer, 
                 <p key={i} style={{ margin: 0 }}>Paragraph {i + 1}. {TERMS[i % TERMS.length]}</p>
               ))}
               {inside === "field" && <Field label="Last field"><Input /></Field>}
+              {inside === "hidden" && <span className="psi-sr-only">Hidden words</span>}
+              {inside === "popup" && (
+                // Another library's popup: positioned, and not on the top layer.
+                <div style={{ position: "relative" }}>
+                  <div
+                    data-testid="popup"
+                    style={{ position: "absolute", top: 0, left: 0, width: 160, height: 80, zIndex: 1 }}
+                  />
+                </div>
+              )}
               {inside === "form" && (
                 <form method="dialog">
                   <Button type="submit">Send form</Button>
@@ -398,7 +408,7 @@ export const ScrollHarness: StoryObj<ScrollHarnessProps> = {
     dismissible: { control: "boolean" },
     footer: { control: "boolean" },
     longTitle: { control: "boolean" },
-    inside: { control: "select", options: ["nothing", "field", "list", "region", "nested", "record", "late", "form", "empty"] },
+    inside: { control: "select", options: ["nothing", "field", "list", "region", "nested", "record", "late", "form", "empty", "hidden", "popup"] },
   },
   render: (args) => <ScrollHarnessDemo {...args} />,
 };

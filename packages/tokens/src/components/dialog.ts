@@ -14,7 +14,7 @@ export const dialogVars: Record<string, string> = {
   "title-font": "var(--psi-text-heading-18-28-medium)",
   // D149 — the description under the title, in the secondary text colour.
   "description-fg": "var(--psi-fg-secondary)",
-  // D82 — the ring on the <dialog> and on a drawer's scrolling panel, which
+  // D82 — the ring on the <dialog> and on a body that scrolls (D201), which
   // are tab stops themselves; the controls inside carry their own.
   "focus-ring": "var(--psi-border-focus)",
   // D161 — a modal, drawers included.

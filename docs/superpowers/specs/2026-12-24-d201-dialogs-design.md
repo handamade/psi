@@ -41,8 +41,13 @@ not launch on this machine.
 
 **1. Only the body scrolls, always. No prop.** `children` sit in a scrolling box
 between the header and the footer, for every placement. A dialog that fits its
-window looks as it did, to the pixel.
+window looks as it did: 28 of the 32 stories with a dialog, a density or a scroll
+box rendered byte for byte the same; three short drawers differ only in how
+letters are smoothed, and the long drawer is the change.
 
+- The box is a scroll container only while its content does not fit. One that
+  always could scroll would cut the shadow of a `Panel`, or another library's
+  popup, in a short dialog.
 - A form that wraps the body and its own action row keeps working: the row is
   body content and scrolls with it, as it did. To keep it in place, put it in
   `footer` and join the two with the `form` attribute (D177). So the default
@@ -61,8 +66,9 @@ with no footer has the line too.
 one even with fields inside: text after the last field would otherwise be out of
 reach in WebKit. When it fits, it is neither.
 
-- **The first focus does not move.** The scrolling parts are
-  `overflow: hidden` for the length of `showModal()`, so no browser picks them.
+- **The first focus does not move.** For the length of `showModal()` the scrolling
+  parts are `overflow: hidden` and the body is no tab stop, so no browser picks
+  them, on a first opening or a later one.
   In Chromium, a long drawer with a close button used to focus its panel. It now
   focuses the close button, as the docs say.
 - **A dialog that opens again starts at the top**, or at its focused control. Until now
@@ -72,20 +78,26 @@ reach in WebKit. When it fits, it is neither.
 phone on its side with a keyboard that shrinks the page) a fixed header and
 footer would leave the body a few lines. There the whole panel scrolls, as
 before. In a taller window the body never gets less than 128px, or its own
-height if that is less: with a very long title the panel scrolls as well. A
+height if that is less: with a very long title the panel scrolls as well. Where the
+scroller changes, because a phone was turned, the reader keeps their place. A
 keyboard that only covers the page, the default on phones, changes no size; the
 browser pans to the focused field and to the footer, as before.
 
+Actions that do not fit beside each other take a second line, so a narrow
+window does not scroll sideways.
+
 **5. Widths 960 and 1200.** The same 16px stays free on each side. In these two,
-the description and a `<p>` or `Text` placed directly in the body stop at 640px
+the description and a `<p>` placed directly in the body stop at 640px
 (`--psi-dialog-text-max-width`), about 90 characters. Tables and layouts use the
-whole width. Bare text without an element cannot be capped; the docs say so.
+whole width. Other elements and bare text are not capped.
 
 **6. Closing.** `close()` runs when it did, so `onClose`, the focus return, the
 scroll lock and the end of the inert page are all where they were. Only the
 picture stays, for 200ms: the `move` preset (D141).
 
 - A centred dialog fades. A drawer slides back to its edge. The backdrop fades.
+- The page's scrollbar comes back at once, and a fixed box moves by half its
+  width. The closing dialog gets that width back.
 - It is CSS on `.dialog:not([open])`: `transition` with `allow-discrete` on
   `display` and `overlay`. In that time the dialog is inert
   (`interactivity: inert`) and takes no pointer.
@@ -120,6 +132,9 @@ the entrance reads it too.
   a long dialog. Tab to the body first.
 - An element with `position: absolute` in the body is placed against the body,
   not against the dialog.
+- A popup off the top layer is cut at the edge of a body that scrolls.
+- The dialog element no longer scrolls, so `scrollTo()` on the ref does nothing.
+  The body carries `data-psi-dialog-body` for code that needs it.
 
 ## Testing
 
@@ -135,6 +150,8 @@ Written first, and seen to fail on `main` where the behaviour is new.
   `ScrollRegion` and a nested dialog inside; the widths; the fade and the slide,
   right to left too; focus and a click through a closing dialog; Tab during it;
   reopening during it; removal, a content change and reduced motion.
+- **WebKit**, by hand: 28 of the 30 scroll tests pass. The other two expect what
+  Safari does not do by default: Tab to a button, and focus on a clicked one.
 - `vr` in CI: new stories. Every existing one is expected unchanged except the long
   drawer.
 

@@ -63,6 +63,27 @@ test("a component that draws nothing leaves no gap @interaction", async ({ page 
   expect(footer.y - (header.y + header.height)).toBe(16);
 });
 
+test("text for a screen reader alone leaves no gap either @interaction", async ({ page }) => {
+  const dialog = await openHarness(page, { paragraphs: 0, inside: "hidden" });
+  const header = await box(dialog.locator("[class*=header]"));
+  const footer = await box(dialog.locator("[class*=footer]"));
+  expect(footer.y - (header.y + header.height)).toBe(16);
+});
+
+test("in a dialog that fits, what sticks out of the body is not cut and does not scroll it @interaction", async ({ page }) => {
+  const dialog = await openHarness(page, { paragraphs: 2, inside: "popup" });
+  await settle(page);
+  await expect(bodyOf(dialog)).not.toHaveAttribute("tabindex");
+  expect(await edges(dialog)).toEqual({ above: false, below: false });
+  // The popup reaches over the actions: its last line takes the press there.
+  const popup = await box(dialog.getByTestId("popup"));
+  const footer = await box(dialog.locator("[class*=footer]"));
+  expect(popup.y + popup.height).toBeGreaterThan(footer.y);
+  expect(
+    await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute("data-testid"), [popup.x + 5, footer.y + 5]),
+  ).toBe("popup");
+});
+
 test("the keyboard reaches the body and scrolls it @interaction", async ({ page }) => {
   const dialog = await openHarness(page);
   await settle(page);
@@ -96,6 +117,16 @@ test("a dialog that opens again starts at the top @interaction", async ({ page }
   await expect(dialog).toBeHidden();
   await open(page);
   expect(await bodyOf(dialog).evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test("a dialog that opens again gives the first control the focus, not the body @interaction", async ({ page }) => {
+  const dialog = await openHarness(page, { dismissible: false });
+  await expect(bodyOf(dialog)).toHaveAttribute("tabindex", "0");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toBeHidden();
+  await open(page);
+  expect(await focused(page)).toBe("button:Remove");
+  await expect(bodyOf(dialog)).toHaveAttribute("tabindex", "0");
 });
 
 test("a dialog that opens again shows its focused field @interaction", async ({ page }) => {
@@ -135,14 +166,36 @@ for (const [name, size] of [["upright", { width: 375, height: 667 }], ["on its s
   });
 }
 
-test("a keyboard that shrinks the page leaves the focused field in view @interaction", async ({ page }) => {
+// Straight past 360px, where the panel takes the scrolling over from the body.
+test("a keyboard that shrinks the page leaves the focused field in view, and so does its going @interaction", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   const dialog = await openHarness(page, { inside: "field" });
-  await dialog.getByRole("textbox").focus();
-  for (const height of [420, 330]) {
+  const field = dialog.getByRole("textbox");
+  await field.focus();
+  await expect(field).toBeInViewport({ ratio: 1 });
+  for (const height of [330, 667]) {
     await page.setViewportSize({ width: 375, height });
-    await dialog.getByRole("textbox").evaluate((el) => el.scrollIntoView({ block: "nearest" }));
-    await expect(dialog.getByRole("textbox")).toBeInViewport({ ratio: 1 });
+    await settle(page);
+    await expect(field).toBeFocused();
+    await expect(field).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("a phone turned on its side and back keeps the place in a long body @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 700 });
+  const dialog = await openHarness(page);
+  const body = bodyOf(dialog);
+  // The paragraph at the top edge of whatever scrolls.
+  const reading = dialog.getByText(/^Paragraph 20\./);
+  await body.evaluate((el) => {
+    const p = [...el.querySelectorAll("p")].find((x) => x.textContent!.startsWith("Paragraph 20."))!;
+    el.scrollTop += p.getBoundingClientRect().top - el.getBoundingClientRect().top;
+  });
+  await settle(page);
+  for (const height of [340, 700]) {
+    await page.setViewportSize({ width: 640, height });
+    await settle(page);
+    await expect(reading).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -152,6 +205,19 @@ test("a title of many lines leaves the body 128px, and the panel scrolls to the 
   expect((await box(bodyOf(dialog))).height).toBe(128);
   await dialog.getByRole("button", { name: "Done" }).scrollIntoViewIfNeeded();
   await expect(dialog.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+});
+
+test("actions that do not fit in one line take two, and none is cut @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 220, height: 600 });
+  const dialog = await openHarness(page);
+  const [remove, done, frame] = [
+    await box(dialog.getByRole("button", { name: "Remove" })),
+    await box(dialog.getByRole("button", { name: "Done" })),
+    await box(dialog),
+  ];
+  expect(done.y).toBeGreaterThanOrEqual(remove.y + remove.height);
+  expect(remove.x).toBeGreaterThan(frame.x);
+  expect(done.x + done.width).toBeLessThan(frame.x + frame.width);
 });
 
 test("a ScrollRegion and a LongList scroll inside the body @interaction", async ({ page }) => {

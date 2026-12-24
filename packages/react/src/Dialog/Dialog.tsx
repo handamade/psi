@@ -87,9 +87,9 @@ export interface DialogProps
   /** Panel width in px (400 | 560 | 720 | 960 | 1200). For an `inline-*` placement this is
    * the drawer's width; the height is always the full viewport. In a narrower
    * window a centred dialog keeps 16px free on each side. 960 and 1200 are for
-   * a table or two columns: the description, and a `<p>` or `Text` placed
-   * directly in the body, stop at 640px (`--psi-dialog-text-max-width`) so that
-   * the lines stay readable (D201). Text with no element around it does not.
+   * a table or two columns: the description, and a `<p>` placed
+   * directly in the body (`Text` is one unless you pass `as`), stop at 640px
+   * (`--psi-dialog-text-max-width`) so that the lines stay readable (D201).
    * @default 560 */
   width?: Width;
   /** Where the panel sits. `inline-start` / `inline-end` pin it full-height to
@@ -192,7 +192,9 @@ function closeAndReport(
 
 /** D201: a closed dialog keeps the scroll position it had. Start a new opening at
  * the top, or where the control that has focus shows. */
-function rewind(el: HTMLDialogElement, scrollers: Array<HTMLElement | null>) {
+function rewind(el: HTMLDialogElement) {
+  const panel = el.firstElementChild;
+  const scrollers = [panel, panel?.querySelector(":scope > * > [data-psi-dialog-body]")];
   if (!scrollers.some((s) => s && s.scrollTop > 0)) return;
   for (const s of scrollers) if (s) s.scrollTop = 0;
   const active = el.ownerDocument.activeElement;
@@ -247,7 +249,7 @@ function rewind(el: HTMLDialogElement, scrollers: Array<HTMLElement | null>) {
  *
  * Changed in 0.47.0: under `data-psi-density="compact"` the padding is 16px, not 24, the title 14px, and the gaps and the close button are smaller too. For the old look in a compact app, put `data-psi-density="default"` on the Dialog; what is in it is then at the default size as well (D196).
  *
- * Changed in 0.48.0: the body scrolls between the title and the footer. A long dialog used to scroll as a whole, so its actions were at the end of the content. `children` are inside three more elements, and an element with `position: absolute` in the body is placed against the body, not the dialog.
+ * Changed in 0.48.0: the body scrolls between the title and the footer. A long dialog used to scroll as a whole, so its actions were at the end of the content. `children` are inside three more elements, and an element with `position: absolute` in the body is placed against the body, not the dialog. In a body that scrolls, a popup that is not on the top layer is cut at the body's edge. The dialog element itself never scrolls: to scroll from code, use `ref.current.querySelector("[data-psi-dialog-body]")`.
  *
  * Changed in 0.48.0: a closing dialog stays visible for 200ms after `open={false}` in Chrome and Edge. It is inert, and focus is already back. A browser test that looks right after closing must wait until it is hidden. */
 export function Dialog({
@@ -295,9 +297,8 @@ export function Dialog({
   const pressedOn = useRef<EventTarget | null>(null);
   // D152: the element the close/submit listeners are attached to.
   const listenedOn = useRef<HTMLDialogElement | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   // D201: what DialogBody last showed, and whether it was closed since.
-  const body = useRef<ShownBody>({ box: null, size: null, read: null });
+  const body = useRef<ShownBody>({ size: null, read: null, measure: null });
   const wasClosed = useRef(false);
 
   const setRef = useMergedRef(innerRef, ref);
@@ -306,10 +307,11 @@ export function Dialog({
   // so the copy a stack entry keeps is never stale.
   const ownerOf = (el: HTMLDialogElement): ModalOwner => ({
     focusInitial: () => {
-      if (wasClosed.current) rewind(el, [panelRef.current, body.current.box]);
+      if (wasClosed.current) rewind(el);
       wasClosed.current = false;
       initialFocusElement(initialFocusRef.current)?.focus();
     },
+    settle: () => body.current.measure?.(),
     hide: () => {
       hiddenClose.current = true;
       closeAndReport(el, "unmount", onFocusReturnRef.current, rescueWaiting);
@@ -325,11 +327,13 @@ export function Dialog({
   // one read from the record that has just been cleared, would shrink and then
   // fade. That dialog goes at once. A layout effect, so it reads the size before
   // the observer in DialogBody hears of the change.
+  const hasBody = !rendersNothing(children);
   useLayoutEffect(() => {
     const shown = body.current;
-    if (open) shown.size = null;
-    else if (shown.size !== null && shown.read?.() !== shown.size) innerRef.current?.setAttribute(STILL, "");
-  }, [open]);
+    if (open) {
+      if (!hasBody) shown.size = null; // gone while the dialog stays open
+    } else if (shown.size !== null && shown.read?.() !== shown.size) innerRef.current?.setAttribute(STILL, "");
+  }, [open, hasBody]);
 
   useEffect(() => {
     const el = innerRef.current;
@@ -465,7 +469,19 @@ export function Dialog({
   // re-suspend, which runs layout cleanups only, releases it too.
   useLayoutEffect(() => {
     if (!open) return;
-    return lockScroll(innerRef.current?.ownerDocument ?? document);
+    const el = innerRef.current;
+    const doc = el?.ownerDocument ?? document;
+    const release = lockScroll(doc);
+    // D201: the page's scrollbar comes back here and takes its width from what a
+    // fixed box is placed in. The stylesheet gives that back to a closing dialog,
+    // which would step aside before it fades.
+    return () => {
+      const before = doc.documentElement.clientWidth;
+      release();
+      const taken = before - doc.documentElement.clientWidth;
+      if (taken > 0) el?.style.setProperty("--_psi-dialog-scrollbar", `${taken}px`);
+      else el?.style.removeProperty("--_psi-dialog-scrollbar");
+    };
   }, [open]);
 
   // D149: a dialog with no name is announced as just "dialog".
@@ -545,7 +561,7 @@ export function Dialog({
       onKeyDown={handleKeyDown}
       {...rest}
     >
-      <div ref={panelRef} className={styles.panel}>
+      <div className={styles.panel} onScroll={() => body.current.measure?.()}>
         {(title != null || description != null || dismissible) && (
           <div className={styles.header}>
             {description != null ? (
@@ -572,7 +588,7 @@ export function Dialog({
               ))}
           </div>
         )}
-        {!rendersNothing(children) && (
+        {hasBody && (
           <DialogBody
             shown={body}
             labelledBy={rest["aria-labelledby"] ?? (title != null ? titleId : undefined)}

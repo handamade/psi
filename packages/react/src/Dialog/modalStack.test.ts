@@ -3,7 +3,7 @@ import { closeTracked, showModalTracked, subscribeModals, topmostModal, topmostO
 
 /** jsdom has no top layer, so `:modal` is answered here by a class. That the
  * browser's own answer leads to the same is in announcer.interaction.spec.ts. */
-const owner = { focusInitial: () => {}, hide: () => {}, reveal: () => {} };
+const owner = { focusInitial: () => {}, settle: () => {}, hide: () => {}, reveal: () => {} };
 const opened: HTMLDialogElement[] = [];
 
 function dialog(kind: "psi" | "theirs"): HTMLDialogElement {

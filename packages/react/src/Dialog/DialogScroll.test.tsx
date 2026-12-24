@@ -10,8 +10,9 @@ import { Button } from "../Button/Button.js";
 
 const noop = () => {};
 
-/** Every element reports content taller than its box. */
+/** Every element is 900px tall and shows 300. */
 function overflow() {
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(900);
   vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(900);
   vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(300);
 }
@@ -70,7 +71,7 @@ describe("Dialog's body (D201)", () => {
     render(<Dialog open onClose={noop} title="Terms"><p>Long</p></Dialog>);
     const body = screen.getByRole("group");
     act(() => body.focus());
-    vi.restoreAllMocks();
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(900);
     fireEvent.scroll(body);
     expect(body).toHaveAttribute("tabindex", "0");
     act(() => body.blur());
@@ -100,6 +101,27 @@ describe("Dialog's marks for the stylesheet (D201)", () => {
     expect(show).toHaveBeenCalled();
     expect(seen).toEqual([true]);
     expect(screen.getByRole("dialog")).not.toHaveAttribute("data-psi-opening");
+  });
+
+  it("is no tab stop while showModal() looks, although it was one the last time", () => {
+    overflow();
+    const { rerender } = render(<Dialog open onClose={noop} title="T">B</Dialog>);
+    const body = screen.getByRole("group");
+    rerender(<Dialog open={false} onClose={noop} title="T">B</Dialog>);
+    let during: string | null = "unset";
+    vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (this: HTMLDialogElement) {
+      during = body.getAttribute("tabindex");
+      this.setAttribute("open", "");
+    });
+    rerender(<Dialog open onClose={noop} title="T">B</Dialog>);
+    expect(during).toBeNull();
+    expect(body).toHaveAttribute("tabindex", "0");
+  });
+
+  it("adds no marks in a DOM without layout", () => {
+    render(<Dialog open onClose={noop} title="T"><p>B</p></Dialog>);
+    const frame = screen.getByText("B").closest("[data-psi-dialog-body]")!.parentElement!;
+    expect(frame.getAttributeNames()).toEqual(["class"]);
   });
 
   it("closes with its animation when `open` turns false", () => {

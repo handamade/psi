@@ -5,6 +5,8 @@ import { afterNextFrame } from "../internal/afterNextFrame.js";
 export interface ModalOwner {
   /** Focus the dialog's `initialFocus`, if it has one. */
   focusInitial: () => void;
+  /** D201: lay out the body, once the browser has shown the dialog. */
+  settle: () => void;
   /** Close it as a hide does: reported as "unmount", reopened on a reveal. */
   hide: () => void;
   /** Undo `hide`, if the dialog is still meant to be open. */
@@ -28,10 +30,27 @@ const openModals: OpenModal[] = [];
  * removed leaves the list: its own effect reopens it. */
 const hiddenModals: OpenModal[] = [];
 
-/** D201: on a dialog while showModal() runs. Its scrolling parts do not scroll
- * then, because Chromium and Firefox give a scroll container the first focus,
- * before the controls. */
+/** D201: on a dialog while it is being shown. */
 const OPENING = "data-psi-opening";
+
+/** D201: showModal(), with the first focus on the first control. The browser
+ * would give it to a box that scrolls, as Chromium and Firefox do, or to a body
+ * that is still a tab stop from the last time. So for as long as it looks, the
+ * scrolling parts are overflow: hidden, which still lets it scroll a focused
+ * field into view, and the body is no tab stop. */
+function showSettled(el: HTMLDialogElement, settle: () => void): void {
+  const stops = Array.from(el.querySelectorAll("[data-psi-dialog-body][tabindex]"));
+  for (const stop of stops) stop.removeAttribute("tabindex");
+  el.removeAttribute(STILL);
+  el.setAttribute(OPENING, "");
+  try {
+    el.showModal();
+    settle();
+  } finally {
+    el.removeAttribute(OPENING);
+    for (const stop of stops) stop.setAttribute("tabindex", "0");
+  }
+}
 
 /** D201: on a dialog that closes with no closing animation. */
 export const STILL = "data-psi-still";
@@ -98,13 +117,7 @@ export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void
   for (const inner of inside) closeTracked(inner.el, true);
   const show = (modal: Omit<OpenModal, "over">) => {
     const over = new Set(otherModals(modal.el.ownerDocument));
-    modal.el.removeAttribute(STILL);
-    modal.el.setAttribute(OPENING, "");
-    try {
-      modal.el.showModal();
-    } finally {
-      modal.el.removeAttribute(OPENING);
-    }
+    showSettled(modal.el, modal.settle);
     forgetModal(modal.el);
     openModals.push({ ...modal, over });
     tellSubscribers();

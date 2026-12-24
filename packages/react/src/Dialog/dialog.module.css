@@ -126,6 +126,8 @@
    A transition beats the !important display above while it runs. */
 @supports (overlay: auto) and (interactivity: inert) {
   .dialog:not([open]) {
+    /* Set by Dialog when the page's scrollbar came back. */
+    right: calc(-1 * var(--_psi-dialog-scrollbar, 0px));
     interactivity: inert;
     pointer-events: none;
     transition:
@@ -186,9 +188,12 @@
   overflow-y: auto;
 }
 
+/* Never narrower than a word or a button: the panel then scrolls sideways,
+   where a footer that is too wide would stick out at its start, out of reach. */
 .header,
 .footer {
   flex: none;
+  min-inline-size: min-content;
 }
 
 .inlineStart .panel,
@@ -215,9 +220,10 @@
   margin-inline: calc(-1 * var(--psi-dialog-padding));
 }
 
-/* A component that rendered nothing leaves no gap. */
-.frame:has(> .body > .content:empty) {
-  display: none;
+/* Nothing in the flow, such as a closed dialog or a component that rendered
+   nothing: no second gap. */
+.frame[data-empty] {
+  margin-block-start: calc(-1 * var(--psi-dialog-gap) - var(--_psi-dialog-ring));
 }
 
 .body {
@@ -229,6 +235,11 @@
   padding-block: var(--_psi-dialog-ring);
   padding-inline: var(--psi-dialog-padding);
   scroll-padding-block: var(--_psi-dialog-ring);
+}
+
+/* Set by DialogBody while the content does not fit. Otherwise a shadow or a popup
+   in it may stick out, as it could before the body scrolled. */
+.body[data-scrolls] {
   overflow: auto;
 }
 
@@ -267,10 +278,6 @@
   .frame {
     flex: none;
     block-size: auto;
-  }
-
-  .body {
-    overflow: visible;
   }
 }
 
@@ -314,8 +321,11 @@
   margin-inline: auto max(-12px, -1 * var(--_psi-button-end, 0px));
 }
 
+/* Buttons that do not fit beside each other, on a phone or at 400% zoom, take a
+   second line (D201). */
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--psi-dialog-footer-gap);
 }
