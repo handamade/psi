@@ -15,11 +15,10 @@ export function frameTheme(search: string): FrameTheme {
 }
 
 /**
- * Paint the stored brand's member for the frame's own mode. The stored cache
- * holds the properties of whichever mode the homepage was painted in, so it
- * cannot serve both segments: a light cache in the dark segment paints a light
- * body. Derive the pair from the vector and take this mode's member. acme and
- * ember don't take a brand.
+ * Paint the stored brand's member for the frame's own mode, never the visitor's:
+ * a light member in the dark segment paints a light body. Derived from the
+ * vector, so a cache that has drifted is not trusted. acme and ember don't take
+ * a brand.
  */
 export function paintFrameBrand(theme: FrameTheme): void {
   clearAppliedTheme();

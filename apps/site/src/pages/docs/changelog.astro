@@ -2,7 +2,7 @@
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import H2 from "../../components/H2.astro";
 import { UPDATES } from "../../content/updates";
-import { changelogMd, entryAnchor } from "../../lib/changelog";
+import { changelogMd, codeParts, entryAnchor } from "../../lib/changelog";
 
 const headings = UPDATES.map((u) => ({ depth: 2, slug: entryAnchor(u.title), text: u.title }));
 const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
@@ -13,7 +13,7 @@ const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-
     <section>
       <H2 id={headings[i].slug}>{u.title}</H2>
       <p><time datetime={u.date}>{fmt(u.date)}</time> · {u.tag}</p>
-      <p>{u.body}</p>
+      <p>{codeParts(u.body).map((p) => (p.code ? <code>{p.text}</code> : p.text))}</p>
       {u.links && u.links.length > 0 && (
         <p>
           {u.links.map((l, j) => (

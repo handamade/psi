@@ -6,12 +6,12 @@ import { CanopyFrame } from "../../../../home/CanopyFrame";
 <Base title="Canopy, a greenhouse monitor — Psi" description="Canopy, a demo built only from Psi, shown in the homepage's frame.">
   <meta slot="head" name="robots" content="noindex" />
   <!-- Canopy brings its own <main> and <header>, so there is no wrapper here.
-       This runs after Base's boot script, before paint: ?theme= picks the theme
+       This runs in the head, after Base's boot script and before any paint: ?theme= picks the theme
        (anything else is dark, as frameTheme in CanopyFrame.tsx). Base painted the
-       stored brand's cache, which holds the mode the homepage was painted in, so it
-       is stripped and kept only when that mode is this frame's. CanopyFrame then
-       derives this mode's member from the vector, and follows later changes. -->
-  <script is:inline>
+       stored brand for the visitor's mode, so that is stripped and this frame's
+       member painted instead. CanopyFrame then derives it from the vector, and
+       follows later changes. -->
+  <script is:inline slot="head">
     (function () {
       var doc = document.documentElement;
       var theme = new URLSearchParams(location.search).get("theme");
@@ -26,9 +26,10 @@ import { CanopyFrame } from "../../../../home/CanopyFrame";
         if (doc.style[i].indexOf("--psi-") === 0) doc.style.removeProperty(doc.style[i]);
       }
       delete doc.dataset.psiCustom;
-      if (brand && brand.mode === theme && brand.cache && typeof brand.cache === "object") {
-        for (var name in brand.cache) {
-          if (name.indexOf("--psi-") === 0) doc.style.setProperty(name, brand.cache[name]);
+      var cache = brand && brand.caches && brand.caches[theme];
+      if (cache && typeof cache === "object") {
+        for (var name in cache) {
+          if (name.indexOf("--psi-") === 0) doc.style.setProperty(name, cache[name]);
         }
         doc.dataset.psiCustom = "";
       }

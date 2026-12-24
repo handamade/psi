@@ -43,3 +43,7 @@ export { IconColumns } from "./IconColumns.js";
 // D203 — the date pickers' button.
 export { IconCalendar } from "./IconCalendar.js";
 export { IconArrowUp } from "./IconArrowUp.js";
+// D209 — light, dark and system.
+export { IconSun } from "./IconSun.js";
+export { IconMoon } from "./IconMoon.js";
+export { IconMonitor } from "./IconMonitor.js";

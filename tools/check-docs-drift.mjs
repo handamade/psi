@@ -32,6 +32,9 @@ const claims = [
   ["packages/react/README.md", /(\d+) React 19 components/, nc],
   ["packages/react/llms.txt", /(\d+) React 19 components/, nc],
   ["packages/mcp/README.md", /(\d+) React 19 components/, nc],
+  // D209: both had said 38 for seven icons.
+  ["README.md", /(\d+) icons/, ni],
+  ["packages/react/llms.txt", /Icons \((\d+)\)/, ni],
   ["packages/react/llms.txt", /(\d+) composition patterns/, np],
   ["packages/mcp/README.md", /(\d+) composition patterns/, np],
   ["packages/mcp/llms.txt", /(\d+) composition patterns/, np],
