@@ -37,6 +37,7 @@ export interface PsiWords {
    * (D188), which is a button. It has no prop. @default "Close sidebar" */
   AppShell?: { closeSidebarLabel?: string };
   Banner?: { dismissLabel?: string };
+  Breadcrumb?: { "aria-label"?: string; moreLabel?: (hidden: number) => string };
   Combobox?: {
     clearLabel?: string;
     toggleLabel?: string;
