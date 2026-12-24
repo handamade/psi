@@ -31,6 +31,8 @@
   "IconLogOut": ["log out", "sign out", "exit", "leave"],
   "IconMenu": ["menu", "hamburger", "navigation", "sidebar toggle"],
   "IconMinus": ["minus", "subtract", "remove", "collapse", "decrease"],
+  "IconMonitor": ["monitor", "screen", "computer", "display", "system theme"],
+  "IconMoon": ["moon", "dark mode", "dark theme", "night"],
   "IconMoreHorizontal": ["more", "ellipsis", "overflow", "row actions", "options"],
   "IconPlus": ["plus", "add", "create", "new", "increase"],
   "IconScrollText": ["scroll", "log", "document", "terms", "audit trail"],
@@ -38,6 +40,7 @@
   "IconSettings": ["settings", "gear", "cog", "preferences", "configure"],
   "IconShieldCheck": ["shield", "security", "verified", "protected", "permissions"],
   "IconSimCard": ["sim card", "mobile", "device", "connectivity", "iccid"],
+  "IconSun": ["sun", "light mode", "light theme", "day", "brightness"],
   "IconTrash": ["trash", "delete", "remove", "bin", "discard"],
   "IconUser": ["user", "person", "account", "profile", "member"],
   "IconX": ["x", "twitter", "brand", "social"]

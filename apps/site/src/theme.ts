@@ -8,15 +8,14 @@ export type Mode = "light" | "dark";
 
 export interface StoredBrand {
   vector: BrandVector;
-  /** Resolved custom properties for the mode the page was painted in, so the
-   * boot script can paint before `generate/` is available. Rewritten whenever
-   * it drifts, and on every mode change. */
-  cache: Record<string, string>;
-  /** The mode `cache` was resolved for. A page that paints a fixed mode (the
-   * Canopy frame) applies the cache only when this matches, and derives the
-   * other member itself. Absent in brands stored before it was recorded. */
-  mode?: Mode;
+  /** Resolved custom properties of both members, so a boot script can paint
+   * the one its page is in before `generate/` is available (D209). Rewritten by
+   * the homepage whenever they drift. A brand stored before D209 has one
+   * member's, as `cache`, which only Base.astro's boot script still reads. */
+  caches: BrandCaches;
 }
+
+export type BrandCaches = Record<Mode, Record<string, string>>;
 
 function isMode(value: unknown): value is Mode {
   return value === "light" || value === "dark";
@@ -56,14 +55,13 @@ export function readStoredBrand(): StoredBrand | null {
   if (raw === null) return null;
 
   try {
-    const parsed = JSON.parse(raw) as { vector?: unknown; cache?: unknown };
+    const parsed = JSON.parse(raw) as { vector?: unknown; caches?: Partial<Record<Mode, unknown>> };
     if (!isBrandVector(parsed.vector)) throw new Error("invalid vector");
-    const cache =
-      typeof parsed.cache === "object" && parsed.cache !== null
-        ? (parsed.cache as Record<string, string>)
-        : {};
-    const mode = (parsed as { mode?: unknown }).mode;
-    return isMode(mode) ? { vector: parsed.vector, cache, mode } : { vector: parsed.vector, cache };
+    const member = (mode: Mode) => {
+      const cache = parsed.caches?.[mode];
+      return typeof cache === "object" && cache !== null ? (cache as Record<string, string>) : {};
+    };
+    return { vector: parsed.vector, caches: { light: member("light"), dark: member("dark") } };
   } catch {
     try {
       localStorage.removeItem(BRAND_KEY);
@@ -183,7 +181,7 @@ export function useModePref(): [ModePref, Mode, (p: ModePref) => void, (m: Mode)
 /** Brand state. Orthogonal to mode: reset clears this and never touches that. */
 export function useBrand(): {
   brand: BrandVector | null;
-  setBrand: (v: BrandVector, cache: Record<string, string>, mode?: Mode) => void;
+  setBrand: (v: BrandVector, caches: BrandCaches) => void;
   reset: () => void;
 } {
   // Same reason as useModePref: null on the server and on the first client
@@ -193,10 +191,10 @@ export function useBrand(): {
     setBrandState(readStoredBrand()?.vector ?? null);
   }, []);
 
-  const setBrand = useCallback((v: BrandVector, cache: Record<string, string>, mode?: Mode) => {
+  const setBrand = useCallback((v: BrandVector, caches: BrandCaches) => {
     setBrandState(v);
     try {
-      localStorage.setItem(BRAND_KEY, JSON.stringify(mode ? { vector: v, cache, mode } : { vector: v, cache }));
+      localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, caches }));
     } catch {
       /* storage unavailable */
     }

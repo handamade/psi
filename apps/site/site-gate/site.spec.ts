@@ -395,8 +395,9 @@ test("every trace Storybook link names a story Storybook built", async ({ page }
   expect(checked).toBeGreaterThanOrEqual(4);
 });
 
-/** A brand as the homepage stores it. The cache is a stand-in whose one value
- * is a light background, as if the homepage had been painted light. */
+/** A brand as the homepage stored it before D209: one mode's colours. The cache is
+ * a stand-in whose one value is a light background, as if the homepage had been
+ * painted light. */
 const LIGHT_PAINTED_BRAND = {
   vector: { hue: 30, chroma: "vivid", mode: "light", radius: 8, name: "gate-brand" },
   cache: { "--psi-bg-primary": "oklch(0.99 0 0)" },

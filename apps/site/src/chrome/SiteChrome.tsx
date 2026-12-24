@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button, Dialog, IconButton, IconGitHub, IconMenu, IconSearch, Link, Menu, MenuRadioGroup, MenuRadioItem, SegmentedControl, Segment } from "@handamade/psi-react";
+import { Button, Dialog, IconButton, IconGitHub, IconMenu, IconMonitor, IconMoon, IconSearch, IconSun, Link, Menu, MenuRadioGroup, MenuRadioItem, SegmentedControl, Segment } from "@handamade/psi-react";
 
 import { releaseVersion } from "virtual:psi-facts";
 
 import { SearchDialog } from "../components/SearchDialog";
+import { OPEN_SEARCH_EVENT } from "../lib/search";
 import { REPO_URL, STORYBOOK_BASE } from "../lib/storybook";
 import { PsiLogo } from "../PsiLogo";
 import { useModePref, type ModePref } from "../theme";
@@ -34,26 +35,25 @@ function ModeControl({ pref, onPref, fill }: { pref: ModePref; onPref: (p: ModeP
 
 const MODES = [["light", "Light"], ["dark", "Dark"], ["system", "System"]] as const;
 
-/** Sun, moon and monitor are not in the icon set yet; drawn to its grid
- * (24 box, 2px round stroke). The trigger shows the mode that is selected. */
-const MODE_PATHS: Record<ModePref, string[]> = {
-  light: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41", "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41"],
-  dark: ["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
-  system: ["M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M8 21h8", "M12 17v4"],
-};
+const MODE_ICONS = { light: IconSun, dark: IconMoon, system: IconMonitor } satisfies Record<ModePref, unknown>;
 
-function IconMode({ mode }: { mode: ModePref }) {
-  return (
-    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      {MODE_PATHS[mode].map((d) => <path key={d} d={d} />)}
-    </svg>
-  );
+/** The page whose section `path` is in: the longest of PAGES it starts with. */
+function sectionOf(path: string): string | undefined {
+  return PAGES.map(([, href]) => href)
+    .filter((href) => path.startsWith(href))
+    .sort((a, b) => b.length - a.length)[0];
 }
 
-export function SiteChrome({ sidebar }: { sidebar?: { open: boolean; onToggle: () => void; id: string } } = {}) {
+export function SiteChrome({ currentPath, sidebar }: {
+  /** This page's address, for the mark in the bottom bar. Left out where the page is in no section. */
+  currentPath?: string;
+  sidebar?: { open: boolean; onToggle: () => void; id: string };
+} = {}) {
+  const section = currentPath && sectionOf(currentPath);
   // `shown`, not the stored preference: a derived brand can paint its own mode
   // over an explicit one, and the control must say what the page is.
   const [, , setPref, , shown] = useModePref();
+  const IconMode = MODE_ICONS[shown];
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
@@ -86,6 +86,11 @@ export function SiteChrome({ sidebar }: { sidebar?: { open: boolean; onToggle: (
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [apple]);
+  useEffect(() => {
+    const onOpen = () => setSearchOpen(true);
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SEARCH_EVENT, onOpen);
+  }, []);
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -124,7 +129,7 @@ export function SiteChrome({ sidebar }: { sidebar?: { open: boolean; onToggle: (
           </IconButton>
           <span className="site-header-mode">
             <Menu open={modeOpen} onClose={() => setModeOpen(false)} placement="bottom-end" aria-label="Colour mode"
-              trigger={<IconButton size={32} variant="ghost" aria-label={`Colour mode: ${shown}`} onClick={() => setModeOpen((o) => !o)}><IconMode mode={shown} /></IconButton>}>
+              trigger={<IconButton size={32} variant="ghost" aria-label={`Colour mode: ${shown}`} onClick={() => setModeOpen((o) => !o)}><IconMode size={16} aria-hidden="true" /></IconButton>}>
               <MenuRadioGroup value={shown} onValueChange={(value) => setPref(value as ModePref)}>
                 {MODES.map(([value, label]) => <MenuRadioItem key={value} value={value}>{label}</MenuRadioItem>)}
               </MenuRadioGroup>
@@ -138,7 +143,7 @@ export function SiteChrome({ sidebar }: { sidebar?: { open: boolean; onToggle: (
 
       <nav className="site-bottom-bar" aria-label="Site, bottom">
         {PAGES.map(([label, href]) => (
-          <a key={href} href={href}>{label}</a>
+          <a key={href} href={href} aria-current={href !== section ? undefined : href === currentPath ? "page" : "true"}>{label}</a>
         ))}
         <button ref={menuButton} type="button" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(true)}>
           <IconMenu size={16} aria-hidden="true" />

@@ -80,7 +80,8 @@ export function TraceIsland({ data, storybookHref, figmaHref, componentCount, th
           ))}
         </TabList>
         {SURFACES.map(([s]) => (
-          <TabPanel key={s} value={s}>
+          // By target too: below 960px the panel scrolls, and a new target starts at its top.
+          <TabPanel key={`${target} ${s}`} value={s}>
             <ExcerptView e={data[target][s]} href={hrefFor(s)} />
           </TabPanel>
         ))}
@@ -97,7 +98,7 @@ export function TraceIsland({ data, storybookHref, figmaHref, componentCount, th
     );
   }
   return (
-    <Tabs value={view} onValueChange={setView}>
+    <Tabs value={view} onValueChange={setView} className="surfaces-narrow">
       <SegmentedControl aria-label="Surfaces view" fill>
         <Segment value="map">Map</Segment>
         <Segment value="trace">Trace</Segment>

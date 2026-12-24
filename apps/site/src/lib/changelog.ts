@@ -15,6 +15,14 @@ export function changelogMd(entries: UpdateEntry[]): string {
   return parts.join("\n") + "\n";
 }
 
+/** An entry's text, parted at its backticks, for the page to draw the names in `<code>`. */
+export function codeParts(text: string): { code: boolean; text: string }[] {
+  return text
+    .split("`")
+    .map((part, i) => ({ code: i % 2 === 1, text: part }))
+    .filter((part) => part.text !== "");
+}
+
 /** The heading anchor for an entry: a release's version ("0-34-0"), or a slug of the
  * whole title, so titles that share a first word still get distinct anchors. */
 export function entryAnchor(title: string): string {

@@ -25,13 +25,13 @@ describe("frameTheme", () => {
 });
 
 describe("paintFrameBrand", () => {
-  // The stored cache is whichever member the homepage was painted in: here, light.
+  // The boot script painted the visitor's mode: here, light.
   beforeEach(() => {
-    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector, cache: pair.light.customProperties, mode: "light" }));
+    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector, caches: { light: pair.light.customProperties, dark: pair.dark.customProperties } }));
     for (const [n, v] of Object.entries(pair.light.customProperties)) root.style.setProperty(n, v);
   });
 
-  it("paints the dark member in the dark segment, not the stored light cache", () => {
+  it("paints the dark member in the dark segment, not the light one already painted", () => {
     paintFrameBrand("dark");
     const name = "--psi-bg-primary";
     expect(pair.dark.customProperties[name]).not.toBe(pair.light.customProperties[name]);
