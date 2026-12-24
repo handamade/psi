@@ -57,7 +57,7 @@ const words: PsiWords = {
   FileInput: { chooseText: "Datei wählen", changeText: "Ändern", emptyText: "Keine Datei" },
   LongList: { moreLabel: (hidden) => `${hidden} weitere zeigen`, lessLabel: "Weniger zeigen" },
   Meter: { valueText: (value, max) => `${value} von ${max}` },
-  Pagination: { previousLabel: "Vorige Seite", nextLabel: "Nächste Seite", pageMessage: (page, count) => `Seite ${page} von ${count}`, "aria-label": "Seiten" },
+  Pagination: { previousLabel: "Vorige Seite", nextLabel: "Nächste Seite", pageMessage: (page, count) => `Seite ${page} von ${count}`, rangeLabel: ({ from, to, total }) => `${from} bis ${to} von ${total}`, firstLabel: "Erste Seite", lastLabel: "Letzte Seite", goToLabel: "Gehe zu", goToSubmitLabel: "Los", "aria-label": "Seiten" },
   Select: { loadingMessage: "Lädt…", loadedMessage: "Geladen" },
   Split: { collapsedText: "Eingeklappt", valueText: (size) => `${size} Prozent` },
   Table: { selectAllLabel: "Alle Zeilen wählen", selectRowLabel: "Zeile wählen" },
@@ -120,6 +120,24 @@ const cases: [string, ReactElement, string[], ReactElement, string[]][] = [
     ["Own", "Own T", "Own R"],
   ],
 ];
+
+describe("the pager's parts (D200)", () => {
+  const parts = { itemCount: 120, pageSize: 50, firstAndLast: true, goToPage: true };
+  const said = ["51 bis 100 von 120", "Erste Seite", "Letzte Seite", "Gehe zu", "Los"];
+
+  it("take the provider's words, and their own props before them", () => {
+    const { unmount } = render(<PsiProvider words={words}><Pagination page={2} pageCount={3} onPageChange={noop} {...parts} /></PsiProvider>);
+    for (const word of said) expect(html()).toContain(word);
+    unmount();
+    render(
+      <PsiProvider words={words}>
+        <Pagination page={2} pageCount={3} onPageChange={noop} {...parts} rangeLabel={() => "Own range"} firstLabel="Own F" lastLabel="Own L" goToLabel="Own G" goToSubmitLabel="Own S" />
+      </PsiProvider>,
+    );
+    for (const word of said) expect(html()).not.toContain(word);
+    for (const word of ["Own range", "Own F", "Own L", "Own G", "Own S"]) expect(html()).toContain(word);
+  });
+});
 
 describe("words on PsiProvider (D180)", () => {
   it.each(cases)("%s: the provider's word, and its own prop before it", (_name, plain, expected, own, ownWords) => {

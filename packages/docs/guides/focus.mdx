@@ -111,8 +111,8 @@ These keep focus inside a Psi widget, so its keyboard keeps working. They follow
 | `Menu` | The focused item is removed | The item now at its position; in an empty menu, the menu |
 | `Dialog` | A focused control inside is removed or disabled | `initialFocus`, else the dialog |
 | `Popover` | A focused control inside is removed or disabled | `initialFocus`, else the panel |
-| `Pagination` | The arrow you pressed becomes disabled | The current page |
-| `CursorPagination` | The arrow you pressed becomes disabled | The other arrow |
+| `Pagination` | The arrow you pressed becomes disabled, with `busy` once the page is there | The current page |
+| `CursorPagination` | The arrow you pressed becomes disabled, with `busy` once the page is there | The other arrow |
 
 A widget's own rescue inside a `Dialog` runs before the `Dialog`'s, and so does an effect of yours that moves focus. The `Dialog`'s applies only when focus is still lost a frame later, and only in the topmost open dialog.
 

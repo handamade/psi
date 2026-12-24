@@ -97,3 +97,38 @@ for (const [name, story] of [["dialog", "components-dialog--form-dialog"], ["dra
     for (const c of cut) expect(c).toEqual({ hidden: 0, position: "absolute" });
   });
 }
+
+/* D200 — a table in its container, and a whole application. */
+test("a TableContainer prints every row and no sticky header over them @interaction", async ({ page }) => {
+  await open(page, "data-table--in-container");
+  await page.emulateMedia({ media: "print" });
+  const m = await page.locator("#storybook-root [role=region]").first().evaluate((c) => {
+    const box = c.getBoundingClientRect();
+    const rows = [...c.querySelectorAll("tbody tr")].map((r) => r.getBoundingClientRect());
+    return {
+      rows: rows.length,
+      past: rows.filter((r) => r.bottom > box.bottom + 0.5).length,
+      headTop: c.querySelector("thead")!.getBoundingClientRect().bottom <= rows[0].top + 0.5,
+      head: getComputedStyle(c.querySelector("thead")!).position,
+    };
+  });
+  expect(m).toEqual({ rows: 20, past: 0, headTop: true, head: "static" });
+});
+
+for (const [name, story] of [["open", "default"], ["closed, sliding", "sliding-closed"], ["sliding", "sliding"], ["in a frame theme", "frame-theme"]] as const) {
+  test(`an AppShell prints its whole page, sidebar ${name} @interaction`, async ({ page }) => {
+    await open(page, `components-appshell--${story}`);
+    await page.locator("main").evaluate((main) =>
+      main.insertAdjacentHTML("beforeend", Array.from({ length: 200 }, (_, i) => `<p style="margin: 0; block-size: 20px">Line ${i + 1}</p>`).join("")));
+    // 200 lines of 20px, and an A4 sheet has room for about 1,045px.
+    expect(await sheets(page)).toBeGreaterThanOrEqual(4);
+    await page.emulateMedia({ media: "print" });
+    const m = await page.locator("main").evaluate((main) => {
+      const last = main.lastElementChild!.getBoundingClientRect();
+      const box = main.getBoundingClientRect();
+      const sidebar = document.getElementById("sidebar")!;
+      return { cut: main.scrollHeight - main.clientHeight, past: last.bottom > box.bottom + 0.5, sidebar: getComputedStyle(sidebar).display !== "none", wide: box.width > 600 };
+    });
+    expect(m).toEqual({ cut: 0, past: false, sidebar: story !== "sliding-closed", wide: true });
+  });
+}

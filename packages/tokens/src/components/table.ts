@@ -73,6 +73,13 @@ export const tableVars: Record<string, string> = {
   "sell-fg": "var(--psi-fg-sell)",
   "flash-up-bg": "var(--psi-fill-tint-up)",
   "flash-down-bg": "var(--psi-fill-tint-down)",
+  // D200: the button that opens a row, on every row surface. Its hover is a step
+  // over the row's own.
+  "expand-fg": "var(--psi-fg-secondary)",
+  "expand-bg-hover": "var(--psi-fill-neutral4)",
+  // Less above than below: the row's own room is above.
+  "detail-padding-block-start": "var(--psi-space-4)",
+  "detail-padding-block-end": "var(--psi-space-16)",
   // How long a flash takes to fade once it has been held.
   "flash-duration": "var(--psi-motion-emphasis-duration)",
   "flash-ease": "var(--psi-motion-emphasis-ease)",

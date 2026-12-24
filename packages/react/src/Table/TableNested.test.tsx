@@ -45,4 +45,16 @@ describe("a table nested in a cell (D194)", () => {
     expect(doubled(container)).toEqual([]);
     expect(getByRole("region", { name: "Trades" })).toBeTruthy();
   });
+
+  it("does not take the outer container's id for a sticky caption (D200)", () => {
+    const { container } = render(
+      <TableContainer>
+        <Table>
+          <TableCaption>Trades</TableCaption>
+          <TableBody><TableRow><TableCell><Table><TableCaption sticky>Legs</TableCaption><TableBody><TableRow><TableCell>x</TableCell></TableRow></TableBody></Table></TableCell></TableRow></TableBody>
+        </Table>
+      </TableContainer>,
+    );
+    expect(doubled(container)).toEqual([]);
+  });
 });
