@@ -14,7 +14,8 @@ export const comboboxVars: Record<string, string> = {
   "focus-ring": "var(--psi-border-focus)",
   "chevron-fg": "var(--psi-fg-secondary)",
   radius: "var(--psi-control-radius)",
-  // D191: a Tag's fill is this control's own colour in light (1.00:1).
+  // D191: where one Tag ends and the next begins. Their neutral tint shows on
+  // this control (1.12:1 in light, D197), but not that strongly.
   "tag-border": "var(--psi-border-neutral)",
 
   "24-height": "var(--psi-control-24-height)",

@@ -23,7 +23,7 @@ export const statusTagVars: Record<string, string> = {
   "danger-fg": "var(--psi-fg-static-white)",
   "danger-glyph": "var(--psi-fg-static-white)",
 
-  "neutral-subtle-bg": "var(--psi-fill-neutral2)",
+  "neutral-subtle-bg": "var(--psi-fill-tint-neutral)",
   "neutral-subtle-fg": "var(--psi-fg-secondary)",
   "neutral-subtle-glyph": "var(--psi-fg-secondary)",
 

@@ -9,7 +9,9 @@ const lightBase: ThemeDef = {
   bgSecondary: token({ from: slot.canvas, l: delta(+0.03), scopes: ["surface"] }),
 
   fgPrimary: token({ from: slot.ink, l: set(0.3), c: set(0.03), scopes: ["text"] }),
-  fgSecondary: token({ from: ref.fgPrimary, alpha: 0.7, scopes: ["text"] }),
+  /** D197: 72%, the least that clears 4.5 on the three status tints, where a
+   * Field's hint or a caption sits inside an InlineAlert; 70% read 4.34. */
+  fgSecondary: token({ from: ref.fgPrimary, alpha: 0.72, scopes: ["text"] }),
   /** For decorative marks only, never text: no gate holds it (D175). In light
    * it does not reach the 3:1 a meaningful icon needs either. */
   fgTertiary: token({ from: ref.fgPrimary, alpha: 0.5, scopes: ["text"] }),
@@ -38,6 +40,9 @@ const lightBase: ThemeDef = {
   fgSuccessOnTint: token({ from: slot.success, l: set(0.45), c: cap(0.1112), scopes: ["text"] }),
   fgWarningOnTint: token({ from: slot.warning, l: set(0.45), c: cap(0.0949), scopes: ["text"] }),
   fgDangerOnTint: token({ from: slot.danger, l: set(0.45), c: cap(0.1824), scopes: ["text"] }),
+  /** D197: the accent label of a subtle Tag, held over the same rows. fgAccent
+   * reads 4.47 on a selected one, and one hundredth darker is enough. */
+  fgAccentOnTint: token({ from: slot.accent, l: set(0.47), c: cap(0.1917), scopes: ["text"] }),
 
   // D194: up, down, buy and sell (src/direction.ts).
   ...directionTokens("light"),
@@ -61,6 +66,10 @@ const lightBase: ThemeDef = {
   fillTintSuccess: token({ from: ref.fgSuccess, alpha: 0.12, scopes: ["surface"] }),
   fillTintWarning: token({ from: ref.fgWarning, alpha: 0.12, scopes: ["surface"] }),
   fillTintDanger: token({ from: ref.fgDanger, alpha: 0.12, scopes: ["surface"] }),
+  /** D197: the background of a subtle neutral Tag and StatusTag. A tint, not a
+   * step of the grey ramp: every step is the colour of one row or another, and
+   * a tint shows on all of them (tintSeparationPairs). */
+  fillTintNeutral: token({ from: ref.fgPrimary, alpha: 0.06, scopes: ["surface"] }),
 
   /** D46: the static-white SURFACE (switch thumb) — pure ref, byte-identical
    * with fgStaticWhite; scoped for what it is. */

@@ -21,12 +21,13 @@ describe("customer theme registry", () => {
     const def = assembleCustomerTheme({ palette: acmePalette, slots: acmeSlots });
     // D162: the chart series are re-solved against the customer's own surfaces,
     // so they differ from the base's. D194: the up and down inks are the base's
-    // formula with the chroma this brand's own green and red hold in sRGB.
+    // formula with the chroma this brand's own green and red hold in sRGB, and
+    // D197: so is the accent label of a tag.
     // Everything else is the base unchanged.
     const withoutSeries = (t: Record<string, unknown>) =>
-      Object.fromEntries(Object.entries(t).filter(([name]) => ![...CHART_SERIES_NAMES, "fgUp", "fgDown"].some((n) => n === name)));
+      Object.fromEntries(Object.entries(t).filter(([name]) => ![...CHART_SERIES_NAMES, "fgUp", "fgDown", "fgAccentOnTint"].some((n) => n === name)));
     expect(withoutSeries(def)).toEqual(withoutSeries(lightTheme));
-    for (const name of ["fgUp", "fgDown"]) {
+    for (const name of ["fgUp", "fgDown", "fgAccentOnTint"]) {
       expect({ ...def[name], c: undefined }).toEqual({ ...lightTheme[name], c: undefined });
     }
   });

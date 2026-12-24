@@ -127,7 +127,7 @@ export const Specimens: Story = {
               <span
                 style={{
                   font: "var(--psi-text-12-16-regular)",
-                  color: "var(--psi-fg-tertiary)",
+                  color: "var(--psi-fg-secondary)",
                 }}
               >
                 {curve}
@@ -150,7 +150,7 @@ export const Specimens: Story = {
       <p
         style={{
           font: "var(--psi-text-12-16-regular)",
-          color: "var(--psi-fg-tertiary)",
+          color: "var(--psi-fg-secondary)",
         }}
       >
         D30: &ldquo;All --psi-duration-* zero under prefers-reduced-motion;

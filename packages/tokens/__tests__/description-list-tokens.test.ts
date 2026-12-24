@@ -40,7 +40,7 @@ describe("description-list tokens", () => {
     // fgPrimary and fgSecondary on bgPrimary/bgSecondary are in wcagAAPairs
     // already; a key/value list introduces no new foreground. Counts pinned so
     // a later edit that quietly adds an ungated colour shows up in the diff.
-    expect(wcagAAPairs).toHaveLength(44); // 28 + the three D86 tint pairs + the D119 link pair + D173's twelve status labels
+    expect(wcagAAPairs).toHaveLength(58); // 28 + the three D86 tint pairs + the D119 link pair + D173's twelve status labels + D197's fourteen: the accent label and secondary text on tints
     expect(componentLabelPairs).toHaveLength(5);
   });
 });

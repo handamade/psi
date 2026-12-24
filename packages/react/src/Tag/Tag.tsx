@@ -100,7 +100,14 @@ const subtleVariantClass: Record<Variant, string> = {
  * tag uses `--psi-fg-{status}-on-tint`, not `--psi-fg-{status}`, so it passes
  * AA in a table row. A theme built from your own `fgSuccess`, `fgWarning` or
  * `fgDanger` still colours it. If your CSS sets `--psi-fg-danger` directly,
- * set `--psi-fg-danger-on-tint` too. */
+ * set `--psi-fg-danger-on-tint` too.
+ *
+ * Changed in 0.47.0: a subtle `accent` tag's label uses
+ * `--psi-fg-accent-on-tint`, not `--psi-fg-accent`, for the same reason, and a
+ * subtle `neutral` tag's background is `--psi-fill-tint-neutral`, not
+ * `--psi-fill-neutral2`, so it shows on the page and on every table row. If
+ * your CSS sets `--psi-fg-accent` directly, set `--psi-fg-accent-on-tint`
+ * too. */
 export function Tag({
   variant = "neutral",
   subtle = false,

@@ -61,7 +61,7 @@ function withAlpha(hex: string, alpha: number): string {
 /**
  * The gate, and it must be the SAME set `scripts/build.ts` runs over every
  * committed theme: `[...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs]`,
- * 87 pairs (85 until D191's `fillAccent` on both surfaces; 81 until D175's `borderFocus` on the four alert fills; 61 until
+ * 101 pairs (87 until D197's accent labels and secondary text on tints; 85 until D191's `fillAccent` on both surfaces; 81 until D175's `borderFocus` on the four alert fills; 61 until
  * D173's status labels and shapes on their tags; 49 until
  * D162's six chart series on both surfaces; 33 until D106, 38 until D120, 40 until D122, 46 until D119's
  * fgAccent on bgSecondary, 47 until D146's `borderFocus` on both surfaces; D62
@@ -73,8 +73,9 @@ function withAlpha(hex: string, alpha: number): string {
  * covers the four alert fills), nor `fillAccent`, whose lightness
  * `buildBrandPalette` sets; the twelve chart
  * series pairs are solved by `assembleCustomerTheme`, in `chart-series.ts`. Nor
- * are the `fg{Status}OnTint` pairs (D173): `mergeCustomerTheme` moves an ink that
- * fails, in `on-tint.ts`, and the sweep test proves every derived theme passes.
+ * are the `fg{Status}OnTint` and `fgAccentOnTint` pairs, nor `fgSecondary` on a
+ * tint (D173, D197): `mergeCustomerTheme` moves a colour that fails, in
+ * `on-tint.ts`, and the sweep test proves every derived theme passes.
  *
  * Checking only `wcagAAPairs` (28) is what let "a theme derived from any
  * prompt clears the AA matrix by construction" ship false a third time. The

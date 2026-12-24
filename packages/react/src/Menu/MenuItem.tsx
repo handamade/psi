@@ -15,7 +15,12 @@ export interface MenuItemProps {
 
 /** One action in a Menu. Renders a real <button> so activation, Enter and
  * Space come from the platform; the roving tabindex is applied by Menu's
- * keyboard hook, which finds items via [data-psi-menu-item] (D53). */
+ * keyboard hook, which finds items via [data-psi-menu-item] (D53).
+ *
+ * Changed in 0.47.0: a `danger` item's text is `--psi-fg-danger-on-tint`, not
+ * `--psi-fg-danger`, so that it passes AA on a hovered item in every theme. If
+ * your CSS sets `--psi-fg-danger` directly, set `--psi-fg-danger-on-tint`
+ * too. */
 export function MenuItem({ children, onSelect, variant = "neutral", disabled = false }: MenuItemProps) {
   const { close } = useContext(MenuContext);
 

@@ -5,7 +5,7 @@ import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
 import { validate } from "../dsl/validator.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutWarnings } from "../gamut.js";
-import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, type ContrastResult } from "../contrast-matrix.js";
+import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, tintSeparationPairs, type ContrastResult } from "../contrast-matrix.js";
 import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
@@ -64,8 +64,8 @@ const MARKET_INKS: readonly string[] = ["up", "down", "buy", "sell"].map((tone) 
 
 export interface GatedTheme {
   resolved: ResolvedTheme;
-  /** Non-fatal warnings: gamut, and for a consumer theme the chart ΔE floor
-   * and the market colours (D194). */
+  /** Non-fatal warnings: gamut, and for a consumer theme the chart ΔE floor,
+   * the market colours (D194) and text on a tint (D197). */
   warnings: string[];
   /** D194: the theme under each direction preset. */
   direction: DirectionReport[];
@@ -80,6 +80,12 @@ export interface GateOptions {
    * "fail" (the default) holds Psi's shipped themes to it; "warn" is for a
    * consumer theme, which built before these colours existed. */
   direction?: "fail" | "warn";
+  /** D197 — what secondary text or an accent label under 4.5:1 on a tint, a
+   * danger label under it on a menu row, or a neutral tint that cannot be told
+   * from its surface, does. "fail" (the
+   * default) holds Psi's shipped themes to it; "warn" is for a consumer theme,
+   * which was never held to it before. */
+  tints?: "fail" | "warn";
   /** Chart failures found before gating, when the series could not be solved
    * at all. The theme's own series pairs are then left out of the contrast
    * report, which would only repeat them, and every other failure is kept. */
@@ -102,15 +108,28 @@ export function gateTheme(
 
   const unsolved = (options.chartFailures ?? []).length > 0;
   const seriesNames = new Set<string>(CHART_SERIES_NAMES);
-  const contrastFailures = checkContrast(resolved, [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs])
+  const contrastFailures = checkContrast(resolved, [...wcagAAPairs, ...componentLabelPairs, ...nonTextPairs, ...tintSeparationPairs])
     .filter((r) => !r.pass && !(unsolved && seriesNames.has(r.fg)));
+  if (options.tints === "warn") {
+    const onTint = (r: ContrastResult) => (r.fg === "fgSecondary" && r.bg.startsWith("fillTint")) || r.fg === "fgAccentOnTint" || r.fg === "fillTintNeutral";
+    for (const r of contrastFailures.filter(onTint)) {
+      warnings.push(`tints in "${name}": ${r.fg} on ${describeBackground(r)} is ${r.ratio} (need ${r.minRatio})`);
+    }
+    contrastFailures.splice(0, contrastFailures.length, ...contrastFailures.filter((r) => !onTint(r)));
+  }
   // D175 — what each component's text token resolves to, on its own surface.
   const componentText = checkComponentText(resolved, componentVars, componentOverrides);
   // D194: for a consumer theme a market ink on a row it recoloured is a
   // warning, like the rest of its market colours. One it set itself is not.
   const marketInk = (r: ContrastResult) => options.direction === "warn"
     && MARKET_INKS.includes(r.fg) && !(r.fg.slice("--psi-".length) in componentOverrides);
-  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r)));
+  // D197: so is its danger label on a menu row, unless it set the menu's colours.
+  const menuDanger = (r: ContrastResult) => options.tints === "warn"
+    && r.fg === "--psi-menu-item-fg-danger" && ![r.fg, r.bg].some((name) => name.slice("--psi-".length) in componentOverrides);
+  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r)));
+  for (const r of componentText.failures.filter(menuDanger)) {
+    warnings.push(`tints in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
+  }
   for (const r of componentText.failures.filter(marketInk)) {
     warnings.push(`market colours in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
   }
