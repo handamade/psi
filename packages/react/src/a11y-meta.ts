@@ -425,7 +425,6 @@ export const a11yMeta: Record<string, A11yEntry> = {
       "An <li> that styles the one anchor inside it. Router apps pass their own link as the child; current clones it with aria-current=\"page\" (D93), and without current the child keeps its own aria-current; with href the NavItem renders the anchor itself (for plain links and presets) and current sets aria-current=\"page\" on it. The current page is marked by weight, a raised surface and an inline-start bar, never by colour alone, and the focus ring is drawn inset on the anchor. icon and count (D124) go inside the link: icon (aria-hidden), label, count. The count's text joins the link's name (\"Cards 238\"), or its label does; it is not a live region. A router link is cloned to hold them, and its label must be its children: with an icon set and a child link that has no children (its label passed as a prop such as label= or title=), development warns to pass the label as children. A child that is not one link element gets neither, with a development warning. A router link whose children is a function keeps it: NavItem wraps the function so its result becomes the label.",
   },
   Breadcrumb: {
-    accessibleName: { oneOf: ["aria-label"] },
     keyboard: [
       { keys: "Tab / Shift+Tab", behavior: "Moves through the links that show, and the \"…\" button in the place of those that do not. There are no arrow keys: it is a list of links." },
       { keys: "Enter / Space on \"…\"", behavior: "Opens a Menu with the levels that had no room, as links." },
