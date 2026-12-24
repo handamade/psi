@@ -54,6 +54,8 @@ const SURFACES: Record<string, readonly string[]> = {
   "nav-tree-item-fg-parent": [],
   "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected"],
   "table-header-fg": ["table-bg"],
+  // D200: a chevron. Over its own hover, and on every row at rest.
+  "table-expand-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected", "table-expand-bg-hover"],
   // D194: over a tint as well, src/direction.ts holds the semantic inks.
   ...Object.fromEntries(["up", "down", "buy", "sell"].map((tone) =>
     [`table-${tone}-fg`, ["table-bg", "table-row-bg-hover", "table-row-bg-selected"]])),
@@ -65,8 +67,8 @@ const SURFACES: Record<string, readonly string[]> = {
 };
 
 /** Marks, not text, though they paint in `currentColor` and so carry an `fg`
- * key: WCAG 1.4.11 asks 3:1 of them (D191). */
-const GRAPHICS: ReadonlySet<string> = new Set(["switch-thumb-fg-checked"]);
+ * key: WCAG 1.4.11 asks 3:1 of them (D191, D200). */
+const GRAPHICS: ReadonlySet<string> = new Set(["switch-thumb-fg-checked", "table-expand-fg"]);
 
 /** D185: what is drawn on the two surfaces of an AppShell's frameTheme. Held
  * only when a theme moves that surface: the defaults are bg-secondary and

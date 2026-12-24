@@ -174,6 +174,9 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * outside the regions, F6 went to the first one; it goes to the next. In a
  * `<dialog>` that is not modal it did nothing; it works.
  *
+ * Changed in 0.48.0: it prints whole, over as many sheets as the page needs; it
+ * printed the part of `main` in view (D200).
+ *
  * A page whose document must scroll as a whole does not use `AppShell`. Mount it
  * at the root of the page with no margin or padding around it: it is `100dvh`
  * tall, so anything around it makes the document scroll and slides the frame.

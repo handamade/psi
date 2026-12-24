@@ -56,6 +56,11 @@ export interface PsiWords {
     previousLabel?: string;
     nextLabel?: string;
     pageMessage?: (page: number, pageCount: number) => string;
+    rangeLabel?: (range: { from: string; to: string; total: string; itemCount: number }) => string;
+    firstLabel?: string;
+    lastLabel?: string;
+    goToLabel?: string;
+    goToSubmitLabel?: string;
     "aria-label"?: string;
   };
   Select?: { loadingMessage?: string; loadedMessage?: string };
@@ -63,7 +68,13 @@ export interface PsiWords {
    * word while a pane is collapsed, which comes before `valueText`. It has no
    * prop. @default "55%", "Collapsed" */
   Split?: { collapsedText?: string; valueText?: (size: number, collapsed: "first" | "second" | null) => string };
-  Table?: { selectAllLabel?: string; selectRowLabel?: string };
+  Table?: {
+    selectAllLabel?: string;
+    selectRowLabel?: string;
+    expandAllLabel?: string;
+    expandRowLabel?: string;
+    sortOrderLabel?: (position: number, count: number, direction: "asc" | "desc") => string;
+  };
   /** `removeLabel`: the dismiss button's word, before the tag's own text. The
    * prop `dismissLabel` replaces both. @default "Remove" */
   Tag?: { removeLabel?: string };

@@ -152,6 +152,8 @@ describe("D174 derivation", () => {
       "grid-gap": [px(16), px(12)],
       "pagination-slot-min": [px(24), px(16)],
       "pagination-ellipsis-font": ["var(--psi-text-14-20-medium)", "var(--psi-text-12-16-medium)"],
+      // D200
+      "pagination-text-font": ["var(--psi-text-14-20-regular)", "var(--psi-text-12-16-regular)"],
       "tag-height": ["24px", "20px"],
       "tag-padding-inline": [px(8), px(6)],
       "status-tag-default-height": ["var(--psi-status-tag-24-height)", "var(--psi-status-tag-20-height)"],

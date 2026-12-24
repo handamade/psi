@@ -1,6 +1,7 @@
 /* packages/react/src/Pagination/pagination.module.css
    Every visual comes from Button and IconButton, which bind their own tokens;
-   --psi-pagination-* holds only a slot's width and an ellipsis' text (D196).
+   --psi-pagination-* holds a slot's width, an ellipsis' text (D196) and the text
+   beside the buttons (D200).
    --psi-pagination-digits is not a token: the component sets it inline to the
    digit count of pageCount. */
 
@@ -12,8 +13,23 @@
 
 /* D127: nothing shrinks. Before, a pager wider than its container squeezed
    its arrows (flex items with no width of their own) from 32px to 16px. */
-.nav > * {
+.nav > *,
+.pages > * {
   flex-shrink: 0;
+}
+
+/* D200: with a range or a field, what does not fit takes a line of its own, and
+   the arrows and numbers stay together. */
+.pages {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--psi-space-4);
+}
+
+.lines {
+  flex-wrap: wrap;
+  column-gap: var(--psi-space-16);
+  row-gap: var(--psi-space-8);
 }
 
 /* Previous and Next point the way the text runs (D191). */
@@ -37,6 +53,9 @@
    order the stylesheets load in. */
 .nav .slot {
   padding-inline: var(--psi-space-4);
+  /* The browser gives a button 1px above and below, which a content-box adds to
+     the height: a number was 34px beside 32px arrows (D200). */
+  padding-block: 0;
 }
 
 /* Set in the button's text style, so its 1ch measures the same digit. */
@@ -46,10 +65,70 @@
   font: var(--psi-pagination-ellipsis-font);
 }
 
+/* D200: a size of its own keeps its slot and its text in compact density. */
+.nav[data-size="32"] {
+  --psi-pagination-slot-min: var(--psi-pagination-32-slot-min);
+  --psi-pagination-ellipsis-font: var(--psi-pagination-32-ellipsis-font);
+  --psi-pagination-text-font: var(--psi-pagination-32-text-font);
+}
+
+.nav[data-size="40"] {
+  --psi-pagination-slot-min: var(--psi-pagination-40-slot-min);
+  --psi-pagination-ellipsis-font: var(--psi-pagination-40-ellipsis-font);
+  --psi-pagination-text-font: var(--psi-pagination-40-text-font);
+}
+
+/* D200: while a page loads the other buttons do nothing for a moment. They do
+   not fade, or the pager would flash at every page. */
+.nav[data-busy] button[aria-disabled="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+
+/* ── Range and field (D200) ───────────────────────────────────────
+   The range is as wide as the last page's, the widest: a second line of no
+   height holds that text, which nobody sees or hears. */
+.range {
+  display: inline-grid;
+  color: var(--psi-pagination-text-fg);
+  font: var(--psi-pagination-text-font);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.range::after {
+  content: attr(data-widest);
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.goTo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--psi-space-8);
+  color: var(--psi-pagination-text-fg);
+  font: var(--psi-pagination-text-font);
+  white-space: nowrap;
+}
+
+/* Room for the longest page number and a little more. Two classes, over Input's
+   own width. */
+.goTo .goToField {
+  inline-size: calc(max(3, var(--psi-pagination-digits, 1)) * 1ch + var(--psi-pagination-field-room));
+  font-variant-numeric: tabular-nums;
+}
+
 /* breakpoints.sm = 560 (D31: build-time constant, baked). At or below it the
    pager shows its compact form; display: none also takes the hidden form's
    buttons out of the tab order and the accessibility tree. */
 @media (width <= 560px) {
+  /* A line each, so the arrows stay where they are without them (D200). */
+  .lines > .range,
+  .lines > .goTo {
+    flex-basis: 100%;
+  }
+
   .nav [data-only="wide"] {
     display: none !important;
   }

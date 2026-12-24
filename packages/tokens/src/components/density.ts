@@ -94,6 +94,7 @@ export const COMPACT_TOKENS = [
   "grid-gap",
   "pagination-slot-min",
   "pagination-ellipsis-font",
+  "pagination-text-font",
   "nav-tree-item-padding-inline",
   "tag-padding-inline",
   "combobox-option-font",

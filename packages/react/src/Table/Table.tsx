@@ -2,14 +2,24 @@ import { Children, Fragment, isValidElement, useEffect, useLayoutEffect, useMemo
 import type { ReactElement, ReactNode, Ref, TableHTMLAttributes } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./table.module.css";
-import { EMPTY_SELECTION, TableContext, TableRowContext, TableRowsContext, TableStoreContext, createTableStore } from "./TableContext.js";
+import {
+  EMPTY_SELECTION,
+  NO_SORTS,
+  TableContext,
+  TableRowContext,
+  TableRowsContext,
+  TableStoreContext,
+  createTableStore,
+  defaultSortOrderLabel,
+} from "./TableContext.js";
 import type { TableStore } from "./TableContext.js";
 import { TableBody } from "./TableBody.js";
+import { hasDetail } from "./TableDetail.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
 export type TableSize = 24 | 32 | 40 | 48;
 
-/** Controlled sort state. `null` means no column is sorted. */
+/** One sorted column. */
 export interface TableSortState {
   key: string;
   direction: "asc" | "desc";
@@ -19,11 +29,12 @@ export interface TableSortState {
  * the first render only: no row has mounted yet, so none has registered itself
  * (D181). It is what a server render shows. A row inside a component of the
  * consumer's own is not seen here, and joins when it mounts. */
-function readRowIds(children: ReactNode): string[] {
+function readRowIds(children: ReactNode, withDetail = false): string[] {
+  type RowProps = { children?: ReactNode; rowId?: unknown; detail?: unknown };
   const ids: string[] = [];
-  const each = (nodes: ReactNode, visit: (el: ReactElement<{ children?: ReactNode; rowId?: unknown }>) => void) => {
+  const each = (nodes: ReactNode, visit: (el: ReactElement<RowProps>) => void) => {
     Children.forEach(nodes, (child) => {
-      if (!isValidElement<{ children?: ReactNode; rowId?: unknown }>(child)) return;
+      if (!isValidElement<RowProps>(child)) return;
       if (child.type === Fragment) each(child.props.children, visit);
       else visit(child);
     });
@@ -31,7 +42,7 @@ function readRowIds(children: ReactNode): string[] {
   each(children, (section) => {
     if (section.type !== TableBody) return;
     each(section.props.children, (row) => {
-      if (typeof row.props.rowId === "string") ids.push(row.props.rowId);
+      if (typeof row.props.rowId === "string" && (!withDetail || hasDetail(row.props.detail))) ids.push(row.props.rowId);
     });
   });
   return ids;
@@ -83,18 +94,62 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
   stickyHeader?: boolean;
   /** Enables the sort affordance on header cells that declare a `sortKey`. */
   sortable?: boolean;
-  /** Controlled sort state; `null` when nothing is sorted. */
+  /** Controlled sort state; `null` when nothing is sorted. For several columns
+   * at once use `sorts`. */
   sort?: TableSortState | null;
   /**
    * Called with the **next** sort state, already toggled — store it as given
    * and do not toggle again. A fresh column arrives `"asc"`; an active `"asc"`
-   * column emits `"desc"`; an active `"desc"` column emits `"asc"`.
+   * column emits `"desc"`; an active `"desc"` column emits `"asc"`, or calls
+   * `onSortClear` when you pass it. A header's `sortDirections` changes that
+   * order.
    *
    * Optional in the type because `sortable` may be false; a discriminated union
    * expressing the real contract does not survive docgen's flat prop
    * extraction, which would strip these props from the manifest entirely (D62).
    */
   onSortChange?: (sort: TableSortState) => void;
+  /** Gives the reader a way back to your own order (D200): the press after a
+   * column's last direction calls this, where it would go round to the first.
+   * Set `sort` to `null`. */
+  onSortClear?: () => void;
+  /** Several sorted columns, the first one first; `[]` when nothing is sorted
+   * (D200). It takes the place of `sort`. A press changes its own column only:
+   * to its first direction, then the next, then out of the list. A new column goes
+   * last. The place is drawn beside the arrow and said with `sortOrderLabel`;
+   * `aria-sort` is on the first column alone, as ARIA asks. Sorting the rows
+   * stays yours: compare by the first column, and by the next where two rows are
+   * equal. */
+  sorts?: readonly TableSortState[];
+  /** Called with the next `sorts`; store it as given. It takes the place of
+   * `onSortChange` and `onSortClear`. */
+  onSortsChange?: (sorts: TableSortState[]) => void;
+  /** What a screen reader hears as the description of a sorted column's button
+   * while more than one is sorted. Translate it here.
+   * @default (position, count, direction) => `Sorted ${position} of ${count}, ${direction === "asc" ? "ascending" : "descending"}` */
+  sortOrderLabel?: (position: number, count: number, direction: "asc" | "desc") => string;
+  /** Lets rows open in place to a `detail`, several at once (D200). It adds a
+   * column of buttons, after the checkboxes when there are any, and every body
+   * `TableRow` needs a `rowId`, as with `selectable`. With a `<colgroup>`, add an
+   * empty `<col />` for it. */
+  expandable?: boolean;
+  /** The open rows, by `rowId`. Controlled. It may hold ids of rows that are not
+   * rendered, which stay as they are. For one open row at a time keep only the
+   * last id. */
+  expanded?: ReadonlySet<string>;
+  /** Called with the next `expanded`; store it as given. */
+  onExpandedChange?: (expanded: ReadonlySet<string>) => void;
+  /** Whether the header has a button that opens every rendered row, and closes
+   * them once all are open. False leaves its cell empty, for rows that each
+   * fetch their detail. @default true */
+  expandAll?: boolean;
+  /** Accessible name of that button; `aria-expanded` says the state.
+   * @default "Details of every row" */
+  expandAllLabel?: string;
+  /** The start of the name of each row's button, followed as in `selectRowLabel`
+   * by the row header or the position: "Details of row Acme".
+   * @default "Details of row" */
+  expandRowLabel?: string;
   /** Renders the row-selection checkbox column. Every `TableRow` needs a
    * `rowId`. A row counts once it is on the page, whatever component of yours
    * rendered it (D181). */
@@ -129,8 +184,8 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
   ref?: Ref<HTMLTableElement>;
 }
 
-/** Data table on native table semantics. Holds no state: sorting, selection
- * and pagination are the consumer's (D62, extending D50/D53). Rendering the
+/** Data table on native table semantics. Holds no state: sorting, selection,
+ * open rows and pagination are the consumer's (D62, extending D50/D53). Rendering the
  * table again does not render its rows again: a row renders when its own
  * props, its own selection or the row settings change, so rows of your own
  * component wrapped in `memo` cost nothing when another row changes (D172).
@@ -146,6 +201,16 @@ export function Table({
   sortable = false,
   sort = null,
   onSortChange,
+  onSortClear,
+  sorts,
+  onSortsChange,
+  sortOrderLabel: sortOrderProp,
+  expandable = false,
+  expanded = EMPTY_SELECTION,
+  onExpandedChange,
+  expandAll = true,
+  expandAllLabel: expandAllProp,
+  expandRowLabel: expandRowProp,
   selectable = false,
   selected = EMPTY_SELECTION,
   onSelectionChange,
@@ -159,11 +224,17 @@ export function Table({
   const words = useWords("Table");
   const selectAllLabel = selectAllProp ?? words.selectAllLabel ?? "Select all rows";
   const selectRowLabel = selectRowProp ?? words.selectRowLabel ?? "Select row";
+  const expandAllLabel = expandAllProp ?? words.expandAllLabel ?? "Details of every row";
+  const expandRowLabel = expandRowProp ?? words.expandRowLabel ?? "Details of row";
+  const sortOrderLabel = sortOrderProp ?? words.sortOrderLabel ?? defaultSortOrderLabel;
+  const multiSort = sorts !== undefined;
   const cls = [styles.table, layout === "fixed" && styles.fixed, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
   // No size: the default row, which follows data-psi-density (D174).
   const rowSize: TableSize | "default" = size ?? "default";
   if (process.env.NODE_ENV !== "production") {
-    if (sortable && !onSortChange) console.warn("Psi Table: `sortable` is set without `onSortChange`; sorting will not respond.");
+    if (sortable && !multiSort && !onSortChange) console.warn("Psi Table: `sortable` is set without `onSortChange`; sorting will not respond.");
+    if (multiSort && !onSortsChange) console.warn("Psi Table: `sorts` is set without `onSortsChange`; sorting will not respond.");
+    if (expandable && !onExpandedChange) console.warn("Psi Table: `expandable` is set without `onExpandedChange`; rows will not open.");
     if (selectable && !onSelectionChange) console.warn("Psi Table: `selectable` is set without `onSelectionChange`; selection will not respond.");
   }
 
@@ -171,26 +242,50 @@ export function Table({
   const setRef = useMergedRef(node, ref);
   const warned = useRef(false);
   useEffect(() => {
-    if (process.env.NODE_ENV === "production" || !selectable || warned.current || !node.current) return;
+    if (process.env.NODE_ENV === "production" || !(selectable || expandable) || warned.current || !node.current) return;
     if (!hasRowWithoutId(node.current)) return;
     warned.current = true;
-    console.warn("Psi Table: `selectable` is set but a row in the body has no `rowId`. It renders without a selection checkbox, one column short, and select-all does not include it.");
+    console.warn(
+      selectable
+        ? "Psi Table: `selectable` is set but a row in the body has no `rowId`. It renders without a selection checkbox, one column short, and select-all does not include it."
+        : "Psi Table: `expandable` is set but a row in the body has no `rowId`. It renders without the cell of its open button, one column short.",
+    );
   });
 
   // One store per table, for its life. Written while rendering, so rows that
   // render in this pass read the new values; flushed by TableStoreSync after
   // the commit, so rows that did not render (a memo row) hear of a change that
   // concerns them. Rows register themselves in it (D181).
-  const [store] = useState(() => createTableStore(selectable ? readRowIds(children) : []));
-  store.update({ selected, onSelectionChange, onSortChange });
+  const [store] = useState(() =>
+    createTableStore(selectable || expandable ? readRowIds(children) : [], expandable ? readRowIds(children, true) : []),
+  );
+  const sortList = useMemo(() => sorts ?? (sort ? [sort] : NO_SORTS), [sorts, sort]);
+  store.update({ selected, onSelectionChange, expanded, onExpandedChange, sorts: sortList, multiSort, onSortChange, onSortClear, onSortsChange });
 
   // Memoised on values, never on the callbacks, so a consumer's inline arrows
   // do not wake every row on every render (D172).
+  const sortClears = multiSort || onSortClear !== undefined;
   const head = useMemo(
-    () => ({ size: rowSize, stickyHeader: Boolean(stickyHeader), sortable, sort, selectable, selectAllLabel }),
-    [rowSize, stickyHeader, sortable, sort, selectable, selectAllLabel],
+    () => ({
+      size: rowSize,
+      stickyHeader: Boolean(stickyHeader),
+      sortable,
+      sorts: sortList,
+      multiSort,
+      sortClears,
+      sortOrderLabel,
+      selectable,
+      selectAllLabel,
+      expandable,
+      expandAll,
+      expandAllLabel,
+    }),
+    [rowSize, stickyHeader, sortable, sortList, multiSort, sortClears, sortOrderLabel, selectable, selectAllLabel, expandable, expandAll, expandAllLabel],
   );
-  const rows = useMemo(() => ({ selectable, selectRowLabel }), [selectable, selectRowLabel]);
+  const rows = useMemo(
+    () => ({ selectable, selectRowLabel, expandable, expandRowLabel }),
+    [selectable, selectRowLabel, expandable, expandRowLabel],
+  );
 
   return (
     <TableStoreContext.Provider value={store}>
