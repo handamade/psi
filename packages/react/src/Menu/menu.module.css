@@ -93,6 +93,16 @@
   background: var(--psi-menu-item-bg);
 }
 
+/* Forced colours drop the hover fill, and a pointer showed nothing (D207). The
+   system's own pair for a hovered item. */
+@media (forced-colors: active) {
+  .item:hover:not([aria-disabled="true"]) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 /* ── Text (D99) ───────────────────────────────────────────────── */
 
 /* A line that is not an action: the item's padding and the menu's font, in

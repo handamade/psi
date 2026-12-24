@@ -7,7 +7,9 @@ import { handBackFocus, isFocusLost, isNowhere, useLatestRef } from "../internal
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { controlInPlace } from "../internal/focus/inPlace.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useFocusKey } from "./focusKey.js";
 import { useSpokenToasts } from "./useSpokenToasts.js";
+import { useTallStack } from "./useTallStack.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./toast.module.css";
 
@@ -29,6 +31,12 @@ export interface ToastRegionProps extends Omit<HTMLAttributes<HTMLDivElement>, "
    * focus where it is. Not called when focus had already gone elsewhere. See
    * the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<ToastFocusReturnReason>) => void;
+  /** The key that puts focus on the stack while it holds a toast (D207), written
+   * as `KeyboardEvent.key` with any modifiers before it: `"F8"`, `"Alt+T"`.
+   * *Tab* then goes to its buttons. It does nothing where someone types, and
+   * under a modal dialog. `null` turns it off. Tell your users about it.
+   * @default "F8" */
+  focusKey?: string | null;
   /** Accessible name for the region landmark. @default "Notifications" */
   "aria-label"?: string;
   /** The stack — `Toast` and `Announcement` elements, each routed to a live
@@ -139,6 +147,7 @@ export function ToastRegion({
   "aria-label": ariaLabel,
   children,
   onFocusReturn,
+  focusKey = "F8",
   className,
   ref,
   ...rest
@@ -149,6 +158,8 @@ export function ToastRegion({
   const spoken = useSpokenToasts(innerRef);
 
   const setRef = useMergedRef(innerRef, ref);
+  useTallStack(innerRef);
+  useFocusKey(innerRef, focusKey);
 
   useEffect(() => {
     const el = innerRef.current;
@@ -271,7 +282,7 @@ export function ToastRegion({
         ref={setRef}
         role="region"
         // D136: focusable by script only — the last place a removed toast's
-        // focus can go. Never in the Tab order.
+        // focus can go, and where focusKey goes (D207). Never in the Tab order.
         tabIndex={-1}
         popover="manual"
         aria-label={ariaLabel ?? words["aria-label"] ?? "Notifications"}

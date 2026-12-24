@@ -190,6 +190,24 @@ export function isPsiModal(el: Element): boolean {
   return openModals.some((m) => m.el === el);
 }
 
+/** Whether `el` is an open native modal; false in a test DOM without the selector. */
+export function isModal(el: Element): boolean {
+  try {
+    return el.matches(MODAL);
+  } catch {
+    return false;
+  }
+}
+
+/** `root` and every open shadow root in it (D207). It visits each element, so it
+ * is for a key press or an added node, never for a render. */
+export function openRoots(root: ParentNode): ParentNode[] {
+  const roots = [root];
+  const hosts = root instanceof Element && root.shadowRoot ? [root.shadowRoot] : [];
+  for (const el of root.querySelectorAll("*")) if (el.shadowRoot) hosts.push(el.shadowRoot);
+  return roots.concat(...hosts.map(openRoots));
+}
+
 /** Open native modals that Psi did not open. One in a shadow root is not seen. */
 function otherModals(doc: Document): Element[] {
   try {
@@ -214,9 +232,13 @@ export function topmostModal(): HTMLDialogElement | null {
 }
 
 /** D192: whether a modal dialog is open in `doc`, Psi's or another's. A
- * `<dialog>` opened with `show()` is not one. */
+ * `<dialog>` opened with `show()` is not one. D207: one in an open shadow root
+ * is, so this is for a key press. */
 export function hasOpenModal(doc: Document): boolean {
-  return openModals.some((m) => m.el.open && m.el.ownerDocument === doc) || otherModals(doc).length > 0;
+  return (
+    openModals.some((m) => m.el.open && m.el.ownerDocument === doc) ||
+    openRoots(doc).some((root) => [...root.querySelectorAll("dialog[open]")].some(isModal))
+  );
 }
 
 /** D198: whether a modal is on top that does not hold `el`, which makes `el`

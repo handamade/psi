@@ -12,6 +12,17 @@
   user-select: none;
 }
 
+/* Forced colours drop every fill, and a tag was bare text in a row of them. An
+   edge that takes no room (D207). */
+@media (forced-colors: active) {
+  .tag {
+    /* stylelint-disable psi/focus-ring -- an edge, not a focus ring */
+    outline: var(--psi-border-width) solid CanvasText;
+    outline-offset: calc(-1 * var(--psi-border-width));
+    /* stylelint-enable psi/focus-ring */
+  }
+}
+
 /* D153: the label is its own box so .psi-struck reaches the text (a line
    does not propagate into an inline-flex box from outside). inline-flex
    with the tag's gap, so an icon and text inside keep their spacing. */

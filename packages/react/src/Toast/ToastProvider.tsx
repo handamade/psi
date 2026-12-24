@@ -60,6 +60,9 @@ export interface ToastProviderProps extends Omit<HTMLAttributes<HTMLDivElement>,
   /** Forwarded to ToastRegion: called when the toast that held focus is
    * removed and Psi is about to hand focus on (D147). See the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<ToastFocusReturnReason>) => void;
+  /** Forwarded to ToastRegion: the key that puts focus on the stack, such as
+   * `"Alt+T"`, or `null` for none (D207). @default "F8" */
+  focusKey?: string | null;
   /** The dismiss button's accessible name on every queued toast (D117) — pass
    * the translated string. A toast's own `dismissLabel` from `show()` wins.
    * Read at render, so changing it renames toasts already on screen. Unset, the

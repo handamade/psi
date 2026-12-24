@@ -130,11 +130,29 @@ for (const density of ["default", "compact"]) {
     await page.evaluate(() => (document.querySelector<SVGElement>("figure svg[width='480']")!.style.visibility = ""));
     const before = await shot();
     await page.evaluate(() => window.dispatchEvent(new Event("psi-hydrate")));
-    await expect(page.locator("figure path").first()).toBeVisible();
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    // React has taken over: the plot answers a key.
+    await page.locator("figure [role=group]").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("[data-psi-chart-layout] ~ [role=tooltip], [popover]").first()).toBeAttached();
+    await page.keyboard.press("Escape");
+    await page.locator("figure [role=group]").blur();
     const after = await shot();
     expect(after).not.toBe(blank);
     // Drawn where it stays, or, where the layout is not the default one, not yet drawn.
     expect(before).toBe(density === "default" ? after : blank);
   });
 }
+
+test("a server-drawn chart that no React takes over shows by itself, where the layout is not the default one (D207) @interaction", async ({ page }) => {
+  await page.goto("/iframe.html?id=charts-linechart--server-drawn&globals=theme:light", { waitUntil: "networkidle" });
+  const clips = await page.evaluate(() => {
+    document.getElementById("storybook-root")!.setAttribute("data-psi-density", "compact");
+    const svg = document.querySelector("figure svg[width='480']")!;
+    const before = getComputedStyle(svg).clipPath;
+    for (const wait of svg.getAnimations()) wait.finish();
+    return [before, getComputedStyle(svg).clipPath];
+  });
+  expect(clips[0]).toMatch(/^inset\(\d{4,}/);
+  expect(clips[1]).toBe("none");
+});

@@ -5,6 +5,7 @@ import { AppShell } from "./AppShell.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { Split } from "../Split/Split.js";
 import { SplitPane } from "../Split/SplitPane.js";
+import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 
 const Header = () => <header>Brand</header>;
 const Nav = () => <nav aria-label="Workspace"><a href="#a">Overview</a></nav>;
@@ -159,5 +160,25 @@ describe("AppShell F6 (D171)", () => {
     await userEvent.keyboard("{F6}");
     expect(outside).toHaveFocus();
     outside.remove();
+  });
+});
+
+describe("AppShell's own F6 stops have a name (D207)", () => {
+  it("header and sidebar are named groups, not more landmarks", () => {
+    render(<Desk />);
+    expect(screen.getByRole("group", { name: "Header" })).toBe(header());
+    expect(screen.getByRole("group", { name: "Sidebar" })).toBe(sidebar());
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
+    expect(screen.getAllByRole("navigation")).toHaveLength(1);
+  });
+
+  it("the app's words name them", () => {
+    render(
+      <PsiProvider words={{ AppShell: { headerLabel: "Kopfzeile", sidebarLabel: "Seitenleiste" } }}>
+        <Desk />
+      </PsiProvider>,
+    );
+    expect(header()).toHaveAccessibleName("Kopfzeile");
+    expect(sidebar()).toHaveAccessibleName("Seitenleiste");
   });
 });

@@ -70,14 +70,15 @@ test("under 320px the gap shrinks, and the actions wrap and stay inside the bar 
 });
 
 test("a bar under 320px wide in a wide window does the same, and one of 320px does not (D207) @interaction", async ({ page }) => {
-  for (const width of [220, 160, 120]) {
+  // 144px: the least that holds the brand and one button beside a wide window's gutters.
+  for (const width of [220, 160, 144]) {
     const m = await measure(page, 1000, 2, width);
     expect(m.width).toBe(width);
     expect(m.past, `${width}: past the padding`).toBeLessThanOrEqual(0);
     expect(m.above, `${width}: above`).toBeGreaterThanOrEqual(0);
     expect(m.below, `${width}: below`).toBeGreaterThanOrEqual(0);
   }
-  expect((await measure(page, 1000, 2, 120)).rows).toBe(2);
+  expect((await measure(page, 1000, 2, 144)).rows).toBe(2);
   const whole = await measure(page, 1000, 6, 320);
   expect([whole.gap, whole.height, whole.rows]).toEqual(["24px", 64, 1]);
 });

@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./split.module.css";
 import { SplitPaneContext } from "./SplitContext.js";
+import { cleanMin } from "./splitSize.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
@@ -9,8 +10,8 @@ export interface SplitPaneProps extends HTMLAttributes<HTMLElement> {
    * every pane that holds no `Split` is an F6 stop, named or not. A pane that
    * holds a `Split` is a frame and no F6 stop: leave it unnamed. */
   label?: string;
-  /** The smallest share of the split, in percent, this pane can be dragged
-   * to. @default 10 */
+  /** The smallest share of the split, in whole percent from 0 to 50, this pane
+   * can be dragged to. @default 10 */
   minSize?: number;
   /** Enter on the handle, or a drag below half of `minSize`, collapses this
    * pane; the handle stays to bring it back. @default false */
@@ -35,8 +36,8 @@ export function SplitPane({ label, minSize, collapsible = false, children, class
   useEffect(() => {
     if (process.env.NODE_ENV === "production") return;
     if (!inSplit) console.warn("Psi SplitPane: a SplitPane goes directly inside a Split.");
-    if (minSize != null && (minSize < 0 || minSize > 50)) {
-      console.warn(`Psi SplitPane: minSize is a percent from 0 to 50; got ${minSize}.`);
+    if (minSize != null && cleanMin(minSize) !== minSize) {
+      console.warn(`Psi SplitPane: minSize is a percent from 0 to 50; got ${minSize}. Psi uses ${cleanMin(minSize)}, a whole number in that range.`);
     }
     if (!named && !own.current?.querySelector("[data-psi-split]")) {
       console.warn("Psi SplitPane: name a pane with label, aria-label or aria-labelledby, unless it holds a Split.");

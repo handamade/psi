@@ -408,13 +408,24 @@ export function AppShell({
             skip link is inside it for the frame's theme, and stays first. */}
         {framed ? <div className={styles.frame} data-psi-theme={frameTheme}>{skipLink}</div> : skipLink}
         {header != null && (
-          <div ref={headerRef} className={styles.header} tabIndex={-1} data-psi-theme={frameTheme || undefined}>
+          // D207: F6 stops here, so it says where it is. A group, not a landmark:
+          // the banner and the nav are in the content.
+          <div
+            ref={headerRef}
+            role="group"
+            aria-label={words.headerLabel ?? "Header"}
+            className={styles.header}
+            tabIndex={-1}
+            data-psi-theme={frameTheme || undefined}
+          >
             {header}
           </div>
         )}
         <div
           ref={sidebarRef}
           id={sidebarId}
+          role="group"
+          aria-label={words.sidebarLabel ?? "Sidebar"}
           className={styles.sidebar}
           tabIndex={-1}
           hidden={slide ? undefined : !showSidebar}
