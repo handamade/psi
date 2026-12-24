@@ -16,6 +16,8 @@ Top navigation bar with brand, nav-link, and trailing-action slots. Plain text i
 | `ref` | `Ref<HTMLElement>` | — | no | Forwarded ref to the header element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 Override `--psi-navbar-*` custom properties at any scope.

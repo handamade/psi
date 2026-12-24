@@ -14,6 +14,8 @@ A count (D124): a number shown after a label, such as *Cards 238*, in a `NavItem
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLSpanElement>` | — | no | Forwarded ref to the `<span>`. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

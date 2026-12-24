@@ -18,6 +18,8 @@ A tooltip at a point (D165): a data mark or a crosshair inside a chart. Not a mo
 | `onDismiss` | `(() => void)` | — | no | Called when Escape is pressed while `open` (WCAG 1.4.13). A tooltip that hover opens must pass it. Set `open` to false in it: a `Dialog` around the plot closes on the next Escape, not on this one. Changed in 0.47.0: the key arrives at your other handlers with its default prevented; a handler of yours that closes something on Escape should skip a prevented one. |
 | `className` | `string` | — | no | On the bubble. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

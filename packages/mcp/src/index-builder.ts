@@ -22,7 +22,8 @@ const CHARTS = "@handamade/psi-charts";
 /** Release-versioned onboarding facts; travels with the index (spec: topics). */
 export const GETTING_STARTED = {
   install: "npm install @handamade/psi-tokens @handamade/psi-react",
-  charts: "npm install @handamade/psi-charts — BarChart, LineChart, Sparkline, Stat, ChartTable on visx 4",
+  /** `buildIndex` adds the charts' names, from their manifest (D205). */
+  charts: "npm install @handamade/psi-charts",
   cssImports: [
     "@handamade/psi-tokens/base.css",
     "@handamade/psi-tokens/<theme>.css — one per theme you use (light|dark|acme|ember)",
@@ -70,6 +71,7 @@ interface ManifestComponent {
     order?: number;
   }>;
   attributes: string | null;
+  forwardsRest: boolean | null;
   accessibleName: { oneOf: string[] } | null;
 }
 
@@ -154,6 +156,7 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
         slots: c.slots,
         attributes: c.attributes,
         attributeSet: set === undefined ? null : set + source.offset,
+        forwardsRest: c.forwardsRest,
         accessibleName: c.accessibleName,
         doc: await readFile(join(source.docs, `${c.name}.md`), "utf8"),
       });
@@ -195,7 +198,10 @@ export async function buildIndex(inputs: BuildInputs): Promise<BaseIndex> {
     upgrades: inputs.upgrades,
     topics: {
       ...guidance,
-      "getting-started": GETTING_STARTED,
+      "getting-started": {
+        ...GETTING_STARTED,
+        charts: `${GETTING_STARTED.charts} — ${chartsManifest.components.map((c) => c.name).join(", ")} on visx 4`,
+      },
       themes: THEMES_TOPIC,
       scales: light.scales,
     },

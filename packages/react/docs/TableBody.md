@@ -11,6 +11,8 @@
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableSectionElement>` | — | no | Forwarded ref to the `<tbody>`. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 This component has no `--psi-table-body-*` tokens of its own. Its styling binds the `--psi-table-*` tokens; override those at any scope.

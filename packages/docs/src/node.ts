@@ -130,26 +130,31 @@ export function loadExamples(): ExampleSource[] {
     .sort((a, b) => `${a.slug}/${a.name}`.localeCompare(`${b.slug}/${b.name}`));
 }
 
+/** One guide's frontmatter and body. `file` is its name, for the errors. */
+export function parseGuide(file: string, raw: string): GuideSource {
+  const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  if (!m) throw new Error(`guides/${file}: no frontmatter`);
+  const field = (k: string): string => {
+    const v = m[1].match(new RegExp(`^${k}:[ \\t]*(.*)$`, "m"));
+    if (!v) throw new Error(`guides/${file}: no "${k}" in frontmatter`);
+    return v[1].trim().replace(/^(["'])(.*)\1$/, "$2");
+  };
+  // NaN compares false with everything, so one bad order shuffles every guide (D205).
+  const order = field("order");
+  if (!/^\d+$/.test(order)) throw new Error(`guides/${file}: "order" is "${order}", not a whole number`);
+  return {
+    id: file.replace(/\.mdx$/, ""),
+    title: field("title"),
+    description: field("description"),
+    order: Number(order),
+    body: m[2],
+  };
+}
+
 export function loadGuides(): GuideSource[] {
   return readdirSync(GUIDES_DIR)
     .filter((f) => f.endsWith(".mdx"))
-    .map((f) => {
-      const raw = readFileSync(join(GUIDES_DIR, f), "utf8");
-      const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-      if (!m) throw new Error(`guides/${f}: no frontmatter`);
-      const field = (k: string): string => {
-        const v = m[1].match(new RegExp(`^${k}:\\s*(.*)$`, "m"));
-        if (!v) throw new Error(`guides/${f}: no "${k}" in frontmatter`);
-        return v[1].trim().replace(/^(["'])(.*)\1$/, "$2");
-      };
-      return {
-        id: f.replace(/\.mdx$/, ""),
-        title: field("title"),
-        description: field("description"),
-        order: Number(field("order")),
-        body: m[2],
-      };
-    })
+    .map((f) => parseGuide(f, readFileSync(join(GUIDES_DIR, f), "utf8")))
     .sort((a, b) => a.order - b.order);
 }
 

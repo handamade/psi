@@ -10,6 +10,8 @@ A line of text in a Menu that is not an action (D99): a build identifier, a sign
 | `children` | `ReactNode` | — | yes | The line's text: information, not an action. |
 | `id` | `string` | — | no | Give it an id and pass the same id to Menu's `aria-describedby` to make the line the menu's description (D99). Off by default. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

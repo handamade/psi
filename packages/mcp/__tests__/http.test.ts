@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { createServer, type Server } from "node:http";
 import { createMcpHandler } from "../src/http.js";
 import { loadTestIndex } from "./test-index.js";
@@ -169,6 +169,8 @@ describe("2026-07-28 requests", () => {
   // A listen stream would be held open until the platform timeout, the 2026
   // counterpart of the GET stream answered 405 above (D151.3).
   it("refuse a subscriptions/listen at once instead of holding a stream open", async () => {
+    // Refusing is by design, so it prints nothing (D205).
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await fetch(url, {
       ...modern(12, "subscriptions/listen", { notifications: { toolsListChanged: true } }),
       // A handler that holds the stream open fails here instead of hanging the suite.
@@ -176,5 +178,7 @@ describe("2026-07-28 requests", () => {
     });
     const body = await reply(res);
     expect(body).toMatchObject({ jsonrpc: "2.0", id: 12, error: { code: -32603 } });
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 });

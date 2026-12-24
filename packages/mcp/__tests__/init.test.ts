@@ -28,6 +28,13 @@ describe("renderAgentsBlock", () => {
     expect(block).toContain("accent-subtle");
   });
 
+  it("names the charts from the index, not from a list of its own (D205)", () => {
+    const charts = index.components.filter((c) => c.package === "@handamade/psi-charts");
+    expect(block).toContain(`(@handamade/psi-charts: ${charts.map((c) => c.name).join(", ")})`);
+    const renamed = { ...index, components: [...index.components, { ...charts[0], name: "PieChart" }] };
+    expect(renderAgentsBlock(renamed)).toContain("ChartTable, PieChart)");
+  });
+
   it("includes both MCP connection methods", () => {
     expect(block).toContain("https://psi.kurkin.de/mcp");
     expect(block).toContain("npx @handamade/psi-mcp");

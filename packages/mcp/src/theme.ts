@@ -4,6 +4,7 @@ import {
   CHART_SERIES_NAMES,
   CHROMA_WORDS,
   ChartSeriesError,
+  ContrastSolveError,
   RADIUS_RUNGS,
   closestPair,
   contrastReport,
@@ -31,6 +32,8 @@ export interface ThemeInput {
 export class ThemeError extends Error {}
 
 const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+/** `<name>-dark` is a theme name too, and Psi's other tools take at most 64 characters (D205). */
+const MAX_NAME = 64 - "-dark".length;
 /** Built-in theme names; a theme saved under one would override it. */
 const RESERVED = ["light", "dark", "acme", "ember"];
 const DEFAULT_RADIUS: RadiusRung = 8;
@@ -73,8 +76,8 @@ export function themeVector(input: ThemeInput): BrandVector {
     throw new ThemeError(`radius must be one of ${RADIUS_RUNGS.join(", ")}.`);
   }
   const name = input.name ?? `brand-${hue}`;
-  if (!NAME.test(name) || name.length > 64) {
-    throw new ThemeError("name must be kebab-case (a-z, 0-9, single hyphens), at most 64 characters.");
+  if (!NAME.test(name) || name.length > MAX_NAME) {
+    throw new ThemeError(`name must be kebab-case (a-z, 0-9, single hyphens), at most ${MAX_NAME} characters.`);
   }
   if (RESERVED.some((r) => name === r || name === `${r}-dark`)) {
     throw new ThemeError(`"${name}" is reserved for a built-in theme (${RESERVED.join(", ")}, and their -dark forms). Pick another name.`);
@@ -116,7 +119,9 @@ export function themeMarkdown(input: ThemeInput): string {
     if (err instanceof ChartSeriesError) {
       throw new ThemeError(`The solver could not give this theme chart series that reach 3:1 on its surfaces: ${err.message}`);
     }
-    throw new ThemeError(`The solver could not bring this theme to WCAG AA: ${(err as Error).message}`);
+    // Anything else is a bug, not a colour that cannot reach AA (D205).
+    if (!(err instanceof ContrastSolveError)) throw err;
+    throw new ThemeError(`The solver could not bring this theme to WCAG AA: ${err.message}`);
   }
   const { name } = vector;
   const light = contrastReport(pair.light);

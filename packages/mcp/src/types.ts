@@ -29,6 +29,10 @@ export interface ComponentEntry {
   attributes: string | null;
   /** Index into PsiIndex.attributeSets: the attribute names it passes through. */
   attributeSet: number | null;
+  /** Whether an attribute it does not list reaches its element, read from its
+   * source (D205). False: `data-*` and `aria-*` are lost too, though TypeScript
+   * accepts them. null: the source does not say. Absent in an older index. */
+  forwardsRest?: boolean | null;
   /** At least one of these attributes must be present (D129). */
   accessibleName: { oneOf: string[] } | null;
 }

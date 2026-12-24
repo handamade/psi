@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { loadIndex } from "@handamade/psi-mcp";
-import { createMcpHandler } from "@handamade/psi-mcp/http";
+// Only /http: the main entry loads the parser behind `check` on every cold start (D205).
+import { createMcpHandler, loadIndex } from "@handamade/psi-mcp/http";
 
 // One index + handler per warm function instance; each request still gets
 // its own MCP server (stateless per spec D43). If the index load fails, the

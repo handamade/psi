@@ -16,6 +16,8 @@ One headline figure, formatted from its column (D166), with an optional signed c
 | `locale` | `string` | — | no | For every number. Unset: `PsiProvider formats.locale`, then the runtime's default locale. |
 | `className` | `string` | — | no | On the root. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Data
 
 ### TypedTable
