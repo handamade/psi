@@ -32,7 +32,8 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 
 1. **A solid neutral tag has a background of its own.** New semantic token `fillTintNeutralStrong`, `fgPrimary` at 12%:
    twice the subtle tag's 6%. `Tag` and `StatusTag` read it for `neutral`. It measures 1.23 to 1.41 on all four surfaces in
-   every theme, and its label 8.0 and more. The gate asks 1.2 of Psi's themes and warns an app's. A theme built before this
+   every theme, and its label 8.0 and more. The gate asks 1.2 of Psi's themes and warns an app's. Under an app's
+   pale ink the tint is thinned until the label reads. A theme built before this
    release has no such colour and falls back to `fillNeutral3`, the old one.
 2. **Text in an alert is gated.** `alertTextPairs`: `fgAccent` and `fgDanger` on `fillNeutral3` and the three status tints,
    over the page and a Panel, at 4.5. Generated themes solve for it, so their links and errors get slightly stronger. An
@@ -69,7 +70,8 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 13. **`--psi-space-0` is `0px`.** `calc()` drops a declaration that adds a bare 0 to a length.
 14. **A server-drawn chart with a fixed `width` does not move when React takes over.** It is drawn with the default layout,
     because a server cannot read tokens. Where the page's layout is another, compact density or an app's own, it now keeps
-    its room and is not painted until React has read them. With scripts off it is painted as before.
+    its room and is not painted until React has read them. With scripts off it is painted as before, and on a page that
+    never runs React it is painted after 4 seconds.
 15. **`Split` says what it uses instead of a `minSize` it cannot,** for `NaN`, a fraction, and a value outside 0 to 50.
 16. **`Split` can be a named group:** `groupLabel` puts `role="group"` and the name on the root. `label` still names the handle.
 
@@ -85,7 +87,9 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 - A `ToastProvider`'s or an announcer's line is still not heard over another library's modal that is in a shadow root, or that
   has no Psi `Dialog` under it. Psi would have to put its live region in that library's dialog without being asked. The way
   is what it was: a `PsiProvider` with `announce` inside that modal.
-- A closed shadow root cannot be looked into, and a shadow root attached after the sidebar opened is not watched.
+- A closed shadow root cannot be looked into. One attached to an element that was in the page before the sidebar opened, while
+  it is open, is not watched.
+- In a wide window a `NavBar` keeps that window's 24px side padding, so a brand and one button need about 140px.
 - Links in a `NavBar` do not wrap. An app that shows it in a narrow pane leaves them out.
 
 ## Follow-ups

@@ -134,8 +134,8 @@ interface TimerState {
  *
  * **A burst** (D190): `show({ key })` replaces the toast with that key in place.
  * Past `limit` the oldest toasts with a timer leave. Those that stay do not,
- * because nobody may have read them. A stack of four or more scrolls when the
- * window cannot hold it, and a new toast is brought into view unless the pointer
+ * because nobody may have read them. A stack taller than the window scrolls
+ * (D207), and a new toast is brought into view unless the pointer
  * or keyboard focus is in the stack.
  *
  * **Announcements share the queue, not the limit (D91).** `announce()` adds a

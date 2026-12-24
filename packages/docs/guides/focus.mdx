@@ -49,6 +49,30 @@ A message has nothing to go back to when the page opened with it, or when the co
 
 `headingRef` is a heading with `tabIndex={-1}`.
 
+## Two keys that move focus
+
+| Key | Where | What it does |
+| --- | --- | --- |
+| F6, Shift+F6 | `AppShell` | Goes to the next or the previous part of the frame: the header, the sidebar, then `main` or each `SplitPane` in it |
+| F8 | `ToastProvider`, `ToastRegion` | Goes to the notifications while there is one. Tab then goes to its buttons, and when the last one is dismissed, focus goes back where it was |
+
+Tell your users about both, on a help page or in a list of shortcuts: nothing on the screen shows them. On a Mac keyboard they may need Fn.
+
+**F6 says where it landed.** The header and the sidebar are named "Header" and "Sidebar", and a pane has its `label`. Translate the first two on `PsiProvider`:
+
+```tsx
+<PsiProvider words={{ AppShell: { headerLabel: "Kopfzeile", sidebarLabel: "Seitenleiste" } }}>
+```
+
+**F8 is yours to change.** It does nothing in a text field, in a `Select`, or while a modal dialog is open. If your app uses the key for something else, choose another, or none:
+
+```tsx
+<ToastProvider focusKey="Alt+T">
+<ToastProvider focusKey={null}>
+```
+
+Write the key as the browser names it, with `Alt`, `Control`, `Meta` or `Shift` before it. A key you have handled and prevented is left alone.
+
 ## Taking part: `onFocusReturn`
 
 ```ts

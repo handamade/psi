@@ -135,6 +135,11 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * one from a region that was there before, and needs nothing moved. Under a `PsiProvider` the wrappers are not live, and the provider says
  * each item.
  *
+ * Over another library's modal with no Psi `Dialog` under it, or one in a shadow
+ * root, nothing is heard: put a `PsiProvider` with `announce` in that modal.
+ *
+ * **One key goes to the stack (D207)**: F8, or the one in `focusKey`.
+ *
  * **A toast that held focus hands it on when it goes (D136).** To the toast now
  * at its position (its dismiss button, else its first control; the new last
  * if it was last), then, once the stack is empty, back to the element focused
