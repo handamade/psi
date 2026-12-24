@@ -97,7 +97,7 @@ export function Tab({ value, children, href, count, disabled = false, className,
   const fill = (label: ReactNode) =>
     counted ? (
       <>
-        {label} {count}
+        {label} <span className={styles.count}>{count}</span>
       </>
     ) : (
       label

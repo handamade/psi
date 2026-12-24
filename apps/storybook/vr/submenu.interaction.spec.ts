@@ -157,6 +157,20 @@ test("choosing in it closes everything; so does a press outside @interaction", a
   await expect(submenu(page)).toBeHidden();
 });
 
+test("the arrow is as far from the item's end in both directions @interaction", async ({ page }) => {
+  const ends: number[] = [];
+  for (const id of ["submenu", "submenu-right-to-left"]) {
+    await open(page, id);
+    ends.push(
+      await item(page, "Move to").evaluate((el) => {
+        const [i, a] = [el.getBoundingClientRect(), el.querySelector("svg path")!.getBoundingClientRect()];
+        return getComputedStyle(el).direction === "rtl" ? a.left - i.left : i.right - a.right;
+      }),
+    );
+  }
+  expect(ends[1]).toBeCloseTo(ends[0], 0);
+});
+
 test("a setting with closeOnSelect={false} changes and leaves both menus open @interaction", async ({ page }) => {
   await open(page);
   const setting = page.getByRole("menuitemcheckbox", { name: "Tell the team" });

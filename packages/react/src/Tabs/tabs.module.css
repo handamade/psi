@@ -224,6 +224,11 @@ a.tab {
   cursor: default;
 }
 
+/* Or the count is louder than its label (D204). */
+.tab[aria-disabled="true"] > .count > * {
+  color: inherit;
+}
+
 .tab[aria-selected="true"] {
   color: var(--psi-tabs-fg-selected);
 }

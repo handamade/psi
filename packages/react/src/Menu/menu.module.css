@@ -142,8 +142,10 @@
   color: var(--psi-menu-chevron-fg);
 }
 
+/* The mirror swaps the padding's side too, so it starts on the other one. */
 .chevron:dir(rtl) {
   scale: -1 1;
+  padding-inline: 0 var(--psi-menu-item-padding-inline);
 }
 
 .item[aria-disabled="true"] > .chevron {
