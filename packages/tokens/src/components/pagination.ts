@@ -15,4 +15,6 @@ export const paginationVars: Record<string, string> = {
   "text-font": "var(--psi-text-14-20-regular)",
   "32-text-font": "var(--psi-text-14-20-regular)",
   "40-text-font": "var(--psi-text-14-20-regular)",
+  // What the page field holds beside its digits: Input's insets and border.
+  "field-room": "var(--psi-space-32)",
 };

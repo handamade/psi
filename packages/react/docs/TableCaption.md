@@ -9,6 +9,7 @@
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | yes | The name line — what the table lists. Also the table's accessible name. |
 | `detail` | `ReactNode` | — | no | An optional second line: the range shown, say — "Rows 51–100 of more than 100,000". |
+| `sticky` | `boolean` | false | no | Keeps the caption in view while a `TableContainer` scrolls sideways (D200): it stays at the start of the visible part and wraps to its width. Up and down it scrolls away with the rows. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableCaptionElement>` | — | no | Forwarded ref to the `<caption>`, so focus can be moved to it. |
 
@@ -18,7 +19,7 @@
 |---|---|
 | Tab | Not a tab stop. With tabIndex={-1} the consumer moves focus to it after a page change, and the shared ring is drawn inside the caption. |
 
-Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` ("Rows 51–100 of more than 100,000") so that moving focus to the caption after a token-paged page change reads the new range (D85). Remaining attributes land on the element.
+Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` ("Rows 51–100 of more than 100,000") so that moving focus to the caption after a token-paged page change reads the new range (D85). sticky keeps both lines in view while the table scrolls sideways (D200). Remaining attributes land on the element.
 
 ## Theming
 

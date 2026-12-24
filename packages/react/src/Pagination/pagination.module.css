@@ -102,7 +102,7 @@
 /* Room for the longest page number and a little more. Two classes, over Input's
    own width. */
 .goTo .goToField {
-  inline-size: calc(max(3, var(--psi-pagination-digits, 1)) * 1ch + var(--psi-space-32));
+  inline-size: calc(max(3, var(--psi-pagination-digits, 1)) * 1ch + var(--psi-pagination-field-room));
   font-variant-numeric: tabular-nums;
 }
 

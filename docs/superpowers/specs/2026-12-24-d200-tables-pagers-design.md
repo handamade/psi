@@ -93,9 +93,10 @@ and wrap to its width. Up and down it still scrolls away. A prop, because it add
   the arrows hold still (D127).
 - **`size`**, 32 or 40, as `CursorPagination` has.
 - **`firstAndLast`** adds the two buttons. At or below 560px they are not drawn: pages 1 and the last are there as numbers.
-- **`goToPage`** adds a field and a "Go" button; Enter in the field does the same. A number past an end goes to that end;
+- **`goToPage`** adds a field with a visible label, "Go to page", and a "Go" button; Enter in the field does the same. A number past an end goes to that end;
   anything else changes nothing. A button, because a phone's number pad has no Enter. It is not a `<form>`, so a pager can
-  stand in one, and Enter does not submit the form around it.
+  stand in one, and Enter does not submit the form around it. For the same reason every button of both pagers is now
+  `type="button"`: before, a page button in a form submitted it.
 - At or below 560px the range and the field take lines of their own.
 - **`busy`** on both pagers: no press asks for a page. The button that was pressed shows the loader and keeps focus, also
   when it has just reached an end; the others are `aria-disabled` at full strength, so a quick load does not flash the pager.
@@ -132,5 +133,5 @@ Pinned columns, grid keys, virtual rows, resizing and reordering columns, group 
 ## Verification
 
 - Unit: props, names, states, callbacks, render counts, the CSS selectors.
-- Browser: `table-rows`, `table-sort`, `pagination`, `print` and `table` interaction specs.
+- Browser: `table-rows`, `pagination` and `print` interaction specs.
 - `vr`: new stories, and every story with a pager, an `accent-subtle` button or a nested table.
