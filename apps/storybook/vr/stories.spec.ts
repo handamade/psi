@@ -54,6 +54,10 @@ for (const s of stories) {
         "patterns-table-toolbar--columns-open": "dialog[open]",
       }[s.id];
       if (opened) await page.waitForSelector(opened, { state: "visible", timeout: 5000 });
+      if (/^components-date-?(range-?)?picker--open/.test(s.id)) {
+        // D203: a vr-only play fn opens the calendar.
+        await page.waitForSelector("[data-psi-popover]:popover-open", { state: "visible", timeout: 5000 });
+      }
       await page.waitForTimeout(250); // fonts/HMR-free settle
       await expect(page).toHaveScreenshot(`${s.id}--${theme}.png`, { fullPage: true });
     });

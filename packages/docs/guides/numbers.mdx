@@ -63,6 +63,22 @@ A value that names an instant moves with `timeZone`: one with `Z` or an offset, 
 
 Say which zone a screen uses where the reader could be wrong about it, in the title or the column's heading: "Time (London)".
 
+## A date in a field
+
+`DatePicker`, `DateRangePicker` and `Calendar` take their language from `formats.locale`: the order of day and month, the names, the digits and the first day of the week. `formats.dates` changes two of these for the whole app:
+
+```tsx
+const formats = {
+  locale: "en",
+  timeZone: "Europe/London",
+  dates: { format: "dd/MM/yyyy", firstDayOfWeek: 1 },
+} satisfies PsiFormats;
+```
+
+`format` takes `dd`, `MM` and `yyyy`, or `d` and `M` without a zero in front, with something between them. Set it when your readers share one way of writing a date and not one language. `timeZone` decides which day is marked as today.
+
+A date is a plain `"2026-12-24"`, never a `Date`: that is a moment, and another day in another time zone. Store it, compare it and sort it as a string.
+
 ## Rendering on a server
 
 A server does not know the reader's language. With no `locale`, it formats in its own, the browser formats in the reader's, and React reports a hydration mismatch. Pass the locale you used for the page:

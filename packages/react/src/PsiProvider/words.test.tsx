@@ -7,9 +7,12 @@ import { Banner } from "../Banner/Banner.js";
 import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { Spinner } from "../Spinner/Spinner.js";
+import { Calendar } from "../Calendar/Calendar.js";
 import { Combobox } from "../Combobox/Combobox.js";
 import { CopyButton } from "../CopyButton/CopyButton.js";
 import { CursorPagination } from "../CursorPagination/CursorPagination.js";
+import { DatePicker } from "../DatePicker/DatePicker.js";
+import { DateRangePicker } from "../DatePicker/DateRangePicker.js";
 import { DescriptionItem } from "../DescriptionList/DescriptionItem.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { FileInput } from "../FileInput/FileInput.js";
@@ -53,6 +56,9 @@ const words: PsiWords = {
   },
   CopyButton: { label: "Kopieren" },
   CursorPagination: { previousLabel: "Zurück", nextLabel: "Weiter", pageMessage: (page) => `Seite ${page}`, "aria-label": "Seiten" },
+  Calendar: { previousLabel: "Voriger Monat", nextLabel: "Nächster Monat" },
+  DatePicker: { openLabel: "Datum wählen", clearLabel: "Datum leeren" },
+  DateRangePicker: { openLabel: "Zeitraum wählen", clearLabel: "Zeitraum leeren", startLabel: "Von", endLabel: "Bis" },
   Dialog: { dismissLabel: "Dialog schließen" },
   FileInput: { chooseText: "Datei wählen", changeText: "Ändern", emptyText: "Keine Datei" },
   LongList: { moreLabel: (hidden) => `${hidden} weitere zeigen`, lessLabel: "Weniger zeigen" },
@@ -110,6 +116,15 @@ const cases: [string, ReactElement, string[], ReactElement, string[]][] = [
     ['aria-label="Seiten"', "Zurück", "Weiter"],
     <CursorPagination hasPrevious hasNext onPrevious={noop} onNext={noop} aria-label="Own" previousLabel="Own P" nextLabel="Own N" />,
     ['aria-label="Own"', "Own P", "Own N"],
+  ],
+  ["Calendar", <Calendar />, ["Voriger Monat", "Nächster Monat"], <Calendar previousLabel="Own P" nextLabel="Own N" />, ["Own P", "Own N"]],
+  ["DatePicker", <DatePicker clearable />, ["Datum wählen", "Datum leeren"], <DatePicker clearable openLabel="Own" clearLabel="Own C" />, ["Own", "Own C"]],
+  [
+    "DateRangePicker",
+    <DateRangePicker clearable />,
+    ["Zeitraum wählen", "Zeitraum leeren", "Von", "Bis"],
+    <DateRangePicker clearable openLabel="Own" clearLabel="Own C" startLabel="Own S" endLabel="Own E" />,
+    ["Own", "Own C", "Own S", "Own E"],
   ],
   ["Table", table(), ["Alle Zeilen wählen", "Zeile wählen 1"], table({ selectAllLabel: "Own", selectRowLabel: "Own row" }), ["Own", "Own row 1"]],
   [
