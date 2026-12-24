@@ -118,7 +118,7 @@ export type { TableCaptionProps } from "./Table/TableCaption.js";
 export { TableContainer } from "./Table/TableContainer.js";
 export type { TableContainerProps } from "./Table/TableContainer.js";
 export { Pagination } from "./Pagination/Pagination.js";
-export type { PaginationProps } from "./Pagination/Pagination.js";
+export type { PaginationProps, PaginationRange } from "./Pagination/Pagination.js";
 export { CursorPagination } from "./CursorPagination/CursorPagination.js";
 export type { CursorPaginationProps } from "./CursorPagination/CursorPagination.js";
 export { Toast } from "./Toast/Toast.js";

@@ -5,6 +5,8 @@ import { afterNextFrame } from "../internal/afterNextFrame.js";
 export interface ModalOwner {
   /** Focus the dialog's `initialFocus`, if it has one. */
   focusInitial: () => void;
+  /** D201: lay out the body, once the browser has shown the dialog. */
+  settle: () => void;
   /** Close it as a hide does: reported as "unmount", reopened on a reveal. */
   hide: () => void;
   /** Undo `hide`, if the dialog is still meant to be open. */
@@ -27,6 +29,31 @@ const openModals: OpenModal[] = [];
  * while its replacement holds them again. A dialog that is itself hidden or
  * removed leaves the list: its own effect reopens it. */
 const hiddenModals: OpenModal[] = [];
+
+/** D201: on a dialog while it is being shown. */
+const OPENING = "data-psi-opening";
+
+/** D201: showModal(), with the first focus on the first control. The browser
+ * would give it to a box that scrolls, as Chromium and Firefox do, or to a body
+ * that is still a tab stop from the last time. So for as long as it looks, the
+ * scrolling parts are overflow: hidden, which still lets it scroll a focused
+ * field into view, and the body is no tab stop. */
+function showSettled(el: HTMLDialogElement, settle: () => void): void {
+  const stops = Array.from(el.querySelectorAll("[data-psi-dialog-body][tabindex]"));
+  for (const stop of stops) stop.removeAttribute("tabindex");
+  el.removeAttribute(STILL);
+  el.setAttribute(OPENING, "");
+  try {
+    el.showModal();
+    settle();
+  } finally {
+    el.removeAttribute(OPENING);
+    for (const stop of stops) stop.setAttribute("tabindex", "0");
+  }
+}
+
+/** D201: on a dialog that closes with no closing animation. */
+export const STILL = "data-psi-still";
 
 export function forgetHidden(el: HTMLDialogElement): void {
   const i = hiddenModals.findIndex((m) => m.el === el);
@@ -87,10 +114,10 @@ function openModalsInside(el: HTMLDialogElement): OpenModal[] {
  * must return to, then open them again above this one. */
 export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void {
   const inside = openModalsInside(el);
-  for (const inner of inside) closeTracked(inner.el);
+  for (const inner of inside) closeTracked(inner.el, true);
   const show = (modal: Omit<OpenModal, "over">) => {
     const over = new Set(otherModals(modal.el.ownerDocument));
-    modal.el.showModal();
+    showSettled(modal.el, modal.settle);
     forgetModal(modal.el);
     openModals.push({ ...modal, over });
     tellSubscribers();
@@ -105,10 +132,12 @@ export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void
   }
 }
 
-/** Take the element off the stack, then close() it, recording that Psi did. */
-export function closeTracked(el: HTMLDialogElement): void {
+/** Take the element off the stack, then close() it, recording that Psi did.
+ * D201: `still` for a dialog that goes at once, without its closing animation. */
+export function closeTracked(el: HTMLDialogElement, still = false): void {
   forgetModal(el);
   if (!el.open) return; // close() does nothing, and fires no event
+  if (still) el.setAttribute(STILL, "");
   const record = {};
   const records = ownCloses.get(el) ?? [];
   records.push(record);

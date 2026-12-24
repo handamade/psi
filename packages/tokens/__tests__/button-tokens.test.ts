@@ -54,6 +54,10 @@ describe("buttonVars", () => {
     });
   }
 
+  it("gives a subtle accent button the ink the gate holds on every tint, a selected table row's too (D197, D200)", () => {
+    expect(buttonVars["accent-subtle-fg"]).toBe("var(--psi-fg-accent-on-tint)");
+  });
+
   it("has focus-ring key", () => {
     expect(buttonVars).toHaveProperty("focus-ring");
     expect(typeof buttonVars["focus-ring"]).toBe("string");

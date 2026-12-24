@@ -433,3 +433,35 @@
     opacity: 0;
   }
 }
+
+/* D200 — paper does not scroll: the frame is as tall as its page and breaks
+   across sheets, as a ScrollRegion does (D193). Important, because an app may
+   give the shell a height of its own. The header and the sidebar print as they
+   did. A sidebar that closed by sliding is only invisible, and would hold its
+   height on paper. The rail still cuts what is wider than it. */
+@media print {
+  .appShell {
+    block-size: auto !important;
+  }
+
+  .appShell .main,
+  .appShell .sidebar,
+  .appShell .sidebarInner {
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .appShell.rail [data-psi-app-shell-sidebar-scroller] {
+    overflow: clip visible;
+  }
+
+  /* Without the sidebar in the grid, main would take its empty column. */
+  .slide.sidebarClosed {
+    grid-template-columns: minmax(0, 1fr);
+    transition: none;
+  }
+
+  .slide.sidebarClosed .sidebar {
+    display: none !important;
+  }
+}
