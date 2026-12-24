@@ -40,4 +40,6 @@ export { IconActivity } from "./IconActivity.js";
 // D169 — the table toolbar: export, column settings, move up.
 export { IconDownload } from "./IconDownload.js";
 export { IconColumns } from "./IconColumns.js";
+// D203 — the date pickers' button.
+export { IconCalendar } from "./IconCalendar.js";
 export { IconArrowUp } from "./IconArrowUp.js";

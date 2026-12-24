@@ -39,6 +39,8 @@ export interface PsiWords {
    * @default "Close sidebar", "Header", "Sidebar" */
   AppShell?: { closeSidebarLabel?: string; headerLabel?: string; sidebarLabel?: string };
   Banner?: { dismissLabel?: string };
+  /** Also the month buttons of `DatePicker` and `DateRangePicker` (D203). */
+  Calendar?: { previousLabel?: string; nextLabel?: string };
   Combobox?: {
     clearLabel?: string;
     toggleLabel?: string;
@@ -50,6 +52,15 @@ export interface PsiWords {
   };
   CopyButton?: { label?: string };
   CursorPagination?: { previousLabel?: string; nextLabel?: string; pageMessage?: (page: number) => string; "aria-label"?: string };
+  DatePicker?: { openLabel?: string; clearLabel?: string };
+  DateRangePicker?: {
+    openLabel?: string;
+    clearLabel?: string;
+    startLabel?: string;
+    endLabel?: string;
+    startHint?: string;
+    endHint?: string;
+  };
   Dialog?: { dismissLabel?: string };
   FileInput?: { chooseText?: string; changeText?: string; emptyText?: string };
   Input?: { clearLabel?: string; showPasswordLabel?: string; hidePasswordLabel?: string };

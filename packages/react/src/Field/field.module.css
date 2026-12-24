@@ -59,19 +59,20 @@
    useFieldControl element. Pixel-true steps, like Dialog's widths. The
    attribute selector (0,5,0) beats a control's own width: 100% and
    Toolbar's `> input` rule. A visually hidden child, such as Select's live
-   region, keeps its own 1px (D175). max-inline-size lets the control shrink in a
+   region, keeps its own 1px (D175), and a date picker's calendar its own width
+   (D203). max-inline-size lets the control shrink in a
    narrower column: a stack below 480px, a dialog, a phone. In a start
    Field the control sits at the start of column 2. */
 
-.field[data-control-width="80"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 80px; max-inline-size: 100%; }
-.field[data-control-width="120"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 120px; max-inline-size: 100%; }
-.field[data-control-width="160"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 160px; max-inline-size: 100%; }
-.field[data-control-width="240"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 240px; max-inline-size: 100%; }
-.field[data-control-width="320"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 320px; max-inline-size: 100%; }
-.field[data-control-width="480"] > :not(.label):not(.message):not(:global(.psi-sr-only)) { inline-size: 480px; max-inline-size: 100%; }
+.field[data-control-width="80"] > :not(.label):not(.message):not(:global(.psi-sr-only)):not([data-psi-popover]) { inline-size: 80px; max-inline-size: 100%; }
+.field[data-control-width="120"] > :not(.label):not(.message):not(:global(.psi-sr-only)):not([data-psi-popover]) { inline-size: 120px; max-inline-size: 100%; }
+.field[data-control-width="160"] > :not(.label):not(.message):not(:global(.psi-sr-only)):not([data-psi-popover]) { inline-size: 160px; max-inline-size: 100%; }
+.field[data-control-width="240"] > :not(.label):not(.message):not(:global(.psi-sr-only)):not([data-psi-popover]) { inline-size: 240px; max-inline-size: 100%; }
+.field[data-control-width="320"] > :not(.label):not(.message):not(:global(.psi-sr-only)):not([data-psi-popover]) { inline-size: 320px; max-inline-size: 100%; }
+.field[data-control-width="480"] > :not(.label):not(.message):not(:global(.psi-sr-only)):not([data-psi-popover]) { inline-size: 480px; max-inline-size: 100%; }
 
 /* D175: the width of a control in a Toolbar, for one outside it. */
-.field[data-control-width="toolbar"] > :not(.label):not(.message):not(:global(.psi-sr-only)) {
+.field[data-control-width="toolbar"] > :not(.label):not(.message):not(:global(.psi-sr-only)):not([data-psi-popover]) {
   inline-size: var(--psi-field-control-width-toolbar);
   max-inline-size: 100%;
 }

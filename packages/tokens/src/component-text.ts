@@ -34,6 +34,10 @@ const SURFACES: Record<string, readonly string[]> = {
   "inline-alert-icon-fg-warning": ["inline-alert-bg-warning"],
   "inline-alert-icon-fg-danger": ["inline-alert-bg-danger"],
   "button-ghost-fg": ["bg-primary", "bg-secondary", "button-ghost-bg-hover"],
+  // D203. The mark is a dot under a day's number, and paints on a chosen day in
+  // that day's own ink.
+  "calendar-day-fg": ["bg-primary", "bg-secondary", "calendar-day-bg-hover", "calendar-day-bg-range"],
+  "calendar-mark-fg": ["bg-primary", "bg-secondary", "calendar-day-bg-hover", "calendar-day-bg-range"],
   "checkbox-check-fg": ["checkbox-box-bg-checked"],
   "radio-group-dot-fg": ["radio-group-circle-bg-checked"],
   "switch-thumb-fg-checked": ["switch-track-bg-checked"],
@@ -68,7 +72,7 @@ const SURFACES: Record<string, readonly string[]> = {
 
 /** Marks, not text, though they paint in `currentColor` and so carry an `fg`
  * key: WCAG 1.4.11 asks 3:1 of them (D191, D200). */
-const GRAPHICS: ReadonlySet<string> = new Set(["switch-thumb-fg-checked", "table-expand-fg"]);
+const GRAPHICS: ReadonlySet<string> = new Set(["calendar-mark-fg", "switch-thumb-fg-checked", "table-expand-fg"]);
 
 /** D185: what is drawn on the two surfaces of an AppShell's frameTheme. Held
  * only when a theme moves that surface: the defaults are bg-secondary and

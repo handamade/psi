@@ -202,7 +202,7 @@ describe("Icons", () => {
 
   it("gives every exported icon a 24-unit grid, aria-hidden and a default size of 20", () => {
     const entries = Object.entries(allIcons);
-    expect(entries.length).toBe(41);
+    expect(entries.length).toBe(42);
     for (const [name, Icon] of entries) {
       const svg = render(<Icon />).container.querySelector("svg");
       expect(svg, name).not.toBeNull();
@@ -238,7 +238,7 @@ describe("Icons", () => {
       return new Set(section!.match(/\bIcon[A-Z]\w*/g) ?? []);
     };
     const lucide = covered("Lucide");
-    for (const name of [...Object.keys(navSection), "IconColumns"]) expect(lucide.has(name), name).toBe(true);
+    for (const name of [...Object.keys(navSection), "IconColumns", "IconCalendar"]) expect(lucide.has(name), name).toBe(true);
     const feather = covered("Feather");
     for (const name of ["IconDownload", "IconArrowUp"]) expect(feather.has(name), name).toBe(true);
     const exported = new Set(Object.keys(allIcons));

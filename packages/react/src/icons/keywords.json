@@ -6,6 +6,7 @@
   "IconArrowUp": ["arrow", "up", "move up", "sort ascending"],
   "IconArrowUpRight": ["arrow", "external", "open", "trend up", "go to"],
   "IconBlocks": ["blocks", "modules", "components", "apps", "integrations"],
+  "IconCalendar": ["calendar", "date", "day", "schedule", "month"],
   "IconChartColumnBig": ["chart", "bar chart", "analytics", "reports", "statistics"],
   "IconCheck": ["check", "tick", "done", "selected", "success", "confirm"],
   "IconChevronDown": ["chevron", "down", "expand", "dropdown", "disclosure"],
