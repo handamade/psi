@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { RefObject } from "react";
+import type { RefObject, SyntheticEvent } from "react";
 
 /** "auto": the platform's light dismiss, as Menu uses (D53). "manual": no
  * platform dismissal; an outside pointerdown is reported instead (D130). */
@@ -20,10 +20,10 @@ interface Options {
 
 export interface AnchoredPopupProps {
   popover: PopupMode;
-  onToggle: () => void;
+  onToggle: (event: SyntheticEvent) => void;
 }
 
-function isPopoverOpen(el: HTMLElement): boolean {
+export function isPopoverOpen(el: HTMLElement): boolean {
   return el.hasAttribute("data-open") || el.matches(":popover-open");
 }
 
@@ -69,9 +69,11 @@ export function useAnchoredPopup({
     }
   }, [open, popoverRef]);
 
-  const onToggle = useCallback(() => {
+  const onToggle = useCallback((event: SyntheticEvent) => {
     const el = popoverRef.current;
-    if (!el) return;
+    // In React `toggle` bubbles, as it does not in the DOM: one from a popup
+    // inside this one is not about this one (D198).
+    if (!el || event.target !== el) return;
     // Checked before the open/closed test on purpose: the flag must be
     // consumed by the very next toggle whatever the element's state reads as
     // by then, or a later genuine dismissal would inherit the suppression.
