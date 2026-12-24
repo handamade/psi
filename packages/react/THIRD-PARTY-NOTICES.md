@@ -9,12 +9,13 @@ Icons not listed here (`IconMoreHorizontal`, `IconSimCard`) were drawn for Psi.
 ## Lucide
 
 Source: [lucide-static](https://github.com/lucide-icons/lucide) 1.75.0, ISC licence.
-The paths are copied as published (D137, D169).
+The paths are copied as published (D137, D169, D203).
 
 Covers: `IconShieldCheck` (`shield-check`), `IconBlocks` (`blocks`),
 `IconFileCog` (`file-cog`), `IconCrosshair` (`crosshair`), `IconCirclePlay`
 (`circle-play`), `IconChartColumnBig` (`chart-column-big`), `IconScrollText`
-(`scroll-text`), `IconActivity` (`activity`), `IconColumns` (`columns-3`).
+(`scroll-text`), `IconActivity` (`activity`), `IconColumns` (`columns-3`),
+`IconCalendar` (`calendar`).
 
 ```
 ISC License

@@ -390,7 +390,7 @@ describe("controlWidth (D125)", () => {
   it("each step sizes every child but the label and the message, and lets it shrink", () => {
     for (const step of steps) {
       const re = new RegExp(
-        String.raw`\.field\[data-control-width="${step}"\]\s*>\s*:not\(\.label\):not\(\.message\):not\(:global\(\.psi-sr-only\)\)\s*\{([^}]*)\}`,
+        String.raw`\.field\[data-control-width="${step}"\]\s*>\s*:not\(\.label\):not\(\.message\):not\(:global\(\.psi-sr-only\)\):not\(\[data-psi-popover\]\)\s*\{([^}]*)\}`,
       );
       const rule = re.exec(css())?.[1];
       expect(rule, `step ${step}`).toBeDefined();

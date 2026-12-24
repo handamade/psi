@@ -145,6 +145,11 @@ export const COMPACT_TOKENS = [
   "textarea-font",
   "textarea-padding-inline",
   "textarea-padding-block",
+  // D203
+  "calendar-day-size",
+  "calendar-font",
+  "calendar-title-font",
+  "calendar-gap",
 ] as const;
 
 /** Values stated, not derived, each pinned by a test: a label's height is the

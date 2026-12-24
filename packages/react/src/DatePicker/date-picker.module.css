@@ -1,0 +1,12 @@
+/* D203 — what the date pickers add to Input's box. */
+
+/* Not removed: a button that came with the first digit would move the text's
+   edge. */
+.hidden {
+  visibility: hidden;
+}
+
+/* Digits of one width, so the text does not move as it is corrected. */
+.date {
+  font-variant-numeric: tabular-nums;
+}
