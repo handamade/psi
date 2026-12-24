@@ -75,6 +75,15 @@
   background: var(--psi-nav-tree-indicator);
 }
 
+/* Forced colours drop the surface, and the bar with it: only the weight was left.
+   Highlight can be translucent, and a guide line would show through: Canvas under it. */
+@media (forced-colors: active) {
+  .item a[aria-current="page"]::before {
+    forced-color-adjust: none;
+    background: linear-gradient(Highlight, Highlight) Canvas;
+  }
+}
+
 /* D189: after the rule above, which has the weight of a plain :hover and would
    hide it. item-bg-current by default, so nothing changes until a theme sets
    it. */

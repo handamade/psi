@@ -92,6 +92,16 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
     app sets `--psi-nav-tree-chevron-fg`; by default it already has the text's colour. A browser test now reads every
     story for a visible icon in a colour that is neither the text's nor the system's, and found these three alone.
 
+#### Two states in forced colours, added after the arrows
+
+18. **A disabled menu item takes `GrayText`,** as a `Chip`, a `Button` and a day in a `Calendar` do, with its arrow and what
+    it holds. Its colour was the theme's, which the browser drops, so it looked like an item that works. An icon with a
+    colour of its own and the edge of a `Tag` are grey too: the browser forces neither.
+19. **The bar of the current page in a `NavTree` is drawn in `Highlight`,** at the same place and size. It is a background and
+    was dropped with the item's surface, which left the medium weight alone, and a gap in the guide line where a look has
+    one. The colour lies on an opaque `Canvas`: Chromium's emulated `Highlight` is translucent, and over the guide line it
+    came out as (4,0,58) on black. The surface stays dropped: the bar and the weight are the marks.
+
 ### Defaults chosen here
 
 - 12% and not a border, so a solid tag keeps its size and looks like the other solid tags.
@@ -114,6 +124,13 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 
 ## Follow-ups
 
+- In forced colours other components have the faults of 18 and 19. Found by measuring every story and reading every state's
+  rule in the source, and not fixed:
+  - Disabled, and in the colour of what works: a `Tab`, a `Segment` of a `SegmentedControl`, an option of a `Combobox`.
+  - Marked by a background alone: the current page in `Pagination`, and the option of a `Combobox` that the arrow keys are on.
+    Neither has any other mark there. A `Skeleton` draws nothing at all.
+  - Disabled, and faded instead of grey: `Checkbox`, `Radio`, `Switch`, `FileInput`. Grey and faded as well, which 5 found too
+    faint in a `Select`: `Button`, `IconButton`, `Chip`, `Input`.
 - At rest the label of a `danger-subtle` button is `fgDanger` on its tint, and no gate holds it on a row. Psi's own themes pass
   (4.54 and more). Generated ones do not: down to 4.26 on a hovered row and 4.02 on a selected one in light, 4.13 and 3.59 in
   dark. `fgDangerOnTint`, as in `Tag`, is the ink to try. It changes the look at rest.
