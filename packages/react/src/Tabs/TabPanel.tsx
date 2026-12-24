@@ -60,7 +60,14 @@ export function TabPanel({ value, children, lazy = false, className, ref }: TabP
     // The content renders without its panel, so nothing here runs with it.
     const observer = new MutationObserver(look);
     observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: WATCHED });
-    return () => observer.disconnect();
+    // When something around the panel shows it, and when a width shows or hides
+    // what it holds.
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
+    resized?.observe(panel);
+    return () => {
+      observer.disconnect();
+      resized?.disconnect();
+    };
   }, [selected]);
 
   return (

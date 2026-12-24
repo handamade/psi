@@ -28,7 +28,7 @@ test("a menu link opens in a new tab, and the menu stays @interaction", async ({
   for (const press of [{ modifiers: [mod] as ("Meta" | "Control")[] }, { button: "middle" as const }]) {
     const opened = context.waitForEvent("page");
     await page.getByRole("menuitem", { name: "Open the card" }).click(press);
-    expect((await opened).url()).toContain("#open");
+    await (await opened).waitForURL(/#open$/);
     await expect(page.getByRole("menu")).toBeVisible();
     expect(await hash(page)).toBe("");
   }
@@ -66,7 +66,7 @@ test("a tab link opens in a new tab and selects nothing @interaction", async ({ 
   await go(page, "tabs--links");
   const opened = context.waitForEvent("page");
   await page.getByRole("tab", { name: "Billing" }).click({ modifiers: [mod] });
-  expect((await opened).url()).toContain("#billing");
+  await (await opened).waitForURL(/#billing$/);
   await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
 });
 

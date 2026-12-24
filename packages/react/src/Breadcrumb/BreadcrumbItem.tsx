@@ -1,7 +1,7 @@
-import { cloneElement, createContext, useContext } from "react";
+import { cloneElement, createContext, useContext, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { IconChevronRight } from "../icons/IconChevronRight.js";
-import { linkChild } from "../internal/link/linkChild.js";
+import { linkChild, useNestedLinkWarning } from "../internal/link/linkChild.js";
 import { MenuItem } from "../Menu/MenuItem.js";
 import styles from "./breadcrumb.module.css";
 
@@ -14,8 +14,8 @@ export const LevelContext = createContext<{ in: "path" | "menu"; index: number; 
 });
 
 export interface BreadcrumbItemProps extends Omit<HTMLAttributes<HTMLLIElement>, "children"> {
-  /** The level's name, or one link of your router's with the name in it, as in a
-   * `NavItem`. */
+  /** The level's name, or one link of your router's with the name in it and its
+   * `href` or `to` on it. */
   children: ReactNode;
   /** Make the level a link to this address, with `children` as its text. */
   href?: string;
@@ -34,6 +34,8 @@ export interface BreadcrumbItemProps extends Omit<HTMLAttributes<HTMLLIElement>,
 export function BreadcrumbItem({ children, href, current = false, className, ref, ...rest }: BreadcrumbItemProps) {
   const level = useContext(LevelContext);
   const link = href === undefined ? linkChild(children) : null;
+  const textRef = useRef<HTMLSpanElement | null>(null);
+  useNestedLinkWarning(textRef, "BreadcrumbItem");
 
   if (level.in === "menu") {
     if (href !== undefined) return <MenuItem href={href}>{children}</MenuItem>;
@@ -59,7 +61,7 @@ export function BreadcrumbItem({ children, href, current = false, className, ref
       ) : link ? (
         mark ? cloneElement(link, { "aria-current": mark }) : link
       ) : (
-        <span className={styles.text} aria-current={mark}>
+        <span ref={textRef} className={styles.text} aria-current={mark}>
           {children}
         </span>
       )}

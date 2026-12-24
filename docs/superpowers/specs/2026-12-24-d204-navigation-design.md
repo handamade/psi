@@ -146,12 +146,20 @@ written as a child keeps working.
 `position-area` with the `self-` keywords, as `Popover` (D198): a corner follows the
 direction of the part of the page it is in.
 
+Below the anchor floor the script pinned one edge and left the other unset, where the
+browser's own `inset: 0` for a popover won: every corner but `bottom-start` in
+left-to-right opened at the window's edge. The unset edges are `auto` now.
+
 ## Not in this decision
 
 - A menu bar; opening a menu from the right mouse button.
 - A panel that unmounts when it is left. `lazy` keeps form values, which D67 chose.
 - `Combobox`'s list still reads the page's direction for its corner.
 - A count on `Segment`; an icon on `BreadcrumbItem`.
+
+- Known limit: a focused `Tab` or `MenuItem` whose child is a router's link is drawn as
+  another element once it is `disabled`. A menu takes focus back; a tab loses it. With
+  `href` the element stays.
 
 ## Verification
 

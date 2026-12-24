@@ -45,7 +45,11 @@ export interface TabProps {
  * link as the only child, with its `href` or `to` on it. A plain press does not
  * follow it. It calls `onValueChange`, as the arrow keys do, and the app changes
  * the address there. A press with Ctrl, Cmd or Shift, or with the middle button,
- * is the browser's: it opens the address elsewhere, and nothing is selected. */
+ * is the browser's: it opens the address elsewhere, and nothing is selected.
+ *
+ * Changed in 0.48.0: a link as the only child used to sit inside the tab's button,
+ * and a press followed it. It is the tab now, and a press no longer follows it:
+ * change the address in `onValueChange`. */
 export function Tab({ value, children, href, count, disabled = false, className, ref }: TabProps) {
   const ctx = useTabsContext("Tab");
   const selected = ctx.value === value;

@@ -1,4 +1,4 @@
-import { useContext, useId, useRef } from "react";
+import { useContext, useEffect, useId, useRef } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { IconChevronRight } from "../icons/IconChevronRight.js";
 import popup from "../internal/popup/popup.module.css";
@@ -36,7 +36,13 @@ export function MenuSubmenu({ label, children, disabled = false, ref }: MenuSubm
   const uid = useId().replace(/:/g, "");
   const menuId = `psi-submenu-${uid}`;
   const itemId = `psi-submenu-item-${uid}`;
-  const open = parent.open && parent.openId === menuId && !disabled;
+  const isShown = parent.open && parent.openId === menuId;
+  const open = isShown && !disabled;
+  // Or it would come back by itself once it is no longer disabled.
+  const { show } = parent;
+  useEffect(() => {
+    if (disabled && isShown) show(null);
+  }, [disabled, isShown, show]);
 
   const boxRef = useRef<HTMLDivElement | null>(null);
   const itemRef = useRef<HTMLButtonElement | null>(null);
@@ -86,8 +92,13 @@ export function MenuSubmenu({ label, children, disabled = false, ref }: MenuSubm
   };
   const onClick = (event: MouseEvent<HTMLButtonElement>) => {
     // A press of Enter, Space or a screen reader has no pointer behind it.
-    if (event.detail === 0) enter();
-    else if (open && pointerTypeRef.current === "touch") close();
+    if (event.detail === 0) {
+      enter();
+      return;
+    }
+    // Safari does not focus a pressed button, and the arrows start here.
+    event.currentTarget.focus();
+    if (open && pointerTypeRef.current === "touch") close();
     else if (!disabled) parent.show(menuId);
   };
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

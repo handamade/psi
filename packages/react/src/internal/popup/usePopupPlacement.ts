@@ -60,6 +60,7 @@ function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSi
   const scrolled = inner?.scrollTop ?? 0;
   const { scrollTop } = popover;
   popover.style.maxBlockSize = "";
+  if (alignStart) popover.style.marginTop = "";
   const { width, height } = popover.getBoundingClientRect();
   const cs = getComputedStyle(popover);
   const px = (v: string) => Number.parseFloat(v) || 0;
@@ -73,6 +74,9 @@ function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSi
     width: width + px(cs.marginLeft) + px(cs.marginRight),
     height: height + px(cs.marginTop) + px(cs.marginBottom),
     alignStart,
+    // Its top margin lifts it to line up beside the anchor. Under or over it, the
+    // gap is the same on both sides.
+    stackedHeight: alignStart ? height + 2 * px(cs.marginBottom) : undefined,
     // The window less its scrollbars, which is what `fixed` is placed in.
     view: {
       width: doc.documentElement.clientWidth || window.innerWidth,
@@ -82,6 +86,7 @@ function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSi
   popover.style.position = "fixed";
   popover.style.left = `${placed.left}px`;
   popover.style.top = `${placed.top}px`;
+  if (alignStart && (placed.side === "top" || placed.side === "bottom")) popover.style.marginTop = cs.marginBottom;
   if (placed.maxHeight !== undefined) {
     const chrome = cs.boxSizing === "border-box" ? 0 : blockChrome(popover);
     popover.style.maxBlockSize = `${Math.max(0, placed.maxHeight - chrome)}px`;
@@ -199,10 +204,12 @@ export function usePopupPlacement({
       const rtl = getComputedStyle(anchor).direction === "rtl";
       const pinRight = alignEnd !== rtl;
       popover.style.position = "fixed";
-      popover.style.top = below ? `${rect.bottom}px` : "";
-      popover.style.bottom = below ? "" : `${window.innerHeight - rect.top}px`;
-      popover.style.left = pinRight ? "" : `${rect.left}px`;
-      popover.style.right = pinRight ? `${window.innerWidth - rect.right}px` : "";
+      // "auto", not "": the browser's own style for a popover is `inset: 0`, and
+      // with both edges set the left and the top one win (D204).
+      popover.style.top = below ? `${rect.bottom}px` : "auto";
+      popover.style.bottom = below ? "auto" : `${window.innerHeight - rect.top}px`;
+      popover.style.left = pinRight ? "auto" : `${rect.left}px`;
+      popover.style.right = pinRight ? `${window.innerWidth - rect.right}px` : "auto";
 
       // D131: keep the popup inside the window on its own side. Read the CSS
       // cap with the inline one cleared, so a previous pass doesn't stick.

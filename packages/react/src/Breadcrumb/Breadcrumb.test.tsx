@@ -38,6 +38,17 @@ describe("Breadcrumb (D204)", () => {
     expect(screen.getByRole("link")).toHaveAttribute("aria-current", "page");
   });
 
+  it("warns about a link it cannot see, which would be no link in the menu", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const Hidden = () => <a href="/x">Cards</a>;
+    render(<Breadcrumb><BreadcrumbItem><Hidden /></BreadcrumbItem></Breadcrumb>);
+    expect(warn.mock.calls.flat().join()).toContain("Psi BreadcrumbItem");
+    warn.mockClear();
+    render(<Breadcrumb>{levels()}</Breadcrumb>);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("takes levels in fragments and in components of the app's", () => {
     const Own = () => <BreadcrumbItem href="/own">Own</BreadcrumbItem>;
     render(<Breadcrumb><><BreadcrumbItem href="/">Home</BreadcrumbItem><Own /></>{false}<BreadcrumbItem current>Card</BreadcrumbItem></Breadcrumb>);

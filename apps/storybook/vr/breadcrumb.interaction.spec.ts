@@ -55,12 +55,44 @@ test("levels go from the second on, the first one last @interaction", async ({ p
   expect(seen[3]).toEqual(["…", "Card 4021"]);
 });
 
+test("settles at every width, and holds more levels the less room it has @interaction", async ({ page }) => {
+  await go(page, "in-a-row");
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const nav = page.getByRole("navigation");
+  await nav.evaluate((el) => (el.nextElementSibling as HTMLElement).remove());
+  const cuts = await nav.evaluate(async (el) => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const out: number[] = [];
+    for (let width = 560; width >= 80; width -= 5) {
+      el.parentElement!.style.width = `${width}px`;
+      await frame();
+      await frame();
+      if (!el.isConnected) return [-width];
+      out.push(el.querySelectorAll("ol > li[data-psi-breadcrumb-level][hidden]").length);
+    }
+    return out;
+  });
+  expect(errors).toEqual([]);
+  expect([...cuts].sort((a, b) => a - b)).toEqual(cuts);
+  expect(cuts[0]).toBe(0);
+  expect(cuts.at(-1)).toBe(5);
+});
+
 test("the button opens the hidden levels, in order, as links @interaction", async ({ page }) => {
   await go(page, "narrow");
   const nav = page.getByRole("navigation", { name: "160" });
   await nav.getByRole("button", { name: "Show 5 more levels" }).click();
   const items = page.getByRole("menuitem");
   await expect(items).toHaveText(["Home", "Cards", "Germany", "Berlin office", "Blocked"]);
+  // The menu's own looks, not the path's: a link is as high as a level without one.
+  const looks = await items.evaluateAll((all) =>
+    all.map((el) => [el.getBoundingClientRect().height, el.getBoundingClientRect().width, getComputedStyle(el).whiteSpace].join()),
+  );
+  expect(new Set(looks).size, looks.join(" | ")).toBe(1);
+  expect(looks[0]).toMatch(/^36,.*,normal$/);
+  await items.nth(1).hover();
+  await expect(items.nth(1)).toHaveCSS("text-decoration-line", "none");
   await items.nth(1).click();
   expect(await page.evaluate(() => location.hash)).toBe("#cards");
   await expect(page.getByRole("menu")).toBeHidden();

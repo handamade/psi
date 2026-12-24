@@ -59,6 +59,26 @@ describe("TabPanel's Tab stop (D204)", () => {
   });
 });
 
+describe("TabPanel's Tab stop, first looked at while something around it is hidden (D204)", () => {
+  it("is right in a set inside another set's panel", () => {
+    const set = (value: string) => <Set value={value} a="A" b={<Set a={<input aria-label="F" />} />} />;
+    const { rerender } = render(set("a"));
+    rerender(set("b"));
+    expect(screen.getByRole("textbox").closest("[role=tabpanel]")).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("is right in a Dialog that was closed, where the browser calls everything invisible", () => {
+    const proto = Element.prototype as { checkVisibility?: () => boolean };
+    proto.checkVisibility = () => false;
+    try {
+      render(<Set a={<input aria-label="F" />} />);
+      expect(panel()).toHaveAttribute("tabindex", "-1");
+    } finally {
+      delete proto.checkVisibility;
+    }
+  });
+});
+
 describe("TabPanel lazy (D204)", () => {
   function Probe({ name, on }: { name: string; on: (what: string) => void }) {
     useEffect(() => {

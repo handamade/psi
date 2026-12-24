@@ -9,17 +9,17 @@ const place = (side: "top" | "bottom" | "left" | "right", anchor: ReturnType<typ
 
 describe("placeBeside (D186)", () => {
   it("centres on the trigger, on the asked side", () => {
-    expect(place("top", at(300, 200))).toEqual({ left: 280, top: 168 });
-    expect(place("bottom", at(300, 200))).toEqual({ left: 280, top: 224 });
-    expect(place("left", at(300, 200))).toEqual({ left: 200, top: 196 });
-    expect(place("right", at(300, 200))).toEqual({ left: 360, top: 196 });
+    expect(place("top", at(300, 200))).toEqual({ side: "top", left: 280, top: 168 });
+    expect(place("bottom", at(300, 200))).toEqual({ side: "bottom", left: 280, top: 224 });
+    expect(place("left", at(300, 200))).toEqual({ side: "left", left: 200, top: 196 });
+    expect(place("right", at(300, 200))).toEqual({ side: "right", left: 360, top: 196 });
   });
 
   it("starts level with the trigger when asked, and slides up at the window's end (D204)", () => {
     const place = (y: number, height: number) =>
       placeBeside({ anchor: { left: 100, right: 200, top: y, bottom: y + 30 }, side: "right", width: 80, height, view: { width: 600, height: 400 }, alignStart: true });
-    expect(place(50, 200)).toEqual({ left: 200, top: 50 });
-    expect(place(300, 200)).toEqual({ left: 200, top: 200 });
+    expect(place(50, 200)).toEqual({ side: "right", left: 200, top: 50 });
+    expect(place(300, 200)).toEqual({ side: "right", left: 200, top: 200 });
   });
 
   it("flips when the asked side has no room", () => {
@@ -40,14 +40,21 @@ describe("placeBeside (D186)", () => {
     expect(place("top", at(100, 200), 900).left).toBe(0);
   });
 
+  it("above or below, has the height it has there (D204)", () => {
+    const place = (y: number) =>
+      placeBeside({ anchor: { left: 40, right: 200, top: y, bottom: y + 30 }, side: "right", width: 180, height: 100, stackedHeight: 110, view: { width: 240, height: 400 }, alignStart: true });
+    expect(place(200)).toMatchObject({ side: "top", top: 90 });
+    expect(place(105)).toMatchObject({ side: "bottom", top: 135 });
+  });
+
   it("goes above, then below, when neither side of the trigger has room", () => {
-    expect(place("left", at(100, 200), 260, 64, { width: 260, height: 400 })).toEqual({ left: 0, top: 136 });
-    expect(place("right", at(100, 8), 260, 64, { width: 260, height: 400 })).toEqual({ left: 0, top: 32 });
+    expect(place("left", at(100, 200), 260, 64, { width: 260, height: 400 })).toEqual({ side: "top", left: 0, top: 136 });
+    expect(place("right", at(100, 8), 260, 64, { width: 260, height: 400 })).toEqual({ side: "bottom", left: 0, top: 32 });
   });
 
   it("taller than the room above and below, it is capped on the larger side", () => {
-    expect(place("top", at(100, 150), 200, 300)).toEqual({ left: 30, top: 174, maxHeight: 226 });
-    expect(place("bottom", at(100, 250), 200, 300)).toEqual({ left: 30, top: 0, maxHeight: 250 });
+    expect(place("top", at(100, 150), 200, 300)).toEqual({ side: "bottom", left: 30, top: 174, maxHeight: 226 });
+    expect(place("bottom", at(100, 250), 200, 300)).toEqual({ side: "top", left: 30, top: 0, maxHeight: 250 });
   });
 });
 

@@ -239,3 +239,27 @@ test("without CSS anchors, stylesheet included, the menu sits under its trigger,
   expect(switchedOff()).toBeGreaterThan(0);
   expect(await menu.evaluate((el) => el.style.top)).toMatch(/px$/);
 });
+
+/** D204: the unset edges fell back to the browser's `inset: 0`, which put every
+ * one of these but the first at the window's edge. */
+for (const dir of ["ltr", "rtl"] as const) {
+  for (const placement of ["bottom-start", "bottom-end", "top-start", "top-end"] as const) {
+    test(`below the anchor floor, ${placement} hangs from that corner, ${dir} @interaction`, async ({ page }) => {
+      const switchedOff = await belowAnchorFloor(page);
+      await page.goto(`/iframe.html?id=components-menu--placement-${placement}&globals=theme:light`, { waitUntil: "networkidle" });
+      const menu = page.getByRole("menu");
+      await expect(menu).toBeVisible();
+      expect(switchedOff()).toBeGreaterThan(0);
+      await page.evaluate((dir) => {
+        document.querySelector<HTMLElement>("#storybook-root")!.dir = dir;
+        window.dispatchEvent(new Event("resize"));
+      }, dir);
+      const t = (await page.locator("#storybook-root button").first().boundingBox())!;
+      const m = (await menu.boundingBox())!;
+      if (placement.startsWith("bottom")) expect(m.y - (t.y + t.height)).toBeCloseTo(4, 0);
+      else expect(t.y - (m.y + m.height)).toBeCloseTo(4, 0);
+      if (placement.endsWith("start") === (dir === "ltr")) expect(m.x - t.x).toBeCloseTo(4, 0);
+      else expect(t.x + t.width - (m.x + m.width)).toBeCloseTo(4, 0);
+    });
+  }
+}

@@ -163,6 +163,27 @@ describe("MenuSubmenu (D204)", () => {
     expect(isOpen("Print")).toBe(false);
   });
 
+  it("does not come back by itself after it was disabled while open", async () => {
+    const menu = (disabled: boolean) => (
+      <Menu open onClose={() => {}} trigger={<Button>View</Button>}>
+        <MenuSubmenu label="Columns" disabled={disabled}><MenuItem onSelect={() => {}}>Price</MenuItem></MenuSubmenu>
+      </Menu>
+    );
+    const { rerender } = render(menu(false));
+    await to("{ArrowRight}");
+    expect(isOpen("Columns")).toBe(true);
+    rerender(menu(true));
+    expect(isOpen("Columns")).toBe(false);
+    rerender(menu(false));
+    expect(isOpen("Columns")).toBe(false);
+  });
+
+  it("a press puts focus on the item, also where the browser does not (Safari)", () => {
+    render(<Demo />);
+    fireEvent.click(item("Share"), { detail: 1 });
+    expect(item("Share")).toHaveFocus();
+  });
+
   it("a checkbox item in it with closeOnSelect={false} leaves both open", async () => {
     const onClose = vi.fn();
     render(

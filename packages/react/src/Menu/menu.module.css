@@ -53,6 +53,7 @@
 
 .item {
   display: flex;
+  box-sizing: border-box; /* a link's is not, unlike a button's (D204) */
   width: 100%;
   align-items: center;
   padding: var(--psi-menu-item-padding-block) var(--psi-menu-item-padding-inline);
@@ -152,6 +153,7 @@
 /* Beside its item, its first item level with it: up by its own padding and
    border. The gap to the item is the menu's 4px, which ends on the menu's edge. */
 .submenu {
+  --_psi-submenu-gap: var(--psi-space-4);
   --_psi-submenu-rise: calc(var(--psi-menu-padding) + var(--psi-border-width));
   /* The rise and the 4px below are the margins; two paddings, two borders. */
   --_psi-popup-chrome: calc(var(--psi-space-4) + var(--_psi-submenu-rise));
@@ -160,7 +162,7 @@
   /* Not the browser's fit-content, which near an edge wraps the labels into a
      thin column where this one goes to the other side. */
   inline-size: max-content;
-  max-inline-size: calc(100vw - 2 * var(--psi-space-4) - 2 * var(--_psi-submenu-rise));
+  max-inline-size: calc(100vw - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise));
 }
 
 /* ── Separator ────────────────────────────────────────────────── */
@@ -218,13 +220,13 @@
 @position-try --psi-submenu-fit-below {
   position-area: bottom;
   margin: var(--psi-space-4);
-  height: calc(100% - 2 * var(--psi-space-4) - 2 * var(--_psi-submenu-rise));
-  min-height: calc((100dvh - anchor-size(height)) / 2 - 2 * var(--psi-space-4) - 2 * var(--_psi-submenu-rise) - 1px);
+  height: calc(100% - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise));
+  min-height: calc((100dvh - anchor-size(height)) / 2 - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise) - 1px);
 }
 
 @position-try --psi-submenu-fit-above {
   position-area: top;
   margin: var(--psi-space-4);
-  height: calc(100% - 2 * var(--psi-space-4) - 2 * var(--_psi-submenu-rise));
-  min-height: calc((100dvh - anchor-size(height)) / 2 - 2 * var(--psi-space-4) - 2 * var(--_psi-submenu-rise) - 1px);
+  height: calc(100% - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise));
+  min-height: calc((100dvh - anchor-size(height)) / 2 - 2 * var(--_psi-submenu-gap) - 2 * var(--_psi-submenu-rise) - 1px);
 }

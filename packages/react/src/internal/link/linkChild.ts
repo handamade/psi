@@ -50,15 +50,16 @@ export const opensElsewhere = (press: { button: number; metaKey: boolean; ctrlKe
   press.button !== 0 || press.metaKey || press.ctrlKey || press.shiftKey || press.altKey;
 
 /** A link that Psi did not see, because it has neither `href` nor `to`, ends up
- * inside the part's button, where it is not a link to anyone. */
+ * inside the part's button, where it is not a link to anyone. `ref` is what the
+ * part renders when it has no link: a button, or a Breadcrumb's text. */
 export function useNestedLinkWarning(ref: RefObject<HTMLElement | null>, component: string) {
   const warned = useRef(false);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" || warned.current) return;
-    if (ref.current?.tagName !== "BUTTON" || !ref.current.querySelector("a")) return;
+    if (!ref.current || ref.current.tagName === "A" || !ref.current.querySelector("a")) return;
     warned.current = true;
     console.warn(
-      `Psi ${component}: its child renders a link inside a button. Pass \`href\`, or your router's link as the only child, with its \`href\` or \`to\` on it.`,
+      `Psi ${component}: its child renders a link that Psi cannot see, so it is treated as text. Pass \`href\`, or your router's link as the only child, with its \`href\` or \`to\` on it.`,
     );
   });
 }
