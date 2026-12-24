@@ -132,6 +132,16 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "Controlled by open; it never opens itself, and opens at once. The bubble is aria-hidden with pointer-events: none: the focusable plot names itself, and the bubble's words reach a screen reader through announce, spoken by the tooltip's own polite, atomic live region (psi-sr-only, mounted while closed). Set announce when the keyboard moves to a point, not on pointer moves. Keep it mounted and switch open: mounting it with announce already set is not spoken. Show the same values in a table view for anyone who cannot use the plot. It is the region for this one widget, as Combobox keeps one; it is not the page's announcer. liveRegion={false} leaves it out and onAnnounce hands the app each line; under a PsiProvider the provider speaks and there is no region here (D180).",
   },
+  Popover: {
+    accessibleName: { oneOf: ["aria-label", "aria-labelledby"] },
+    keyboard: [
+      { keys: "Enter / Space on the trigger", behavior: "Opens it and moves focus inside, or closes it (native button behavior)." },
+      { keys: "Tab / Shift Tab", behavior: "Moves through the content, then on to the control after or before it in the page; there it reports onClose(\"tab\") and leaves focus where Tab put it. Focus is not trapped." },
+      { keys: "Esc", behavior: "Reports onClose(\"esc\") and prevents the key's default, so a Dialog around it closes on the next Escape. One that an open Menu, Select, Combobox, Tooltip or Popover inside took is left to it." },
+    ],
+    notes:
+      "role=\"dialog\" without aria-modal, in the top layer (D198): the page behind stays usable and readable. It requires an accessible name: aria-label, or aria-labelledby with the id of a heading inside; development builds warn without one. The trigger gets aria-haspopup=\"dialog\", aria-expanded and aria-controls, and must pass them to a button. On opening, focus goes to initialFocus, else the first control inside, else the panel (tabindex -1, never a Tab stop). It goes back to the trigger on closing, unless a press outside or Tab put it somewhere else. A focused control inside that is removed or disabled hands focus to initialFocus, else the panel. onFocusReturn reports both moves, reasons \"close\" and \"rescue\", and can take them over (D147, D152). The panel comes after the trigger in the page, so a screen reader reads on into it.",
+  },
   Panel: {
     keyboard: [
       { keys: "Tab", behavior: "Skipped — Panel itself is not focusable; focus moves through its children." },

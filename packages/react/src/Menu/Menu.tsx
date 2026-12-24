@@ -18,6 +18,7 @@ import { useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import type { PopupPlacement } from "../internal/popup/usePopupPlacement.js";
+import { triggerElement } from "../internal/popup/triggerElement.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
 export type MenuPlacement = PopupPlacement;
@@ -93,9 +94,6 @@ export interface MenuProps {
   /** Forwarded ref to the popover element. */
   ref?: Ref<HTMLDivElement>;
 }
-
-/** The control inside Menu's wrapper around `trigger`. */
-const triggerElement = (box: HTMLElement | null) => box?.querySelector<HTMLElement>("button, a, [tabindex]");
 
 /** Action menu on the native Popover API top layer: the top layer and light
  * dismiss come from the platform; Esc, roving keyboard, placement and

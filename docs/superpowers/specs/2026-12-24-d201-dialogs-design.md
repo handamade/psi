@@ -114,6 +114,8 @@ picture stays, for 200ms: the `move` preset (D141).
   drops its results in an effect: either would shrink on the way out. Holding the old
   content instead was rejected: a nested dialog in it would stay open, and the page
   inert, for 200ms.
+- A `Popover` (D198) or another native popover left open in it goes at once. It is on
+  the top layer by itself, where the fade does not reach it.
 - Gone under reduced motion: the preset's duration is then 0.01ms.
 - The browser's rules for a modal's place and height (`:modal`) end at `close()`, so
   Psi states the same values itself.

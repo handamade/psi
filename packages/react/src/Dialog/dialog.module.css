@@ -155,6 +155,12 @@
       overlay var(--psi-motion-move-duration) var(--psi-motion-move-ease) allow-discrete;
   }
 
+  /* A popover left open in it is on the top layer by itself, where the fade does
+     not reach: it would stay whole until the end. */
+  .dialog:not([open]) :popover-open {
+    display: none;
+  }
+
   /* Removed or hidden by the app, or its content went away with it. */
   .dialog[data-psi-still]:not([open]),
   .dialog[data-psi-still]:not([open])::backdrop {

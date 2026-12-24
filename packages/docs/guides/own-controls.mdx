@@ -1,7 +1,7 @@
 ---
 title: Your own controls
 description: How a form control Psi did not write takes a Field's wiring and Psi's looks, and the classes for a popup and a focus ring of your own.
-order: 8
+order: 9
 ---
 
 A form often needs a control Psi does not ship: a date-time picker, a combo box from another library. Psi gives it two things. `useFieldControl()` joins it to a `Field`, and the `.psi-control` class draws Psi's looks on it.
@@ -112,7 +112,7 @@ A screen reader hears "Passport scan Choose a file", the error, and that the inp
 
 ## A popup of your own: `.psi-popup`
 
-Put `psi-popup` on the popup of your own control, such as a calendar. It draws the surface of `Menu` and of the `Combobox` popup: the border, radius, background, text colour, padding and shadow. When Psi's popups change, yours changes with them.
+Put `psi-popup` on the popup of your own control, such as a calendar. It draws the surface of `Menu`, `Popover` and the `Combobox` popup: the border, radius, background, text colour, padding and shadow. When Psi's popups change, yours changes with them.
 
 The class sets no font, size, position or overflow. To cap a long popup as Psi does:
 

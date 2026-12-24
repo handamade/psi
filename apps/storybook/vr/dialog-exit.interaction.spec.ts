@@ -178,6 +178,17 @@ test("a dialog the app removes starts no animation @interaction", async ({ page 
   expect(await focused(page)).toBe("button:Open");
 });
 
+// It is on the top layer by itself, so the dialog's fade does not reach it.
+test("a Popover left open in it goes at once, and takes no Escape @interaction", async ({ page }) => {
+  await page.goto("/iframe.html?id=components-popover--in-a-dialog&globals=theme:light", { waitUntil: "networkidle" });
+  const popover = page.locator("[data-psi-popover]");
+  await expect(popover).toBeVisible();
+  await slow(page);
+  await page.getByRole("button", { name: "Apply" }).click();
+  expect(await middle(page)).toMatchObject({ running: true, open: false, display: "flex" });
+  expect(await popover.evaluate((el) => [el.matches(":popover-open"), el.checkVisibility()])).toEqual([true, false]);
+});
+
 for (const [when, inside] of [["with it", "record"], ["just after it", "late"]] as const) {
   test(`a dialog whose content goes away ${when} goes at once @interaction`, async ({ page }) => {
     const dialog = await openHarness(page, { inside, paragraphs: 1 });
