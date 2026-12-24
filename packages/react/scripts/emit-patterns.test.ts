@@ -7,7 +7,7 @@ const root = join(import.meta.dirname, "..");
 const distPath = join(root, "dist", "patterns.json");
 
 describe("emitPatterns (real-dist posture)", () => {
-  it("writes dist/patterns.json: 30 patterns sorted by id, none blocked (D67, D99, D104)", () => {
+  it("writes dist/patterns.json: 31 patterns sorted by id, none blocked (D67, D99, D104)", () => {
     emitPatterns(root);
     const output = JSON.parse(readFileSync(distPath, "utf8"));
 
@@ -30,6 +30,7 @@ describe("emitPatterns (real-dist posture)", () => {
       "export-menu",
       "feedback-form",
       "filter-form",
+      "filter-popover",
       "filter-toolbar",
       "form-feedback",
       "loading-table",
@@ -48,6 +49,7 @@ describe("emitPatterns (real-dist posture)", () => {
       "active-filters",
       "column-settings",
       "export-menu",
+      "filter-popover",
       "table-toolbar",
     ]);
 

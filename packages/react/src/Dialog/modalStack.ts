@@ -189,3 +189,20 @@ export function topmostModal(): HTMLDialogElement | null {
 export function hasOpenModal(doc: Document): boolean {
   return openModals.some((m) => m.el.open && m.el.ownerDocument === doc) || otherModals(doc).length > 0;
 }
+
+/** D198: whether a modal is on top that does not hold `el`, which makes `el`
+ * inert. Another library's counts too. */
+export function isUnderModal(el: Element): boolean {
+  const top = topmostModal();
+  if (top) return !top.contains(el);
+  const others = otherModals(el.ownerDocument);
+  return others.length > 0 && !others.some((modal) => modal.contains(el));
+}
+
+/** D198: the nearest open Psi modal around `el`. */
+export function modalAround(el: Element): Element | null {
+  for (let at = el.closest("dialog"); at; at = at.parentElement?.closest("dialog") ?? null) {
+    if (at.open && isPsiModal(at)) return at;
+  }
+  return null;
+}

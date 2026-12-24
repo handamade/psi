@@ -8,7 +8,7 @@ import { onNextModalGone, topmostOpenModal } from "./modalStack.js";
 
 /** The element can no longer hold focus in this dialog: removed, moved out,
  * disabled, hidden, or inside an inert subtree. */
-function departed(el: HTMLElement, dialog: HTMLDialogElement): boolean {
+function departed(el: HTMLElement, dialog: HTMLElement): boolean {
   return (
     !el.isConnected ||
     !dialog.contains(el) ||
@@ -24,12 +24,32 @@ export function initialFocusElement(initialFocus: InitialFocus | undefined): HTM
   return (typeof initialFocus === "function" ? initialFocus() : initialFocus?.current) ?? null;
 }
 
+/** D198: what differs for a Popover, which is no modal. */
+export interface RescueHost {
+  isOpen: (el: HTMLElement) => boolean;
+  /** Nothing modal is over it, so it can take focus. */
+  isOnTop: (el: HTMLElement) => boolean;
+  /** How long the app's own effects get. A Popover waits less than a Dialog, so
+   * that inside one the Popover, which is nearer, goes first. */
+  wait: typeof afterNextFrame;
+}
+
+const dialogHost: RescueHost = {
+  isOpen: (el) => (el as HTMLDialogElement).open,
+  isOnTop: (el) => topmostOpenModal() === el,
+  wait: afterNextFrame,
+};
+
 interface Options {
-  dialogRef: RefObject<HTMLDialogElement | null>;
+  dialogRef: RefObject<HTMLElement | null>;
   open: boolean;
   initialFocusRef: RefObject<InitialFocus | undefined>;
   /** D177: the consumer's handler, kept current by Dialog. */
   onFocusReturnRef: RefObject<((event: FocusReturnEvent<"rescue">) => void) | undefined>;
+  /** D198: must not change between renders. @default a Dialog's */
+  host?: RescueHost;
+  /** D198: set when it closes in the same update that took the control focus was on. */
+  lostOnCloseRef?: RefObject<boolean>;
 }
 
 /** D152: a rescue in D147's sense. When the control that holds focus in an
@@ -40,7 +60,14 @@ interface Options {
  *
  * Returns a ref that is true while a rescue waits. A dialog that closes in that
  * time held focus when it was lost, so its close is still reported. */
-export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturnRef }: Options): RefObject<boolean> {
+export function useFocusRescue({
+  dialogRef,
+  open,
+  initialFocusRef,
+  onFocusReturnRef,
+  host = dialogHost,
+  lostOnCloseRef,
+}: Options): RefObject<boolean> {
   const waiting = useRef(false);
 
   useEffect(() => {
@@ -81,15 +108,15 @@ export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturn
     const rescue = (lost: HTMLElement) => {
       waiting.current = true;
       cancel();
-      cancel = afterNextFrame(doc, () => {
+      cancel = host.wait(doc, () => {
         // Only the dialog on top can take focus. When another one closes, look
         // again: the platform may have had no element to return focus to.
-        if (dialog.open && topmostOpenModal() !== dialog) {
+        if (host.isOpen(dialog) && !host.isOnTop(dialog)) {
           cancel = onNextModalGone(() => rescue(lost));
           return;
         }
         waiting.current = false;
-        if (!dialog.open) return; // closed from outside; its `close` event is on the way
+        if (!host.isOpen(dialog)) return; // closed from outside; its `close` event is on the way
         // Disabled for a moment only, and Chromium never took its focus away.
         if (doc.activeElement === lost && !departed(lost, dialog)) {
           held = lost;
@@ -107,7 +134,7 @@ export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturn
     };
 
     const observer = new MutationObserver(() => {
-      if (!held || !dialog.open || !departed(held, dialog)) return;
+      if (!held || !host.isOpen(dialog) || !departed(held, dialog)) return;
       const lost = held;
       held = null;
       rescue(lost);
@@ -124,12 +151,13 @@ export function useFocusRescue({ dialogRef, open, initialFocusRef, onFocusReturn
     return () => {
       // `waiting` stays set: Dialog's open effect, which closes the element,
       // runs after this cleanup and reads it.
+      if (lostOnCloseRef) lostOnCloseRef.current = waiting.current || (held !== null && departed(held, dialog));
       cancel();
       dialog.removeEventListener("focusin", onFocusIn);
       dialog.removeEventListener("focusout", onFocusOut);
       observer.disconnect();
     };
-  }, [dialogRef, open, initialFocusRef, onFocusReturnRef]);
+  }, [dialogRef, open, initialFocusRef, onFocusReturnRef, host, lostOnCloseRef]);
 
   return waiting;
 }

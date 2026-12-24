@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent, RefObject } from "react";
 import { handBackFocus, isFocusLost } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { triggerElement } from "../internal/popup/triggerElement.js";
 
 /** How long consecutive keystrokes accumulate into one typeahead query. */
 const TYPEAHEAD_RESET_MS = 500;
@@ -72,11 +73,10 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
     // D147: hand focus back only from a menu that still holds it, so a light
     // dismiss onto another control, or onto the page, is left alone.
     return () => {
-      const triggerEl = triggerRef.current?.querySelector<HTMLElement>("button, a, [tabindex]") ?? null;
       handBackFocus({
         departing: popoverRef.current,
         includeNowhere: false,
-        candidates: [triggerEl],
+        candidates: [triggerElement(triggerRef.current)],
         reason: "close",
         onFocusReturn: onFocusReturnRef?.current,
       });

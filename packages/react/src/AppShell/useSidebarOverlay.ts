@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
-import { hasOpenLightDismissPopover } from "../Dialog/escape.js";
+import { hasOpenLightDismissPopover, hasOpenPsiPopover } from "../Dialog/escape.js";
 import { subscribeModals, topmostOpenModal } from "../Dialog/modalStack.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 
@@ -89,7 +89,8 @@ export function useSidebarOverlay({ active, sidebarRef, scrimRef, onClose }: Opt
       // hint or a Menu prevents it, a dialog is open, or the browser will close
       // a popover.
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
-      if (topmostOpenModal() || doc.activeElement?.closest("dialog[open]") || hasOpenLightDismissPopover(sidebar)) return;
+      if (topmostOpenModal() || doc.activeElement?.closest("dialog[open]")) return;
+      if (hasOpenLightDismissPopover(sidebar) || hasOpenPsiPopover(sidebar)) return;
       event.preventDefault();
       onCloseRef.current();
     };
