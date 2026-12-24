@@ -455,6 +455,12 @@
     overflow: clip visible;
   }
 
+  /* Without the sidebar in the grid, main would take its empty column. */
+  .slide.sidebarClosed {
+    grid-template-columns: minmax(0, 1fr);
+    transition: none;
+  }
+
   .slide.sidebarClosed .sidebar {
     display: none !important;
   }

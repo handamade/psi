@@ -127,8 +127,8 @@ for (const [name, story] of [["open", "default"], ["closed, sliding", "sliding-c
       const last = main.lastElementChild!.getBoundingClientRect();
       const box = main.getBoundingClientRect();
       const sidebar = document.getElementById("sidebar")!;
-      return { cut: main.scrollHeight - main.clientHeight, past: last.bottom > box.bottom + 0.5, sidebar: getComputedStyle(sidebar).display !== "none" };
+      return { cut: main.scrollHeight - main.clientHeight, past: last.bottom > box.bottom + 0.5, sidebar: getComputedStyle(sidebar).display !== "none", wide: box.width > 600 };
     });
-    expect(m).toEqual({ cut: 0, past: false, sidebar: story !== "sliding-closed" });
+    expect(m).toEqual({ cut: 0, past: false, sidebar: story !== "sliding-closed", wide: true });
   });
 }

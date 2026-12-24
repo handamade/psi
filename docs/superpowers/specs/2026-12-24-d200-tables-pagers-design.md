@@ -127,6 +127,8 @@ Pinned columns, grid keys, virtual rows, resizing and reordering columns, group 
 
 - **`AppShell`'s `main` has the hidden-text fault too:** it is not a containing block, so a `StatusTag` below the fold stretches
   the page (800px became 5,697px with 100 lines of hidden text).
+- **`RadioGroup`'s hidden inputs have it as well:** 30 groups in a 200px scroller made an 800px page 3,948px. Its label needs
+  the same rule as `Checkbox`'s.
 - **An `accent-subtle` button hovered or pressed in a selected row** is 4.27 and 3.85 in light: the hover tint is stronger and
   no gate holds it.
 

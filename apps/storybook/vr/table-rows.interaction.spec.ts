@@ -111,7 +111,8 @@ test("while the table scrolls sideways its caption and an open detail stay in vi
     await page.locator("#storybook-root [role=region]").first().evaluate((c, left) => { c.scrollLeft = left; }, left);
     const m = await measure();
     expect(m.caption).toBe(at.caption);
-    expect(m.detail).toEqual(at.detail);
+    // The last scroll position is a fraction of a pixel.
+    m.detail.forEach((d, i) => expect(Math.abs(d - at.detail[i])).toBeLessThan(0.5));
   }
 });
 
