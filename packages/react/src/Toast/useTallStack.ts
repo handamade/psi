@@ -15,11 +15,17 @@ export function useTallStack(regionRef: RefObject<HTMLElement | null>) {
     const region = regionRef.current;
     const view = region?.ownerDocument.defaultView;
     if (!region || !view) return;
-    const again = () => mark(region);
+    // In the next frame: a scrollbar can narrow the toasts being observed.
+    let frame = 0;
+    const again = () => {
+      view.cancelAnimationFrame(frame);
+      frame = view.requestAnimationFrame(() => mark(region));
+    };
     view.addEventListener("resize", again);
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(again);
     for (const half of region.children) observer?.observe(half);
     return () => {
+      view.cancelAnimationFrame(frame);
       view.removeEventListener("resize", again);
       observer?.disconnect();
     };

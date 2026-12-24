@@ -139,6 +139,8 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * root, nothing is heard: put a `PsiProvider` with `announce` in that modal.
  *
  * **One key goes to the stack (D207)**: F8, or the one in `focusKey`.
+ * Changed in 0.48.0: F8 did nothing. An app that uses it passes another key, or
+ * `null`.
  *
  * **A toast that held focus hands it on when it goes (D136).** To the toast now
  * at its position (its dismiss button, else its first control; the new last
@@ -224,7 +226,10 @@ export function ToastRegion({
     const observer = new MutationObserver(() => {
       const before = snapshot;
       snapshot = toastsIn(root);
-      if (!held || held.isConnected) return;
+      // D207: its key puts focus on the region itself, which stays when the last
+      // toast goes, and has nothing left to focus.
+      const emptied = held === root && before.length > 0 && snapshot.length === 0;
+      if (!held || (held.isConnected && !emptied)) return;
       const lost = held;
       held = null;
       // D147: focus went somewhere else first (a consumer moved it during its

@@ -62,3 +62,21 @@ export function nextStop(stops: HTMLElement[], active: Element | null, back: boo
   const next = after < 0 ? count : after;
   return stops[(back ? next - 1 + count : next) % count];
 }
+
+/** Focuses a stop as a named group, and takes the name off when focus leaves it
+ * (D207). Not a landmark: the banner and the nav are inside. Not there for good
+ * either: axe's `region` rule takes a name outside a landmark for content. */
+export function focusNamed(el: HTMLElement, name: string) {
+  el.setAttribute("role", "group");
+  el.setAttribute("aria-label", name);
+  el.focus();
+  const onBlur = () => {
+    // Another window took focus, and gives it back to `el`.
+    if ((el.getRootNode() as Document | ShadowRoot).activeElement === el) return;
+    el.removeAttribute("role");
+    el.removeAttribute("aria-label");
+    el.removeEventListener("blur", onBlur);
+  };
+  el.addEventListener("blur", onBlur);
+  onBlur();
+}

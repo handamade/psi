@@ -60,6 +60,10 @@ export class ThemeGateError extends Error {
   }
 }
 
+/** D207: the background a solid neutral tag had until then. */
+const FORMER_TAG_BG = { "tag-neutral-bg": "var(--psi-fill-neutral3)", "status-tag-neutral-bg": "var(--psi-fill-neutral3)" };
+const NEUTRAL_TAG_INKS: readonly string[] = ["--psi-tag-neutral-fg", "--psi-status-tag-neutral-fg"];
+
 const MARKET_INKS: readonly string[] = ["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`);
 
 export interface GatedTheme {
@@ -133,8 +137,12 @@ export function gateTheme(
   // On the pressed row always: nothing held it there before D207.
   const menuDanger = (r: ContrastResult) => options.tints === "warn" && r.fg === "--psi-menu-item-fg-danger"
     && (r.bg === "--psi-menu-item-bg-active" || ![r.fg, r.bg].some((name) => name.slice("--psi-".length) in componentOverrides));
-  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r)));
-  for (const r of componentText.failures.filter(menuDanger)) {
+  // D207: and its label on a solid neutral tag, if it read on the tag's former
+  // background.
+  const formerly = new Set(checkComponentText(resolved, componentVars, { ...FORMER_TAG_BG, ...componentOverrides }).failures.map((r) => r.fg));
+  const neutralTag = (r: ContrastResult) => options.tints === "warn" && NEUTRAL_TAG_INKS.includes(r.fg) && !formerly.has(r.fg);
+  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r) && !neutralTag(r)));
+  for (const r of componentText.failures.filter((r) => menuDanger(r) || neutralTag(r))) {
     warnings.push(`tints in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
   }
   for (const r of componentText.failures.filter(marketInk)) {

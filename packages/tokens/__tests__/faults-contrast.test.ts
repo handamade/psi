@@ -135,6 +135,29 @@ describe("a pressed danger item in a menu (D207)", () => {
   });
 });
 
+describe("a theme that set its own colours before (D207)", () => {
+  it.each(["tag-neutral-fg", "status-tag-neutral-fg"])("%s: one that read on the old neutral tag still builds, with a warning", (name) => {
+    const { warnings } = buildThemeCss("grey", { ...psi, componentOverrides: { [name]: "#666666" } });
+    expect(warnings.filter((w) => w.includes(`--psi-${name} on `))).toHaveLength(1);
+  });
+
+  it("one that never read is refused, and so is one on a background of its own", () => {
+    expect(() => buildThemeCss("grey", { ...psi, componentOverrides: { "tag-neutral-fg": "#888888" } })).toThrow("--psi-tag-neutral-fg");
+    expect(() => buildThemeCss("grey", { ...psi, componentOverrides: { "tag-neutral-fg": "#666666", "tag-neutral-bg": "#cccccc" } })).toThrow("--psi-tag-neutral-fg");
+  });
+
+  it("an accent-subtle label of its own is the label in every state", () => {
+    const css = (componentOverrides: Record<string, string>) => buildThemeCss("mine", { ...psi, componentOverrides }).css;
+    const own = css({ "button-accent-subtle-fg": "var(--psi-fg-primary)" });
+    expect(own).toContain("--psi-button-accent-subtle-fg-hover: var(--psi-button-accent-subtle-fg);");
+    expect(own).toContain("--psi-button-accent-subtle-fg-active: var(--psi-button-accent-subtle-fg);");
+    const both = css({ "button-accent-subtle-fg": "var(--psi-fg-primary)", "button-accent-subtle-fg-hover": "var(--psi-fg-static-black)" });
+    expect(both.match(/--psi-button-accent-subtle-fg-hover:/g)).toHaveLength(1);
+    expect(both).toContain("--psi-button-accent-subtle-fg-hover: var(--psi-fg-static-black);");
+    expect(css({ "control-radius": "4px" })).not.toContain("accent-subtle-fg-hover");
+  });
+});
+
 describe("themes derived from a brand (D207)", () => {
   it.each(CHROMA_WORDS)("chroma %s: every pair passes, over 24 hues in both modes", async (chroma) => {
     const bad: string[] = [];

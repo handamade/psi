@@ -13,8 +13,17 @@ export function useOwnWidth(barRef: RefObject<HTMLElement | null>) {
     if (!bar || typeof ResizeObserver === "undefined") return;
     const mark = () => bar.toggleAttribute("data-psi-small", bar.offsetWidth > 0 && bar.offsetWidth < SMALL);
     mark();
-    const observer = new ResizeObserver(mark);
+    // In the next frame: the mark changes the bar's own height, and a change
+    // made while the observer reports is an error on the window.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(mark);
+    });
     observer.observe(bar);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [barRef]);
 }

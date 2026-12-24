@@ -82,3 +82,19 @@ test("a bar under 320px wide in a wide window does the same, and one of 320px do
   const whole = await measure(page, 1000, 6, 320);
   expect([whole.gap, whole.height, whole.rows]).toEqual(["24px", 64, 1]);
 });
+
+test("a bar that crosses 320px in a wide window raises no ResizeObserver error (D207) @interaction", async ({ page }) => {
+  await measure(page, 1000, 4, 330);
+  const errors = await page.evaluate(async () => {
+    const seen: string[] = [];
+    addEventListener("error", (e) => seen.push(e.message));
+    const pane = document.querySelector("header")!.parentElement!;
+    for (const width of [200, 330, 200]) {
+      pane.style.width = `${width}px`;
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    }
+    return seen;
+  });
+  expect(errors).toEqual([]);
+  expect(await page.locator("header").getAttribute("data-psi-small")).not.toBeNull();
+});

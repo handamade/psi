@@ -164,21 +164,50 @@ describe("AppShell F6 (D171)", () => {
 });
 
 describe("AppShell's own F6 stops have a name (D207)", () => {
-  it("header and sidebar are named groups, not more landmarks", () => {
+  it("the header and the sidebar are named groups while F6 has focus there, not more landmarks", async () => {
     render(<Desk />);
+    await userEvent.keyboard("{F6}");
     expect(screen.getByRole("group", { name: "Header" })).toBe(header());
+    expect(header()).toHaveFocus();
+    await userEvent.keyboard("{F6}");
     expect(screen.getByRole("group", { name: "Sidebar" })).toBe(sidebar());
+    expect(sidebar()).toHaveFocus();
+    expect(screen.queryByRole("group", { name: "Header" })).toBeNull();
     expect(screen.getAllByRole("banner")).toHaveLength(1);
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
   });
 
-  it("the app's words name them", () => {
+  // axe's "region" rule takes a name outside a landmark for content.
+  it("a page at rest has no name on them, and none is left when focus goes inside", async () => {
+    render(<Desk />);
+    for (const stop of [header(), sidebar()]) {
+      expect(stop).not.toHaveAttribute("role");
+      expect(stop).not.toHaveAttribute("aria-label");
+    }
+    await userEvent.keyboard("{F6}{F6}");
+    expect(sidebar()).toHaveAttribute("aria-label", "Sidebar");
+    await userEvent.tab();
+    expect(sidebar()).toContainElement(document.activeElement as HTMLElement);
+    expect(sidebar()).not.toHaveAttribute("role");
+    expect(sidebar()).not.toHaveAttribute("aria-label");
+  });
+
+  it("the name stays while another window has focus", async () => {
+    render(<Desk />);
+    await userEvent.keyboard("{F6}");
+    fireEvent.blur(header());
+    expect(header()).toHaveAttribute("aria-label", "Header");
+  });
+
+  it("the app's words name them", async () => {
     render(
       <PsiProvider words={{ AppShell: { headerLabel: "Kopfzeile", sidebarLabel: "Seitenleiste" } }}>
         <Desk />
       </PsiProvider>,
     );
+    await userEvent.keyboard("{F6}");
     expect(header()).toHaveAccessibleName("Kopfzeile");
+    await userEvent.keyboard("{F6}");
     expect(sidebar()).toHaveAccessibleName("Seitenleiste");
   });
 });

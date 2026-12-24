@@ -117,6 +117,16 @@ function directionSources(theme: ThemeDef, palette: Palette, slots: SlotMap): st
   );
 }
 
+/** D207: an accent-subtle label grows stronger under the pointer by a mix with
+ * the text colour, which is right for Psi's label on Psi's tint. One a theme
+ * set itself, such as white on a solid fill, stays what it is in every state,
+ * unless the theme sets those too. */
+function withOwnLabel(overrides: Record<string, string>): Record<string, string> {
+  const label = "button-accent-subtle-fg";
+  if (!(label in overrides)) return overrides;
+  return { [`${label}-hover`]: `var(--psi-${label})`, [`${label}-active`]: `var(--psi-${label})`, ...overrides };
+}
+
 /** The rules that pick a preset. Each preset has a switch: `initial` makes
  * `var(--switch, colour)` give the colour, an empty value makes it give
  * nothing, so of the three terms in a token's value one remains. */
@@ -212,16 +222,17 @@ export function emitThemeCSS(
   lines.push("  }");
   lines.push("}");
 
-  if (opts?.componentOverrides && Object.keys(opts.componentOverrides).length > 0) {
+  const componentOverrides = withOwnLabel(opts?.componentOverrides ?? {});
+  if (Object.keys(componentOverrides).length > 0) {
     lines.push("@layer psi.components {");
     lines.push(`  [data-psi-theme="${themeName}"] {`);
-    for (const [name, value] of Object.entries(opts.componentOverrides)) {
+    for (const [name, value] of Object.entries(componentOverrides)) {
       lines.push(`    --psi-${name}: ${value};`);
     }
     // D194: components.css declares these again on every data-psi-direction
     // element, where the override would be lost; it reads this name first.
     const directional = directionDependents(componentVars);
-    for (const [name, value] of Object.entries(opts.componentOverrides)) {
+    for (const [name, value] of Object.entries(componentOverrides)) {
       if (directional.has(`--psi-${name}`)) lines.push(`    ${directionOverrideVar(`--psi-${name}`)}: ${value};`);
     }
     // D139: a page-scoped alias of an overridden token resolves once, at
@@ -230,7 +241,7 @@ export function emitThemeCSS(
     // Classified against the semantic vocabulary every theme shares, as
     // components.css is, whatever subset this definition spells out.
     const scopes = classifyComponentTokens(componentVars, Object.keys(lightTheme));
-    const dependents = overrideDependents(opts.componentOverrides, componentVars, scopes);
+    const dependents = overrideDependents(componentOverrides, componentVars, scopes);
     for (const [name, value] of Object.entries(dependents)) {
       lines.push(`    --psi-${name}: ${value};`);
     }
@@ -242,7 +253,7 @@ export function emitThemeCSS(
     // compact's value, at the same specificity and after it, whatever order
     // the stylesheets load in. A theme that declares none emits nothing here.
     const managed = compactVars(componentVars);
-    const compact = Object.keys({ ...opts.componentOverrides, ...dependents })
+    const compact = Object.keys({ ...componentOverrides, ...dependents })
       .filter((name) => `--psi-${name}` in managed);
     if (compact.length > 0) {
       lines.push(`  [data-psi-theme="${themeName}"]:where([data-psi-density="compact"]) {`);

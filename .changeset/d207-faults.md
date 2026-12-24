@@ -18,15 +18,16 @@ Known faults fixed: contrast, forced colours, the app frame, long notifications 
 
 **Upgrade notes:**
 
-- `Tag`, `StatusTag`: the background of the solid `neutral` variant is a stronger grey, `--psi-fill-tint-neutral-strong`. It was `--psi-fill-neutral3`. An app that set `--psi-tag-neutral-bg` keeps its colour.
-- `Button`, `IconButton`: the text of `accent-subtle` is a little stronger while hovered and pressed: darker in a light theme, lighter in a dark one.
+- `Tag`, `StatusTag`: the background of the solid `neutral` variant is a stronger grey, `--psi-fill-tint-neutral-strong`, and lets what is behind it through. It was `--psi-fill-neutral3`. An app that set `--psi-tag-neutral-bg` keeps its colour.
+- Theme files: build them again. A dark one built with an earlier release takes the new grey from the light theme, and its solid neutral tag cannot be seen.
+- `Button`, `IconButton`: the text of `accent-subtle` is a little stronger while hovered and pressed: darker in a light theme, lighter in a dark one. A theme that sets `button-accent-subtle-fg` keeps its label in every state. An app that sets `--psi-button-accent-subtle-fg` in CSS of its own sets `-fg-hover` and `-fg-active` as well.
 - Themes built from a definition or a brand prompt: links and errors can be a little stronger in a generated theme. A theme you keep in a file builds as before, and may give new warnings about text in alerts and about neutral tags.
 - `ToastRegion`, `ToastProvider`: F8 puts focus on the stack while it holds a toast. An app that uses F8 itself passes `focusKey`.
 - `ToastRegion`: it can have the attribute `data-psi-tall`, and scrolls then.
-- `AppShell`: the wrappers of the header and the sidebar have `role="group"` and an `aria-label`. A test that looks for the only `group` on the page finds more.
+- `AppShell`: the wrapper of the header or the sidebar has `role="group"` and an `aria-label` while F6 has focus on it.
 - `NavBar`: under 320px of its own width it wraps its actions and grows, in any window. It then has the attribute `data-psi-small`.
 - `Tag`: in forced colours it has an outline. `MenuItem` is in the system's highlight colour under the pointer.
 - `Radio`: its `<label>` is `position: relative`.
-- `--psi-space-0` is `0px`. It was `0`. Used as a plain number, for `flex-grow` or `line-height`, it no longer works: write `0`.
+- `--psi-space-0` is `0px`. It was `0`. Used as a plain number, for `flex-grow`, `order` or `z-index`, it no longer works: write `0`.
 - `LineChart`, `BarChart`: HTML from a server for a chart with a fixed `width`, in compact density or with layout tokens of your own, stays blank until React runs, for 4 seconds at most.
 - `Split`: a `minSize` that is a fraction or `NaN` warns in development. The size it uses is the same.

@@ -100,6 +100,14 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+    outline-color: HighlightText;
+  }
+
+  /* What it holds, a Tag or a second line, keeps no colour of its own there. */
+  .item:hover:not([aria-disabled="true"]) * {
+    border-color: currentColor;
+    background: transparent;
+    color: inherit;
   }
 }
 

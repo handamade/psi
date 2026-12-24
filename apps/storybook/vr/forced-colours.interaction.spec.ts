@@ -210,6 +210,19 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(await live.evaluate((el) => getComputedStyle(el).color)).toBe(
       await page.evaluate(() => { const p = document.createElement("i"); p.style.color = "HighlightText"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }),
     );
+    // What it holds is in the same ink, whatever its own colour.
+    const inside = await live.evaluate((el) => {
+      const b = document.createElement("b");
+      b.style.cssText = "all: revert-layer";
+      b.className = "probe";
+      const style = document.createElement("style");
+      style.textContent = "@layer psi { .probe { color: rgb(1, 2, 3); background: rgb(4, 5, 6); } }";
+      b.textContent = "New";
+      el.append(style, b);
+      return [getComputedStyle(b).color, getComputedStyle(el).color, getComputedStyle(b).backgroundColor];
+    });
+    expect(inside[0]).toBe(inside[1]);
+    expect(inside[2]).toBe("rgba(0, 0, 0, 0)");
     await off.hover();
     expect(String(await ground(off))).toBe(String(rest));
   });

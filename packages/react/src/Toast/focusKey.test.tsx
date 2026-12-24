@@ -26,6 +26,10 @@ describe("isKey (D207)", () => {
     ["Control+Shift+1", { key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }, true],
     ["ctrl+shift+y", { key: "Y", code: "KeyY", ctrlKey: true, shiftKey: true }, true],
     ["Alt+", { key: "Alt", altKey: true }, false],
+    ["Alt + T", { key: "t", code: "KeyT", altKey: true }, true],
+    ["Cmd+K", { key: "k", code: "KeyK", metaKey: true }, true],
+    // A modifier nobody knows is no key, and not the letter alone.
+    ["Hyper+K", { key: "k", code: "KeyK" }, false],
   ] as const)("%s and %o: %s", (name, init, want) => {
     expect(isKey(key(init), name)).toBe(want);
   });
@@ -106,6 +110,18 @@ describe("the key that goes to the toasts (D207)", () => {
     rerender(stack({ focusKey: null }));
     expect(press()).toBe(false);
     expect(region()).not.toHaveFocus();
+  });
+
+  it("focus goes back where it was when the app takes the last toast away", async () => {
+    const { rerender } = render(stack({}, <><Toast key="a">A</Toast><Toast key="b">B</Toast></>));
+    screen.getByText("Page").focus();
+    press();
+    rerender(stack({}, <Toast key="b">B</Toast>));
+    await act(async () => {});
+    expect(region()).toHaveFocus();
+    rerender(stack({}, <></>));
+    await act(async () => {});
+    expect(screen.getByText("Page")).toHaveFocus();
   });
 
   it("ToastProvider passes it on", () => {

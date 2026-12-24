@@ -3,7 +3,7 @@ import type { HTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode, Ref } fr
 import styles from "./app-shell.module.css";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
-import { activeIn, f6Stops, nextStop } from "./paneCycle.js";
+import { activeIn, f6Stops, nextStop, focusNamed } from "./paneCycle.js";
 import { hasOpenModal } from "../Dialog/modalStack.js";
 import { AppShellBannerContext, isNothing } from "./AppShellBannerContext.js";
 import { RailContext } from "./RailContext.js";
@@ -272,7 +272,7 @@ export function AppShell({
   const scrimRef = useRef<HTMLButtonElement>(null);
   const words = useWords("AppShell");
   // D171, D188: under a sidebar that lies over the page, F6 has nowhere to go.
-  const paneRef = useLatestRef({ showSidebar, overlaid });
+  const paneRef = useLatestRef({ showSidebar, overlaid, words });
   const onFocusReturnRef = useLatestRef(onFocusReturn);
 
   useSidebarOverlay({ active: overlaid, sidebarRef, scrimRef, onClose: () => onSidebarOpenChange?.(false) });
@@ -346,7 +346,11 @@ export function AppShell({
       const target = nextStop(stops, activeIn(doc), e.shiftKey);
       if (!target) return;
       e.preventDefault();
-      target.focus();
+      // D207: the two stops with no name of their own say where focus is.
+      const { headerLabel = "Header", sidebarLabel = "Sidebar" } = paneRef.current.words;
+      if (target === headerRef.current) focusNamed(target, headerLabel);
+      else if (target === sidebarRef.current) focusNamed(target, sidebarLabel);
+      else target.focus();
     };
     doc.addEventListener("keydown", onKeyDown);
     return () => doc.removeEventListener("keydown", onKeyDown);
@@ -408,24 +412,13 @@ export function AppShell({
             skip link is inside it for the frame's theme, and stays first. */}
         {framed ? <div className={styles.frame} data-psi-theme={frameTheme}>{skipLink}</div> : skipLink}
         {header != null && (
-          // D207: F6 stops here, so it says where it is. A group, not a landmark:
-          // the banner and the nav are in the content.
-          <div
-            ref={headerRef}
-            role="group"
-            aria-label={words.headerLabel ?? "Header"}
-            className={styles.header}
-            tabIndex={-1}
-            data-psi-theme={frameTheme || undefined}
-          >
+          <div ref={headerRef} className={styles.header} tabIndex={-1} data-psi-theme={frameTheme || undefined}>
             {header}
           </div>
         )}
         <div
           ref={sidebarRef}
           id={sidebarId}
-          role="group"
-          aria-label={words.sidebarLabel ?? "Sidebar"}
           className={styles.sidebar}
           tabIndex={-1}
           hidden={slide ? undefined : !showSidebar}
