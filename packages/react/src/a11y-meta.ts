@@ -244,12 +244,20 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "A line of text that is not an action (D99): inside the role=\"menu\" element with no role of its own, never focused, skipped by the arrows, Home, End and typeahead, and never aria-hidden. In a menu's focus mode a screen reader reaches it by browse mode or the VoiceOver cursor. To have it spoken on entering the menu, give it an id and pass that id to Menu's aria-describedby; that is off by default, because a description may be spoken on every open.",
   },
+  Table: {
+    keyboard: [
+      { keys: "Tab", behavior: "Reaches the header's buttons (select all, open all, one per sortable column), then each row's checkbox and open button, then the controls in its cells and in an open detail." },
+      { keys: "Enter / Space", behavior: "On a row's open button: opens or closes the row's detail, focus stays (D200). On a header: asks for the next direction of that column." },
+    ],
+    notes:
+      "Native <table> markup, so a screen reader's table commands work. With expandable, a row with a detail gets a button named \"Details of row Acme\" (expandRowLabel, then the row header or the row's position); its name never changes and aria-expanded says the state. aria-controls is set only while the detail is in the page. The detail is a second <tr> after the row, with one cell across every column, so it is the next thing read. aria-sort is on the first sorted column only, as ARIA asks: with sorts, a column sorted second or later has none, and the button of every sorted column is described \"Sorted 2 of 3, descending\" (sortOrderLabel). A header that sorts one way and has nothing left to ask for is aria-disabled and stays a tab stop.",
+  },
   TableCaption: {
     keyboard: [
       { keys: "Tab", behavior: "Not a tab stop. With tabIndex={-1} the consumer moves focus to it after a page change, and the shared ring is drawn inside the caption." },
     ],
     notes:
-      "Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` (\"Rows 51–100 of more than 100,000\") so that moving focus to the caption after a token-paged page change reads the new range (D85). Remaining attributes land on the element. A count (D204) joins the name (\"Cards 238\").",
+      "Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` (\"Rows 51–100 of more than 100,000\") so that moving focus to the caption after a token-paged page change reads the new range (D85). sticky keeps both lines in view while the table scrolls sideways (D200). Remaining attributes land on the element. A count (D204) joins the name (\"Cards 238\").",
   },
   TableContainer: {
     keyboard: [
@@ -257,23 +265,24 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Arrow keys / Page Up / Page Down / Home / End", behavior: "Scroll the region while it has focus (native)." },
     ],
     notes:
-      "A <div role=\"region\"> that scrolls its Table both ways and keeps a stickyHeader at its top (D126); maxBlockSize caps its height. It draws the frame, so the table inside drops its own. Named by the table's TableCaption through aria-labelledby (the caption gets an id if it has none); pass aria-label or aria-labelledby instead when there is no caption. Inside it the caption sits within the frame and scrolls with the content; focusing it after a page change scrolls it back into view.",
+      "A <div role=\"region\"> that scrolls its Table both ways and keeps a stickyHeader at its top (D126); maxBlockSize caps its height. It draws the frame, so the table inside drops its own. Named by the table's TableCaption through aria-labelledby (the caption gets an id if it has none); pass aria-label or aria-labelledby instead when there is no caption. Inside it the caption sits within the frame and scrolls with the content; focusing it after a page change scrolls it back into view. With sticky it does not scroll away sideways (D200).",
   },
   CursorPagination: {
     keyboard: [
       { keys: "Tab", behavior: "Reaches the Previous and Next buttons in order; a disabled direction is skipped." },
-      { keys: "Enter / Space", behavior: "Activates the focused button (native button behavior). If that disables it — Next on the last page — focus moves to the other direction (D127)." },
+      { keys: "Enter / Space", behavior: "Activates the focused button (native button behavior). If that disables it — Next on the last page — focus moves to the other direction (D127). While busy a press does nothing (D200)." },
     ],
     notes:
-      "A <nav> named \"Pagination\" (override with aria-label) holding two ghost Buttons with visible words — Previous and Next, translatable through previousLabel/nextLabel — each with a chevron that only reinforces the word (D85). A direction that is unavailable is disabled, not hidden. It holds no state: the consumer holds the page tokens and answers hasPrevious/hasNext. Pair it with a TableCaption whose detail states the range, and move focus there after a page change. When focus stays in the pager instead, pass page, the number you count: the page reached with Previous or Next is then said politely, once it has arrived (D182). pageMessage translates it. Without page nothing is said, so a caption that takes focus is not read on top of it. Under a PsiProvider the provider speaks instead and the pager has no live region; its own announce wins (D180).",
+      "A <nav> named \"Pagination\" (override with aria-label) holding two ghost Buttons with visible words — Previous and Next, translatable through previousLabel/nextLabel — each with a chevron that only reinforces the word (D85). A direction that is unavailable is disabled, not hidden. It holds no state: the consumer holds the page tokens and answers hasPrevious/hasNext. Pair it with a TableCaption whose detail states the range, and move focus there after a page change. When focus stays in the pager instead, pass page, the number you count: the page reached with Previous or Next is then said politely, once it has arrived (D182). pageMessage translates it. Without page nothing is said, so a caption that takes focus is not read on top of it. busy (D200) keeps focus on the pressed button, which is described \"In progress\", and leaves the other aria-disabled; focus moves and the page is said when it ends. Under a PsiProvider the provider speaks instead and the pager has no live region; its own announce wins (D180).",
   },
   Pagination: {
     keyboard: [
-      { keys: "Tab", behavior: "Reaches Previous, each page button and Next in order; a disabled arrow is skipped, and the ellipsis is not a stop." },
-      { keys: "Enter / Space", behavior: "Activates the focused button (native button behavior). If Previous or Next reaches an end and disables itself, focus moves to the current page's button (D127)." },
+      { keys: "Tab", behavior: "Reaches First, Previous, each page button, Next, Last, the page field and Go in order; a disabled button is skipped, and the ellipsis is not a stop." },
+      { keys: "Enter / Space", behavior: "Activates the focused button (native button behavior). If Previous or Next reaches an end and disables itself, focus moves to the current page's button (D127), and so it does for First and Last. While busy a press does nothing (D200)." },
+      { keys: "Enter in the page field", behavior: "Goes to the typed page, or to the last one when the number is past it, empties the field and keeps focus there (D200). It does not submit a form around the pager." },
     ],
     notes:
-      "A <nav> named \"Pagination\" (override with aria-label). The arrows are icon-only IconButtons named \"Previous page\" and \"Next page\" — translatable through previousLabel/nextLabel. The current page's button carries aria-current=\"page\"; the ellipsis is aria-hidden. The slot count and slot width are fixed, so the arrows do not move under the pointer as the page changes (D127). At or below 560px of viewport the wide form's extra pages are display: none, so they leave the tab order and the accessibility tree too. After a page change focus stays in the pager. A page reached with Previous or Next is said politely, \"Page 3 of 12\", once page has changed (D182): the focused arrow keeps its name, so nothing else would report it. A page button says itself through aria-current. pageMessage translates the message; announce={false} silences it when the application announces the page or moves focus. Under a PsiProvider the provider speaks instead and the pager has no live region; its own announce wins (D180).",
+      "A <nav> named \"Pagination\" (override with aria-label). The arrows are icon-only IconButtons named \"Previous page\" and \"Next page\" — translatable through previousLabel/nextLabel. The current page's button carries aria-current=\"page\"; the ellipsis is aria-hidden. The slot count and slot width are fixed, so the arrows do not move under the pointer as the page changes (D127). At or below 560px of viewport the wide form's extra pages are display: none, so they leave the tab order and the accessibility tree too. After a page change focus stays in the pager. A page reached with Previous or Next is said politely, \"Page 3 of 12\", once page has changed (D182): the focused arrow keeps its name, so nothing else would report it. A page button says itself through aria-current. pageMessage translates the message; announce={false} silences it when the application announces the page or moves focus. The page typed in the field is said too. busy (D200) keeps focus on the pressed button, which is described \"In progress\", and leaves the others aria-disabled; focus moves and the page is said when it ends. The range is plain text before the buttons and is not announced. Under a PsiProvider the provider speaks instead and the pager has no live region; its own announce wins (D180).",
   },
   Toast: {
     keyboard: [

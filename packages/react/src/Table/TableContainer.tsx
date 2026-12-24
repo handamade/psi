@@ -1,7 +1,7 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
-import { TableContainerContext } from "./TableContext.js";
+import { TableContainerContext, TableViewContext } from "./TableContext.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface TableContainerProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -22,7 +22,12 @@ const NO_NAME_WARNING =
  * keeps a `stickyHeader` at its top, and draws the table's frame and corner
  * itself. A tab stop (`role="region"`, `tabIndex={0}`) so the keyboard can
  * scroll it, named by the table's `TableCaption` unless you pass
- * `aria-label` or `aria-labelledby`. Remaining attributes land on the `<div>`. */
+ * `aria-label` or `aria-labelledby`. Remaining attributes land on the `<div>`.
+ *
+ * Changed in 0.48.0: it is `position: relative`, so hidden text in its cells no
+ * longer makes the page longer than it looks; an absolutely positioned element of
+ * yours inside it is now placed against it. It prints whole, not only the
+ * part in view (D200). */
 export function TableContainer({
   maxBlockSize,
   children,
@@ -50,6 +55,28 @@ export function TableContainer({
   // this component re-rendering first. Stable, so captions don't re-run.
   const context = useMemo(() => ({ offeredId, register: setCaptionId, setHeadSize }), [offeredId]);
 
+  // The width of the visible part, measured only while a sticky caption or an
+  // open row's detail asks for it (D200).
+  const [viewers, setViewers] = useState(0);
+  const [viewSize, setViewSize] = useState<number | undefined>(undefined);
+  const watchView = useCallback(() => {
+    setViewers((n) => n + 1);
+    return () => setViewers((n) => n - 1);
+  }, []);
+  const watched = viewers > 0;
+  useLayoutEffect(() => {
+    const el = node.current;
+    if (!watched || !el) return;
+    const measure = () => setViewSize(el.clientWidth);
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      setViewSize(undefined);
+    };
+  }, [watched]);
+
   // Dev warning, once after mount. The DOM is read here (not the registered
   // id) so it stays free of a first-render false alarm. The ref keeps it to
   // one under StrictMode, which runs mount effects twice but keeps refs (D128).
@@ -64,6 +91,7 @@ export function TableContainer({
   // scrolls clear of the header instead of under it.
   const sized = {
     ...(headSize === undefined ? undefined : { "--_psi-table-head-size": `${headSize}px` }),
+    ...(viewSize === undefined ? undefined : { "--_psi-table-view-size": `${viewSize}px` }),
     ...style,
     ...(maxBlockSize === undefined
       ? undefined
@@ -82,7 +110,7 @@ export function TableContainer({
         className={[styles.container, className].filter(Boolean).join(" ")}
         style={sized}
       >
-        {children}
+        <TableViewContext.Provider value={watchView}>{children}</TableViewContext.Provider>
       </div>
     </TableContainerContext.Provider>
   );

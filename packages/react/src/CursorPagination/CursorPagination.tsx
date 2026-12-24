@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./cursor-pagination.module.css";
 import { Button } from "../Button/Button.js";
-import { isFocusLost } from "../internal/focus/focusReturn.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
+import { useEndFocus } from "../internal/useEndFocus.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
+import { usePressedPager } from "../internal/usePressedPager.js";
 import { IconChevronLeft, IconChevronRight } from "../icons/index.js";
 
 export interface CursorPaginationProps {
@@ -39,6 +40,13 @@ export interface CursorPaginationProps {
   /** Button height in px. Left out, 32, or 24 in compact density. Changed in
    * 0.47.0: it was 32 there too; pass `size={32}` to keep it (D196). @default 32 */
   size?: 32 | 40;
+  /** A page is loading (D200): no press asks for another one. The button that
+   * was pressed shows the loader and keeps focus, as a busy `Button` does; the
+   * other does nothing and does not fade. Set it in `onPrevious` and `onNext`, or
+   * from the state of your request, and clear it when the page is there. Until
+   * then `hasPrevious` and `hasNext` may already be the new page's, and `page` is
+   * not said. @default false */
+  busy?: boolean;
   /** Accessible name for the nav landmark. @default "Pagination" */
   "aria-label"?: string;
   className?: string;
@@ -54,6 +62,9 @@ const defaultPageMessage = (page: number) => `Page ${page}`;
  * the consumer holds the tokens and answers `hasPrevious` / `hasNext`, and
  * `page` when the new page should be announced (D182).
  *
+ * Changed in 0.48.0: its buttons are `type="button"`, so in a `<form>` they no
+ * longer submit it (D200).
+ *
  * A sibling of `Pagination`, not a mode of it: `Pagination`'s contract is a
  * page count and numbers, and this one has neither. */
 export function CursorPagination({
@@ -67,21 +78,21 @@ export function CursorPagination({
   pageMessage,
   announce,
   size,
+  busy = false,
   "aria-label": ariaLabel,
   className,
 }: CursorPaginationProps) {
   const words = useWords("CursorPagination");
   const voice = useVoice(announce);
-  // D127: a button that disables itself (Next on the last page) would take
-  // keyboard focus with it. When the button that had focus is disabled by the
-  // change, focus moves to the other direction, if that one is enabled; with
-  // both disabled it is left alone. As in Pagination, only from the button
-  // that had focus, and only while focus is still on it or on the body — a
-  // consumer that sends focus to the caption (the cursor-pagination preset)
-  // runs its effect after this one and wins.
+  // D127: focus leaves a button that has reached an end for the other direction,
+  // if that one is enabled; with both disabled it is left alone.
   const previousRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const ends = useEndFocus(busy, `${hasPrevious}/${hasNext}`, (ended) => {
+    const other = ended === previousRef.current ? nextRef.current : previousRef.current;
+    return other instanceof HTMLButtonElement && !other.disabled ? other : null;
+  });
   const speaks = voice.speaks && page !== undefined;
   // Once there, the region stays: a new one may not be heard, and an app may
   // have no page for a moment while the next one loads.
@@ -89,35 +100,45 @@ export function CursorPagination({
   if (speaks && !counts) setCounts(true);
   const { status, press: pressForStatus, onBlur } = usePageAnnouncement(
     voice,
-    page,
+    // Said when it has loaded (D200).
+    busy ? undefined : page,
     speaks ? (pageMessage ?? words.pageMessage ?? defaultPageMessage)(page) : "",
     navRef,
   );
-  const pressed = useRef<"previous" | "next" | null>(null);
+  const loading = usePressedPager<"previous" | "next">(busy, page);
   const press = (event: MouseEvent<HTMLElement>, which: "previous" | "next", handler: () => void) => {
-    pressed.current = event.currentTarget === document.activeElement ? which : null;
+    ends.press(event.currentTarget);
     pressForStatus(event.currentTarget);
+    loading.press(which);
     handler();
   };
-  useEffect(() => {
-    const which = pressed.current;
-    pressed.current = null;
-    if (!which) return;
-    const [from, to] = which === "previous" ? [previousRef.current, nextRef.current] : [nextRef.current, previousRef.current];
-    if (!(from instanceof HTMLButtonElement) || !from.disabled) return;
-    if (!(to instanceof HTMLButtonElement) || to.disabled) return;
-    // D147: the one rule — focus still on the disabled arrow, or fallen to nowhere.
-    if (!isFocusLost(from)) return;
-    to.focus();
-  }, [hasPrevious, hasNext]);
+
+  /** While a page loads the pressed button has the loader and is not disabled,
+   * also when its direction has just ended. */
+  const state = (which: "previous" | "next", available: boolean) => {
+    if (busy && loading.pressed === which) return { busy: true };
+    return available ? { "aria-disabled": busy || undefined } : { disabled: true };
+  };
 
   return (
-    <nav ref={navRef} aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"} className={[styles.nav, className].filter(Boolean).join(" ")} onBlur={onBlur}>
+    <nav
+      ref={navRef}
+      aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
+      className={[styles.nav, className].filter(Boolean).join(" ")}
+      data-busy={busy || undefined}
+      onFocus={ends.onFocus}
+      onBlur={(event) => {
+        ends.onBlur(event);
+        onBlur(event);
+        loading.onBlur(event);
+      }}
+    >
       <Button
         ref={previousRef}
+        type="button"
         variant="ghost"
         size={size}
-        disabled={!hasPrevious}
+        {...state("previous", hasPrevious)}
         onClick={(event) => press(event, "previous", onPrevious)}
       >
         <IconChevronLeft size={16} aria-hidden="true" />
@@ -128,9 +149,10 @@ export function CursorPagination({
           a leading one. */}
       <Button
         ref={nextRef}
+        type="button"
         variant="ghost"
         size={size}
-        disabled={!hasNext}
+        {...state("next", hasNext)}
         onClick={(event) => press(event, "next", onNext)}
       >
         <span>{nextLabel ?? words.nextLabel ?? "Next"}</span>

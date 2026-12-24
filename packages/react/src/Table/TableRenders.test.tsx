@@ -159,3 +159,70 @@ describe(`Table renders (${N} memo rows)`, () => {
     expect(label("r0")).toBe("Select row 2");
   });
 });
+
+/** The same rows with a detail each (D200): the element is the same on every
+ * render, as a memo row's would be. */
+const DETAIL = <p>detail</p>;
+const OpenRow = memo(function OpenRow({ rowId, item }: { rowId: string; item: Item }) {
+  return (
+    <Profiler id={rowId} onRender={onRender}>
+      <TableRow rowId={rowId} detail={DETAIL}>
+        <TableCell rowHeader>{item.name}</TableCell>
+        <TableCell numeric>{item.value}</TableCell>
+      </TableRow>
+    </Profiler>
+  );
+});
+
+function mountOpen(selectable = false) {
+  const c = {} as { tick: () => void; setOpen: (s: ReadonlySet<string>) => void; setSelected: (s: ReadonlySet<string>) => void; setItems: Controls["setItems"] };
+  function Open() {
+    const [, setTick] = useState(0);
+    const [items, setItems] = useState(ITEMS);
+    const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+    Object.assign(c, { tick: () => setTick((t) => t + 1), setItems, setOpen, setSelected });
+    return (
+      <Table expandable expanded={open} onExpandedChange={(s) => setOpen(s)} selectable={selectable} selected={selected} onSelectionChange={(s) => setSelected(s)}>
+        <TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell numeric>Value</TableHeaderCell></TableRow></TableHead>
+        <TableBody>{items.map((item) => <OpenRow key={item.id} rowId={item.id} item={item} />)}</TableBody>
+      </Table>
+    );
+  }
+  const utils = render(<Open />);
+  rendered.clear();
+  return { ...utils, c };
+}
+
+describe(`Table renders with rows that open (${N} memo rows, D200)`, () => {
+  beforeEach(() => rendered.clear());
+
+  it("no row renders when the table renders, open rows or not", () => {
+    const { c } = mountOpen();
+    expect(step(() => c.tick())).toBe(0);
+    step(() => c.setOpen(new Set(["r7", "r8"])));
+    expect(step(() => c.tick())).toBe(0);
+  });
+
+  it("opening a row renders that row only", () => {
+    const { c, container } = mountOpen();
+    step(() => c.setOpen(new Set(["r7"])));
+    expect([...rendered]).toEqual(["r7"]);
+    expect(container.querySelectorAll("[data-psi-table-detail]")).toHaveLength(1);
+    step(() => c.setOpen(new Set(["r7", "r9"])));
+    expect([...rendered]).toEqual(["r9"]);
+  });
+
+  it("selecting an open table's row renders that row only", () => {
+    const { c } = mountOpen(true);
+    step(() => c.setOpen(new Set(["r7"])));
+    step(() => c.setSelected(new Set(["r9"])));
+    expect([...rendered]).toEqual(["r9"]);
+  });
+
+  it("a new row renders alone when rows are named by a row header", () => {
+    const { c } = mountOpen();
+    step(() => c.setItems((items) => [{ id: "new", name: "New", value: 0 }, ...items]));
+    expect([...rendered]).toEqual(["new"]);
+  });
+});

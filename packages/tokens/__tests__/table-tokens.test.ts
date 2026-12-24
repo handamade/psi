@@ -58,6 +58,11 @@ describe("table tokens", () => {
       "bar-down-bg": "var(--psi-fill-tint-down)",
       "bar-buy-bg": "var(--psi-fill-tint-buy)",
       "bar-sell-bg": "var(--psi-fill-tint-sell)",
+      // D200: the button that opens a row, and the row's detail.
+      "expand-fg": "var(--psi-fg-secondary)",
+      "expand-bg-hover": "var(--psi-fill-neutral4)",
+      "detail-padding-block-start": "var(--psi-space-4)",
+      "detail-padding-block-end": "var(--psi-space-16)",
     });
   });
 
