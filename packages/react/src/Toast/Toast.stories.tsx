@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
+import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Dialog } from "../Dialog/Dialog.js";
+import { Input } from "../Input/Input.js";
 import { Announcement } from "./Announcement.js";
 import { Toast } from "./Toast.js";
 import { ToastProvider } from "./ToastProvider.js";
@@ -275,8 +277,8 @@ function ReachDemo() {
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
       <Button onClick={() => void long()}>Long</Button>
       <Button onClick={() => void toast.show({ variant: "danger", message: "Order 7 was rejected." })}>Short</Button>
-      <input aria-label="Note" />
-      <input type="checkbox" aria-label="Agree" />
+      <Input aria-label="Note" />
+      <Checkbox aria-label="Agree" />
     </div>
   );
 }
