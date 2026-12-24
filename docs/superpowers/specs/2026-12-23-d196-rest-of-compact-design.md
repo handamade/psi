@@ -142,6 +142,8 @@ An app can do all of this without help from Psi, so nothing is exported.
 
 - The density stories of D174 use two layout classes that do not exist, so their parts have no
   gap. The baselines show it.
+- `Pagination`'s number buttons are 2px taller than its arrows, in both densities: the browser's own 1px padding
+  is added to a content box. `padding-block: 0` on the slot fixes it, and changes how every pager looks.
 - `Textarea` at 24: it has no sizes, so in compact it is a 32 control's text beside 24px inputs.
 
 ## Testing

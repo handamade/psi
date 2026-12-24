@@ -19,7 +19,7 @@ The rest of compact density, and a guide for keeping a person's theme and densit
 - `Tag`: 20px tall with 6px at each side, not 24 and 8.
 - `StatusTag` with no `size`: 20px tall, not 24.
 - `Combobox` with no `size`: 24px tall with 12px text, not 32 and 14. Its list has 12px text and 28px options. With a `size`, its Tags are 20px.
-- `Pagination`, and `CursorPagination` with no `size`: buttons are 24px tall with 12px text, not 32 and 14.
+- `Pagination`, and `CursorPagination` with no `size`: buttons are 8px shorter, `Pagination`'s 8px narrower too, with 12px text, not 14.
 - `Dialog`: 16px padding, a 14px title and less space between its parts; its close button is 24px.
 - `Menu`: items are 28px tall with 12px text, not 36 and 14.
 - `Banner`, `InlineAlert`, `Toast`: 8 by 12 padding, not 12 by 16; the close button is 24px. A toast follows the density where its region stands, so set the density on `<html>`.

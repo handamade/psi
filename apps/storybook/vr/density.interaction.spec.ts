@@ -275,8 +275,11 @@ const restOf = (page: Page, scope: string) =>
       combobox: height(control("combobox")),
       combobox32: height(control("combobox-32")),
       multiple: height(control("combobox-multiple")),
-      pager: [...new Set([...q("pager").querySelectorAll("nav > *")].filter((el) => el.getClientRects().length > 0 && !el.matches(".psi-sr-only"))
-        .map((el) => (el.matches("button") ? `${Math.round(el.getBoundingClientRect().width)}x${height(el)}` : style(el).fontSize)))].sort(),
+      arrow: Math.round(q("pager").querySelector("nav > button")!.getBoundingClientRect().width),
+      arrowHeight: height(q("pager").querySelector("nav > button")!),
+      slotWidths: [...new Set([...q("pager").querySelectorAll("[data-only], [aria-current], nav > button")]
+        .filter((el) => el.getClientRects().length > 0).map((el) => Math.round(el.getBoundingClientRect().width)))],
+      ellipsis: style([...q("pager").querySelectorAll("nav > span[aria-hidden]")].find((el) => el.getClientRects().length > 0)!).fontSize,
       cursorPager: height(q("cursor-pager").querySelector("button")!),
       banner: padding(q("banner")),
       alert: padding(q("inline-alert")),
@@ -299,14 +302,14 @@ test("the rest of compact: tags, gaps, Combobox, messages and charts @interactio
   expect(await restOf(page, "default")).toEqual({
     tag: 24, status: 24, status24: 24, status20: 20,
     fieldGap: "24px", fieldGap24: "24px", gridGap: "16px", gridGap16: "16px",
-    combobox: 32, combobox32: 32, multiple: 32, pager: ["14px", "32x32"], cursorPager: 32,
+    combobox: 32, combobox32: 32, multiple: 32, arrow: 32, arrowHeight: 32, slotWidths: [32], ellipsis: "14px", cursorPager: 32,
     banner: "12px 16px", alert: "12px 16px", toast: "12px 16px", message: "14px",
     chart: 280, across, barPlot: "translate(56,8)", linePlot: "translate(56,8)", chartRow: 32, chartTable: "default",
   });
   expect(await restOf(page, "compact")).toEqual({
     tag: 20, status: 20, status24: 24, status20: 20,
     fieldGap: "16px", fieldGap24: "24px", gridGap: "12px", gridGap16: "16px",
-    combobox: 24, combobox32: 32, multiple: 24, pager: ["12px", "24x24"], cursorPager: 24,
+    combobox: 24, combobox32: 32, multiple: 24, arrow: 24, arrowHeight: 24, slotWidths: [24], ellipsis: "12px", cursorPager: 24,
     banner: "8px 12px", alert: "8px 12px", toast: "8px 12px", message: "14px",
     // The chart keeps the height it is given; its axes take less of it.
     chart: 280, across, barPlot: "translate(40,6)", linePlot: "translate(40,6)", chartRow: 24, chartTable: "default",
