@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { RefObject, SyntheticEvent } from "react";
+import { isPopoverOpen } from "./isPopoverOpen.js";
 
 /** "auto": the platform's light dismiss, as Menu uses (D53). "manual": no
  * platform dismissal; an outside pointerdown is reported instead (D130). */
@@ -21,10 +22,6 @@ interface Options {
 export interface AnchoredPopupProps {
   popover: PopupMode;
   onToggle: (event: SyntheticEvent) => void;
-}
-
-export function isPopoverOpen(el: HTMLElement): boolean {
-  return el.hasAttribute("data-open") || el.matches(":popover-open");
 }
 
 /** A popup on the native Popover API top layer, kept in step with an `open`

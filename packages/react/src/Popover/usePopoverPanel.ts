@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef } from "react";
 import type { FocusEvent, HTMLAttributes, KeyboardEvent, RefObject } from "react";
-import { hasOpenLightDismissPopover } from "../Dialog/escape.js";
-import { topmostOpenModal } from "../Dialog/modalStack.js";
+import { hasOpenLightDismissPopover, hasOpenPsiPopover, isRendered } from "../Dialog/escape.js";
+import { isUnderModal, modalAround, onNextModalGone, subscribeModals, topmostOpenModal } from "../Dialog/modalStack.js";
 import { initialFocusElement, useFocusRescue } from "../Dialog/useFocusRescue.js";
 import type { InitialFocus, RescueHost } from "../Dialog/useFocusRescue.js";
-import { handBackFocus, isNowhere, useLatestRef } from "../internal/focus/focusReturn.js";
+import { afterNextFrame } from "../internal/afterNextFrame.js";
+import { handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
-import { isPopoverOpen, useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
+import { isPopoverOpen } from "../internal/popup/isPopoverOpen.js";
+import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import type { PopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import popup from "../internal/popup/popup.module.css";
@@ -29,16 +31,11 @@ const TAB_STOP =
  * open. True on a server, which renders for a browser. */
 const hasPopover = () => typeof HTMLElement === "undefined" || typeof HTMLElement.prototype.showPopover === "function";
 
-/** A modal Dialog that does not hold the panel makes it inert. */
-const isCovered = (panel: Element) => {
+/** A Psi Dialog that does not hold the panel is over it. */
+const isUnderDialog = (panel: Element) => {
   const modal = topmostOpenModal();
   return modal !== null && !modal.contains(panel);
 };
-
-/** Another popover inside this one that is open: the Escape is for it. */
-const holdsOpenPopover = (panel: Element) =>
-  hasOpenLightDismissPopover(panel) ||
-  Array.from(panel.querySelectorAll<HTMLElement>("[data-psi-popover]")).some(isPopoverOpen);
 
 /** One frame, where a Dialog waits a task more: the nearer rescue goes first. */
 const nextFrame: RescueHost["wait"] = (doc, callback) => {
@@ -49,7 +46,15 @@ const nextFrame: RescueHost["wait"] = (doc, callback) => {
 };
 
 // The rescue runs only while `open`, and jsdom cannot say that the panel is.
-const rescueHost: RescueHost = { isOpen: () => true, isOnTop: (panel) => !isCovered(panel), wait: nextFrame };
+const rescueHost: RescueHost = { isOpen: () => true, isOnTop: (panel) => !isUnderDialog(panel), wait: nextFrame };
+
+/** Tab goes to the chosen radio of a group, never to another one of it. */
+function isPassedOver(el: HTMLElement, panel: HTMLElement): boolean {
+  if (!(el instanceof HTMLInputElement) || el.type !== "radio" || el.checked || !el.name) return false;
+  return Array.from(panel.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')).some(
+    (radio) => radio.name === el.name && radio.form === el.form && !radio.disabled,
+  );
+}
 
 function focusInside(panel: HTMLElement, initialFocus: InitialFocus | undefined) {
   const doc = panel.ownerDocument;
@@ -59,10 +64,11 @@ function focusInside(panel: HTMLElement, initialFocus: InitialFocus | undefined)
   };
   const initial = initialFocusElement(initialFocus);
   if (initial && takes(initial)) return;
-  // The browser focuses an `autofocus` element when it shows the panel.
+  // The browser focuses an element with the `autofocus` attribute when it shows
+  // the panel. React's `autoFocus` sets none, and is too early: still hidden.
   if (panel !== doc.activeElement && panel.contains(doc.activeElement)) return;
   for (const el of panel.querySelectorAll<HTMLElement>(TAB_STOP)) {
-    if (el.tabIndex >= 0 && !el.matches(":disabled") && takes(el)) return;
+    if (el.tabIndex >= 0 && !el.matches(":disabled") && !isPassedOver(el, panel) && takes(el)) return;
   }
   panel.focus();
 }
@@ -102,9 +108,10 @@ export function usePopoverPanel({
   const initialFocusRef = useLatestRef(initialFocus);
   const onFocusReturnRef = useLatestRef(onFocusReturn);
   const returnFocusToRef = useLatestRef(returnFocusTo);
+  const openRef = useLatestRef(open);
 
-  // The last dismissal reported, forgotten at the next key or press: the owner
-  // may decline one, and close for a reason of its own later.
+  // The last dismissal reported, forgotten when that press ends and at the next
+  // key or press: the owner may decline one, and close for a reason of its own.
   const lastReason = useRef<PopoverCloseReason | null>(null);
   const tabbing = useRef(false);
   const lostOnClose = useRef(false);
@@ -125,38 +132,16 @@ export function usePopoverPanel({
       if (event.type !== "keyup") lastReason.current = null;
       tabbing.current = event.type === "keydown" && (event as globalThis.KeyboardEvent).key === "Tab";
     };
-    const types = ["pointerdown", "keydown", "keyup"];
+    const types = ["pointerdown", "pointerup", "keydown", "keyup"];
     for (const type of types) win.addEventListener(type, onInput, true);
     return () => {
       for (const type of types) win.removeEventListener(type, onInput, true);
     };
   }, [open, panelRef]);
 
-  // Before the effect that hides the panel: a hidden one has lost focus already.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (open) {
-      wasOpen.current = true;
-      return;
-    }
-    if (!wasOpen.current) return;
-    wasOpen.current = false;
-    const reason = lastReason.current;
-    lastReason.current = null;
-    // The reader has chosen another place.
-    if (reason === "outside" || reason === "tab") return;
-    handBackFocus({
-      departing: panelRef.current,
-      // Safari does not focus a button that is pressed, so focus is nowhere.
-      includeNowhere: reason === "trigger" || lostOnClose.current,
-      candidates: [returnFocusToRef.current()],
-      reason: "close",
-      onFocusReturn: onFocusReturnRef.current,
-    });
-  }, [open, panelRef, returnFocusToRef, onFocusReturnRef]);
-
+  const reshowing = useRef(false);
   const onOutside = useCallback(() => {
-    if (panelRef.current && !isCovered(panelRef.current)) close("outside");
+    if (panelRef.current && !reshowing.current && !isUnderModal(panelRef.current)) close("outside");
   }, [close, panelRef]);
   const popupProps = useAnchoredPopup({ popoverRef: panelRef, anchorRef, open, mode: "manual", onDismiss: onOutside });
   // After the effect that shows the panel: a hidden one has no size to place.
@@ -176,13 +161,87 @@ export function usePopoverPanel({
     lostOnCloseRef: lostOnClose,
   });
 
+  // Hands focus back in the cleanup: before any effect of the same update, so
+  // before the panel is hidden, and before a Dialog that opens in its place asks
+  // where focus was. After the hook above, whose cleanup sets `lostOnClose`.
+  const cancelReturn = useRef(() => {});
+  useEffect(() => {
+    if (!open) return;
+    cancelReturn.current();
+    return () => {
+      const panel = panelRef.current;
+      const reason = lastReason.current;
+      lastReason.current = null;
+      // Still open: it leaves the page, or StrictMode runs the effects again.
+      if (openRef.current || !panel) return;
+      // The reader has chosen another place.
+      if (reason === "outside" || reason === "tab") return;
+      const giveBack = (includeNowhere: boolean) =>
+        void handBackFocus({
+          departing: panel,
+          includeNowhere,
+          candidates: [returnFocusToRef.current()],
+          reason: "close",
+          onFocusReturn: onFocusReturnRef.current,
+        });
+      // A Dialog over it, such as a confirmation, returns focus to the panel it
+      // was opened from, and that is gone. Look again once the Dialog has closed
+      // and the browser has taken focus out of it, which it does after a frame.
+      const afterDialog = () => {
+        cancelReturn.current = onNextModalGone(() => {
+          cancelReturn.current = afterNextFrame(panel.ownerDocument, () => {
+            if (isUnderDialog(panel)) afterDialog();
+            else giveBack(true);
+          });
+        });
+      };
+      if (isUnderDialog(panel)) afterDialog();
+      // Safari does not focus a button that is pressed, so focus is nowhere.
+      else giveBack(reason === "trigger" || lostOnClose.current);
+    };
+  }, [open, openRef, panelRef, returnFocusToRef, onFocusReturnRef]);
+  useEffect(() => () => cancelReturn.current(), []);
+
+  // showModal() puts a Dialog over what was shown before it, also over a panel
+  // inside it: one open from the start, or left open when the Dialog last
+  // closed. Show the panel again, above.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    let around = modalAround(panel);
+    return subscribeModals(() => {
+      const now = modalAround(panel);
+      if (now === around) return;
+      around = now;
+      if (!now || !isPopoverOpen(panel)) return;
+      // A test DOM can send `toggle` at once, between the two.
+      reshowing.current = true;
+      panel.hidePopover?.();
+      panel.showPopover?.();
+      reshowing.current = false;
+      focusInside(panel, initialFocusRef.current);
+    });
+  }, [open, panelRef, initialFocusRef]);
+
+  useEffect(() => {
+    if (open || process.env.NODE_ENV === "production") return;
+    const modal = topmostOpenModal();
+    if (!modal || !panelRef.current?.contains(modal)) return;
+    console.warn(
+      "Popover: it closed around an open Dialog, which nobody can see now, and which blocks the page. " +
+        "Render the Dialog outside the Popover, or keep the Popover open.",
+    );
+  }, [open, panelRef]);
+
   /** Take an Escape that nothing nearer took. */
   const takeEscape = useCallback(
     (event: globalThis.KeyboardEvent | KeyboardEvent) => {
       const panel = panelRef.current;
       const { isComposing } = "nativeEvent" in event ? event.nativeEvent : event;
       if (!panel || event.key !== "Escape" || event.defaultPrevented || isComposing) return;
-      if (isCovered(panel) || holdsOpenPopover(panel)) return;
+      if (!isRendered(panel) || isUnderModal(panel)) return;
+      // Another popover inside this one takes it.
+      if (hasOpenLightDismissPopover(panel) || hasOpenPsiPopover(panel)) return;
       // React's own event, where there is one: a Dialog or a Popover around
       // this one asks that event whether it was prevented.
       event.preventDefault();
@@ -191,26 +250,19 @@ export function usePopoverPanel({
     [close, panelRef],
   );
 
-  // An Escape that reaches neither the panel nor the anchor. With focus nowhere
-  // it is taken on <body>, before a Dialog around the panel, which listens on
-  // the document. From another control it is taken on the document, after
-  // React's handlers, which may stand on the document too.
+  // An Escape that reaches neither the panel nor the anchor. On the document,
+  // after React's handlers: a control elsewhere that takes the key prevents it,
+  // and a Dialog around the panel leaves it (hasOpenPsiPopover).
   useEffect(() => {
     const doc = panelRef.current?.ownerDocument;
     if (!open || !doc) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const target = event.target as Element;
-      if (event.currentTarget === doc.body && !isNowhere(target)) return;
       if (event.cancelBubble || panelRef.current?.contains(target) || anchorRef.current?.contains(target)) return;
       takeEscape(event);
     };
-    const { body } = doc;
-    body.addEventListener("keydown", onKeyDown);
     doc.addEventListener("keydown", onKeyDown);
-    return () => {
-      body.removeEventListener("keydown", onKeyDown);
-      doc.removeEventListener("keydown", onKeyDown);
-    };
+    return () => doc.removeEventListener("keydown", onKeyDown);
   }, [open, panelRef, anchorRef, takeEscape]);
 
   const handlers = useMemo(
@@ -223,7 +275,10 @@ export function usePopoverPanel({
       onBlur: (event: FocusEvent) => {
         const to = event.relatedTarget as Node | null;
         if (!open || !tabbing.current || !to) return;
-        if (panelRef.current?.contains(to) || anchorRef.current?.contains(to)) return;
+        const holds = (el: Node) => panelRef.current?.contains(el) || anchorRef.current?.contains(el);
+        // React also sends the blur of what the content portals elsewhere, such
+        // as a Dialog over the panel.
+        if (!holds(event.target) || holds(to)) return;
         close("tab");
       },
     }),

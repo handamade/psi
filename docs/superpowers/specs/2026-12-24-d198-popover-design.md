@@ -64,7 +64,8 @@ is not the only truth; an Escape pressed while focus is elsewhere arrives as
   `"outside"`. Nothing is cancelled, so the press also reaches the control.
 - **Escape** in the panel, on the trigger, or while focus is nowhere or
   elsewhere on the page. Prevented, so a `Dialog` around it stays open until the
-  next. One that something inside already prevented, that a `Tooltip` took
+  next: `Dialog` and the `AppShell` sidebar leave the key while a popover inside
+  them is open, wherever in them focus is. One that something inside already prevented, that a `Tooltip` took
   (D186), or that ends a composition is left alone. With another popover open
   inside, that one takes it.
 - **Tab** past the last control, or Shift Tab before the trigger, moves on and
@@ -74,15 +75,25 @@ is not the only truth; an Escape pressed while focus is elsewhere arrives as
 - A modal `Dialog` over the page that does not hold the popover makes it inert,
   so presses and keys there are not about it: a confirmation opened from the
   panel leaves it open, and focus returns into it.
+- A `Dialog` that opens with a popover open inside it (`defaultOpen`, or left
+  open when the `Dialog` last closed) would cover it. The popover is shown again,
+  above, and takes focus. While its `Dialog` is closed it takes no Escape.
+- A `Dialog` rendered inside the popover is hidden with it but still blocks the
+  page. Development builds warn; the guide says to render it outside.
 
 #### 3. Focus
 
-- **Opening:** `initialFocus`, else what the browser focused for `autofocus`,
-  else the first control that takes focus, else the panel (`tabIndex={-1}`).
+- **Opening:** `initialFocus`, else what the browser focused for the
+  `autofocus` attribute, else the first control that takes focus (of radios, the
+  chosen one), else the panel (`tabIndex={-1}`). React's `autoFocus` sets no
+  attribute and runs while the panel is hidden, so it does nothing.
 - **Closing:** to the trigger, by D147's rule, through `onFocusReturn`. Not after
   `"outside"` or `"tab"`, where the reader has chosen a place. After a press on
   the trigger also when focus is nowhere, because Safari does not focus a pressed
   button. Also when the control that closed it went away in the same update.
+  It happens before any effect of that update, so a `Dialog` opened in its place
+  returns focus to the trigger. If a `Dialog` was over the popover when it closed,
+  it happens when that `Dialog` has gone.
 - **Rescue:** when the focused control inside is removed or disabled (a "Clear"
   that goes once nothing is set), focus goes to `initialFocus`, else the panel.
   `Dialog`'s hook, told what "open" and "on top" mean here. It runs a frame
@@ -103,7 +114,9 @@ padding 12px and 12/16 text, by D174's rules.
 
 - `max-height` is not the shared 320px: that cap is for rows, and a form of four
   fields is taller. Past it, or past the room beside the trigger, it scrolls.
-- The width counts the padding and the border, and stops at the window.
+- The width counts the padding and the border, and stops at the window. Without
+  `width` it is the content's own: near an edge the panel moves, and does not wrap
+  into a column.
 
 #### 6. Placement
 

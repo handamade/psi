@@ -13,7 +13,7 @@ export type { PopoverCloseReason, PopoverFocusReturnReason } from "./usePopoverP
 export type PopoverPlacement = PopupPlacement;
 
 export interface PopoverProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, "role" | "popover" | "tabIndex" | "hidden" | "children"> {
+  extends Omit<HTMLAttributes<HTMLDivElement>, "role" | "popover" | "tabIndex" | "hidden" | "children" | "onToggle"> {
   /**
    * The control that opens it: one React element that passes unknown props to a
    * button (a Psi `Button` or `IconButton`, or a `Tooltip` around one). Popover
@@ -39,7 +39,8 @@ export interface PopoverProps
    * it does not change the width. */
   width?: 240 | 320 | 400;
   /** The element to focus when it opens, a ref or a function that returns it.
-   * Without it, the first control inside, or the panel when there is none.
+   * Without it, the first control inside, or the panel when there is none; of
+   * radios, the chosen one. React's `autoFocus` does nothing here.
    * Focus also goes there when the focused control inside is removed or
    * disabled; without it, to the panel. */
   initialFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null);
@@ -79,7 +80,8 @@ const widthClass: Record<240 | 320 | 400, string> = {
  * inside a `Dialog`. `Select`, `Combobox`, `Menu`, `Tooltip` and another
  * `Popover` work inside it without closing it. A popup that another library puts
  * elsewhere in the page counts as outside: decline that `"outside"` in
- * `onClose`. A `Dialog` opened from it leaves it open underneath. */
+ * `onClose`. A `Dialog` opened from it leaves it open underneath. To close it in
+ * the same step, render the `Dialog` outside it: what it holds is hidden with it. */
 export function Popover({
   trigger,
   open: openProp,
@@ -124,9 +126,10 @@ export function Popover({
   // Tooltip's hint, which is in the wrapper too.
   const handleTriggerClick = (event: MouseEvent<HTMLDivElement>) => {
     const el = triggerElement(triggerRef.current) ?? triggerRef.current?.firstElementChild;
-    if (event.defaultPrevented || !el?.contains(event.target as Node)) return;
+    if (!el?.contains(event.target as Node)) return;
+    // A link used as the trigger prevents its default, and must close it too.
     if (open) close("trigger");
-    else if (openProp === undefined) setOpenState(true);
+    else if (openProp === undefined && !event.defaultPrevented) setOpenState(true);
   };
 
   const triggerIsElement = isValidElement(trigger);

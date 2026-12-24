@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRef, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Popover } from "./Popover.js";
@@ -10,6 +11,8 @@ import { Combobox } from "../Combobox/Combobox.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { Menu } from "../Menu/Menu.js";
 import { MenuItem } from "../Menu/MenuItem.js";
+import { Radio } from "../RadioGroup/Radio.js";
+import { RadioGroup } from "../RadioGroup/RadioGroup.js";
 import { Tooltip } from "../Tooltip/Tooltip.js";
 
 // A real press outside, the top layer, light dismiss of a Menu inside, scrolling
@@ -236,6 +239,19 @@ describe("Popover: focus (D147, D152, D198)", () => {
     expect(screen.getByRole("link", { name: "More" })).toHaveFocus();
   });
 
+  it("goes to the chosen radio, as Tab does, not to the first", async () => {
+    render(
+      <Free>
+        <RadioGroup aria-label="Colour" defaultValue="b">
+          <Radio value="a">Red</Radio>
+          <Radio value="b">Blue</Radio>
+        </RadioGroup>
+      </Free>,
+    );
+    await userEvent.click(trigger());
+    expect(screen.getByRole("radio", { name: "Blue" })).toHaveFocus();
+  });
+
   it("goes to the panel when nothing in it takes focus", async () => {
     render(<Free>Only text</Free>);
     await userEvent.click(trigger());
@@ -314,6 +330,27 @@ describe("Popover: focus (D147, D152, D198)", () => {
     fireEvent.pointerDown(screen.getByLabelText("After"));
     expect(panel()).toBeVisible();
     await userEvent.keyboard("{Escape}");
+    expect(trigger()).toHaveFocus();
+  });
+
+  it("nor does a declined press that then closes it from a popup elsewhere", async () => {
+    function Portals() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Free open={open} onClose={() => {}}>
+          <input aria-label="Name" />
+          {createPortal(
+            <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(false)}>
+              Pick
+            </button>,
+            document.body,
+          )}
+        </Free>
+      );
+    }
+    render(<Portals />);
+    await userEvent.click(screen.getByRole("button", { name: "Pick" }));
+    expect(panel()).toBeNull();
     expect(trigger()).toHaveFocus();
   });
 
@@ -526,6 +563,54 @@ describe("Popover: with other parts (D198)", () => {
     act(() => trigger().focus());
     await userEvent.keyboard("{Escape}");
     expect(onClose.mock.calls).toEqual([["esc"]]);
+  });
+
+  it("in a Dialog, Escape from another control of the Dialog closes the popover first", async () => {
+    const onClose = vi.fn();
+    const onEscape = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="Export">
+        <Free defaultOpen onClose={onEscape} />
+      </Dialog>,
+    );
+    act(() => screen.getByLabelText("After").focus());
+    await userEvent.keyboard("{Escape}");
+    expect(onEscape.mock.calls).toEqual([["esc"]]);
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    expect(onClose.mock.calls).toEqual([["esc"]]);
+  });
+
+  it("Tab in a Dialog that its content portals out leaves it open", async () => {
+    const onClose = vi.fn();
+    render(
+      <Free defaultOpen onClose={onClose}>
+        {createPortal(
+          <Dialog open onClose={() => {}} title="Sure?">
+            <input aria-label="One" />
+            <input aria-label="Two" />
+          </Dialog>,
+          document.body,
+        )}
+      </Free>,
+    );
+    act(() => screen.getByLabelText("One").focus());
+    await userEvent.tab();
+    expect(screen.getByLabelText("Two")).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("warns when it closes around an open Dialog", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const inside = (
+      <Dialog open onClose={() => {}} title="Sure?">
+        Yes
+      </Dialog>
+    );
+    const { rerender } = render(<Free open>{inside}</Free>);
+    expect(warn).not.toHaveBeenCalled();
+    rerender(<Free open={false}>{inside}</Free>);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("closed around an open Dialog"));
   });
 
   it("a Dialog opened over it, elsewhere in the page, leaves it open", async () => {

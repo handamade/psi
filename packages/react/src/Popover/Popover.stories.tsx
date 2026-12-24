@@ -26,7 +26,7 @@ export default meta;
 
 type Story = StoryObj<typeof Popover>;
 
-const form = (
+const Form = ({ onApply }: { onApply?: () => void }) => (
   <Stack gap={16}>
     <FieldStack gap={16}>
       <Field label="Payee">
@@ -40,7 +40,9 @@ const form = (
       </Field>
     </FieldStack>
     <Toolbar>
-      <Button variant="accent">Apply</Button>
+      <Button variant="accent" onClick={onApply}>
+        Apply
+      </Button>
       <Button variant="ghost">Clear</Button>
     </Toolbar>
   </Stack>
@@ -57,7 +59,7 @@ export const Default: Story = {
   render: () => (
     <Room>
       <Popover defaultOpen width={320} aria-label="Filters" trigger={<Button variant="neutral">Filters</Button>}>
-        {form}
+        <Form />
       </Popover>
     </Room>
   ),
@@ -97,7 +99,7 @@ export const Compact: Story = {
     <div data-psi-density="compact">
       <Room>
         <Popover defaultOpen width={240} aria-label="Filters" trigger={<Button variant="neutral">Filters</Button>}>
-          {form}
+          <Form />
         </Popover>
       </Room>
     </div>
@@ -199,28 +201,77 @@ function Playground() {
 /** Every Psi part that opens something, inside one. For the browser tests. */
 export const WithOtherParts: Story = { render: () => <Playground /> };
 
-/** Opened after the Dialog, as a reader would: the later one is on top. */
 function Nested() {
-  const [open, setOpen] = React.useState(false);
-  React.useEffect(() => setOpen(true), []);
+  const [open, setOpen] = React.useState(true);
   return (
-    <Dialog open onClose={() => {}} title="Export" width={400}>
-      <Popover
-        open={open}
-        onClose={() => setOpen(false)}
-        width={320}
-        aria-label="Columns"
-        trigger={
-          <Button variant="neutral" onClick={() => setOpen(true)}>
-            Columns
-          </Button>
-        }
-      >
-        {form}
-      </Popover>
-    </Dialog>
+    <>
+      <Button onClick={() => setOpen(true)}>Export</Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Export" width={400}>
+        <Popover defaultOpen width={320} aria-label="Columns" trigger={<Button variant="neutral">Columns</Button>}>
+          <Form onApply={() => setOpen(false)} />
+        </Popover>
+      </Dialog>
+    </>
   );
 }
 
-/** In a Dialog, and past its lower edge. */
+/** In a Dialog, and past its lower edge. Apply closes the Dialog only. */
 export const InADialog: Story = { render: () => <Nested /> };
+
+/** Both ways to a Dialog, with the Dialog before or after the Popover in the
+ * page: React runs their effects in that order. */
+function HandOff({ name, first }: { name: string; first?: boolean }) {
+  const [open, setOpen] = React.useState(false);
+  const [asking, setAsking] = React.useState(false);
+  const dialog = (
+    <Dialog open={asking} onClose={() => setAsking(false)} title="Remove the filter?" width={400}>
+      <Button
+        variant="danger"
+        onClick={() => {
+          setAsking(false);
+          setOpen(false);
+        }}
+      >
+        Remove
+      </Button>
+    </Dialog>
+  );
+  return (
+    <>
+      {first && dialog}
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        aria-label={name}
+        trigger={
+          <Button variant="neutral" onClick={() => setOpen(true)}>
+            {name}
+          </Button>
+        }
+      >
+        <Toolbar>
+          <Button
+            onClick={() => {
+              setOpen(false);
+              setAsking(true);
+            }}
+          >
+            Close and ask
+          </Button>
+          <Button onClick={() => setAsking(true)}>Ask on top</Button>
+        </Toolbar>
+      </Popover>
+      {!first && dialog}
+    </>
+  );
+}
+
+/** A Dialog opened from a button inside. For the browser tests. */
+export const ToADialog: Story = {
+  render: () => (
+    <Toolbar>
+      <HandOff name="Dialog first" first />
+      <HandOff name="Dialog after" />
+    </Toolbar>
+  ),
+};

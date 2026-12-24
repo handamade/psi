@@ -19,6 +19,9 @@
      --psi-popup-fit (internal/popup/popup.module.css). */
   --_psi-popup-chrome: calc(var(--_psi-popover-gaps) + var(--_psi-popover-edge));
   box-sizing: content-box;
+  /* Not fit-content, the browser's own: beside a trigger near the window's edge
+     that wraps the text into a thin column, where this one flips. */
+  inline-size: max-content;
   max-inline-size: calc(min(var(--psi-popover-max-width), 100vw - var(--_psi-popover-gaps)) - var(--_psi-popover-edge));
   max-block-size: calc(var(--psi-popover-max-height) - var(--_psi-popover-edge));
   margin: var(--psi-space-4);
@@ -30,7 +33,10 @@
   color: var(--psi-popover-fg);
   font: var(--psi-popover-font);
   /* A trigger can sit where text is centred or does not wrap: a table cell. */
+  cursor: auto;
+  letter-spacing: normal;
   text-align: start;
+  text-transform: none;
   white-space: normal;
   overflow-wrap: break-word;
 }

@@ -73,7 +73,7 @@ export function useMenuKeyboard({ popoverRef, triggerRef, open, openAtRef, onEsc
     // D147: hand focus back only from a menu that still holds it, so a light
     // dismiss onto another control, or onto the page, is left alone.
     return () => {
-            handBackFocus({
+      handBackFocus({
         departing: popoverRef.current,
         includeNowhere: false,
         candidates: [triggerElement(triggerRef.current)],

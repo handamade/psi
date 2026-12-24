@@ -105,6 +105,17 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(280);
     });
 
+    test("near the window's edge text keeps its width, and the panel moves @interaction", async ({ page }) => {
+      await page.setViewportSize({ width: 600, height: 400 });
+      await open(page, "explanation");
+      await expect(panel(page)).toBeVisible();
+      await surround(page, { display: "flex", justifyContent: "flex-end" });
+      expect((await box(trigger(page))).right).toBeGreaterThan(560);
+      const p = await box(panel(page));
+      expect(p.width).toBeCloseTo(400, 0);
+      expect(p.right).toBeLessThanOrEqual(600);
+    });
+
     test("a box that scrolls does not cut it, and it follows its trigger @interaction", async ({ page }) => {
       await open(page, "default");
       await expect(panel(page)).toBeVisible();
@@ -119,8 +130,8 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
     test("in a Dialog it reaches past the Dialog's edge and is painted there @interaction", async ({ page }) => {
       await open(page, "in-a-dialog");
       await expect(panel(page)).toBeVisible();
-      // The story opens both at once. Without CSS anchors nothing says that the
-      // Dialog's opening animation has moved the trigger since.
+      // Without CSS anchors nothing says that the Dialog's opening animation has
+      // moved the trigger since.
       await surround(page, {});
       const t = await box(trigger(page));
       const p = await box(panel(page));
@@ -244,3 +255,54 @@ test("in a Dialog, Escape and a press in the Dialog close the popover only @inte
   await expect(panel(page)).toBeHidden();
   await expect(dialog).toBeVisible();
 });
+
+test("left open in a Dialog that closes, it is out of the way, and on top again with the Dialog @interaction", async ({
+  page,
+}) => {
+  await open(page, "in-a-dialog");
+  await expect(panel(page).getByLabel("Payee")).toBeFocused();
+  await page.getByRole("button", { name: "Apply" }).click();
+  const dialog = page.getByRole("dialog", { name: "Export" });
+  await expect(dialog).toBeHidden();
+  await expect(panel(page)).toBeHidden();
+  // An Escape now belongs to the page.
+  await page.evaluate(() =>
+    window.addEventListener(
+      "keydown",
+      (event) => setTimeout(() => (document.body.dataset.prevented = String(event.defaultPrevented))),
+      { once: true, capture: true },
+    ),
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body")).toHaveAttribute("data-prevented", "false");
+  // By keyboard: a press would count as one outside, and close it.
+  await page.getByRole("button", { name: "Export" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toBeVisible();
+  expect(await painted(page)).toBe(true);
+  await expect(panel(page).getByLabel("Payee")).toBeFocused();
+  // From another control of the Dialog, Escape still goes to the popover first.
+  await dialog.getByRole("button", { name: "Close" }).focus();
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+  await expect(dialog).toBeVisible();
+});
+
+for (const name of ["Dialog first", "Dialog after"]) {
+  for (const way of ["Close and ask", "Ask on top"]) {
+    for (const end of ["Escape", "Remove"]) {
+      test(`${way}, ${name}: after ${end} focus is where the reader was @interaction`, async ({ page }) => {
+        await open(page, "to-a-dialog");
+        await page.getByRole("button", { name }).click();
+        await page.getByRole("button", { name: way }).click();
+        await expect(page.getByRole("dialog", { name: "Remove the filter?" })).toBeVisible();
+        if (end === "Escape") await page.keyboard.press("Escape");
+        else await page.getByRole("button", { name: "Remove" }).click();
+        await expect(page.getByRole("dialog", { name: "Remove the filter?" })).toBeHidden();
+        const stays = way === "Ask on top" && end === "Escape";
+        await expect(page.getByRole("dialog", { name })).toBeVisible({ visible: stays });
+        await expect(page.getByRole("button", { name: stays ? way : name })).toBeFocused();
+      });
+    }
+  }
+}
