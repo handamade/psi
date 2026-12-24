@@ -5,6 +5,17 @@ import { BASE, runAxe } from "./helpers";
 
 /** D209: the page for a wrong address, and the site's own faults. */
 
+/** Open the search, again until the page listens: on a slow machine the network
+ * is idle before the header's effects have run, and a first press is lost. */
+async function openSearch(page: Page, press: () => Promise<void>) {
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await press();
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  return dialog;
+}
+
 test.describe("a wrong address", () => {
   // At the root and below a folder that exists: both are real mistakes made on the live site.
   for (const path of ["/explore/", "/docs/no-such-page/"]) {
@@ -24,17 +35,28 @@ test.describe("a wrong address", () => {
   }
 
   test("its search button finds a page, speaks once and gives focus back", async ({ page }) => {
+    // What the live region inside the dialog says: the page's own is inert behind it.
+    await page.addInitScript(() => {
+      const said: string[] = ((window as never as { said: string[] }).said = []);
+      new MutationObserver((records) => {
+        for (const node of records.flatMap((r) => [...r.addedNodes])) {
+          const text = node.textContent ?? "";
+          if (/^\d+ results$/.test(text) && node.parentElement?.closest("dialog [aria-live]")) said.push(text);
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
     await page.goto(`${BASE}/explore/`, { waitUntil: "networkidle" });
     const open = page.getByRole("main").getByRole("button", { name: "Search" });
-    await open.click();
+    await openSearch(page, () => open.click({ timeout: 1000 }));
     await page.getByRole("searchbox", { name: "Search the docs" }).fill("button");
     await expect(page.getByRole("link", { name: /^Button/ }).first()).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Search" }).locator(".search-results")).toHaveCSS("list-style-type", "none");
-    await expect(page.getByText(/^\d+ results$/)).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => (window as never as { said: string[] }).said)).toEqual(["8 results"]);
     await page.keyboard.press("ControlOrMeta+k");
     await expect(page.locator("dialog[open]"), "the shortcut opens no second one").toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(open).toBeFocused();
+    expect(await page.evaluate(() => (window as never as { said: string[] }).said), "said once").toHaveLength(1);
   });
 
   for (const [width, height] of [[1280, 800], [320, 640]] as const) {
@@ -82,9 +104,8 @@ test.describe("the phone bottom bar without JavaScript", () => {
 
 test("the home page's search results are drawn as on the docs", async ({ page }) => {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await page.keyboard.press("ControlOrMeta+k");
-  await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Search" }).locator(".search-results")).toHaveCSS("list-style-type", "none");
+  const dialog = await openSearch(page, () => page.keyboard.press("ControlOrMeta+k"));
+  await expect(dialog.locator(".search-results")).toHaveCSS("list-style-type", "none");
 });
 
 for (const width of [320, 375, 800]) {
@@ -177,6 +198,8 @@ test("the Canopy frame paints its own member of a stored brand from the first fr
     localStorage.setItem("psi-theme", "light");
   }, brand);
   await recordPaints(page);
+  // Slowed, as a phone is: a script in the body let one frame of the visitor's mode through.
+  await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 });
   for (const theme of ["dark", "light"] as const) {
     await page.goto(`${BASE}/docs/examples/showcase/canopy/?theme=${theme}`, { waitUntil: "networkidle" });
     const paints = await page.evaluate(() => (window as never as { paints: string[] }).paints);

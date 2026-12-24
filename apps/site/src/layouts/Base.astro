@@ -30,7 +30,6 @@ const { title, description } = Astro.props;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="description" content={description} />
     <title>{title}</title>
-    <slot name="head" />
     <script is:inline>
       (function () {
         var doc = document.documentElement;
@@ -58,6 +57,8 @@ const { title, description } = Astro.props;
         }
       })();
     </script>
+    <!-- After the script, so a page can paint over what it painted (canopy.astro). -->
+    <slot name="head" />
   </head>
   <body>
     <slot />
