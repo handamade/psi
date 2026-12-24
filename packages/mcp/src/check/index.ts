@@ -1,23 +1,34 @@
 import type { PsiIndex } from "../types.js";
+import { clip } from "./literal.js";
 import { runCheck, type Report } from "./rules.js";
 
 export const MAX_CODE = 20_000;
+/** D205: how much of the report is written out. The head keeps the full count. */
+const MAX_FINDINGS = 50;
+const MAX_NAMES = 20;
 
 /** Input the tool refuses outright; reported as isError. */
 export class CheckInputError extends Error {}
 
-/** `packages` is optional: an index from before D166 has only react's `exports`. */
+/** `packages` is optional: an index from before D166 has only react's
+ * `exports`. So is `types`, which came with D187. */
 export type CheckIndex = Pick<PsiIndex, "components" | "contracts" | "attributeSets" | "exports" | "icons"> &
-  Partial<Pick<PsiIndex, "packages">>;
+  Partial<Pick<PsiIndex, "packages" | "types">>;
+
+/** The first MAX_NAMES, and how many more there are. */
+function some(items: string[], separator: string): string {
+  const more = items.length - MAX_NAMES;
+  return items.slice(0, MAX_NAMES).join(separator) + (more > 0 ? `${separator}and ${more} more` : "");
+}
 
 function summary(report: Report): string[] {
   const total = [...report.checked.values()].reduce((a, b) => a + b, 0);
   const names = [...report.checked.entries()].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name));
   const out = [total === 0 ? "No Psi elements found." : `${total} Psi element${total === 1 ? "" : "s"}: ${names.join(", ")}.`];
   if (report.notChecked.size > 0) {
-    out.push(`Not checked: ${[...report.notChecked.entries()].map(([tag, why]) => `${tag} (${why})`).join(", ")}.`);
+    out.push(`Not checked: ${some([...report.notChecked].map(([tag, why]) => `${clip(tag)} (${why})`), ", ")}.`);
   }
-  if (report.skipped.length > 0) out.push(`Skipped: ${report.skipped.join("; ")}.`);
+  if (report.skipped.length > 0) out.push(`Skipped: ${some(report.skipped, "; ")}.`);
   return out;
 }
 
@@ -29,17 +40,17 @@ export function checkMarkdown(code: string, index: CheckIndex): string {
   }
   const report = runCheck(code, index);
   const findings = [...report.findings].sort((a, b) => a.line - b.line || a.column - b.column);
+  const total = findings.length;
+  const more = total - MAX_FINDINGS;
   const head =
-    findings.length === 0 ? "No problems found." : `${findings.length} problem${findings.length === 1 ? "" : "s"}.`;
-  return (
-    [
-      "# Check",
-      head,
-      ...(findings.length > 0
-        ? [findings.map((f) => `- \`${f.line}:${f.column}\` **${f.rule}** ${f.message}`).join("\n")]
-        : []),
-      "## Checked",
-      summary(report).join("\n\n"),
-    ].join("\n\n") + "\n"
-  );
+    total === 0
+      ? "No problems found."
+      : `${total} problem${total === 1 ? "" : "s"}${more > 0 ? `; the first ${MAX_FINDINGS} are listed` : ""}.`;
+  const parts = ["# Check", head];
+  if (total > 0) {
+    parts.push(findings.slice(0, MAX_FINDINGS).map((f) => `- \`${f.line}:${f.column}\` **${f.rule}** ${f.message()}`).join("\n"));
+  }
+  if (more > 0) parts.push(`${more} more problem${more === 1 ? " is" : "s are"} not listed. Fix these and check again.`);
+  parts.push("## Checked", summary(report).join("\n\n"));
+  return parts.join("\n\n") + "\n";
 }

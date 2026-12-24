@@ -9,6 +9,8 @@ Hairline rule between Menu item groups. No props by design (D53).
 |---|---|---|---|---|
 
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

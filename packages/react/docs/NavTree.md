@@ -12,6 +12,8 @@ A navigation tree (D88): a `<nav aria-label>` around a `<ul>` of `NavItem`s and 
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLElement>` | — | no | Forwarded ref to the `<nav>`. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

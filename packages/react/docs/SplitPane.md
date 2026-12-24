@@ -14,6 +14,8 @@ One of a `Split`'s two panes (D171): a `<section>` that scrolls on its own, name
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLElement>` | — | no | Forwarded ref to the `<section>`. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

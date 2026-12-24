@@ -17,6 +17,8 @@ A single transient notification card (D64). Controlled and presentational: it ho
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the underlying `<div>`. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

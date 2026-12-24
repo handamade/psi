@@ -19,6 +19,8 @@ Multi-line text input (D104): the Input recipe on a native `<textarea>`. Inside 
 | `placeholder` | `string` | — | no | Native placeholder text shown while the field is empty (only on components whose host element supports it). |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `TextareaHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

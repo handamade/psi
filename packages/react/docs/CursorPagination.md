@@ -20,6 +20,8 @@ A pager for a list that pages by cursor (D85): a backend that returns a `nextPag
 | `aria-label` | `string` | "Pagination" | no | Accessible name for the nav landmark. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

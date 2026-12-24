@@ -1,6 +1,8 @@
-import { hint, nearest } from "../nearest.js";
+import { distance, hint, nearest } from "../nearest.js";
 import type { ComponentEntry } from "../types.js";
+import { createDataCheck, createDataSources } from "./data.js";
 import type { CheckIndex } from "./index.js";
+import { clip, literalUnion, show } from "./literal.js";
 import { parseSource, position, tagOf, walk, type AnyNode } from "./parse.js";
 
 export type Rule =
@@ -10,13 +12,16 @@ export type Rule =
   | "invalid-value"
   | "missing-required"
   | "slot"
-  | "accessible-name";
+  | "accessible-name"
+  | "unknown-field";
 
 export interface Finding {
   line: number;
   column: number;
   rule: Rule;
-  message: string;
+  /** Built only for the findings that are listed (D205): the nearest name is
+   * looked up here, and code can hold thousands of wrong names. */
+  message: () => string;
 }
 
 export interface Report {
@@ -30,21 +35,7 @@ export interface Report {
 
 const REACT = "@handamade/psi-react";
 const ALWAYS_ALLOWED = new Set(["key", "ref"]);
-
-/** The literal members of a manifest type string, or null when any member is
- * not a string or number literal (then the value cannot be judged). */
-export function literalUnion(type: string): Array<string | number> | null {
-  const out: Array<string | number> = [];
-  for (const part of type.split(" | ").map((p) => p.trim())) {
-    const quoted = part.match(/^"(.*)"$/);
-    if (quoted) out.push(quoted[1]);
-    else if (/^-?\d+(\.\d+)?$/.test(part)) out.push(Number(part));
-    else return null;
-  }
-  return out;
-}
-
-const show = (v: string | number | boolean) => (typeof v === "string" ? `"${v}"` : String(v));
+const NO_ENTRY = "a Psi export with no manifest entry";
 
 type AttrValue =
   | { kind: "literal"; value: string | number | boolean }
@@ -90,7 +81,7 @@ function valueOf(value: AnyNode | null): AttrValue {
 }
 
 export interface RuleContext {
-  find(n: AnyNode, rule: Rule, message: string): void;
+  find(n: AnyNode, rule: Rule, message: () => string): void;
   where(n: AnyNode): string;
   report: Report;
   /** The Psi export a tag names, or null. */
@@ -99,21 +90,25 @@ export interface RuleContext {
 
 type Item = { kind: "element"; tag: string } | { kind: "text" } | { kind: "computed" };
 
+/** What a slot holds, looking through fragments. A loop: fragments can be
+ * thousands of levels deep (D205). */
 function itemsOf(nodes: AnyNode[]): Item[] {
   const out: Item[] = [];
-  for (const n of nodes) {
+  const stack = [...nodes].reverse();
+  while (stack.length > 0) {
+    const n = stack.pop()!;
     if (n.type === "JSXText") {
       if ((n.value as string).trim()) out.push({ kind: "text" });
     } else if (n.type === "JSXElement") {
       const tag = tagOf((n.openingElement as AnyNode).name as AnyNode);
       out.push(tag ? { kind: "element", tag } : { kind: "computed" });
     } else if (n.type === "JSXFragment") {
-      out.push(...itemsOf(n.children as AnyNode[]));
+      stack.push(...[...(n.children as AnyNode[])].reverse());
     } else if (n.type === "JSXExpressionContainer") {
       const e = n.expression as AnyNode;
       if (e.type === "JSXEmptyExpression") continue;
       if (e.type === "StringLiteral" || e.type === "NumericLiteral" || e.type === "TemplateLiteral") out.push({ kind: "text" });
-      else if (e.type === "JSXElement" || e.type === "JSXFragment") out.push(...itemsOf([e]));
+      else if (e.type === "JSXElement" || e.type === "JSXFragment") stack.push(e);
       else out.push({ kind: "computed" });
     } else {
       out.push({ kind: "computed" });
@@ -161,13 +156,12 @@ export function checkSlots(el: Element, index: CheckIndex, ctx: RuleContext): vo
     ];
     if (accepts.length > 0) {
       const allowed = new Set(accepts);
-      const list = [...allowed].join(", ");
       for (const item of items) {
         if (item.kind === "text") continue; // text is always accepted (D45, patterns.ts); cardinality still counts it
         const name = item.kind === "element" ? ctx.exportOf(item.tag) : null;
         if (name && allowed.has(name)) continue;
-        const got = item.kind === "element" ? `<${item.tag}>` : "a computed value";
-        ctx.find(el.node, "slot", `${label} take${slot.name === "body" ? "" : "s"} ${list}; got ${got}.`);
+        const got = item.kind === "element" ? `<${clip(item.tag)}>` : "a computed value";
+        ctx.find(el.node, "slot", () => `${label} take${slot.name === "body" ? "" : "s"} ${[...allowed].join(", ")}; got ${got}.`);
       }
     }
 
@@ -175,10 +169,10 @@ export function checkSlots(el: Element, index: CheckIndex, ctx: RuleContext): vo
     const [min, max] = CARDINALITY[slot.cardinality] ?? [0, null];
     const requiredProp = c.props.some((p) => p.name === (slot.name === "body" ? "children" : slot.name) && p.required);
     if (items.length < min && !requiredProp) {
-      ctx.find(el.node, "slot", `${label} need${slot.name === "body" ? "" : "s"} at least ${min} ${slot.name === "body" ? "child" : "element"}.`);
+      ctx.find(el.node, "slot", () => `${label} need${slot.name === "body" ? "" : "s"} at least ${min} ${slot.name === "body" ? "child" : "element"}.`);
     }
     if (max !== null && items.length > max) {
-      ctx.find(el.node, "slot", `${label} take${slot.name === "body" ? "" : "s"} at most ${max}; got ${items.length}.`);
+      ctx.find(el.node, "slot", () => `${label} take${slot.name === "body" ? "" : "s"} at most ${max}; got ${items.length}.`);
     }
   }
 }
@@ -205,23 +199,57 @@ export function checkAccessibleName(el: Element, ctx: RuleContext): void {
   ctx.find(
     el.node,
     "accessible-name",
-    `\`${el.component.name}\` needs an accessible name: pass ${rule.oneOf.map((a) => `\`${a}\``).join(" or ")}.`,
+    () => `\`${el.component.name}\` needs an accessible name: pass ${rule.oneOf.map((a) => `\`${a}\``).join(" or ")}.`,
   );
+}
+
+/** D205: an icon is `aria-hidden` unless told otherwise, so a name on one is
+ * never read. A spread or a computed `aria-hidden` may say otherwise. */
+function checkHiddenIcon(el: Element, ctx: RuleContext): void {
+  if (el.spread) return;
+  const label = el.attrs.find((a) => a.name === "aria-label" || a.name === "aria-labelledby");
+  if (!label || (label.value.kind === "literal" && label.value.value === "")) return;
+  const hidden = el.attrs.find((a) => a.name === "aria-hidden")?.value;
+  if (hidden && !(hidden.kind === "literal" && (hidden.value === true || hidden.value === "true"))) return;
+  ctx.find(
+    label.node,
+    "accessible-name",
+    () =>
+      `\`${el.component.name}\` is \`aria-hidden\`, so its \`${label.name}\` is never read: name the control around it, or add \`aria-hidden={false}\` and \`role="img"\`.`,
+  );
+}
+
+/** What to say about a name its package does not export (D205): the package
+ * that does export it, or the nearest name in any of them, its own first. */
+function unknownExport(name: string, source: string, packages: Record<string, string[]>): string {
+  const says = `\`${clip(name)}\` is not exported by ${source}`;
+  const owner = Object.keys(packages).find((p) => packages[p].includes(name));
+  if (owner) return `${says}: import it from ${owner}.`;
+  let best: { near: string; from: string; far: number } | null = null;
+  for (const from of [source, ...Object.keys(packages).filter((p) => p !== source)]) {
+    const near = nearest(name, packages[from]);
+    if (!near) continue;
+    const far = distance(name.toLowerCase(), near.toLowerCase());
+    if (!best || far < best.far) best = { near, from, far };
+  }
+  if (!best) return `${says}.`;
+  return `${says}; did you mean \`${best.near}\`${best.from === source ? "" : ` from ${best.from}`}?`;
 }
 
 export function runCheck(code: string, index: CheckIndex): Report {
   const report: Report = { findings: [], checked: new Map(), notChecked: new Map(), skipped: [] };
   const parsed = parseSource(code);
   if (!parsed.ok) {
-    report.findings.push({ line: parsed.line, column: parsed.column, rule: "parse", message: parsed.message });
+    report.findings.push({ line: parsed.line, column: parsed.column, rule: "parse", message: () => clip(parsed.message, 300) });
     return report;
   }
   const { ast, shift } = parsed;
   const at = (n: AnyNode) => position(n, shift);
-  const find = (n: AnyNode, rule: Rule, message: string) => report.findings.push({ ...at(n), rule, message });
+  const find = (n: AnyNode, rule: Rule, message: () => string) => report.findings.push({ ...at(n), rule, message });
   const where = (n: AnyNode) => `${at(n).line}:${at(n).column}`;
 
   // D145: an icon is checked like a component whose props every icon shares.
+  const icons = new Set(index.icons.names);
   const iconEntries: ComponentEntry[] = index.icons.names.map((name) => ({
     name,
     package: REACT,
@@ -245,8 +273,10 @@ export function runCheck(code: string, index: CheckIndex): Report {
   const psiSources = new Set<string>();
   const otherLocals = new Set<string>();
   const definedHere = new Set<string>();
+  const sources = createDataSources();
   const capitalized = (name: unknown): name is string => typeof name === "string" && /^[A-Z]/.test(name);
-  walk(ast, (n) => {
+  walk(ast, undefined, (n) => {
+    sources.visit(n);
     if (n.type === "FunctionDeclaration" || n.type === "ClassDeclaration" || n.type === "VariableDeclarator") {
       const id = n.id as AnyNode | null;
       if (id && id.type === "Identifier" && capitalized(id.name)) definedHere.add(id.name);
@@ -266,9 +296,9 @@ export function runCheck(code: string, index: CheckIndex): Report {
       const imported = spec.imported as AnyNode;
       const name = (imported.name ?? imported.value) as string;
       if (!packages[source].includes(name)) {
-        const near = nearest(name, packages[source]);
-        find(imported, "unknown-export", `\`${name}\` is not exported by ${source}${near ? `; did you mean \`${near}\`?` : "."}`);
-        continue;
+        find(imported, "unknown-export", () => unknownExport(name, source, packages));
+        // Another Psi package's export is still checked as what it is (D205).
+        if (!exported.has(name)) continue;
       }
       psiLocals.set(local, name);
     }
@@ -276,57 +306,42 @@ export function runCheck(code: string, index: CheckIndex): Report {
   const hasPsiImport = psiLocals.size > 0;
   const notImported = `not imported from ${[...psiSources].join(" or ")}`;
 
-  /** The Psi component a tag names, or null (recording why in notChecked). */
-  function componentFor(tag: string): ComponentEntry | null {
-    if (/^[a-z]/.test(tag)) return null; // an HTML element
-    if (tag.includes(".")) {
-      report.notChecked.set(tag, "member expression");
-      return null;
+  /** The Psi export a tag names, or why it is not one (null for an HTML element). */
+  function resolve(tag: string): { name: string } | { name: null; why: string | null } {
+    if (/^[a-z]/.test(tag)) return { name: null, why: null };
+    if (tag.includes(".")) return { name: null, why: "member expression" };
+    if (!psiLocals.has(tag)) {
+      if (definedHere.has(tag)) return { name: null, why: "defined in this file" };
+      if (otherLocals.has(tag)) return { name: null, why: hasPsiImport ? notImported : "imported from elsewhere" };
     }
-    if (definedHere.has(tag) && !psiLocals.has(tag)) {
-      report.notChecked.set(tag, "defined in this file");
-      return null;
-    }
-    if (otherLocals.has(tag) && !psiLocals.has(tag)) {
-      report.notChecked.set(tag, hasPsiImport ? notImported : "imported from elsewhere");
-      return null;
-    }
-    const exportName = hasPsiImport ? psiLocals.get(tag) : components.has(tag) ? tag : undefined;
-    if (exportName === undefined) {
-      report.notChecked.set(
-        tag,
-        hasPsiImport ? notImported : exported.has(tag) ? "a Psi export with no manifest entry" : "not a Psi export",
-      );
-      return null;
-    }
-    const component = components.get(exportName);
-    if (!component) report.notChecked.set(tag, "a Psi export with no manifest entry");
-    return component ?? null;
+    const name = hasPsiImport ? psiLocals.get(tag) : components.has(tag) ? tag : undefined;
+    if (name !== undefined) return { name };
+    return { name: null, why: hasPsiImport ? notImported : exported.has(tag) ? NO_ENTRY : "not a Psi export" };
   }
 
-  const ctx: RuleContext = {
-    find,
-    where,
-    report,
-    // Same lookup as componentFor, without recording not-checked reasons.
-    exportOf: (tag) => {
-      if (tag.includes(".") || /^[a-z]/.test(tag)) return null;
-      if ((otherLocals.has(tag) || definedHere.has(tag)) && !psiLocals.has(tag)) return null;
-      return (hasPsiImport ? psiLocals.get(tag) : components.has(tag) ? tag : undefined) ?? null;
-    },
-  };
+  /** The Psi component a tag names, or null (recording why in notChecked). */
+  function componentFor(tag: string): ComponentEntry | null {
+    const found = resolve(tag);
+    const component = found.name === null ? undefined : components.get(found.name);
+    if (component) return component;
+    const why = found.name === null ? found.why : NO_ENTRY;
+    if (why !== null) report.notChecked.set(tag, why);
+    return null;
+  }
+
+  const ctx: RuleContext = { find, where, report, exportOf: (tag) => resolve(tag).name };
 
   const elements: Element[] = [];
-  // Opening tags inside a Field's children, and whether that Field names a
-  // group. Outer Fields are walked first, so the nearest one has the last word.
-  const inField = new Map<AnyNode, boolean>();
-  walk(ast, (n) => {
-    if (n.type !== "JSXElement") return;
+  /** A Field's opening tag → what holds around the Field: its own attributes are not inside it. */
+  const around = new Map<AnyNode, boolean>();
+  // The value handed down is whether the nearest Field names its control.
+  walk(ast, false, (n, inNamedField) => {
+    if (n.type === "JSXOpeningElement") return around.get(n) ?? inNamedField;
+    if (n.type !== "JSXElement") return inNamedField;
     const opening = n.openingElement as AnyNode;
     const tag = tagOf(opening.name as AnyNode);
-    if (!tag) return;
-    const component = componentFor(tag);
-    if (!component) return;
+    const component = tag ? componentFor(tag) : null;
+    if (!component) return inNamedField;
     const attrs: Attr[] = [];
     let spread = false;
     for (const a of opening.attributes as AnyNode[]) {
@@ -338,16 +353,27 @@ export function runCheck(code: string, index: CheckIndex): Report {
       if (nameNode.type !== "JSXIdentifier") continue; // namespaced, e.g. xlink:href
       attrs.push({ name: nameNode.name as string, value: valueOf(a.value as AnyNode | null), node: a });
     }
-    if (component.name === "Field") {
-      const names = namesItsControl(attrs, spread);
-      walk(n.children, (inner) => {
-        if (inner.type === "JSXElement") inField.set(inner.openingElement as AnyNode, names);
-      });
-    }
-    elements.push({ component, inNamedField: inField.get(opening) ?? false, node: opening, attrs, spread, children: n.children as AnyNode[] });
+    elements.push({ component, inNamedField, node: opening, attrs, spread, children: n.children as AnyNode[] });
     report.checked.set(component.name, (report.checked.get(component.name) ?? 0) + 1);
+    if (component.name !== "Field") return inNamedField;
+    around.set(opening, inNamedField);
+    return namesItsControl(attrs, spread);
   });
 
+  /** `; did you mean …?`, and whose prop it is when another component has it (D145). */
+  function unknownProp(c: ComponentEntry, name: string, passThrough: Set<string>): string {
+    const near = hint(name, c.props.map((p) => p.name), [...passThrough]);
+    const owners = index.components.filter((o) => o.name !== c.name && o.props.some((p) => p.name === name)).map((o) => `\`${o.name}\``);
+    const whose =
+      owners.length === 0
+        ? ""
+        : owners.length === 1
+          ? ` (it is ${owners[0]}'s)`
+          : ` (it is a prop of ${owners.slice(0, 3).join(", ")}${owners.length > 3 ? ", …" : ""})`;
+    return `\`${c.name}\` has no prop \`${clip(name)}\`${whose}${near ? `; did you mean \`${near}\`?` : "."}`;
+  }
+
+  const checkData = createDataCheck(index.types ?? [], sources, ctx);
   for (const el of elements) {
     const c = el.component;
     if (el.spread) report.skipped.push(`a spread on \`${c.name}\` at ${where(el.node)}`);
@@ -357,28 +383,20 @@ export function runCheck(code: string, index: CheckIndex): Report {
     for (const attr of el.attrs) {
       const prop = declared.get(attr.name);
       if (!prop) {
-        const allowed =
-          ALWAYS_ALLOWED.has(attr.name) || attr.name.startsWith("aria-") || attr.name.startsWith("data-") || passThrough.has(attr.name);
-        if (!allowed) {
-          const near = hint(attr.name, [...declared.keys()], [...passThrough]);
-          // D145: say whose word it is when another Psi component has it.
-          const owners = index.components
-            .filter((o) => o.name !== c.name && o.props.some((p) => p.name === attr.name))
-            .map((o) => `\`${o.name}\``);
-          const whose =
-            owners.length === 0
-              ? ""
-              : owners.length === 1
-                ? ` (it is ${owners[0]}'s)`
-                : ` (it is a prop of ${owners.slice(0, 3).join(", ")}${owners.length > 3 ? ", …" : ""})`;
-          find(
-            attr.node,
-            "unknown-prop",
-            `\`${c.name}\` has no prop \`${attr.name}\`${whose}${near ? `; did you mean \`${near}\`?` : "."}`,
-          );
+        if (attr.name.startsWith("aria-") || attr.name.startsWith("data-")) {
+          // D205: TypeScript accepts any name with a hyphen, so nothing else says
+          // that it goes nowhere. An older index does not know: silent.
+          if (c.forwardsRest !== false) continue;
+          find(attr.node, "unknown-prop", () => {
+            const near = hint(attr.name, [...declared.keys()], []);
+            return `\`${c.name}\` does not pass \`${clip(attr.name)}\` on, so it is lost${near ? `; did you mean \`${near}\`?` : "."}`;
+          });
+        } else if (!ALWAYS_ALLOWED.has(attr.name) && !passThrough.has(attr.name)) {
+          find(attr.node, "unknown-prop", () => unknownProp(c, attr.name, passThrough));
         }
         continue;
       }
+      if (checkData(c.name, attr, prop.type)) continue;
       const union = literalUnion(prop.type);
       if (attr.value.kind === "computed") {
         if (union !== null) report.skipped.push(`a computed \`${attr.name}\` on \`${c.name}\` at ${where(attr.node)}`);
@@ -387,7 +405,7 @@ export function runCheck(code: string, index: CheckIndex): Report {
       if (union === null || attr.value.kind !== "literal") continue;
       const value = attr.value.value;
       if (!union.some((member) => member === value)) {
-        find(attr.node, "invalid-value", `\`${attr.name}\` on \`${c.name}\` is ${show(value)}; it takes ${union.map(show).join(" | ")}.`);
+        find(attr.node, "invalid-value", () => `\`${attr.name}\` on \`${c.name}\` is ${show(value)}; it takes ${union.map(show).join(" | ")}.`);
       }
     }
 
@@ -399,12 +417,13 @@ export function runCheck(code: string, index: CheckIndex): Report {
       for (const p of c.props) {
         if (!p.required || given.has(p.name)) continue;
         if (p.name === "children" && hasChildren) continue;
-        find(el.node, "missing-required", `\`${c.name}\` needs \`${p.name}\`.`);
+        find(el.node, "missing-required", () => `\`${c.name}\` needs \`${p.name}\`.`);
       }
     }
 
     checkSlots(el, index, ctx);
     checkAccessibleName(el, ctx);
+    if (icons.has(c.name)) checkHiddenIcon(el, ctx);
   }
 
   return report;

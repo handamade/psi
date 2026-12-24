@@ -12,6 +12,8 @@ One action in a Menu. Renders a real <button> so activation, Enter and Space com
 | `variant` | `"neutral" \| "danger"` | neutral | no | danger is for destructive actions only (house rule). |
 | `disabled` | `boolean` | false | no |  |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

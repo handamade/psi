@@ -39,7 +39,7 @@ A bare name such as `Button` also resolves, without regard to case.
 
 `theme({ color })` derives a light and a dark theme from one brand colour, or from a hue. Both are solved so every text and control pair meets WCAG AA. It returns the CSS to save, how to import it, and the contrast of every pair. To start from a brief rather than a colour, the assistant picks the hue, chroma and radius itself.
 
-`check({ code })` reads JSX and reports where it uses Psi wrongly: a name Psi does not export, an unknown prop, a value outside a prop's allowed values, a missing required prop, a child a slot does not accept, or a missing accessible name. It does not rewrite the code.
+`check({ code })` reads JSX and reports where it uses Psi wrongly: a name Psi does not export, an unknown prop, a value outside a prop's allowed values, a missing required prop, a child a slot does not accept, a missing accessible name, an attribute a component drops, or a wrong field in a chart's data. It lists 50 problems at most, and says how many are left. It does not rewrite the code.
 
 ## Give your project agent context
 

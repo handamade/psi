@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ComponentEntry, PsiIndex } from "./types.js";
-import { loadIndex } from "./index.js";
+import { loadIndex } from "./load-index.js";
 
 export const START_MARKER = "<!-- psi:agents:start -->";
 export const END_MARKER = "<!-- psi:agents:end -->";
@@ -29,7 +29,7 @@ export function renderAgentsBlock(index: Pick<PsiIndex, "version" | "themes" | "
     "- Variants are flat: accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline. One accent per visual group (Tags exempt, D40); danger on an action only for a destructive one; on a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking.",
     "- Never hardcode colors — bind var(--psi-*) custom properties.",
     "- Import all four token CSS files: base.css, one theme css, components.css, utilities.css (utilities is REQUIRED — .psi-container + reduced-motion zeroing) — PLUS @handamade/psi-react/styles (component CSS; separate export, never auto-imported).",
-    "- Pages that draw charts (@handamade/psi-charts: BarChart, LineChart, Sparkline, Stat, ChartTable) also import @handamade/psi-charts/styles, a sixth stylesheet; without it every chart renders unstyled.",
+    `- Pages that draw charts (@handamade/psi-charts: ${index.components.filter((c) => c.package === "@handamade/psi-charts").map((c) => c.name).join(", ")}) also import @handamade/psi-charts/styles, a sixth stylesheet; without it every chart renders unstyled.`,
     `- Themes: ${index.themes.join(" | ")} — set data-psi-theme on <html> or a subtree root.`,
     "- Before composing multi-component UI, search for a matching pattern and ask its clarifying parameters; only freehand when no pattern matches.",
     "",

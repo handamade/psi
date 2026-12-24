@@ -19,6 +19,8 @@ Square icon-only button; same variant/size/href contract as Button. Give it an a
 | `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | — | no | Forwarded ref to the underlying element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

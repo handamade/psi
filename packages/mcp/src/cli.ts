@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { loadIndex } from "./index.js";
+import { loadIndex } from "./load-index.js";
 import { createStore } from "./store.js";
 import { createPsiServer } from "./server.js";
 

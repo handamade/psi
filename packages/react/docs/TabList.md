@@ -12,6 +12,8 @@ The `role="tablist"` container (D67). Owns the roving tabindex: the whole list i
 | `className` | `string` | — | no | Goes on the box around the list (D182), so a margin, `flex` or `position: sticky` moves the list and its arrow together. Its `gap` reaches the tabs. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the tablist element. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

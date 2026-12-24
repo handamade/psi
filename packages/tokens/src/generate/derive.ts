@@ -20,6 +20,10 @@ import { checkDirection, DECLARED_PRESETS, describeDirection, directionSourceVar
 import { hexFor, solveL } from "./solve.js";
 import type { BrandVector } from "./types.js";
 
+/** The solver cannot bring a colour to its WCAG AA minimum, as opposed to a
+ * bug in it (D205): a caller can show this one to the person who chose it. */
+export class ContrastSolveError extends Error {}
+
 export interface DerivedTheme {
   mode: "light" | "dark";
   customerTheme: CustomerTheme;
@@ -172,7 +176,7 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
       solved = solveL({ c, h: anchor.h, against: canvasHex, target, direction });
     }
     if (!solved.cleared) {
-      throw new Error(
+      throw new ContrastSolveError(
         `solveOverrides: ${slotName} cannot clear ${target}:1 against ${canvasHex} at any chroma`,
       );
     }
@@ -232,14 +236,14 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
     // specific failures rather than a generic "still fails" after 40 no-op
     // attempts.
     if (!escalatedAny) {
-      throw new Error(
+      throw new ContrastSolveError(
         `solveOverrides: failure(s) outside the four solved tokens' control: ${lastFailures.join(", ")}`,
       );
     }
   }
 
   if (lastFailures.length > 0) {
-    throw new Error(
+    throw new ContrastSolveError(
       `solveOverrides: still fails after ${MAX_OUTER_ATTEMPTS} escalations: ${lastFailures.join(", ")}`,
     );
   }
@@ -326,7 +330,7 @@ export function deriveTheme(v: BrandVector): DerivedPair {
   for (const member of [pair.light, pair.dark]) {
     const failures = checkContrast(member.resolved, AA_MATRIX).filter((r) => !r.pass);
     if (failures.length > 0) {
-      throw new Error(
+      throw new ContrastSolveError(
         `deriveTheme: ${member.mode} left ${failures.length} AA failure(s): ` +
           failures.map((f) => `${f.fg}/${describeBackground(f)} ${f.ratio}<${f.minRatio}`).join(", "),
       );

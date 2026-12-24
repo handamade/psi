@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
+import { componentPages } from "../../../packages/docs/src/pages";
 import { BASE, runAxe } from "./helpers";
 
 const TOKEN_SLUGS = ["color", "typography", "display", "spacing", "motion", "layout"];
@@ -51,8 +52,7 @@ test("the sidebar is open at desktop width and behind the Menu below it", async 
 });
 
 function componentSlugs(): string[] {
-  const src = readFileSync("packages/docs/src/pages.ts", "utf8").split("export interface TokenPage")[0];
-  return [...src.matchAll(/slug: "([a-z0-9-]+)"/g)].map((m) => m[1]);
+  return componentPages.map((p) => p.slug);
 }
 
 test.describe("component pages without JavaScript", () => {

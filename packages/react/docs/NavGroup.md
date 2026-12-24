@@ -14,6 +14,8 @@ A collapsible group of `NavItem`s in a `NavTree` (D88). Controlled-only, like `T
 | `children` | `ReactNode` | — | yes | `NavItem`s of the group. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

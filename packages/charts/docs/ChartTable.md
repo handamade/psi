@@ -15,6 +15,8 @@ A typed table as a Psi Table (D166): numbers right-aligned in tabular figures, t
 | `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. Unset: `PsiProvider words.charts`, then English. |
 | `className` | `string` | — | no | On the table. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Data
 
 ### TypedTable

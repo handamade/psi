@@ -31,6 +31,8 @@ Lines by category (D166): series 1 to 6, each with its own marker shape and a di
 | `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the two views', the empty state's and the keys', for every chart. |
 | `className` | `string` | — | no | On the `<figure>`. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Data
 
 ### TypedTable

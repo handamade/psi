@@ -13,6 +13,8 @@ The items of a Menu that pick one value of several (D193): a colour mode, a sort
 | `aria-label` | `string` | — | no | What the values are ("Colour mode"). Give it when the menu holds more than this group; alone in its menu, the menu's name says it. |
 | `aria-labelledby` | `string` | — | no | The id of the element that names the group, such as a `MenuText` above it. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

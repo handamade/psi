@@ -20,6 +20,8 @@
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableCellElement>` | — | no | Forwarded ref to the cell element. |
 
+Every other `TdHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 Its `--psi-table-cell-*` tokens belong to its family. Its styling binds the `--psi-table-*` tokens; override those at any scope.

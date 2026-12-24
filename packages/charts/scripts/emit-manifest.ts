@@ -6,6 +6,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { withCustomConfig } from "react-docgen-typescript";
 import ts from "typescript";
+import { assertPassThrough, forwardsRest } from "../../react/scripts/pass-through.js";
 import { a11yMeta } from "../src/a11y-meta.js";
 
 const root = join(import.meta.dirname, "..");
@@ -77,12 +78,15 @@ const manifest = COMPONENTS.map((name) => {
   if (Object.keys(doc.props ?? {}).length === 0) {
     throw new Error(`emit-manifest: no props extracted for ${name} — file moved/renamed or docgen parse failure`);
   }
+  const forwards = forwardsRest(join(root, "src", name, `${name}.tsx`), name);
+  assertPassThrough(name, forwards, [...(inherited[name]?.names ?? [])]);
   return {
     name,
     description: (doc.description ?? "").replace(/\s+/g, " ").trim(),
     // Charts take no children, so check treats them as leaves (as Meter).
     slots: [] as string[],
     attributes: attributesOf(name),
+    forwardsRest: forwards,
     accessibleName: a11yMeta[name]?.accessibleName ?? null,
     props: Object.values(doc.props ?? {}).map((p) => ({
       name: p.name,

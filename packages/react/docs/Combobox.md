@@ -40,6 +40,8 @@ Search a list and pick one value, or several (D130). Focus stays in the input; `
 | `className` | `string` | — | no | Goes on the root element. |
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the `<input>`. |
 
+Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

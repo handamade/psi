@@ -1,6 +1,7 @@
-import { closest } from "./nearest.js";
+import { closest, typos } from "./nearest.js";
 import type { ComponentEntry, DataTypeEntry, HookEntry, PatternEntry, PsiIndex } from "./types.js";
 import { upgradePage } from "./upgrades.js";
+import { utilitiesOf } from "./utilities.js";
 
 export interface Brief {
   id: string;
@@ -20,7 +21,7 @@ export type OverviewPatternBrief = Omit<Brief, "title">;
  * query, the overview, where pattern and topic rows are `OverviewPatternBrief`. */
 export type SearchBrief = Brief | OverviewPatternBrief;
 
-export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook" | "type" | "upgrade";
+export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook" | "type" | "upgrade" | "utility";
 
 export interface Page {
   id: string;
@@ -93,6 +94,10 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   scales: "Space, size, radius, motion, layout in px",
   charts: "Chart colours. The data is type:TypedTable",
   market: "Up, down, buy, sell",
+  // D205: these three said "Guidance topic", and the overview has no character to spare.
+  elevation: "Shadow levels",
+  geometry: "Sizes, corners",
+  utilities: "Utility classes",
 };
 
 function componentSummary(c: ComponentEntry): string {
@@ -171,8 +176,26 @@ function overviewPatternSummary(p: PatternEntry, limit: number): string {
 /** D187: psi-react's other exports for formatting, all told on useFormat's page. */
 const FORMAT_NAMES = new Set(["formatValue", "parseTime", "ParsedTime", "PsiFormats", "ValueKind", "NumberNotation", "TimeGrain"].map((n) => n.toLowerCase()));
 
+/** D205: every icon has this word in its name, so on its own it tells none apart. */
+const ICON_WORDS = new Set(["icon", "icons"]);
+
+/** The heading of the page `get("<kind>:*")` returns. */
+const KIND_TITLES: Record<Exclude<DocKind, "icon" | "icons" | "upgrade">, string> = {
+  component: "Components",
+  tokens: "Token pages",
+  guide: "Guides",
+  token: "Tokens",
+  pattern: "Patterns",
+  topic: "Topics",
+  hook: "Hooks",
+  type: "Types",
+  utility: "Utility classes",
+};
+
 const PATTERN_PREFIX = "pattern:";
 const UPGRADE_ALL = "upgrade:all";
+/** The longest summary on a line of a `<kind>:*` page. */
+const LIST_LINE = 140;
 
 export function createStore(index: PsiIndex): Store {
   const pageOf = new Map<string, string>();
@@ -192,6 +215,10 @@ export function createStore(index: PsiIndex): Store {
   for (const name of allExports.filter((e) => /^use[A-Z]/.test(e))) {
     if (!hookPage.has(name)) throw new Error(`psi-mcp: hook "${name}" is on no docs page`);
   }
+
+  const utilities = utilitiesOf(index);
+  /** D205: other names a brief answers to: a utility family's classes. */
+  const classesOf = new Map(utilities.map((u) => [`utility:${u.name}`, new Set(u.classes)]));
 
   const patternsById = new Map(index.patterns.map((p) => [p.id, p]));
 
@@ -274,6 +301,12 @@ export function createStore(index: PsiIndex): Store {
       title: name,
       summary: typeSummary(name, index.types),
     })),
+    ...utilities.map((u) => ({
+      id: `utility:${u.name}`,
+      kind: "utility" as const,
+      title: u.name,
+      summary: u.summary,
+    })),
     {
       id: UPGRADE_ALL,
       kind: "upgrade" as const,
@@ -289,15 +322,25 @@ export function createStore(index: PsiIndex): Store {
     const title = brief.title.toLowerCase();
     const summary = brief.summary.toLowerCase();
     for (const term of terms) {
-      if (title === term) s += 10;
+      if (title === term || classesOf.get(brief.id)?.has(term)) s += 10;
       else if (title.includes(term)) s += 5;
       if (summary.includes(term)) s += 1;
     }
     return s;
   }
 
+  /** D205: "icon" beside other words counts only for what one of those finds.
+   * "payment icon" listed the icons from A to Z. The page of all icons still
+   * answers to it. */
+  function relevance(brief: Brief, terms: string[]): number {
+    const telling = terms.filter((t) => !ICON_WORDS.has(t));
+    if (telling.length === 0 || telling.length === terms.length || brief.kind === "icons") return score(brief, terms);
+    return score(brief, telling) === 0 ? 0 : score(brief, terms);
+  }
+
   function search(query: string): SearchBrief[] {
-    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    // A class may be written with its dot: ".psi-sr-only" (D205).
+    const terms = query.toLowerCase().split(/\s+/).map((t) => t.replace(/^\.+/, "")).filter(Boolean);
     if (terms.length === 0) {
       // D61: allocate before filling. Topics and the index rows (guides,
       // token pages, every component by name, icons — D145) take their full
@@ -354,7 +397,7 @@ export function createStore(index: PsiIndex): Store {
     }
     const asked = QUESTIONS.filter((q) => q.asks.every((ask) => ask.test(terms.join(" ")))).map((q) => q.id);
     const ranked = briefs
-      .map((b) => ({ b, s: score(b, terms) + (asked.includes(b.id) ? 100 : 0) }))
+      .map((b) => ({ b, s: relevance(b, terms) + (asked.includes(b.id) ? 100 : 0) }))
       .filter((x) => x.s > 0)
       .sort((a, z) => z.s - a.s)
       .slice(0, MAX_RESULTS)
@@ -374,9 +417,22 @@ export function createStore(index: PsiIndex): Store {
     return out;
   }
 
+  /** D205: `guide:*` and the like, as the overview writes them: the kind's ids, a line each. */
+  function listOf(kind: string): Page | null {
+    if (kind === "icon" || kind === "icons") return get("icons:all");
+    if (kind === "upgrade") return get(UPGRADE_ALL);
+    if (!Object.hasOwn(KIND_TITLES, kind)) return null;
+    const title = KIND_TITLES[kind as keyof typeof KIND_TITLES];
+    const rows = briefs.filter((b) => b.kind === kind);
+    if (rows.length === 0) return null;
+    const lines = rows.map((b) => `- \`${b.id}\` — ${kind === "guide" ? `${b.title}. ` : ""}${truncateAtWord(b.summary.replace(/\s+/g, " "), LIST_LINE)}`);
+    return { id: `${kind}:*`, kind: kind as DocKind, title, markdown: `# ${title}\n\n${rows.length} ids for the get tool.\n\n${lines.join("\n")}\n` };
+  }
+
   function get(id: string): Page | null {
     const [prefix, rest] = id.includes(":") ? id.split(/:(.*)/s) : [null, id];
     const name = (rest ?? id).toLowerCase();
+    if (prefix !== null && name === "*") return listOf(prefix);
     const want = (kind: DocKind) => prefix === null || prefix === kind;
 
     // Bare names resolve in the pre-D129 order first (component, token,
@@ -430,6 +486,11 @@ export function createStore(index: PsiIndex): Store {
       const hook = index.hooks.find((h) => [h.returns, ...h.types.map((t) => t.name)].some((n) => n.toLowerCase() === name))?.name ?? (FORMAT_NAMES.has(name) ? "useFormat" : null);
       if (hook) return get(`hook:${hook}`);
     }
+    if (want("utility")) {
+      const wanted = name.replace(/^\./, "");
+      const found = utilities.find((u) => u.name === wanted || u.classes.includes(wanted));
+      if (found) return { id: `utility:${found.name}`, kind: "utility", title: found.name, markdown: found.markdown };
+    }
     // D183: not in the overview, which has no room for a row; the get tool's
     // description names it, and a search for "upgrade" finds it.
     if (prefix === "upgrade" || (prefix === null && name === "upgrade")) {
@@ -450,6 +511,7 @@ export function createStore(index: PsiIndex): Store {
     "icons:all",
     ...index.hooks.map((h) => `hook:${h.name}`),
     ...Object.keys(index.docs.types).map((t) => `type:${t}`),
+    ...utilities.map((u) => `utility:${u.name}`),
   ];
 
   // Built once: bare name → every id that shares it (topic:motion and tokens:motion).
@@ -462,8 +524,13 @@ export function createStore(index: PsiIndex): Store {
 
   function suggest(id: string): string[] {
     if (id.startsWith("upgrade:")) return [UPGRADE_ALL];
-    const bare = id.includes(":") ? id.split(/:(.*)/s)[1] ?? id : id;
-    return [...new Set(closest(bare, bareNames, 3).flatMap((b) => byBare.get(b)!))].slice(0, 3);
+    const [prefix, rest] = id.includes(":") ? id.split(/:(.*)/s) : [null, id];
+    const bare = rest || id;
+    // D205: a near miss of the kind that was asked for comes before a nearer
+    // name of another kind.
+    const sameKind = bareNames.filter((b) => byBare.get(b)!.includes(`${prefix}:${b}`));
+    const own = typos(bare, sameKind).map((b) => `${prefix}:${b}`);
+    return [...new Set([...own, ...closest(bare, bareNames, 3).flatMap((b) => byBare.get(b)!)])].slice(0, 3);
   }
 
   return { search, get, suggest };

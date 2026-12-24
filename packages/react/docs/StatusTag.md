@@ -18,6 +18,8 @@ The status of a thing, by word, shape and colour (D173): a check result, a revie
 | `ref` | `Ref<HTMLSpanElement>` | — | no | Forwarded ref to the `<span>`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

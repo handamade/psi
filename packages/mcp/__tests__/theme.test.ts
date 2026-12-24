@@ -34,6 +34,7 @@ describe("themeVector", () => {
     [{ color: "#808080" }, /no hue/],
     [{ hue: 360 }, /0 to 359/],
     [{ hue: 10, name: "Bad_Name" }, /kebab-case/],
+    [{ hue: 10, name: "a".repeat(60) }, /at most 59 characters/],
     [{ hue: 10, radius: 5 as never }, /radius/],
     [{ hue: 10, chroma: "loud" as never }, /chroma/],
     [{ hue: 10, name: "light" }, /reserved/],
@@ -85,6 +86,13 @@ describe("themeMarkdown", () => {
       expect(Number(light)).toBeGreaterThanOrEqual(Number(min));
       expect(Number(dark)).toBeGreaterThanOrEqual(Number(min));
     }
+  });
+});
+
+describe("the longest name (D205)", () => {
+  it("takes a 59-character name, whose dark form is 64", () => {
+    const name = "a".repeat(59);
+    expect(themeMarkdown({ hue: 10, name })).toContain(`[data-psi-theme="${name}-dark"]`);
   });
 });
 

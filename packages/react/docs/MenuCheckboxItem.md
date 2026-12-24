@@ -12,6 +12,8 @@ A Menu item that turns one thing on or off (D193): a tick shows that it is on. C
 | `onCheckedChange` | `(checked: boolean) => void` | — | yes | Called with the other state when the user chooses the item, before the menu is asked to close. |
 | `disabled` | `boolean` | false | no | Stays reachable by the keyboard, and does nothing when chosen. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

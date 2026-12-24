@@ -11,6 +11,8 @@ One value in a MenuRadioGroup (D193). It has a tick when the group has its value
 | `value` | `string` | — | yes | The value this item stands for. |
 | `disabled` | `boolean` | false | no | Stays reachable by the keyboard, and does nothing when chosen. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

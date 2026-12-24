@@ -10,6 +10,8 @@ Text for a screen reader only, spoken through ToastRegion (D83). **It is not a l
 | `politeness` | `"polite" \| "assertive"` | "polite" | no | Which of ToastRegion's two live wrappers speaks it. |
 | `children` | `ReactNode` | — | yes | The text to announce. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |
