@@ -104,6 +104,10 @@ export const FilterForm: Story = {
   render: preset("filter-form"),
 };
 
+export const FilterPopover: Story = {
+  render: () => <demos.FilterPopover />,
+};
+
 export const FilterToolbar: Story = {
   render: preset("filter-toolbar"),
 };

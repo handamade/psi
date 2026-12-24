@@ -8,14 +8,16 @@ function Harness({
   matchWidth,
   placement = "bottom-start",
   cap,
+  fit,
 }: {
   matchWidth?: boolean;
   placement?: PopupPlacement | PopupSide;
   cap?: string;
+  fit?: boolean;
 }) {
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const anchorRef = useRef<HTMLDivElement | null>(null);
-  usePopupPlacement({ popoverRef, anchorRef, open: true, placement, anchorName: "--a", matchWidth });
+  usePopupPlacement({ popoverRef, anchorRef, open: true, placement, anchorName: "--a", matchWidth, fit });
   return (
     <>
       <div ref={anchorRef} data-testid="anchor" />
@@ -94,6 +96,47 @@ describe("usePopupPlacement", () => {
       vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(anchorRect(536));
       const { getByTestId } = render(<Harness cap="320px" />);
       expect(getByTestId("popup").style.maxBlockSize).toBe("");
+    });
+  });
+
+  describe("a corner with `fit`, below the anchor floor (D198)", () => {
+    const rects = (anchor: DOMRect, height: number) =>
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === "popup" ? anchorRect(0, height, 0, 300) : anchor;
+      });
+
+    it("flips and slides into the window, 1024 by 768", () => {
+      supportsAllBut("anchor-name");
+      rects(anchorRect(700, 32, 900, 100), 200);
+      const { style } = render(<Harness fit />).getByTestId("popup");
+      expect([style.left, style.top, style.right, style.bottom]).toEqual(["700px", "500px", "auto", "auto"]);
+      expect(style.maxBlockSize).toBe("");
+    });
+
+    it("caps on the larger side", () => {
+      supportsAllBut("anchor-name");
+      rects(anchorRect(500), 900);
+      const { style } = render(<Harness fit />).getByTestId("popup");
+      expect([style.top, style.maxBlockSize]).toEqual(["0px", "500px"]);
+    });
+
+    it("is not placed again by its own scrolling, and keeps that scroll", () => {
+      supportsAllBut("anchor-name");
+      const spy = rects(anchorRect(100), 200);
+      const popup = render(<Harness fit />).getByTestId("popup");
+      popup.scrollTop = 40;
+      const calls = spy.mock.calls.length;
+      fireEvent.scroll(popup);
+      expect(spy.mock.calls.length).toBe(calls);
+      fireEvent.scroll(window);
+      expect(spy.mock.calls.length).toBeGreaterThan(calls);
+      expect(popup.scrollTop).toBe(40);
+    });
+
+    it("is inert above the floor", () => {
+      supportsAllBut();
+      const { style } = render(<Harness fit />).getByTestId("popup");
+      expect(style.left).toBe("");
     });
   });
 

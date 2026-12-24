@@ -85,8 +85,8 @@ is not the only truth; an Escape pressed while focus is elsewhere arrives as
   button. Also when the control that closed it went away in the same update.
 - **Rescue:** when the focused control inside is removed or disabled (a "Clear"
   that goes once nothing is set), focus goes to `initialFocus`, else the panel.
-  `Dialog`'s hook, told what "open" and "on top" mean here. It runs one task
-  before `Dialog`'s own, so inside a `Dialog` the nearer one wins.
+  `Dialog`'s hook, told what "open" and "on top" mean here. It runs a frame
+  later, a task before `Dialog`'s own, so inside a `Dialog` the nearer one wins.
 
 #### 4. Name and role
 
@@ -107,10 +107,19 @@ padding 12px and 12/16 text, by D174's rules.
 
 #### 6. Placement
 
-`usePopupPlacement` and `popup.module.css`, unchanged. `position-area` uses the
+`usePopupPlacement` and `popup.module.css`. `position-area` uses the
 `self-` keywords, so a corner follows the reading direction of the part of the
 page it is in, also inside a page of the other direction. `Menu`'s corners still
 read the page's (D186 left that open).
+
+Where the browser has no CSS anchors, the script did not flip a corner or keep it
+off the window's side edges. For a menu that costs a few rows. A 320px form would
+run off a phone's screen. So `usePopupPlacement` takes `fit`: at a corner it then
+flips, takes the other edge, slides, and caps on the larger side, as CSS does.
+Popover sets it; `Menu` and `Combobox` do not, and stay as they were.
+
+`useAnchoredPopup` now ignores a `toggle` from a popup inside its own. React
+bubbles that event, so a popover inside another could close the outer one.
 
 #### 7. Closed
 
@@ -128,14 +137,17 @@ many are set, a form in the panel, Apply and Clear.
 
 ## What later work may rely on
 
-- **`PopoverPanel`** (`src/Popover/PopoverPanel.tsx`, not exported from the
-  package): the panel without the trigger. It takes `open`, `anchorRef` (what it
-  is placed beside, and what does not count as outside), `returnFocusTo`, and
-  everything in 2 to 6. A date picker anchors it to its field and returns focus
-  to its button. Keep it mounted and switch `open`: focus is handed back on that
-  change, not on an unmount.
-- **`usePopupPlacement` and `useAnchoredPopup`** keep their signatures. Submenus
-  use them directly, with a side (`"end"`) as `Tooltip` does; `PopoverPanel` is
+- **`usePopoverPanel`** (`src/Popover/usePopoverPanel.ts`, not exported from the
+  package): the panel without the trigger. It takes `open`, `panelRef`,
+  `anchorRef` (what the panel is placed beside, and what does not count as
+  outside), `onClose`, `returnFocusTo`, `placement`, `initialFocus` and
+  `onFocusReturn`, and does everything in 2 to 6. It returns `anchorProps`,
+  `panelProps` and `close(reason)`. A date picker anchors it to its field and
+  returns focus to its button. Keep the panel mounted and switch `open`: focus is
+  handed back on that change, not on an unmount.
+- **`usePopupPlacement` and `useAnchoredPopup`**: an option was added (`fit`),
+  none changed. Submenus use them directly, with a side (`"end"`) as `Tooltip`
+  does, which flips and slides without `fit`; `usePopoverPanel` is
   not for them, because a menu closes and moves focus by other rules.
 - **`triggerElement`** (`src/internal/popup/triggerElement.ts`) finds the control
   in a trigger's wrapper, for `Menu` and `Popover`.

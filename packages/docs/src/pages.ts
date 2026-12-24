@@ -40,6 +40,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "page-heading", title: "PageHeading", members: ["PageHeading"] },
   { slug: "pagination", title: "Pagination", members: ["Pagination"] },
   { slug: "panel", title: "Panel", members: ["Panel"] },
+  { slug: "popover", title: "Popover", members: ["Popover"] },
   { slug: "psi-provider", title: "PsiProvider", members: ["PsiProvider"], hooks: ["useAnnouncer", "useFormat", "usePsiWords"] },
   { slug: "radio-group", title: "RadioGroup", members: ["RadioGroup", "Radio"] },
   { slug: "scroll-region", title: "ScrollRegion", members: ["ScrollRegion"] },
@@ -83,7 +84,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];
 
-export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices"] as const;
+export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "overlays", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices"] as const;
 export type GuideId = (typeof GUIDE_ORDER)[number];
 export const GUIDE_LABELS: Record<GuideId, string> = {
   installation: "Installation",
@@ -92,6 +93,7 @@ export const GUIDE_LABELS: Record<GuideId, string> = {
   ai: "Using Psi with AI",
   "sizes-and-variants": "Sizes and variants",
   "ui-sdk": "UI SDK",
+  overlays: "Choosing an overlay",
   focus: "Focus",
   "own-controls": "Your own controls",
   "live-data": "Live data",

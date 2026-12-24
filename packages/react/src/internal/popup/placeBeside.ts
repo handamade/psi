@@ -54,3 +54,31 @@ export function placeBeside({ anchor, width, height, side, view }: Options): Pla
   const top = at === "top" ? anchor.top - tall : anchor.bottom;
   return found ? { left, top } : { left, top, maxHeight: tall };
 }
+
+interface CornerOptions extends Pick<Options, "anchor" | "width" | "height" | "view"> {
+  /** Under the anchor, or over it. */
+  below: boolean;
+  /** Lined up with the anchor's right edge, or its left. */
+  alignRight: boolean;
+}
+
+/** Where a popup that hangs from one corner of its anchor goes (D198): the
+ * fallback's version of a Popover's `position-area` and its fallbacks. It takes
+ * the other side when only that has room, the other edge when only that fits,
+ * and otherwise slides to stay in the window. Taller than the room above and
+ * below, it is capped on the larger side. */
+export function placeAtCorner({ anchor, width, height, below, alignRight, view }: CornerOptions): Placed {
+  const above = anchor.top;
+  const under = view.height - anchor.bottom;
+  const asked = below ? under : above;
+  const other = below ? above : under;
+  const fits = Math.max(asked, other) >= height;
+  // `>=` keeps the asked side when both are as large.
+  const goesBelow = asked >= height || (!fits && asked >= other) ? below : !below;
+  const tall = fits ? height : Math.max(0, goesBelow ? under : above);
+  const top = goesBelow ? anchor.bottom : anchor.top - tall;
+
+  const edges = alignRight ? [anchor.right - width, anchor.left] : [anchor.left, anchor.right - width];
+  const left = edges.find((x) => x >= 0 && x + width <= view.width) ?? slide(edges[0], width, view.width);
+  return fits ? { left, top } : { left, top, maxHeight: tall };
+}

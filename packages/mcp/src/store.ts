@@ -80,14 +80,14 @@ const RESPONSE_BUDGET = 6000;
 const TOPIC_SUMMARIES: Record<string, string> = {
   variants: "Intent and typical use of the 8 variants",
   statusVariants: "What success, warning and danger mean on a status",
-  rules: "House rules: accent budget, sizing, color binding",
-  states: "hover/active/disabled/focus derivation formulas",
+  rules: "Accent budget, sizing, color binding",
+  states: "hover, active, disabled, focus formulas",
   typographyDefaults: "Default type combos per role",
   fonts: "Font roles and brand stacks",
   motion: "Durations, easings, reduced motion, recipes",
   layout: "Breakpoints, container, z-index",
   recipes: "Recipes: mediaTint, sectionHeader",
-  tags: "Tag, StatusTag and badge rules incl. the accent exemption",
+  tags: "Tag, StatusTag and badge rules",
   "getting-started": "Install, five CSS imports, theme attribute",
   themes: "light|dark|acme|ember, data-psi-theme, customer themes",
   scales: "Space, size, radius, motion, layout in px",
@@ -323,7 +323,7 @@ export function createStore(index: PsiIndex): Store {
           id: "icons:all",
           kind: "icons",
           title: "Icons",
-          summary: `${index.icons.names.length} icons — get icons:all, or search what the icon shows (search "delete" finds IconTrash)`,
+          summary: `${index.icons.names.length} icons — get icons:all, or search what it shows ("delete" finds IconTrash)`,
         },
       ];
       const patterns = briefs.filter((b) => b.kind === "pattern");
