@@ -18,6 +18,8 @@ A Button that opens the browser's file picker and hands over the file (D158), fo
 | `aria-disabled` | `boolean \| "true" \| "false"` | — | no | The disabled state that keeps focus (D179), for a button that turns itself off while the user is on it, or that must stay reachable to say why it is off. It looks like `disabled`, a little less faded while it shows the focus ring, and a press does nothing: no `onClick`, no submit, by pointer, Enter or Space. With `href` it stays in the tab order and leads nowhere. Say the reason in text that `aria-describedby` names; to answer the press itself, use `onClickCapture`. Changed in 0.46.0: `aria-disabled="true"` had no look of its own, and `onClick`, a submit and an `href` still worked; move a handler that must run to `onClickCapture`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

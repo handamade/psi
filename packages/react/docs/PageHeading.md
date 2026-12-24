@@ -12,6 +12,8 @@ The page's one heading (D118): an `h1` at 24/32 medium in the brand's display fa
 | `ref` | `Ref<HTMLHeadingElement>` | — | no | Forwarded ref to the `h1`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

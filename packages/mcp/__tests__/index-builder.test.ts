@@ -126,6 +126,14 @@ describe("buildIndex", () => {
     expect(index.attributeSets[button.attributeSet!]).toContain("onClick");
   });
 
+  it("getting-started names every chart, from the manifest (D205)", async () => {
+    const index = await buildIndex(inputs);
+    const gs = index.topics["getting-started"] as { charts: string };
+    const charts = index.components.filter((c) => c.package === "@handamade/psi-charts").map((c) => c.name);
+    expect(gs.charts).toContain(` — ${charts.join(", ")} on visx 4`);
+    for (const c of index.components) expect([true, false, null], c.name).toContain(c.forwardsRest);
+  });
+
   it("getting-started names the charts package and its stylesheet (D166)", async () => {
     const index = await buildIndex(inputs);
     const gs = index.topics["getting-started"] as { install: string; charts: string; cssImports: string[] };

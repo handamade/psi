@@ -12,6 +12,8 @@ The arrow `TableHeaderCell` draws on a sortable column (D181), for a header whos
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLSpanElement>` | — | no | Forwarded ref to the `<span>`. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 This component has no `--psi-table-sort-mark-*` tokens of its own. Its styling binds the `--psi-table-*` tokens; override those at any scope.

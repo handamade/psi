@@ -295,6 +295,10 @@ describe("emitUtilitiesRoster", () => {
     expect(gap!.scale).toContain(24);
   });
 
+  it("says in words what every family is for (D205)", () => {
+    for (const f of emitUtilitiesRoster().families) expect(f.description, f.prefix).toMatch(/^[A-Z].{15,}\.$/);
+  });
+
   it("carries the sr-only utility (D80)", () => {
     expect(emitUtilitiesRoster().classes).toContain("psi-sr-only");
   });
@@ -391,7 +395,7 @@ describe("text link utility (D119)", () => {
 
   it("registers in the roster with no scale", () => {
     const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-link");
-    expect(family).toEqual({
+    expect(family).toMatchObject({
       prefix: "psi-link",
       property: "color, text-decoration, text-underline-offset, transition, outline, font-weight",
       scale: null,
@@ -500,7 +504,7 @@ describe("focus-ring utilities (D179)", () => {
 
   it("register in the roster", () => {
     const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-focus-ring");
-    expect(family).toEqual({
+    expect(family).toMatchObject({
       prefix: "psi-focus-ring",
       property: "outline, outline-offset",
       scale: null,
@@ -519,7 +523,7 @@ describe("popup utility (D179)", () => {
 
   it("registers in the roster", () => {
     const family = emitUtilitiesRoster().families.find((f) => f.prefix === "psi-popup");
-    expect(family).toEqual({
+    expect(family).toMatchObject({
       prefix: "psi-popup",
       property: "padding, border, border-radius, background, color, box-shadow",
       scale: null,

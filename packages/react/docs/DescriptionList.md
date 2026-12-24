@@ -13,6 +13,8 @@ Key/value display (D70): a `<dl>` of term/value pairs, the body `detail-drawer` 
 | `ref` | `Ref<HTMLDListElement>` | — | no | Forwarded ref to the root element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 Override `--psi-description-list-*` custom properties at any scope.

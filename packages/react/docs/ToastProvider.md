@@ -20,6 +20,8 @@ Owns the toast queue, its auto-dismiss timers, and the single ToastRegion (D65).
 | `className` | `string` | — | no | Forwarded to the region element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the region element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

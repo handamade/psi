@@ -143,18 +143,18 @@ const FG_ROLES: readonly string[] = Object.keys(lightTheme)
  * the block. Flattening these into one list would reorder the output.
  */
 const SPACING_UTILITY_GROUPS: ReadonlyArray<
-  ReadonlyArray<{ prefix: string; property: string }>
+  ReadonlyArray<{ prefix: string; property: string; description: string }>
 > = [
-  [{ prefix: "psi-gap", property: "gap" }],
+  [{ prefix: "psi-gap", property: "gap", description: "Space between the children of a flex or grid container. It does not make one." }],
   [
-    { prefix: "psi-p", property: "padding" },
-    { prefix: "psi-px", property: "padding-inline" },
-    { prefix: "psi-py", property: "padding-block" },
+    { prefix: "psi-p", property: "padding", description: "Padding on every side." },
+    { prefix: "psi-px", property: "padding-inline", description: "Horizontal padding, left and right." },
+    { prefix: "psi-py", property: "padding-block", description: "Vertical padding, top and bottom." },
   ],
   [
-    { prefix: "psi-m", property: "margin" },
-    { prefix: "psi-mx", property: "margin-inline" },
-    { prefix: "psi-my", property: "margin-block" },
+    { prefix: "psi-m", property: "margin", description: "Margin on every side." },
+    { prefix: "psi-mx", property: "margin-inline", description: "Horizontal margin, left and right." },
+    { prefix: "psi-my", property: "margin-block", description: "Vertical margin, top and bottom." },
   ],
 ];
 
@@ -287,6 +287,8 @@ export function emitUtilitiesCSS(): string {
 export interface UtilityFamily {
   /** Class prefix with a `-*` suffix for scaled families, or the bare class. */
   prefix: string;
+  /** What it is for, in the words someone would search for (D205). */
+  description: string;
   /** CSS property (or comma-separated properties) the family sets. */
   property: string;
   /** Spacing steps the family is built from, or null when it is not scaled. */
@@ -311,9 +313,10 @@ export function emitUtilitiesRoster(): {
   const families: UtilityFamily[] = [];
 
   for (const group of SPACING_UTILITY_GROUPS) {
-    for (const { prefix, property } of group) {
+    for (const { prefix, property, description } of group) {
       families.push({
         prefix: `${prefix}-*`,
+        description,
         property,
         scale: [...spacingScale],
         classes: spacingScale.map((px) => `${prefix}-${px}`),
@@ -323,6 +326,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-fg-*",
+    description: "Text colour from a foreground token: secondary, tertiary, accent, success, warning, danger and the rest.",
     property: "color",
     scale: null,
     classes: FG_ROLES.map((role) => `psi-fg-${role}`),
@@ -330,6 +334,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-text-*",
+    description: "A type size with its line height and weight.",
     property: "font",
     scale: null,
     classes: typographyCombos.map((c) => `psi-text-${comboName(c)}`),
@@ -337,6 +342,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-display-*",
+    description: "Large uppercase headline text for a landing page or a hero.",
     property: "font, letter-spacing, text-transform",
     scale: null,
     classes: displayCombos.map((d) => `psi-display-${displayName(d)}`),
@@ -344,6 +350,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-tabular",
+    description: "Digits of equal width, so numbers line up in a column.",
     property: "font-variant-numeric",
     scale: null,
     classes: ["psi-tabular"],
@@ -351,6 +358,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-container",
+    description: "The page's centred column, with a maximum width and side gutters.",
     property: "max-width, margin-inline, padding-inline",
     scale: null,
     classes: ["psi-container"],
@@ -358,6 +366,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-media-tint",
+    description: "The brand's tint over an image or a video, which clears on hover and focus.",
     property: "filter",
     scale: null,
     classes: ["psi-media-tint"],
@@ -365,6 +374,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-link",
+    description: "A text link's look on an element that is not the Link component.",
     property: "color, text-decoration, text-underline-offset, transition, outline, font-weight",
     scale: null,
     classes: ["psi-link"],
@@ -372,6 +382,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-sr-only",
+    description: "Visually hidden text that a screen reader still reads.",
     property: "position, width, height, padding, margin, overflow, clip, clip-path, white-space, border",
     scale: null,
     classes: ["psi-sr-only"],
@@ -379,6 +390,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-struck",
+    description: "A line through text: a value that is no longer current, such as an old price.",
     property: "text-decoration-line, text-decoration-thickness, text-decoration-color",
     scale: null,
     classes: ["psi-struck"],
@@ -386,6 +398,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-control",
+    description: "The border, hover, error, disabled and focus states of a form control you build yourself.",
     property: "position, box-sizing, border, border-radius, transition, opacity, cursor, outline, outline-offset",
     scale: null,
     classes: ["psi-control", "psi-control-borderless", "psi-control-input"],
@@ -393,6 +406,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-focus-ring",
+    description: "Psi's focus ring on an element of your own; the inset one draws it inside.",
     property: "outline, outline-offset",
     scale: null,
     classes: ["psi-focus-ring", "psi-focus-ring-inset"],
@@ -400,6 +414,7 @@ export function emitUtilitiesRoster(): {
 
   families.push({
     prefix: "psi-popup",
+    description: "The surface of a menu or popup you build yourself: background, border, corners and shadow.",
     property: "padding, border, border-radius, background, color, box-shadow",
     scale: null,
     classes: ["psi-popup"],

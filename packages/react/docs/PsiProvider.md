@@ -13,6 +13,8 @@ One announcer, one set of words and one way to write numbers for every Psi compo
 | `formats` | `PsiFormats` | — | no | How numbers and dates are written, set once (D187): `{ locale: "en-GB", timeZone: "Europe/London", rate: { decimals: 5 } }`. It serves `useFormat`, the charts and `NumberInput`'s locale; a component's own prop wins. When you render on a server, set `locale`: the one it would pick is not the reader's. Times are in UTC until you set a `timeZone`. Keep the object the same between renders. |
 | `children` | `ReactNode` | — | no | The app, or the part of it that this provider answers for. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

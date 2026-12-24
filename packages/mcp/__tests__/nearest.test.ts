@@ -21,6 +21,16 @@ describe("nearest", () => {
   });
 });
 
+describe("a very long name (D205)", () => {
+  it("is ruled out by its length, not measured", () => {
+    const long = "x".repeat(200_000);
+    const start = performance.now();
+    expect(nearest(long, ["variant", "size"])).toBeNull();
+    expect(hint(long, ["variant"], ["value"])).toBeNull();
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
 describe("closest", () => {
   it("returns the n closest, nearest first, with no threshold", () => {
     expect(closest("buton", ["Button", "Banner", "Tabs", "Table"], 2)).toEqual(["Button", "Banner"]);

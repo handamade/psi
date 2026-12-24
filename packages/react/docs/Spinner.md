@@ -14,6 +14,8 @@ A task is in progress and nobody knows how long it takes (D184): a loader that t
 | `ref` | `Ref<HTMLSpanElement>` | — | no | Forwarded ref to the `<span>`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |
