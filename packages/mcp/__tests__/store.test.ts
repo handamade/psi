@@ -440,7 +440,8 @@ describe("get", () => {
     const families = old.families.map((f) => ({ ...f, description: undefined }));
     const older = createStore({ ...index, topics: { ...index.topics, utilities: { ...old, families } } });
     expect(older.get("psi-gap-8")!.markdown).toContain("Sets gap.");
-    const { utilities: _utilities, ...topics } = index.topics;
+    const topics = { ...index.topics };
+    delete topics.utilities;
     expect(createStore({ ...index, topics }).get("utility:*")).toBeNull();
   });
 

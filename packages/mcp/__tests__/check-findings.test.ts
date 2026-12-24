@@ -30,7 +30,7 @@ describe("check: attributes a component drops (D205)", () => {
   });
 
   it("says nothing with an index that does not know", () => {
-    const older = { ...index, components: index.components.map(({ forwardsRest: _, ...c }) => c) };
+    const older = { ...index, components: index.components.map((c) => ({ ...c, forwardsRest: undefined })) };
     expect(findings(TABS('data-test="t"'), older)).toEqual([]);
   });
 });
@@ -69,7 +69,7 @@ describe("check: the other Psi package (D205)", () => {
   });
 
   it("works with an index that knows one package", () => {
-    const { packages: _packages, types: _types, ...older } = index;
+    const older = { ...index, packages: undefined, types: undefined };
     expect(findings('import { Buton } from "@handamade/psi-react";\n', older)[0]).toContain("did you mean `Button`?");
     expect(findings('import { Stat } from "@handamade/psi-charts";\n<Stat data={{ foo: 1 }} />', older)).toEqual([]);
   });

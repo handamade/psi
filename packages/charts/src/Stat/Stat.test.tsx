@@ -17,6 +17,11 @@ afterEach(() => vi.restoreAllMocks());
 const props = { label: "Spending", field: "total", locale: "en-GB" } as const;
 
 describe("Stat", () => {
+  it("drops an attribute it does not list, as its page and the MCP's check say (D205)", () => {
+    const { container } = render(<Stat {...props} data={table(1, 1)} {...{ "data-test": "x", "aria-live": "polite", title: "y" }} />);
+    expect(container.querySelector("[data-test], [aria-live], [title]")).toBeNull();
+  });
+
   it("shows the label and the figure from row 0", () => {
     render(<Stat {...props} data={table(234000, 222000)} />);
     expect(screen.getByText("Spending")).toBeInTheDocument();

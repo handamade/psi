@@ -1,3 +1,4 @@
+import type * as Generate from "@handamade/psi-tokens/generate";
 import { ContrastSolveError } from "@handamade/psi-tokens/generate";
 import { describe, expect, it, vi } from "vitest";
 
@@ -5,7 +6,7 @@ import { ThemeError, themeMarkdown } from "../src/theme.js";
 
 const solver = vi.hoisted(() => ({ error: new Error() }));
 vi.mock("@handamade/psi-tokens/generate", async (original) => ({
-  ...(await original<typeof import("@handamade/psi-tokens/generate")>()),
+  ...(await original<typeof Generate>()),
   deriveTheme: () => {
     throw solver.error;
   },
