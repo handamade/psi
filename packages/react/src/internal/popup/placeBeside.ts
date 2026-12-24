@@ -9,6 +9,8 @@ interface Options {
   height: number;
   side: PhysicalSide;
   view: { width: number; height: number };
+  /** Beside the anchor: start level with its top, not centred on it (D204). */
+  alignStart?: boolean;
 }
 
 export interface Placed {
@@ -33,7 +35,7 @@ const slide = (start: number, size: number, room: number) => Math.max(0, Math.mi
  * Tooltip. It takes the asked side, else the opposite one, else (for a side)
  * above and below, and slides along the anchor to stay in the window. Taller
  * than the room above and below, it is capped on the larger side. */
-export function placeBeside({ anchor, width, height, side, view }: Options): Placed {
+export function placeBeside({ anchor, width, height, side, view, alignStart = false }: Options): Placed {
   const room: Record<PhysicalSide, number> = {
     top: anchor.top,
     bottom: view.height - anchor.bottom,
@@ -45,9 +47,9 @@ export function placeBeside({ anchor, width, height, side, view }: Options): Pla
 
   const found = TRIES[side].find(fits);
   const at = found ?? (room.bottom > room.top ? "bottom" : "top");
-  const middle = slide((anchor.top + anchor.bottom - height) / 2, height, view.height);
-  if (at === "left") return { left: anchor.left - width, top: middle };
-  if (at === "right") return { left: anchor.right, top: middle };
+  const along = slide(alignStart ? anchor.top : (anchor.top + anchor.bottom - height) / 2, height, view.height);
+  if (at === "left") return { left: anchor.left - width, top: along };
+  if (at === "right") return { left: anchor.right, top: along };
 
   const left = slide((anchor.left + anchor.right - width) / 2, width, view.width);
   const tall = found ? height : Math.max(0, Math.min(height, room[at]));

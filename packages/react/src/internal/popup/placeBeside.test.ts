@@ -15,6 +15,13 @@ describe("placeBeside (D186)", () => {
     expect(place("right", at(300, 200))).toEqual({ left: 360, top: 196 });
   });
 
+  it("starts level with the trigger when asked, and slides up at the window's end (D204)", () => {
+    const place = (y: number, height: number) =>
+      placeBeside({ anchor: { left: 100, right: 200, top: y, bottom: y + 30 }, side: "right", width: 80, height, view: { width: 600, height: 400 }, alignStart: true });
+    expect(place(50, 200)).toEqual({ left: 200, top: 50 });
+    expect(place(300, 200)).toEqual({ left: 200, top: 200 });
+  });
+
   it("flips when the asked side has no room", () => {
     expect(place("top", at(300, 8)).top).toBe(32);
     expect(place("bottom", at(300, 370)).top).toBe(338);

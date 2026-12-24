@@ -88,6 +88,8 @@ export { Menu, MenuContext } from "./Menu/Menu.js";
 export type { MenuProps, MenuPlacement, MenuContextValue, MenuCloseReason, MenuFocusReturnReason } from "./Menu/Menu.js";
 export { MenuItem } from "./Menu/MenuItem.js";
 export type { MenuItemProps } from "./Menu/MenuItem.js";
+export { MenuSubmenu } from "./Menu/MenuSubmenu.js";
+export type { MenuSubmenuProps } from "./Menu/MenuSubmenu.js";
 export { MenuRadioGroup } from "./Menu/MenuRadioGroup.js";
 export type { MenuRadioGroupProps } from "./Menu/MenuRadioGroup.js";
 export { MenuRadioItem } from "./Menu/MenuRadioItem.js";
