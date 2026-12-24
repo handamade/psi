@@ -16,20 +16,24 @@ import {
   forgetHidden,
   hideModalsInside,
   showModalTracked,
+  STILL,
   takeOwnClose,
   topmostOpenModal,
 } from "./modalStack.js";
 import type { ModalOwner } from "./modalStack.js";
+import { DialogBody } from "./DialogBody.js";
+import type { ShownBody } from "./DialogBody.js";
 import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import { initialFocusElement, useFocusRescue } from "./useFocusRescue.js";
 import { lockScroll } from "../internal/scrollLock.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { rendersNothing } from "../internal/rendersNothing.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./dialog.module.css";
 
-type Width = 400 | 560 | 720;
+type Width = 400 | 560 | 720 | 960 | 1200;
 
 /** Where the panel sits. `inline-*` pin it full-height to that edge — that is
  * a drawer / side sheet, and D66 is the decision that it is a placement rather
@@ -52,7 +56,10 @@ export type DialogCloseReason = "esc" | "backdrop" | "close-button" | "form" | "
 
 export interface DialogProps
   extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "title" | "onClose" | "open"> {
-  /** Body content, between the title and footer slots. */
+  /** Body content, between the title and footer slots. It scrolls between them
+   * when the window is too low for all of it (D201). An action row inside it, as
+   * in a `<form>` around both, scrolls with it: use `footer` for one that
+   * stays. */
   children?: ReactNode;
   /** Controlled open state; syncs to showModal()/close(). */
   open: boolean;
@@ -71,13 +78,19 @@ export interface DialogProps
    * `aria-describedby` you pass is kept after it, never replaced. */
   description?: ReactNode;
   /** Action row (Buttons — one accent per group, danger for destructive). It
+   * stays in view while the body scrolls (D201). It
    * sits outside `children`, so a button here submits a form in the body
    * through the platform's `form` attribute (D177):
    * `<Button type="submit" form="rename-form">` with
    * `<form id="rename-form">` in the body. Enter in a field uses it too. */
   footer?: ReactNode;
-  /** Panel width in px (400 | 560 | 720). For an `inline-*` placement this is
-   * the drawer's width; the height is always the full viewport. @default 560 */
+  /** Panel width in px (400 | 560 | 720 | 960 | 1200). For an `inline-*` placement this is
+   * the drawer's width; the height is always the full viewport. In a narrower
+   * window a centred dialog keeps 16px free on each side. 960 and 1200 are for
+   * a table or two columns: the description, and a `<p>` placed
+   * directly in the body (`Text` is one unless you pass `as`), stop at 640px
+   * (`--psi-dialog-text-max-width`) so that the lines stay readable (D201).
+   * @default 560 */
   width?: Width;
   /** Where the panel sits. `inline-start` / `inline-end` pin it full-height to
    * that edge, making it a drawer (D66). @default "center" */
@@ -146,6 +159,8 @@ const widthClass: Record<Width, string> = {
   400: styles.w400,
   560: styles.w560,
   720: styles.w720,
+  960: styles.w960,
+  1200: styles.w1200,
 };
 
 const placementClass: Record<DialogPlacement, string> = {
@@ -166,13 +181,24 @@ function closeAndReport(
   // D177: with a rescue still waiting, focus was in the dialog when it was lost.
   const held = isFocusLost(el, { includeNowhere: false }) || (rescueWaiting.current && isFocusLost(el));
   rescueWaiting.current = false;
-  closeTracked(el);
+  closeTracked(el, reason === "unmount");
   if (!held || !onFocusReturn) return;
   const doc = el.ownerDocument;
   const active = doc.activeElement;
   const target =
     active instanceof HTMLElement && active !== doc.body && active !== doc.documentElement ? active : null;
   onFocusReturn(createFocusReturnEvent(target, reason));
+}
+
+/** D201: a closed dialog keeps the scroll position it had. Start a new opening at
+ * the top, or where the control that has focus shows. */
+function rewind(el: HTMLDialogElement) {
+  const panel = el.firstElementChild;
+  const scrollers = [panel, panel?.querySelector(":scope > * > [data-psi-dialog-body]")];
+  if (!scrollers.some((s) => s && s.scrollTop > 0)) return;
+  for (const s of scrollers) if (s) s.scrollTop = 0;
+  const active = el.ownerDocument.activeElement;
+  if (active && active !== el && el.contains(active)) active.scrollIntoView?.({ block: "nearest" });
 }
 
 /** Modal dialog on the native <dialog> top layer: focus trap, aria-modal and
@@ -191,6 +217,19 @@ function closeAndReport(
  * one. There is deliberately no separate Drawer component — a sibling would
  * have to duplicate or wrap all of that.
  *
+ * Only the body scrolls (D201): the title, the close button and the footer stay,
+ * and a line shows at an edge with more content beyond it. While it scrolls, the
+ * body is a tab stop, so the arrow keys work in it. In a window 360px high or
+ * less, as at 400% zoom, the whole panel scrolls instead.
+ *
+ * On `open={false}` a centred dialog fades out and a drawer slides out, in
+ * browsers that can keep a closed dialog on top (Chrome and Edge 135 and later);
+ * in others it goes at once (D201). Focus, `onFocusReturn` and the page do not
+ * wait for it. Nothing moves under reduced motion. A dialog
+ * that is removed (`{open && <Dialog open />}`), or whose content changes size
+ * as it closes, also goes at once: keep it rendered, with its content, and
+ * change only `open`.
+ *
  * A focused control removed or disabled while the dialog is open hands focus
  * to initialFocus, else to the dialog, which is tabIndex={-1} for this (D152).
  * `onFocusReturn` hears of it first, with reason `"rescue"` (D177). See the
@@ -208,7 +247,11 @@ function closeAndReport(
  *
  * Changed in 0.46.0: Dialog handles Escape itself, on keydown, also in an element that another part of the page moved into the dialog. The browser used to make a close request there: `onCancel` ran, and a second Escape could close a dialog with `closeOnEscape` off. Now `onCancel` does not run for that key; use `onClose`.
  *
- * Changed in 0.47.0: under `data-psi-density="compact"` the padding is 16px, not 24, the title 14px, and the gaps and the close button are smaller too. For the old look in a compact app, put `data-psi-density="default"` on the Dialog; what is in it is then at the default size as well (D196). */
+ * Changed in 0.47.0: under `data-psi-density="compact"` the padding is 16px, not 24, the title 14px, and the gaps and the close button are smaller too. For the old look in a compact app, put `data-psi-density="default"` on the Dialog; what is in it is then at the default size as well (D196).
+ *
+ * Changed in 0.48.0: the body scrolls between the title and the footer. A long dialog used to scroll as a whole, so its actions were at the end of the content. `children` are inside three more elements, and an element with `position: absolute` in the body is placed against the body, not the dialog. In a body that scrolls, a popup that is not on the top layer is cut at the body's edge. The dialog element itself never scrolls: to scroll from code, use `ref.current.querySelector("[data-psi-dialog-body]")`.
+ *
+ * Changed in 0.48.0: a closing dialog stays visible for 200ms after `open={false}` in Chrome and Edge. It is inert, and focus is already back. A browser test that looks right after closing must wait until it is hidden. */
 export function Dialog({
   open,
   onClose,
@@ -254,13 +297,21 @@ export function Dialog({
   const pressedOn = useRef<EventTarget | null>(null);
   // D152: the element the close/submit listeners are attached to.
   const listenedOn = useRef<HTMLDialogElement | null>(null);
+  // D201: what DialogBody last showed, and whether it was closed since.
+  const body = useRef<ShownBody>({ size: null, read: null, measure: null });
+  const wasClosed = useRef(false);
 
   const setRef = useMergedRef(innerRef, ref);
 
   // D177: what the modal stack calls back when dialogs nest. Reads only refs,
   // so the copy a stack entry keeps is never stale.
   const ownerOf = (el: HTMLDialogElement): ModalOwner => ({
-    focusInitial: () => initialFocusElement(initialFocusRef.current)?.focus(),
+    focusInitial: () => {
+      if (wasClosed.current) rewind(el);
+      wasClosed.current = false;
+      initialFocusElement(initialFocusRef.current)?.focus();
+    },
+    settle: () => body.current.measure?.(),
     hide: () => {
       hiddenClose.current = true;
       closeAndReport(el, "unmount", onFocusReturnRef.current, rescueWaiting);
@@ -272,9 +323,22 @@ export function Dialog({
     },
   });
 
+  // D201: a body that changed size in the render that closes the dialog, such as
+  // one read from the record that has just been cleared, would shrink and then
+  // fade. That dialog goes at once. A layout effect, so it reads the size before
+  // the observer in DialogBody hears of the change.
+  const hasBody = !rendersNothing(children);
+  useLayoutEffect(() => {
+    const shown = body.current;
+    if (open) {
+      if (!hasBody) shown.size = null; // gone while the dialog stays open
+    } else if (shown.size !== null && shown.read?.() !== shown.size) innerRef.current?.setAttribute(STILL, "");
+  }, [open, hasBody]);
+
   useEffect(() => {
     const el = innerRef.current;
     if (!el) return;
+    if (!open) wasClosed.current = true;
     if (open && !el.open) {
       showModalTracked(el, ownerOf(el));
     } else if (!open && el.open) {
@@ -405,7 +469,19 @@ export function Dialog({
   // re-suspend, which runs layout cleanups only, releases it too.
   useLayoutEffect(() => {
     if (!open) return;
-    return lockScroll(innerRef.current?.ownerDocument ?? document);
+    const el = innerRef.current;
+    const doc = el?.ownerDocument ?? document;
+    const release = lockScroll(doc);
+    // D201: the page's scrollbar comes back here and takes its width from what a
+    // fixed box is placed in. The stylesheet gives that back to a closing dialog,
+    // which would step aside before it fades.
+    return () => {
+      const before = doc.documentElement.clientWidth;
+      release();
+      const taken = before - doc.documentElement.clientWidth;
+      if (taken > 0) el?.style.setProperty("--_psi-dialog-scrollbar", `${taken}px`);
+      else el?.style.removeProperty("--_psi-dialog-scrollbar");
+    };
   }, [open]);
 
   // D149: a dialog with no name is announced as just "dialog".
@@ -487,7 +563,7 @@ export function Dialog({
       onKeyDown={handleKeyDown}
       {...rest}
     >
-      <div className={styles.panel}>
+      <div className={styles.panel} onScroll={() => body.current.measure?.()}>
         {(title != null || description != null || dismissible) && (
           <div className={styles.header}>
             {description != null ? (
@@ -514,7 +590,15 @@ export function Dialog({
               ))}
           </div>
         )}
-        {children}
+        {hasBody && (
+          <DialogBody
+            shown={body}
+            labelledBy={rest["aria-labelledby"] ?? (title != null ? titleId : undefined)}
+            label={rest["aria-label"]}
+          >
+            {children}
+          </DialogBody>
+        )}
         {footer != null && <div className={styles.footer}>{footer}</div>}
       </div>
     </dialog>

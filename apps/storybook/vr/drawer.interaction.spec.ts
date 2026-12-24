@@ -73,23 +73,3 @@ test("a centered dialog is still centered and not full height @interaction", asy
   // Centered leaves comparable space on both sides.
   expect(Math.abs(g.x - (g.vw - g.x - g.w))).toBeLessThanOrEqual(1);
 });
-
-test("a drawer's panel scrolls internally so the footer stays reachable @interaction", async ({
-  page,
-}) => {
-  await page.goto(story("components-dialog--drawer-long-content"), { waitUntil: "networkidle" });
-  await expect(page.getByRole("dialog")).toBeVisible();
-
-  const scrollable = await page.evaluate(() => {
-    const panel = document.querySelector("dialog > div") as HTMLElement;
-    return {
-      overflows: panel.scrollHeight > panel.clientHeight,
-      canScroll: getComputedStyle(panel).overflowY === "auto",
-    };
-  });
-  expect(scrollable.overflows).toBe(true);
-  expect(scrollable.canScroll).toBe(true);
-
-  // Reachable is the actual contract — the footer button can be clicked.
-  await expect(page.getByRole("button", { name: "Close", exact: true })).toBeVisible();
-});

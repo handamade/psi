@@ -10,6 +10,19 @@
   background: var(--psi-dialog-bg);
   color: var(--psi-dialog-fg);
   max-width: calc(100vw - var(--psi-space-32));
+  /* D201: the browser's own values for an open modal. It drops them at close(),
+     and a dialog that is fading out must not move. */
+  position: fixed;
+  inset-block: 0;
+  max-height: calc(100% - 6px - 2em);
+  overflow: auto;
+  /* Not on [open]: only `display` is held while the dialog closes. */
+  flex-direction: column;
+}
+
+/* The panel gives way to the window, and the body to the panel (D201). */
+.dialog[open] {
+  display: flex;
 }
 
 /* A class on a Dialog that sets display must not show a closed one (D192). */
@@ -21,12 +34,13 @@
   background: var(--psi-dialog-backdrop);
 }
 
-/* The <dialog> and a drawer's scrolling panel are tab stops themselves:
-   Chromium makes a scroll container keyboard-focusable, and a long drawer's
-   panel takes the dialog's initial focus. Both drew the browser's ring (D82).
-   Inset, because a drawer sits against the viewport edge. */
+/* The <dialog>, a body that scrolls (D201) and, in a low window, the panel are
+   tab stops themselves: Chromium makes a scroll container keyboard-focusable.
+   They drew the browser's ring (D82). Inset, because a drawer sits against the
+   viewport edge. */
 .dialog:focus-visible,
-.panel:focus-visible {
+.panel:focus-visible,
+.body:focus-visible {
   outline: var(--psi-focus-ring-width) solid var(--psi-dialog-focus-ring);
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
@@ -81,47 +95,196 @@
   border-end-end-radius: var(--psi-dialog-radius);
 }
 
+/* How far out of view a drawer is, towards its own edge. CSS has no logical
+   translate, so right to left turns the sign (D201). */
+.inlineEnd,
+.inlineStart:dir(rtl) {
+  --_psi-dialog-away: 100%;
+}
+
+.inlineStart,
+.inlineEnd:dir(rtl) {
+  --_psi-dialog-away: -100%;
+}
+
+.inlineStart[open],
 .inlineEnd[open] {
-  animation: drawer-enter-end var(--psi-motion-move-duration) var(--psi-motion-move-ease);
+  animation: drawer-enter var(--psi-motion-move-duration) var(--psi-motion-move-ease);
 }
 
-.inlineStart[open] {
-  animation: drawer-enter-start var(--psi-motion-move-duration) var(--psi-motion-move-ease);
+@keyframes drawer-enter {
+  from { transform: translateX(var(--_psi-dialog-away)); }
 }
 
-/* Physical translate on purpose: CSS cannot express a direction-relative
-   slide from one declaration, and a wrong-way slide under dir="rtl" is a
-   smaller defect than a second code path. Revisit if an RTL brand ships. */
-@keyframes drawer-enter-end {
-  from { transform: translateX(100%); }
-}
+/* ── Closing (D201) ───────────────────────────────────────────────
+   close() has already run: focus is back and the page is usable. Only the
+   picture stays, on the top layer (`overlay`), and it is inert. A browser that
+   lacks either property closes the dialog at once: off the top layer it would
+   drop behind the page's own header, and without `interactivity` Tab would
+   reach its buttons.
 
-@keyframes drawer-enter-start {
-  from { transform: translateX(-100%); }
+   A transition beats the !important display above while it runs. */
+@supports (overlay: auto) and (interactivity: inert) {
+  .dialog:not([open]) {
+    /* Set by Dialog when the page's scrollbar came back. */
+    right: calc(-1 * var(--_psi-dialog-scrollbar, 0px));
+    interactivity: inert;
+    pointer-events: none;
+    transition:
+      opacity var(--psi-motion-move-duration) var(--psi-motion-move-ease),
+      transform var(--psi-motion-move-duration) var(--psi-motion-move-ease),
+      display var(--psi-motion-move-duration) var(--psi-motion-move-ease) allow-discrete,
+      overlay var(--psi-motion-move-duration) var(--psi-motion-move-ease) allow-discrete;
+  }
+
+  .center:not([open]) {
+    opacity: 0;
+  }
+
+  .inlineStart:not([open]),
+  .inlineEnd:not([open]) {
+    transform: translateX(var(--_psi-dialog-away));
+  }
+
+  .dialog:not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--psi-motion-move-duration) var(--psi-motion-move-ease),
+      display var(--psi-motion-move-duration) var(--psi-motion-move-ease) allow-discrete,
+      overlay var(--psi-motion-move-duration) var(--psi-motion-move-ease) allow-discrete;
+  }
+
+  /* A popover left open in it is on the top layer by itself, where the fade does
+     not reach: it would stay whole until the end. */
+  .dialog:not([open]) :popover-open {
+    display: none;
+  }
+
+  /* Removed or hidden by the app, or its content went away with it. */
+  .dialog[data-psi-still]:not([open]),
+  .dialog[data-psi-still]:not([open])::backdrop {
+    transition: none;
+  }
 }
 
 .w400 { width: 400px; }
 .w560 { width: 560px; }
 .w720 { width: 720px; }
+.w960 { width: 960px; }
+.w1200 { width: 1200px; }
 
-.panel {
-  display: grid;
-  gap: var(--psi-dialog-gap);
-  padding: var(--psi-dialog-padding);
+/* D201: a line of text across a 1200px dialog is too long to read. */
+.w960 .description,
+.w1200 .description,
+.w960 .content > p,
+.w1200 .content > p {
+  max-inline-size: var(--psi-dialog-text-max-width);
 }
 
-/* A full-height drawer overflows far more readily than a centered dialog, and
-   a footer that cannot be reached is a trap when dismissible={false} leaves it
-   as the only exit. The whole panel scrolls rather than an inner body region:
-   `children` is rendered as direct grid items, so introducing a wrapper to
-   scroll would change the centered dialog's DOM and shift its VR baselines for
-   no benefit. Scrolling the panel keeps the footer reachable; it does not pin
-   it, which is the accepted cost of leaving `center` untouched. */
+/* It scrolls only where the header, the footer and the least of the body do not
+   fit together: the footer can be the only way out, so it must be reachable. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  gap: var(--psi-dialog-gap);
+  padding: var(--psi-dialog-padding);
+  overflow-y: auto;
+}
+
+/* Never narrower than a word or a button: the panel then scrolls sideways,
+   where a footer that is too wide would stick out at its start, out of reach. */
+.header,
+.footer {
+  flex: none;
+  min-inline-size: min-content;
+}
+
 .inlineStart .panel,
 .inlineEnd .panel {
-  height: 100%;
-  overflow-y: auto;
-  align-content: start;
+  flex-grow: 1;
+}
+
+/* D201: the body, between the header and the footer. It reaches into the gap on
+   each side by as much as a focus ring takes, and over the panel's inline
+   padding, so that the box that scrolls cuts neither a ring nor a ghost button's
+   overhang, and its scrollbar is at the dialog's edge.
+
+   Its base size is its content's, and it shrinks to the block-size below and no
+   further: a flex item's automatic minimum is the smaller of its block-size and
+   its content. */
+.frame {
+  --_psi-dialog-ring: calc(var(--psi-focus-ring-width) + var(--psi-focus-ring-offset));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 content;
+  block-size: 128px;
+  margin-block: calc(-1 * var(--_psi-dialog-ring));
+  margin-inline: calc(-1 * var(--psi-dialog-padding));
+}
+
+/* Nothing in the flow, such as a closed dialog or a component that rendered
+   nothing: no second gap. */
+.frame[data-empty] {
+  margin-block-start: calc(-1 * var(--psi-dialog-gap) - var(--_psi-dialog-ring));
+}
+
+.body {
+  /* Absolutely positioned content, such as visually hidden text, scrolls with
+     the body instead of stretching the dialog. */
+  position: relative;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  padding-block: var(--_psi-dialog-ring);
+  padding-inline: var(--psi-dialog-padding);
+  scroll-padding-block: var(--_psi-dialog-ring);
+}
+
+/* Set by DialogBody while the content does not fit. Otherwise a shadow or a popup
+   in it may stick out, as it could before the body scrolled. */
+.body[data-scrolls] {
+  overflow: auto;
+}
+
+.content {
+  display: grid;
+  gap: var(--psi-dialog-gap);
+}
+
+/* The edge, while there is content beyond it: LongList's mark (D176). Just
+   outside the box, clear of the focus ring. A border, which forced colours keep. */
+.frame[data-above]::before,
+.frame[data-below]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: var(--psi-border-width) solid var(--psi-dialog-edge);
+}
+
+.frame[data-above]::before {
+  inset-block-end: 100%;
+}
+
+.frame[data-below]::after {
+  inset-block-start: 100%;
+}
+
+/* While showModal() looks for what to focus: see modalStack.ts. */
+.dialog[data-psi-opening] :is(.panel, .body) {
+  overflow: hidden;
+}
+
+/* At 400% zoom, or on a phone on its side with a keyboard that shrinks the page,
+   a fixed header and footer would leave a few lines between them. The whole
+   panel scrolls there. */
+@media (height <= 360px) {
+  .frame {
+    flex: none;
+    block-size: auto;
+  }
 }
 
 .header {
@@ -164,8 +327,11 @@
   margin-inline: auto max(-12px, -1 * var(--_psi-button-end, 0px));
 }
 
+/* Buttons that do not fit beside each other, on a phone or at 400% zoom, take a
+   second line (D201). */
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--psi-dialog-footer-gap);
 }
@@ -184,8 +350,24 @@
     overflow: visible;
   }
 
+  .dialog[open],
+  .dialog[open] .frame {
+    display: block;
+  }
+
   .dialog[open] .panel {
+    display: grid;
+  }
+
+  .dialog[open] .panel,
+  .dialog[open] .frame,
+  .dialog[open] .body {
     block-size: auto;
     overflow: visible;
+  }
+
+  .dialog[open] .frame::before,
+  .dialog[open] .frame::after {
+    display: none;
   }
 }
