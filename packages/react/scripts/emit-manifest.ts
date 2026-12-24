@@ -81,6 +81,9 @@ const COMPONENTS = [
   "CopyButton",
   "FileInput",
   "NumberInput",
+  "Calendar",
+  "DatePicker",
+  "DateRangePicker",
   "FileTrigger",
   "Count",
   "Meter",
@@ -172,6 +175,7 @@ const COMPONENT_DIR: Record<string, string> = {
   NavItem: "NavTree",
   SplitPane: "Split",
   AppShellBanner: "AppShell",
+  DateRangePicker: "DatePicker",
 };
 
 // Components with zero props by design (documented as such in their own

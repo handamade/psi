@@ -35,6 +35,10 @@ export interface PsiFormats {
   timeZone?: string;
   /** What `notation="short"` writes. @default { thousand: "k", million: "m", billion: "bn" } */
   shortUnits?: { thousand?: string; million?: string; billion?: string };
+  /** For `Calendar`, `DatePicker` and `DateRangePicker` (D203). `format` is how a
+   * date is typed and shown in the field, `"dd/MM/yyyy"`, in place of the
+   * locale's. `firstDayOfWeek` is 0 for Sunday, 1 for Monday, to 6. */
+  dates?: { format?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6 };
   /** The default `decimals` and `notation` of money; a format's own win. The
    * decimals go with this notation only. */
   money?: Pick<ValueFormat, "decimals" | "notation">;

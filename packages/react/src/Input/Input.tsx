@@ -26,7 +26,9 @@ export type InputType =
   | "date";
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "prefix"> {
-  /** Input type. @default "text" */
+  /** Input type. `"date"` is the browser's own date field: enough when any day
+   * will do, in the browser's language. To switch days off, to mark a day, or to
+   * follow the app's language, use `DatePicker` (D203). @default "text" */
   type?: InputType;
   /** Height in px. Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
   size?: Size;

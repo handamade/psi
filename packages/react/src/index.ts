@@ -145,6 +145,12 @@ export { FileInput } from "./FileInput/FileInput.js";
 export type { FileInputProps } from "./FileInput/FileInput.js";
 export { NumberInput } from "./NumberInput/NumberInput.js";
 export type { NumberInputProps, NumberInputProblem } from "./NumberInput/NumberInput.js";
+export { Calendar } from "./Calendar/Calendar.js";
+export type { CalendarProps, DateMark, Weekday } from "./Calendar/Calendar.js";
+export { DatePicker } from "./DatePicker/DatePicker.js";
+export type { DatePickerProps, DatePickerProblem } from "./DatePicker/DatePicker.js";
+export { DateRangePicker } from "./DatePicker/DateRangePicker.js";
+export type { DateRangePickerProps, DateRangePickerProblem, DateRange } from "./DatePicker/DateRangePicker.js";
 export { FileTrigger } from "./FileTrigger/FileTrigger.js";
 export type { FileTriggerProps } from "./FileTrigger/FileTrigger.js";
 export { Split } from "./Split/Split.js";
@@ -229,6 +235,7 @@ export {
   IconScrollText,
   IconActivity,
   IconDownload,
+  IconCalendar,
   IconColumns,
   IconArrowUp,
 } from "./icons/index.js";
