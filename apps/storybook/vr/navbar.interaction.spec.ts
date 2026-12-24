@@ -29,8 +29,8 @@ const measure = async (page: Page, width: number, buttons = 2, box?: number) => 
         return b;
       }),
     );
-    // Two frames: an observer answers in the first.
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    // An observer answers in the first frame, and the bar changes in the next.
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
     const bar = header.getBoundingClientRect();
     const boxes = [...actions.children].map((b) => b.getBoundingClientRect());
     const pad = parseFloat(getComputedStyle(inner).paddingInlineEnd);

@@ -97,10 +97,10 @@
    system's own pair for a hovered item. */
 @media (forced-colors: active) {
   .item:hover:not([aria-disabled="true"]) {
+    --psi-menu-focus-ring: HighlightText;
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
-    outline-color: HighlightText;
   }
 
   /* What it holds, a Tag or a second line, keeps no colour of its own there. */
