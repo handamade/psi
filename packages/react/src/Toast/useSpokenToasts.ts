@@ -38,8 +38,10 @@ export function useSpokenToasts(regionRef: RefObject<HTMLElement | null>): { liv
   const voice = useLatestRef({
     say: (text: string, options: LineOptions) => {
       if (announcer) return announcer.say(text, options);
-      const modal = topmostModal();
-      if (modal && !modal.contains(regionRef.current)) inDialog.write(text, options);
+      // In the open dialog the region is heard itself. D202: an app may move it
+      // there after the toast was added, so the writer asks again.
+      const heard = () => topmostModal()?.contains(regionRef.current) ?? false;
+      if (topmostModal() && !heard()) inDialog.write(text, { ...options, unless: heard });
     },
     hush: (item: Node) => (announcer ?? inDialog).hush(item),
   });

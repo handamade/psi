@@ -66,13 +66,14 @@ export function stories(name: string, root: string = reactRoot): { title: string
 
 const FIGMA_LINES = 12;
 
-/** Aliases to semantic colour variables only: sizing aliases are not Figma colour variables. */
+/** Aliases to semantic colour variables only: sizing aliases are not Figma colour variables. A fallback behind one (D202)
+ * is what an out-of-date theme shows, and is left out. */
 export function componentTokens(name: string, cssPath = join(tokensRoot, "dist", "components.css")): string[] {
   const css = readFileSync(cssPath, "utf8");
   const prefix = `--psi-${kebab(name)}-`;
   const lines = [
     ...new Set(
-      [...css.matchAll(/(--psi-[a-z0-9-]+):\s*var\((--psi-(?:bg|fg|fill|border)-[a-z0-9-]+)\)/g)]
+      [...css.matchAll(/(--psi-[a-z0-9-]+):\s*var\((--psi-(?:bg|fg|fill|border)-[a-z0-9-]+)(?:, var\([a-z0-9-]+\))?\)/g)]
         .filter((m) => m[1].startsWith(prefix))
         .map((m) => `${m[1]}  →  ${figmaName(m[2])}`),
     ),

@@ -16,8 +16,8 @@ import { isFocusLost } from "./focus/focusReturn.js";
  *
  * It acts a render after the change, when an app that sets `busy` from an effect
  * has set it. A layout effect asks for that render, so React does it, and the
- * app's effects before it, in the same task: a Dialog around the pager rescues
- * lost focus a frame later and must find it placed. Call this before
+ * app's effects before it, in the same task: a Dialog or a Popover around the
+ * pager rescues lost focus from the next frame on and must find it placed. Call this before
  * `usePageAnnouncement`, which stays silent when focus has left the arrow.
  *
  * `shown` changes when the arrows' ends may have. */

@@ -9,7 +9,7 @@ import type {
   SyntheticEvent,
 } from "react";
 import { Button } from "../Button/Button.js";
-import { hasOpenLightDismissPopover } from "./escape.js";
+import { hasOpenLightDismissPopover, hasOpenPsiPopover } from "./escape.js";
 import {
   closeTracked,
   forgetModal,
@@ -388,7 +388,7 @@ export function Dialog({
       // its stopPropagation() does not stop this listener.
       if (e.cancelBubble) return;
       if (topmostOpenModal() !== el) return;
-      if (hasOpenLightDismissPopover(el)) return; // D152
+      if (hasOpenLightDismissPopover(el) || hasOpenPsiPopover(el)) return; // D152, D198
       e.preventDefault();
       if (escapeClosesRef.current) onCloseRef.current("esc");
     };
@@ -456,7 +456,9 @@ export function Dialog({
     // An Escape that ends an IME composition belongs to the input method.
     if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
     // D152: an open native popover inside takes this Escape; the browser closes it.
-    if (innerRef.current && hasOpenLightDismissPopover(innerRef.current)) return;
+    // D198: so does an open Popover, which closes itself.
+    const el = innerRef.current;
+    if (el && (hasOpenLightDismissPopover(el) || hasOpenPsiPopover(el))) return;
     e.preventDefault();
     if (closeOnEscape ?? dismissible) onClose("esc");
   };

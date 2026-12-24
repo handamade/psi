@@ -78,20 +78,20 @@ const RESPONSE_BUDGET = 6000;
  * component briefs fill whatever budget remains after them. */
 
 const TOPIC_SUMMARIES: Record<string, string> = {
-  variants: "Intent and typical use of the 8 variants",
-  statusVariants: "What success, warning and danger mean on a status",
-  rules: "House rules: accent budget, sizing, color binding",
-  states: "hover/active/disabled/focus derivation formulas",
+  variants: "When to use each of the 8 variants",
+  statusVariants: "Success, warning and danger on a status",
+  rules: "Accent budget, sizing, color binding",
+  states: "hover, active, disabled, focus formulas",
   typographyDefaults: "Default type combos per role",
   fonts: "Font roles and brand stacks",
-  motion: "Durations, easings, reduced motion, recipes",
+  motion: "Durations, easings, reduced motion",
   layout: "Breakpoints, container, z-index",
   recipes: "Recipes: mediaTint, sectionHeader",
-  tags: "Tag, StatusTag and badge rules incl. the accent exemption",
-  "getting-started": "Install, five CSS imports, theme attribute",
-  themes: "light|dark|acme|ember, data-psi-theme, customer themes",
-  scales: "Space, size, radius, motion, layout in px",
-  charts: "Chart colours. The data is type:TypedTable",
+  tags: "Tag, StatusTag and badge rules",
+  "getting-started": "Install, CSS imports, theme attribute",
+  themes: "light|dark|acme|ember, customer themes",
+  scales: "Space, size, radius, layout in px",
+  charts: "Chart colours. Data: type:TypedTable",
   market: "Up, down, buy, sell",
 };
 
@@ -121,6 +121,13 @@ function typeSummary(name: string, types: DataTypeEntry[]): string {
   const values = (field: string) => (column.find((f) => f.name === field)?.type ?? "").replaceAll('"', "").replaceAll(" | ", ", ");
   return `The data of every chart: { columns, rows, partial? }. A column is { key, kind, currency?, decimals?, notation?, signed?, grain?, timeZone? }. Kinds: ${values("kind")}. Time grains: ${values("grain")}. Type ${name}, from @handamade/psi-charts.`;
 }
+
+/** D202: a question whose words are common ones, so that they match other
+ * titles ("out" is in "Layout"). Every expression must match for its page to
+ * come first. */
+const QUESTIONS: { id: string; asks: RegExp[] }[] = [
+  { id: "guide:theming", asks: [/\bthem(e|es|ing)\b/, /\b(out[\s-]of[\s-]date|up[\s-]to[\s-]date|outdated|stale|older|rebuild|files?|after (an )?upgrad\w+)\b/] },
+];
 
 function patternSummary(p: PatternEntry): string {
   let summary = `${p.intent} — ${p.match.join(", ")}, ${p.parameters.length} parameters`;
@@ -323,7 +330,7 @@ export function createStore(index: PsiIndex): Store {
           id: "icons:all",
           kind: "icons",
           title: "Icons",
-          summary: `${index.icons.names.length} icons — get icons:all, or search what the icon shows (search "delete" finds IconTrash)`,
+          summary: `${index.icons.names.length} icons — get icons:all, or search what it shows ("delete" finds IconTrash)`,
         },
       ];
       const patterns = briefs.filter((b) => b.kind === "pattern");
@@ -345,8 +352,9 @@ export function createStore(index: PsiIndex): Store {
       }
       return out;
     }
+    const asked = QUESTIONS.filter((q) => q.asks.every((ask) => ask.test(terms.join(" ")))).map((q) => q.id);
     const ranked = briefs
-      .map((b) => ({ b, s: score(b, terms) }))
+      .map((b) => ({ b, s: score(b, terms) + (asked.includes(b.id) ? 100 : 0) }))
       .filter((x) => x.s > 0)
       .sort((a, z) => z.s - a.s)
       .slice(0, MAX_RESULTS)

@@ -82,6 +82,8 @@ export { PointTooltip } from "./Tooltip/PointTooltip.js";
 export type { PointTooltipProps } from "./Tooltip/PointTooltip.js";
 export { Toolbar } from "./Toolbar/Toolbar.js";
 export type { ToolbarProps } from "./Toolbar/Toolbar.js";
+export { Popover } from "./Popover/Popover.js";
+export type { PopoverProps, PopoverPlacement, PopoverCloseReason, PopoverFocusReturnReason } from "./Popover/Popover.js";
 export { Menu, MenuContext } from "./Menu/Menu.js";
 export type { MenuProps, MenuPlacement, MenuContextValue, MenuCloseReason, MenuFocusReturnReason } from "./Menu/Menu.js";
 export { MenuItem } from "./Menu/MenuItem.js";

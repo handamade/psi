@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { startTransition, useEffect, useState } from "react";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Button } from "../Button/Button.js";
+import { Popover } from "../Popover/Popover.js";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Pagination, paginationRange, pagerItems, typedPage } from "./Pagination.js";
 import type { PagerItem, PaginationProps } from "./Pagination.js";
@@ -663,8 +665,9 @@ describe("Pagination while a page loads (D200)", () => {
 });
 
 describe("Pagination in a transition (D200)", () => {
-  // A Dialog around the pager rescues lost focus a frame later, so the pager has
-  // to be done in the task that disabled the arrow. `act` would hide the gap.
+  // A Dialog or a Popover around the pager rescues lost focus from the next frame
+  // on, so the pager has to be done in the task that disabled the arrow. `act`
+  // would hide the gap.
   const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
   let was: boolean | undefined;
   beforeEach(() => { was = env.IS_REACT_ACT_ENVIRONMENT; });
@@ -695,4 +698,26 @@ describe("Pagination in a transition (D200)", () => {
       if (late) expect(isBusy(next)).toBe(true);
     });
   }
+
+  it("keeps focus from the rescue of a Popover around it (D198)", async () => {
+    const onFocusReturn = vi.fn();
+    function App() {
+      const [page, setPage] = useState(1);
+      return (
+        <Popover open onClose={() => {}} trigger={<Button>Rows</Button>} aria-label="Rows" onFocusReturn={onFocusReturn}>
+          <Pagination page={page} pageCount={2} onPageChange={(next) => startTransition(() => setPage(next))} />
+        </Popover>
+      );
+    }
+    render(<App />);
+    const next = button("Next page");
+    next.focus();
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    next.click();
+    await vi.waitFor(() => expect(next).toBeDisabled());
+    // Past the frame the Popover's rescue waits for.
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 20)));
+    expect(button("2")).toHaveFocus();
+    expect(onFocusReturn).not.toHaveBeenCalled();
+  });
 });

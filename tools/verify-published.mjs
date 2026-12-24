@@ -26,7 +26,7 @@
 //   node tools/verify-published.mjs 0.14.2     # verifies a specific version
 //   node tools/verify-published.mjs --keep     # leave the scratch project
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -230,6 +230,15 @@ console.log("psi-mcp-ok");
     mcpDetail = String(e.stderr ?? e).split("\n").find((l) => l.includes("Error")) ?? "failed";
   }
   note(mcpOk, "psi-mcp get, theme, check and the HTTP handler run from the tarball", mcpDetail);
+
+  // ── The psi-theme command, as npm installs it ────────────────────────
+  // D202: npm links node_modules/.bin/psi-theme, and through a link the command
+  // did nothing and exited 0. pnpm, which the workspace uses, writes a script
+  // with the real path instead, so only this check can see it.
+  const theme = spawnSync(join(dir, "node_modules", ".bin", "psi-theme"), ["check", join(dir, "node_modules", TOKENS_PKG, "dist", "light.css")], { encoding: "utf8" });
+  if (maj > 0 || min >= 48) {
+    note(theme.status === 0 && theme.stdout.includes("is up to date"), "psi-theme check runs from node_modules/.bin", `${theme.stdout}${theme.stderr}`.trim().split("\n")[0]);
+  }
 
   // ── The public export surface, read from the INSTALLED package ────────
   const readSurface = (pkg) => exportSurface(readFileSync(join(dir, "node_modules", pkg, "dist", "index.d.ts"), "utf8"));
