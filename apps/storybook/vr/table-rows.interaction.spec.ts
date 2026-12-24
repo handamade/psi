@@ -148,7 +148,11 @@ test("several columns: a press changes its own, a new one goes last, and no labe
   expect(await header("Trade").getAttribute("aria-sort")).toBeNull();
   for (const name of ["Desk", "Amount", "Trade", "Trade"]) await page.getByRole("button", { name }).click();
   for (const name of ["Desk", "Trade"]) await expect(header(name)).toHaveAttribute("aria-sort", "none");
-  expect(await columns(page)).toEqual(before);
+  // Half a pixel: the room kept for a number (1ch) and the number itself round
+  // apart by 1/64px in some fonts. A label that moves, moves by a digit.
+  const after = (await columns(page)).flat();
+  expect(after).toHaveLength(before.flat().length);
+  before.flat().forEach((at, i) => expect(Math.abs(after[i] - at)).toBeLessThan(0.5));
 });
 
 test("one way: the press asks for its own direction only; with a way back the third press clears @interaction", async ({ page }) => {
