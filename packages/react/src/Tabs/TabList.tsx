@@ -56,6 +56,7 @@ export function TabList({ "aria-label": ariaLabel, children, className, ref }: T
       {...boxProps}
       data-orientation={orientation}
       className={[styles.listBox, className].filter(Boolean).join(" ")}
+      data-psi-tablist=""
     >
       {/* Lays out the list and the arrow, whatever `display` the class sets. */}
       <div className={styles.listFrame}>

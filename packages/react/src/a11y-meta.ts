@@ -176,12 +176,44 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "A plain <div> with no role, or with as=\"ul\" / \"ol\" a list that says role=\"list\", because Safari drops the role from a list without markers (D193). It is not role=\"grid\": the arrow keys do nothing. The items fill the rows in source order, so reading and focus order match what is seen.",
   },
+  CardAction: {
+    keyboard: [
+      { keys: "Tab", behavior: "One stop for the card; the focus ring is drawn around the card." },
+      { keys: "Enter", behavior: "Follows the link, or presses the button; Space presses the button too." },
+    ],
+    notes:
+      "The card's one real link or button, stretched over it (D206). Its name is its own text, the card's title, not the whole card, so other text in the card is read as plain text and other controls keep their own names and tab stops. In a Card with selected, a button has aria-pressed and a link aria-current=\"true\" while selected. Text under it cannot be selected with a mouse.",
+  },
+  ButtonGroup: {
+    keyboard: [{ keys: "Tab", behavior: "Each button is its own stop." }],
+    accessibleName: { oneOf: ["aria-label", "aria-labelledby"] },
+    notes:
+      "role=\"group\" (D206). Requires an accessible name, aria-label or aria-labelledby: name what the buttons act on. Not role=toolbar, so no arrow keys. Each button keeps its own name, state and focus ring.",
+  },
+  Chip: {
+    keyboard: [
+      { keys: "Tab", behavior: "Each chip is its own stop." },
+      { keys: "Space / Enter", behavior: "Turns the chip on or off." },
+    ],
+    notes:
+      "A <button type=\"button\"> with aria-pressed (D206), in a group of one choice as well, because a second press clears it, which a radio cannot do. A check mark shows that it is on, so that does not rest on colour (WCAG 1.4.1), in forced colours too. aria-disabled keeps focus and blocks the press, as on Button (D179). What the filter did is not announced: say the new count yourself.",
+  },
+  ChipGroup: {
+    keyboard: [{ keys: "Tab", behavior: "Each chip is its own stop; there are no arrow keys." }],
+    notes:
+      "role=\"group\" (D206). Give it aria-label or aria-labelledby, or put it in a Field, whose label and message it takes, as CheckboxGroup does; a press on that label moves the focus to the first chip.",
+  },
+  Divider: {
+    keyboard: [],
+    notes:
+      "An <hr>: a separator to a screen reader, with aria-orientation when vertical (D206). decorative takes it out (role=\"none\"), for a line that repeats what a heading or the spacing already says.",
+  },
   Card: {
     keyboard: [
       { keys: "Tab", behavior: "Skipped — Card itself is not focusable; focus moves to the link or button in it. With hoverLift the card lifts while the keyboard is there." },
     ],
     notes:
-      "A plain <div> with no role. edge=\"dashed\" is not said to a screen reader: put the state in words too, such as a Tag (D193).",
+      "A plain <div> with no role. edge=\"dashed\" is not said to a screen reader: put the state in words too, such as a Tag (D193). selected is a look only (D206): a CardAction in the card announces it, or a ticked Checkbox or Radio of your own; development builds warn when nothing in the card is pressed, ticked or current.",
   },
   Text: {
     keyboard: [{ keys: "Tab", behavior: "Not focusable." }],

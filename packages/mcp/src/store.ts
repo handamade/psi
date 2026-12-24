@@ -80,12 +80,12 @@ const RESPONSE_BUDGET = 6000;
 
 const TOPIC_SUMMARIES: Record<string, string> = {
   variants: "When to use each variant",
-  statusVariants: "Success, warning and danger on a status",
+  statusVariants: "Success, warning, danger",
   rules: "Accent budget, sizing, color binding",
   states: "Hover, active, focus formulas",
   typographyDefaults: "Default type per role",
-  fonts: "Font roles and brand stacks",
-  motion: "Durations, easings, reduced motion",
+  fonts: "Font roles, stacks",
+  motion: "Durations, easings",
   layout: "Breakpoints, container, z-index",
   recipes: "mediaTint, sectionHeader",
   tags: "Tag, StatusTag and badge rules",

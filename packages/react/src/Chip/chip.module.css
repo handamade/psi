@@ -1,0 +1,151 @@
+/* One module serves Chip and ChipGroup (D206). */
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--psi-chip-group-gap);
+}
+
+.chip {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--_psi-chip-side);
+  border: var(--psi-border-width) solid var(--psi-chip-border);
+  border-radius: var(--psi-chip-radius);
+  background: var(--psi-chip-bg);
+  color: var(--psi-chip-fg);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+/* ── Sizes ────────────────────────────────────────────────────── */
+
+.size24 {
+  block-size: var(--psi-chip-24-height);
+  font: var(--psi-chip-24-font);
+  --_psi-chip-side: var(--psi-chip-24-padding-inline);
+  --_psi-chip-check: var(--psi-chip-24-check-size);
+  --_psi-chip-check-gap: var(--psi-chip-24-check-gap);
+}
+
+.size32 {
+  block-size: var(--psi-chip-32-height);
+  font: var(--psi-chip-32-font);
+  --_psi-chip-side: var(--psi-chip-32-padding-inline);
+  --_psi-chip-check: var(--psi-chip-32-check-size);
+  --_psi-chip-check-gap: var(--psi-chip-32-check-gap);
+}
+
+.sizeDefault {
+  block-size: var(--psi-chip-default-height);
+  font: var(--psi-chip-default-font);
+  --_psi-chip-side: var(--psi-chip-default-padding-inline);
+  --_psi-chip-check: var(--psi-chip-default-check-size);
+  --_psi-chip-check-gap: var(--psi-chip-default-check-gap);
+}
+
+.size40 {
+  block-size: var(--psi-chip-40-height);
+  font: var(--psi-chip-40-font);
+  --_psi-chip-side: var(--psi-chip-40-padding-inline);
+  --_psi-chip-check: var(--psi-chip-40-check-size);
+  --_psi-chip-check-gap: var(--psi-chip-40-check-gap);
+}
+
+.size48 {
+  block-size: var(--psi-chip-48-height);
+  font: var(--psi-chip-48-font);
+  --_psi-chip-side: var(--psi-chip-48-padding-inline);
+  --_psi-chip-check: var(--psi-chip-48-check-size);
+  --_psi-chip-check-gap: var(--psi-chip-48-check-gap);
+}
+
+/* ── Label and check mark ─────────────────────────────────────── */
+
+/* The label truncates; it stays whole in the DOM, so the name is whole. */
+.label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The mark and its gap come out of the padding, half on each side, so a chip is
+   as wide on as off and the chips after it do not move. */
+.chip[aria-pressed="true"] {
+  gap: var(--_psi-chip-check-gap);
+  padding-inline: calc(var(--_psi-chip-side) - (var(--_psi-chip-check) + var(--_psi-chip-check-gap)) / 2);
+  border-color: var(--psi-chip-selected-border);
+  background: var(--psi-chip-selected-bg);
+  color: var(--psi-chip-selected-fg);
+}
+
+.check {
+  flex: none;
+  inline-size: var(--_psi-chip-check);
+  block-size: var(--_psi-chip-check);
+}
+
+/* ── States ───────────────────────────────────────────────────── */
+
+.chip[aria-pressed="false"]:hover:not(:disabled, .disabled) {
+  background: var(--psi-chip-bg-hover);
+  color: var(--psi-chip-fg-hover);
+}
+.chip[aria-pressed="false"]:active:not(:disabled, .disabled) {
+  background: var(--psi-chip-bg-active);
+  color: var(--psi-chip-fg-hover);
+}
+.chip[aria-pressed="true"]:hover:not(:disabled, .disabled) {
+  background: var(--psi-chip-selected-bg-hover);
+}
+.chip[aria-pressed="true"]:active:not(:disabled, .disabled) {
+  background: var(--psi-chip-selected-bg-active);
+}
+
+.chip:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-chip-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset);
+}
+
+/* As Button: a little less faded while it shows the ring, which fades with it
+   (D179). */
+.chip:disabled,
+.chip.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.chip.disabled:focus-visible {
+  opacity: 0.7;
+}
+
+/* Forced colours drop the tint. The mark stays; the system's selection colours
+   say it as well. */
+@media (forced-colors: active) {
+  .chip[aria-pressed="true"]:not(:disabled, .disabled) {
+    forced-color-adjust: none;
+    --psi-chip-focus-ring: CanvasText;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .chip[aria-pressed="true"]:not(:disabled, .disabled):is(:hover, :active) {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .chip.disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

@@ -1,0 +1,82 @@
+/* D206. An item is a direct child that is drawn: a button, or the box a Menu, a
+   Popover or a Tooltip puts around one. Beside it may stand a Menu's popup or a
+   FileTrigger's hidden input, which are neither an item nor a neighbour. A
+   button is matched as the item or at most two boxes in, never inside a popup,
+   whose buttons are not the group's. */
+.group {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  /* The raised focus ring stays among the group's own buttons. */
+  isolation: isolate;
+  vertical-align: middle;
+}
+
+/* A button in the group. */
+.group > :is(button, a),
+.group > :not([popover], dialog) > :is(button, a),
+.group > :not([popover], dialog) > :not([popover], dialog) > :is(button, a) {
+  position: relative;
+}
+
+/* All but the first: a square start with no edge, and the line between the two.
+   An outline button gives up its own edges here and below, so there is one line
+   whatever stands beside it. */
+.group > :not(:first-child):is(button, a),
+.group > :not([popover], dialog, :first-child) > :is(button, a),
+.group > :not([popover], dialog, :first-child) > :not([popover], dialog) > :is(button, a) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start-width: 0;
+}
+.group > :not(:first-child):is(button, a)::after,
+.group > :not([popover], dialog, :first-child) > :is(button, a)::after,
+.group > :not([popover], dialog, :first-child) > :not([popover], dialog) > :is(button, a)::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-start: var(--psi-border-width) solid var(--psi-button-group-border);
+  pointer-events: none;
+}
+
+/* All but the last: a square end. */
+.group > :is(button, a):has(~ :not([popover], dialog, input)),
+.group > :not([popover], dialog):has(~ :not([popover], dialog, input)) > :is(button, a),
+.group > :not([popover], dialog):has(~ :not([popover], dialog, input)) > :not([popover], dialog) > :is(button, a) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  border-inline-end-width: 0;
+}
+
+/* The line has the colour of an outline button's edge, which it stands in for. */
+.group > [data-variant="outline"]::after,
+.group > :not([popover], dialog) > [data-variant="outline"]::after,
+.group > :not([popover], dialog) > :not([popover], dialog) > [data-variant="outline"]::after {
+  border-color: var(--psi-button-group-border-outline);
+}
+
+/* The ring is drawn over both neighbours. */
+.group > :is(button, a):focus-visible,
+.group > :not([popover], dialog) > :is(button, a):focus-visible,
+.group > :not([popover], dialog) > :not([popover], dialog) > :is(button, a):focus-visible {
+  z-index: var(--psi-z-sticky);
+}
+
+/* ── The container's width ────────────────────────────────────── */
+
+/* Only Button has data-variant. A share is never narrower than its label. */
+.fill {
+  display: flex;
+  inline-size: 100%;
+}
+.fill > [data-variant],
+.fill > :not([popover], dialog):has(> [data-variant], > :not([popover], dialog) > [data-variant]) {
+  flex: 1 1 0;
+  box-sizing: border-box;
+}
+.fill > :not([popover], dialog) > [data-variant],
+.fill > :not([popover], dialog) > :not([popover], dialog):has(> [data-variant]),
+.fill > :not([popover], dialog) > :not([popover], dialog) > [data-variant] {
+  flex: 1 1 auto;
+}

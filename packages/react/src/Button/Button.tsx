@@ -1,3 +1,4 @@
+import { Children } from "react";
 import type {
   AnchorHTMLAttributes,
   ButtonHTMLAttributes,
@@ -28,6 +29,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * direct `<span>` is capped by `--psi-button-label-max-width` (default
    * `none`) and ends in an ellipsis past it (D98). */
   children?: ReactNode;
+  /** An icon before the label (D206), on the side the reading starts: left, or
+   * right in a right-to-left page. Pass it without a size, as a direct icon
+   * child. Button then wraps the label itself, so `children` is the label
+   * alone. A button that is only an icon is an `IconButton`. */
+  iconStart?: ReactNode;
+  /** An icon after the label (D206), such as a chevron. As `iconStart`. */
+  iconEnd?: ReactNode;
+  /** As wide as its container (D206), for a narrow form, a dialog on a phone or
+   * a card. A label that does not fit ends in an ellipsis; with an icon as a
+   * child, wrap the label in a `<span>` for that, or use `iconStart`.
+   * @default false */
+  fill?: boolean;
   /** Visual variant. The background and text colour fade over the feedback
    *  motion preset on every change, not only on hover and press. When they
    *  follow live data, such as a price, set `--psi-motion-feedback-duration: 0s`
@@ -94,6 +107,10 @@ const sizeClass: Record<Size, string> = {
   48: styles.size48,
 };
 
+const present = (node: ReactNode) => node !== undefined && node !== null && node !== false;
+const isText = (node: ReactNode) =>
+  Children.toArray(node).every((child) => typeof child === "string" || typeof child === "number");
+
 /** Action trigger. With `href` renders an anchor with identical styling (D33);
  * `disabled` then maps to `aria-disabled`. */
 export function Button({
@@ -106,6 +123,9 @@ export function Button({
   busy = false,
   "aria-disabled": ariaDisabled,
   "aria-describedby": ariaDescribedBy,
+  iconStart,
+  iconEnd,
+  fill = false,
   children,
   className,
   onClick,
@@ -121,17 +141,22 @@ export function Button({
     size === undefined ? styles.sizeDefault : sizeClass[size],
     (blocked && !busy) || (href !== undefined && disabled) ? styles.disabled : undefined,
     busy ? styles.busy : undefined,
+    fill ? styles.fill : undefined,
     href !== undefined && disabled ? styles.inert : undefined,
     className,
   ]
     .filter(Boolean)
     .join(" ");
 
+  const wrapped = present(children) && (present(iconStart) || present(iconEnd) || (fill && isText(children)));
+
   // React refuses children, even empty ones, beside dangerouslySetInnerHTML.
   const content = rest.dangerouslySetInnerHTML ? undefined : (
     <>
       {loader}
-      {children}
+      {iconStart}
+      {wrapped ? <span>{children}</span> : children}
+      {iconEnd}
     </>
   );
 

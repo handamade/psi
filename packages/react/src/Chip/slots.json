@@ -1,0 +1,5 @@
+{
+  "slots": [
+    { "name": "label", "accepts": { "components": ["Count"] }, "cardinality": "0..*", "order": 1 }
+  ]
+}
