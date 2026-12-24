@@ -1,6 +1,6 @@
 ---
 title: Theming
-description: How Psi themes work, how to scope one to part of a page, and how to build your own.
+description: How Psi themes work, how to scope one to part of a page, how to build your own, and how to check whether a theme file is out of date.
 order: 2
 ---
 
@@ -149,6 +149,36 @@ npx psi-theme ./theme.mjs --name acme-portal --out acme-portal.css
 
 The module default-exports the definition. It exits 0 when built, 1 when a gate refuses the theme, and 2 on a usage error.
 
+### Check that a theme is up to date
+
+A theme file is finished CSS: it has the colors that Psi had when you built it. A later release can add one, and a file without it still loads. The part that reads the new color then shows another theme's, which in a dark theme can be too dark to read. No build or type check notices.
+
+So build your themes again with every upgrade, and let your own checks catch the time someone forgets:
+
+```bash
+npx psi-theme check acme-portal.css
+```
+
+It compares the file with the installed version of `@handamade/psi-tokens`, and takes more than one file:
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Every theme in the files is up to date |
+| 1 | A theme lacks a color. The output names each one, and the command that builds the theme again. Put the new rules in place of the old ones: `--out` replaces the whole file |
+| 2 | A file cannot be read, or holds no Psi theme |
+
+`fonts`, `componentOverrides` and the names of your palette are yours to leave out, and never count as missing. The check sees a color that is not there, not one that has an older value: a release's upgrade notes tell you about those.
+
+In a test of your own, use the function:
+
+```ts
+import { readFileSync } from "node:fs";
+import { checkThemeCss } from "@handamade/psi-tokens/theme";
+
+const [{ missing }] = checkThemeCss(readFileSync("acme-portal.css", "utf8"));
+expect(missing).toEqual([]);
+```
+
 ### Component colors
 
 A color in `componentOverrides` names a semantic token, not a palette anchor. The gate refuses `var(--psi-palette-…)`, because its contrast checks read semantic tokens. To give a surface a color of its own, set a semantic token's formula in `overrides`, and bind that token:
@@ -257,7 +287,8 @@ When no token does what you need, select a component by its hook attribute. Clas
 | What | Attribute | Example |
 | --- | --- | --- |
 | A component's root | `data-psi-{component}` | `data-psi-input`, `data-psi-status-tag` |
-| A part inside it | `data-psi-{component}-{part}` | `data-psi-table-cell`, `data-psi-tag-dismiss` |
+| A part inside it | `data-psi-{component}-{part}` | `data-psi-table-cell`, `data-psi-toast-action` |
+| The text and the action of an `InlineAlert` or a `Banner` | `data-psi-message-body`, `data-psi-message-action` | `[data-psi-banner] [data-psi-message-action]` |
 | Its state | A plain attribute on the same element | `data-variant`, `data-size`, `data-numeric` |
 | An icon | `data-psi-icon`, with its name in kebab case | `[data-psi-icon="sim-card"]` is `IconSimCard` |
 

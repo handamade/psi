@@ -118,6 +118,25 @@ for (const [id, name] of [["with-dialogs", "with a PsiProvider"], ["toasts-alone
   });
 }
 
+/* D202: Psi's copy is written 100ms after the toast, and by then the app has moved its region into the dialog. */
+test("a toast raised as a dialog opens stands once, when the app moves the region into it @interaction", async ({ page }) => {
+  await open(page, "region-moved-by-the-app");
+  await press(page, "Open and toast");
+  await expect(page.locator("dialog[open] [data-psi-toast-region]")).toBeVisible();
+  const copies = async (text: string) => {
+    const seen: number[] = [];
+    // Past the 100ms wait and well into the second a copy stays.
+    for (let i = 0; i < 10; i++) {
+      await page.clock.runFor(50);
+      seen.push((await liveRegions(page)).filter((line) => line.includes(text)).length);
+    }
+    return seen;
+  };
+  expect(await copies("Order filled")).toEqual(Array(10).fill(1));
+  await press(page, "Toast in outer");
+  expect(await copies("Failed in outer")).toEqual(Array(10).fill(1));
+});
+
 /* D190: another library's native modal over a Psi Dialog makes that dialog inert too. */
 for (const [id, name] of [
   ["under-another-modal", "with a PsiProvider"],
