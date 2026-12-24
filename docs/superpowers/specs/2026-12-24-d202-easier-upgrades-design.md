@@ -44,7 +44,8 @@ npx psi-theme check acme-portal.css
 
 - **It reads finished files,** one or more, and needs no definition. It exits 0 when every theme in them is up to date,
   1 when one lacks something, and 2 when a file cannot be read or holds no Psi theme. So a wrong path cannot pass.
-- **It names what is missing,** says what that does to the page, and gives the command that fixes it.
+- **It names what is missing,** says what that does to the page, and gives the command that fixes it. The command leaves
+  the output file to the reader: the file checked can hold more than the theme, and `--out` replaces it whole.
 - **The same check is a function,** `checkThemeCss(css)` in `@handamade/psi-tokens/theme`, for an app's own tests. It
   returns one `{ theme, missing }` for each theme it finds.
 - **There is no list to keep.** What a theme needs is what the installed version writes for a theme with nothing optional
@@ -60,7 +61,9 @@ app's own: `acme` has no `--psi-palette-sapphire`.
 **What counts as a theme:** a rule for `[data-psi-theme="…"]`, or for `:root`, that sets both `--psi-bg-primary` and
 `--psi-fg-primary`. Every built theme does. A rule that adjusts a color or two of another theme in the same file is not
 a theme, and neither is one for `.desk [data-psi-theme="dark"]`. Several rules for one theme are read together, and
-the file may be minified or hold other CSS.
+the file may be minified or hold other CSS. A color set only inside a media query or another condition does not count,
+since it is not there when the condition is false; a theme that stands in one whole is checked as it is. CSS that ends
+inside a block is refused with exit code 2, because a theme after that point would go unseen.
 
 **What it cannot see:** a color that is there with an older value. The upgrade notes name those changes, and building
 the theme again on every upgrade is still the advice. A theme written by hand that sets only part of the colors on
@@ -98,9 +101,10 @@ the light theme's value, so `var()` never reaches a fallback. Three ways round w
 - This is the rule Psi already had for a region that is in the dialog when the message arrives. The two cases differed
   only in whether the app moved the region in the same step or a moment later.
 - Under a `<PsiProvider>` nothing changes: it said each line once already.
-- **Not checked:** what a screen reader does with a region that arrives together with its text. A region moved in at once
-  has worked that way since D180. An app that wants certainty uses `<PsiProvider>`, which writes each line into a
-  region that was there before it. The docs say so.
+- **Not checked with a screen reader, and a risk taken:** a region that arrives together with its text may not be read at
+  all, where the copy was written into a region that was there before. That already held for a region the app moves in
+  the same step. An app that wants certainty uses `<PsiProvider>`, which says each line once from a region that was
+  there before it, and needs nothing moved. `ToastRegion`'s page says so.
 - A region moved in after the copy was written (100 ms after the dialog opened) still stands twice for the rest of that
   second. By then the copy has been read.
 
@@ -116,7 +120,7 @@ the light theme's value, so `var()` never reaches a fallback. Three ways round w
 | A flag or a word? | `psi-theme check <file>`: a second job of the command, and a definition file cannot be called `check`, since a module path needs its extension |
 | Exit code for a file with no theme | 2, not 0 |
 | Is a theme for `light` or `dark` checked? | Yes. The advice is then to import Psi's own file |
-| How does the MCP find it? | `search` puts the theming guide first for a question with a theme in it and a word such as "out of date", "missing" or "upgrade". The `themes` topic names the command |
+| How does the MCP find it? | `search` puts the theming guide first for a question about a theme and a word such as "out of date", "older", "rebuild" or "file". The `themes` topic names the command |
 | Hooks on `Toast` too? | Yes, both parts, named as the theming guide's rule says |
 
 ## Out of scope

@@ -32,25 +32,38 @@ function themesOf(selectors: string): string[] {
   return parts.some((part) => part === ":root" || part === "html") ? [":root"] : [];
 }
 
-/** The Psi custom properties each theme in a stylesheet declares. */
-function declaredByTheme(css: string): Map<string, Set<string>> {
-  const themes = new Map<string, Set<string>>();
+// An escaped character, a comment, a string on one line, or any one character.
+// An escape or a string is taken whole, so that a brace or a quote in it, as in
+// Tailwind's `.before\\:content-\\[\\'\\'\\]`, opens nothing.
+const TOKEN = /\\[\s\S]|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|[\s\S]/g;
+
+interface DeclaredTheme {
+  theme: string;
+  /** The conditions around its rules, such as a media query; "" when none. */
+  condition: string;
+  names: Set<string>;
+}
+
+/** The Psi custom properties each theme in a stylesheet declares. What stands
+ * under a condition is kept apart: it is not there when the condition is false. */
+function declaredThemes(css: string): DeclaredTheme[] {
+  const themes = new Map<string, DeclaredTheme>();
   const open: string[] = [];
   let text = "";
   const declaration = () => {
     const name = DECLARATION.exec(text.trim())?.[1];
     text = "";
     if (!name) return;
-    // At-rules (a layer, a media query) may stand around the rule, not a rule.
     const rules = open.filter((prelude) => !prelude.startsWith("@"));
     if (rules.length !== 1) return;
+    const condition = open.filter((prelude) => prelude.startsWith("@") && !/^@layer\b/i.test(prelude)).join(" ");
     for (const theme of themesOf(rules[0])) {
-      if (!themes.has(theme)) themes.set(theme, new Set());
-      themes.get(theme)!.add(name);
+      const key = `${theme}\n${condition}`;
+      if (!themes.has(key)) themes.set(key, { theme, condition, names: new Set() });
+      themes.get(key)!.names.add(name);
     }
   };
-  // Comments, strings whole, so that a brace in one is not a block; else one character.
-  for (const [token] of css.matchAll(/\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|[\s\S]/g)) {
+  for (const [token] of css.matchAll(TOKEN)) {
     if (token.startsWith("/*")) continue;
     if (token === "{") {
       open.push(text.trim());
@@ -64,14 +77,15 @@ function declaredByTheme(css: string): Map<string, Set<string>> {
       text += token;
     }
   }
-  return themes;
+  if (open.length > 0) throw new Error(`the CSS ends inside a block that is never closed: ${open[0].slice(0, 80)} {`);
+  return [...themes.values()];
 }
 
 let required: string[] | undefined;
 /** What this version writes for a theme with nothing optional in it: no fonts
  * and no component overrides. The palette's names are each theme's own. */
 function requiredNames(): string[] {
-  required ??= [...declaredByTheme(emitThemeCSS("light", lightTheme, defaultPalette, defaultSlots, "light")).get("light")!]
+  required ??= [...declaredThemes(emitThemeCSS("light", lightTheme, defaultPalette, defaultSlots, "light"))[0].names]
     .filter((name) => !name.startsWith("--psi-palette-"));
   return required;
 }
@@ -80,9 +94,13 @@ function requiredNames(): string[] {
  * result for each theme in it, and none when it holds no theme. It sees a colour
  * that is not there, never one that has an older value, so build your themes
  * again with each upgrade whatever it says. `fonts` and `componentOverrides` are
- * optional and never missing. */
+ * optional and never missing. It throws when the CSS ends inside a block, since
+ * a theme after that point would go unseen. */
 export function checkThemeCss(css: string): ThemeCheck[] {
-  return [...declaredByTheme(css)]
-    .filter(([, names]) => THEME_MARKS.every((mark) => names.has(mark)))
-    .map(([theme, names]) => ({ theme, missing: requiredNames().filter((name) => !names.has(name)) }));
+  const themes = declaredThemes(css).filter(({ names }) => THEME_MARKS.every((mark) => names.has(mark)));
+  const always = new Set(themes.filter((t) => t.condition === "").map((t) => t.theme));
+  return themes
+    // Beside the theme itself, a conditional block only sets some of it again.
+    .filter((t) => t.condition === "" || !always.has(t.theme))
+    .map(({ theme, names }) => ({ theme, missing: requiredNames().filter((name) => !names.has(name)) }));
 }

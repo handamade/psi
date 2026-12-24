@@ -66,11 +66,33 @@ describe("checkThemeCss (D202)", () => {
     expect(both.map(({ theme, missing }) => [theme, missing.length])).toEqual([["acme", 0], ["dark", 3]]);
   });
 
-  it("reads several rules for one theme together, in any at-rule or selector list", () => {
+  it("reads several rules for one theme together, in any layer or selector list", () => {
     const [first, second] = [without(acme, ON_TINT), without(acme, /^(?!--psi-fg-(success|warning|danger)-on-tint$)--/)];
     expect(checkThemeCss(first + second)[0].missing).toEqual([]);
     const listed = second.replace('[data-psi-theme="acme"]', ".x, html[data-psi-theme='acme']");
-    expect(checkThemeCss(`${first}@media screen { ${listed} }`)[0].missing).toEqual([]);
+    expect(checkThemeCss(`${first}@layer app { ${listed} }`)[0].missing).toEqual([]);
+  });
+
+  it("does not count a colour set only under a condition, and still reads a theme that is all under one", () => {
+    const [old, added] = [without(acme, ON_TINT), without(acme, /^(?!--psi-fg-(success|warning|danger)-on-tint$)--/)];
+    for (const condition of ["@media print", "@supports not (color: red)", "@container (width > 1px)"]) {
+      expect(checkThemeCss(`${old} ${condition} { ${added} }`)).toEqual([{ theme: "acme", missing: expect.objectContaining({ length: 3 }) }]);
+    }
+    expect(checkThemeCss(`@media (prefers-color-scheme: dark) { ${dark} }`)).toEqual([{ theme: "dark", missing: [] }]);
+    // A minifier's block for browsers that know a colour space sets a few again.
+    expect(checkThemeCss(`${acme} @supports (color: lab(0% 0 0)) { [data-psi-theme="acme"] { --psi-bg-primary: red; --psi-fg-primary: red } }`))
+      .toEqual([{ theme: "acme", missing: [] }]);
+  });
+
+  it("sees a theme after a selector with escaped quotes and braces", () => {
+    const utilities = ".before\\:content-\\[\\'\\'\\]::before { --tw-content: ''; } .a\\{b { color: red } .c\\\"d { color: red }";
+    const old = without(ember, ON_TINT);
+    expect(checkThemeCss(`${acme} ${utilities} ${old} .x { font-family: 'Inter' }`).map((r) => [r.theme, r.missing.length]))
+      .toEqual([["acme", 0], ["ember", 3]]);
+  });
+
+  it("refuses a file that ends inside a block, which could hide a theme", () => {
+    expect(() => checkThemeCss(`${acme} .x { color: red ${without(ember, ON_TINT)}`)).toThrow(/ends inside/);
   });
 
   it("does not count a colour that stands in a comment, a string or another selector", () => {
@@ -134,7 +156,20 @@ describe("psi-theme check (D202)", () => {
     expect(text).toMatch(/ember .*is out of date/);
     expect(text).toContain("3 colors");
     expect(text).toContain("--psi-fg-danger-on-tint");
-    expect(text).toContain(`npx psi-theme <definition-module> --name ember --out ${path}`);
+    expect(text).toContain("npx psi-theme <definition-module> --name ember --out <file.css>");
+  });
+
+  it("does not offer a command that would overwrite the file it read, which can hold more than the theme", async () => {
+    const path = file("themes.css", `.app { color: red } ${acme} ${without(ember, ON_TINT)}`);
+    const { code, text } = await check(path);
+    expect(code).toBe(1);
+    expect(text).not.toContain(`--out ${path}`);
+  });
+
+  it("exits 2 for a file that ends inside a block", async () => {
+    const { code, text } = await check(file("cut.css", acme.slice(0, -4)));
+    expect(code).toBe(2);
+    expect(text).toMatch(/cut\.css.*ends inside/);
   });
 
   it("tells an app with a copy of Psi's own theme to import it", async () => {

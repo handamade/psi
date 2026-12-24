@@ -164,7 +164,7 @@ It compares the file with the installed version of `@handamade/psi-tokens`, and 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Every theme in the files is up to date |
-| 1 | A theme lacks a color. The output names each one, and the command that builds the theme again |
+| 1 | A theme lacks a color. The output names each one, and the command that builds the theme again. Put the new rules in place of the old ones: `--out` replaces the whole file |
 | 2 | A file cannot be read, or holds no Psi theme |
 
 `fonts`, `componentOverrides` and the names of your palette are yours to leave out, and never count as missing. The check sees a color that is not there, not one that has an older value: a release's upgrade notes tell you about those.

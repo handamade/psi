@@ -126,7 +126,7 @@ function typeSummary(name: string, types: DataTypeEntry[]): string {
  * titles ("out" is in "Layout"). Every expression must match for its page to
  * come first. */
 const QUESTIONS: { id: string; asks: RegExp[] }[] = [
-  { id: "guide:theming", asks: [/\bthem(e|es|ing)\b/, /\b(out of date|up to date|outdated|stale|old|older|missing|lacks?|rebuild|check|upgrade|upgrading)\b/] },
+  { id: "guide:theming", asks: [/\bthem(e|es|ing)\b/, /\b(out[\s-]of[\s-]date|up[\s-]to[\s-]date|outdated|stale|older|rebuild|files?|after (an )?upgrad\w+)\b/] },
 ];
 
 function patternSummary(p: PatternEntry): string {

@@ -33,7 +33,7 @@ function report(file: string, { theme, missing }: ThemeCheck, version: string): 
     "Where one is missing, the page shows another theme's color, which can be unreadable, or none.",
     own
       ? `This is a copy of Psi's own theme. Import @handamade/psi-tokens/${theme}.css instead.`
-      : `Build the theme again with the installed version:\n  npx psi-theme <definition-module> --name ${theme === ":root" ? "<theme-name>" : theme} --out ${file}`,
+      : `Build the theme again with the installed version, and put the result in place of the old rules:\n  npx psi-theme <definition-module> --name ${theme === ":root" ? "<theme-name>" : theme} --out <file.css>`,
   ].join("\n");
 }
 
@@ -45,15 +45,14 @@ function check(files: readonly string[]): number {
   const version = installedVersion();
   let code = 0;
   for (const file of files) {
-    let css: string;
+    let themes: ThemeCheck[];
     try {
-      css = readFileSync(file, "utf8");
+      themes = checkThemeCss(readFileSync(file, "utf8"));
     } catch (e) {
       console.error(`psi-theme: cannot read ${file}: ${(e as Error).message}`);
       code = 2;
       continue;
     }
-    const themes = checkThemeCss(css);
     if (themes.length === 0) {
       console.error(`psi-theme: no Psi theme in ${file}. Give it the CSS file that psi-theme or buildThemeCss wrote.`);
       code = 2;

@@ -120,9 +120,11 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * announcement added while a Psi `Dialog` is open is spoken, through hidden
  * live regions inside the topmost one (D180), or inside another library's
  * native modal over it (D190). It used to be silent until the dialog closed. Remove a `role="status"` you put in the dialog for the same
- * text. An app that moves the region into the open dialog itself needs no copy:
- * the region speaks there, also for a toast raised in the step that opened the
- * dialog (D202). Under a `PsiProvider` the wrappers are not live, and the provider says
+ * text. An app that moves the region into the open dialog itself gets no second
+ * copy, also of a toast raised in the step that opened the dialog (D202). Call
+ * `showPopover()` on it there: moving a popover takes it out of the top layer. A screen reader may
+ * miss a toast that arrives together with its region: a `PsiProvider` says each
+ * one from a region that was there before, and needs nothing moved. Under a `PsiProvider` the wrappers are not live, and the provider says
  * each item.
  *
  * **A toast that held focus hands it on when it goes (D136).** To the toast now
