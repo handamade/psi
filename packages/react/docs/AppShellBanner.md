@@ -9,6 +9,8 @@ A page's own banner, shown in the banner slot of the `AppShell` above it (D185).
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | no | One `Banner`, or several. `null`, `undefined`, a boolean or an empty string takes no space, so `{stale && <Banner …/>}` is enough. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

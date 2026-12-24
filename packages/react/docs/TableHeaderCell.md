@@ -16,6 +16,8 @@
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableCellElement>` | — | no | Forwarded ref to the `<th>`. |
 
+Every other `ThHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 This component has no `--psi-table-header-cell-*` tokens of its own. Its styling binds the `--psi-table-*` tokens; override those at any scope.

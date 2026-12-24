@@ -21,6 +21,8 @@ A panel beside its trigger that holds any content and stays open while the reade
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the panel. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

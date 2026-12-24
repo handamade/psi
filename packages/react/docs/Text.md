@@ -17,6 +17,8 @@ A line or paragraph of text at one of Psi's text styles (D109). It gives a patte
 | `ref` | `Ref<HTMLElement>` | — | no | Forwarded ref to the element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

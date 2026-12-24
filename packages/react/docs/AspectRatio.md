@@ -12,6 +12,8 @@ Fixed-aspect-ratio box that sizes its child media.
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the frame element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 This component has no `--psi-aspect-ratio-*` tokens — its styling binds scale tokens only, so there is nothing component-scoped to override. Theme changes reach it through the semantic tokens of its children and surroundings.

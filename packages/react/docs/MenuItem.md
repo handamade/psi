@@ -15,6 +15,8 @@ One action in a Menu, or one link (D204). An action is a real <button>, so activ
 | `variant` | `"neutral" \| "danger"` | neutral | no | danger is for destructive actions only (house rule). |
 | `disabled` | `boolean` | false | no | Stays reachable by the keyboard, and does nothing when chosen. A link then has no address. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

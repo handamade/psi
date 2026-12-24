@@ -12,6 +12,8 @@ One value in a MenuRadioGroup (D193). It has a tick when the group has its value
 | `disabled` | `boolean` | false | no | Stays reachable by the keyboard, and does nothing when chosen. |
 | `closeOnSelect` | `boolean` | true | no | Ask the menu to close (`onClose("item-select")`) when the item is chosen. Pass `false` where it is one of several settings that a reader sets in one go (D204). |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

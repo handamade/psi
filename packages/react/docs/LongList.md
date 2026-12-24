@@ -15,6 +15,8 @@ A list that starts as its first item and a button, "Show 17 more" (D176): the ro
 | `aria-label` | `string` | — | no | The accessible name: what the list holds ("Refused rows"). Pass this or `aria-labelledby`; one of the two is required. |
 | `aria-labelledby` | `string` | — | no | The id of the visible text that names the list. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

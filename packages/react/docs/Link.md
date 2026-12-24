@@ -13,6 +13,8 @@ A text link (D119): the accent colour, underlined at rest, never marked by colou
 | `ref` | `Ref<HTMLAnchorElement>` | — | no | Forwarded ref to the anchor `href` renders. With a child link, put the ref on your link. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `AnchorHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

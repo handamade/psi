@@ -17,6 +17,8 @@ A file field: a bordered box with the caller's words and the chosen file's name,
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the native `<input type="file">`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

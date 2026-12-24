@@ -15,6 +15,8 @@ Tab set root (D67) — holds no selection state of its own, following D50, D53 a
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the wrapper `<div>`. |
 | `handleRef` | `Ref<TabsHandle>` | — | no | Ref to a handle whose `focusTab(value)` moves focus to a tab (D182), for example to the first tab that holds an error. It does not select the tab; set `value` as well to do both. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

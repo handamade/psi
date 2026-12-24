@@ -13,6 +13,16 @@ export function distance(a: string, b: string): number {
   return prev[b.length];
 }
 
+/** How many edits away a typo can be. */
+const reach = (target: string) => Math.max(2, Math.floor(target.length / 3));
+
+/** The candidates a name could be a typo of: a name is at
+ * least as many edits away as it is longer or shorter. Keeps a name of
+ * thousands of characters from being measured against every candidate (D205). */
+function withinReach(target: string, candidates: string[]): string[] {
+  return candidates.filter((c) => Math.abs(c.length - target.length) <= reach(target));
+}
+
 function ranked(target: string, candidates: string[]): Array<{ c: string; d: number }> {
   const t = target.toLowerCase();
   return candidates
@@ -25,12 +35,17 @@ export function closest(target: string, candidates: string[], limit: number): st
   return ranked(target, candidates).slice(0, limit).map((x) => x.c);
 }
 
-/** The closest candidate if it is close enough to be a typo, else null:
- * within max(2, a third of the target's length). */
+/** The candidates close enough to be a typo, nearest first: within max(2, a
+ * third of the target's length). */
+export function typos(target: string, candidates: string[]): string[] {
+  return ranked(target, withinReach(target, candidates))
+    .filter((x) => x.d <= reach(target))
+    .map((x) => x.c);
+}
+
+/** The closest candidate if it is close enough to be a typo, else null. */
 export function nearest(target: string, candidates: string[]): string | null {
-  const best = ranked(target, candidates)[0];
-  if (!best) return null;
-  return best.d <= Math.max(2, Math.floor(target.length / 3)) ? best.c : null;
+  return typos(target, candidates)[0] ?? null;
 }
 
 /** The lowercase words of a camelCase or kebab-case name: onValueChange → on, value, change. */
@@ -62,7 +77,7 @@ function sameWords(a: string, b: string): boolean {
  * A near DOM name never beats the component's own word for the same thing. */
 export function hint(target: string, own: string[], passThrough: string[]): string | null {
   const t = target.toLowerCase();
-  const byDistance = (list: string[]) => ranked(target, list);
+  const byDistance = (list: string[]) => ranked(target, withinReach(target, list));
   const close = byDistance(own)[0];
   if (close && close.d <= 2) return close.c;
   const same = own

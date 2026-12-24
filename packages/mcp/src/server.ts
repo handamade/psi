@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { CheckInputError, checkMarkdown, type CheckIndex } from "./check/index.js";
+import type { CheckIndex } from "./check/index.js";
 import type { Store } from "./store.js";
 import { ThemeError, themeMarkdown } from "./theme.js";
 
@@ -32,7 +32,7 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
       title: "Search the Psi design system",
       description:
         "Keyword search over Psi components, icons (by name or by what they show), hooks, " +
-        "composition patterns, semantic tokens, the charts' data format, and guidance topics. Returns compact briefs " +
+        "composition patterns, semantic tokens, utility classes, the charts' data format, and guidance topics. Returns compact briefs " +
         "with ids for the get tool. Empty query returns an overview: topics, every " +
         "component by name, the icon count, and the patterns.",
       inputSchema: z.object({ query: z.string().max(500).describe("Keywords, e.g. 'button variants' or 'bg token'") }),
@@ -54,7 +54,8 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
         "a pattern ('pattern:destructive-confirm': recipe and preset), a topic " +
         "('topic:variants'), an icon ('icon:IconTrash'; 'icons:all' lists all of them), " +
         "a hook ('hook:useToast': the page that tables its API), or the data every chart " +
-        "takes ('type:TypedTable': column kinds, time grains and number formats). A bare name also works. " +
+        "takes ('type:TypedTable': column kinds, time grains and number formats), or a utility class ('utility:psi-sr-only'). " +
+        "A bare name also works, and 'guide:*', 'token:*' and so on list a kind's ids. " +
         "Before or after upgrading Psi, get 'upgrade:<the version the app has>' " +
         "('upgrade:0.46.0', or 'upgrade:0.46.0..0.47.0' for a range): what an app can notice " +
         "in each later release with none of its own code changed.",
@@ -118,14 +119,18 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
       description:
         "Report where a JSX snippet uses Psi wrongly: a name Psi does not export, an unknown " +
         "prop, a value outside a prop's allowed values (size=\"md\", variant=\"primary\"), a " +
-        "missing required prop, a child a slot does not accept, or a component without the " +
-        "accessible name it needs. Icons are checked too. Reports only; never rewrites the code. Spreads and computed " +
+        "missing required prop, a child a slot does not accept, a component without the " +
+        "accessible name it needs, an aria-* or data-* attribute that a component drops, or a wrong field in a " +
+        "chart's data. Icons are checked too. At most 50 problems are listed. Reports only; never rewrites the code. Spreads and computed " +
         "values are listed as skipped, not guessed.",
       inputSchema: z.object({
         code: z.string().describe("TSX or JSX: a module, or one or more elements. At most 20000 characters."),
       }),
     },
     async ({ code }) => {
+      // Loaded on the first check: it brings the JSX parser, and most sessions
+      // only read the docs (D205).
+      const { CheckInputError, checkMarkdown } = await import("./check/index.js");
       try {
         return { content: [{ type: "text", text: checkMarkdown(code, index) }] };
       } catch (err) {

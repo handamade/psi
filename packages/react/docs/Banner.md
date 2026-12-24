@@ -18,6 +18,8 @@ A full-width, page-level status message (D86). It is not a live region: it rende
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the underlying `<div>`. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id` and `style`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

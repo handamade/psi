@@ -12,6 +12,8 @@ The shape of a status on its own, for a lamp, a legend or a chart marker. Each s
 | `ref` | `Ref<SVGSVGElement>` | — | no | Forwarded ref to the `<svg>`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `AriaAttributes` prop reaches its element too, such as `onClick`, `name`, `href` and `id`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

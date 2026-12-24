@@ -17,6 +17,8 @@ A small inline trend (D166): the line muted, the latest point in series 1. `role
 | `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete point's time in the name. Unset: `PsiProvider words.charts`, then English. |
 | `className` | `string` | — | no | On the `<svg>`. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Data
 
 ### TypedTable

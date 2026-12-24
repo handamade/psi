@@ -20,6 +20,8 @@ Action menu on the native Popover API top layer: the top layer and light dismiss
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the popover element. |
 
+Any other `data-*` or `aria-*` attribute reaches its element. Other native props are not in its type.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

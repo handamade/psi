@@ -14,6 +14,8 @@ One term/value pair. The term is a prop and the value is children, matching Fiel
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the group wrapper. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Theming
 
 This component has no `--psi-description-item-*` tokens of its own. Its styling binds the `--psi-description-list-*` tokens; override those at any scope.

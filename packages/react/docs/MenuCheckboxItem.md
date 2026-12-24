@@ -13,6 +13,8 @@ A Menu item that turns one thing on or off (D193): a tick shows that it is on. C
 | `disabled` | `boolean` | false | no | Stays reachable by the keyboard, and does nothing when chosen. |
 | `closeOnSelect` | `boolean` | true | no | Ask the menu to close (`onClose("item-select")`) when the item is chosen. Pass `false` on each of several settings that a reader sets in one go (D204). |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

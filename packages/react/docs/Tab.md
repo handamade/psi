@@ -15,6 +15,8 @@ One `role="tab"` (D67). Renders a real `<button>`, or a link (D204). `disabled` 
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | — | no | Forwarded ref to the underlying `<button>`, or to the `<a>` of a link. |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

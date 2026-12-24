@@ -5,6 +5,13 @@ import type { PsiIndex } from "./types.js";
 import { createStore } from "./store.js";
 import { createPsiServer } from "./server.js";
 
+/** Here too, so that a function which serves HTTP needs nothing from the main
+ * entry, which loads the parser behind `check` (D205). */
+export { loadIndex } from "./load-index.js";
+
+/** The SDK's words for the refusal this handler asks for: `maxSubscriptions: 0`. */
+const LISTEN_REFUSED = "subscriptions/listen refused: subscription limit reached (0)";
+
 /**
  * Stateless Streamable HTTP handler for both protocol eras (D151): the SDK
  * builds a fresh server from the factory per request. 2025-era requests take
@@ -28,8 +35,12 @@ export function createMcpHandler(index: PsiIndex) {
       // A listen stream would be held until the platform timeout, the 2026
       // counterpart of the GET stream the legacy leg answers 405 (D151.3).
       maxSubscriptions: 0,
-      // The SDK swallows internal failures unless told where to send them.
-      onerror: (error: Error) => console.error(error),
+      // The SDK swallows internal failures unless told where to send them. A
+      // refused listen is not one: every 2026-07-28 client that tries would
+      // print a stack trace (D205).
+      onerror: (error: Error) => {
+        if (error.message !== LISTEN_REFUSED) console.error(error);
+      },
     }),
   );
   return async function handleMcpRequest(req: IncomingMessage & { body?: unknown }, res: ServerResponse): Promise<void> {

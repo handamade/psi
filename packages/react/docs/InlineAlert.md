@@ -16,6 +16,8 @@ Not `role="alert"`, despite its name. It is not a live region: it renders no `ro
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the underlying `<div>`. |
 
+Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `id` and `style`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

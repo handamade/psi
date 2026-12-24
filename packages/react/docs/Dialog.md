@@ -24,6 +24,8 @@ Modal dialog on the native <dialog> top layer: focus trap, aria-modal and focus 
 | `ref` | `Ref<HTMLDialogElement>` | — | no | Forwarded ref to the underlying <dialog> element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `DialogHTMLAttributes` prop reaches its element too, such as `onClick`, `id` and `style`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

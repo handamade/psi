@@ -16,6 +16,8 @@ Not a live region: it renders no role and no `aria-live`, never changes its labe
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLButtonElement>` | — | no | Forwarded ref to the `<button>` (D182). |
 
+An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |

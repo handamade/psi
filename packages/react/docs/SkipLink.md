@@ -12,6 +12,8 @@ A link to the page's main content, invisible until it takes keyboard focus and t
 | `ref` | `Ref<HTMLAnchorElement>` | — | no | Forwarded ref to the anchor. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
+Every other `AnchorHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+
 ## Keyboard & assistive tech
 
 | Keys | Behavior |
