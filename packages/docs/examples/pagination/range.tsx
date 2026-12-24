@@ -16,6 +16,7 @@ export default function PaginationRange() {
 
   return (
     <Pagination
+      aria-label="Invoice pages"
       page={page}
       pageCount={25}
       itemCount={1234}
