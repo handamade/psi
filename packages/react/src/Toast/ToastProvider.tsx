@@ -60,6 +60,9 @@ export interface ToastProviderProps extends Omit<HTMLAttributes<HTMLDivElement>,
   /** Forwarded to ToastRegion: called when the toast that held focus is
    * removed and Psi is about to hand focus on (D147). See the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<ToastFocusReturnReason>) => void;
+  /** Forwarded to ToastRegion: the key that puts focus on the stack, such as
+   * `"Alt+T"`, or `null` for none (D207). @default "F8" */
+  focusKey?: string | null;
   /** The dismiss button's accessible name on every queued toast (D117) — pass
    * the translated string. A toast's own `dismissLabel` from `show()` wins.
    * Read at render, so changing it renames toasts already on screen. Unset, the
@@ -131,8 +134,8 @@ interface TimerState {
  *
  * **A burst** (D190): `show({ key })` replaces the toast with that key in place.
  * Past `limit` the oldest toasts with a timer leave. Those that stay do not,
- * because nobody may have read them. A stack of four or more scrolls when the
- * window cannot hold it, and a new toast is brought into view unless the pointer
+ * because nobody may have read them. A stack taller than the window scrolls
+ * (D207), and a new toast is brought into view unless the pointer
  * or keyboard focus is in the stack.
  *
  * **Announcements share the queue, not the limit (D91).** `announce()` adds a

@@ -22,7 +22,8 @@ export interface ThemeBuild {
    * (D162), naming the pair, the view and the value, a market colour that no
    * step could bring to 4.5:1 (D194), and on a tint, secondary text or an
    * accent label under 4.5:1, a danger label under it on a menu row, or a
-   * neutral tag that cannot be told from its surface (D197). */
+   * neutral tag that cannot be told from its surface (D197), and a link or an
+   * error under 4.5:1 in an alert (D207). */
   warnings: string[];
 }
 

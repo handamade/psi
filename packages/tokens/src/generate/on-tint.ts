@@ -1,4 +1,4 @@
-import { checkContrast, wcagAAPairs, type ContrastPair } from "../contrast-matrix.js";
+import { checkContrast, solidNeutralPairs, wcagAAPairs, type ContrastPair } from "../contrast-matrix.js";
 import { set } from "../dsl/builders.js";
 import { applyOp, resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
@@ -61,12 +61,34 @@ export function withOnTintInks(
     const solved = solve(all) ?? (all !== pairs && !clears(resolved, pairs) ? solve(pairs) : undefined);
     if (solved) out[name] = solved;
   }
-  return clears(resolved, SECONDARY_ON_TINT) ? out : withSecondary(out, own, palette, slots);
+  const read = clears(resolved, SECONDARY_ON_TINT) ? out : withSecondary(out, own, palette, slots);
+  return "fillTintNeutralStrong" in own || clears(resolved, SOLID_LABEL) ? read : withSolidLabel(read, palette, slots);
 }
+
+/** The label of a solid neutral tag (D207). */
+const SOLID_LABEL = solidNeutralPairs.filter((p) => p.fg === "fgPrimary");
 
 const SECONDARY_ON_TINT = wcagAAPairs.filter((p) => p.fg === "fgSecondary" && p.bg.startsWith("fillTint"));
 
 const clears = (resolved: ResolvedTheme, pairs: ContrastPair[]) => checkContrast(resolved, pairs).every((r) => r.pass);
+
+/** The theme with the first alpha, in hundredths, at which `name` passes, or undefined. */
+function withAlpha(theme: ThemeDef, name: string, step: 1 | -1, limit: number, pairs: ContrastPair[], palette: Palette, slots: SlotMap): ThemeDef | undefined {
+  for (let a = Math.round((theme[name]!.alpha ?? 1) * 100) + step; a * step <= limit * step; a += step) {
+    const next = { ...theme, [name]: { ...theme[name]!, alpha: a / 100 } };
+    if (clears(resolve(next, palette, slots), pairs)) return next;
+  }
+  return undefined;
+}
+
+/** A solid neutral tag's tint, thinned under a pale ink until its label reads:
+ * on every surface, or where a row is out of reach on the page and a Panel. The
+ * label was on `fillNeutral3`, so a theme that built before this still does. */
+function withSolidLabel(theme: ThemeDef, palette: Palette, slots: SlotMap): ThemeDef {
+  const atRest = SOLID_LABEL.filter((p) => ["bgPrimary", "bgSecondary"].includes((p.over ?? []).join()));
+  const thinned = (pairs: ContrastPair[]) => withAlpha(theme, "fillTintNeutralStrong", -1, 0, pairs, palette, slots);
+  return thinned(SOLID_LABEL) ?? thinned(atRest) ?? theme;
+}
 
 /** Secondary text on a custom theme's tints (D197): more of the ink, by
  * hundredths, when the theme leaves `fgSecondary` to its base. One it sets is
@@ -74,14 +96,8 @@ const clears = (resolved: ResolvedTheme, pairs: ContrastPair[]) => checkContrast
  * instead, unless the theme sets that too: for every surface, or where a row
  * is out of reach for the page and a Panel. What is left is a warning. */
 function withSecondary(theme: ThemeDef, own: ThemeDef, palette: Palette, slots: SlotMap): ThemeDef {
-  /** The first alpha, in hundredths, at which `name` passes, or undefined. */
-  const solveAlpha = (name: string, step: 1 | -1, limit: number, pairs: ContrastPair[]): ThemeDef | undefined => {
-    for (let a = Math.round((theme[name]!.alpha ?? 1) * 100) + step; a * step <= limit * step; a += step) {
-      const next = { ...theme, [name]: { ...theme[name]!, alpha: a / 100 } };
-      if (clears(resolve(next, palette, slots), pairs)) return next;
-    }
-    return undefined;
-  };
+  const solveAlpha = (name: string, step: 1 | -1, limit: number, pairs: ContrastPair[]) =>
+    withAlpha(theme, name, step, limit, pairs, palette, slots);
   const raised = "fgSecondary" in own ? undefined : solveAlpha("fgSecondary", 1, 100, SECONDARY_ON_TINT);
   if (raised) return raised;
   const onNeutral = SECONDARY_ON_TINT.filter((p) => p.bg === "fillTintNeutral");

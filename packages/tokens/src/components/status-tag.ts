@@ -7,7 +7,7 @@
  * mark inside it is a hole in the shape, so it has no token. A lone StatusGlyph
  * takes the subtle -glyph. The outlines are gated at 3:1 (nonTextPairs). */
 export const statusTagVars: Record<string, string> = {
-  "neutral-bg": "var(--psi-fill-neutral3)",
+  "neutral-bg": "var(--psi-fill-tint-neutral-strong)",
   "neutral-fg": "var(--psi-fg-primary)",
   "neutral-glyph": "var(--psi-fg-primary)",
 

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
 import { hasOpenLightDismissPopover, hasOpenPsiPopover } from "../Dialog/escape.js";
-import { subscribeModals, topmostOpenModal } from "../Dialog/modalStack.js";
+import { hasOpenModal, subscribeModals, topmostOpenModal } from "../Dialog/modalStack.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 
 const FOCUSABLE =
@@ -86,10 +86,10 @@ export function useSidebarOverlay({ active, sidebarRef, scrimRef, onClose }: Opt
     const doc = sidebar.ownerDocument;
     const onKeyDown = (event: KeyboardEvent) => {
       // An Escape has one job. Something above the sidebar takes it first: a
-      // hint or a Menu prevents it, a dialog is open, or the browser will close
-      // a popover.
+      // hint or a Menu prevents it, a dialog is open (in a shadow root too,
+      // D207), or the browser will close a popover.
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
-      if (topmostOpenModal() || doc.activeElement?.closest("dialog[open]")) return;
+      if (hasOpenModal(doc) || doc.activeElement?.closest("dialog[open]")) return;
       if (hasOpenLightDismissPopover(sidebar) || hasOpenPsiPopover(sidebar)) return;
       event.preventDefault();
       onCloseRef.current();

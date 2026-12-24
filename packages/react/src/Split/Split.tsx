@@ -4,7 +4,7 @@ import { useWords } from "../PsiProvider/words.js";
 import styles from "./split.module.css";
 import { SplitPane, type SplitPaneProps } from "./SplitPane.js";
 import { SplitPaneContext } from "./SplitContext.js";
-import { collapseTarget, collapsedPane, resolveSize, restoreSize, sizeRange, stepSize, type SplitLimits } from "./splitSize.js";
+import { cleanMin, collapseTarget, collapsedPane, resolveSize, restoreSize, sizeRange, stepSize, type SplitLimits } from "./splitSize.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
@@ -15,6 +15,9 @@ export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "childr
   /** Names the handle, such as "Resize orders and detail". Or pass
    * `aria-labelledby`. */
   label?: string;
+  /** Names the split as a whole, for a screen reader (D207): the root becomes a
+   * `group`. Worth it where a page has several; the panes have names already. */
+  groupLabel?: string;
   /** Names the handle by another element's id. */
   "aria-labelledby"?: string;
   /** The first pane's share in whole percent. Controlled: pair with
@@ -37,8 +40,6 @@ export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "childr
   ref?: Ref<HTMLDivElement>;
 }
 
-/** A minimum share as the handle can use it: whole percent, 0–50, default 10. */
-const cleanMin = (v: number | undefined) => (v == null || Number.isNaN(v) ? 10 : Math.min(50, Math.max(0, Math.round(v))));
 /** A size that is a finite number, else absent. */
 const finite = (v: number | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
@@ -70,6 +71,7 @@ const finite = (v: number | undefined) => (typeof v === "number" && Number.isFin
 export function Split({
   orientation,
   label,
+  groupLabel,
   "aria-labelledby": labelledBy,
   size: sizeProp,
   defaultSize: defaultSizeProp,
@@ -216,6 +218,7 @@ export function Split({
 
   return (
     <div
+      {...(groupLabel != null && { role: "group", "aria-label": groupLabel })}
       {...rest}
       ref={setRef}
       data-psi-split=""

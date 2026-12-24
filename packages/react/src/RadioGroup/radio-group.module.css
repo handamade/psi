@@ -31,6 +31,11 @@
   color: var(--psi-radio-group-fg);
 }
 
+/* The hidden input's containing block, as on Checkbox (D207). */
+.label {
+  position: relative;
+}
+
 .disabled {
   opacity: 0.4;
   cursor: not-allowed;

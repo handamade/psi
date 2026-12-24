@@ -71,6 +71,10 @@ Use one or both. Each works at once or with `sidebarMotion="slide"`. Each needs 
 
 **Over the page** the sidebar holds the keyboard until it closes. Escape, a press beside it and following a link all close it, and focus goes back to your button. A link that opens a new tab leaves it open. So does one whose `onClick` calls `stopPropagation()`, for a link that opens a `Dialog` over the sidebar. The dimmed part is a button for people who use a screen reader on a touch screen. Translate its name with `words={{ AppShell: { closeSidebarLabel: "…" } }}` on `PsiProvider`.
 
+## Move between the parts by keyboard
+
+F6 goes from the header to the sidebar to the page, and Shift+F6 goes back. A screen reader says "Header" and "Sidebar" there: `headerLabel` and `sidebarLabel` in `words.AppShell` replace them. F8 goes to the notifications. See [Two keys that move focus](/docs/get-started/focus/#two-keys-that-move-focus).
+
 ## Timing
 
 `--psi-app-shell-sidebar-duration` and `--psi-app-shell-sidebar-ease` time the slide: the column, the fade and the page's corner. They are yours to set, and to use for anything of your own that moves with the sidebar:

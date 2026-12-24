@@ -7,7 +7,9 @@ import { handBackFocus, isFocusLost, isNowhere, useLatestRef } from "../internal
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { controlInPlace } from "../internal/focus/inPlace.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useFocusKey } from "./focusKey.js";
 import { useSpokenToasts } from "./useSpokenToasts.js";
+import { useTallStack } from "./useTallStack.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./toast.module.css";
 
@@ -29,6 +31,12 @@ export interface ToastRegionProps extends Omit<HTMLAttributes<HTMLDivElement>, "
    * focus where it is. Not called when focus had already gone elsewhere. See
    * the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<ToastFocusReturnReason>) => void;
+  /** The key that puts focus on the stack while it holds a toast (D207), written
+   * as `KeyboardEvent.key` with any modifiers before it: `"F8"`, `"Alt+T"`.
+   * *Tab* then goes to its buttons. It does nothing where someone types, and
+   * under a modal dialog. `null` turns it off. Tell your users about it.
+   * @default "F8" */
+  focusKey?: string | null;
   /** Accessible name for the region landmark. @default "Notifications" */
   "aria-label"?: string;
   /** The stack — `Toast` and `Announcement` elements, each routed to a live
@@ -127,6 +135,13 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * one from a region that was there before, and needs nothing moved. Under a `PsiProvider` the wrappers are not live, and the provider says
  * each item.
  *
+ * Over another library's modal with no Psi `Dialog` under it, or one in a shadow
+ * root, nothing is heard: put a `PsiProvider` with `announce` in that modal.
+ *
+ * **One key goes to the stack (D207)**: F8, or the one in `focusKey`.
+ * Changed in 0.48.0: F8 did nothing. An app that uses it passes another key, or
+ * `null`.
+ *
  * **A toast that held focus hands it on when it goes (D136).** To the toast now
  * at its position (its dismiss button, else its first control; the new last
  * if it was last), then, once the stack is empty, back to the element focused
@@ -139,6 +154,7 @@ export function ToastRegion({
   "aria-label": ariaLabel,
   children,
   onFocusReturn,
+  focusKey = "F8",
   className,
   ref,
   ...rest
@@ -149,6 +165,8 @@ export function ToastRegion({
   const spoken = useSpokenToasts(innerRef);
 
   const setRef = useMergedRef(innerRef, ref);
+  useTallStack(innerRef);
+  useFocusKey(innerRef, focusKey);
 
   useEffect(() => {
     const el = innerRef.current;
@@ -208,7 +226,10 @@ export function ToastRegion({
     const observer = new MutationObserver(() => {
       const before = snapshot;
       snapshot = toastsIn(root);
-      if (!held || held.isConnected) return;
+      // D207: its key puts focus on the region itself, which stays when the last
+      // toast goes, and has nothing left to focus.
+      const emptied = held === root && before.length > 0 && snapshot.length === 0;
+      if (!held || (held.isConnected && !emptied)) return;
       const lost = held;
       held = null;
       // D147: focus went somewhere else first (a consumer moved it during its
@@ -271,7 +292,7 @@ export function ToastRegion({
         ref={setRef}
         role="region"
         // D136: focusable by script only — the last place a removed toast's
-        // focus can go. Never in the Tab order.
+        // focus can go, and where focusKey goes (D207). Never in the Tab order.
         tabIndex={-1}
         popover="manual"
         aria-label={ariaLabel ?? words["aria-label"] ?? "Notifications"}

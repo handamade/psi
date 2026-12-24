@@ -48,7 +48,7 @@ export const navTreeVars: Record<string, string> = {
   "icon-gap": "var(--psi-space-8)",
   // D189: the side padding of an entry and of a group's button. The guide
   // line, the bar on it and --psi-navbar-brand-inset are computed from it, so
-  // a value needs its unit: 0px, not --psi-space-0, which is a bare 0.
+  // a value needs its unit: 0px, not a bare 0.
   "item-padding-inline": "var(--psi-space-12)",
   // D189: between top-level rows. Entries inside a group keep space-2.
   gap: "var(--psi-space-2)",

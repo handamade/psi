@@ -38,9 +38,9 @@ describe("the gate (D197)", () => {
     expect(nonTextPairs).toContainEqual({ fg: "fgSecondary", bg: "fillTintNeutral", minRatio: 3 });
   });
 
-  it("holds a danger menu item on the hovered row", () => {
+  it("holds a danger menu item on the hovered row, and the pressed one (D207)", () => {
     expect(componentTextPairs(componentVars).filter((p) => p.token === "menu-item-fg-danger").map((p) => p.surface))
-      .toEqual(["menu-bg", "menu-item-bg-hover"]);
+      .toEqual(["menu-bg", "menu-item-bg-hover", "menu-item-bg-active"]);
   });
 
   for (const [name, theme, palette, slots] of themes) {

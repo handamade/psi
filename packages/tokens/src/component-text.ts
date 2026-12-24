@@ -52,7 +52,7 @@ const SURFACES: Record<string, readonly string[]> = {
   "select-chevron-fg": ["select-bg"],
   "select-status-fg": ["select-bg"],
   "menu-item-fg": ["menu-bg", "menu-item-bg-hover"],
-  "menu-item-fg-danger": ["menu-bg", "menu-item-bg-hover"],
+  "menu-item-fg-danger": ["menu-bg", "menu-item-bg-hover", "menu-item-bg-active"],
   "menu-text-fg": ["menu-bg"],
   "navbar-link-fg": ["navbar-bg"],
   "navbar-link-fg-hover": ["navbar-bg"],

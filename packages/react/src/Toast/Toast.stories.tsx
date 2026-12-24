@@ -1,7 +1,10 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
+import { Checkbox } from "../Checkbox/Checkbox.js";
+import { DatePicker } from "../DatePicker/DatePicker.js";
 import { Dialog } from "../Dialog/Dialog.js";
+import { Input } from "../Input/Input.js";
 import { Announcement } from "./Announcement.js";
 import { Toast } from "./Toast.js";
 import { ToastProvider } from "./ToastProvider.js";
@@ -258,6 +261,35 @@ export const Timers: StoryObj<typeof ToastProvider> = {
   render: () => (
     <ToastProvider>
       <TimersDemo />
+    </ToastProvider>
+  ),
+};
+
+/** D207 — a toast of many lines, and the key that goes to the stack. Drives
+ * apps/storybook/vr/toast-reach.interaction.spec.ts. */
+function ReachDemo() {
+  const toast = useToast();
+  const long = () =>
+    toast.show({
+      variant: "danger",
+      message: Array.from({ length: 10 }, (_, i) => <span key={i} style={{ display: "block" }}>Line {i + 1} of what went wrong.</span>),
+    });
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <Button onClick={() => void long()}>Long</Button>
+      <Button onClick={() => void toast.show({ variant: "danger", message: "Order 7 was rejected." })}>Short</Button>
+      <Input aria-label="Note" />
+      <Checkbox aria-label="Agree" />
+      <DatePicker aria-label="Due" locale="en-GB" today="2026-12-24" defaultValue="2026-12-24" />
+    </div>
+  );
+}
+
+export const Reach: StoryObj<typeof ToastProvider> = {
+  tags: ["no-vr"],
+  render: () => (
+    <ToastProvider>
+      <ReachDemo />
     </ToastProvider>
   ),
 };

@@ -275,5 +275,24 @@ export const nonTextPairs: ContrastPair[] = [
   { fg: "fgStaticWhite", bg: "fillSuccess", minRatio: 3 },
   { fg: "fgStaticBlack", bg: "fillWarning", minRatio: 3 },
   { fg: "fgStaticWhite", bg: "fillDanger", minRatio: 3 },
-  { fg: "fgPrimary", bg: "fillNeutral3", minRatio: 3 },
+  { fg: "fgPrimary", bg: "fillTintNeutralStrong", minRatio: 3 },
 ];
+
+/** A solid neutral tag (D207): its background against what it sits on, and its
+ * label on it. It was `fillNeutral3`, a hovered row's own colour, and 1.06 on
+ * the light page. WCAG asks nothing of the first, as with a subtle tag above:
+ * Psi's own themes are held to it and a consumer's is warned. */
+export const solidNeutralPairs: ContrastPair[] = [
+  ...TAG_SURFACES.map(([bg, ...over]) => ({ fg: "fillTintNeutralStrong", bg: bg!, ...(over.length > 0 && { over }), minRatio: 1.2 })),
+  ...TAG_SURFACES.map((over) => ({ fg: "fgPrimary", bg: "fillTintNeutralStrong", over, minRatio: 4.5 })),
+];
+
+/** A link, and a `Field`'s error, in an `InlineAlert` or a `Banner` of any
+ * status, on the page and on a Panel (D207). Psi's own themes and the ones
+ * generated from a brand are held to it; a consumer's is warned. */
+export const alertTextPairs: ContrastPair[] = ["fgAccent", "fgDanger"].flatMap((fg) => [
+  { fg, bg: "fillNeutral3", minRatio: 4.5 },
+  ...["Success", "Warning", "Danger"].flatMap((status) =>
+    [["bgPrimary"], ["bgSecondary"]].map((over) => ({ fg, bg: `fillTint${status}`, over, minRatio: 4.5 })),
+  ),
+]);
