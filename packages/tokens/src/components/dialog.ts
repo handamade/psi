@@ -26,4 +26,9 @@ export const dialogVars: Record<string, string> = {
   "header-gap": "var(--psi-space-12)",
   "heading-gap": "var(--psi-space-4)",
   "footer-gap": "var(--psi-space-8)",
+  // D201: the line at an edge of the body with content beyond it, mixed as
+  // LongList's is. And how wide text runs in a 960 or 1200 dialog: a literal,
+  // like --psi-field-stack-max-width.
+  edge: "color-mix(in oklab, currentColor 40%, transparent)",
+  "text-max-width": "640px",
 };

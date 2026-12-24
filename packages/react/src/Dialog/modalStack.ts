@@ -28,6 +28,14 @@ const openModals: OpenModal[] = [];
  * removed leaves the list: its own effect reopens it. */
 const hiddenModals: OpenModal[] = [];
 
+/** D201: on a dialog while showModal() runs. Its scrolling parts do not scroll
+ * then, because Chromium and Firefox give a scroll container the first focus,
+ * before the controls. */
+const OPENING = "data-psi-opening";
+
+/** D201: on a dialog that closes with no closing animation. */
+export const STILL = "data-psi-still";
+
 export function forgetHidden(el: HTMLDialogElement): void {
   const i = hiddenModals.findIndex((m) => m.el === el);
   if (i !== -1) hiddenModals.splice(i, 1);
@@ -87,10 +95,16 @@ function openModalsInside(el: HTMLDialogElement): OpenModal[] {
  * must return to, then open them again above this one. */
 export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void {
   const inside = openModalsInside(el);
-  for (const inner of inside) closeTracked(inner.el);
+  for (const inner of inside) closeTracked(inner.el, true);
   const show = (modal: Omit<OpenModal, "over">) => {
     const over = new Set(otherModals(modal.el.ownerDocument));
-    modal.el.showModal();
+    modal.el.removeAttribute(STILL);
+    modal.el.setAttribute(OPENING, "");
+    try {
+      modal.el.showModal();
+    } finally {
+      modal.el.removeAttribute(OPENING);
+    }
     forgetModal(modal.el);
     openModals.push({ ...modal, over });
     tellSubscribers();
@@ -105,10 +119,12 @@ export function showModalTracked(el: HTMLDialogElement, owner: ModalOwner): void
   }
 }
 
-/** Take the element off the stack, then close() it, recording that Psi did. */
-export function closeTracked(el: HTMLDialogElement): void {
+/** Take the element off the stack, then close() it, recording that Psi did.
+ * D201: `still` for a dialog that goes at once, without its closing animation. */
+export function closeTracked(el: HTMLDialogElement, still = false): void {
   forgetModal(el);
   if (!el.open) return; // close() does nothing, and fires no event
+  if (still) el.setAttribute(STILL, "");
   const record = {};
   const records = ownCloses.get(el) ?? [];
   records.push(record);

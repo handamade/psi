@@ -95,9 +95,10 @@ picture stays, for 200ms: the `move` preset (D141).
   transformed parent. The two ways around that, moving the element or making it
   a popover for 200ms, both risk focus.
 - **It vanishes as before** when the app removes it while open, or Suspense or
-  `<Activity>` hides it, and when its content changes size in the render that
-  closes it. That last one is the common `open={item != null}` whose body reads
-  `item`: it would shrink to an empty box and then fade. Holding the old
+  `<Activity>` hides it, and when its content changes size as it closes, in the
+  same render or while it fades. That last one is the common
+  `open={item != null}` whose body reads `item`, and the search dialog that
+  drops its results in an effect: either would shrink on the way out. Holding the old
   content instead was rejected: a nested dialog in it would stay open, and the page
   inert, for 200ms.
 - Gone under reduced motion: the preset's duration is then 0.01ms.
@@ -113,7 +114,7 @@ the entrance reads it too.
 
 ## What an app can notice
 
-- DOM: `children` are inside two more elements.
+- DOM: `children` are inside three more elements.
 - Chromium only: a long drawer focuses its first control and not its panel.
 - With focus on the close button or a footer button, the arrow keys no longer scroll
   a long dialog. Tab to the body first.
