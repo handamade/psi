@@ -213,7 +213,7 @@ describe("ThemeConsole — mount-restore self-heal", () => {
     };
     localStorage.setItem(
       BRAND_KEY,
-      JSON.stringify({ vector: storedVector, cache: { "--psi-fg-primary": "#000000" } }),
+      JSON.stringify({ vector: storedVector, caches: { light: {}, dark: { "--psi-fg-primary": "#000000" } } }),
     );
     deriveThemeSpy.mockImplementationOnce(() => {
       throw new Error("solver: no longer clears AA for this hue");

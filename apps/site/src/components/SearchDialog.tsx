@@ -14,11 +14,16 @@ interface Pagefind {
   }>;
 }
 
+// `pagefind` writes this after a build, so nothing resolves it before. It is a
+// variable on purpose: Vite resolves a literal import even under @vite-ignore,
+// and `astro dev` then answered 500 for the header of every page (D209).
+const PAGEFIND: string = "/pagefind/pagefind.js";
+
 let pagefind: Promise<Pagefind> | null = null;
 function loadPagefind(): Promise<Pagefind> {
-  // Loaded on first open only; the path is outside Vite's graph on purpose.
+  // Loaded on first open only.
   // A rejected import is dropped from the cache so the next search retries it.
-  pagefind ??= (import(/* @vite-ignore */ "/pagefind/pagefind.js" as string) as Promise<Pagefind>).catch(
+  pagefind ??= (import(/* @vite-ignore */ PAGEFIND) as Promise<Pagefind>).catch(
     (err: unknown) => {
       pagefind = null;
       throw err;

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
-/** `breakpoints.md` (D31). docs.css and chrome.css bake the same 960px. */
+/** `breakpoints.md` (D31). home.css and chrome.css bake the same 960px. */
 export const WIDE = "(min-width: 960px)";
 
 /** A media query's state. The server and the first client render use

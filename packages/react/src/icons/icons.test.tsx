@@ -200,9 +200,22 @@ describe("Icons", () => {
     expect(line(IconArrowUp)).toEqual(line(IconArrowDown).map((y) => 24 - y));
   });
 
+  // D209 — light, dark and system, for a colour-mode control. Lucide's own nodes.
+  it("ships the colour-mode glyphs in Lucide's shapes (D209)", () => {
+    const nodes = (Icon: typeof IconArrowUp) => {
+      const svg = render(<Icon />).container.querySelector("svg")!;
+      expect(svg).toHaveAttribute("stroke", "currentColor");
+      expect(svg).toHaveAttribute("stroke-width", "2");
+      return [...svg.children].map((el) => el.tagName);
+    };
+    expect(nodes(allIcons.IconSun)).toEqual(["circle", ...Array(8).fill("path")]);
+    expect(nodes(allIcons.IconMoon)).toEqual(["path"]);
+    expect(nodes(allIcons.IconMonitor)).toEqual(["rect", "line", "line"]);
+  });
+
   it("gives every exported icon a 24-unit grid, aria-hidden and a default size of 20", () => {
     const entries = Object.entries(allIcons);
-    expect(entries.length).toBe(42);
+    expect(entries.length).toBe(45);
     for (const [name, Icon] of entries) {
       const svg = render(<Icon />).container.querySelector("svg");
       expect(svg, name).not.toBeNull();
@@ -238,7 +251,7 @@ describe("Icons", () => {
       return new Set(section!.match(/\bIcon[A-Z]\w*/g) ?? []);
     };
     const lucide = covered("Lucide");
-    for (const name of [...Object.keys(navSection), "IconColumns", "IconCalendar"]) expect(lucide.has(name), name).toBe(true);
+    for (const name of [...Object.keys(navSection), "IconColumns", "IconCalendar", "IconSun", "IconMoon", "IconMonitor"]) expect(lucide.has(name), name).toBe(true);
     const feather = covered("Feather");
     for (const name of ["IconDownload", "IconArrowUp"]) expect(feather.has(name), name).toBe(true);
     const exported = new Set(Object.keys(allIcons));

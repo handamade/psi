@@ -178,9 +178,25 @@
 .trace-rows td { padding: var(--psi-space-8); border-block-end: var(--psi-border-width) solid var(--psi-border-faint); vertical-align: top; overflow-wrap: anywhere; }
 .trace-from { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--psi-space-8) var(--psi-space-12); margin: var(--psi-space-12) 0 0; color: var(--psi-fg-secondary); font: 11.5px var(--psi-font-mono); }
 
-@media (max-width: 959px) {
+@media (max-width: 959.98px) {
   .surfaces-grid { grid-template-columns: minmax(0, 1fr); }
   .map-hint { display: block; }
+}
+/* Below 960px one view shows at a time, and the section keeps one height (D209).
+ * The ::after draws nothing and takes no taps: it is as tall as the map with its
+ * hint, and both views share its cell. The trace fills that cell and scrolls inside it. */
+.surfaces-narrow { display: grid; grid-template-columns: minmax(0, 1fr); }
+.surfaces-narrow::after { content: ""; inline-size: min(100%, 420px); aspect-ratio: 380 / 700; margin-block-end: var(--psi-space-24); pointer-events: none; }
+.surfaces-narrow::after, .surfaces-narrow > [role="tabpanel"] { grid-area: 2 / 1; }
+.surfaces-narrow > [role="tabpanel"]:has(> .trace) { position: relative; }
+.surfaces-narrow .trace { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.surfaces-narrow .trace > :last-child { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
+.surfaces-narrow .trace [role="tabpanel"] { flex: 1; min-block-size: 0; overflow: auto; }
+/* The server draws both views, for a page without JavaScript. With it, only the
+ * map shows from the start, below the room the Map and Trace control and its gap will take. */
+@media (max-width: 959.98px) and (scripting: enabled) {
+  .surfaces-grid { padding-block-start: calc(var(--psi-size-32) + var(--psi-space-16)); }
+  .surfaces-grid > .trace { display: none; }
 }
 .trace-rows td:first-child,
 .trace-rows td:last-child { white-space: nowrap; }
@@ -325,3 +341,10 @@
 @media (max-width: 959.98px) {
   .site-footer { padding-block-end: calc(var(--psi-space-24) + var(--site-bar-clearance)); }
 }
+
+/* The page for a wrong address (404.astro): the footer stays at the window's end. */
+.not-found { display: flex; flex-direction: column; min-block-size: 100dvh; }
+.not-found main { flex: 1; padding-block: var(--psi-space-80); }
+.not-found .home-wrap { display: grid; gap: var(--psi-space-12); }
+.not-found .home-wrap > p { max-inline-size: 60ch; }
+.not-found-actions { display: flex; flex-wrap: wrap; gap: var(--psi-space-12); margin-block-start: var(--psi-space-12); }

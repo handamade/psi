@@ -33,7 +33,7 @@
     color: var(--psi-fg-primary);
     font: var(--psi-text-16-24-regular);
     -webkit-font-smoothing: antialiased;
-    transition: background-color var(--psi-duration-200) var(--psi-ease-soft);
+    transition: background-color var(--psi-motion-move-duration) var(--psi-motion-move-ease);
   }
 
   h1,
