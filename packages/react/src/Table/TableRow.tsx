@@ -18,7 +18,8 @@ export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>,
    * takes a line across every column under the row, and is rendered only while
    * the row is open, so keep what it must not forget in your own state. Without it
    * the row has no button. It does not widen the columns: what may be wider than
-   * the table goes in a `TableContainer`. */
+   * the table goes in a `TableContainer`. A cell with a `rowSpan` over several body
+   * rows does not work with it: the detail comes between those rows. */
   detail?: ReactNode;
   /** The row's cells. */
   children: ReactNode;
@@ -56,7 +57,7 @@ export function TableRow({ rowId, selectLabel, detail, children, className, ref,
     <tr
       {...rest}
       ref={ref}
-      className={[styles.row, className].filter(Boolean).join(" ")}
+      className={[styles.row, isOpen && styles.rowOpen, className].filter(Boolean).join(" ")}
       data-row-id={rowId}
       data-selected={isSelected || undefined}
       {...(isOpen && { "data-expanded": "" })}

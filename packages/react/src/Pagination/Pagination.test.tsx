@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { useEffect, useState } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Pagination, paginationRange, pagerItems, typedPage } from "./Pagination.js";
@@ -423,7 +423,7 @@ function Pager({ start = 2, pageCount = 13, onAsk, ...rest }: { start?: number; 
 }
 
 describe("typedPage (D200)", () => {
-  it.each([["7", 7], [" 7 ", 7], ["0", 1], ["999", 100], ["1,234", 100], ["1.234", 100], ["007", 7]])("%j is %i of 100", (text, page) => {
+  it.each([["7", 7], [" 7 ", 7], ["0", 1], ["999", 100], ["1,234", 100], ["1.234", 100], ["007", 7], ["１２", 12], ["١٢", 12], ["१२", 12], ["۱۲", 12], ["1\u00a0234", 100]])("%j is %i of 100", (text, page) => {
     expect(typedPage(text, 100)).toBe(page);
   });
   it.each([[""], ["x"], ["1.5"], ["-3"], ["1e3"], ["12,34"]])("%j is none", (text) => {
@@ -460,6 +460,29 @@ describe("Pagination's field (D200)", () => {
     await userEvent.clear(field());
     await userEvent.type(field(), "2{Enter}");
     expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("leaves the Enter that ends a composition alone, Safari's too", async () => {
+    const asked = vi.fn();
+    render(<Pager goToPage onAsk={asked} />);
+    await userEvent.type(field(), "7");
+    fireEvent.keyDown(field(), { key: "Enter", isComposing: true });
+    fireEvent.keyDown(field(), { key: "Enter", keyCode: 229 });
+    expect(asked).not.toHaveBeenCalled();
+    fireEvent.keyDown(field(), { key: "Enter", keyCode: 13 });
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the numbers together beside a range or a field, and in one place while the count is away", () => {
+    const at = (itemCount?: number) => <Pagination page={2} pageCount={3} itemCount={itemCount} pageSize={itemCount && 50} onPageChange={() => {}} />;
+    const { rerender } = render(at());
+    const nav = screen.getByRole("navigation");
+    expect(button("2").parentElement).toBe(nav);
+    rerender(at(120));
+    const two = button("2");
+    expect(two.parentElement).not.toBe(nav);
+    rerender(at());
+    expect(button("2")).toBe(two);
   });
 
   it("is off when there are no pages", () => {
@@ -561,6 +584,46 @@ describe("Pagination while a page loads (D200)", () => {
     expect(isBusy(button("Next page"))).toBe(true);
     finish();
     expect(button("Next page")).toHaveFocus();
+  });
+
+  it("keeps focus on the arrow until busy ends when busy comes an effect later", async () => {
+    render(<Loading when="effect" start={12} />);
+    const next = button("Next page");
+    next.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(isBusy(next)).toBe(true);
+    expect(next).toHaveFocus();
+    finish();
+    expect(button("13")).toHaveFocus();
+  });
+
+  it("does not leave focus on another arrow that the page has ended", async () => {
+    render(<Loading start={2} firstAndLast />);
+    button("First page").focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.tab();
+    expect(button("Previous page")).toHaveFocus();
+    finish();
+    expect(button("Previous page")).toBeDisabled();
+    expect(button("1")).toHaveFocus();
+  });
+
+  it("leaves focus alone when the user has gone elsewhere meanwhile", async () => {
+    render(<Loading start={12} />);
+    button("Next page").focus();
+    await userEvent.keyboard("{Enter}");
+    act(() => (document.activeElement as HTMLElement).blur());
+    finish();
+    expect(document.body).toHaveFocus();
+  });
+
+  it("puts no loader on a press whose page came at once", async () => {
+    const at = (page: number, busy: boolean) => <Pagination page={page} pageCount={13} busy={busy} onPageChange={() => {}} />;
+    const { rerender } = render(at(3, false));
+    await userEvent.click(button("Next page"));
+    rerender(at(4, false));
+    rerender(at(4, true));
+    expect(isBusy(button("Next page"))).toBe(false);
   });
 
   it("shows no loader for a load nobody pressed for, and none on an old press", async () => {

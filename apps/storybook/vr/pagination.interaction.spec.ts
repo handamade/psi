@@ -111,6 +111,26 @@ test("a phone gives the range and the field a line each, and no ends @interactio
   expect(m.wide).toBe(0);
 });
 
+test("a full pager wraps where it does not fit, with its numbers on one line @interaction", async ({ page }) => {
+  for (const id of ["all-parts", "all-parts-size-40"]) {
+    for (const width of [561, 600, 768, 1000]) {
+      await page.setViewportSize({ width, height: 640 });
+      await parts(page, id);
+      const m = await page.evaluate(() => {
+        const nav = document.querySelector("#storybook-root nav")!;
+        const box = nav.getBoundingClientRect();
+        const tops = [...nav.querySelectorAll("button")].slice(0, -1).filter((b) => b.offsetWidth).map((b) => b.getBoundingClientRect().top);
+        return {
+          wide: document.documentElement.scrollWidth - innerWidth,
+          past: [...nav.querySelectorAll("button, input")].filter((e) => e.getBoundingClientRect().right > box.right + 0.5).length,
+          lines: new Set(tops).size,
+        };
+      });
+      expect(m, `${id} at ${width}`).toEqual({ wide: 0, past: 0, lines: 1 });
+    }
+  }
+});
+
 test("a typed page and a page that takes a moment: one request, focus kept, then on to the last page @interaction", async ({ page }) => {
   await parts(page, "loading");
   const next = page.getByRole("button", { name: "Next page" });

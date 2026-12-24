@@ -559,7 +559,7 @@
 
 /* A row and its detail are one: no line between them. The line keeps its pixel,
    so the row's text stays where it was. */
-.row[data-expanded] > * {
+.row.rowOpen > * {
   border-bottom-color: transparent;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./pagination.module.css";
@@ -6,8 +6,8 @@ import { Button } from "../Button/Button.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { Input } from "../Input/Input.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
-import { isFocusLost } from "../internal/focus/focusReturn.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
+import { useEndFocus } from "../internal/useEndFocus.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 import { usePressedPager } from "../internal/usePressedPager.js";
 
@@ -116,12 +116,21 @@ export interface PaginationRange {
   itemCount: number;
 }
 
+/** The zeros of the digits a locale may write a number in instead of 0 to 9:
+ * Arabic, Persian, Devanagari, Bengali, Tibetan, Burmese. */
+const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xf20, 0x1040];
+
 /** The page a reader typed, held to the pages there are; undefined when it is no
- * number. "1,234", "1.234" and "1 234" are one number; "1.5" is none. Exported
- * for tests; not part of the package's public API. */
+ * number. "1,234", "1.234" and "1 234" are one number; "1.5" is none. Digits the
+ * range beside the field may be written in count, and an input method's
+ * full-width ones. Exported for tests; not part of the package's public API. */
 export function typedPage(text: string, pageCount: number): number | undefined {
-  const typed = text.trim();
-  if (!/^\d+$|^\d{1,3}(?:[.,'’\s]\d{3})+$/.test(typed)) return undefined;
+  const typed = text.normalize("NFKC").trim().replace(/\p{Nd}/gu, (digit) => {
+    const code = digit.codePointAt(0)!;
+    const zero = ZEROS.find((z) => code >= z && code < z + 10);
+    return zero === undefined ? digit : String(code - zero);
+  });
+  if (!/^\d+$|^\d{1,3}(?:[.,'’٬\s]\d{3})+$/.test(typed)) return undefined;
   return Math.min(Math.max(Number(typed.replace(/\D/g, "")), 1), pageCount);
 }
 
@@ -237,7 +246,8 @@ const PATHS = {
  * 0.47.0: they were 32px there too (D196).
  *
  * `itemCount` with `pageSize`, `firstAndLast` and `goToPage` each add a part; at
- * or below 560px the range and the field take a line of their own (D200).
+ * or below 560px the range and the field take a line of their own, and above it
+ * when they do not fit beside the numbers (D200).
  *
  * Changed in 0.48.0: a page number is as tall as the arrows beside it, 32px, or 24
  * in compact density; it was 2px taller. The buttons are `type="button"`, so in a
@@ -282,42 +292,22 @@ export function Pagination({
     );
   }
 
-  // D127: an arrow that disables itself on the first or last page would take
-  // keyboard focus with it — the browser leaves it on a disabled button that
-  // draws no ring and answers no key, or drops it to the body. So when the
-  // arrow that had focus is disabled by the page change, focus moves to the
-  // current page's button, whose aria-current tells a screen reader where the
-  // user landed. Only from the arrow that had focus (a pointer click in Safari
-  // focuses nothing), and only while focus is still on it or on the body (a
-  // user who has moved on, or a consumer that sent focus to a caption, is
-  // left alone; the consumer's effect runs after this one).
-  //
-  // D200: while busy nothing of this happens. The page is not there yet, and
-  // the arrow is busy rather than disabled, so it keeps focus. It happens when
-  // busy ends.
+  // D127: focus leaves an arrow that has reached an end for the current page's
+  // button, whose aria-current tells a screen reader where the user landed.
+  const navRef = useRef<HTMLElement>(null);
+  const ends = useEndFocus(busy, `${effectivePage}/${pageCount}`, () => navRef.current?.querySelector<HTMLElement>('[aria-current="page"]'));
   const { status, press, release, onBlur } = usePageAnnouncement(
     voice,
     hasPages && !busy ? effectivePage : undefined,
     voice.speaks && hasPages ? (pageMessage ?? words.pageMessage ?? defaultPageMessage)(effectivePage, pageCount) : "",
   );
   const loading = usePressedPager<string>(busy, effectivePage);
-  const navRef = useRef<HTMLElement>(null);
-  const pressedArrow = useRef<HTMLElement | null>(null);
   const goTo = (key: string, target: number, from: HTMLElement) => {
-    pressedArrow.current = from === document.activeElement ? from : null;
+    ends.press(from);
     press(from);
-    loading.press(key, target);
+    loading.press(key);
     onPageChange(target);
   };
-  useEffect(() => {
-    if (busy) return;
-    const arrow = pressedArrow.current;
-    pressedArrow.current = null;
-    if (!(arrow instanceof HTMLButtonElement) || !arrow.disabled) return;
-    // D147: the one rule — focus still on the disabled arrow, or fallen to nowhere.
-    if (!isFocusLost(arrow)) return;
-    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
-  }, [effectivePage, pageCount, busy]);
 
   /** What a button is while a page loads: the pressed one has the loader. */
   const during = (key: string) =>
@@ -383,39 +373,30 @@ export function Pagination({
     if (target !== effectivePage) goTo("typed", target, from);
   };
   const onFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Not while an input method is composing: that Enter is its own.
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    // Not while an input method is composing: that Enter is its own. Safari sends
+    // it after the composition has ended, with 229 for a key code.
+    if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
     // Enter in a field submits the form around it.
     event.preventDefault();
     goToTyped(event.currentTarget);
   };
+
+  // The arrows and numbers stay on one line when the range or the field does not
+  // fit beside them, so they are one element then. It stays once it is there: an
+  // app may have no itemCount for a moment, and focus is on a button inside.
+  const parts = ranged || goToPage;
+  const [grouped, setGrouped] = useState(parts);
+  if (parts && !grouped) setGrouped(true);
 
   const items = hasPages ? pagerItems(effectivePage, pageCount, siblingCount) : [];
   // Every slot is as wide as the widest number (D127): with tabular numerals,
   // every number of this many digits has one width.
   const digits = hasPages ? String(Math.trunc(pageCount)).length : 1;
   const navStyle = { "--psi-pagination-digits": digits } as CSSProperties;
-  return (
-    <nav
-      ref={navRef}
-      aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
-      className={[styles.nav, (ranged || goToPage) && styles.lines, className].filter(Boolean).join(" ")}
-      style={navStyle}
-      data-size={size}
-      data-busy={busy || undefined}
-      onBlur={(event) => {
-        onBlur(event);
-        loading.onBlur(event);
-      }}
-    >
-      {ranged && (
-        <span className={styles.range} data-widest={rangeOf(Math.max(1, Math.ceil(itemCount / pageSize)))}>
-          {rangeOf(Math.max(1, effectivePage))}
-        </span>
-      )}
+  const buttons = (
+    <>
       {firstAndLast && arrow("first", firstLabel ?? words.firstLabel ?? "First page", 1, "wide")}
       {arrow("previous", previousLabel ?? words.previousLabel ?? "Previous page", effectivePage - 1)}
-
       {items.map((item) =>
         item.kind === "ellipsis" ? (
           <span
@@ -438,7 +419,7 @@ export function Pagination({
             aria-current={item.page === effectivePage ? "page" : undefined}
             onClick={() => {
               release();
-              loading.press(String(item.page), item.page);
+              loading.press(String(item.page));
               onPageChange(item.page);
             }}
           >
@@ -446,9 +427,31 @@ export function Pagination({
           </Button>
         ),
       )}
-
       {arrow("next", nextLabel ?? words.nextLabel ?? "Next page", effectivePage + 1)}
       {firstAndLast && arrow("last", lastLabel ?? words.lastLabel ?? "Last page", pageCount, "wide")}
+    </>
+  );
+  return (
+    <nav
+      ref={navRef}
+      aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
+      className={[styles.nav, parts && styles.lines, className].filter(Boolean).join(" ")}
+      style={navStyle}
+      data-size={size}
+      data-busy={busy || undefined}
+      onFocus={ends.onFocus}
+      onBlur={(event) => {
+        ends.onBlur(event);
+        onBlur(event);
+        loading.onBlur(event);
+      }}
+    >
+      {ranged && (
+        <span className={styles.range} data-widest={rangeOf(Math.max(1, Math.ceil(itemCount / pageSize)))}>
+          {rangeOf(Math.max(1, effectivePage))}
+        </span>
+      )}
+      {grouped ? <span className={styles.pages}>{buttons}</span> : buttons}
       {goToPage && (
         <span className={styles.goTo}>
           <label htmlFor={fieldId}>{goToLabel ?? words.goToLabel ?? "Go to page"}</label>

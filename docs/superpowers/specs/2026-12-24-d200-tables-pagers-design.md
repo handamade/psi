@@ -55,6 +55,7 @@ Read and measured on `a645c36a`, in Chromium, from the built Storybook.
   row. No line is drawn between the two. The detail starts where the first column's text does.
 - **Opening a row does not move the columns.** The detail's own width is not counted (`contain: inline-size`), so a wide
   table in it needs its own `TableContainer`.
+- **A `rowSpan` over several body rows does not go with a detail,** which would come between them. Development builds warn.
 - **In a `TableContainer` that scrolls sideways the detail stays in view,** as wide as the visible part.
 - **Cost.** A row reads its selection and its open state through the one subscription it already had. Opening a row renders
   that row and, when "all" changes, the header's button. D172's tests are extended, not relaxed.
@@ -97,10 +98,11 @@ and wrap to its width. Up and down it still scrolls away. A prop, because it add
   anything else changes nothing. A button, because a phone's number pad has no Enter. It is not a `<form>`, so a pager can
   stand in one, and Enter does not submit the form around it. For the same reason every button of both pagers is now
   `type="button"`: before, a page button in a form submitted it.
-- At or below 560px the range and the field take lines of their own.
+- At or below 560px the range and the field take lines of their own; above it they do when they do not fit beside the
+  numbers, which stay on one line. With either part the arrows and numbers are wrapped in one more element.
 - **`busy`** on both pagers: no press asks for a page. The button that was pressed shows the loader and keeps focus, also
   when it has just reached an end; the others are `aria-disabled` at full strength, so a quick load does not flash the pager.
-  Focus moves (D127) and the new page is said (D182) when `busy` ends, not before: that is when the page is there.
+  An arrow that focus went to meanwhile and that ends disabled hands focus on too. Focus moves (D127) and the new page is said (D182) when `busy` ends, not before: that is when the page is there.
 - Page numbers on the buttons stay without separators, as they were.
 
 #### 6. Faults

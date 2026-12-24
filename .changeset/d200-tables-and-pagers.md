@@ -22,5 +22,5 @@ Tables whose rows open in place, sorting by several columns, and pagers that say
 - `Button`, `IconButton`: the text of `accent-subtle` is a little darker in the light themes, `--psi-fg-accent-on-tint`.
 - `Checkbox`: its `<label>` is `position: relative`.
 - `TableContainer`: it is `position: relative`, so an absolutely positioned element in a cell is placed from it and scrolls with it.
-- `TableContainer`, `AppShell`: on paper they are as tall as their content, and a sticky table header prints once, at the top.
+- `TableContainer`, `AppShell`: on paper they are as tall as their content, and a sticky table header prints above the rows of each sheet, not over them.
 - `Table`: a table inside a cell of another keeps its own row height, padding, fonts and edges, starts aligned to the start, and is sticky only when it says so.

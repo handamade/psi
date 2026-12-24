@@ -89,6 +89,29 @@ describe("rows that open", () => {
     expect(button("Borealis")).toHaveFocus();
   });
 
+  it("leaves an app's own data-expanded alone", () => {
+    const { container } = render(<Table aria-label="Own"><TableBody><TableRow data-expanded={false}><TableCell>a</TableCell></TableRow></TableBody></Table>);
+    const row = container.querySelector("tr")!;
+    expect(row.getAttribute("data-expanded")).toBe("false");
+    expect(row.className).not.toContain("rowOpen");
+  });
+
+  it("warns once when a row with a rowSpan cell is open", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const at = () => (
+      <Table expandable expanded={new Set(["a"])} onExpandedChange={() => {}} aria-label="Spans">
+        <TableBody>
+          <TableRow rowId="a" detail="More"><TableCell rowSpan={2}>group</TableCell><TableCell>a</TableCell></TableRow>
+          <TableRow rowId="b"><TableCell>b</TableCell></TableRow>
+        </TableBody>
+      </Table>
+    );
+    const { rerender } = render(at());
+    rerender(at());
+    expect(warn.mock.calls.filter(([m]) => String(m).includes("rowSpan"))).toHaveLength(1);
+    warn.mockRestore();
+  });
+
   it("holds several open at once, and closes one alone", async () => {
     const sets = vi.fn();
     render(<Harness onSets={sets} />);

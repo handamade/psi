@@ -159,6 +159,19 @@ describe("CursorPagination while a page loads (D200)", () => {
   }
   const status = () => document.querySelector("[data-psi-pagination-status]");
 
+  it("hands focus on from the other arrow, when that one has ended meanwhile", async () => {
+    render(<Loading start={1} />);
+    const next = screen.getByRole("button", { name: "Next" });
+    const previous = screen.getByRole("button", { name: "Previous" });
+    await userEvent.click(previous);
+    await userEvent.click(next);
+    next.focus();
+    previous.focus();
+    fireEvent.click(screen.getByTestId("finish"));
+    expect(previous).toBeDisabled();
+    expect(next).toHaveFocus();
+  });
+
   it("asks once, keeps focus on the pressed button at an end, then moves on and says the page", async () => {
     const asked = vi.fn();
     render(<Loading onAsk={asked} />);

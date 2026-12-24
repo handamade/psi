@@ -13,8 +13,23 @@
 
 /* D127: nothing shrinks. Before, a pager wider than its container squeezed
    its arrows (flex items with no width of their own) from 32px to 16px. */
-.nav > * {
+.nav > *,
+.pages > * {
   flex-shrink: 0;
+}
+
+/* D200: with a range or a field, what does not fit takes a line of its own, and
+   the arrows and numbers stay together. */
+.pages {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--psi-space-4);
+}
+
+.lines {
+  flex-wrap: wrap;
+  column-gap: var(--psi-space-16);
+  row-gap: var(--psi-space-8);
 }
 
 /* Previous and Next point the way the text runs (D191). */
@@ -75,7 +90,6 @@
    height holds that text, which nobody sees or hears. */
 .range {
   display: inline-grid;
-  margin-inline-end: var(--psi-space-12);
   color: var(--psi-pagination-text-fg);
   font: var(--psi-pagination-text-font);
   font-variant-numeric: tabular-nums;
@@ -93,7 +107,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--psi-space-8);
-  margin-inline-start: var(--psi-space-12);
   color: var(--psi-pagination-text-fg);
   font: var(--psi-pagination-text-font);
   white-space: nowrap;
@@ -111,15 +124,9 @@
    buttons out of the tab order and the accessibility tree. */
 @media (width <= 560px) {
   /* A line each, so the arrows stay where they are without them (D200). */
-  .lines {
-    flex-wrap: wrap;
-    row-gap: var(--psi-space-8);
-  }
-
   .lines > .range,
   .lines > .goTo {
     flex-basis: 100%;
-    margin-inline: 0;
   }
 
   .nav [data-only="wide"] {

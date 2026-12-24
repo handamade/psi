@@ -98,6 +98,13 @@ export function TableDetailRow({ id, cells, leads, children }: { id: string; cel
     const own = columnsOf(row.previousElementSibling as HTMLTableRowElement);
     setColumns(Math.max(own, columnsOf(row.closest("table")?.tHead?.rows[0])));
   });
+  useLayoutEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    const row = ref.current!.previousElementSibling as HTMLTableRowElement;
+    if ([...row.cells].some((cell) => cell.rowSpan > 1)) {
+      console.warn("Psi Table: a row with a `rowSpan` cell is open. Its detail comes between the rows that cell spans, so their columns move. Leave `rowSpan` out of rows that have a `detail`.");
+    }
+  }, []);
   const watchView = useContext(TableViewContext);
   useLayoutEffect(() => watchView?.(), [watchView]);
   return (

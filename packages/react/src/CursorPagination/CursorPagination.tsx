@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./cursor-pagination.module.css";
 import { Button } from "../Button/Button.js";
-import { isFocusLost } from "../internal/focus/focusReturn.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
+import { useEndFocus } from "../internal/useEndFocus.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 import { usePressedPager } from "../internal/usePressedPager.js";
 import { IconChevronLeft, IconChevronRight } from "../icons/index.js";
@@ -84,16 +84,15 @@ export function CursorPagination({
 }: CursorPaginationProps) {
   const words = useWords("CursorPagination");
   const voice = useVoice(announce);
-  // D127: a button that disables itself (Next on the last page) would take
-  // keyboard focus with it. When the button that had focus is disabled by the
-  // change, focus moves to the other direction, if that one is enabled; with
-  // both disabled it is left alone. As in Pagination, only from the button
-  // that had focus, and only while focus is still on it or on the body — a
-  // consumer that sends focus to the caption (the cursor-pagination preset)
-  // runs its effect after this one and wins.
+  // D127: focus leaves a button that has reached an end for the other direction,
+  // if that one is enabled; with both disabled it is left alone.
   const previousRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const ends = useEndFocus(busy, `${hasPrevious}/${hasNext}`, (ended) => {
+    const other = ended === previousRef.current ? nextRef.current : previousRef.current;
+    return other instanceof HTMLButtonElement && !other.disabled ? other : null;
+  });
   const speaks = voice.speaks && page !== undefined;
   // Once there, the region stays: a new one may not be heard, and an app may
   // have no page for a moment while the next one loads.
@@ -107,26 +106,12 @@ export function CursorPagination({
     navRef,
   );
   const loading = usePressedPager<"previous" | "next">(busy, page);
-  const pressed = useRef<"previous" | "next" | null>(null);
   const press = (event: MouseEvent<HTMLElement>, which: "previous" | "next", handler: () => void) => {
-    pressed.current = event.currentTarget === document.activeElement ? which : null;
+    ends.press(event.currentTarget);
     pressForStatus(event.currentTarget);
     loading.press(which);
     handler();
   };
-  useEffect(() => {
-    // The page is still to come, and the pressed button is busy, not disabled.
-    if (busy) return;
-    const which = pressed.current;
-    pressed.current = null;
-    if (!which) return;
-    const [from, to] = which === "previous" ? [previousRef.current, nextRef.current] : [nextRef.current, previousRef.current];
-    if (!(from instanceof HTMLButtonElement) || !from.disabled) return;
-    if (!(to instanceof HTMLButtonElement) || to.disabled) return;
-    // D147: the one rule — focus still on the disabled arrow, or fallen to nowhere.
-    if (!isFocusLost(from)) return;
-    to.focus();
-  }, [hasPrevious, hasNext, busy]);
 
   /** While a page loads the pressed button has the loader and is not disabled,
    * also when its direction has just ended. */
@@ -141,7 +126,9 @@ export function CursorPagination({
       aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
       className={[styles.nav, className].filter(Boolean).join(" ")}
       data-busy={busy || undefined}
+      onFocus={ends.onFocus}
       onBlur={(event) => {
+        ends.onBlur(event);
         onBlur(event);
         loading.onBlur(event);
       }}
