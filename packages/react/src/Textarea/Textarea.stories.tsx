@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Textarea } from "./Textarea.js";
 import { Field } from "../Field/Field.js";
+import { Input } from "../Input/Input.js";
 
 const meta: Meta<typeof Textarea> = {
   title: "Components/Textarea",
@@ -52,4 +53,38 @@ export const SoftLimit: Story = {
 
 export const Plain: Story = {
   args: { "aria-label": "Notes", placeholder: "Notes", rows: 4 },
+};
+
+/** D199: `size` gives it the text and padding of the fields beside it. The height is its rows. */
+export const Sizes: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 16 }}>
+      {([24, 32, 40, 48] as const).map((size) => (
+        <div key={size} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, alignItems: "start" }}>
+          <Input size={size} aria-label={`Title, ${size}`} defaultValue="Export stopped" />
+          <Textarea size={size} rows={1} aria-label={`Notes, ${size}`} defaultValue="Export stopped" />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** D199: with `maxRows` it grows with its text, then scrolls. */
+export const Growing: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24 }}>
+      <Field label="Empty">
+        <Textarea rows={2} maxRows={5} placeholder="Starts at two rows" />
+      </Field>
+      <Field label="Four lines">
+        <Textarea rows={2} maxRows={5} defaultValue={"One\nTwo\nThree\nFour"} />
+      </Field>
+      <Field label="Past the limit">
+        <Textarea rows={2} maxRows={5} defaultValue={"One\nTwo\nThree\nFour\nFive\nSix\nSeven"} />
+      </Field>
+      <Field label="No limit">
+        <Textarea rows={1} maxRows={Infinity} defaultValue={"One\nTwo\nThree\nFour\nFive\nSix\nSeven"} />
+      </Field>
+    </div>
+  ),
 };

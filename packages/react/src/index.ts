@@ -54,6 +54,8 @@ export type {
 } from "./Combobox/Combobox.js";
 export { Checkbox } from "./Checkbox/Checkbox.js";
 export type { CheckboxProps } from "./Checkbox/Checkbox.js";
+export { CheckboxGroup } from "./Checkbox/CheckboxGroup.js";
+export type { CheckboxGroupProps } from "./Checkbox/CheckboxGroup.js";
 export { Switch } from "./Switch/Switch.js";
 export type { SwitchProps } from "./Switch/Switch.js";
 export { Stack } from "./Stack/Stack.js";

@@ -65,3 +65,16 @@ export const InAField: Story = {
     </Field>
   ),
 };
+
+/** D199: a line under the label, read as the option's description. */
+export const WithDescription: Story = {
+  render: () => (
+    <div style={{ inlineSize: 280 }}>
+      <RadioGroup aria-label="Delivery" defaultValue="slow">
+        <Radio value="pickup" description="Ready in two hours.">Pick up</Radio>
+        <Radio value="slow" description="Arrives in three to five working days. No signature is needed.">Standard</Radio>
+        <Radio value="fast" disabled description="Not available for this address.">Express</Radio>
+      </RadioGroup>
+    </div>
+  ),
+};

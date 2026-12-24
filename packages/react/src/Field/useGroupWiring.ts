@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { FieldContext } from "./Field.js";
 import { useFieldWiring } from "./useFieldWiring.js";
 import type { OwnWiring } from "./useFieldWiring.js";
@@ -15,7 +15,7 @@ export interface GroupWiring extends OwnGroupWiring {
 }
 
 /** What a group of choices takes from the Field around it (D191). Internal:
- * RadioGroup and SegmentedControl. A `<label for>` cannot name a `<div>`, so
+ * RadioGroup, SegmentedControl and CheckboxGroup. A `<label for>` cannot name a `<div>`, so
  * the group points at the label instead; the message and the state follow
  * useFieldWiring's rule for a choice control: in a group Field, where the
  * fieldset holds the label and the message, only aria-invalid.
@@ -24,11 +24,25 @@ export interface GroupWiring extends OwnGroupWiring {
  * `<label for>` can name, which may be an Input beside the group.
  *
  * The Field's label wins over the caller's name. Without a label, or outside a
- * Field, the caller's name stands. */
-export function useGroupWiring(component: string, own: OwnGroupWiring): GroupWiring {
+ * Field, the caller's name stands.
+ *
+ * `focus` is what a press on that label does (D199), since the browser does
+ * nothing for a `<div>`. Leave it out for a part the Field does not label. */
+export function useGroupWiring(component: string, own: OwnGroupWiring, focus?: () => void): GroupWiring {
   const field = useContext(FieldContext);
   const wiring = useFieldWiring(component, { ...own, id: undefined }, { choice: true });
   const labelId = field?.labelId;
+
+  const latestFocus = useRef(focus);
+  useEffect(() => {
+    latestFocus.current = focus;
+  });
+  const labelled = labelId !== undefined && focus !== undefined;
+  const onLabelPress = field?.onLabelPress;
+  useEffect(
+    () => (labelled ? onLabelPress?.(() => latestFocus.current?.()) : undefined),
+    [labelled, onLabelPress],
+  );
   return {
     ...wiring,
     id: own.id,

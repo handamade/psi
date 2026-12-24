@@ -1,5 +1,8 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Button } from "../Button/Button.js";
+import { Field } from "../Field/Field.js";
+import { IconSearch } from "../icons/IconSearch.js";
 import { Input } from "./Input.js";
 
 const meta: Meta<typeof Input> = {
@@ -57,4 +60,43 @@ export const States: Story = {
  * dark icon on a dark field would show. */
 export const DateField: Story = {
   args: { type: "date", defaultValue: "2026-11-16", "aria-label": "Date" },
+};
+
+const column = { display: "grid", gap: "var(--psi-space-16)", maxWidth: 320 };
+
+/** D199: `prefix` and `suffix` stand inside the field. Text is read as the
+ * description; an icon or a button is drawn as given. */
+export const PrefixAndSuffix: Story = {
+  render: () => (
+    <div style={column}>
+      {([24, 32, 40, 48] as const).map((size) => (
+        <Input key={size} size={size} aria-label={`Address, ${size}`} prefix="https://" suffix=".example.com" defaultValue="shop" />
+      ))}
+      <Input aria-label="Search orders" prefix={<IconSearch size={16} />} placeholder="Search orders" />
+      <Field label="Reference" error="No order has this reference.">
+        <Input prefix="#" defaultValue="1042" />
+      </Field>
+      <Input aria-label="Plan" suffix="per month" defaultValue="Basic" disabled />
+    </div>
+  ),
+};
+
+/** D199: a button empties the field, and one shows the password. The clear
+ * button is there while there is text. */
+export const ClearAndShowPassword: Story = {
+  render: () => (
+    <form style={column} onSubmit={(event) => event.preventDefault()}>
+      {([24, 32, 40, 48] as const).map((size) => (
+        <Input key={size} size={size} aria-label={`Name, ${size}`} clearable revealable type="password" defaultValue="Ada" />
+      ))}
+      <Input type="search" aria-label="Search" clearable placeholder="Search" defaultValue="Order 1042" />
+      <Input type="search" aria-label="Empty search" clearable placeholder="Search" />
+      <Input type="date" aria-label="From" clearable defaultValue="2026-12-24" />
+      <Field label="Password" description="At least 12 characters.">
+        <Input type="password" revealable name="password" autoComplete="new-password" defaultValue="correct horse" />
+      </Field>
+      <Input aria-label="Read only" clearable readOnly defaultValue="Fixed" />
+      <Button type="submit">Save</Button>
+    </form>
+  ),
 };

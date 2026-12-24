@@ -1,16 +1,29 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import type { ChangeEvent, Ref, TextareaHTMLAttributes } from "react";
+import type { ChangeEvent, CSSProperties, Ref, TextareaHTMLAttributes } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useFormReset } from "../internal/useFormReset.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
+import { useGrowFallback } from "./useGrowFallback.js";
 import styles from "./textarea.module.css";
 
+type Size = 24 | 32 | 40 | 48;
+
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
-  /** Visible rows. A textarea's height is its rows; there is no `size`. @default 3 */
+  /** Visible rows, which are its height. With `maxRows`, the least it has. @default 3 */
   rows?: number;
+  /** Grow with the text, from `rows` up to this many rows, and scroll past them
+   * (D199). `Infinity` has no limit. A `height` of your own
+   * stops it. While it grows there is no drag handle.
+   * Unset: it keeps its `rows`, and the reader may drag it taller. */
+  maxRows?: number;
+  /** The text and padding of a control this many px high, to match the fields
+   * beside it; the height is still `rows`. Without it, 32, or 24 under
+   * data-psi-density="compact". Changed in 0.48.0: it had no sizes, and in
+   * compact density was as at 32; pass `size={32}` to keep that. @default 32 */
+  size?: Size;
   /** Native minimum length, reported by constraint validation. */
   minLength?: number;
   /** Maximum length, enforced by the browser while typing; a longer paste is
@@ -45,6 +58,13 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   ref?: Ref<HTMLTextAreaElement>;
 }
 
+const sizeClass: Record<Size, string> = {
+  24: styles.size24,
+  32: styles.size32,
+  40: styles.size40,
+  48: styles.size48,
+};
+
 const defaultCounterLabel = (length: number, maxLength: number) => {
   const over = length - maxLength;
   if (over <= 0) return `${length} / ${maxLength} characters`;
@@ -64,10 +84,13 @@ const SPEAK_AFTER_MS = 1000;
  * live region (a count spoken on every keystroke is noise) and joins
  * aria-describedby, so it is read with the field on focus. It follows the text
  * back when the form resets. `softLimit` lets the text run over the limit.
+ * `maxRows` lets it grow with its text.
  * Changed in 0.47.0: in a nested theme it keeps the page's font, as every other
  * field does, and `--psi-textarea-font` may name another family (D195). */
 export function Textarea({
   rows = 3,
+  maxRows,
+  size,
   error = false,
   showCounter = true,
   maxLength,
@@ -75,6 +98,7 @@ export function Textarea({
   counterLabel,
   announce,
   className,
+  style,
   onChange,
   ref,
   ...rest
@@ -94,6 +118,13 @@ export function Textarea({
 
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
   const setRef = useMergedRef(innerRef, ref);
+
+  // D199: the browser grows it, with field-sizing. This is for one that cannot.
+  const grows = maxRows !== undefined;
+  const fit = useGrowFallback(innerRef, grows);
+  const growStyle = grows
+    ? ({ ...style, "--_psi-textarea-rows": rows, "--_psi-textarea-max-rows": Number.isFinite(maxRows) ? maxRows : undefined } as CSSProperties)
+    : style;
 
   // D175: spoken only after the user has typed, so a page that loads with a
   // long text says nothing.
@@ -116,20 +147,23 @@ export function Textarea({
     setSpoken("");
     voice.say("");
     setTyped(innerRef.current?.value.length ?? 0);
+    fit();
   });
 
-  const cls = [styles.textarea, invalid && styles.error, className].filter(Boolean).join(" ");
+  const cls = [styles.textarea, size === undefined ? styles.sizeDefault : sizeClass[size], grows && styles.grow, invalid && styles.error, className].filter(Boolean).join(" ");
 
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     edited.current = true;
     if (!controlled) setTyped(event.target.value.length);
     onChange?.(event);
+    fit();
   };
 
   const control = (
     <textarea
       ref={setRef}
       className={cls}
+      style={growStyle}
       rows={rows}
       maxLength={softLimit ? undefined : maxLength}
       {...rest}

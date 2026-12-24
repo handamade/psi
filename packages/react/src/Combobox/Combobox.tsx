@@ -12,6 +12,7 @@ import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
 import type { ComboboxOption } from "./types.js";
+import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./combobox.module.css";
@@ -61,7 +62,12 @@ interface ComboboxBaseProps extends InputAttributes {
   disabled?: boolean;
   placeholder?: string;
   /** Writes hidden inputs, one per value, so a native form submits the
-   * values rather than the text. */
+   * values rather than the text. `form.elements` finds those, a list of them for
+   * several values, and `focus()` on one goes to the visible input. Do not bind the Combobox by its name, as
+   * `register` of React Hook Form does: it would read the text. Pass `value` and
+   * `onChange`. Changed in 0.48.0: `focus()` on a hidden input did nothing, and
+   * `multiple` with nothing picked had none; it has a disabled one, which is
+   * not submitted. */
   name?: string;
   /** Sets the input's custom validity while the value is empty, so native
    * validation and :invalid work. Inside a Field, the Field's required also
@@ -268,6 +274,7 @@ export function Combobox(props: ComboboxProps) {
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const relayFocus = useFocusRelay(inputRef);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const listboxRef = useRef<HTMLDivElement | null>(null);
 
@@ -716,10 +723,12 @@ export function Combobox(props: ComboboxProps) {
         </button>
       </div>
       {name !== undefined &&
-        (multiple ? (
-          values.map((value) => <input key={value} type="hidden" name={name} value={value} />)
+        (multiple && values.length > 0 ? (
+          values.map((value) => <input ref={relayFocus} key={value} type="hidden" name={name} value={value} />)
         ) : (
-          <input type="hidden" name={name} value={values[0] ?? ""} />
+          // With nothing picked, multiple submits nothing, but a form still
+          // finds the field by its name (D199).
+          <input ref={relayFocus} type="hidden" name={name} disabled={multiple || undefined} value={values[0] ?? ""} />
         ))}
       <div
         ref={popupRef}

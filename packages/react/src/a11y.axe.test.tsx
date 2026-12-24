@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import axe from "axe-core";
 import {
-  Button, IconButton, Card, Panel, Stack, Grid, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, Switch, Tag, StatusTag, Tooltip, PointTooltip, Popover, Toolbar,
+  Button, IconButton, Card, Panel, Stack, Grid, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, CheckboxGroup, Switch, Tag, StatusTag, Tooltip, PointTooltip, Popover, Toolbar,
   Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuCheckboxItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
   Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, FileInput, NumberInput, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, AppShell, AppShellBanner, Split, SplitPane,
@@ -95,6 +95,10 @@ const cases: Array<[string, React.ReactElement]> = [
   ["Checkbox", <Checkbox>Beta features</Checkbox>],
   ["Checkbox indeterminate (D103)", <Checkbox indeterminate>Select all</Checkbox>],
   ["Textarea in a Field with a counter (D104)", <Field label="Description" error="Say what happened." required><Textarea maxLength={280} /></Field>],
+  ["Checkbox with a description (D199)", <Checkbox description="One a week.">Summary</Checkbox>],
+  ["CheckboxGroup in Field group with an error (D199)", <Field group label="Notify me by" required error="Pick one."><CheckboxGroup><Checkbox value="a" description="To your address.">Email</Checkbox><Checkbox value="b">Push</Checkbox></CheckboxGroup></Field>],
+  ["CheckboxGroup in a Field (D199)", <Field label="Notify me by" description="Pick one or more."><CheckboxGroup><Checkbox value="a">Email</Checkbox></CheckboxGroup></Field>],
+  ["Input with a prefix, clear and show password (D199)", <Field label="Password" description="12 characters."><Input type="password" prefix="#" clearable revealable defaultValue="a" /></Field>],
   ["RadioGroup standalone (D104)", <RadioGroup aria-label="Density" defaultValue="a"><Radio value="a">Compact</Radio><Radio value="b">Comfortable</Radio></RadioGroup>],
   ["RadioGroup in Field group with an error (D104)", <Field group label="Category" required error="Pick one."><RadioGroup><Radio value="a">Bug</Radio><Radio value="b">Idea</Radio></RadioGroup></Field>],
   ["Switch", <Switch>Email notifications</Switch>],

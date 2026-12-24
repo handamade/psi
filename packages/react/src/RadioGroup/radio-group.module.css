@@ -100,6 +100,20 @@
   color: var(--psi-radio-group-fg);
 }
 
+/* ── Description (D199) ──────────────────────────────────────── */
+
+/* Under the label text, in its column. The box keeps its place by the first line. */
+.text { grid-area: 1 / 2; }
+
+.description {
+  grid-area: 2 / 2;
+  color: var(--psi-radio-group-description-fg);
+  font: var(--psi-text-12-16-regular);
+}
+
+.circle + .description { grid-area: 1 / 2; }
+.label:has(> .description) { row-gap: 0; }
+
 /* Forced colours paint every background in the page's own, which erased the
    dot (D191). */
 @media (forced-colors: active) {
