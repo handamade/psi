@@ -141,16 +141,17 @@ describe("check: sibling elements and real syntax errors (D205)", () => {
     const md = run('<Button>A</Button>\n<Button size="md">B</Button>;');
     expect(listed(md)).toHaveLength(1);
     expect(listed(md)[0]).toContain("`2:9` **invalid-value**");
+    expect(listed(run('<Button>A</Button>\n// {a} <b>\n<Button size="md">B</Button>'))[0]).toContain("`3:9` **invalid-value**");
     for (const code of ["<Button>A</Button><Button>B</Button> ;\n", "<Button>A</Button>\n<Button>B</Button>;\n<Button>C</Button>;"]) {
       expect(run(code), code).toContain("No problems found.");
     }
   });
 
   it("still reads siblings with words or comments between them", () => {
-    for (const between of [" or ", " = ", "\n// variant=\"ghost\" for the quiet one\n", "\n/* size=24; */\n", "\n// see https://example.com/a;\n"]) {
+    for (const between of [" or ", " = ", "\n// variant=\"ghost\" for the quiet one\n", "\n/* size=24; */\n", "\n// see https://example.com/a;\n", "\n// pass {size} here;\n"]) {
       expect(run(`<Button>A</Button>${between}<Button>B</Button>`), between).toContain("No problems found.");
     }
-    for (const between of ["\n// quiet one\n", ";\n/* the quiet\n one */\n"]) {
+    for (const between of ["\n// quiet one\n", "\n/* the quiet\n one */\n", "\n// pass {size} here\n", '\n  // <Button size="md">old</Button>\n']) {
       expect(run(`<Button>A</Button>${between}<Button>B</Button>;`), between).toContain("No problems found.");
     }
   });

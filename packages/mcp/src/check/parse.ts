@@ -67,7 +67,10 @@ export function parseSource(code: string): Parsed {
     const trimmed = code.trim();
     if (trimmed.startsWith("<") && /[>;]$/.test(trimmed)) {
       try {
-        const ast = parse(`<>${code}</>`, OPTIONS) as unknown as AnyNode;
+        // A line that is a comment may hold a brace or a tag. Blanked, it reads
+        // as space, and everything keeps its position.
+        const bare = code.replace(/^[ \t]*\/\/.*$/gm, (line) => " ".repeat(line.length));
+        const ast = parse(`<>${bare}</>`, OPTIONS) as unknown as AnyNode;
         if (!swallowedCode(ast, trimmed.endsWith(";"))) return { ok: true, ast, shift: 2 };
       } catch {
         // The first error is the one to report.

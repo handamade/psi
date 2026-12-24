@@ -88,6 +88,12 @@ describe("check: a name that may be the file's own (D205)", () => {
     expect(checkMarkdown(code, index)).toContain("Tab (defined in this file)");
   });
 
+  it("is not misled by a type with a component's name", () => {
+    for (const type of ["interface Tab { id: string }", "type Tab = { id: string };"]) {
+      expect(findings(`${type}\nconst F = () => ${TAB};`).length, type).toBeGreaterThan(1);
+    }
+  });
+
   it("still checks a name bound once, by its import", () => {
     expect(findings(`import { Tab } from "@handamade/psi-react";\nconst F = () => ${TAB};`).length).toBeGreaterThan(1);
   });
@@ -157,6 +163,9 @@ describe("check: a chart's data (D205)", () => {
     expect(findings(`${elsewhere}import type { TypedTable } from "./types";\n${typed}`)).toEqual([]);
     expect(findings(`${elsewhere}interface TypedTable extends Table { note: number }\n${typed}`)).toEqual([]);
     expect(findings(`${elsewhere}type TypedTable = Table & { note: number };\n${typed}`)).toEqual([]);
+    for (const type of ["class TypedTable { note = 1 }", "import TypedTable = Mine.Table;", "enum TypedTable { A }"]) {
+      expect(findings(`${elsewhere}${type}\n${typed}`), type).toEqual([]);
+    }
     expect(findings(IMPORT + typed)).toHaveLength(2);
   });
 
@@ -165,6 +174,10 @@ describe("check: a chart's data (D205)", () => {
     expect(findings(IMPORT + stat('{ columns: "a", rows: [] }'))[0]).toContain('`columns` in a `TypedTable` is "a"; it takes an array of `Column` objects.');
     expect(findings(IMPORT + stat("{ columns: [[]], rows: [] }"))[0]).toContain("A `Column` is an array; it takes an object with `key` and `kind`.");
     expect(findings(IMPORT + stat("undefined"))).toEqual([]);
+    // Cast through any or unknown, it is the author's word.
+    for (const data of ["null as any", "[] as unknown as TypedTable", '{ columns: [{ key: "a", kind: "bar" as any }], rows: [] }']) {
+      expect(findings(IMPORT + stat(data)), data).toEqual([]);
+    }
   });
 
   it.each([

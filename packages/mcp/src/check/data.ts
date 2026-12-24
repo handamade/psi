@@ -39,8 +39,10 @@ const FUNCTIONS = new Set([
   "ClassMethod",
   "ClassPrivateMethod",
 ]);
-const TYPES = new Set(["TSInterfaceDeclaration", "TSTypeAliasDeclaration"]);
-const NAMED = new Set(["FunctionDeclaration", "FunctionExpression", "ClassDeclaration", "ClassExpression", "TSEnumDeclaration", "TSModuleDeclaration", ...TYPES]);
+/** What gives a type its name. An interface or an alias is no value, so it binds none. */
+const TYPES = new Set(["TSInterfaceDeclaration", "TSTypeAliasDeclaration", "ClassDeclaration", "TSEnumDeclaration", "TSImportEqualsDeclaration"]);
+const CASTS_AWAY = new Set(["TSAnyKeyword", "TSUnknownKeyword"]);
+const NAMED = new Set(["FunctionDeclaration", "FunctionExpression", "ClassDeclaration", "ClassExpression", "TSEnumDeclaration", "TSModuleDeclaration", "TSImportEqualsDeclaration"]);
 /** Nodes that hold a value as it is: what is inside stands where they stand. */
 const HOLDS = new Set([
   "ObjectExpression",
@@ -106,7 +108,7 @@ export function createDataSources(isPsi: (source: unknown) => boolean): DataSour
       if (FUNCTIONS.has(n.type)) (n.params as unknown[]).forEach(bind);
       if (NAMED.has(n.type)) bind(n.id);
       if (n.type === "CatchClause") bind(n.param);
-      if (TYPES.has(n.type)) otherTypes.add((n.id as AnyNode).name as string);
+      if (TYPES.has(n.type) && n.id) otherTypes.add((n.id as AnyNode).name as string);
       if (n.type === "TSTypeParameter") otherTypes.add(typeof n.name === "string" ? n.name : ((n.name as AnyNode).name as string));
       if (n.type === "ImportDeclaration") {
         const fromPsi = isPsi((n.source as AnyNode).value);
@@ -198,6 +200,8 @@ export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ct
       if (n.type === "TSSatisfiesExpression") {
         found = { node: n.expression as AnyNode, exact: found.exact || means(n.typeAnnotation as AnyNode, type) };
       } else if (n.type === "TSAsExpression") {
+        // `as any` and `as unknown` say that the check should not look.
+        if (CASTS_AWAY.has((n.typeAnnotation as AnyNode).type)) break;
         // `as const` keeps the check; any other `as` lets an unknown field through.
         found = { node: n.expression as AnyNode, exact: found.exact && typeName(n.typeAnnotation as AnyNode) === "const" };
       } else if (n.type === "Identifier") {

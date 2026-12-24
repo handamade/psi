@@ -62,7 +62,7 @@ false alarms.
 
 **Which `data` it can read:** an object written in the attribute, or a `const` in the same file when nothing else in the
 file has that name and every other use of it only reads it: in an attribute, or inside another such `const`. After
-`fill(data)`, `data.rows` or `const d = data; d.rows = []` it is skipped, because the file may have changed it. `as` and `satisfies` are seen through. An unknown field is reported only where TypeScript would refuse
+`fill(data)`, `data.rows` or `const d = data; d.rows = []` it is skipped, because the file may have changed it. `as` and `satisfies` are seen through, except `as any` and `as unknown`. An unknown field is reported only where TypeScript would refuse
 it too: in the attribute, or on a `const` typed as Psi's `TypedTable`, not as the app's own type of that name. A plain `const` may carry a field for the app's own use.
 Anything else is listed as skipped. Extra keys in a row are not reported.
 
