@@ -225,12 +225,12 @@ export const a11yMeta: Record<string, A11yEntry> = {
       "role=\"group\" around its role=\"menuitemradio\" items (D193). Name it with aria-label or aria-labelledby when the menu holds more than this group.",
   },
   MenuRadioItem: {
-    keyboard: [{ keys: "Enter / Space", behavior: "Sets the group's value and Menu reports onClose(\"item-select\"), unless closeOnSelect is false. On the value the group already has, only the second." }],
+    keyboard: [{ keys: "Enter / Space", behavior: "Sets the group's value and Menu reports onClose(\"item-select\"). On the value the group already has, only the second. With closeOnSelect={false} (D204) the menu stays open and focus stays on the item." }],
     notes:
       "Renders a real <button> with role=\"menuitemradio\" and aria-checked (D193). The tick is aria-hidden: aria-checked says it. disabled works as on MenuItem.",
   },
   MenuCheckboxItem: {
-    keyboard: [{ keys: "Enter / Space", behavior: "Reports the other state. The menu stays open and focus stays on the item (D204); with closeOnSelect Menu reports onClose(\"item-select\")." }],
+    keyboard: [{ keys: "Enter / Space", behavior: "Reports the other state and Menu reports onClose(\"item-select\"). With closeOnSelect={false} (D204) the menu stays open and focus stays on the item." }],
     notes:
       "Renders a real <button> with role=\"menuitemcheckbox\" and aria-checked (D193). The tick is aria-hidden: aria-checked says it. disabled works as on MenuItem.",
   },

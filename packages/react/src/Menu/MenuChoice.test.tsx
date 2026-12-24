@@ -74,25 +74,26 @@ describe("MenuRadioGroup (D193)", () => {
 });
 
 describe("closeOnSelect (D204)", () => {
-  it("a radio item can leave the menu open, and a checkbox item can close it", async () => {
+  it("false leaves the menu open, on either kind, with focus on the item", async () => {
     const calls: string[] = [];
     render(
       <Menu open onClose={(reason) => calls.push(reason)} trigger={trigger}>
         <MenuRadioGroup aria-label="Mode" value="a" onValueChange={(v) => calls.push(v)}>
           <MenuRadioItem value="b" closeOnSelect={false}>Beta</MenuRadioItem>
         </MenuRadioGroup>
-        <MenuCheckboxItem checked={false} onCheckedChange={(on) => calls.push(String(on))} closeOnSelect>Grid</MenuCheckboxItem>
+        <MenuCheckboxItem checked={false} onCheckedChange={(on) => calls.push(String(on))} closeOnSelect={false}>Grid</MenuCheckboxItem>
       </Menu>,
     );
     await userEvent.click(radio("Beta"));
     expect(calls).toEqual(["b"]);
     await userEvent.click(box("Grid"));
-    expect(calls).toEqual(["b", "true", "item-select"]);
+    expect(calls).toEqual(["b", "true"]);
+    expect(box("Grid")).toHaveFocus();
   });
 });
 
 describe("MenuCheckboxItem (D193)", () => {
-  it("reports the other state and leaves the menu open (D204), with focus on the item", async () => {
+  it("reports the other state, then asks to close", async () => {
     const calls: string[] = [];
     function Demo() {
       const [grid, setGrid] = useState(false);
@@ -107,8 +108,7 @@ describe("MenuCheckboxItem (D193)", () => {
     await userEvent.click(box("Grid lines"));
     expect(box("Grid lines")).toHaveAttribute("aria-checked", "true");
     await userEvent.click(box("Grid lines"));
-    expect(calls).toEqual(["checked true", "checked false"]);
-    expect(box("Grid lines")).toHaveFocus();
+    expect(calls).toEqual(["checked true", "close item-select", "checked false", "close item-select"]);
   });
 
   it("disabled, does nothing", async () => {

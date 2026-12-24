@@ -335,7 +335,7 @@ function SubmenuDemo({ onSelect = () => {} }: { onSelect?: (what: string) => voi
         <MenuItem onSelect={() => onSelect("Archive")}>Archive</MenuItem>
         <MenuItem onSelect={() => onSelect("Waiting for a reply")}>Waiting for a reply</MenuItem>
         <MenuSeparator />
-        <MenuCheckboxItem checked={notify} onCheckedChange={setNotify}>Tell the team</MenuCheckboxItem>
+        <MenuCheckboxItem checked={notify} onCheckedChange={setNotify} closeOnSelect={false}>Tell the team</MenuCheckboxItem>
       </MenuSubmenu>
       <MenuSubmenu label="Share">
         <MenuItem onSelect={() => onSelect("By email")}>By email</MenuItem>

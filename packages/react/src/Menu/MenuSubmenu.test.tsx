@@ -163,11 +163,11 @@ describe("MenuSubmenu (D204)", () => {
     expect(isOpen("Print")).toBe(false);
   });
 
-  it("a checkbox item in it leaves both open", async () => {
+  it("a checkbox item in it with closeOnSelect={false} leaves both open", async () => {
     const onClose = vi.fn();
     render(
       <Menu open onClose={onClose} trigger={<Button>View</Button>}>
-        <MenuSubmenu label="Columns"><MenuCheckboxItem checked onCheckedChange={() => {}}>Price</MenuCheckboxItem></MenuSubmenu>
+        <MenuSubmenu label="Columns"><MenuCheckboxItem checked onCheckedChange={() => {}} closeOnSelect={false}>Price</MenuCheckboxItem></MenuSubmenu>
       </Menu>,
     );
     await to("{ArrowRight}{Enter}");

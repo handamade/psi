@@ -93,9 +93,10 @@ stays open, the tab stays selected.
 
 #### 5. What closes the menu
 
-- **A checkbox item leaves the menu open; a radio item closes it.** Several settings are
-  often changed together; one value of several is one choice. `closeOnSelect` on both
-  chooses otherwise. This changes D193, which closed on both, and is in the upgrade notes.
+- **Checkbox and radio items still close the menu when chosen.** D193 shipped and
+  documented that in 0.47.0, and it stands. The addition is `closeOnSelect` on both,
+  `true` by default: `false` keeps the menu open and focus on the item, for several
+  settings that a reader sets in one go.
 
 #### 6. `Breadcrumb` and `BreadcrumbItem`
 

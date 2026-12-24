@@ -11,23 +11,21 @@ export interface MenuCheckboxItemProps {
   onCheckedChange: (checked: boolean) => void;
   /** Stays reachable by the keyboard, and does nothing when chosen. @default false */
   disabled?: boolean;
-  /** Ask the menu to close (`onClose("item-select")`) when the item is chosen
-   * (D204). @default false */
+  /** Ask the menu to close (`onClose("item-select")`) when the item is chosen.
+   * Pass `false` on each of several settings that a reader sets in one go
+   * (D204). @default true */
   closeOnSelect?: boolean;
 }
 
 /** A Menu item that turns one thing on or off (D193): a tick shows that it is
- * on. The menu stays open, so several can be changed in one visit; the change
- * applies at once.
- *
- * Changed in 0.48.0: choosing it no longer closes the menu. For the old way, pass
- * `closeOnSelect` (D204). */
+ * on. Choosing it closes the menu, like any item. Where the menu holds several
+ * settings that are changed together, pass `closeOnSelect={false}` on each. */
 export function MenuCheckboxItem({
   children,
   checked,
   onCheckedChange,
   disabled = false,
-  closeOnSelect = false,
+  closeOnSelect = true,
 }: MenuCheckboxItemProps) {
   return (
     <MenuChoice

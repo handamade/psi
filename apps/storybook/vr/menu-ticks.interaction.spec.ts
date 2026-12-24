@@ -56,13 +56,9 @@ test("the arrows pass through both kinds, and Enter turns a setting off @interac
   }
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
-  // The menu stays, for the next setting (D204).
-  const setting = menu.getByRole("menuitemcheckbox", { name: "Show archived" });
-  await expect(setting).not.toBeChecked();
-  await expect(setting).toBeFocused();
-  await setting.click();
-  await expect(setting).toBeChecked();
-  await expect(menu).toBeVisible();
+  await expect(menu).toBeHidden();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Show archived" })).not.toBeChecked();
 });
 
 test("a disabled value changes nothing and keeps the menu open @interaction", async ({ page }) => {

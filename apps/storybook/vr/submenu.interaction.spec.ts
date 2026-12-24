@@ -154,6 +154,19 @@ test("choosing in it closes everything; so does a press outside @interaction", a
   await expect(submenu(page)).toBeHidden();
 });
 
+test("a setting with closeOnSelect={false} changes and leaves both menus open @interaction", async ({ page }) => {
+  await open(page);
+  const setting = page.getByRole("menuitemcheckbox", { name: "Tell the team" });
+  await expect(setting).toBeChecked();
+  await setting.click();
+  await expect(setting).not.toBeChecked();
+  await expect(setting).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(setting).toBeChecked();
+  await expect(submenu(page)).toBeVisible();
+  await expect(menu(page)).toBeVisible();
+});
+
 test("Tab in a submenu leaves the menu @interaction", async ({ page }) => {
   await open(page);
   await page.keyboard.press("ArrowDown");
