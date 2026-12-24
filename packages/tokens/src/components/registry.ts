@@ -22,6 +22,7 @@ import { tagVars } from "./tag.js";
 import { toolbarVars } from "./toolbar.js";
 import { textVars } from "./text.js";
 import { tooltipVars } from "./tooltip.js";
+import { calendarVars } from "./calendar.js";
 import { cardVars } from "./card.js";
 import { chartVars } from "./chart.js";
 import { controlVars } from "./control.js";
@@ -56,6 +57,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   banner: bannerVars,
   breadcrumb: breadcrumbVars,
   button: withDefaultSize("button", buttonVars, 32),
+  calendar: calendarVars,
   card: cardVars,
   chart: chartVars,
   checkbox: checkboxVars,

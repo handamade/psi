@@ -1,0 +1,200 @@
+/* D203 — a month of days: Calendar, and the panel of both date pickers. */
+
+.calendar {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--psi-calendar-gap);
+  margin-block-end: var(--psi-calendar-gap);
+}
+
+/* On the first column's letters, not its edge. */
+.title {
+  padding-inline-start: var(--psi-space-6);
+  color: var(--psi-calendar-title-fg);
+  font: var(--psi-calendar-title-font);
+}
+
+.arrows {
+  display: flex;
+  flex: none;
+}
+
+.arrows:dir(rtl) svg {
+  scale: -1 1;
+}
+
+/* Room for six weeks, so nothing under the days moves as the month changes. */
+.grid {
+  --_psi-calendar-row-gap: var(--psi-space-2);
+  /* A compact day is wider than it is high: "Wed" needs the room. */
+  --_psi-calendar-day-width: max(var(--psi-calendar-day-size), 28px);
+  display: grid;
+  align-content: start;
+  row-gap: var(--_psi-calendar-row-gap);
+  min-block-size: calc(6 * (var(--psi-calendar-day-size) + var(--_psi-calendar-row-gap)) + 20px);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, var(--_psi-calendar-day-width));
+  justify-content: space-between;
+}
+
+.weekday {
+  block-size: 20px;
+  overflow: hidden;
+  color: var(--psi-calendar-weekday-fg);
+  font: var(--psi-calendar-weekday-font);
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ── A day ────────────────────────────────────────────────────── */
+
+/* The number, and the mark's dot under it. Nothing here is positioned: a
+   positioned neighbour would cover the focus ring. */
+.day {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  inline-size: var(--_psi-calendar-day-width);
+  block-size: var(--psi-calendar-day-size);
+  margin: 0;
+  padding: 0;
+  border: var(--psi-border-width) solid transparent;
+  border-radius: var(--psi-calendar-day-radius);
+  background: transparent;
+  color: var(--psi-calendar-day-fg);
+  font: var(--psi-calendar-font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+}
+
+.day:hover {
+  background: var(--psi-calendar-day-bg-hover);
+}
+
+.day[aria-current] {
+  border-color: var(--psi-calendar-today-border);
+}
+
+.day[aria-disabled] {
+  background: transparent;
+  color: var(--psi-calendar-day-fg-disabled);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.day[aria-selected] {
+  background: var(--psi-calendar-day-bg-range);
+}
+
+.day[data-end] {
+  background: var(--psi-calendar-day-bg-selected);
+  color: var(--psi-calendar-day-fg-selected);
+}
+
+/* The days of a range join into one band, round at its ends and at a week's. */
+.day[data-after-chosen]:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.day[data-before-chosen]:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.day:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-calendar-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset);
+}
+
+.day[data-marked]::after,
+.note::before {
+  content: "";
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: var(--psi-radius-full);
+  background: currentColor;
+}
+
+/* Takes no height, so the number stays where the others of its week are. */
+.day[data-marked]::after {
+  margin-block: -2px;
+  color: var(--psi-calendar-mark-fg);
+}
+
+.day[data-end]::after {
+  color: inherit;
+}
+
+/* ── Below the days ───────────────────────────────────────────── */
+
+.notes {
+  /* As wide as the days: a long label wraps and does not widen the panel. */
+  inline-size: 0;
+  min-inline-size: 100%;
+  box-sizing: border-box;
+  margin-block-start: var(--psi-calendar-gap);
+  padding-inline-start: var(--psi-space-6);
+  color: var(--psi-calendar-note-fg);
+  font: var(--psi-calendar-note-font);
+  overflow-wrap: break-word;
+}
+
+.note {
+  display: flex;
+  align-items: baseline;
+  gap: var(--psi-space-6);
+}
+
+.note::before {
+  flex: none;
+  align-self: center;
+  color: var(--psi-calendar-mark-fg);
+}
+
+/* ── Forced colours ───────────────────────────────────────────── */
+
+@media (forced-colors: active) {
+  /* A button's border would show on every day, and today's says which it is. */
+  .day {
+    border-color: ButtonFace;
+  }
+
+  .day[aria-selected],
+  .day[data-end] {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+
+  /* A dot is a background, which would become the page's. */
+  .day[data-marked]::after,
+  .note::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .day[aria-selected]::after {
+    background: SelectedItemText;
+  }
+
+  .day[aria-disabled] {
+    color: GrayText;
+  }
+
+  .day[aria-current] {
+    border-color: ButtonText;
+  }
+}

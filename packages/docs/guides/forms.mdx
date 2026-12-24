@@ -1,6 +1,6 @@
 ---
 title: Forms
-description: When a form shows its errors, how it moves the focus to the first wrong field, and how to bind NumberInput, Combobox and CheckboxGroup to a form library.
+description: When a form shows its errors, how it moves the focus to the first wrong field, and how to bind NumberInput, DatePicker, Combobox and CheckboxGroup to a form library.
 order: 14
 ---
 
@@ -8,7 +8,7 @@ Psi has no form library and needs none. Every control works with a native form, 
 
 ## When to show an error
 
-`NumberInput` marks itself in red once it is left with text it cannot use. The other controls never mark themselves. To hold every error back until the form is sent, turn that off with `showProblem={false}` and let the `Field` say it:
+`NumberInput`, `DatePicker` and `DateRangePicker` mark themselves in red once they are left with text they cannot use. The other controls never mark themselves. To hold every error back until the form is sent, turn that off with `showProblem={false}` and let the `Field` say it:
 
 ```tsx
 function ShareForm({ save }: { save: (share: string) => void }) {
@@ -52,18 +52,20 @@ function ShareForm({ save }: { save: (share: string) => void }) {
 }
 ```
 
-`noValidate` stops the browser's own message, which would appear before yours. Without it, a problem in a `NumberInput` stops the form and the browser says so.
+`noValidate` stops the browser's own message, which would appear before yours. Without it, a problem in one of these three stops the form and the browser says so.
 
 The second argument of `onValueChange` is the problem at that moment. Text the field cannot read gives the value `null`, as an empty field does, so look at both.
 
 ## Bind a control to a form library
 
-A library that binds a plain field by its `name` reads the text of an `<input>`. That is right for `Input` and `Textarea`. It is wrong for `NumberInput` and `Combobox`: their text is what the reader sees, such as `1,234.50`, and their value is something else, such as `"1234.50"`. **Give these two their value and take it from their callback.**
+A library that binds a plain field by its `name` reads the text of an `<input>`. That is right for `Input` and `Textarea`. It is wrong for `NumberInput`, the date pickers and `Combobox`: their text is what the reader sees, such as `1,234.50` or `24/12/2026`, and their value is something else, such as `"1234.50"` or `"2026-12-24"`. **Give these their value and take it from their callback.**
 
 | Control | Value | Callback |
 | --- | --- | --- |
 | `Input`, `Textarea`, `Select` | `value` | `onChange`, with an event |
 | `NumberInput` | `value`, a decimal string or `null` | `onValueChange` |
+| `DatePicker` | `value`, `YYYY-MM-DD` or `null` | `onValueChange` |
+| `DateRangePicker` | `value`, `{ start, end }`, each of them that | `onValueChange` |
 | `Combobox` | `value`, a string or `null`; with `multiple`, a list | `onChange`, with the value |
 | `RadioGroup` | `value`, a string | `onValueChange` |
 | `CheckboxGroup` | `value`, a list of strings | `onValueChange` |
@@ -93,9 +95,9 @@ With React Hook Form, use `Controller` for them, not `register`:
 
 ## Move the focus to the first error
 
-`ref` is the visible field on `Input`, `Textarea`, `Select`, `NumberInput` and `Combobox`, so `ref.current.focus()` works on each, and a library that keeps the `ref` moves the focus by itself.
+`ref` is the visible field on `Input`, `Textarea`, `Select`, `NumberInput`, `DatePicker` and `Combobox`, so `ref.current.focus()` works on each, and a library that keeps the `ref` moves the focus by itself.
 
-A form can also find a field by its name. `NumberInput` and `Combobox` submit through a hidden input of that name, and `focus()` on it goes to the visible field:
+A form can also find a field by its name. `NumberInput`, `DatePicker`, `DateRangePicker` (`startName`, `endName`) and `Combobox` submit through a hidden input of that name, and `focus()` on it goes to the visible field:
 
 ```tsx
 const found = form.elements.namedItem("share");
