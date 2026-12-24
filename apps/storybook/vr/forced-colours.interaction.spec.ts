@@ -325,12 +325,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       expect(bar).toEqual(plain);
       const [canvas, text, highlight] = [await system(page, "Canvas", "nav"), await system(page, "CanvasText", "nav"), await system(page, "Highlight", "nav")];
       const middle = { ...bar, y: bar.y + 4, height: bar.height - 8 };
-      expect(distinct(await pixels(page, middle))).toEqual([String(highlight)]);
+      // One level apart is rounding: Linux mixes two in a gradient. The line showing through is 20 and more.
+      const other = (await pixels(page, middle)).filter((p) => p.some((v, i) => Math.abs(v - highlight[i]!) > 1));
+      expect(distinct(other)).toEqual([]);
       for (const ground of [canvas, text]) expect(contrast(highlight, ground)).toBeGreaterThan(1.5);
       // Nothing beside it, and no bar on another entry.
       expect(distinct(await pixels(page, { ...middle, x: bar.x + bar.width, width: 2 }))).toEqual([String(canvas)]);
       const others = page.locator('nav a:not([aria-current="page"])').filter({ visible: true });
-      for (const other of await others.all()) expect(distinct(await pixels(page, await box(other)))).not.toContain(String(highlight));
+      for (const entry of await others.all()) expect(distinct(await pixels(page, await box(entry)))).not.toContain(String(highlight));
     });
   }
 }
