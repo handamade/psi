@@ -137,6 +137,9 @@ export const COMPACT_TOKENS = [
   "chart-table-cell-padding-y",
   "chart-table-font",
   "chart-table-header-font",
+  // D198
+  "popover-padding",
+  "popover-font",
   // D199
   "textarea-font",
   "textarea-padding-inline",

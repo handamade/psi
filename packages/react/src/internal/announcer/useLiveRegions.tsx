@@ -19,12 +19,15 @@ export interface LineOptions {
   politeness?: Politeness;
   /** Who says it. A new line from the same source replaces its last one. */
   source?: object;
+  /** Asked when the line is due, not when it is handed over: true leaves it out. */
+  unless?: () => boolean;
 }
 
 interface Line extends Required<Pick<LineOptions, "politeness">> {
   id: number;
   message: ReactNode;
   source?: object;
+  unless?: () => boolean;
   /** The dialog it is said in; null for the page. */
   dialog: HTMLDialogElement | null;
 }
@@ -99,7 +102,7 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
         return start();
       }
       moves.current = 0;
-      const written = waiting.current.map((line) => ({ ...line, dialog }));
+      const written = waiting.current.filter((line) => !line.unless?.()).map((line) => ({ ...line, dialog }));
       waiting.current = [];
       if (written.length === 0 || (!dialog && !pageRef.current)) return;
       setLines((prev) => [...prev.filter((old) => !written.some((line) => line.source && line.source === old.source)), ...written]);
@@ -112,9 +115,9 @@ export function useLiveRegions({ page }: { page: boolean }): LineWriter & { regi
   }, []);
 
   const write = useCallback(
-    (message: ReactNode, { politeness = "polite", source }: LineOptions = {}) => {
+    (message: ReactNode, { politeness = "polite", source, unless }: LineOptions = {}) => {
       waiting.current = waiting.current.filter((line) => !source || line.source !== source);
-      waiting.current.push({ id: seq.current++, message, politeness, source });
+      waiting.current.push({ id: seq.current++, message, politeness, source, unless });
       if (timer.current === undefined) start();
     },
     [start],

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
@@ -94,6 +94,52 @@ export const Off: Story = {
         <Dialogs />
       </ToastProvider>
     </PsiProvider>
+  ),
+};
+
+/** An app that keeps its ToastRegion in the topmost dialog itself, by watching
+ * for one to open, and raises a toast in the step that opens it (D202). */
+function MovesTheRegion() {
+  const [open, setOpen] = useState(false);
+  const toast = useToast();
+  useEffect(() => {
+    const region = document.querySelector<HTMLElement>("[data-psi-toast-region]")!;
+    const home = region.parentElement!;
+    const place = () => {
+      const to = document.querySelector("dialog[open]") ?? home;
+      if (region.parentElement === to) return;
+      to.append(region);
+      region.showPopover();
+    };
+    const observer = new MutationObserver(place);
+    observer.observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true });
+    return () => {
+      observer.disconnect();
+      home.append(region);
+    };
+  }, []);
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setOpen(true);
+          toast.show({ message: "Order filled" });
+        }}
+      >
+        Open and toast
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Outer">
+        <Speaker where="in outer" />
+      </Dialog>
+    </>
+  );
+}
+
+export const RegionMovedByTheApp: Story = {
+  render: () => (
+    <ToastProvider duration={600000}>
+      <MovesTheRegion />
+    </ToastProvider>
   ),
 };
 

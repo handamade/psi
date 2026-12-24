@@ -153,13 +153,14 @@ describe("search", () => {
   });
 
   it("keeps every pattern, the index rows and readable intros inside the operating envelope (D61, D100, D145)", () => {
-    // 30 real + 2 synthetic = 32. D145 replaced the D61 floor of 8 component
+    // 31 real + 2 synthetic = 33. D145 replaced the D61 floor of 8 component
     // briefs with one `component:*` row naming them all, and added
     // `icons:all`; what growth spends now is the pattern intro. With long
     // synthetic ids every intro keeps at least 16 characters through 34
     // patterns and falls to a word at 35 (scripts/measure-overview-envelope.ts;
     // D169 paid for its four patterns by dropping the topic rows' titles, D182
-    // for its one by fitting the intros to the last character).
+    // for its one by fitting the intros to the last character, D198 for its one by
+    // shorter topic rows).
     // The synthetic count is what you lower when the real catalog grows.
     //
     // The envelope is a function of per-pattern *cost*, not pattern count:
@@ -194,8 +195,8 @@ describe("search", () => {
   });
 
   it("degrades by shortening pattern intros, never by dropping patterns, past the envelope (D61)", () => {
-    // 14 synthetic on top of 30 real = 44 total, past the envelope. At
-    // this size the component floor provably cannot hold: 44 patterns'
+    // 14 synthetic on top of 31 real = 45 total, past the envelope. At
+    // this size the component floor provably cannot hold: 45 patterns'
     // irreducible per-item JSON overhead (id/kind, never capped, plus the
     // always-uncapped `blocked (gaps: …)` tail) alone
     // exceeds what's left of the 6000-byte budget after topics and any
@@ -246,6 +247,18 @@ describe("search", () => {
   it("finds guides and token pages by keyword", () => {
     expect(store.search("theming").some((b) => b.id === "guide:theming")).toBe(true);
     expect(store.search("typography").some((b) => b.id === "tokens:typography")).toBe(true);
+  });
+
+  it("finds how to tell that a theme file is out of date (D202)", () => {
+    for (const query of ["theme out of date", "out-of-date theme", "is my theme out of date", "outdated theme", "theme missing tokens after upgrade", "check theme file"]) {
+      expect(store.search(query)[0]?.id, query).toBe("guide:theming");
+    }
+    // Other questions with a theme in them, or one of the words alone, keep their answers.
+    expect(store.search("theme upgrade notes")[0]?.id).toBe("upgrade:all");
+    for (const query of ["themes", "date", "check", "check icon theme", "button missing theme color"]) {
+      expect(store.search(query)[0]?.id, query).not.toBe("guide:theming");
+    }
+    for (const id of ["guide:theming", "topic:themes"]) expect(store.get(id)!.markdown).toContain("psi-theme check");
   });
 
   it("lists the guides and token pages in one index row each in the overview (D129)", () => {

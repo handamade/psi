@@ -1,0 +1,154 @@
+{
+  "id": "filter-popover",
+  "intent": "A Filters button and its popover: a short form that narrows a list, for a toolbar with no room for the fields. The button says how many filters are in force. Nothing changes until Apply or Enter; Escape, a press outside and the button again close it and drop what was not applied. Clear applies no filter; it is type=\"button\", or it would submit the form too. The fields are yours: replace Payee and Status, and keep the draft apart from the filters in force. With room for one row of fields, use filter-form; for one or two that apply as they change, filter-toolbar. To list the filters in force, each removable, put active-filters under it. More than about six fields need a Dialog",
+  "match": [
+    "filter popover",
+    "filters button",
+    "filter dropdown",
+    "filter panel",
+    "popover form"
+  ],
+  "module": "filter-popover.tsx",
+  "compose": {
+    "component": "Popover",
+    "props": {
+      "open": "{state:filtersOpen}",
+      "onClose": "{set:filtersOpen:false}",
+      "width": 320,
+      "aria-label": "{content:filters-label}"
+    },
+    "slots": {
+      "trigger": [
+        {
+          "component": "Button",
+          "props": {
+            "variant": "neutral",
+            "onClick": "{set:filtersOpen:true}"
+          },
+          "slots": {
+            "body": [
+              "{content:filters-label}",
+              {
+                "component": "Count",
+                "props": {
+                  "value": "{input:filters}",
+                  "label": "{content:count-label}"
+                }
+              },
+              "{content:open-icon}"
+            ]
+          }
+        }
+      ],
+      "body": [
+        {
+          "component": "Stack",
+          "props": {
+            "gap": 16
+          },
+          "slots": {
+            "body": [
+              {
+                "component": "FieldStack",
+                "props": {
+                  "gap": 16
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Field",
+                      "slots": {
+                        "label": [
+                          "{content:text-label}"
+                        ],
+                        "body": [
+                          {
+                            "component": "Input"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "component": "Field",
+                      "slots": {
+                        "label": [
+                          "{content:select-label}"
+                        ],
+                        "body": [
+                          {
+                            "component": "Select"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "component": "Toolbar",
+                "slots": {
+                  "body": [
+                    {
+                      "component": "Button",
+                      "props": {
+                        "type": "submit",
+                        "variant": "accent"
+                      },
+                      "content": "apply-label"
+                    },
+                    {
+                      "component": "Button",
+                      "props": {
+                        "type": "button",
+                        "variant": "ghost"
+                      },
+                      "content": "clear-label"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "parameters": [],
+  "content": {
+    "filters-label": "Filters",
+    "count-label": "[how many are in force, spoken: 2 in force]",
+    "open-icon": "the chevron",
+    "text-label": "Payee",
+    "select-label": "Status",
+    "apply-label": "Apply",
+    "clear-label": "Clear"
+  },
+  "state": [
+    {
+      "key": "filtersOpen",
+      "initial": false
+    }
+  ],
+  "inputs": [
+    {
+      "key": "filters",
+      "type": "{ payee: string; status: string }"
+    },
+    {
+      "key": "statuses",
+      "type": "string[]"
+    },
+    {
+      "key": "onApply",
+      "type": "(filters: { payee: string; status: string }) => void"
+    }
+  ],
+  "gaps": [],
+  "requires": [
+    {
+      "content": "open-icon",
+      "kind": "icon",
+      "name": "IconChevronDown"
+    }
+  ]
+}

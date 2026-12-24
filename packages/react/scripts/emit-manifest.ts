@@ -36,6 +36,7 @@ const COMPONENTS = [
   "Toolbar",
   "Tooltip",
   "PointTooltip",
+  "Popover",
   "NavBar",
   "SkipLink",
   "Link",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeBeside } from "./placeBeside.js";
+import { placeAtCorner, placeBeside } from "./placeBeside.js";
 
 const view = { width: 700, height: 400 };
 /** A 60 by 24 trigger. */
@@ -41,5 +41,41 @@ describe("placeBeside (D186)", () => {
   it("taller than the room above and below, it is capped on the larger side", () => {
     expect(place("top", at(100, 150), 200, 300)).toEqual({ left: 30, top: 174, maxHeight: 226 });
     expect(place("bottom", at(100, 250), 200, 300)).toEqual({ left: 30, top: 0, maxHeight: 250 });
+  });
+});
+
+describe("placeAtCorner (D198)", () => {
+  const corner = (
+    anchor: ReturnType<typeof at>,
+    { width = 200, height = 100, below = true, alignRight = false, v = view } = {},
+  ) => placeAtCorner({ anchor, width, height, below, alignRight, view: v });
+
+  it("hangs from the asked corner", () => {
+    const anchor = at(300, 200);
+    expect(corner(anchor)).toEqual({ left: 300, top: 224 });
+    expect(corner(anchor, { alignRight: true })).toEqual({ left: 160, top: 224 });
+    expect(corner(anchor, { below: false })).toEqual({ left: 300, top: 100 });
+  });
+
+  it("goes to the other side when only that has room", () => {
+    expect(corner(at(300, 350))).toEqual({ left: 300, top: 250 });
+    expect(corner(at(300, 20), { below: false })).toEqual({ left: 300, top: 44 });
+  });
+
+  it("takes the other edge when only that fits, else slides", () => {
+    expect(corner(at(600, 200))).toEqual({ left: 460, top: 224 });
+    expect(corner(at(20, 200), { alignRight: true })).toEqual({ left: 20, top: 224 });
+    const phone = { width: 320, height: 400 };
+    expect(corner(at(150, 200), { width: 300, v: phone })).toEqual({ left: 20, top: 224 });
+    expect(corner(at(150, 200), { width: 400, v: phone })).toEqual({ left: 0, top: 224 });
+  });
+
+  it("taller than the room above and below, it is capped on the larger side", () => {
+    expect(corner(at(300, 100), { height: 500, below: false })).toEqual({ left: 300, top: 124, maxHeight: 276 });
+    expect(corner(at(300, 300), { height: 500 })).toEqual({ left: 300, top: 0, maxHeight: 300 });
+  });
+
+  it("stays on the asked side when both are as large", () => {
+    expect(corner(at(300, 188), { height: 300, below: false })).toMatchObject({ top: 0, maxHeight: 188 });
   });
 });

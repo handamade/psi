@@ -15,6 +15,7 @@ import {
 import { ActiveFiltersPattern, type ActiveFilter } from "../../../../packages/react/patterns/presets/active-filters.js";
 import { ColumnSettingsPattern, type ColumnLayout } from "../../../../packages/react/patterns/presets/column-settings.js";
 import { ExportMenuPattern } from "../../../../packages/react/patterns/presets/export-menu.js";
+import { FilterPopoverPattern } from "../../../../packages/react/patterns/presets/filter-popover.js";
 import { TableToolbarPattern } from "../../../../packages/react/patterns/presets/table-toolbar.js";
 
 /** One screen for each hand-written preset (D169), named by the pattern's id
@@ -130,6 +131,18 @@ export function ColumnSettings() {
         <ColumnSettingsPattern columns={COLUMNS} layout={layout} onLayoutChange={setLayout} />
       </div>
       <Payments layout={layout} />
+    </Screen>
+  );
+}
+
+export function FilterPopover() {
+  const [filters, setFilters] = useState({ payee: "", status: "Pending" });
+  return (
+    <Screen>
+      <div>
+        <FilterPopoverPattern filters={filters} statuses={["Pending", "Paid"]} onApply={setFilters} />
+      </div>
+      <Payments />
     </Screen>
   );
 }

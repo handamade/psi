@@ -52,6 +52,10 @@ export const THEMES_TOPIC = {
   customerThemes:
     "light/dark are the core pair; acme and ember are customer brand themes " +
     "(OKLCH formula overrides, same semantic token names).",
+  outOfDate:
+    "A theme file an app builds itself lacks the colors a newer Psi adds, and shows another theme's instead. " +
+    "Run `npx psi-theme check <file.css>` after an upgrade (exit 1 names what is missing), and build the theme again. " +
+    "See guide:theming.",
 };
 
 /** Shape of a component record in `packages/react/dist/manifest.json`. */
