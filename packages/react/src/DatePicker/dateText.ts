@@ -18,6 +18,10 @@ const DIRECTION = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const LETTERS: Record<string, Unit> = { d: "day", M: "month", y: "year" };
 const FORMAT = /^(d{1,2}|M{1,2}|yyyy)([^\p{L}\p{N}]+)(d{1,2}|M{1,2}|yyyy)([^\p{L}\p{N}]+)(d{1,2}|M{1,2}|yyyy)$/u;
 
+/** Whether a form can be read back. After a year the month follows: `2026-04-03`
+ * means one day everywhere, so `yyyy-dd-MM` would be read as another. */
+const inOrder = (units: DatePattern["units"]) => units[2]!.unit === "year" || (units[0]!.unit === "year" && units[1]!.unit === "month");
+
 const cache = new Map<string, DatePattern>();
 const reported = new Set<string>();
 
@@ -44,16 +48,19 @@ function localeForm(locale: string | undefined): Omit<DatePattern, "numerals"> {
     if (type === "day" || type === "month" || type === "year") units.push({ unit: type, digits: type === "year" ? 4 : 2 });
     else between[units.length] += value.replace(DIRECTION, "");
   }
+  // Kyrgyz has the day before the month there.
+  if (!inOrder(units)) units.sort((a, b) => ["year", "month", "day"].indexOf(a.unit) - ["year", "month", "day"].indexOf(b.unit));
   return { units, between: [between[1]!, between[2]!] };
 }
 
 function ownForm(format: string): Omit<DatePattern, "numerals"> | null {
   const found = FORMAT.exec(format);
   const units = found ? [found[1]!, found[3]!, found[5]!].map((run) => ({ unit: LETTERS[run[0]!]!, digits: run.length })) : [];
-  if (found && new Set(units.map(({ unit }) => unit)).size === 3) return { units, between: [found[2]!, found[4]!] };
+  const readable = [found?.[2], found?.[4]].every((between) => ONE_SEPARATOR.test(between ?? ""));
+  if (readable && new Set(units.map(({ unit }) => unit)).size === 3 && inOrder(units)) return { units, between: [found![2]!, found![4]!] };
   if (process.env.NODE_ENV !== "production" && !reported.has(format)) {
     reported.add(format);
-    console.error(`DatePicker: "${format}" is not a format. Pass day, month and year with something between them, such as "dd/MM/yyyy" or "yyyy-MM-dd".`);
+    console.error(`DatePicker: "${format}" is not a format. Pass day, month and year, the year last or as in "yyyy-MM-dd", with one of . , / - or a space between them, such as "dd/MM/yyyy".`);
   }
   return null;
 }
@@ -104,6 +111,7 @@ function plainDigits(text: string, numerals: readonly string[]): string {
  * the last, as Korean and Hungarian write it. */
 const SEPARATOR = String.raw`\s*[.,/\-\u066b\u2010-\u2015\u2212\u30fb]?\s*`;
 const THREE = new RegExp(String.raw`^(\d{1,4})(?!\d)${SEPARATOR}(\d{1,2})(?!\d)${SEPARATOR}(\d{1,4})\.?$`);
+const ONE_SEPARATOR = new RegExp(`^${SEPARATOR}$`);
 const EIGHT = /^\d{8}$/;
 
 interface ReadOptions {
@@ -130,7 +138,7 @@ export function readDate(text: string, pattern: DatePattern, options: ReadOption
     const found = THREE.exec(plain);
     if (!found) return undefined;
     numbers = found.slice(1);
-    // Nothing else has its year first.
+    // No pattern has its year first and then the day.
     if (numbers[0]!.length === 4) units = ["year", "month", "day"];
   }
 

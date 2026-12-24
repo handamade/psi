@@ -48,7 +48,8 @@ export function MonthView({
   // Every day on show can be reached, and the months outside the limits are not
   // shown: a limit's own month is, whole.
   const first = min && monthStart(min);
-  const last = max && monthEnd(max);
+  // Limits the wrong way round leave min's month, with every day switched off.
+  const last = max && monthEnd(min !== null && min > max ? min : max);
   const within = (date: string) => clampDate(date, first, last);
 
   const [stored, setCursor] = useState(() => clampDate(open ?? today, min, max));
@@ -145,8 +146,8 @@ export function MonthView({
         aria-current={date === today ? "date" : undefined}
         data-date={date}
         data-end={end || undefined}
-        data-start={(range && date === from) || undefined}
-        data-stop={(range && date === to) || undefined}
+        data-after-chosen={(chosen && date !== from) || undefined}
+        data-before-chosen={(chosen && date !== to) || undefined}
         data-marked={marks.some((mark) => mark.date === date) || undefined}
         onFocus={() => setCursor(date)}
         onPointerEnter={() => onTrack?.(date)}

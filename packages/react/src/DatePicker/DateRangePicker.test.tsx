@@ -189,3 +189,49 @@ describe("DateRangePicker (D203)", () => {
     expect(panel()).toHaveTextContent("Ersten Tag wählen");
   });
 });
+
+describe("DateRangePicker: after a review (D203)", () => {
+  it("does not mark a start that is being corrected", async () => {
+    const { user, onProblemChange } = setup();
+    await user.type(first(), "10/12/2026");
+    await user.type(last(), "01/12/2026{Tab}");
+    expect(onProblemChange).toHaveBeenLastCalledWith("reversed", "end");
+    await user.click(first());
+    await user.keyboard("{End}{Backspace}");
+    expect(first()).not.toHaveAttribute("aria-invalid");
+    expect(onProblemChange).not.toHaveBeenCalledWith("unreadable", "start");
+    await user.keyboard("6{Tab}");
+    expect(onProblemChange).toHaveBeenLastCalledWith("reversed", "end");
+  });
+
+  it("solves a reversed end with a two-digit year", async () => {
+    const { user, onValueChange } = setup();
+    await user.type(first(), "10/12/2026");
+    await user.type(last(), "01/12/2026{Tab}");
+    await user.click(last());
+    await user.keyboard("{Home}{Delete}{Delete}20{End}{Backspace}{Backspace}{Backspace}{Backspace}26{Tab}");
+    expect(last()).toHaveValue("20/12/2026");
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-12-10", end: "2026-12-20" }, null);
+  });
+
+  it("forgets a first press when the fields are cleared or typed in", async () => {
+    const { user, onValueChange } = setup({ clearable: true, defaultValue: { start: "2026-12-01", end: "2026-12-03" } });
+    await user.click(button());
+    await user.click(day("2026-12-15"));
+    await user.click(document.querySelector("[data-psi-date-clear]")!);
+    expect(chosen()).toEqual([]);
+    await user.click(day("2026-12-20"));
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: null, end: null }, null);
+    expect(chosen()).toEqual(["20"]);
+  });
+
+  it("the open calendar follows the end that is typed", async () => {
+    const { user } = setup({ defaultValue: { start: "2026-12-01", end: null } });
+    await user.click(button());
+    await user.type(last(), "15/03/2027");
+    expect(day("2027-03-15")).toHaveAttribute("aria-selected", "true");
+    await user.clear(first());
+    await user.type(first(), "02/01/2027");
+    expect(day("2027-01-02")).toHaveAttribute("aria-selected", "true");
+  });
+});

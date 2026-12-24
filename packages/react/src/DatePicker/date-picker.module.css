@@ -10,3 +10,15 @@
 .date {
   font-variant-numeric: tabular-nums;
 }
+
+/* The start takes a date's width, so the dash follows it, and the end the rest;
+   a narrow box is shared equally. */
+.date.start,
+.date.end {
+  flex: 0 1 11ch;
+  box-sizing: content-box;
+}
+
+.date.end {
+  flex-grow: 1;
+}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { placeholderOf, patternOf, readDate, writeDate } from "./dateText.js";
 
 const read = (text: string, locale = "en-GB", options: Partial<Parameters<typeof readDate>[2]> = {}) =>
@@ -34,6 +34,22 @@ describe("the typed form (D203)", () => {
     expect(patternOf("en-GB", "dd MMM yyyy")).toEqual(patternOf("en-GB"));
     expect(patternOf("en-GB", "MM/yyyy")).toEqual(patternOf("en-GB"));
     expect(patternOf("en-GB", "ddMMyyyy")).toEqual(patternOf("en-GB"));
+  });
+});
+
+describe("every form it writes, it reads (D203 review)", () => {
+  it.each(["ky", "en-GB", "en-US", "de", "ja", "ko", "hu", "ar-EG", "fa", "he", "bg", "sv", "lt", "zh-TW"])("%s", (locale) => {
+    const pattern = patternOf(locale);
+    for (const date of ["2026-04-03", "2026-12-24"]) expect(read(writeDate(date, pattern), locale)).toBe(date);
+  });
+
+  it("refuses a format it would misread or could not read, and says so", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const refused = ["yyyy/dd/MM", "dd/yyyy/MM", "dd|MM|yyyy", "dd_MM_yyyy", "dd:MM:yyyy"];
+    for (const format of refused) expect(writeDate("2026-04-03", patternOf("en-GB", format))).toBe("03/04/2026");
+    expect(error).toHaveBeenCalledTimes(refused.length);
+    expect(writeDate("2026-04-03", patternOf("en-GB", "d. M. yyyy"))).toBe("3. 4. 2026");
+    error.mockRestore();
   });
 });
 

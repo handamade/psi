@@ -8,8 +8,10 @@ export interface DateEntry {
   /** What the text says; null when it is empty or unreadable. */
   value: string | null;
   unreadable: boolean;
-  /** Not in the middle of typing, so a problem may show. */
+  /** A problem may show: the text is finished, or its problem was on show. */
   settled: boolean;
+  /** Read as finished, and not typed in since. */
+  finished: boolean;
   /** The form the text was written in. */
   written: string;
 }
@@ -26,6 +28,8 @@ interface Options {
   max: string | null;
   disabled: boolean | undefined;
   problemOf: (value: string | null, unreadable: boolean) => string | null;
+  /** The problems that show in this field, where another shows some of them. */
+  shownOf?: (value: string | null, unreadable: boolean) => string | null;
   /** The date or its problem changed here, and not from outside. */
   onEdit: (value: string | null, unreadable: boolean) => void;
 }
@@ -51,7 +55,7 @@ export function useDateEntry(options: Options): DateEntryHandle {
   const pattern = patternOf(locale, format);
   const written = `${locale ?? ""}|${format ?? ""}`;
   const entryOf = (date: string | null): DateEntry => ({
-    text: date === null ? "" : writeDate(date, pattern), value: date, unreadable: false, settled: true, written,
+    text: date === null ? "" : writeDate(date, pattern), value: date, unreadable: false, settled: true, finished: true, written,
   });
 
   const [stored, setStored] = useState(() => entryOf(value !== undefined ? value : defaultValue));
@@ -77,7 +81,7 @@ export function useDateEntry(options: Options): DateEntryHandle {
 
   const read = (text: string, finished: boolean) => {
     const before = current.current;
-    const { problemOf, onEdit } = latest.current;
+    const { problemOf, shownOf = problemOf, onEdit } = latest.current;
     const date = readDate(text, pattern, { settled: finished, today, min, max });
     const unreadable = date === undefined;
     const problem = problemOf(date ?? null, unreadable);
@@ -89,7 +93,8 @@ export function useDateEntry(options: Options): DateEntryHandle {
         value: date ?? null,
         unreadable,
         // A problem on show stays until it is solved. A new one waits.
-        settled: finished || (before.settled && problemBefore !== null && problem !== null),
+        settled: finished || (before.settled && shownOf(before.value, before.unreadable) !== null && shownOf(date ?? null, unreadable) !== null),
+        finished,
         written,
       });
     }
@@ -98,7 +103,7 @@ export function useDateEntry(options: Options): DateEntryHandle {
 
   const settle = () => {
     const input = inputRef.current;
-    if (input && !current.current.settled) read(input.value, true);
+    if (input && !current.current.finished) read(input.value, true);
   };
 
   const readBeforeMount = useRef(read);

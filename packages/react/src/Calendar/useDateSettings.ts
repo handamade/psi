@@ -8,7 +8,7 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 /** A day the app worked out, such as a settlement date (D203). */
 export interface DateMark {
-  /** `YYYY-MM-DD` */
+  /** `YYYY-MM-DD`. A mark with `""` is left out. */
   date: string;
   /** What the day is: `"Settlement date"`. */
   label: string;
@@ -56,6 +56,13 @@ export function dateSetting(component: string, date: string | null | undefined):
   return null;
 }
 
+function reportLimits(component: string, min: string, max: string) {
+  const limits = `min "${min}" is after max "${max}"`;
+  if (process.env.NODE_ENV === "production" || reported.has(limits)) return;
+  reported.add(limits);
+  console.error(`${component}: ${limits}, so no day can be chosen.`);
+}
+
 const never = () => () => {};
 
 /** The settings with the provider's and the locale's filled in. */
@@ -69,14 +76,18 @@ export function useDateSettings(component: string, settings: DateSettings) {
     useCallback(() => todayIn(timeZone), [timeZone]),
     useCallback(() => todayIn(timeZone ?? "UTC"), [timeZone]),
   );
+  const min = dateSetting(component, settings.min);
+  const max = dateSetting(component, settings.max);
+  if (min !== null && max !== null && min > max) reportLimits(component, min, max);
   return {
     locale,
     firstDay: settings.firstDayOfWeek ?? formats.dates?.firstDayOfWeek ?? weekStart(locale),
     today: dateSetting(component, settings.today) ?? now,
-    min: dateSetting(component, settings.min),
-    max: dateSetting(component, settings.max),
+    min,
+    max,
     isDateUnavailable: settings.isDateUnavailable,
-    marks: settings.marks,
+    // One without a date is not worked out yet.
+    marks: settings.marks?.filter((mark) => dateSetting(component, mark.date) !== null),
   };
 }
 

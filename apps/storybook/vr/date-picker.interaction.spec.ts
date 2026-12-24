@@ -78,6 +78,32 @@ test("Left goes on in a right-to-left page, and the month buttons point outward 
   expect(await page.getByRole("button", { name: "Next month" }).locator("svg").evaluate((el) => getComputedStyle(el).scale)).toBe("-1 1");
 });
 
+test("a chosen day is round on its own, and a mark moves no number @interaction", async ({ page }) => {
+  await open(page, "calendar--default");
+  const corners = await day(page, "2026-12-22").evaluate((el) => {
+    const s = getComputedStyle(el);
+    return [s.borderStartStartRadius, s.borderStartEndRadius, s.borderEndStartRadius, s.borderEndEndRadius];
+  });
+  expect(new Set(corners).size).toBe(1);
+  expect(corners[0]).not.toBe("0px");
+  const textTop = (date: string) =>
+    day(page, date).evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.firstChild!);
+      return range.getBoundingClientRect().top;
+    });
+  expect(await textTop("2026-12-29")).toBeCloseTo(await textTop("2026-12-30"), 0);
+});
+
+test("the dash follows the start date, however wide the field @interaction", async ({ page }) => {
+  await open(page, "daterangepicker--in-a-toolbar");
+  const root = page.locator("[data-psi-date-range-picker]");
+  await root.evaluate((el) => { el.style.width = "600px"; });
+  const [start, end] = [await box(root.locator("[data-psi-date-start]")), await box(root.locator("[data-psi-date-end]"))];
+  expect(start.width).toBeLessThan(140);
+  expect(end.width).toBeGreaterThan(300);
+});
+
 test("nothing moves when the month has more or fewer weeks @interaction", async ({ page }) => {
   await open(page, "calendar--six-weeks");
   const root = page.locator("[data-psi-calendar]");
@@ -163,7 +189,11 @@ test("compact density: a day is 24px, and the field the 24 row @interaction", as
   expect((await box(page.locator("[data-psi-date-picker]"))).height).toBe(24);
   await button(page).click();
   const d = await box(day(page, "2026-12-22"));
-  expect([d.width, d.height]).toEqual([24, 24]);
+  expect([d.width, d.height]).toEqual([28, 24]);
+  for (const name of await page.getByRole("columnheader").all()) {
+    const { scroll, client } = await name.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(scroll).toBeLessThanOrEqual(client);
+  }
 });
 
 test("in a Toolbar the field has the toolbar's width, and a range half as much again @interaction", async ({ page }) => {
@@ -186,4 +216,6 @@ test("forced colours keep the chosen day, today and a switched-off day apart @in
   expect(today.border).not.toBe(plain.border);
   expect(off.line).toBe("line-through");
   expect(off.color).not.toBe(plain.color);
+  const dot = await day(page, "2026-12-29").evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
+  expect(dot).not.toBe(plain.background);
 });

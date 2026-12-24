@@ -3,7 +3,8 @@
  * included. Every pair of text and fill is one the contrast gate holds:
  * src/component-text.ts names the surfaces. */
 export const calendarVars: Record<string, string> = {
-  // One day, square. Compact density gives 24, the least a target may be.
+  // A day's height, and its width down to 28px. Compact density gives 24, the
+  // least a target may be.
   "day-size": "var(--psi-size-32)",
   "day-radius": "var(--psi-control-radius)",
   "day-fg": "var(--psi-fg-primary)",

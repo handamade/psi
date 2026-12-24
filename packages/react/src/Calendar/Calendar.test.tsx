@@ -2,6 +2,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Calendar } from "./Calendar.js";
@@ -32,7 +33,8 @@ describe("Calendar (D203)", () => {
   it("starts the week where the app says", () => {
     setup({ firstDayOfWeek: 0 });
     expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("Sun");
-    expect(day("2026-12-01").previousElementSibling?.previousElementSibling).not.toBeNull();
+    const first = screen.getAllByRole("row")[1]!;
+    expect(within(first).getAllByRole("gridcell").map((c) => c.textContent)).toEqual(["", "", "1", "2", "3", "4", "5"]);
   });
 
   it("opens at the value and has one tab stop", () => {
@@ -225,6 +227,45 @@ describe("Calendar (D203)", () => {
     expect(month()).toHaveAccessibleName("January 2027");
     await userEvent.click(screen.getByText("Jump"));
     expect(month()).toHaveAccessibleName("May 2030");
+  });
+
+  it("survives limits the wrong way round, with every day switched off, and says so (D203 review)", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    setup({ min: "2027-01-10", max: "2026-11-01" });
+    expect(month()).toHaveAccessibleName("January 2027");
+    expect(document.querySelectorAll("[data-date]:not([aria-disabled])")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Next month" })).toHaveAttribute("aria-disabled", "true");
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('min "2027-01-10" is after max "2026-11-01"'));
+    error.mockRestore();
+  });
+
+  it("leaves out a mark without a date it can show, and says so", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    setup({ marks: [{ date: "", label: "None yet" }, { date: "2026-12-29T00:00:00Z", label: "A moment" }, { date: "2026-12-29", label: "Settlement date" }] });
+    expect(document.querySelectorAll("[data-marked]")).toHaveLength(1);
+    expect(screen.queryByText(/None yet|A moment/)).toBeNull();
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it("goes to the reader's own day in a page made earlier", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-20T12:00:00Z"));
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(<Calendar locale="en-GB" />);
+    document.body.append(root);
+    expect(root.querySelector("[aria-current]")).toHaveAttribute("data-date", "2026-11-20");
+    vi.setSystemTime(new Date("2026-11-24T12:00:00Z"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let view!: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      view = hydrateRoot(root, <Calendar locale="en-GB" />, { onRecoverableError: () => {} });
+    });
+    expect(Array.from(root.querySelectorAll<HTMLElement>("[aria-current], [data-date][tabindex='0']"), (el) => el.dataset.date)).toEqual(["2026-11-24"]);
+    act(() => view.unmount());
+    root.remove();
+    error.mockRestore();
+    vi.useRealTimers();
   });
 
   it("renders on a server", () => {

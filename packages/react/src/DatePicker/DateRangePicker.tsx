@@ -127,6 +127,23 @@ export function DateRangePicker({
   const relayEnd = useFocusRelay(endRef);
   const stopRef = useRef<HTMLButtonElement | null>(null);
 
+  // ── What the calendar is in the middle of ──
+  const off = disabled || readOnly;
+  const { open, times, setOpen } = useCalendarOpen(off);
+  const [pressed, setPressed] = useState<string | null>(null);
+  const [tracked, setTracked] = useState<string | null>(null);
+  // The end that was typed last: the open calendar follows it.
+  const [typed, setTyped] = useState<"start" | "end">("start");
+  const forget = () => {
+    setPressed(null);
+    setTracked(null);
+  };
+  const changeOpen = (next: boolean) => {
+    forget();
+    setTyped("start");
+    setOpen(next);
+  };
+
   // ── Two entries, one value ──
   const reversed = (from: string | null, to: string | null) => (from !== null && to !== null && to < from ? "reversed" : null);
   const problemsOf = (from: Pick<DateEntryHandle["entry"], "value" | "unreadable">, to: Pick<DateEntryHandle["entry"], "value" | "unreadable">) => {
@@ -139,7 +156,12 @@ export function DateRangePicker({
     const { first, last } = problemsOf(from, to);
     onValueChange?.({ start: from.value, end: to.value }, first ?? last);
   };
-  const shared = { locale, format, disabled, today: settings.today, min: settings.min, max: settings.max, onEdit: report };
+  const shared = { locale, format, disabled, today: settings.today, min: settings.min, max: settings.max };
+  const edited = (which: "start" | "end") => () => {
+    forget();
+    setTyped(which);
+    report();
+  };
   const read = (range: DateRange): DateRange => ({
     start: dateSetting("DateRangePicker", range.start),
     end: dateSetting("DateRangePicker", range.end),
@@ -152,6 +174,8 @@ export function DateRangePicker({
     value: given?.start,
     defaultValue: initial.start,
     problemOf: (date, unreadable) => dateProblem(settings, date, unreadable) ?? reversed(date, end.now().value),
+    shownOf: (date, unreadable) => dateProblem(settings, date, unreadable),
+    onEdit: edited("start"),
   });
   const end: DateEntryHandle = useDateEntry({
     ...shared,
@@ -159,6 +183,7 @@ export function DateRangePicker({
     value: given?.end,
     defaultValue: initial.end,
     problemOf: (date, unreadable) => dateProblem(settings, date, unreadable) ?? reversed(start.now().value, date),
+    onEdit: edited("end"),
   });
 
   const problems = problemsOf(start.entry, end.entry);
@@ -197,15 +222,6 @@ export function DateRangePicker({
   });
 
   // ── The calendar: a first press waits for a second ──
-  const off = disabled || readOnly;
-  const { open, times, setOpen } = useCalendarOpen(off);
-  const [pressed, setPressed] = useState<string | null>(null);
-  const [tracked, setTracked] = useState<string | null>(null);
-  const changeOpen = (next: boolean) => {
-    setPressed(null);
-    setTracked(null);
-    setOpen(next);
-  };
   const usable = (date: string | null, problem: DateRangePickerProblem | null) => (problem === null ? date : null);
   const from = usable(start.entry.value, problems.first);
   const to = usable(end.entry.value, problems.last === "reversed" ? null : problems.last);
@@ -221,11 +237,11 @@ export function DateRangePicker({
   const pattern = placeholderOf(patternOf(locale, format), locale);
   const needed = required || (field?.required ?? false);
 
-  const inputProps = (entry: DateEntryHandle, problem: DateRangePickerProblem | null, label: string) => ({
+  const inputProps = (entry: DateEntryHandle, problem: DateRangePickerProblem | null, label: string, className: string | undefined) => ({
     type: "text",
     inputMode: "decimal" as const,
     autoComplete: "off",
-    className: `${input.native} ${styles.date}`,
+    className: `${input.native} ${styles.date} ${className}`,
     "aria-label": label,
     "aria-invalid": marked(problem) || undefined,
     value: entry.entry.text,
@@ -241,7 +257,9 @@ export function DateRangePicker({
       if (event.key !== "ArrowDown" || !event.altKey || off) return;
       event.preventDefault();
       entry.settle();
-      changeOpen(true);
+      // Open already: the day is there once what was typed is drawn.
+      if (open) queueMicrotask(() => stopRef.current?.focus());
+      else changeOpen(true);
     },
   });
 
@@ -267,7 +285,10 @@ export function DateRangePicker({
           ? {
               label: clearLabel ?? words.clearLabel ?? "Clear",
               empty: start.entry.text === "" && end.entry.text === "",
-              onClear: () => put(null, null),
+              onClear: () => {
+                forget();
+                put(null, null);
+              },
             }
           : undefined
       }
@@ -284,7 +305,7 @@ export function DateRangePicker({
             ends={anchor !== null ? undefined : [startLabel ?? words.startLabel ?? "Start date", endLabel ?? words.endLabel ?? "End date"]}
             from={shown[0] ?? shown[1] ?? null}
             to={shown[1] ?? shown[0] ?? null}
-            open={from ?? to}
+            open={typed === "end" ? (to ?? from) : (from ?? to)}
             stopRef={stopRef}
             hint={anchor === null || choosesStart ? (startHint ?? words.startHint ?? "Choose the start date") : (endHint ?? words.endHint ?? "Choose the end date")}
             onTrack={setTracked}
@@ -303,11 +324,11 @@ export function DateRangePicker({
       className={className}
       data-psi-date-range-picker=""
     >
-      <input {...inputProps(start, shownFirst, startLabel ?? words.startLabel ?? "Start date")} ref={startRef} data-psi-date-start="" />
+      <input {...inputProps(start, shownFirst, startLabel ?? words.startLabel ?? "Start date", styles.start)} ref={startRef} data-psi-date-start="" />
       <span className={input.affix} aria-hidden="true">
         –
       </span>
-      <input {...inputProps(end, shownLast, endLabel ?? words.endLabel ?? "End date")} ref={endRef} data-psi-date-end="" />
+      <input {...inputProps(end, shownLast, endLabel ?? words.endLabel ?? "End date", styles.end)} ref={endRef} data-psi-date-end="" />
       {startName !== undefined && <input ref={relayStart} type="hidden" name={startName} form={form} disabled={disabled} value={start.entry.value ?? ""} />}
       {endName !== undefined && <input ref={relayEnd} type="hidden" name={endName} form={form} disabled={disabled} value={end.entry.value ?? ""} />}
     </DateBox>

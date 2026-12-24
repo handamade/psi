@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { HTMLAttributes, Ref } from "react";
 import { MonthView } from "./MonthView.js";
 import { dateSetting, useDateSettings } from "./useDateSettings.js";
@@ -6,6 +6,8 @@ import type { DateSettings } from "./useDateSettings.js";
 import styles from "./calendar.module.css";
 
 export type { DateMark, Weekday } from "./useDateSettings.js";
+
+const never = () => () => {};
 
 export interface CalendarProps
   extends DateSettings, Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange" | "role" | "children"> {
@@ -57,6 +59,10 @@ export function Calendar({
   const settings = useDateSettings("Calendar", { min, max, isDateUnavailable, marks, locale, firstDayOfWeek, today });
   const named = rest["aria-label"] !== undefined || rest["aria-labelledby"] !== undefined;
 
+  // A server's clock is another one, and a stored page is from another day: the
+  // reader's own month is drawn anew once the browser is there.
+  const inBrowser = useSyncExternalStore(never, () => true, () => false);
+
   return (
     <div
       {...rest}
@@ -66,6 +72,7 @@ export function Calendar({
       data-psi-calendar=""
     >
       <MonthView
+        key={today === undefined && !inBrowser ? "server" : "browser"}
         {...settings}
         from={chosen}
         to={chosen}

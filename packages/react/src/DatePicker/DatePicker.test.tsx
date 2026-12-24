@@ -321,3 +321,71 @@ describe("DatePicker: in a form (D203)", () => {
     error.mockRestore();
   });
 });
+
+describe("DatePicker: after a review (D203)", () => {
+  it.each(["{Tab}", "{Enter}"])("a problem on show is solved by a two-digit year and %s", async (key) => {
+    const { user, onValueChange, onProblemChange } = setup();
+    await user.type(field(), "31/02/26{Tab}");
+    expect(onProblemChange).toHaveBeenLastCalledWith("unreadable");
+    await user.clear(field());
+    await user.type(field(), "31/02/26{Tab}");
+    await user.click(field());
+    await user.keyboard("{Home}{Delete}{Delete}28" + key);
+    expect(field()).toHaveValue("28/02/2026");
+    expect(field()).not.toHaveAttribute("aria-invalid");
+    expect(onValueChange).toHaveBeenLastCalledWith("2026-02-28", null);
+    expect(onProblemChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("writes a corrected date in full again, also while it is still wrong", async () => {
+    const { user } = setup({ min: "2026-12-20", defaultValue: "2026-12-09" });
+    await user.click(field());
+    await user.clear(field());
+    await user.type(field(), "09/12/2026{Tab}");
+    await user.click(field());
+    await user.keyboard("{Home}{Delete}{Delete}8{Tab}");
+    expect(field()).toHaveValue("08/12/2026");
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("opens with its limits the wrong way round", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { user } = setup({ min: "2027-02-10", max: "2026-10-01" });
+    await user.click(button());
+    expect(day("2027-02-10")).toHaveAttribute("aria-disabled", "true");
+    error.mockRestore();
+  });
+
+  it("Alt and Down go to the calendar that is open already", async () => {
+    const { user } = setup({ defaultValue: "2026-12-22" });
+    await user.click(button());
+    await task();
+    await user.click(field());
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await task();
+    expect(day("2026-12-22")).toHaveFocus();
+  });
+
+  it("a press on the box beside the text goes to the field, one on a button does not", () => {
+    setup();
+    const box = document.querySelector("[data-psi-date-picker]")!;
+    act(() => void fireEvent.mouseDown(button()));
+    expect(field()).not.toHaveFocus();
+    act(() => void fireEvent.mouseDown(box));
+    expect(field()).toHaveFocus();
+  });
+
+  it("the focus goes to the field when the app makes it read only on a choice", async () => {
+    function Saving() {
+      const [date, setDate] = useState<string | null>(null);
+      return <DatePicker aria-label="Trade date" locale="en-GB" today={TODAY} value={date} onValueChange={setDate} readOnly={date !== null} />;
+    }
+    render(<Saving />);
+    const user = userEvent.setup();
+    await user.click(button());
+    await task();
+    await user.click(day("2026-12-23"));
+    await task();
+    expect(field()).toHaveFocus();
+  });
+});

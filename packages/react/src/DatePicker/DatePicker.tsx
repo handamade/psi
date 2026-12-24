@@ -43,7 +43,8 @@ export interface DatePickerProps
    * pressed, and with `null` when it is solved. Write your message from it. */
   onProblemChange?: (problem: DatePickerProblem | null) => void;
   /** How the date is typed and shown, in place of the locale's form: `dd`, `MM`
-   * and `yyyy` with something between them, such as `"dd/MM/yyyy"`. `d` and `M`
+   * and `yyyy` with one of `. , / -` or a space between them, such as
+   * `"dd/MM/yyyy"`. The year is last, or first as in `"yyyy-MM-dd"`. `d` and `M`
    * write no zero in front. Unset: `PsiProvider formats.dates.format`, then the
    * locale's. */
   format?: string;
@@ -213,7 +214,9 @@ export function DatePicker({
           if (event.key === "ArrowDown" && event.altKey && !off) {
             event.preventDefault();
             settle();
-            setOpen(true);
+            // Open already: the day is there once what was typed is drawn.
+            if (open) queueMicrotask(() => stopRef.current?.focus());
+            else setOpen(true);
           }
         }}
       />

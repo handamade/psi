@@ -32,6 +32,8 @@
 /* Room for six weeks, so nothing under the days moves as the month changes. */
 .grid {
   --_psi-calendar-row-gap: var(--psi-space-2);
+  /* A compact day is wider than it is high: "Wed" needs the room. */
+  --_psi-calendar-day-width: max(var(--psi-calendar-day-size), 28px);
   display: grid;
   align-content: start;
   row-gap: var(--_psi-calendar-row-gap);
@@ -40,7 +42,7 @@
 
 .week {
   display: grid;
-  grid-template-columns: repeat(7, var(--psi-calendar-day-size));
+  grid-template-columns: repeat(7, var(--_psi-calendar-day-width));
   justify-content: space-between;
 }
 
@@ -56,13 +58,14 @@
 
 /* ── A day ────────────────────────────────────────────────────── */
 
-/* The number, and the mark's dot in the same cell under it. Nothing here is
-   positioned: a positioned neighbour would cover the focus ring. */
+/* The number, and the mark's dot under it. Nothing here is positioned: a
+   positioned neighbour would cover the focus ring. */
 .day {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
   box-sizing: border-box;
-  inline-size: var(--psi-calendar-day-size);
+  inline-size: var(--_psi-calendar-day-width);
   block-size: var(--psi-calendar-day-size);
   margin: 0;
   padding: 0;
@@ -101,12 +104,12 @@
 }
 
 /* The days of a range join into one band, round at its ends and at a week's. */
-.day[aria-selected]:not([data-start], :first-child) {
+.day[data-after-chosen]:not(:first-child) {
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
 
-.day[aria-selected]:not([data-stop], :last-child) {
+.day[data-before-chosen]:not(:last-child) {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
@@ -125,14 +128,9 @@
   background: currentColor;
 }
 
-.day[data-marked]::before {
-  content: "";
-}
-
+/* Takes no height, so the number stays where the others of its week are. */
 .day[data-marked]::after {
-  grid-area: 1 / 1;
-  align-self: end;
-  margin-block-end: var(--psi-space-2);
+  margin-block: -2px;
   color: var(--psi-calendar-mark-fg);
 }
 
@@ -179,6 +177,17 @@
     forced-color-adjust: none;
     background: SelectedItem;
     color: SelectedItemText;
+  }
+
+  /* A dot is a background, which would become the page's. */
+  .day[data-marked]::after,
+  .note::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .day[aria-selected]::after {
+    background: SelectedItemText;
   }
 
   .day[aria-disabled] {

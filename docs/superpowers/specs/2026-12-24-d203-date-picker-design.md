@@ -66,7 +66,10 @@ D203 was checked free on `main` and every remote branch at spec time.
 - A phone shows its number keys with the separators (`inputMode="decimal"`).
 - `clearable` is one button that empties the box, the range's both ends, and no tab stop, as on `Input`.
 - `reversed` marks the end, whichever of the two was typed last.
-- Alt+Down in the field opens the calendar, as on a native `<select>`.
+- Every form that is written can be read back. Kyrgyz, which `Intl` writes year-day-month, gets year-month-day, and a
+  `format` in that order, with the year in the middle or with a separator the field does not read is refused in
+  development and the locale's form used.
+- Alt+Down in the field opens the calendar, as on a native `<select>`, or goes to it when it is open.
 
 #### 5. The calendar
 
@@ -80,7 +83,9 @@ D203 was checked free on `main` and every remote branch at spec time.
 - Six rows of room, always, so the month buttons do not move under the pointer. No days of the neighbouring months.
 - **Marks:** a dot under the day, and a line below the days with the words and the date, which also shows while another
   month is open. That line is "a place for a date the app worked out". Meant for one or two.
-- The month that opens: the value's, else today's, moved into `min` and `max`.
+- The month that opens: the value's, else today's, moved into `min` and `max`. A `min` after `max` shows `min`'s month
+  with every day off. A page rendered earlier is drawn anew for the reader's own day.
+- A mark without a real date is left out, as a value, `min` or `max` that is none is.
 
 #### 6. The pickers
 
@@ -97,7 +102,7 @@ D203 was checked free on `main` and every remote branch at spec time.
 
 #### 7. Look
 
-`Calendar` has component tokens, `--psi-calendar-*`: 32px days, 24 in compact density. The chosen day is the solid
+`Calendar` has component tokens, `--psi-calendar-*`: 32px days, 24 high and 28 wide in compact density. The chosen day is the solid
 accent, the days between its tint, both pairs the contrast gate holds. Today has a border, a switched-off day a line
 through it, so none relies on colour. The pickers' box is `Input`'s own, styles and tokens, so a theme that changes one
 changes both. In a `Toolbar` a `DatePicker` has the toolbar's control width and a range half as much again. A Field's

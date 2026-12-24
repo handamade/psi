@@ -70,7 +70,8 @@ export function DateBox({
     panelRef,
     anchorRef: boxRef,
     onClose: () => onOpenChange(false),
-    returnFocusTo: () => buttonRef.current,
+    // The button is off when a choice made the field read only.
+    returnFocusTo: () => (buttonRef.current?.disabled ? inputRef.current : buttonRef.current),
     placement: "bottom-start",
     initialFocus: stopRef,
   });

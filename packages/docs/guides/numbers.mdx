@@ -75,7 +75,7 @@ const formats = {
 } satisfies PsiFormats;
 ```
 
-`format` takes `dd`, `MM` and `yyyy`, or `d` and `M` without a zero in front, with something between them. Set it when your readers share one way of writing a date and not one language. `timeZone` decides which day is marked as today.
+`format` takes `dd`, `MM` and `yyyy`, or `d` and `M` without a zero in front, with one of `. , / -` or a space between them. The year is last, or first as in `yyyy-MM-dd`. Set it when your readers share one way of writing a date and not one language. `timeZone` decides which day is marked as today.
 
 A date is a plain `"2026-12-24"`, never a `Date`: that is a moment, and another day in another time zone. Store it, compare it and sort it as a string.
 
