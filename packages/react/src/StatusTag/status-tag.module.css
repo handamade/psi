@@ -18,16 +18,23 @@
   white-space: nowrap;
 }
 
+/* No `size`: 24, or 20 under compact density (D196). */
+.sizeDefault {
+  height: var(--psi-status-tag-default-height);
+  padding-block: var(--psi-status-tag-default-padding-block);
+  padding-inline: var(--psi-status-tag-default-padding-inline);
+}
+
 .size24 {
-  height: 24px;
-  padding-block: var(--psi-space-4);
-  padding-inline: var(--psi-space-8);
+  height: var(--psi-status-tag-24-height);
+  padding-block: var(--psi-status-tag-24-padding-block);
+  padding-inline: var(--psi-status-tag-24-padding-inline);
 }
 
 .size20 {
-  height: 20px;
-  padding-block: var(--psi-space-2);
-  padding-inline: var(--psi-space-6);
+  height: var(--psi-status-tag-20-height);
+  padding-block: var(--psi-status-tag-20-padding-block);
+  padding-inline: var(--psi-status-tag-20-padding-inline);
 }
 
 /* The word gives the tag its baseline. Without this the shape would, as the
@@ -53,6 +60,22 @@
 
 .glyph {
   flex: none;
+}
+
+/* Over the svg's own width and height, which cannot follow the density. */
+.sizeDefault > .glyph {
+  width: var(--psi-status-tag-default-glyph-size);
+  height: var(--psi-status-tag-default-glyph-size);
+}
+
+.size24 > .glyph {
+  width: var(--psi-status-tag-24-glyph-size);
+  height: var(--psi-status-tag-24-glyph-size);
+}
+
+.size20 > .glyph {
+  width: var(--psi-status-tag-20-glyph-size);
+  height: var(--psi-status-tag-20-glyph-size);
 }
 
 /* Browsers leave an svg's own colour alone in forced colours, so a white shape

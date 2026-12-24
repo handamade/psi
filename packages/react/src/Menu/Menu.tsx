@@ -116,7 +116,11 @@ const triggerElement = (box: HTMLElement | null) => box?.querySelector<HTMLEleme
  * `toggle` therefore reports only that one reason. A close driven by the
  * consumer (`open` true -> false) runs through the sync effect's own
  * hidePopover(), which raises a `toggle` too — that one is suppressed, because
- * a programmatic close is not a dismissal and must not call onClose. */
+ * a programmatic close is not a dismissal and must not call onClose.
+ *
+ * Changed in 0.47.0: under `data-psi-density="compact"` an item is 28px tall, not
+ * 36, with 12px text. For the old look there, put `data-psi-density="default"` on
+ * the Menu (D196). */
 export function Menu({
   open,
   onClose,

@@ -28,4 +28,8 @@ export const toastVars: Record<string, string> = {
   "focus-ring": "var(--psi-border-focus)",
   // D161: floats over content.
   shadow: "var(--psi-shadow-overlay)",
+  // Tighter under compact density; the text stays 14/20 (D196).
+  "padding-block": "var(--psi-space-12)",
+  "padding-inline": "var(--psi-space-16)",
+  gap: "var(--psi-space-12)",
 };

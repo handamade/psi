@@ -12,13 +12,13 @@ interface CloseButtonProps {
 }
 
 /** D176: the X at the end of a Banner, a Toast or a Dialog. The X, not the
- * button around it, lines up with the padding. */
+ * button around it, lines up with the padding. No size, so it is 24px under
+ * compact density (D196). */
 export function CloseButton({ label, className, ...rest }: CloseButtonProps) {
   return (
     <IconButton
       {...rest}
       variant="ghost"
-      size={32}
       aria-label={label}
       className={[styles.closeButton, className].filter(Boolean).join(" ")}
     >

@@ -17,6 +17,7 @@ describe("field tokens", () => {
       "label-max-width": "240px",
       "column-gap": "var(--psi-space-12)",
       "stack-max-width": "640px",
+      "stack-gap": "var(--psi-space-24)", // D196
       "control-width-toolbar": "var(--psi-toolbar-control-width)",
     });
   });

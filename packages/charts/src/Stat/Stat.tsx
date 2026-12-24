@@ -30,7 +30,9 @@ export interface StatProps {
 
 const CHANGE: Column = { key: "change", kind: "percent", signed: true };
 
-/** One headline figure, formatted from its column (D166), with an optional signed change: an arrow, the difference, the percent change and `compareLabel`. Tone comes from --psi-chart-up and --psi-chart-down; the sign and the arrow carry the direction without colour. A group named by its label. */
+/** One headline figure, formatted from its column (D166), with an optional signed change: an arrow, the difference, the percent change and `compareLabel`. Tone comes from --psi-chart-up and --psi-chart-down; the sign and the arrow carry the direction without colour. A group named by its label.
+ *
+ * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the figure is 18/28, not 24/32. */
 export function Stat({ data, label, field, compare, goodDirection = "up", compareLabel, locale, className }: StatProps) {
   const labelId = useId();
   const formats = useChartFormats(locale);

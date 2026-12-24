@@ -21,6 +21,10 @@ describe("inline-alert tokens", () => {
       "border-warning": "var(--psi-fg-warning)",
       "border-danger": "var(--psi-fg-danger)",
       radius: "var(--psi-radius-8)",
+      // D196
+      "padding-block": "var(--psi-space-12)",
+      "padding-inline": "var(--psi-space-16)",
+      gap: "var(--psi-space-12)",
     });
   });
 

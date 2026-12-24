@@ -16,6 +16,12 @@ describe("dialog tokens", () => {
       "focus-ring": "var(--psi-border-focus)",
       // D161: a modal, drawers included.
       shadow: "var(--psi-shadow-modal)",
+      // D196
+      padding: "var(--psi-space-24)",
+      gap: "var(--psi-space-16)",
+      "header-gap": "var(--psi-space-12)",
+      "heading-gap": "var(--psi-space-4)",
+      "footer-gap": "var(--psi-space-8)",
     });
   });
 

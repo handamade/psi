@@ -10,11 +10,12 @@ const rule = (sel: string) => new RegExp(`\\.${sel}\\s*\\{([^}]*)\\}`).exec(css(
 const root = (c: HTMLElement) => c.firstElementChild as HTMLElement;
 
 describe("Grid (D193)", () => {
-  it("is a div with no role, at gap 16 and columns of 240px", () => {
+  it("is a div with no role, at the density's gap (D196) and columns of 240px", () => {
     const { container } = render(<Grid><span>A</span></Grid>);
     expect(root(container).tagName).toBe("DIV");
     expect(root(container)).not.toHaveAttribute("role");
-    expect(root(container).className).toMatch(/gap16/);
+    expect(root(container).className).toMatch(/gapDefault/);
+    expect(rule("gapDefault")).toMatch(/gap:\s*var\(--psi-grid-gap\)/);
     expect(root(container).style.getPropertyValue("--_psi-grid-min")).toBe("240px");
   });
 
@@ -23,6 +24,7 @@ describe("Grid (D193)", () => {
     expect(root(container).style.getPropertyValue("--_psi-grid-min")).toBe("196px");
     expect(root(container).style.color).toBe("red");
     expect(root(container).className).toMatch(/gap8/);
+    expect(root(container).className).not.toMatch(/gapDefault/);
     expect(root(container).className).toMatch(/stretch/);
   });
 

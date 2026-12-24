@@ -27,6 +27,8 @@ const over = (r: Resolved, token: string, base: string) => {
   return compositeHex(t.hex, t.oklch.alpha ?? 1, base);
 };
 
+const COLOURS = /^(series-\d|muted|focus-ring|axis|grid|baseline|surface|up|down|warning)$/;
+
 describe("chart tokens (D162)", () => {
   it("aliases six series and the role tokens", () => {
     expect(chartVars).toEqual({
@@ -46,14 +48,32 @@ describe("chart tokens (D162)", () => {
       down: "var(--psi-data-down)",
       warning: "var(--psi-fg-warning)",
       "title-font": "var(--psi-text-heading-14-20-medium)", // D195
+      // D196: the spacing and the plot's layout
+      gap: "var(--psi-space-8)",
+      "legend-gap": "var(--psi-space-12)",
+      "key-gap": "var(--psi-space-6)",
+      "empty-padding": "var(--psi-space-24)",
+      "stat-font": "var(--psi-text-24-32-medium)",
+      "stat-gap": "var(--psi-space-4)",
+      "axis-width": "56px",
+      "axis-height": "24px",
+      "tick-gap": "8px",
+      "tick-offset": "16px",
+      "plot-padding": "8px",
+      "plot-end": "16px",
+      "table-row-height": "var(--psi-table-32-row-height)",
+      "table-cell-padding-x": "var(--psi-table-32-cell-padding-x)",
+      "table-cell-padding-y": "var(--psi-table-32-cell-padding-y)",
+      "table-font": "var(--psi-table-32-font)",
+      "table-header-font": "var(--psi-table-32-header-font)",
     });
     expect(componentVars.chart).toBe(chartVars);
   });
 
-  it("is declared again on every themed element, all but the title's font (D195)", () => {
+  it("declares its colours again on every themed element, and its fonts and sizes once (D195, D196)", () => {
     const scopes = classifyComponentTokens(componentVars, Object.keys(lightTheme));
     for (const key of Object.keys(chartVars)) {
-      expect(scopes.get(`--psi-chart-${key}`), key).toBe(key === "title-font" ? "page" : "theme");
+      expect(scopes.get(`--psi-chart-${key}`), key).toBe(COLOURS.test(key) ? "theme" : "page");
     }
     expect(emitComponentVarsCSS("chart", chartVars, scopes)).toContain(":where(:root, [data-psi-theme]) {");
   });

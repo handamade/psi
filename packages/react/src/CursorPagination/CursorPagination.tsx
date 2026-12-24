@@ -36,7 +36,8 @@ export interface CursorPaginationProps {
    * It wins over a `PsiProvider`, which otherwise speaks the line (D180).
    * @default true, or what the PsiProvider says */
   announce?: boolean;
-  /** Button height in px. @default 32 */
+  /** Button height in px. Left out, 32, or 24 in compact density. Changed in
+   * 0.47.0: it was 32 there too; pass `size={32}` to keep it (D196). @default 32 */
   size?: 32 | 40;
   /** Accessible name for the nav landmark. @default "Pagination" */
   "aria-label"?: string;
@@ -65,7 +66,7 @@ export function CursorPagination({
   page,
   pageMessage,
   announce,
-  size = 32,
+  size,
   "aria-label": ariaLabel,
   className,
 }: CursorPaginationProps) {

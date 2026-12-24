@@ -35,4 +35,8 @@ export const tagVars: Record<string, string> = {
   "danger-subtle-fg": "var(--psi-fg-danger-on-tint)",
 
   "focus-ring": "var(--psi-border-focus)",
+
+  // D196: compact density takes them to 20px and 6px, StatusTag's small row.
+  height: "24px",
+  "padding-inline": "var(--psi-space-8)",
 };

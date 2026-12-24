@@ -37,7 +37,7 @@
   },
   "peerDependencies": {
     "@handamade/psi-react": ">=0.47.0 <1.0.0",
-    "@handamade/psi-tokens": ">=0.45.0 <1.0.0",
+    "@handamade/psi-tokens": ">=0.47.0 <1.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

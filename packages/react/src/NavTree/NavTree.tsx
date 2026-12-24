@@ -42,7 +42,11 @@ export interface NavTreeProps extends Omit<HTMLAttributes<HTMLElement>, "aria-la
  * with no `data-psi-theme` no longer reaches the `aria-current="true"` entry,
  * nor `--psi-nav-tree-item-bg-current` the current entry on hover. Set
  * `--psi-nav-tree-item-fg-parent` and `--psi-nav-tree-item-bg-current-hover`
- * beside them. In a theme or at `:root` nothing changes. */
+ * beside them. In a theme or at `:root` nothing changes.
+ *
+ * Changed in 0.47.0: under `data-psi-density="compact"` an entry's inline padding
+ * is 8px, not 12, as its height and icon gap already followed; an `AppShell` rail
+ * and a `NavBar` with `brandAlign="sidebar"` move with it (D196). */
 export function NavTree({ children, className, ref, ...rest }: NavTreeProps) {
   const cls = [styles.navTree, className].filter(Boolean).join(" ");
   return (

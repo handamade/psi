@@ -206,7 +206,9 @@ function closeAndReport(
  *
  * Changed in 0.46.0: a backdrop click closes only when the press began on the backdrop too, so selecting text out of the panel does not. A test that sends pointer events must press on the dialog element.
  *
- * Changed in 0.46.0: Dialog handles Escape itself, on keydown, also in an element that another part of the page moved into the dialog. The browser used to make a close request there: `onCancel` ran, and a second Escape could close a dialog with `closeOnEscape` off. Now `onCancel` does not run for that key; use `onClose`. */
+ * Changed in 0.46.0: Dialog handles Escape itself, on keydown, also in an element that another part of the page moved into the dialog. The browser used to make a close request there: `onCancel` ran, and a second Escape could close a dialog with `closeOnEscape` off. Now `onCancel` does not run for that key; use `onClose`.
+ *
+ * Changed in 0.47.0: under `data-psi-density="compact"` the padding is 16px, not 24, the title 14px, and the gaps and the close button are smaller too. For the old look in a compact app, put `data-psi-density="default"` on the Dialog; what is in it is then at the default size as well (D196). */
 export function Dialog({
   open,
   onClose,
@@ -498,7 +500,7 @@ export function Dialog({
             )}
             {dismissible &&
               (closeLabel != null ? (
-                <Button variant="ghost" size={32} className={styles.closeText} onClick={() => onClose("close-button")}>
+                <Button variant="ghost" className={styles.closeText} onClick={() => onClose("close-button")}>
                   {closeLabel}
                 </Button>
               ) : (

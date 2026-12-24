@@ -16,6 +16,7 @@ import { TableView } from "../internal/TableView";
 import { textWidth } from "../internal/textWidth";
 import { axisLabels } from "../internal/timeAxis";
 import { useActivePoint } from "../internal/useActivePoint";
+import { useChartLayout } from "../internal/useChartLayout";
 import { useChartFormats, useChartWords } from "../internal/useChartSettings";
 import { useChartWidth } from "../internal/useChartWidth";
 import { useDevWarnings } from "../internal/useDevWarnings";
@@ -28,7 +29,6 @@ export interface LineChartProps extends ChartProps {
   valueRange?: "zero" | "data";
 }
 
-const MARGIN = { top: 8, right: 16, bottom: 24, left: 56 };
 const LABEL_GAP = 16;
 const CHAR_W = 7;
 /** The most room the right margin gives a direct label; a longer label falls back to the legend. */
@@ -36,7 +36,9 @@ const LABEL_MAX = 160;
 const LABEL_PAD = 12;
 const MIN_PLOT = 160;
 
-/** Lines by category (D166): series 1 to 6, each with its own marker shape and a direct label at its end when there is room (otherwise a legend); Other muted; a comparison dashed. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable. */
+/** Lines by category (D166): series 1 to 6, each with its own marker shape and a direct label at its end when there is room (otherwise a legend); Other muted; a comparison dashed. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable.
+ *
+ * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the title is 12/16, the axes and gaps take less room and the table view has 24px rows. The chart's height is the one you give it. */
 export function LineChart(props: LineChartProps) {
   const {
     data, label, x, titleAs = "span",
@@ -48,6 +50,8 @@ export function LineChart(props: LineChartProps) {
   });
   const height = props.height ?? 240;
   const [measureRef, width] = useChartWidth(props.width);
+  const [layoutRef, space] = useChartLayout();
+  const top = space.plotPadding;
   const rows = data.rows;
   const active = useActivePoint(rows.length);
   const xCol = column(data, x);
@@ -59,12 +63,12 @@ export function LineChart(props: LineChartProps) {
   const valueCol = specs[0]!.column;
 
   const fitted = (props.valueRange ?? (valueCol.kind === "rate" ? "data" : "zero")) === "data";
-  const plotH = Math.max(0, height - MARGIN.top - MARGIN.bottom);
+  const plotH = Math.max(0, height - top - space.axisHeight);
   const values = rows.flatMap((r) => specs.filter((s) => !isMissing(r, s.key)).map((s) => numberAt(r, s.key)));
   const axisCol = fitted ? fittedColumn(values, valueCol, formats) : valueCol;
   const py = scaleLinear<number>({ domain: valueDomain(values, axisCol, formats, fitted), range: [plotH, 0], nice: true });
-  const axis = valueAxis(py, axisCol, formats, fitted);
-  const left = Math.max(MARGIN.left, axis.room);
+  const axis = valueAxis(py, axisCol, formats, fitted, space.tickGap);
+  const left = Math.max(space.axisWidth, axis.room);
 
   const lastIndex = (s: SeriesSpec) => {
     for (let i = rows.length - 1; i >= 0; i--) if (!isMissing(rows[i]!, s.key)) return i;
@@ -76,8 +80,8 @@ export function LineChart(props: LineChartProps) {
   const spread = ends.length > 1 ? spreadLabels(ends.map((e) => py(numberAt(rows[e.i]!, e.spec.key))), LABEL_GAP, 0, plotH) : null;
   // At the edge a label stands beside its line's end only when the lines end there together.
   const together = ends.every((e) => e.i === ends[0]!.i);
-  const direct = spread !== null && together && wantedLabelW <= LABEL_MAX && width - left - MARGIN.right - labelW >= MIN_PLOT;
-  const right = MARGIN.right + (direct ? labelW : 0);
+  const direct = spread !== null && together && wantedLabelW <= LABEL_MAX && width - left - space.plotEnd - labelW >= MIN_PLOT;
+  const right = space.plotEnd + (direct ? labelW : 0);
   const plotW = Math.max(0, width - left - right);
   const legend: LegendItem[] | undefined = specs.length > 1 && !direct ? specs.map((spec) => ({ spec, mark: "line" })) : undefined;
 
@@ -85,7 +89,7 @@ export function LineChart(props: LineChartProps) {
   const px = scalePoint<string>({ domain: keys, range: [0, plotW], padding: 0.5 });
   const at = (i: number) => px(String(i)) ?? 0;
   const step = px.step();
-  const categories = axisLabels(data, x, xCol, formats, { at, length: plotW, right: MARGIN.right });
+  const categories = axisLabels(data, x, xCol, formats, { at, length: plotW, right: space.plotEnd });
 
   const titleAt = (i: number) => categoryTitle(data, x, xCol, i, formats, words.partialLabels);
   const present = (i: number) => specs.filter((s) => !isMissing(rows[i]!, s.key));
@@ -99,7 +103,7 @@ export function LineChart(props: LineChartProps) {
     const y = Math.min(plotH, Math.max(0, py(peak)));
     tooltip = {
       x: left + at(a),
-      y: MARGIN.top + y,
+      y: top + y,
       content: <TipContent title={titleAt(a)} rows={here.map((spec) => ({ spec, value: formatCell(cellAt(rows[a]!, spec.key), spec.column, formats) }))} mark="line" />,
     };
     readout = readoutText(titleAt(a), here.map((s) => ({ label: s.label, value: formatCell(cellAt(rows[a]!, s.key), s.column, formats) })));
@@ -148,19 +152,19 @@ export function LineChart(props: LineChartProps) {
     <ChartFrame label={label} titleAs={titleAs} view={props.view} defaultView={props.defaultView} onViewChange={props.onViewChange}
       legend={legend} empty={rows.length === 0} words={words}
       table={table} className={props.className}>
-      <Plot label={label} keysLabel={words.keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} announce={props.announce} onAnnounce={props.onAnnounce}>
+      <Plot label={label} keysLabel={words.keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} layoutRef={layoutRef} announce={props.announce} onAnnounce={props.onAnnounce}>
         {width > 0 && rows.length > 0 ? (
           <svg className={styles.svg} width={width} height={height} aria-hidden="true">
-            <g transform={`translate(${left},${MARGIN.top})`}>
+            <g transform={`translate(${left},${top})`}>
               {axis.ticks.map((t) => (
                 <g key={t}>
                   <line className={styles.grid} x1={0} x2={plotW} y1={py(t)} y2={py(t)} />
-                  <text className={styles.tick} x={-8} y={py(t)} dy="0.32em" textAnchor="end">{axis.label(t)}</text>
+                  <text className={styles.tick} x={-space.tickGap} y={py(t)} dy="0.32em" textAnchor="end">{axis.label(t)}</text>
                 </g>
               ))}
               {py(0) >= 0 && py(0) <= plotH ? <line className={styles.baseline} x1={0} x2={plotW} y1={py(0)} y2={py(0)} /> : null}
               {categories.map(({ i, text }) => (
-                <text key={i} className={styles.tick} x={at(i)} y={plotH + 16} textAnchor="middle">{text}</text>
+                <text key={i} className={styles.tick} x={at(i)} y={plotH + space.tickOffset} textAnchor="middle">{text}</text>
               ))}
               {a !== null ? <line className={styles.crosshair} x1={at(a)} x2={at(a)} y1={0} y2={plotH} /> : null}
               {specs.map((spec) => (

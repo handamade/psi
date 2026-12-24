@@ -1,7 +1,7 @@
 /* packages/react/src/Grid/grid.module.css */
-/* D193: equal columns that wrap. No component tokens: the gaps are the global
-   space scale, and the least column width comes from the prop, in
-   --_psi-grid-min. */
+/* D193: equal columns that wrap. A `gap` is the global space scale; without one
+   it is the grid's own token, which compact density tightens (D196). The least
+   column width comes from the prop, in --_psi-grid-min. */
 
 .grid {
   display: grid;
@@ -24,6 +24,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(var(--_psi-grid-min), 100%), 1fr));
 }
 
+.gapDefault { gap: var(--psi-grid-gap); }
 .gap4 { gap: var(--psi-space-4); }
 .gap8 { gap: var(--psi-space-8); }
 .gap12 { gap: var(--psi-space-12); }

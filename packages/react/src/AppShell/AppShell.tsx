@@ -63,7 +63,7 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   onSidebarOpenChange?: (open: boolean) => void;
   /** What a closed sidebar leaves behind in a window of 960px (`md`) or wider
    * (D188). `"rail"` keeps a column of the `NavTree`'s icons,
-   * `--psi-app-shell-rail-width` wide (56px). Each entry keeps its name for
+   * `--psi-app-shell-rail-width` wide (56px, or 44px under `data-psi-density="compact"`). Each entry keeps its name for
    * assistive technology and shows it as a hint on hover and on focus. A group's
    * own entries are not drawn: pressing the group opens the sidebar there, and
    * it carries the current page's mark for them. A class of yours that changes

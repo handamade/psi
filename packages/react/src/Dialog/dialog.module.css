@@ -106,8 +106,8 @@
 
 .panel {
   display: grid;
-  gap: var(--psi-space-16);
-  padding: var(--psi-space-24);
+  gap: var(--psi-dialog-gap);
+  padding: var(--psi-dialog-padding);
 }
 
 /* A full-height drawer overflows far more readily than a centered dialog, and
@@ -128,7 +128,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--psi-space-12);
+  gap: var(--psi-dialog-header-gap);
 }
 
 .title {
@@ -141,7 +141,7 @@
    keeps its DOM and its VR baselines. */
 .heading {
   display: grid;
-  gap: var(--psi-space-4);
+  gap: var(--psi-dialog-heading-gap);
 }
 
 .description {
@@ -153,7 +153,7 @@
 /* D176: the X is as far from the top as from the side. What it gives up above it
    keeps below, so the rest of the dialog stays where it is. */
 .close {
-  margin-block: -10px 10px;
+  margin-block: calc(-1 * var(--_psi-close-button-pull)) var(--_psi-close-button-pull);
 }
 
 /* D190: the text close button shows no box, so its label ends where the padding
@@ -167,7 +167,7 @@
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--psi-space-8);
+  gap: var(--psi-dialog-footer-gap);
 }
 
 /* D193: on paper an open dialog is as tall as its content and breaks across

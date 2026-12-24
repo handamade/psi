@@ -9,6 +9,7 @@
 ## Rules for generated code
 - import { LineChart, type TypedTable } from "@handamade/psi-charts";
 - Import six stylesheets, in this order: @handamade/psi-tokens/base.css, one theme css from @handamade/psi-tokens, @handamade/psi-tokens/components.css, @handamade/psi-tokens/utilities.css, @handamade/psi-react/styles, @handamade/psi-charts/styles. Without the sixth, charts render unstyled; development builds warn once.
+- Compact density (data-psi-density="compact") tightens a chart's title, axes, gaps and table; there is no size prop, and the height stays the one you pass.
 - Colours come from --psi-chart-* tokens only; there is no colour prop.
 - Data is one TypedTable: { columns: [{ key, kind, currency?, decimals?, notation?, signed?, grain?, timeZone? }], rows, partial? }. Kinds: label | time | money | count | rate | percent. docs/TypedTable.md has every field; over MCP, get TypedTable.
 - Money cells are integer minor units; `currency` (ISO 4217) is required on a money column, never guessed (a missing one throws). Percent cells are percentage points (12.5 = "12.5%"). Time cells are ISO strings (YYYY, YYYY-MM, YYYY-MM-DD, or a date and time) or epoch milliseconds; `grain` (second | minute | hour | day | week | month | year; a week is its first day as YYYY-MM-DD) is optional and inferred from the cell when omitted; `timeZone` (IANA) moves a cell with Z or an offset, UTC when unset. null = missing ("—", a gap in a line, no bar); NaN or an unreadable cell is a gap and prints "–".

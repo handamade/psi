@@ -22,6 +22,16 @@ A size is a number: one of `24`, `32`, `40` or `48`. It is never `"sm"`, `"md"` 
 
 Scale names follow the same rule: they are pixel-true. `psi-gap-8` is 8px, and `--psi-space-8` is `0.5rem`.
 
+## Dense screens
+
+Do not pass `size={24}` to every control. Put `data-psi-density="compact"` on `<html>`, or on one region, and the buttons, fields, tables, tabs and pagers in it that have no `size` take their 24px row. Tags go to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller.
+
+```html
+<html data-psi-theme="light" data-psi-density="compact">
+```
+
+A `size` or a `gap` you pass wins over the density. Everything a person presses still answers to 24 by 24 pixels. [Remember theme and density](/docs/get-started/remember-choices/) shows how to let a person choose.
+
 ## Variants are a flat list
 
 Variants name how a control looks. There is no `primary` or `secondary`.

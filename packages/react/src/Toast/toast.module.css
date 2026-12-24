@@ -15,11 +15,11 @@
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   align-items: center;
-  gap: var(--psi-space-12);
+  gap: var(--psi-toast-gap);
 
   min-width: 280px;
   max-width: 420px;
-  padding: var(--psi-space-12) var(--psi-space-16);
+  padding: var(--psi-toast-padding-block) var(--psi-toast-padding-inline);
 
   border: var(--psi-border-width) solid var(--psi-toast-border);
   box-shadow: var(--psi-toast-shadow);
@@ -60,17 +60,18 @@
 
 /* At the end, the action takes the empty column of the X too, and the gap
    beside it: a filled one ends where the padding starts (D190). A ghost shows no
-   box, so it lines up by its label, as in a Banner (D176). */
+   box, so it lines up by its label, as in a Banner (D176), and leaves its ring 4px
+   of the padding. */
 .action:last-child {
   grid-column: 3 / -1;
 }
 
 .action:last-child > [data-variant="ghost"]:last-child {
-  margin-inline-end: max(-12px, -1 * var(--_psi-button-end, 0px));
+  margin-inline-end: max(4px - var(--psi-toast-padding-inline), -1 * var(--_psi-button-end, 0px));
 }
 
 /* Without an action the X takes its column too, and the gap beside it: an empty
-   column would keep the X 12px from the padding. */
+   column would keep the X a gap from the padding. */
 .body + .dismiss {
   grid-column: 3 / -1;
 }

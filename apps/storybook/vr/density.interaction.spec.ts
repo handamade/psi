@@ -245,3 +245,145 @@ test("the same screen without compact keeps the default values @interaction", as
   expect(m.mainPaddingInline, "--psi-app-shell-main-padding-inline").toBe("24px");
   expect(m.sidebarPadding, "--psi-app-shell-sidebar-padding").toBe("8px");
 });
+
+/* ── D196: the rest of compact ─────────────────────────────────────
+ * The same sample twice, once in each density, with the sizes an app passes
+ * by hand beside the ones it leaves out. */
+
+const REST = "/iframe.html?id=foundations-density--the-rest&globals=theme:light";
+
+/** What the D196 parts measure in one section of the story. */
+const restOf = (page: Page, scope: string) =>
+  page.locator(`[data-testid="${scope}"]`).evaluate((root) => {
+    const q = (id: string) => root.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+    const height = (el: Element) => Math.round(el.getBoundingClientRect().height);
+    const style = (el: Element) => getComputedStyle(el);
+    const control = (id: string) => q(id).closest("[data-psi-combobox]")!;
+    const padding = (el: Element) => `${style(el).paddingTop} ${style(el).paddingLeft}`;
+    const figure = q("bar").querySelector("figure")!;
+    const plot = (id: string) => q(id).querySelector("[role=group] svg > g")!.getAttribute("transform");
+    const table = q("chart-view").querySelector("table")!;
+    return {
+      tag: height(q("tag")),
+      status: height(q("status")),
+      status24: height(q("status-24")),
+      status20: height(q("status-20")),
+      fieldGap: style(q("field-stack")).rowGap,
+      fieldGap24: style(q("field-stack-24")).rowGap,
+      gridGap: style(q("grid")).columnGap,
+      gridGap16: style(q("grid-16")).columnGap,
+      combobox: height(control("combobox")),
+      combobox32: height(control("combobox-32")),
+      multiple: height(control("combobox-multiple")),
+      arrow: Math.round(q("pager").querySelector("nav > button")!.getBoundingClientRect().width),
+      arrowHeight: height(q("pager").querySelector("nav > button")!),
+      slotWidths: [...new Set([...q("pager").querySelectorAll("[data-only], [aria-current], nav > button")]
+        .filter((el) => el.getClientRects().length > 0).map((el) => Math.round(el.getBoundingClientRect().width)))],
+      ellipsis: style([...q("pager").querySelectorAll("nav > span[aria-hidden]")].find((el) => el.getClientRects().length > 0)!).fontSize,
+      cursorPager: height(q("cursor-pager").querySelector("button")!),
+      banner: padding(q("banner")),
+      alert: padding(q("inline-alert")),
+      toast: padding(q("toast").firstElementChild!),
+      message: style(q("banner")).fontSize,
+      chart: height(figure),
+      across: height(q("bars-across").querySelector("figure")!),
+      barPlot: plot("bar"),
+      linePlot: plot("line"),
+      chartRow: height(table.querySelector("tbody tr")!),
+      chartTable: table.dataset.size,
+    };
+  });
+
+test("the rest of compact: tags, gaps, Combobox, messages and charts @interaction", async ({ page }) => {
+  await page.goto(REST, { waitUntil: "networkidle" });
+  // Six rows of bars, whose number sets this chart's height, the same in both.
+  const { across } = await restOf(page, "default");
+  expect(across).toBeGreaterThan(200);
+  expect(await restOf(page, "default")).toEqual({
+    tag: 24, status: 24, status24: 24, status20: 20,
+    fieldGap: "24px", fieldGap24: "24px", gridGap: "16px", gridGap16: "16px",
+    combobox: 32, combobox32: 32, multiple: 32, arrow: 32, arrowHeight: 32, slotWidths: [32], ellipsis: "14px", cursorPager: 32,
+    banner: "12px 16px", alert: "12px 16px", toast: "12px 16px", message: "14px",
+    chart: 280, across, barPlot: "translate(56,8)", linePlot: "translate(56,8)", chartRow: 32, chartTable: "default",
+  });
+  expect(await restOf(page, "compact")).toEqual({
+    tag: 20, status: 20, status24: 24, status20: 20,
+    fieldGap: "16px", fieldGap24: "24px", gridGap: "12px", gridGap16: "16px",
+    combobox: 24, combobox32: 32, multiple: 24, arrow: 24, arrowHeight: 24, slotWidths: [24], ellipsis: "12px", cursorPager: 24,
+    banner: "8px 12px", alert: "8px 12px", toast: "8px 12px", message: "14px",
+    // The chart keeps the height it is given; its axes take less of it.
+    chart: 280, across, barPlot: "translate(40,6)", linePlot: "translate(40,6)", chartRow: 24, chartTable: "default",
+  });
+});
+
+test("a chart redraws when the density changes, and again when it changes back @interaction", async ({ page }) => {
+  await page.goto(REST, { waitUntil: "networkidle" });
+  const scope = page.getByTestId("default");
+  const plots = () => Promise.all(["bar", "line"].map((id) =>
+    scope.getByTestId(id).locator("[role=group] svg > g").first().getAttribute("transform")));
+  await scope.evaluate((el) => el.setAttribute("data-psi-density", "compact"));
+  await expect.poll(plots).toEqual(["translate(40,6)", "translate(40,6)"]);
+  await scope.evaluate((el) => el.removeAttribute("data-psi-density"));
+  await expect.poll(plots).toEqual(["translate(56,8)", "translate(56,8)"]);
+});
+
+/** How far the pointer reaches each target: the area whose points answer to
+ * it, read by asking the page. A drawn box is not enough, because a small
+ * button extends its target with a pseudo-element, and a neighbour's may lie
+ * over it. */
+const targetsIn = (page: Page, root: string) =>
+  page.locator(root).evaluate((scope) =>
+    [...scope.querySelectorAll<HTMLElement>("button, input, select, a[href], [role^=menuitem]")]
+      .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden")
+      .map((el) => {
+        // A checkbox answers through its label or its cell, a Combobox's input through the control.
+        const target = (el.matches("input[type=checkbox]") && el.closest<HTMLElement>("label, td, th"))
+          || (el.matches("input") && el.closest<HTMLElement>("[data-psi-combobox]")) || el;
+        target.scrollIntoView({ block: "center" });
+        const r = target.getBoundingClientRect();
+        if (target !== el) return { what: el.outerHTML.slice(0, 90), w: r.width, h: r.height };
+        // Along the two lines through its middle, from 14px outside it.
+        const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+        const reach = (from: number, to: number, at: (n: number) => Element | null) => {
+          const hits: number[] = [];
+          for (let n = from - 14; n <= to + 14; n += 0.5) if (target.contains(at(n))) hits.push(n);
+          return hits.length ? hits[hits.length - 1] - hits[0] : 0;
+        };
+        const w = reach(r.left, r.right, (x) => document.elementFromPoint(x, cy));
+        const h = reach(r.top, r.bottom, (y) => document.elementFromPoint(cx, y));
+        return { what: el.outerHTML.slice(0, 90), w, h };
+      }));
+
+for (const [name, story, root, count] of [
+  ["the rest", "the-rest", '[data-testid="compact"]', 15],
+  ["a dense screen", "workbench", '[data-testid="workbench"]', 10],
+  ["a dialog", "compact-dialog", "dialog[open], [role=dialog]", 5],
+  ["a menu", "compact-menu", "[role=menu]", 4],
+] as const) {
+  test(`everything a person presses in compact answers to 24 × 24: ${name} @interaction`, async ({ page }) => {
+    await page.goto(`/iframe.html?id=foundations-density--${story}&globals=theme:light`, { waitUntil: "networkidle" });
+    const targets = await targetsIn(page, root);
+    expect(targets.length).toBeGreaterThan(count - 1);
+    // Points are half a pixel apart, so a 24px side reads as 23.5 or more.
+    expect(targets.filter((t) => t.w < 23.5 || t.h < 23.5)).toEqual([]);
+  });
+}
+
+test("a dense row is as tall with a tag in it as without one @interaction", async ({ page }) => {
+  await page.goto("/iframe.html?id=foundations-density--workbench&globals=theme:light", { waitUntil: "networkidle" });
+  const rows = await page.locator('[data-testid="workbench"] table[data-size]:visible tbody tr').evaluateAll((trs) =>
+    trs.slice(0, -1).map((tr) => tr.getBoundingClientRect().height)); // the last row has no bottom border
+  expect(rows.length).toBeGreaterThan(1);
+  for (const h of rows) expect(h).toBe(24);
+});
+
+test("a dialog and a menu take less room in compact @interaction", async ({ page }) => {
+  await page.goto("/iframe.html?id=foundations-density--compact-dialog&globals=theme:light", { waitUntil: "networkidle" });
+  const dialog = page.getByRole("dialog");
+  const inset = await dialog.evaluate((el) =>
+    Math.round(el.querySelector("h2")!.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientLeft));
+  expect(inset).toBe(16);
+  await page.goto("/iframe.html?id=foundations-density--compact-menu&globals=theme:light", { waitUntil: "networkidle" });
+  const items = await page.locator("[role=menu] [role^=menuitem]").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+  expect(new Set(items)).toEqual(new Set([28]));
+});

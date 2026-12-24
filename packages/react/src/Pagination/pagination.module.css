@@ -1,8 +1,8 @@
 /* packages/react/src/Pagination/pagination.module.css
-   No --psi-pagination-* token family: every visual comes from Button and
-   IconButton, which already bind their own tokens. The one --psi-pagination-*
-   name, --psi-pagination-digits, is not a token: the component sets it inline
-   to the digit count of pageCount. */
+   Every visual comes from Button and IconButton, which bind their own tokens;
+   --psi-pagination-* holds only a slot's width and an ellipsis' text (D196).
+   --psi-pagination-digits is not a token: the component sets it inline to the
+   digit count of pageCount. */
 
 .nav {
   display: flex;
@@ -25,10 +25,11 @@
    wide as the widest page number, so the arrows hold still as the page
    changes. 1ch (the advance of "0") is at least a tabular digit's width.
    Content-box, so the floor and the digits measure the content and the 4px
-   insets add to both: a 32px square up to two digits, wider from three. */
+   insets add to both: a square up to two digits, 32px or 24 in compact density
+   (D196), wider from three. */
 .slot {
   box-sizing: content-box;
-  min-inline-size: max(var(--psi-size-24), calc(var(--psi-pagination-digits, 1) * 1ch));
+  min-inline-size: max(var(--psi-pagination-slot-min), calc(var(--psi-pagination-digits, 1) * 1ch));
   font-variant-numeric: tabular-nums;
 }
 
@@ -42,7 +43,7 @@
 .ellipsis {
   display: inline-flex;
   justify-content: center;
-  font: var(--psi-text-14-20-medium);
+  font: var(--psi-pagination-ellipsis-font);
 }
 
 /* breakpoints.sm = 560 (D31: build-time constant, baked). At or below it the

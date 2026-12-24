@@ -9,7 +9,7 @@ Equal columns that wrap (D193): cards, tiles, short columns of text. Every colum
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | no | The boxes. With `as="ul"` or `"ol"`, each one in an `<li>`. |
 | `minColumnWidth` | `number` | 240 | no | The least a column is wide, in px. As many columns as fit share the width; a grid narrower than this has one column, as wide as the grid. |
-| `gap` | `4 \| 8 \| 12 \| 16 \| 24 \| 32` | 16 | no | Space between columns and between rows in px, from the space scale. |
+| `gap` | `4 \| 8 \| 12 \| 16 \| 24 \| 32` | 16 | no | Space between columns and between rows in px, from the space scale. Without it, 16, or 12 under data-psi-density="compact" (D196). |
 | `stretch` | `boolean` | false | no | What happens when there are fewer items than columns. By default the items keep the column width and the end of the row stays empty, so a filter that leaves one card does not widen it. With `stretch` they share the whole row, as two columns of text should. |
 | `as` | `"div" \| "ul" \| "ol"` | div | no | Root element. `ul` and `ol` make the grid a list, `ol` when the order matters; no markers are drawn. |
 | `ref` | `Ref<HTMLElement>` | — | no | Forwarded ref to the root element. |
@@ -25,7 +25,7 @@ A plain <div> with no role, or with as="ul" / "ol" a list that says role="list",
 
 ## Theming
 
-This component has no `--psi-grid-*` tokens — its styling binds scale tokens only, so there is nothing component-scoped to override. Theme changes reach it through the semantic tokens of its children and surroundings.
+Override `--psi-grid-*` custom properties at any scope.
 
 
 
@@ -33,7 +33,7 @@ This component has no `--psi-grid-*` tokens — its styling binds scale tokens o
 
 - One accent per visual group; everything else neutral or ghost.
 - danger on an action (Button, IconButton, FileTrigger, CopyButton, MenuItem) is only for a destructive one, or one with real consequences. On a component that shows a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking, and needs no action to be destructive (D173).
-- A status, such as a check result, a review state or a health, is StatusTag (D173): <StatusTag status="success|warning|danger|neutral">Passed</StatusTag>. It adds a shape, so the status never rests on colour, and its label passes AA on every table row; size={20} for dense tables, subtle={false} for one prominent status. A category, a plan or a removable filter is Tag. The shape alone, for a legend or a lamp, is StatusGlyph with the word beside it.
+- A status, such as a check result, a review state or a health, is StatusTag (D173): <StatusTag status="success|warning|danger|neutral">Passed</StatusTag>. It adds a shape, so the status never rests on colour, and its label passes AA on every table row; 20px by itself in compact density, or size={20} for one dense table, subtle={false} for one prominent status. A category, a plan or a removable filter is Tag. The shape alone, for a legend or a lamp, is StatusGlyph with the word beside it.
 - Sizes are px numbers (24|32|40|48), never S/M/L.
 - Typography tokens are --psi-text-{size}-{lineHeight}-{weight}.
 - Override component tokens (--psi-{component}-*), not semantic tokens, for one-off theming.

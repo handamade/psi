@@ -17,14 +17,14 @@ describe("StatusTag (D173)", () => {
     expect(tag).toHaveTextContent(/^Passed$/);
   });
 
-  it("is tinted, 24px and has a shape by default", () => {
+  it("is tinted, at the density's size and has a shape by default (D196)", () => {
     const { container } = render(<StatusTag status="success">Passed</StatusTag>);
     const tag = root(container);
     expect(tag).toHaveAttribute("data-subtle", "");
     expect(tag).toHaveAttribute("data-glyph", "");
     expect(tag).not.toHaveAttribute("data-struck");
     expect(tag.className).toContain("successSubtle");
-    expect(tag.className).toContain("size24");
+    expect(tag.className).toContain("sizeDefault");
     expect(tag.querySelector("svg")).toHaveAttribute("width", "12");
   });
 
@@ -33,6 +33,12 @@ describe("StatusTag (D173)", () => {
     expect(root(container)).not.toHaveAttribute("data-subtle");
     expect(root(container).className).not.toContain("dangerSubtle");
     expect(root(container).className).toContain("danger");
+  });
+
+  it("an explicit size wins over the density (D196)", () => {
+    const { container } = render(<StatusTag status="success" size={24}>Passed</StatusTag>);
+    expect(root(container).className).toContain("size24");
+    expect(root(container).className).not.toContain("sizeDefault");
   });
 
   it("size={20} is the dense tag, with a 10px shape", () => {

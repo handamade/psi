@@ -1,5 +1,6 @@
 import { sizeScale } from "../scales/sizes.js";
 import { spacingScale } from "../scales/spacing.js";
+import { comboName, typographyCombos } from "../scales/typography.js";
 
 /** D174 — compact density. A sized component's default size is a row of its
  * own, `default-*`, aliasing the size it defaults to today; compact density
@@ -11,7 +12,7 @@ import { spacingScale } from "../scales/spacing.js";
 export function withDefaultSize(
   component: string,
   vars: Record<string, string>,
-  size: 32 | 40,
+  size: 24 | 32 | 40,
 ): Record<string, string> {
   const prefix = `${size}-`;
   const aliases = Object.fromEntries(
@@ -37,21 +38,46 @@ export function snap(n: number, scale: readonly number[]): number {
 }
 
 const RAMP = /^var\(--psi-([a-z0-9-]+?)-(32|40|48)-([a-z0-9-]+)\)$/;
+/** StatusTag's rows are 24 and 20 (D196): it is not a control, and 20 is a 24px table row's. */
+const STATUS_TAG = /^var\(--psi-status-tag-24-([a-z0-9-]+)\)$/;
 const SCALE = /^var\(--psi-(space|size)-(\d+)\)$/;
+const PX = /^(\d+)px$/;
+const TEXT = /^var\(--psi-text-((?:[a-z]+-)?)(\d+)-\d+-([a-z]+)\)$/;
 
-/** Rule 1, else rule 2 (spec D174 §4). Throws on any other value. */
+/** Rule 3 (D196): a text style's size x 0.75, on the sizes its face has. The
+ * smallest is 12, so nothing lands under it. */
+function deriveText(value: string, face: string, size: number, weight: string): string {
+  const role = face === "" ? "sans" : face.slice(0, -1);
+  const styles = typographyCombos.filter((c) => (c.role ?? "sans") === role);
+  const next = snap(size * COMPACT_RATIO, [...new Set(styles.map((c) => c.fontSize))].sort((a, b) => a - b));
+  // Two line heights at one size (16-20, 16-24): the later is the size's own.
+  const style = styles.filter((c) => c.fontSize === next && c.weight === weight).at(-1);
+  if (!style) throw new Error(`D196: no ${weight} text style at ${next} for ${value}`);
+  return `var(--psi-text-${comboName(style)})`;
+}
+
+/** Rule 1, else rule 2 (spec D174 §4); a text style by rule 3 (D196). Throws on any other value. */
 export function deriveCompact(value: string): string {
+  // First: the 32 of text-24-32 is a line height, not a row.
+  const text = TEXT.exec(value);
+  if (text) return deriveText(value, text[1], Number(text[2]), text[3]);
   const ramp = RAMP.exec(value);
   if (ramp) return `var(--psi-${ramp[1]}-24-${ramp[3]})`;
+  const statusTag = STATUS_TAG.exec(value);
+  if (statusTag) return `var(--psi-status-tag-20-${statusTag[1]})`;
   const scaled = SCALE.exec(value);
   if (scaled) {
     const scale = scaled[1] === "space" ? SPACE_SCALE : sizeScale;
     return `var(--psi-${scaled[1]}-${snap(Number(scaled[2]) * COMPACT_RATIO, scale)})`;
   }
+  const px = PX.exec(value);
+  if (px) return `${snap(Number(px[1]) * COMPACT_RATIO, SPACE_SCALE)}px`;
   throw new Error(`D174: no compact rule for ${value}`);
 }
 
-/** Container tokens compact reaches: rule 2, or rule 1 for field-label-font. */
+/** The other tokens compact reaches: a container's spacing by rule 2, a title,
+ * a figure or the text of a control by rule 3, field-label-font by rule 1.
+ * Reading text is never here: it stays 14/20. */
 export const COMPACT_TOKENS = [
   "field-label-font",
   "field-gap",
@@ -63,12 +89,62 @@ export const COMPACT_TOKENS = [
   "app-shell-sidebar-padding",
   "card-gap",
   "surface-padding",
+  // D196
+  "field-stack-gap",
+  "grid-gap",
+  "pagination-slot-min",
+  "pagination-ellipsis-font",
+  "nav-tree-item-padding-inline",
+  "tag-padding-inline",
+  "combobox-option-font",
+  "combobox-option-padding-block",
+  "combobox-option-padding-inline",
+  "combobox-option-gap",
+  "menu-font",
+  "menu-item-padding-block",
+  "menu-item-padding-inline",
+  "menu-tick-gap",
+  "dialog-padding",
+  "dialog-gap",
+  "dialog-header-gap",
+  "dialog-heading-gap",
+  "dialog-footer-gap",
+  "dialog-title-font",
+  "banner-padding-block",
+  "banner-padding-inline",
+  "banner-gap",
+  "inline-alert-padding-block",
+  "inline-alert-padding-inline",
+  "inline-alert-gap",
+  "toast-padding-block",
+  "toast-padding-inline",
+  "toast-gap",
+  "chart-title-font",
+  "chart-gap",
+  "chart-legend-gap",
+  "chart-key-gap",
+  "chart-empty-padding",
+  "chart-stat-font",
+  "chart-stat-gap",
+  "chart-axis-width",
+  "chart-axis-height",
+  "chart-tick-gap",
+  "chart-tick-offset",
+  "chart-plot-padding",
+  "chart-plot-end",
+  "chart-table-row-height",
+  "chart-table-cell-padding-x",
+  "chart-table-cell-padding-y",
+  "chart-table-font",
+  "chart-table-header-font",
 ] as const;
 
-/** Literals with no var() to derive from: the value is the line height of the
- * compact label font (text-12-16), so it is stated and the test pins it. */
+/** Values stated, not derived, each pinned by a test: a label's height is the
+ * line height of its compact font (text-12-16); Tag's is StatusTag's small row
+ * (D196), where rule 2 would give 16, its text's own line. */
 export const COMPACT_FIXED: Record<string, string> = {
   "field-label-height": "16px",
+  "tag-height": "20px",
 };
 
 /** Every token compact changes, by full name, with its compact and default

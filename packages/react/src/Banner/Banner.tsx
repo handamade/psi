@@ -72,7 +72,10 @@ const variantIconClass: Record<BannerVariant, string> = {
  * Controlled and presentational: it holds no state and never removes itself;
  * `onDismiss` reports and the owner disposes. A tinted strip with no radius
  * and, except in forced colours, no border, it is meant to span the page edge to edge, above the
- * content. For the same message inside content, use `InlineAlert`. */
+ * content. For the same message inside content, use `InlineAlert`.
+ *
+ * Changed in 0.47.0: under `data-psi-density="compact"` its padding is 8 by 12px,
+ * not 12 by 16, and its dismiss button 24px. The text stays 14px (D196). */
 export function Banner({
   variant = "neutral",
   title,

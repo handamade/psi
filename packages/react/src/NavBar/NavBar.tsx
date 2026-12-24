@@ -20,7 +20,7 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
   /** Line the brand slot up with an `AppShell` sidebar (D140). With
    * `"sidebar"` the row is laid out `fluid`, and the brand slot spans the
    * sidebar's width (`--psi-navbar-brand-width`, the sidebar's
-   * `--psi-app-shell-sidebar-width`) from `--psi-navbar-brand-inset` (12px), so a
+   * `--psi-app-shell-sidebar-width`) from `--psi-navbar-brand-inset` (12px, or 6px under compact density), so a
    * leading 32px `IconButton` holding a 16px icon, such as a Menu toggle with
    * `<IconMenu size={16} />`, puts its icon on the column where the sidebar's
    * `NavTree` icons start. The links or actions
