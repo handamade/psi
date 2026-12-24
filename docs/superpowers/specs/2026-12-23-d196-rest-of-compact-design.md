@@ -153,6 +153,6 @@ An app can do all of this without help from Psi, so nothing is exported.
 - **Units:** `sizeDefault` and the default gap classes without a prop, and the numbered ones with it.
 - **Browser:** every row of section 2 and 4 measured in both densities, `size` and `gap` winning,
   `default` inside `compact`, a chart redrawn when the attribute changes, and targets.
-- **Pictures:** no existing baseline moves unless its story shows compact. Before the pull request, 174
-  stories of the parts touched were rendered from the old and the new code: the two older stories that show
+- **Pictures:** no existing baseline moves unless its story shows compact. Before the pull request, all 430
+  stories were rendered from the old and the new code: the three older stories that show
   compact differed, with the four new ones, and no other.
