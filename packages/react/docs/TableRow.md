@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | `rowId` | `string` | — | no | Stable identity for selection and for open rows. Required in a `selectable` or `expandable` table (D62). |
 | `selectLabel` | `string` | — | no | Accessible name for this row's selection checkbox; wins over the default, `Table`'s `selectRowLabel` followed by the row header or the row's position (D128). |
-| `detail` | `ReactNode` | — | no | What the row opens to, in an `expandable` table (D200): a `DescriptionList`, a list, a `TableContainer` with a table of its own. It takes a line across every column under the row, and is rendered only while the row is open, so keep what it must not forget in your own state. Without it the row has no button. It does not widen the columns: what may be wider than the table goes in a `TableContainer`. |
+| `detail` | `ReactNode` | — | no | What the row opens to, in an `expandable` table (D200): a `DescriptionList`, a list, a `TableContainer` with a table of its own. It takes a line across every column under the row, and is rendered only while the row is open, so keep what it must not forget in your own state. Without it the row has no button. It does not widen the columns: what may be wider than the table goes in a `TableContainer`. A cell with a `rowSpan` over several body rows does not work with it: the detail comes between those rows. |
 | `children` | `ReactNode` | — | yes | The row's cells. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableRowElement>` | — | no | Forwarded ref to the `<tr>`. |
