@@ -56,6 +56,11 @@ export interface PsiWords {
     previousLabel?: string;
     nextLabel?: string;
     pageMessage?: (page: number, pageCount: number) => string;
+    rangeLabel?: (range: { from: string; to: string; total: string; itemCount: number }) => string;
+    firstLabel?: string;
+    lastLabel?: string;
+    goToLabel?: string;
+    goToSubmitLabel?: string;
     "aria-label"?: string;
   };
   Select?: { loadingMessage?: string; loadedMessage?: string };

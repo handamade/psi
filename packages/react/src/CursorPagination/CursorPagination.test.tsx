@@ -140,3 +140,49 @@ describe("CursorPagination keeps focus when a button disables itself (D127)", ()
     for (const b of screen.getAllByRole("button")) expect(b.className).not.toContain("sizeDefault");
   });
 });
+
+describe("CursorPagination while a page loads (D200)", () => {
+  function Loading({ start = 1, last = 2, onAsk }: { start?: number; last?: number; onAsk?: () => void }) {
+    const [index, setIndex] = useState(start);
+    const [busy, setBusy] = useState(false);
+    const go = (by: number) => {
+      onAsk?.();
+      setIndex((i) => i + by);
+      setBusy(true);
+    };
+    return (
+      <>
+        <CursorPagination busy={busy} page={index + 1} hasPrevious={index > 0} hasNext={index < last} onPrevious={() => go(-1)} onNext={() => go(1)} />
+        <i data-testid="finish" onClick={() => setBusy(false)} />
+      </>
+    );
+  }
+  const status = () => document.querySelector("[data-psi-pagination-status]");
+
+  it("asks once, keeps focus on the pressed button at an end, then moves on and says the page", async () => {
+    const asked = vi.fn();
+    render(<Loading onAsk={asked} />);
+    const next = screen.getByRole("button", { name: "Next" });
+    const previous = screen.getByRole("button", { name: "Previous" });
+    next.focus();
+    await userEvent.keyboard("{Enter}{Enter}");
+    await userEvent.click(previous);
+    expect(asked).toHaveBeenCalledTimes(1);
+    next.focus();
+    expect(next).toBeEnabled();
+    expect(next).toHaveAccessibleDescription("In progress");
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    expect(status()).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByTestId("finish"));
+    expect(next).toBeDisabled();
+    expect(previous).toHaveFocus();
+    expect(status()).toHaveTextContent("Page 3");
+  });
+
+  it("submits no form", async () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(<form onSubmit={onSubmit}><CursorPagination hasPrevious hasNext onPrevious={() => {}} onNext={() => {}} /></form>);
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});

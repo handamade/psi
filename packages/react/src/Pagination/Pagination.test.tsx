@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Pagination, paginationRange, pagerItems } from "./Pagination.js";
-import type { PagerItem } from "./Pagination.js";
+import { PsiProvider } from "../PsiProvider/PsiProvider.js";
+import { Pagination, paginationRange, pagerItems, typedPage } from "./Pagination.js";
+import type { PagerItem, PaginationProps } from "./Pagination.js";
 
 describe("paginationRange", () => {
   it("lists every page when they all fit", () => {
@@ -319,5 +320,281 @@ describe("Pagination keeps focus when an arrow disables itself (D127)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.getByRole("button", { name: "13" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "13" })).not.toHaveFocus();
+  });
+});
+
+const button = (name: string) => screen.getByRole("button", { name });
+const range = () => document.querySelector("[data-widest]");
+
+describe("Pagination's range (D200)", () => {
+  const at = (props: Partial<PaginationProps>) => <Pagination page={1} pageCount={25} itemCount={1234} pageSize={50} onPageChange={() => {}} {...props} />;
+
+  it("says which items the page has", () => {
+    const { rerender } = render(at({}));
+    expect(range()).toHaveTextContent(/^1–50 of 1,234$/);
+    rerender(at({ page: 25 }));
+    expect(range()).toHaveTextContent(/^1,201–1,234 of 1,234$/);
+  });
+
+  it("keeps the room of the last page's", () => {
+    render(at({}));
+    expect(range()).toHaveAttribute("data-widest", "1,201–1,234 of 1,234");
+  });
+
+  it("says 0 of 0 for an empty list", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(at({ itemCount: 0, pageCount: 0 }));
+    expect(range()).toHaveTextContent(/^0 of 0$/);
+    vi.restoreAllMocks();
+  });
+
+  it("writes its numbers in the provider's locale, whole", () => {
+    render(<PsiProvider formats={{ locale: "de-DE", count: { notation: "compact" } }}>{at({ page: 25 })}</PsiProvider>);
+    expect(range()).toHaveTextContent("1.201–1.234 of 1.234");
+  });
+
+  it("can be written another way, with the count as a number too", () => {
+    render(at({ page: 2, rangeLabel: ({ from, to, total, itemCount }) => `${from} to ${to}, ${total} (${typeof itemCount})` }));
+    expect(range()).toHaveTextContent("51 to 100, 1,234 (number)");
+  });
+
+  it("is not there without itemCount, and warns when the numbers do not fit", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<Pagination page={1} pageCount={3} onPageChange={() => {}} />);
+    expect(range()).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    rerender(at({ pageSize: undefined }));
+    expect(range()).toBeNull();
+    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("needs a `pageSize`"));
+    rerender(at({ pageCount: 13 }));
+    expect(warn).toHaveBeenLastCalledWith(expect.stringContaining("make 25 pages"));
+    warn.mockRestore();
+  });
+});
+
+describe("Pagination's size and ends (D200)", () => {
+  it("gives every part its size", () => {
+    render(<Pagination page={2} pageCount={3} size={40} firstAndLast goToPage onPageChange={() => {}} />);
+    for (const b of screen.getAllByRole("button")) expect(b.className).toContain("size40");
+    expect(screen.getByRole("textbox").className).toContain("size40");
+    expect(screen.getByRole("navigation")).toHaveAttribute("data-size", "40");
+  });
+
+  it("goes to the first and the last page", async () => {
+    const onPageChange = vi.fn();
+    render(<Pagination page={5} pageCount={13} firstAndLast onPageChange={onPageChange} />);
+    await userEvent.click(button("First page"));
+    expect(onPageChange).toHaveBeenLastCalledWith(1);
+    await userEvent.click(button("Last page"));
+    expect(onPageChange).toHaveBeenLastCalledWith(13);
+  });
+
+  it("disables them at their end, and leaves them out of the compact form", () => {
+    const { rerender } = render(<Pagination page={1} pageCount={13} firstAndLast onPageChange={() => {}} />);
+    expect(button("First page")).toBeDisabled();
+    expect(button("Last page")).toBeEnabled();
+    expect(button("Last page")).toHaveAttribute("data-only", "wide");
+    rerender(<Pagination page={13} pageCount={13} firstAndLast onPageChange={() => {}} />);
+    expect(button("First page")).toBeEnabled();
+    expect(button("Last page")).toBeDisabled();
+  });
+
+  it("moves focus from Last to the last page's number (D127)", async () => {
+    render(<Pager start={5} firstAndLast />);
+    button("Last page").focus();
+    await userEvent.keyboard("{Enter}");
+    expect(button("13")).toHaveFocus();
+  });
+
+  it("submits no form", async () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(<form onSubmit={onSubmit}><Pager start={5} firstAndLast goToPage /></form>);
+    for (const name of ["Next page", "Previous page", "4", "First page", "Last page"]) await userEvent.click(button(name));
+    await userEvent.type(screen.getByRole("textbox"), "7{Enter}");
+    await userEvent.type(screen.getByRole("textbox"), "x{Enter}");
+    await userEvent.click(button("Go"));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+function Pager({ start = 2, pageCount = 13, onAsk, ...rest }: { start?: number; onAsk?: (page: number) => void } & Partial<PaginationProps>) {
+  const [page, setPage] = useState(start);
+  return <Pagination page={page} pageCount={pageCount} onPageChange={(next) => { onAsk?.(next); setPage(next); }} {...rest} />;
+}
+
+describe("typedPage (D200)", () => {
+  it.each([["7", 7], [" 7 ", 7], ["0", 1], ["999", 100], ["1,234", 100], ["1.234", 100], ["007", 7]])("%j is %i of 100", (text, page) => {
+    expect(typedPage(text, 100)).toBe(page);
+  });
+  it.each([[""], ["x"], ["1.5"], ["-3"], ["1e3"], ["12,34"]])("%j is none", (text) => {
+    expect(typedPage(text, 100)).toBeUndefined();
+  });
+});
+
+describe("Pagination's field (D200)", () => {
+  const field = () => screen.getByRole("textbox", { name: "Go to page" });
+
+  it("goes to a page with Enter, empties itself, keeps focus and says the page", async () => {
+    const asked = vi.fn();
+    render(<Pager goToPage onAsk={asked} />);
+    await userEvent.type(field(), "7{Enter}");
+    expect(asked.mock.calls).toEqual([[7]]);
+    expect(field()).toHaveValue("");
+    expect(field()).toHaveFocus();
+    expect(document.querySelector("[data-psi-pagination-status]")).toHaveTextContent("Page 7 of 13");
+  });
+
+  it("goes with its button", async () => {
+    const asked = vi.fn();
+    render(<Pager goToPage onAsk={asked} />);
+    await userEvent.type(field(), "99");
+    await userEvent.click(button("Go"));
+    expect(asked.mock.calls).toEqual([[13]]);
+  });
+
+  it("asks for nothing and keeps the text when it is no number, and does not ask for the page it is on", async () => {
+    const asked = vi.fn();
+    render(<Pager goToPage onAsk={asked} />);
+    await userEvent.type(field(), "ab{Enter}");
+    expect(field()).toHaveValue("ab");
+    await userEvent.clear(field());
+    await userEvent.type(field(), "2{Enter}");
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("is off when there are no pages", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Pagination page={1} pageCount={0} goToPage onPageChange={() => {}} />);
+    expect(field()).toBeDisabled();
+    expect(button("Go")).toBeDisabled();
+    warn.mockRestore();
+  });
+});
+
+/** Loads each page until `finish` is pressed. `when`: the page changes at once,
+ * with the data, or at once with busy set an effect later. */
+function Loading({ when = "with", start = 12, onAsk, ...rest }: { when?: "at once" | "with" | "effect"; start?: number; onAsk?: (page: number) => void } & Partial<PaginationProps>) {
+  const [page, setPage] = useState(start);
+  const [wanted, setWanted] = useState(start);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (when === "effect" && wanted !== start) setBusy(true);
+  }, [wanted, when, start]);
+  return (
+    <>
+      <Pagination
+        page={page}
+        pageCount={13}
+        busy={busy}
+        onPageChange={(next) => {
+          onAsk?.(next);
+          setWanted(next);
+          if (when !== "with") setPage(next);
+          if (when !== "effect") setBusy(true);
+        }}
+        {...rest}
+      />
+      <i data-testid="finish" onClick={() => { setPage(wanted); setBusy(false); }} />
+      <i data-testid="refresh" onClick={() => setBusy(true)} />
+    </>
+  );
+}
+const finish = () => fireEvent.click(screen.getByTestId("finish"));
+const isBusy = (el: HTMLElement) => /busy/.test(el.className);
+
+describe("Pagination while a page loads (D200)", () => {
+  for (const when of ["at once", "with"] as const) {
+    it(`asks once, keeps focus on the pressed button, then moves on (page changes ${when})`, async () => {
+      const asked = vi.fn();
+      render(<Loading when={when} onAsk={asked} />);
+      const next = button("Next page");
+      next.focus();
+      await userEvent.keyboard("{Enter}{Enter}{Enter}");
+      expect(asked.mock.calls).toEqual([[13]]);
+      expect(next).toHaveFocus();
+      expect(next).toBeEnabled();
+      expect(isBusy(next)).toBe(true);
+      expect(next).toHaveAccessibleDescription("In progress");
+      await userEvent.click(button("1"));
+      expect(asked).toHaveBeenCalledTimes(1);
+      next.focus();
+      finish();
+      expect(isBusy(next)).toBe(false);
+      expect(next).toBeDisabled();
+      expect(button("13")).toHaveFocus();
+    });
+  }
+
+  it("says the new page when it is there, not before", async () => {
+    render(<Loading when="at once" start={5} />);
+    const status = document.querySelector("[data-psi-pagination-status]")!;
+    await userEvent.click(button("Next page"));
+    expect(status).toBeEmptyDOMElement();
+    finish();
+    expect(status).toHaveTextContent("Page 6 of 13");
+  });
+
+  it("puts the loader on the page number, the end and Go", async () => {
+    const { unmount } = render(<Loading start={5} />);
+    await userEvent.click(button("6"));
+    expect(isBusy(button("6"))).toBe(true);
+    expect(button("5")).toHaveAttribute("aria-disabled", "true");
+    expect(button("5")).toHaveAttribute("aria-current", "page");
+    unmount();
+    const second = render(<Loading start={5} firstAndLast />);
+    await userEvent.click(button("Last page"));
+    expect(isBusy(button("Last page"))).toBe(true);
+    expect(isBusy(button("Next page"))).toBe(false);
+    second.unmount();
+    const asked = vi.fn();
+    render(<Loading start={5} goToPage onAsk={asked} />);
+    await userEvent.type(screen.getByRole("textbox"), "9{Enter}");
+    expect(isBusy(button("Go"))).toBe(true);
+    await userEvent.type(screen.getByRole("textbox"), "10{Enter}");
+    expect(asked.mock.calls).toEqual([[9]]);
+    expect(screen.getByRole("textbox")).toHaveValue("10");
+  });
+
+  it("finds the pressed button when busy comes an effect later", async () => {
+    render(<Loading when="effect" start={5} />);
+    await userEvent.click(button("Next page"));
+    expect(isBusy(button("Next page"))).toBe(true);
+    finish();
+    expect(button("Next page")).toHaveFocus();
+  });
+
+  it("shows no loader for a load nobody pressed for, and none on an old press", async () => {
+    render(<Loading start={5} />);
+    fireEvent.click(screen.getByTestId("refresh"));
+    for (const b of screen.getAllByRole("button")) {
+      expect(isBusy(b)).toBe(false);
+      expect(b).toHaveAttribute("aria-disabled", "true");
+    }
+    finish();
+    await userEvent.click(button("Next page"));
+    finish();
+    fireEvent.click(screen.getByTestId("refresh"));
+    expect(isBusy(button("Next page"))).toBe(false);
+  });
+
+  it("leaves the pager as it was when the load fails", async () => {
+    function Fails() {
+      const [busy, setBusy] = useState(false);
+      return (
+        <>
+          <Pagination page={12} pageCount={13} busy={busy} onPageChange={() => setBusy(true)} />
+          <i data-testid="fail" onClick={() => setBusy(false)} />
+        </>
+      );
+    }
+    render(<Fails />);
+    const next = button("Next page");
+    next.focus();
+    await userEvent.keyboard("{Enter}");
+    fireEvent.click(screen.getByTestId("fail"));
+    expect(next).toHaveFocus();
+    expect(next).toBeEnabled();
+    expect(next).not.toHaveAttribute("aria-disabled");
+    expect(document.querySelector("[data-psi-pagination-status]")).toBeEmptyDOMElement();
   });
 });
