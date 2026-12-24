@@ -1,4 +1,5 @@
 import { classifyComponentTokens, directionDependents, directionOverrideVar, type ComponentTokenScope } from "../src/emit/component-scope.js";
+import { withFallbacks } from "../src/emit/fallbacks.js";
 import { componentVars } from "../src/components/registry.js";
 import { compactVars } from "../src/components/density.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -26,7 +27,8 @@ export function emitComponentVarsCSS(
   const page: string[] = [];
   const theme: string[] = [];
   const direction: string[] = [];
-  for (const [k, v] of Object.entries(vars)) {
+  for (const [k, defined] of Object.entries(vars)) {
+    const v = withFallbacks(defined);
     const name = `--psi-${component}-${k}`;
     const scope = scopes.get(name);
     if (scope === undefined) throw new Error(`${name} has no scope; classify the whole registry first`);

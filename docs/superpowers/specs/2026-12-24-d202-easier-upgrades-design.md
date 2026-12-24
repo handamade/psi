@@ -8,7 +8,7 @@ checked free on `main` and every remote branch at spec time.
 ## What was there
 
 1. **A theme file built with an older Psi lacks the colors a newer one adds, and nothing said so.** 0.46.0 added three
-   (D173), 0.47.0 added seven and the market presets (D194, D197). No build, type or test fails in the app.
+   (D173), 0.47.0 added eight and the market presets (D194, D197). No build, type or test fails in the app.
 2. **`psi-theme` did nothing when run through a link.** npm installs a command as a symlink. The file compared its own
    real path with the link's, decided it had been imported, and exited 0 without a word. pnpm writes a script that
    names the real path, which is why nobody saw it. A check inside that command would have passed every time.
@@ -28,6 +28,9 @@ Measured in Chromium: a subtle tag's label on its tint, with the D173, D194 and 
 | `dark`, out of date | loaded, or the theme sits inside a light page | **the light theme's** | **2.0 to 2.2** |
 | `acme` (light), out of date | loaded | the light theme's | 5.0 to 5.8 |
 | any, out of date | not loaded | the page's text color, not the status color | 9.7 or more |
+
+`psi-theme check` was also run on theme files built by the code of 0.30.0, 0.45.0, 0.46.0 and 0.47.0: 35, 23, 20 and 0
+colors missing.
 
 ## Decisions
 
@@ -65,10 +68,11 @@ purpose fails the check: it is not a file `psi-theme` wrote.
 
 #### 2. A fallback, where one can help
 
-- **`--psi-fg-{success,warning,danger,accent}-on-tint` fall back to `--psi-fg-{success,warning,danger,accent}`** in
-  the component tokens that read them. When no loaded theme sets the newer color, a subtle tag and a danger menu item
-  keep their meaning in color, as they did before 0.46.0 and 0.47.0. They used to take the page's text color, so a danger item
-  looked like any other. Measured on the three themes: 4.6:1 or more.
+- **`--psi-fg-{success,warning,danger,accent}-on-tint` fall back to `--psi-fg-{success,warning,danger,accent}`, and
+  `--psi-fill-tint-neutral` to `--psi-fill-neutral2`,** in the component tokens that read them. When no loaded theme
+  sets the newer color, a subtle tag and a danger menu item look as they did before 0.46.0 and 0.47.0. They used to take
+  the page's text color, so a danger item looked like any other. A tag's label on the page is at 4.5:1 or more in Psi's
+  four themes. On a hovered row it can be a little under, which is why those releases changed the color.
 - **An app whose theme is up to date sees no change:** the fallback is read only when the color is set nowhere.
 - **The contrast gate is as it was.** It reads the token definitions, which do not change. The fallback is added when the
   stylesheet is written.
@@ -112,6 +116,7 @@ the light theme's value, so `var()` never reaches a fallback. Three ways round w
 | A flag or a word? | `psi-theme check <file>`: a second job of the command, and a definition file cannot be called `check`, since a module path needs its extension |
 | Exit code for a file with no theme | 2, not 0 |
 | Is a theme for `light` or `dark` checked? | Yes. The advice is then to import Psi's own file |
+| How does the MCP find it? | `search` puts the theming guide first for a question with a theme in it and a word such as "out of date", "missing" or "upgrade". The `themes` topic names the command |
 | Hooks on `Toast` too? | Yes, both parts, named as the theming guide's rule says |
 
 ## Out of scope
@@ -122,8 +127,8 @@ Other announcer changes, `Dialog`, new theme features, a version stamp in the th
 
 - Unit: the shipped themes pass; the same files without one release's colors fail and name exactly those; optional parts,
   minified files, merged rules, adjusted themes and wrong files. The command through a symlink, in a process of its own.
-- Unit: every fallback stands in `components.css`, is itself a required color, and reads at 4.5:1 or more in every
-  shipped theme.
+- Unit: every fallback stands in `components.css`, is itself a required color, and reads at 4.5:1 or more on the page of
+  every shipped theme.
 - In a browser (`announcer.interaction.spec.ts`): the region moved into the dialog after the message, with the text
   counted in Chromium's accessibility tree. It fails on the code before D202.
 - Nothing visible changes, so no `vr` baseline does.

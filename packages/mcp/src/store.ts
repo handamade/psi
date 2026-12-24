@@ -122,6 +122,13 @@ function typeSummary(name: string, types: DataTypeEntry[]): string {
   return `The data of every chart: { columns, rows, partial? }. A column is { key, kind, currency?, decimals?, notation?, signed?, grain?, timeZone? }. Kinds: ${values("kind")}. Time grains: ${values("grain")}. Type ${name}, from @handamade/psi-charts.`;
 }
 
+/** D202: a question whose words are common ones, so that they match other
+ * titles ("out" is in "Layout"). Every expression must match for its page to
+ * come first. */
+const QUESTIONS: { id: string; asks: RegExp[] }[] = [
+  { id: "guide:theming", asks: [/\bthem(e|es|ing)\b/, /\b(out of date|up to date|outdated|stale|old|older|missing|lacks?|rebuild|check|upgrade|upgrading)\b/] },
+];
+
 function patternSummary(p: PatternEntry): string {
   let summary = `${p.intent} — ${p.match.join(", ")}, ${p.parameters.length} parameters`;
   if (p.blocked) summary += `, blocked (gaps: ${p.gaps.join(", ")})`;
@@ -345,8 +352,9 @@ export function createStore(index: PsiIndex): Store {
       }
       return out;
     }
+    const asked = QUESTIONS.filter((q) => q.asks.every((ask) => ask.test(terms.join(" ")))).map((q) => q.id);
     const ranked = briefs
-      .map((b) => ({ b, s: score(b, terms) }))
+      .map((b) => ({ b, s: score(b, terms) + (asked.includes(b.id) ? 100 : 0) }))
       .filter((x) => x.s > 0)
       .sort((a, z) => z.s - a.s)
       .slice(0, MAX_RESULTS)

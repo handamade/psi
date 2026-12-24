@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
+import { Banner } from "../../Banner/Banner.js";
 import { InlineAlert } from "../../InlineAlert/InlineAlert.js";
 
 /** D176: CSS cannot see text that has no element, so the body says when the
@@ -39,6 +40,14 @@ describe("the action", () => {
       expect(container.querySelector("[data-psi-message-body]")!.nextElementSibling).toBeNull();
     },
   );
+  it.each([["InlineAlert", InlineAlert], ["Banner", Banner]])("has a hook in %s, and none without an action (D202)", (_, Message) => {
+    const { container, rerender } = render(<Message action={<button>Retry</button>}>12 rows</Message>);
+    const action = container.querySelector("[data-psi-message-action]");
+    expect(action).toBe(container.querySelector("[data-psi-message-body]")!.nextElementSibling);
+    expect(action).toHaveTextContent(/^Retry$/);
+    rerender(<Message action={false}>12 rows</Message>);
+    expect(container.querySelector("[data-psi-message-action]")).toBeNull();
+  });
   it("renders 0", () => {
     const { container } = render(<InlineAlert action={0}>12 rows</InlineAlert>);
     expect(container.querySelector("[data-psi-message-body]")!.nextElementSibling).toHaveTextContent("0");

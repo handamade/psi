@@ -44,7 +44,7 @@ export function MessageContent({ prefix, title, children, action }: MessageConte
         {isShown(title) && <strong className={styles.title}>{title}</strong>}
         {children}
       </div>
-      {isShown(action) && <div className={styles.action}>{action}</div>}
+      {isShown(action) && <div className={styles.action} data-psi-message-action="">{action}</div>}
     </div>
   );
 }
