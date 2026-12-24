@@ -317,13 +317,13 @@ export function createStore(index: PsiIndex): Store {
           id: "component:*",
           kind: "component",
           title: "Components",
-          summary: `${index.components.length} components — get component:<Name>; search a word for variants and sizes: ${index.components.map((c) => c.name).join(", ")}`,
+          summary: `${index.components.length} components — get component:<Name>, or search one for its sizes: ${index.components.map((c) => c.name).join(", ")}`,
         },
         {
           id: "icons:all",
           kind: "icons",
           title: "Icons",
-          summary: `${index.icons.names.length} icons — get icons:all, or search what the icon shows (search "delete" finds IconTrash)`,
+          summary: `${index.icons.names.length} icons — or search what one shows: "delete" finds IconTrash`,
         },
       ];
       const patterns = briefs.filter((b) => b.kind === "pattern");

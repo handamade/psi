@@ -41,30 +41,50 @@
 /* ── Sizes ────────────────────────────────────────────────────── */
 
 .size24 {
+  --_psi-input-height: var(--psi-input-24-height);
+  --_psi-input-padding: var(--psi-input-24-padding-inline);
+  --_psi-input-padding-end: var(--psi-input-24-padding-inline-end);
+  --_psi-input-trim: var(--psi-input-24-button-trim);
   height: var(--psi-input-24-height);
   padding-inline: var(--psi-input-24-padding-inline);
   font: var(--psi-input-24-font);
 }
 
 .size32 {
+  --_psi-input-height: var(--psi-input-32-height);
+  --_psi-input-padding: var(--psi-input-32-padding-inline);
+  --_psi-input-padding-end: var(--psi-input-32-padding-inline-end);
+  --_psi-input-trim: var(--psi-input-32-button-trim);
   height: var(--psi-input-32-height);
   padding-inline: var(--psi-input-32-padding-inline);
   font: var(--psi-input-32-font);
 }
 
 .sizeDefault {
+  --_psi-input-height: var(--psi-input-default-height);
+  --_psi-input-padding: var(--psi-input-default-padding-inline);
+  --_psi-input-padding-end: var(--psi-input-default-padding-inline-end);
+  --_psi-input-trim: var(--psi-input-default-button-trim);
   height: var(--psi-input-default-height);
   padding-inline: var(--psi-input-default-padding-inline);
   font: var(--psi-input-default-font);
 }
 
 .size40 {
+  --_psi-input-height: var(--psi-input-40-height);
+  --_psi-input-padding: var(--psi-input-40-padding-inline);
+  --_psi-input-padding-end: var(--psi-input-40-padding-inline-end);
+  --_psi-input-trim: var(--psi-input-40-button-trim);
   height: var(--psi-input-40-height);
   padding-inline: var(--psi-input-40-padding-inline);
   font: var(--psi-input-40-font);
 }
 
 .size48 {
+  --_psi-input-height: var(--psi-input-48-height);
+  --_psi-input-padding: var(--psi-input-48-padding-inline);
+  --_psi-input-padding-end: var(--psi-input-48-padding-inline-end);
+  --_psi-input-trim: var(--psi-input-48-button-trim);
   height: var(--psi-input-48-height);
   padding-inline: var(--psi-input-48-padding-inline);
   font: var(--psi-input-48-font);
@@ -78,4 +98,176 @@
 
 .error:hover:not(:disabled):not(:focus-visible) {
   border-color: var(--psi-input-border-error);
+}
+
+/* ── The box: prefix, suffix, clear, show password (D199) ─────── */
+
+/* The looks are the bare input's, as on NumberInput's box (D178). The space
+   beside the text is the input's own padding, so a browser's fill for a saved
+   value reaches the edges. */
+.box {
+  display: flex;
+  align-items: baseline;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0;
+  border: var(--psi-border-width) solid var(--psi-input-border);
+  border-radius: var(--psi-input-radius);
+  background: var(--psi-input-bg);
+  color: var(--psi-input-fg);
+  cursor: text;
+  transition:
+    border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    outline var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+/* height, not a stretch: see NumberInput's. */
+.native {
+  flex: 1;
+  height: 100%;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--psi-input-affix-gap);
+  border: 0;
+  border-radius: calc(var(--psi-input-radius) - var(--psi-border-width));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.native::placeholder {
+  color: var(--psi-input-placeholder);
+}
+
+.box > :first-child {
+  padding-inline-start: var(--_psi-input-padding);
+}
+
+.box > .native:last-child,
+.box > .affix:last-child {
+  padding-inline-end: var(--_psi-input-padding);
+}
+
+.affix {
+  flex: none;
+  color: var(--psi-input-affix-fg);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* An icon or a button has no line of text to stand on. */
+.node {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  padding-inline: max(0px, var(--_psi-input-trim) - var(--psi-border-width)) var(--_psi-input-padding-end);
+}
+
+/* Combobox's buttons, and its way to a 24 by 24 target in a 24px control
+   without two of them overlapping (D191). */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: calc(24px - var(--_psi-input-trim));
+  block-size: min(24px, var(--_psi-input-height) - 2 * var(--psi-border-width));
+  padding: 0;
+  border: 0;
+  border-radius: var(--psi-radius-6);
+  background: transparent;
+  color: var(--psi-input-button-fg);
+  cursor: pointer;
+}
+
+.button::before {
+  content: "";
+  position: absolute;
+  inset-block: min(0px, (var(--_psi-input-height) - 2 * var(--psi-border-width) - 24px) / 2);
+  inset-inline-end: calc(-1 * min(var(--_psi-input-trim), var(--psi-border-width)));
+  inline-size: 24px;
+}
+
+.button:not(:last-child) {
+  margin-inline-start: var(--_psi-input-trim);
+}
+
+.button:not(:last-child)::before {
+  inset-inline-end: max(0px, var(--_psi-input-trim) - var(--psi-border-width));
+}
+
+.button:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-input-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+/* Hidden, not removed: a button that came with the first letter would move the
+   text's edge. */
+.native:is(:placeholder-shown, :read-only) ~ .actions .clear,
+.box[data-empty] .clear {
+  visibility: hidden;
+}
+
+/* The browser's own buttons, beside Psi's. */
+.clearable::-webkit-search-cancel-button {
+  display: none;
+}
+
+.revealable::-ms-reveal {
+  display: none;
+}
+
+.box:hover:not(:has(.native:disabled)) {
+  border-color: var(--psi-input-border-hover);
+}
+
+.box.error,
+.box.error:hover:not(:has(.native:disabled)) {
+  border-color: var(--psi-input-border-error);
+}
+
+/* The box draws the ring. This one is transparent, so one ring shows (D155). */
+.native:focus-visible {
+  outline: var(--psi-focus-ring-width) solid transparent;
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+/* Forced colours paint a transparent outline, which would be a second ring. */
+@media (forced-colors: active) {
+  .native:focus-visible {
+    /* stylelint-disable-next-line psi/focus-ring -- the box draws the ring */
+    outline: none;
+  }
+}
+
+/* Inset (D82): the ring replaces the border, over any error. */
+.box:has(.native:focus-visible),
+.box:has(.native:focus-visible):hover:not(:has(.native:disabled)) {
+  outline: var(--psi-focus-ring-width) solid var(--psi-input-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+  border-color: transparent;
+}
+
+.box:has(.native:disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.native:disabled {
+  cursor: not-allowed;
 }

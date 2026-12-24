@@ -3,6 +3,7 @@ import type { ChangeEvent, ClipboardEvent, FocusEvent, InputHTMLAttributes, Keyb
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
+import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
 import { CaretKeeper } from "./CaretKeeper.js";
 import { addDecimal, compareDecimal, fractionLength, padFraction, toDecimal } from "./decimal.js";
@@ -12,8 +13,8 @@ import styles from "./number-input.module.css";
 type Size = 24 | 32 | 40 | 48;
 
 /** What is wrong with a NumberInput's text (D178): it is no number in this
- * locale, it has more decimal places than `fractionDigits`, or it is outside
- * `min` or `max`. */
+ * locale, it has more decimal places than `fractionDigits` or
+ * `maxFractionDigits`, or it is outside `min` or `max`. */
 export type NumberInputProblem = "unreadable" | "too-precise" | "too-low" | "too-high";
 
 export interface NumberInputProps
@@ -44,8 +45,13 @@ export interface NumberInputProps
    * locale, so set one of them when you render on a server. */
   locale?: string;
   /** Fixed decimal places: 2 shows and reports `12.5` as `12.50`. More places are
-   * a problem and are never rounded. Unset: the places are kept as typed. */
+   * a problem and are never rounded. With `maxFractionDigits` it is the least
+   * number of places. Unset: the places are kept as typed. */
   fractionDigits?: number;
+  /** The most decimal places, with none added: with 2, `25` stays `25`, and
+   * `25.125` is a problem and is never rounded (D199). With `fractionDigits` too,
+   * the places run from that many to this many. */
+  maxFractionDigits?: number;
   /** The lowest number accepted. A lower one is reported, not changed. */
   min?: string | number;
   /** The highest number accepted. A higher one is reported, not changed. */
@@ -71,8 +77,20 @@ export interface NumberInputProps
   size?: Size;
   /** Show error styling and set `aria-invalid`. Inside a Field, the Field's
    * error does both. The field also does so for a problem of its own, once it is
-   * left. @default false */
+   * left, unless `showProblem` is false. @default false */
   error?: boolean;
+  /** Whether the field marks itself, with the error styling and `aria-invalid`,
+   * for a problem of its own once it is left (D199). When false it waits for
+   * `error` or the Field's: a form that shows its errors when it is submitted
+   * passes `showProblem={submitted}`. `onValueChange` and `onProblemChange` are
+   * called either way, and a problem still stops a native submit. @default true */
+  showProblem?: boolean;
+  /** The name the plain decimal is submitted under. It is on a hidden input
+   * beside the field, so `form.elements` finds that one; `focus()` on it goes to
+   * the visible field. Do not bind the field by its name, as `register` of React
+   * Hook Form does: it would read no value. Pass `value` and `onValueChange`.
+   * Changed in 0.48.0: `focus()` on the hidden input did nothing. */
+  name?: string;
   /** Forwarded ref to the underlying `<input>` element. */
   ref?: Ref<HTMLInputElement>;
 }
@@ -124,7 +142,8 @@ interface Entry {
  *
  * Inside a Field it is wired as Input is. `ref` and native attributes go to the
  * `<input>`, `className` and `style` to the box. `name` submits the plain
- * decimal. */
+ * decimal. In a form library, bind it with `value` and `onValueChange`: see the
+ * Forms guide. */
 export function NumberInput({
   value,
   defaultValue = null,
@@ -132,6 +151,7 @@ export function NumberInput({
   onProblemChange,
   locale: ownLocale,
   fractionDigits,
+  maxFractionDigits,
   min,
   max,
   step,
@@ -141,6 +161,7 @@ export function NumberInput({
   problemMessage = defaultProblemMessage,
   size,
   error = false,
+  showProblem = true,
   className,
   style,
   name,
@@ -161,11 +182,13 @@ export function NumberInput({
   const unitId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inputRef.current!, []);
+  const relayFocus = useFocusRelay(inputRef);
 
   const { formats } = useFormat();
   const locale = ownLocale ?? formats.locale;
   const notation = notationOf(locale);
-  const written = `${locale}|${fractionDigits}|${grouping}`;
+  const written = `${locale}|${fractionDigits}|${maxFractionDigits}|${grouping}`;
+  const mostDigits = maxFractionDigits === undefined ? fractionDigits : Math.max(maxFractionDigits, fractionDigits ?? 0);
   const lowest = setting(min);
   const highest = setting(max);
   const stepBy = setting(step);
@@ -176,7 +199,7 @@ export function NumberInput({
   const problemOf = (decimal: string | null, unreadable: boolean): NumberInputProblem | null => {
     if (unreadable) return "unreadable";
     if (decimal === null) return null;
-    if (fractionDigits !== undefined && fractionLength(decimal) > fractionDigits) return "too-precise";
+    if (mostDigits !== undefined && fractionLength(decimal) > mostDigits) return "too-precise";
     if (lowest !== null && compareDecimal(decimal, lowest) < 0) return "too-low";
     if (highest !== null && compareDecimal(decimal, highest) > 0) return "too-high";
     return null;
@@ -184,7 +207,7 @@ export function NumberInput({
 
   const given = (input: string | null | undefined) => {
     const decimal = input == null ? null : setting(input);
-    return decimal === null ? null : padFraction(decimal, fractionDigits);
+    return decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
   };
   const entryOf = (decimal: string | null, editing: boolean): Entry => ({
     text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written,
@@ -271,7 +294,7 @@ export function NumberInput({
   const read = (input: HTMLInputElement) => {
     const text = input.value.trim() === "" ? "" : input.value;
     const decimal = readNumber(text, notation, { grouping, unit });
-    const next = decimal === null ? null : padFraction(decimal, fractionDigits);
+    const next = decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
     const unreadable = text !== "" && next === null;
     const nextProblem = problemOf(next, unreadable);
     if (input.matches(":focus")) {
@@ -365,11 +388,12 @@ export function NumberInput({
   const [padHasMark, setPadHasMark] = useState(false);
   useEffect(() => setPadHasMark(notationOf().decimal === notation.decimal), [notation.decimal]);
   const positive = lowest !== null && compareDecimal(lowest, "0") >= 0;
-  const pad = !positive ? undefined : fractionDigits === 0 ? "numeric" : padHasMark ? "decimal" : undefined;
+  const pad = !positive ? undefined : mostDigits === 0 ? "numeric" : padHasMark ? "decimal" : undefined;
 
-  const wiring = useFieldWiring("NumberInput", rest, { error: error || shownProblem !== null });
+  const marked = error || (showProblem && shownProblem !== null);
+  const wiring = useFieldWiring("NumberInput", rest, { error: marked });
   const describedBy = [unit ? unitId : undefined, wiring["aria-describedby"]].filter(Boolean).join(" ") || undefined;
-  const invalid = error || shownProblem !== null || (field?.invalid ?? false);
+  const invalid = marked || (field?.invalid ?? false);
 
   // aria-valuetext always: browsers keep aria-valuenow as a float (Chromium has
   // 1.0850000381469727 for 1.08500), and it is not in the locale's notation.
@@ -433,7 +457,7 @@ export function NumberInput({
           {unitLabel}
         </span>
       )}
-      {name !== undefined && <input type="hidden" name={name} form={form} disabled={disabled} value={entry.value ?? ""} />}
+      {name !== undefined && <input ref={relayFocus} type="hidden" name={name} form={form} disabled={disabled} value={entry.value ?? ""} />}
     </div>
   );
 }

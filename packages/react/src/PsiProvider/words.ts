@@ -50,6 +50,7 @@ export interface PsiWords {
   CursorPagination?: { previousLabel?: string; nextLabel?: string; pageMessage?: (page: number) => string; "aria-label"?: string };
   Dialog?: { dismissLabel?: string };
   FileInput?: { chooseText?: string; changeText?: string; emptyText?: string };
+  Input?: { clearLabel?: string; showPasswordLabel?: string; hidePasswordLabel?: string };
   LongList?: { moreLabel?: (hidden: number) => string; lessLabel?: string };
   Meter?: { valueText?: (value: number, max: number) => string };
   Pagination?: {

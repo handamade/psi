@@ -143,7 +143,8 @@ export function SegmentedControl({
 
   // D191: a setting in a form row. A tab list is not a Field's control.
   const fieldContext = useContext(FieldContext);
-  const wiring = useGroupWiring("SegmentedControl", inTabs ? {} : rest);
+  const focusStop = () => innerRef.current?.querySelector<HTMLElement>('[data-psi-segment][tabindex="0"]')?.focus();
+  const wiring = useGroupWiring("SegmentedControl", inTabs ? {} : rest, inTabs ? undefined : focusStop);
   const invalid = wiring["aria-invalid"];
   const field = inTabs
     ? undefined

@@ -13,13 +13,11 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding-block: var(--psi-space-6);
-  padding-inline: var(--psi-textarea-padding-inline);
+  padding-block: var(--_psi-textarea-padding-block);
   border: var(--psi-border-width) solid var(--psi-textarea-border);
   border-radius: var(--psi-textarea-radius);
   background: var(--psi-textarea-bg);
   color: var(--psi-textarea-fg);
-  font: var(--psi-textarea-font);
   resize: vertical;
   transition:
     border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
@@ -43,6 +41,55 @@
 .textarea:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* ── Sizes (D199) ────────────────────────────────────────────── */
+
+/* The text and padding of a control that high. The height is the rows. */
+
+.size24 {
+  --_psi-textarea-padding-block: var(--psi-textarea-24-padding-block);
+  padding-inline: var(--psi-textarea-24-padding-inline);
+  font: var(--psi-textarea-24-font);
+}
+
+.size32 {
+  --_psi-textarea-padding-block: var(--psi-textarea-32-padding-block);
+  padding-inline: var(--psi-textarea-32-padding-inline);
+  font: var(--psi-textarea-32-font);
+}
+
+.sizeDefault {
+  --_psi-textarea-padding-block: var(--psi-textarea-padding-block);
+  padding-inline: var(--psi-textarea-padding-inline);
+  font: var(--psi-textarea-font);
+}
+
+.size40 {
+  --_psi-textarea-padding-block: var(--psi-textarea-40-padding-block);
+  padding-inline: var(--psi-textarea-40-padding-inline);
+  font: var(--psi-textarea-40-font);
+}
+
+.size48 {
+  --_psi-textarea-padding-block: var(--psi-textarea-48-padding-block);
+  padding-inline: var(--psi-textarea-48-padding-inline);
+  font: var(--psi-textarea-48-font);
+}
+
+/* ── Growing (D199) ──────────────────────────────────────────── */
+
+/* Between `rows` and `maxRows`. With no limit the second variable is unset, and so
+   is the height it would give. No drag handle: a dragged height would stop it from
+   growing. Where there is no field-sizing, useGrowFallback gives the height. It is
+   read here and not set inline, so that a height of the caller's own wins. */
+.grow {
+  --_psi-textarea-edges: calc(2 * (var(--_psi-textarea-padding-block) + var(--psi-border-width)));
+  field-sizing: content;
+  height: var(--_psi-textarea-height, auto);
+  min-block-size: calc(var(--_psi-textarea-rows) * 1lh + var(--_psi-textarea-edges));
+  max-block-size: calc(var(--_psi-textarea-max-rows) * 1lh + var(--_psi-textarea-edges));
+  resize: none;
 }
 
 .error,

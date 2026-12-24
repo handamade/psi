@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useId } from "react";
 import type { ReactNode, Ref } from "react";
 import { RadioGroupContext } from "./RadioGroup.js";
 import styles from "./radio-group.module.css";
@@ -8,6 +8,10 @@ export interface RadioProps {
   value: string;
   /** Label text. */
   children?: ReactNode;
+  /** A line under the label, such as what the option includes (D199). It is the
+   * radio's description, not part of its name, and pressing it chooses the
+   * option. */
+  description?: ReactNode;
   /** Disables this radio; a disabled RadioGroup disables all of them. */
   disabled?: boolean;
   className?: string;
@@ -23,9 +27,16 @@ export interface RadioProps {
  * beside the first line of a label that wraps. A `className` that sets
  * `display: flex` on the label also needs `align-items: center`, and
  * `flex-direction` alone does nothing. */
-export function Radio({ value, children, disabled, className, ref }: RadioProps) {
+export function Radio({ value, children, description, disabled, className, ref }: RadioProps) {
   const group = useContext(RadioGroupContext);
   const isDisabled = disabled || group?.disabled || false;
+  const described = description != null && description !== false && description !== "";
+  const uid = useId();
+  const textId = `${uid}-text`;
+  const descriptionId = `${uid}-description`;
+  // The description is inside the <label>, so that a press on it counts, and
+  // must not join the name.
+  const named = described && children;
   const cls = [styles.label, isDisabled && styles.disabled, className].filter(Boolean).join(" ");
 
   return (
@@ -41,9 +52,12 @@ export function Radio({ value, children, disabled, className, ref }: RadioProps)
         disabled={isDisabled}
         required={group?.required || undefined}
         aria-invalid={group?.invalid || undefined}
+        aria-labelledby={named ? textId : undefined}
+        aria-describedby={described ? descriptionId : undefined}
       />
       <span className={styles.circle} aria-hidden="true" />
-      {children && <span className={styles.text}>{children}</span>}
+      {children && <span id={named ? textId : undefined} className={styles.text}>{children}</span>}
+      {described && <span id={descriptionId} className={styles.description}>{description}</span>}
     </label>
   );
 }
