@@ -191,7 +191,7 @@ export function isPsiModal(el: Element): boolean {
 }
 
 /** Whether `el` is an open native modal; false in a test DOM without the selector. */
-export function isModal(el: Element): boolean {
+function isModal(el: Element): boolean {
   try {
     return el.matches(MODAL);
   } catch {
@@ -200,12 +200,10 @@ export function isModal(el: Element): boolean {
 }
 
 /** `root` and every open shadow root in it (D207). It visits each element, so it
- * is for a key press or an added node, never for a render. */
-export function openRoots(root: ParentNode): ParentNode[] {
-  const roots = [root];
-  const hosts = root instanceof Element && root.shadowRoot ? [root.shadowRoot] : [];
-  for (const el of root.querySelectorAll("*")) if (el.shadowRoot) hosts.push(el.shadowRoot);
-  return roots.concat(...hosts.map(openRoots));
+ * is for a key press, never for a render. */
+function openRoots(root: ParentNode): ParentNode[] {
+  const hosts = [...root.querySelectorAll("*")].filter((el) => el.shadowRoot);
+  return [root, ...hosts.flatMap((el) => openRoots(el.shadowRoot!))];
 }
 
 /** Open native modals that Psi did not open. One in a shadow root is not seen. */

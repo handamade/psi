@@ -2,8 +2,8 @@
 
 Date: 2026-12-24. Status: **Implemented** on branch `claude/focused-moore-3ccbbd`.
 
-Sixteen faults that were known and small, fixed together. Each was reproduced on `main` at `ccf5465d` first, and each fix
-is held by a gate or a test that failed there. D207 was checked free on `main` and every remote branch at spec time.
+Sixteen faults that were known and small, taken together. Each was tried on `main` at `ccf5465d` first. One of them happens
+only in part (7), and one never did but had nothing to keep it so (4). Each fix is held by a gate or a test that failed there. D207 was checked free on `main` and every remote branch at spec time.
 
 ## What was measured
 
@@ -50,9 +50,11 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 6. **The header and the sidebar have names on F6.** Each wrapper is a `group` named "Header" or "Sidebar":
    `words.AppShell.headerLabel` and `sidebarLabel` replace them. A group is not a landmark, so the `banner` and the
    `navigation` inside are still announced once.
-7. **Another library's native modal is seen in an open shadow root** by F6, which leaves the key alone under it, and by a
-   sidebar that lies over the page. That sidebar now also notices such a modal opened from the page under it: the page is
-   uncovered while it is open, focus goes into it, and Escape closes it first.
+7. **Another library's native modal is seen in an open shadow root** on F6, which leaves the key alone under it, and on
+   Escape while the sidebar lies over the page: Escape closed the sidebar and left the dialog open.
+   The other half of this fault no longer happens. D188 lists a dialog that is not Psi's, in an `inert` `main`, as one that
+   cannot be used. In Chromium 149 and WebKit 26.5 it takes focus and clicks, in a shadow root too: a modal dialog is not
+   inert because its ancestor is. Nothing was added for it; a test holds it. Not checked in Firefox, which did not start here.
 8. **An icon rail inside a dialog or a popover hides its names.** Only a popover or a dialog inside the sidebar is left out.
 
 #### Toasts
@@ -87,8 +89,7 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 - A `ToastProvider`'s or an announcer's line is still not heard over another library's modal that is in a shadow root, or that
   has no Psi `Dialog` under it. Psi would have to put its live region in that library's dialog without being asked. The way
   is what it was: a `PsiProvider` with `announce` inside that modal.
-- A closed shadow root cannot be looked into. One attached to an element that was in the page before the sidebar opened, while
-  it is open, is not watched.
+- A closed shadow root cannot be looked into.
 - In a wide window a `NavBar` keeps that window's 24px side padding, so a brand and one button need about 140px.
 - Links in a `NavBar` do not wrap. An app that shows it in a narrow pane leaves them out.
 

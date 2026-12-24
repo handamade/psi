@@ -410,7 +410,6 @@ const theirs = (page: Page) =>
       open: dialog.open,
       focus: tree.activeElement === button,
       pressed: tree.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button,
-      inert: document.getElementById("main")!.hasAttribute("inert"),
     };
   });
 
@@ -422,12 +421,11 @@ for (const shadow of [false, true]) {
     await menu(page).click();
     await expect(page.locator('#sidebar a[href="#overview"]')).toBeFocused();
     await openTheirs(page, shadow);
-    await expect.poll(() => theirs(page)).toEqual({ open: true, focus: true, pressed: true, inert: false });
+    await expect.poll(() => theirs(page)).toEqual({ open: true, focus: true, pressed: true });
     await page.keyboard.press("Escape");
     await expect.poll(async () => (await theirs(page)).open).toBe(false);
     expect(await state(page)).toBe("open");
-    // The page is covered again, and the sidebar closes as it did.
-    await expect.poll(async () => (await theirs(page)).inert).toBe(true);
+    // With the dialog gone, the sidebar closes as it did.
     await page.keyboard.press("Escape");
     expect(await state(page)).toBe("closed");
   });
