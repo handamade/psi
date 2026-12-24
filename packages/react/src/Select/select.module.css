@@ -63,6 +63,35 @@
   cursor: not-allowed;
 }
 
+/* Forced colours drop a gradient, and with it the chevron (D197). A select has
+   no ::after to draw one with, so it opts out and takes the system's colours
+   itself: the ones the browser forces, `!important` because those outrank a
+   consumer's class too. Its options opt back in. */
+@media (forced-colors: active) {
+  .select {
+    --psi-select-chevron-fg: FieldText;
+    --psi-select-focus-ring: Highlight;
+    forced-color-adjust: none;
+    border-color: ButtonBorder !important;
+    background-color: Field !important;
+    color: FieldText !important;
+  }
+
+  .select:is(:hover, :focus):not(:disabled) {
+    border-color: Highlight !important;
+  }
+
+  .select:disabled {
+    --psi-select-chevron-fg: GrayText;
+    border-color: GrayText !important;
+    color: GrayText !important;
+  }
+
+  .select > * {
+    forced-color-adjust: auto;
+  }
+}
+
 /* D156: "Loading…" is a status, not a picked value. */
 .select:has(> option[data-psi-select-loading]:checked) {
   color: var(--psi-select-status-fg);

@@ -17,8 +17,10 @@ export interface ThemeBuild {
    * `base.css`; apply it with the attribute on any element. */
   css: string;
   /** Non-fatal warnings: gamut, chart series whose closest pair is under ΔE 7
-   * (D162), naming the pair, the view and the value, and a market colour that
-   * no step could bring to 4.5:1 (D194). */
+   * (D162), naming the pair, the view and the value, a market colour that no
+   * step could bring to 4.5:1 (D194), and on a tint, secondary text or an
+   * accent label under 4.5:1, a danger label under it on a menu row, or a
+   * neutral tag that cannot be told from its surface (D197). */
   warnings: string[];
 }
 
@@ -27,7 +29,10 @@ export interface ThemeBuild {
  * contrast pair or D46 token scope fails, or if a chart series cannot reach
  * 3:1 on the page and on a Panel or Card. Changed in 0.46.0: component text is
  * checked too (D175), so a `componentOverrides` that takes a component's text
- * under 4.5:1 on its surface now throws; give it a stronger colour. Chart series whose closest pair is
+ * under 4.5:1 on its surface now throws; give it a stronger colour.
+ * Changed in 0.47.0: a danger menu item is checked on the hovered row as well,
+ * so a `menu-item-bg-hover` or `menu-item-fg-danger` that takes it under 4.5:1
+ * there now throws; set the two so that they read together. Chart series whose closest pair is
  * under ΔE 7 still build, with a warning, where Psi's own themes would fail. */
 export function buildThemeCss(name: string, theme: CustomerTheme): ThemeBuild {
   if (name === "light" || name === "dark") {
@@ -47,6 +52,7 @@ export function buildThemeCss(name: string, theme: CustomerTheme): ThemeBuild {
   const { warnings } = gateTheme(name, def, theme.palette, theme.slots, theme.componentOverrides, {
     chartDeltaE: "warn",
     direction: "warn",
+    tints: "warn",
     chartFailures,
   });
   const css = emitThemeCSS(name, def, theme.palette, theme.slots, customerColorScheme(theme), {

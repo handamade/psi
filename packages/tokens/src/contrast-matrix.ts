@@ -188,10 +188,31 @@ export const wcagAAPairs: ContrastPair[] = [
   // A status label on its own tint, wherever the tag sits (D173): StatusTag and
   // a subtle Tag. The fg{Status}/fillTint{Status} pairs above measure the page
   // only; on a selected row fgSuccess read 4.13 in light.
-  ...["Success", "Warning", "Danger"].flatMap((status) =>
+  // The accent label of a subtle Tag is held there too (D197): 4.47 before.
+  ...["Success", "Warning", "Danger", "Accent"].flatMap((status) =>
     TAG_SURFACES.map((over) => ({ fg: `fg${status}OnTint`, bg: `fillTint${status}`, over, minRatio: 4.5 })),
   ),
+
+  // Secondary text on a tint (D197): the label of a subtle neutral tag, on the
+  // same surfaces, and a Field's hint or a caption inside an InlineAlert or a
+  // Banner, on the page and on a Panel.
+  ...TAG_SURFACES.map((over) => ({ fg: "fgSecondary", bg: "fillTintNeutral", over, minRatio: 4.5 })),
+  ...["Success", "Warning", "Danger"].flatMap((status) =>
+    [["bgPrimary"], ["bgSecondary"]].map((over) => ({ fg: "fgSecondary", bg: `fillTint${status}`, over, minRatio: 4.5 })),
+  ),
 ];
+
+/** A subtle neutral tag against what it sits on (D197). WCAG asks nothing of
+ * it, since the word carries the meaning, but `fillNeutral2` was the page's own
+ * colour in light and a row's own in dark, 1.00:1: no background at all. The
+ * status tints read 1.17 and more. Psi's own themes are held to this; a
+ * consumer's is warned. */
+export const tintSeparationPairs: ContrastPair[] = TAG_SURFACES.map(([bg, ...over]) => ({
+  fg: "fillTintNeutral",
+  bg: bg!,
+  ...(over.length > 0 && { over }),
+  minRatio: 1.1,
+}));
 
 /** Solid component-variant labels on their variant backgrounds (spec: "every
  * button/tag label on its variant background ≥ 4.5"). Tint-variant labels are
@@ -250,7 +271,7 @@ export const nonTextPairs: ContrastPair[] = [
   { fg: "fgSuccessOnTint", bg: "fillTintSuccess", minRatio: 3 },
   { fg: "fgWarningOnTint", bg: "fillTintWarning", minRatio: 3 },
   { fg: "fgDangerOnTint", bg: "fillTintDanger", minRatio: 3 },
-  { fg: "fgSecondary", bg: "fillNeutral2", minRatio: 3 },
+  { fg: "fgSecondary", bg: "fillTintNeutral", minRatio: 3 },
   { fg: "fgStaticWhite", bg: "fillSuccess", minRatio: 3 },
   { fg: "fgStaticBlack", bg: "fillWarning", minRatio: 3 },
   { fg: "fgStaticWhite", bg: "fillDanger", minRatio: 3 },

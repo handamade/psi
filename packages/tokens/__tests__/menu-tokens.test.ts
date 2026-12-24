@@ -15,7 +15,7 @@ describe("menu tokens", () => {
       "item-bg-hover": "var(--psi-fill-neutral3)",
       "item-bg-active": "var(--psi-fill-neutral4)",
       "item-fg": "var(--psi-popup-fg)",
-      "item-fg-danger": "var(--psi-fg-danger)",
+      "item-fg-danger": "var(--psi-fg-danger-on-tint)",
       "item-fg-disabled": "var(--psi-fg-quaternary)",
       "separator-border": "var(--psi-border-faint)",
       "focus-ring": "var(--psi-border-focus)",
@@ -35,7 +35,7 @@ describe("menu tokens", () => {
     expect(css).toContain("--psi-menu-bg: var(--psi-popup-bg)");
     expect(css).toContain("--psi-menu-radius: var(--psi-popup-radius)");
     expect(css).toContain("--psi-menu-item-bg-hover: var(--psi-fill-neutral3)");
-    expect(css).toContain("--psi-menu-item-fg-danger: var(--psi-fg-danger)");
+    expect(css).toContain("--psi-menu-item-fg-danger: var(--psi-fg-danger-on-tint)");
     expect(css).toContain("--psi-menu-separator-border: var(--psi-border-faint)");
   });
 });

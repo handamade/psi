@@ -113,7 +113,7 @@ describe("StatusTag's shapes in the gate (D173)", () => {
       { fg: "fgSuccessOnTint", bg: "fillTintSuccess", minRatio: 3 },
       { fg: "fgWarningOnTint", bg: "fillTintWarning", minRatio: 3 },
       { fg: "fgDangerOnTint", bg: "fillTintDanger", minRatio: 3 },
-      { fg: "fgSecondary", bg: "fillNeutral2", minRatio: 3 },
+      { fg: "fgSecondary", bg: "fillTintNeutral", minRatio: 3 },
       { fg: "fgStaticWhite", bg: "fillSuccess", minRatio: 3 },
       { fg: "fgStaticBlack", bg: "fillWarning", minRatio: 3 },
       { fg: "fgStaticWhite", bg: "fillDanger", minRatio: 3 },

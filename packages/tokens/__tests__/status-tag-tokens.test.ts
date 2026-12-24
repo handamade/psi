@@ -19,7 +19,7 @@ describe("status-tag tokens (D173)", () => {
       "danger-bg": "var(--psi-fill-danger)",
       "danger-fg": "var(--psi-fg-static-white)",
       "danger-glyph": "var(--psi-fg-static-white)",
-      "neutral-subtle-bg": "var(--psi-fill-neutral2)",
+      "neutral-subtle-bg": "var(--psi-fill-tint-neutral)",
       "neutral-subtle-fg": "var(--psi-fg-secondary)",
       "neutral-subtle-glyph": "var(--psi-fg-secondary)",
       "success-subtle-bg": "var(--psi-fill-tint-success)",
@@ -51,11 +51,11 @@ describe("status-tag tokens (D173)", () => {
     expect(checkScopes(componentVars, lightTheme).filter((v) => v.component === "status-tag" || v.component === "tag")).toEqual([]);
   });
 
-  it("gives a subtle status Tag the same inks", () => {
-    for (const s of ["success", "warning", "danger"]) {
+  it("gives a subtle Tag the same inks, and the accent one of its own (D197)", () => {
+    for (const s of ["accent", "success", "warning", "danger"]) {
       expect(tagVars[`${s}-subtle-fg`]).toBe(`var(--psi-fg-${s}-on-tint)`);
       expect(tagVars[`${s}-subtle-bg`]).toBe(`var(--psi-fill-tint-${s})`);
     }
-    expect(tagVars["accent-subtle-fg"]).toBe("var(--psi-fg-accent)");
+    expect(tagVars["neutral-subtle-bg"]).toBe("var(--psi-fill-tint-neutral)");
   });
 });

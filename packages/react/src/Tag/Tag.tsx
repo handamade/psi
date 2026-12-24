@@ -104,7 +104,14 @@ const subtleVariantClass: Record<Variant, string> = {
  *
  * Changed in 0.47.0: under `data-psi-density="compact"` a tag is 20px tall, not
  * 24, so it fits a 24px table row. Its remove button keeps a 24 by 24 target. For
- * a 24px tag there, put `data-psi-density="default"` on it (D196). */
+ * a 24px tag there, put `data-psi-density="default"` on it (D196).
+ *
+ * Changed in 0.47.0: a subtle `accent` tag's label uses
+ * `--psi-fg-accent-on-tint`, not `--psi-fg-accent`, for the same reason, and a
+ * subtle `neutral` tag's background is `--psi-fill-tint-neutral`, not
+ * `--psi-fill-neutral2`, so it shows on the page and on every table row. If
+ * your CSS sets `--psi-fg-accent` directly, set `--psi-fg-accent-on-tint`
+ * too. */
 export function Tag({
   variant = "neutral",
   subtle = false,

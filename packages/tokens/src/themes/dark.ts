@@ -40,6 +40,8 @@ const darkBase: ThemeDef = {
   fgSuccessOnTint: token({ from: slot.success, l: set(0.75), c: cap(0.23), scopes: ["text"] }),
   fgWarningOnTint: token({ from: slot.warning, l: set(0.75), c: cap(0.1582), scopes: ["text"] }),
   fgDangerOnTint: token({ from: slot.danger, l: set(0.75), c: cap(0.1505), scopes: ["text"] }),
+  /** D197: the accent label of a subtle Tag, for the same reason. */
+  fgAccentOnTint: token({ from: slot.accent, l: set(0.75), c: cap(0.1286), scopes: ["text"] }),
 
   // D194: up, down, buy and sell (src/direction.ts).
   ...directionTokens("dark"),
@@ -61,6 +63,8 @@ const darkBase: ThemeDef = {
   fillTintSuccess: token({ from: ref.fgSuccess, alpha: 0.15, scopes: ["surface"] }),
   fillTintWarning: token({ from: ref.fgWarning, alpha: 0.15, scopes: ["surface"] }),
   fillTintDanger: token({ from: ref.fgDanger, alpha: 0.15, scopes: ["surface"] }),
+  /** D197: the background of a subtle neutral Tag and StatusTag (see light.ts). */
+  fillTintNeutral: token({ from: ref.fgPrimary, alpha: 0.06, scopes: ["surface"] }),
 
   /** D46: the static-white SURFACE (switch thumb) — pure ref, byte-identical
    * with fgStaticWhite; scoped for what it is. */

@@ -1,28 +1,34 @@
-import { checkContrast, wcagAAPairs } from "../contrast-matrix.js";
+import { checkContrast, wcagAAPairs, type ContrastPair } from "../contrast-matrix.js";
 import { set } from "../dsl/builders.js";
-import { resolve } from "../dsl/resolver.js";
+import { applyOp, resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
 
-/** The status label inks a tag sets on its own tint (D173). */
-const ON_TINT_NAMES = ["fgSuccessOnTint", "fgWarningOnTint", "fgDangerOnTint"] as const;
+/** The label inks a tag sets on its own tint: the statuses (D173) and the
+ * accent (D197). */
+const ON_TINT_NAMES = ["fgSuccessOnTint", "fgWarningOnTint", "fgDangerOnTint", "fgAccentOnTint"] as const;
 
 /** Where solving starts, the lightness Psi's own themes use, and where it gives
  * up. Whole hundredths, so no step picks up a float tail. */
 const START = { light: 45, dark: 75 } as const;
+const ACCENT_START = { light: 47, dark: 75 } as const;
 const LIMIT = { darker: 20, lighter: 97 } as const;
 
-/** The status label inks of a custom theme (D173), each made to clear 4.5 over
- * that theme's page, Panel and table rows: darker on a light base, lighter on a
- * dark one, by hundredths, and not at all when it already passes.
+/** The danger ink is a `Menu` item's text too (D197). A tint lies over its
+ * surface and is the harder of the two, unless the theme's tint is solid. */
+const MENU_DANGER: ContrastPair[] = ["bgSecondary", "fillNeutral3"].map((bg) => ({ fg: "fgDangerOnTint", bg, minRatio: 4.5 }));
+
+/** What a custom theme draws on a tint, made to clear 4.5 over that theme's
+ * page, Panel and table rows, and not touched when it already passes.
  *
- * Solved per theme, as the chart series are (D162), because a theme may set its
- * Panel anywhere the older pairs allow: at the base's fixed 0.45, a white page
- * with a #e5e7eb Panel read 4.22 and stopped building.
+ * The label inks (D173, D197) go darker on a light base and lighter on a dark
+ * one, by hundredths. Solved per theme, as the chart series are (D162), because
+ * a theme may set its Panel anywhere the older pairs allow: at the base's fixed
+ * 0.45, a white page with a #e5e7eb Panel read 4.22 and stopped building.
  *
- * A theme that sets `fg{Status}` and not the ink gets its own colour on its
- * tags: exactly that colour when it passes, else its hue at the lightness that
- * does. An ink in `own` is the theme's choice and is left for the gate, as is
- * one no step can bring to 4.5. */
+ * A theme that sets `fg{Status}` or `fgAccent` and not the ink gets its own
+ * colour on its tags: exactly that colour when it passes, else its hue at the
+ * lightness that does. An ink in `own` is the theme's choice and is left for
+ * the gate, as is one no step can bring to 4.5. Secondary text: `withSecondary`. */
 export function withOnTintInks(
   theme: ThemeDef,
   own: ThemeDef,
@@ -31,23 +37,59 @@ export function withOnTintInks(
   scheme: "light" | "dark",
 ): ThemeDef {
   const out: ThemeDef = { ...theme };
-  const pairsFor = (name: string) => wcagAAPairs.filter((p) => p.fg === name);
   const names = ON_TINT_NAMES.filter((name) => !(name in own));
   for (const name of names) {
-    const status = name.replace("OnTint", "");
-    if (status in own) out[name] = { ...theme[status]!, scopes: theme[name]!.scopes };
+    const source = name.replace("OnTint", "");
+    if (source in own) out[name] = { ...theme[source]!, scopes: theme[name]!.scopes };
   }
-  // One pass over all three: most themes pass, and a sweep resolves thousands.
+  // One pass over all of them: most themes pass, and a sweep resolves thousands.
   const resolved = resolve(out, palette, slots);
   for (const name of names) {
-    if (checkContrast(resolved, pairsFor(name)).every((r) => r.pass)) continue;
-    out[name] = solveInk(out[name]!, START[scheme], scheme, {
+    const pairs = wcagAAPairs.filter((p) => p.fg === name);
+    // A brand's accent is any hue, and the base's chroma may be more than sRGB
+    // holds there, which would warn in every such theme: fit it.
+    const clamped = name === "fgAccentOnTint" && !("fgAccent" in own)
+      && applyOp(palette[slots.accent]!.c, out[name]!.c) - resolved[name]!.oklch.c > 0.0005;
+    const all = name === "fgDangerOnTint" ? [...pairs, ...MENU_DANGER] : pairs;
+    if (clears(resolved, all) && !clamped) continue;
+    const start = name === "fgAccentOnTint" ? ACCENT_START[scheme] : START[scheme];
+    const solve = (held: ContrastPair[]) => solveInk(out[name]!, start, scheme, {
       chroma: (def) => resolve({ ...theme, ink: def }, palette, slots).ink!.oklch.c,
-      passes: (def) =>
-        checkContrast(resolve({ ...theme, [name]: def }, palette, slots), pairsFor(name)).every((r) => r.pass),
-    }) ?? out[name]!;
+      passes: (def) => clears(resolve({ ...theme, [name]: def }, palette, slots), held),
+    });
+    // No step for the menu as well: the tag keeps its own answer.
+    const solved = solve(all) ?? (all !== pairs && !clears(resolved, pairs) ? solve(pairs) : undefined);
+    if (solved) out[name] = solved;
   }
-  return out;
+  return clears(resolved, SECONDARY_ON_TINT) ? out : withSecondary(out, own, palette, slots);
+}
+
+const SECONDARY_ON_TINT = wcagAAPairs.filter((p) => p.fg === "fgSecondary" && p.bg.startsWith("fillTint"));
+
+const clears = (resolved: ResolvedTheme, pairs: ContrastPair[]) => checkContrast(resolved, pairs).every((r) => r.pass);
+
+/** Secondary text on a custom theme's tints (D197): more of the ink, by
+ * hundredths, when the theme leaves `fgSecondary` to its base. One it sets is
+ * its choice and never moves; the neutral tint under a tag's label is thinned
+ * instead, unless the theme sets that too: for every surface, or where a row
+ * is out of reach for the page and a Panel. What is left is a warning. */
+function withSecondary(theme: ThemeDef, own: ThemeDef, palette: Palette, slots: SlotMap): ThemeDef {
+  /** The first alpha, in hundredths, at which `name` passes, or undefined. */
+  const solveAlpha = (name: string, step: 1 | -1, limit: number, pairs: ContrastPair[]): ThemeDef | undefined => {
+    for (let a = Math.round((theme[name]!.alpha ?? 1) * 100) + step; a * step <= limit * step; a += step) {
+      const next = { ...theme, [name]: { ...theme[name]!, alpha: a / 100 } };
+      if (clears(resolve(next, palette, slots), pairs)) return next;
+    }
+    return undefined;
+  };
+  const raised = "fgSecondary" in own ? undefined : solveAlpha("fgSecondary", 1, 100, SECONDARY_ON_TINT);
+  if (raised) return raised;
+  const onNeutral = SECONDARY_ON_TINT.filter((p) => p.bg === "fillTintNeutral");
+  if ("fillTintNeutral" in own || clears(resolve(theme, palette, slots), onNeutral)) return theme;
+  const everywhere = solveAlpha("fillTintNeutral", -1, 0, onNeutral);
+  if (everywhere) return everywhere;
+  const atRest = onNeutral.filter((p) => ["bgPrimary", "bgSecondary"].includes([p.over ?? []].flat().join()));
+  return clears(resolve(theme, palette, slots), atRest) ? theme : solveAlpha("fillTintNeutral", -1, 0, atRest) ?? theme;
 }
 
 /** The lightest step from `start` (whole hundredths) at which a colour passes:

@@ -45,9 +45,7 @@ const SURFACES: Record<string, readonly string[]> = {
   "select-chevron-fg": ["select-bg"],
   "select-status-fg": ["select-bg"],
   "menu-item-fg": ["menu-bg", "menu-item-bg-hover"],
-  // Not on the hover fill: Psi's themes pass there, but a dark theme derived
-  // from a brand falls to 4.33, and the derivation does not solve that pair.
-  "menu-item-fg-danger": ["menu-bg"],
+  "menu-item-fg-danger": ["menu-bg", "menu-item-bg-hover"],
   "menu-text-fg": ["menu-bg"],
   "navbar-link-fg": ["navbar-bg"],
   "navbar-link-fg-hover": ["navbar-bg"],

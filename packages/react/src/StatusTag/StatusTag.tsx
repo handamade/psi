@@ -44,7 +44,11 @@ export interface StatusTagProps extends HTMLAttributes<HTMLSpanElement> {
  * reader must act on, `Banner` or `InlineAlert`. The element carries
  * `data-psi-status-tag`, `data-status`, and `data-subtle` / `data-struck` /
  * `data-glyph` when set, the stable hooks for tests and selectors; class names
- * are private. */
+ * are private.
+ *
+ * Changed in 0.47.0: a subtle `neutral` tag's background is
+ * `--psi-fill-tint-neutral`, not `--psi-fill-neutral2`, so it shows on the page
+ * and on every table row. */
 export function StatusTag({
   status,
   subtle = true,

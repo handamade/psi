@@ -8,7 +8,7 @@ import { checkContrast, componentLabelPairs, wcagAAPairs, type ContrastPair } fr
 import { CHROMA_WORDS, RADIUS_RUNGS, type BrandVector } from "../src/generate/types.js";
 
 /**
- * The SAME 87 pairs `scripts/build.ts` gates every committed theme on.
+ * The SAME 101 pairs `scripts/build.ts` gates every committed theme on.
  *
  * This file used to assert against `wcagAAPairs` alone — 28 pairs — which is
  * why the suite could not catch a derived theme failing `fgOnAccent` on
@@ -44,8 +44,8 @@ const PROMPTS = [
 ];
 
 describe("deriveTheme", () => {
-  it("gates 87 pairs: the text matrix and the non-text pairs (D106, D120, D122), D119's link pair, the focus ring on both surfaces (D146) and the four alert fills (D175), D173's status tags, and the checked Switch's track (D191)", () => {
-    expect(AA_MATRIX).toHaveLength(87);
+  it("gates 101 pairs: the text matrix and the non-text pairs (D106, D120, D122), D119's link pair, the focus ring on both surfaces (D146) and the four alert fills (D175), D173's status tags, the checked Switch's track (D191), and the accent label and secondary text on their tints (D197)", () => {
+    expect(AA_MATRIX).toHaveLength(101);
   });
 
   it("returns both members from one vector", () => {
@@ -61,7 +61,7 @@ describe("deriveTheme", () => {
     }
   });
 
-  it("clears all 87 pairs for the prompt that used to miss by 0.0021", () => {
+  it("clears all 101 pairs for the prompt that used to miss by 0.0021", () => {
     // "bold calm app" parses to hue 146 / vivid, the worst hue for a white
     // label on a `l: 0.55` accent. Both modes share the accent anchor, so the
     // regression showed up in both at once.
@@ -84,13 +84,13 @@ describe("deriveTheme", () => {
   /**
    * A sample of prompts proves nothing about "any prompt". This walks the
    * whole reachable vector space — every hue × every chroma word × both
-   * modes — and asserts zero failures across all 87 pairs and zero throws.
+   * modes — and asserts zero failures across all 101 pairs and zero throws.
    * `radius` and `fonts` cannot move a colour, so they are not swept. It lets
    * the event loop run after each hue: vitest fails the run when a worker does
    * not answer for 60 s, and synchronous tests in a row never let it (D173).
    */
   it.each(CHROMA_WORDS)(
-    "clears all 87 pairs across 360 hues x both modes, chroma word %s",
+    "clears all 101 pairs across 360 hues x both modes, chroma word %s",
     async (chroma) => {
       const failures: string[] = [];
       const thrown: string[] = [];
