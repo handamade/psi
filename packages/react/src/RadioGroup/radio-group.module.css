@@ -126,4 +126,18 @@
     forced-color-adjust: none;
     background: CanvasText;
   }
+
+  /* Grey and not faded, as on Checkbox (D207). */
+  .disabled {
+    opacity: 1;
+    color: GrayText;
+  }
+
+  .disabled :is(.text, .description) {
+    color: inherit;
+  }
+
+  .disabled .input:checked + .circle::after {
+    background: GrayText;
+  }
 }

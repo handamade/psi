@@ -58,6 +58,19 @@
   padding-block: 0;
 }
 
+/* Forced colours drop the current page's tint, its one mark (D207). The system's
+   selection colours, as on a Segment. !important, because Button's hovered and
+   loading colours outrank this. The ring is outside the fill. */
+@media (forced-colors: active) {
+  .nav .slot[aria-current="page"] {
+    forced-color-adjust: none;
+    /* stylelint-disable-next-line psi/focus-ring -- the colour of Button's own ring */
+    outline-color: CanvasText !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+}
+
 /* Set in the button's text style, so its 1ch measures the same digit. */
 .ellipsis {
   display: inline-flex;

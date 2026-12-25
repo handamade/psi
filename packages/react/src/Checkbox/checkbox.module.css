@@ -184,4 +184,23 @@
     forced-color-adjust: none;
     background: CanvasText;
   }
+
+  /* The system's own grey says it, for the text, the box and the mark. The fade
+     alone was under 4 to 1, and is not a colour a contrast theme sets (D207). */
+  .disabled {
+    opacity: 1;
+    color: GrayText;
+  }
+
+  .disabled :is(.text, .description) {
+    color: inherit;
+  }
+
+  .disabled .input:checked + .indicator::after {
+    color: GrayText;
+  }
+
+  .disabled .input:indeterminate + .indicator::after {
+    background: GrayText;
+  }
 }

@@ -142,3 +142,16 @@
 .box:has(.native:disabled) {
   opacity: 0.4;
 }
+
+/* Grey and not faded, as on Checkbox (D207). */
+@media (forced-colors: active) {
+  .box:has(.native:disabled) {
+    opacity: 1;
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .box:has(.native:disabled) > :is(.segment, .name) {
+    color: inherit;
+  }
+}

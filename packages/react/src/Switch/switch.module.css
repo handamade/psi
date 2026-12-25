@@ -142,4 +142,31 @@
   .input:checked + .track .thumb {
     background: HighlightText;
   }
+
+  /* Grey and not faded, as on Checkbox (D207). On, it keeps its fill. */
+  .disabled {
+    opacity: 1;
+    color: GrayText;
+  }
+
+  .disabled .text {
+    color: inherit;
+  }
+
+  .disabled .track::before {
+    border-color: GrayText;
+  }
+
+  .disabled .input:checked + .track::before {
+    border-color: GrayText;
+    background: GrayText;
+  }
+
+  .disabled .thumb {
+    background: GrayText;
+  }
+
+  .disabled .input:checked + .track .thumb {
+    background: Canvas;
+  }
 }
