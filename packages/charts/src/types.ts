@@ -67,7 +67,7 @@ export interface ChartProps {
   other?: string;
   /** How the rows stand along the axis (D214). `"even"`: side by side, so a night without rows takes no room. `"time"`: each at its own time, so hours without rows keep their real width and a line breaks there. For a column of times within a day (`hour`, `minute`, `second`), with the rows in order of time and at a steady pace: put single trades into buckets first. Not for a horizontal `BarChart`. @default "even" */
   spacing?: "even" | "time";
-  /** With `spacing="time"`: hours to cut out, such as nights and weekends (D214). Each is drawn a little wider than one step, with two strokes on the axis. A span with a row inside it is not cut. Hours without rows that are not listed keep their real width. */
+  /** With `spacing="time"`: hours to cut out, such as nights and weekends (D214). Each is drawn a little wider than one step, with two strokes on the axis; where strokes would be closer than 8px, some are left out. A span with a row inside it is not cut. One that is no wider than its cut would be keeps its width and has no strokes, and the line still breaks there. Hours without rows that are not listed keep their real width. */
   closed?: TimeSpan[];
   /** A comparison column, such as the previous period, drawn muted: dashed as a line, outlined as a bar. Only with one series, and not in a stacked chart. */
   compare?: string;

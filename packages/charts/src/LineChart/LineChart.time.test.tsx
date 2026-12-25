@@ -58,6 +58,12 @@ describe('spacing="time" (D214)', () => {
     expect(spoken()).toMatch(/^–: Price £/);
     expect(all("path[data-shape]")).toHaveLength(0);
   });
+  it("breaks a comparison where it breaks its series", () => {
+    warned();
+    render(<LineChart {...week} series={["price"]} compare="volume" spacing="time" closed={tradingWeekClosed} />);
+    const parts = all("path.line, path.compare").map((p) => (p.getAttribute("d")!.match(/M/g) ?? []).length);
+    expect(parts).toEqual([6, 6]);
+  });
   it("covers the plot with hit areas, side by side", () => {
     render(<LineChart {...week} spacing="time" closed={tradingWeekClosed} />);
     const edges = all("rect.hit").map((r) => [Number(r.getAttribute("x")), Number(r.getAttribute("x")) + Number(r.getAttribute("width"))]);
@@ -89,6 +95,28 @@ describe('BarChart spacing="time" (D214)', () => {
     render(<LineChart {...volume} spacing="time" />);
     const linePlot = Number(document.querySelector("line.grid")!.getAttribute("x2"));
     all("rect.hit").forEach((r, i) => expect(Number(r.getAttribute("x")) / linePlot).toBeCloseTo(bars[i]! / barPlot));
+  });
+  it("does not draw a bar for a row without a readable time, and still reads it", async () => {
+    warned();
+    const rows = tradingWeek.rows.slice(0, 5).map((r, i) => (i === 2 ? { ...r, at: "soon" } : r));
+    render(<BarChart {...volume} data={{ ...tradingWeek, rows }} spacing="time" />);
+    expect(boxes()).toHaveLength(4);
+    screen.getByRole("group", { name: /^Volume\./ }).focus();
+    await userEvent.keyboard("{Home}{ArrowRight}{ArrowRight}");
+    expect(spoken()).toMatch(/^–: Volume /);
+  });
+  it("stacks its series, with the rest as other, over the same hours", () => {
+    const kinds = ["a", "b", "c"].map((key) => ({ key, kind: "count" as const }));
+    const rows = [8, 9, 10, 14, 15].map((h) => ({ at: Date.UTC(2026, 2, 2, h), a: 3, b: 2, c: 1 }));
+    const data: TypedTable = { columns: [{ key: "at", kind: "time", grain: "hour" }, ...kinds], rows };
+    const props = { data, label: "Orders", x: "at", series: ["a", "b"], other: "c", layout: "stacked" as const, locale: "en-GB", width: 640 };
+    const { container } = render(<BarChart {...props} spacing="time" />);
+    const bars = Array.from(container.querySelectorAll("path[data-series]"));
+    expect(bars).toHaveLength(15);
+    // Three bars of each hour, on one another; four hours between 10:00 and 14:00.
+    const lefts = [...new Set(bars.map((b) => Math.round(pathBox(b).left)))].sort((p, q) => p - q);
+    expect(lefts).toHaveLength(5);
+    expect((lefts[3]! - lefts[2]!) / (lefts[1]! - lefts[0]!)).toBeCloseTo(4, 0);
   });
   it("stays even when horizontal, and says so", () => {
     const warn = warned();

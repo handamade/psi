@@ -2,8 +2,8 @@ import { useCallback, useState, type KeyboardEvent, type PointerEvent } from "re
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-/** What Shift adds to an arrow key: a twentieth of the chart, so that any long one is 20 presses across (D214). Not Page Up and Page Down: a click focuses the plot, and those scroll the page around it. */
-const largeStep = (count: number) => Math.max(5, Math.round(count / 20));
+/** What Shift adds to an arrow key: a twentieth of the chart, so that a long one is 20 presses across at most (D214). Not Page Up and Page Down: a click focuses the plot, and those scroll the page around it. */
+const largeStep = (count: number) => Math.max(5, Math.ceil(count / 20));
 
 export interface ActivePoint {
   /** The active category, or null. */

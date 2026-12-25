@@ -162,6 +162,34 @@ describe("labels on a time axis (D214)", () => {
     // Midnight in summer time is 23:00 UTC, the twelfth row after 11:00; the next one is 25 hours later.
     expect(labels.filter((l) => l.text.includes("Oct")).map((l) => [l.text, l.x])).toEqual([["24 Oct", expect.closeTo(scale.at(0))], ["25 Oct", expect.closeTo(scale.at(12))], ["26 Oct", expect.closeTo(scale.at(37))]]);
   });
+  it("say the date at one o'clock on a day whose midnight a clock change skips", () => {
+    for (const [timeZone, midnight, date] of [["Africa/Cairo", Date.UTC(2026, 3, 23, 22), "24 Apr"], ["America/Santiago", Date.UTC(2026, 8, 6, 4), "6 Sept"]] as const) {
+      const cells = Array.from({ length: 48 }, (_, i) => midnight + (i - 24) * 3_600_000);
+      const { labels, scale } = onAxis(cells, 900, { column: { timeZone } });
+      expect(labels.find((l) => l.text === date)?.x, timeZone).toBeCloseTo(scale.at(24));
+    }
+  });
+  it("go through the hour that autumn repeats, with each reading at both its places", () => {
+    // 00:00 to 02:10 on the clock in London, with 01:00 to 02:00 twice.
+    const from = Date.UTC(2026, 9, 24, 23);
+    const { labels, scale } = onAxis(Array.from({ length: 191 }, (_, i) => from + i * 60_000), 640, { column: { grain: "minute", timeZone: "Europe/London" } });
+    expect(labels.map((l) => l.text)).toEqual(["00:00", "00:15", "00:30", "00:45", "01:00", "01:15", "01:30", "01:45", "01:00", "01:15", "01:30", "01:45", "02:00"]);
+    labels.forEach((l, k) => expect(l.x).toBeCloseTo(scale.at(k * 15)));
+    // An axis that starts and ends inside it.
+    const inside = Array.from({ length: 51 }, (_, i) => Date.UTC(2026, 9, 25, 0, 30 + i));
+    expect(text(inside, 640, { column: { grain: "minute", timeZone: "Europe/London" } })).toEqual(["01:30", "01:35", "01:40", "01:45", "01:50", "01:55", "01:00", "01:05", "01:10", "01:15", "01:20"]);
+  });
+  it("end, also over a clock change that is on no round time", () => {
+    const cells = Array.from({ length: 24 }, (_, i) => Date.UTC(1972, 0, 6, 12 + i));
+    expect(text(cells, 640, { column: { timeZone: "Africa/Monrovia" } })).toContain("7 Jan");
+  });
+  it("keep their step beside a short cut", () => {
+    // Hong Kong: 09:30 to 16:00 with lunch from 12:00 to 13:00, every five minutes.
+    const cells = [...every(31, 5, [2, 9, 30]), ...every(37, 5, [2, 13, 0])];
+    const { labels, scale } = onAxis(cells, 640, { column: { grain: "minute" }, closed: [{ from: at(2, 12), to: at(2, 13) }] });
+    expect(scale.cuts).toHaveLength(1);
+    expect(labels.map((l) => l.text)).toEqual(["09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00"]);
+  });
   it("never crowd, and do not take long, however much time there is", () => {
     for (const span of [60, 3600, 86_400, 86_400 * 30, 86_400 * 365 * 56]) {
       for (const width of [200, 333, 640, 1200]) {

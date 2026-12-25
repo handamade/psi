@@ -34,16 +34,17 @@ at spec time.
 - **Rows that come at no steady pace, such as single trades, should be put into buckets first.** The option does not guess.
 - **The pointer finds the nearest row,** also from inside a gap. The tooltip and the crosshair are at the row, not at the
   pointer.
-- **A row whose time cannot be read has no place,** so it is not drawn. It stays in the table, and the arrow keys still
-  read it. Rows out of order cannot be placed either: the chart is then evenly spaced, and a development build names the row.
+- **A row whose time cannot be read has no place,** so it is not drawn and the pointer does not find it. It stays in the
+  table, and the arrow keys still read it. Rows out of order cannot be placed either: the chart is then evenly spaced, and a development build names the row.
 - **A horizontal `BarChart` stays even,** with a warning: it is a list, and a night would be a hole in it.
 - **`Sparkline` stays even.** It has no axis on which a gap could be read.
 
 #### 2. The labels of a time axis
 
 - They stand on round times, not on rows: the same steps as in D187, and the date at midnight, or where the day opens
-  when its midnight is cut out. The rules for what gives way to what are D187's, now applied to the axis instead of the rows.
-- A gap at its real width is labelled like the rest of the axis. A closed span that is cut has no labels.
+  when its midnight is cut out or skipped by a clock change. The rules for what gives way to what are D187's, now applied to the axis instead of the rows.
+- A gap at its real width is labelled like the rest of the axis. A closed span that is cut has no labels, and a time right before it
+  gives way to the first one after it.
 
 #### 3. `closed`: hours that are cut out
 
@@ -77,8 +78,8 @@ at spec time.
 
 #### 5. Shift with an arrow key
 
-- **Shift and an arrow move a twentieth of the rows, five at least.** From end to end that is 20 presses for any chart of
-  more than 100 rows, and 6 for one of 30. It stops at the ends. Alone, an arrow still moves one.
+- **Shift and an arrow move a twentieth of the rows, five at least.** From end to end that is 20 presses at most for any
+  chart of 100 rows or more, and 6 for one of 30. It stops at the ends. Alone, an arrow still moves one.
 - **Shift, as `Split` has it, and not Page Up and Page Down.** `Calendar` and `Combobox` use those two, but there the reader
   has opened the thing. A chart lies in a page, a click on it moves the focus there, and Page Down would then stop
   scrolling the page. Shift with an arrow scrolls nothing. It reached the chart before too, as a plain arrow.

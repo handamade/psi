@@ -34,7 +34,7 @@ export interface TimeScale {
   at(i: number): number;
   /** The width of one usual step. */
   slot: number;
-  /** From half the way to the row before, to half the way to the next. */
+  /** From half the way to the row before, to half the way to the next. Empty for a row that is not placed. */
   hit(i: number): [number, number];
   /** False for a row whose time cannot be read: it has a place for the keys, and nothing to draw. */
   placed(i: number): boolean;
@@ -96,7 +96,6 @@ export function readTimes(data: TypedTable, x: string, column: Column, formats: 
   const first = known[0]!;
   const last = known.at(-1)!;
   const warnings: DevWarning[] = [];
-  const say = (text: string) => warnings.push({ once: "closed", text: `Psi charts: ${text}` });
   const read = (cell: string | number) => {
     const t = parseTime(cell, UTC)?.wall ?? null;
     return t === null || namesInstant(cell) ? t : toInstant(t);
@@ -104,6 +103,7 @@ export function readTimes(data: TypedTable, x: string, column: Column, formats: 
   const spans: Span[] = [];
   for (const span of closed) {
     const [from, to] = [read(span.from), read(span.to)];
+    const say = (text: string) => warnings.push({ once: `closed ${span.from} ${span.to}`, text: `Psi charts: ${text}` });
     const named = `the closed span from ${quoted(span.from)} to ${quoted(span.to)}`;
     if (from === null || to === null) {
       say(`${named} cannot be read, and is not cut. Write its ends as the cells of "${x}".`);
@@ -184,6 +184,17 @@ export function timeScale(times: TimeRows, length: number): TimeScale {
     return !closed.some((span) => span.from >= before && span.to <= t);
   });
 
+  // Half the way to the neighbours that are drawn: the pointer never finds a row without a place.
+  const hits = at.map((place): [number, number] => [place, place]);
+  let left: number | null = null;
+  instants.forEach((t, i) => {
+    if (t === null) return;
+    const middle = left === null ? 0 : (at[left]! + at[i]!) / 2;
+    if (left !== null) hits[left]![1] = middle;
+    hits[i] = [middle, length];
+    left = i;
+  });
+
   const marks: number[] = [];
   for (const cut of cuts) {
     const middle = x(cut.from) + cutWidth / 2;
@@ -192,7 +203,7 @@ export function timeScale(times: TimeRows, length: number): TimeScale {
   return {
     x, slot, cuts, marks,
     at: (i) => at[i] ?? 0,
-    hit: (i) => [i === 0 ? 0 : (at[i - 1]! + at[i]!) / 2, i === at.length - 1 ? length : (at[i]! + at[i + 1]!) / 2],
+    hit: (i) => hits[i] ?? [0, 0],
     placed: (i) => instants[i] !== null && instants[i] !== undefined,
     joined: (i) => joined[i] ?? false,
   };

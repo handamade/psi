@@ -106,8 +106,16 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
   return pickLabels(times.walls, times.grain, formats, place);
 }
 
+interface Place {
+  at(i: number): number;
+  length: number;
+  right: number;
+  /** Whether it is the first after a stretch that is cut out: a time just before the cut gives way to it. */
+  opens?(i: number): boolean;
+}
+
 /** Labels for the clock readings `walls`, each at its place, by D187's rules: `i` is an index into `walls`. */
-function pickLabels(walls: (number | null)[], grain: SubDay, formats: Formats, { at, length, right }: { at(i: number): number; length: number; right: number }): AxisLabel[] {
+function pickLabels(walls: (number | null)[], grain: SubDay, formats: Formats, { at, length, right, opens }: Place): AxisLabel[] {
   // Every time counts as wide as the widest, so only the labels that are drawn are written.
   const clockWidths = clockOf(formats).widths;
   const written = new Map<number, { text: string; width: number }>();
@@ -126,6 +134,11 @@ function pickLabels(walls: (number | null)[], grain: SubDay, formats: Formats, {
   const fits = (i: number, width: number) => at(i) + width / 2 <= length + right;
   const dates = starts.filter((i) => fits(i, dateOf(i).width));
   const crowded = dates.some((i, k) => k > 0 && datesClash(dates[k - 1]!, i));
+
+  const cutBetween = (a: number, b: number | undefined) => {
+    for (let i = a + 1; b !== undefined && i <= b; i++) if (opens?.(i)) return true;
+    return false;
+  };
 
   for (const step of crowded ? [] : STEPS) {
     if (step < FINEST[grain]) continue;
@@ -150,7 +163,8 @@ function pickLabels(walls: (number | null)[], grain: SubDay, formats: Formats, {
     const before = labels.filter((i) => i > firstDay && i < lastDay && !isDate.has(i));
     const dropped = new Set(before.map(hourOf));
     before.filter(free).forEach((i) => dropped.delete(hourOf(i)));
-    const kept = labels.filter((i) => free(i) && (i <= lastDay || !dropped.has(hourOf(i))));
+    const beside = labels.filter((i) => free(i) && (i <= lastDay || !dropped.has(hourOf(i))));
+    const kept = opens ? beside.filter((i, k) => isDate.has(i) || !cutBetween(i, beside[k + 1]) || !clash(i, beside[k + 1]!)) : beside;
     if (kept.length > 0 && kept.every((i, k) => k === 0 || !clash(kept[k - 1]!, i))) {
       return kept.map((i) => ({ i, text: isDate.has(i) ? dateOf(i).text : clockText(walls[i]!, seconds, formats) }));
     }
@@ -164,8 +178,8 @@ function pickLabels(walls: (number | null)[], grain: SubDay, formats: Formats, {
 }
 
 /** The labels under a time axis (D214): round times at their own place, wherever the rows are, and the date at midnight, or where the day opens when its midnight is cut out. A cut has none. */
-export function timeLabels(times: TimeRows, scale: TimeScale, formats: Formats, place: { length: number; right: number }): { x: number; text: string }[] {
-  const { first, last, step, grain, toWall, toInstant } = times;
+export function timeLabels(times: TimeRows, scale: TimeScale, formats: Formats, { length, right }: { length: number; right: number }): { x: number; text: string }[] {
+  const { first, last, step, grain, toWall } = times;
   const perMs = scale.slot / step;
   if (!(perMs > 0)) return [];
   // The finest step with room for its labels, then the longest one that divides it and every step after it: pickLabels may need any of those.
@@ -173,20 +187,51 @@ export function timeLabels(times: TimeRows, scale: TimeScale, formats: Formats, 
   let unit = Math.max(...STEPS.filter((s) => s <= base && STEPS.every((other) => other < base || other % s === 0)));
   // Years on a phone: a date every few days is enough to pick from.
   if (DAY * perMs < 4) unit = DAY * Math.ceil(4 / (DAY * perMs));
-  const points: { t: number; wall: number }[] = [];
-  const opens = [first, ...scale.cuts.map((cut) => cut.to)];
-  const shuts = [...scale.cuts.map((cut) => cut.from), last];
-  opens.forEach((open, k) => {
-    const wall = toWall(open);
-    const previous = points.at(-1);
-    if (!previous || dayOf(previous.wall) !== dayOf(wall)) points.push({ t: open, wall });
-    for (let round = Math.ceil(wall / unit) * unit; round <= toWall(shuts[k]!); round += unit) {
-      const t = toInstant(round);
-      if (t !== null && t > (points.at(-1)?.t ?? -Infinity) && t >= open && t <= shuts[k]!) points.push({ t, wall: round });
+  const points: { t: number; wall: number; opens: boolean }[] = [];
+  const add = (t: number, wall: number, opens = false) => points.push({ t, wall, opens });
+  /** Where a day begins at a time that is not round: after a cut, or after a clock change that skips midnight. */
+  const addDay = (t: number, opens: boolean) => {
+    const before = points.at(-1);
+    const wall = toWall(t);
+    if (!before || dayOf(before.wall) !== dayOf(wall)) add(t, wall, opens);
+  };
+  const starts = [first, ...scale.cuts.map((cut) => cut.to)];
+  const ends = [...scale.cuts.map((cut) => cut.from), last];
+  starts.forEach((start, k) => {
+    const end = ends[k]!;
+    let opens = k > 0;
+    addDay(start, opens);
+    // From one round time to the next. A clock change on the way is stopped at, since round times are others after it.
+    for (let t = start; t <= end; ) {
+      const ahead = toWall(t) - t;
+      const round = Math.ceil((t + ahead) / unit) * unit - ahead;
+      const change = clockChange(t, Math.min(round, end), ahead, toWall);
+      if (change !== null) {
+        t = change;
+        addDay(t, false);
+        continue;
+      }
+      if (round > end) break;
+      // A round time at the very start of a cut stands beside the one that opens after it, and gives way to it.
+      if (round !== points.at(-1)?.t && (round < end || end === last)) add(round, round + ahead, opens);
+      opens = false;
+      t = round + 1;
     }
   });
-  const labels = pickLabels(points.map((p) => p.wall), grain, formats, { ...place, at: (i) => scale.x(points[i]!.t) });
-  return labels.map(({ i, text }) => ({ x: scale.x(points[i]!.t), text }));
+  const place = { length, right, at: (i: number) => scale.x(points[i]!.t), opens: (i: number) => points[i]!.opens };
+  return pickLabels(points.map((p) => p.wall), grain, formats, place).map(({ i, text }) => ({ x: place.at(i), text }));
+}
+
+/** The first instant after `from` and up to `to` at which the clock is no longer `ahead` of UTC, or null. */
+function clockChange(from: number, to: number, ahead: number, toWall: (instant: number) => number): number | null {
+  if (toWall(to) - to === ahead) return null;
+  let [low, high] = [from, to];
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (toWall(middle) - middle === ahead) low = middle;
+    else high = middle;
+  }
+  return high;
 }
 
 /** Labels for a chart that has room for every row (horizontal bars). Within a day the date is written once, on its first row. */

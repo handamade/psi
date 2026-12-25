@@ -63,6 +63,11 @@ describe("rows at their own time (D214)", () => {
     expect(scale.at(3)).toBeGreaterThan(scale.at(2));
     expect([1, 2, 3].map(scale.joined)).toEqual([false, false, false]);
   });
+  it("give the pointer only rows that are drawn, also at the ends", () => {
+    const scale = draw(["soon", iso(2, 8), iso(2, 9), null, iso(2, 10), "later"], 300);
+    expect([1, 2, 4].map(scale.hit)).toEqual([[0, 100], [100, 200], [200, 300]].map((h) => h.map((n) => expect.closeTo(n))));
+    for (const i of [0, 3, 5]) expect(scale.hit(i)[1] - scale.hit(i)[0], `row ${i}`).toBe(0);
+  });
 });
 
 describe("what cannot be placed is evenly spaced, and says why", () => {
@@ -111,6 +116,11 @@ describe("closed hours (D214)", () => {
   it("say when a span cannot be read or runs backwards", () => {
     expect(texts(read(cells, { closed: [{ from: "tonight", to: iso(3, 8) }] }).warnings)).toEqual([expect.stringContaining("tonight")]);
     expect(texts(read(cells, { closed: [{ from: iso(3, 8), to: iso(2, 18) }] }).warnings)).toEqual([expect.stringContaining("ends before it starts")]);
+  });
+  it("say it of every span that is wrong", () => {
+    const { warnings } = read(cells, { closed: [{ from: "tonight", to: iso(3, 8) }, { from: iso(4, 8), to: iso(3, 18) }] });
+    expect(texts(warnings)).toEqual([expect.stringContaining("tonight"), expect.stringContaining("ends before it starts")]);
+    expect(new Set(warnings.map((w) => (typeof w === "string" ? w : w.once))).size).toBe(2);
   });
   it("join when they touch or overlap, and are ignored past the ends", () => {
     const spans = [{ from: iso(2, 22), to: iso(3, 8) }, { from: iso(2, 18), to: iso(2, 23) }, night(4), { from: iso(1, 0), to: iso(2, 8) }];

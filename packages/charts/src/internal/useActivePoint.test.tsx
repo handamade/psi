@@ -111,6 +111,9 @@ describe("Shift with an arrow key (D214)", () => {
   it("crosses 1,000 rows in 20 presses, and lands on the last one", async () => {
     expect(await press(1000, `{Home}{Shift>}${"{ArrowDown}".repeat(20)}{/Shift}`)).toBe("999");
   });
+  it("crosses any longer chart in 20 presses at most", async () => {
+    expect(await press(107, `{Home}{Shift>}${"{ArrowRight}".repeat(20)}{/Shift}`)).toBe("106");
+  });
   it("moves five in a short one, and back", async () => {
     expect(await press(30, "{Home}{Shift>}{ArrowRight}{ArrowRight}{ArrowLeft}{/Shift}{ArrowRight}")).toBe("6");
   });
