@@ -114,6 +114,19 @@
     background: transparent;
     color: inherit;
   }
+
+  /* The disabled colour is the theme's and is dropped as well: the system's own,
+     for an icon and an edge in it too. */
+  .item[aria-disabled="true"] {
+    color: GrayText;
+  }
+
+  .item[aria-disabled="true"] * {
+    border-color: currentColor;
+    /* stylelint-disable-next-line psi/focus-ring -- a Tag's edge, not a focus ring */
+    outline-color: currentColor;
+    color: inherit;
+  }
 }
 
 /* ── Text (D99) ───────────────────────────────────────────────── */

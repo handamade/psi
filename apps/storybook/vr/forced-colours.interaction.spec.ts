@@ -7,6 +7,12 @@ import { join } from "node:path";
  * colours (a Windows contrast theme): the browser drops all three. Most of it is read from the
  * pixels, since a computed style does not say what was drawn. */
 
+interface IndexEntry { id: string; type: string }
+const index = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../storybook-static/index.json"), "utf8"),
+) as { entries: Record<string, IndexEntry> };
+const stories = Object.values(index.entries).filter((entry) => entry.type === "story");
+
 type Rgb = readonly [number, number, number];
 interface Clip { x: number; y: number; width: number; height: number }
 
@@ -26,14 +32,15 @@ const pixels = async (page: Page, clip: Clip): Promise<Rgb[]> => {
   }, png);
 };
 
-/** What the browser paints for a system colour. */
-const system = async (page: Page, name: string): Promise<Rgb> => {
-  await page.evaluate((colour) => {
+/** What the browser paints for a system colour. It is not the same in a part
+ * with a theme of its own, so a mark there is compared `within` that part. */
+const system = async (page: Page, name: string, within = "body"): Promise<Rgb> => {
+  await page.evaluate(([colour, parent]) => {
     const probe = document.createElement("div");
     probe.id = "probe";
     probe.style.cssText = `position:fixed;inset:0 auto auto 0;width:4px;height:4px;z-index:9999;forced-color-adjust:none;background:${colour}`;
-    document.body.append(probe);
-  }, name);
+    document.querySelector(parent!)!.append(probe);
+  }, [name, within]);
   const [colour] = await pixels(page, { x: 1, y: 1, width: 1, height: 1 });
   await page.evaluate(() => document.getElementById("probe")!.remove());
   return colour!;
@@ -264,20 +271,131 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
     });
   }
+
+  for (const { story, name } of [
+    { story: "menu--with-disabled-item", name: "Archive" },
+    { story: "menu--submenu", name: "Export" },
+    { story: "menu--choices", name: "By price" },
+    { story: "menu--links", name: "Change the limits" },
+  ]) {
+    test(`a disabled menu item is grey with all it holds in ${colorScheme} forced colours: ${name} @interaction`, async ({ page }) => {
+      await open(page, story);
+      const off = page.locator('[role^="menuitem"][aria-disabled="true"]').filter({ hasText: name });
+      await expect(off).toBeVisible();
+      const grey = await system(page, "GrayText");
+      const text = await system(page, "CanvasText");
+      expect(String(grey)).not.toBe(String(text));
+      // An icon and an edge with colours of their own, as an app may put there.
+      await off.evaluate((el) => {
+        const style = document.createElement("style");
+        style.textContent = "@layer psi.components { .probe { color: rgb(1, 2, 3); outline: 1px solid CanvasText; } }";
+        document.head.append(style);
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "probe");
+        svg.setAttribute("width", "8");
+        svg.setAttribute("height", "8");
+        el.append(svg);
+      });
+      for (const pointer of ["away", "over it"]) {
+        if (pointer === "away") await page.mouse.move(990, 790);
+        else await off.hover();
+        const inks = await off.evaluate((el) =>
+          [el, ...el.querySelectorAll("*")].map((part) => getComputedStyle(part).color).concat(getComputedStyle(el.querySelector(".probe")!).outlineColor));
+        expect([...new Set(inks)], pointer).toEqual([`rgb(${grey.join(", ")})`]);
+      }
+      // And so it is painted: nothing in the text's colour, on the menu's ground.
+      const drawn = distinct(await pixels(page, await box(off)));
+      expect(drawn).toContain(String(grey));
+      expect(drawn).toContain(String(await system(page, "Canvas")));
+      expect(drawn).not.toContain(String(text));
+      // The items that work keep the text's colour.
+      const live = page.locator('[role^="menuitem"]:not([aria-disabled="true"], [aria-expanded="true"])').first();
+      expect(distinct(await pixels(page, await box(live)))).not.toContain(String(grey));
+    });
+  }
+
+  for (const { id } of stories.filter((story) => story.id.startsWith("components-navtree--"))) {
+    for (const dir of ["ltr", "rtl"]) {
+      test(`the current page's bar can be seen in ${colorScheme} forced colours, ${dir}: ${id} @interaction`, async ({ page }) => {
+        const current = page.locator('nav a[aria-current="page"]').filter({ visible: true });
+        /** The bar, the entry and what it holds, and the guide line, from the middle of the entry: a bar's corners are round. */
+        const places = async (forced: boolean) => {
+          await open(page, id.replace("components-", ""), forced);
+          await page.evaluate((to) => { document.documentElement.dir = to; }, dir);
+          await page.mouse.move(990, 790);
+          return current.evaluateAll((links) => links.map((a) => {
+            const at = a.getBoundingClientRect();
+            const bar = getComputedStyle(a, "::before");
+            const held = document.createRange();
+            held.selectNodeContents(a);
+            const label = held.getBoundingClientRect();
+            const list = a.closest("ul")!;
+            const guide = getComputedStyle(list, "::before");
+            const line = guide.content === "none" ? 0 : parseFloat(guide.borderInlineStartWidth);
+            const x = at.x + parseFloat(bar.left);
+            return {
+              x, y: at.y + parseFloat(bar.top), width: parseFloat(bar.width), height: parseFloat(bar.height),
+              entry: { left: at.left, right: at.right }, label: { left: label.left, right: label.right },
+              line: line ? { x: list.getBoundingClientRect().x + parseFloat(guide.left), width: line } : null,
+            };
+          }));
+        };
+        const plain = await places(false);
+        test.skip(plain.length === 0, "no current page in this story");
+        const drawn = await places(true);
+        const [canvas, text, highlight] = [await system(page, "Canvas", "nav"), await system(page, "CanvasText", "nav"), await system(page, "Highlight", "nav")];
+        for (const ground of [canvas, text]) expect(contrast(highlight, ground)).toBeGreaterThan(1.5);
+        for (const [i, bar] of drawn.entries()) {
+          // As wide as the look has it, and 3px at least: a bar of 1px on a line of 1px is not seen.
+          expect(bar.width).toBe(Math.max(3, plain[i]!.width));
+          expect([bar.y, bar.height]).toEqual([plain[i]!.y, plain[i]!.height]);
+          if (dir === "ltr") expect(bar.x + bar.width).toBeLessThan(bar.label.left);
+          else expect(bar.x).toBeGreaterThan(bar.label.right);
+          if (bar.line) {
+            // On the line, and out past it on both sides.
+            expect(bar.x).toBeLessThan(bar.line.x);
+            expect(bar.x + bar.width).toBeGreaterThan(bar.line.x + bar.line.width);
+          } else {
+            expect(dir === "ltr" ? bar.x : bar.x + bar.width).toBe(dir === "ltr" ? bar.entry.left : bar.entry.right);
+          }
+          const middle = { x: bar.x, y: bar.y + 4, width: bar.width, height: bar.height - 8 };
+          // One level apart is rounding: Linux mixes two in a gradient. The line showing through is 20 and more.
+          const off = (await pixels(page, middle)).filter((p) => p.some((v, k) => Math.abs(v - highlight[k]!) > 1));
+          expect(distinct(off)).toEqual([]);
+          for (const x of [bar.x - 1, bar.x + bar.width]) expect(distinct(await pixels(page, { ...middle, x, width: 1 }))).toEqual([String(canvas)]);
+        }
+        // No bar on another entry.
+        const others = page.locator('nav a:not([aria-current="page"])').filter({ visible: true });
+        for (const entry of await others.all()) expect(distinct(await pixels(page, await box(entry)))).not.toContain(String(highlight));
+      });
+    }
+  }
+
+  test(`the bars of an icon rail are 3px wide at least in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    await open(page, "appshell-sidebar-modes--rail");
+    const widths = () => page.evaluate(() =>
+      [...document.querySelectorAll('nav a[aria-current="page"], nav li:has(> ul a[aria-current]) > button')]
+        .filter((el) => el.checkVisibility()).map((el) => getComputedStyle(el, "::before").width));
+    const thin = (width: string) => page.evaluate((w) => {
+      for (const el of document.querySelectorAll<HTMLElement>(":root, [data-psi-theme], body *"))
+        for (const name of ["--psi-nav-tree-indicator-width", "--psi-app-shell-rail-indicator-width"]) el.style.setProperty(name, w);
+    }, width);
+    expect((await widths()).length).toBeGreaterThan(0);
+    await thin("1px");
+    expect([...new Set(await widths())]).toEqual(["3px"]);
+    await thin("5px");
+    expect([...new Set(await widths())]).toEqual(["5px"]);
+  });
 }
 
 /** The class behind the arrows above: a browser does not force `color` on an
  * svg, so an icon with a colour of its own keeps the theme's. It has to inherit,
  * or name a system colour. This reads the svg's own colour and not its shapes':
  * Chromium reports the theme's `fill` for a shape that it draws forced. */
-interface IndexEntry { id: string; type: string }
-const index = JSON.parse(
-  readFileSync(join(import.meta.dirname, "../storybook-static/index.json"), "utf8"),
-) as { entries: Record<string, IndexEntry> };
 
 test.describe("every story", () => {
   test.describe.configure({ mode: "parallel" });
-  for (const { id } of Object.values(index.entries).filter((e) => e.type === "story")) {
+  for (const { id } of stories) {
     test(`${id} has no icon in a colour of the theme's in forced colours @interaction`, async ({ page }) => {
       await page.emulateMedia({ forcedColors: "active", colorScheme: "dark", reducedMotion: "reduce" });
       await page.goto(`/iframe.html?id=${id}&globals=theme:light;vr:true`, { waitUntil: "load" });

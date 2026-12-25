@@ -603,7 +603,8 @@ describe("Icon colours, guide line and the bar on it (D138)", () => {
   // jsdom does no layout or cascade, so these read the rules. The pixels (the
   // line at 19px, the bar on it, RTL) are measured in a browser by
   // apps/storybook/vr/nav-tree.interaction.spec.ts.
-  const css = navCss;
+  // Forced colours have rules of their own, measured there too.
+  const css = navCss.replace(/@media \(forced-colors: active\) \{[\s\S]*?\n\}/g, "");
   const body = (selector: string) => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
     return [...css.matchAll(new RegExp(`(?:^|\\}|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`, "g"))].map((m) => m[1]).join("\n");
