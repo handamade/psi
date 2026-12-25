@@ -466,8 +466,8 @@ describe("own-control utilities (D155)", () => {
     expect(css).not.toMatch(/^\s*\.psi-control-input:focus-visible/m);
   });
 
-  it("keeps an aria-disabled box's ring at 3:1: 0.7 while it shows, after the 0.4 (D191)", () => {
-    const rule = css.match(/\.psi-control:is\(\[aria-disabled[^{]*:focus-visible[^{]*\{ opacity: 0\.7; \}/)?.[0];
+  it("keeps an aria-disabled box's ring at 3:1: 0.7 at least while it shows, after the fade (D191, D215)", () => {
+    const rule = css.match(/\.psi-control:is\(\[aria-disabled[^{]*:focus-visible[^{]*\{ opacity: max\(0\.7, var\(--psi-disabled-opacity\)\); \}/)?.[0];
     expect(rule).toBeDefined();
     expect(rule).toContain(':has(.psi-control-input[aria-disabled="true"])');
     expect(css.indexOf(rule!)).toBeGreaterThan(css.indexOf(".psi-control:is(:disabled"));
@@ -478,9 +478,18 @@ describe("own-control utilities (D155)", () => {
   });
 
   it("draws no second ring in forced colours, which paint a transparent outline (D179)", () => {
-    const forced = css.match(/@media \(forced-colors: active\) \{\n([^\n]*)\n\s*\}/)![1];
-    expect(forced.trim()).toBe(".psi-control .psi-control-input:focus-visible { outline: none; }");
-    expect(css.indexOf(forced)).toBeGreaterThan(at("solid transparent"));
+    const forced = ".psi-control .psi-control-input:focus-visible { outline: none; }";
+    expect(css.lastIndexOf("@media (forced-colors: active) {", at(forced))).toBeGreaterThan(at("solid transparent"));
+  });
+
+  it("fades a box that is off with the shared token, and greys it at full strength in forced colours (D215)", () => {
+    const off = [...css.matchAll(/^\s*(\.psi-control:is\(:disabled[^{]*?)( \*)? \{ ([^}]*) \}/gm)].map((m) => [m[2] ?? "", m[3]]);
+    expect(off).toEqual([
+      ["", "opacity: var(--psi-disabled-opacity); cursor: not-allowed;"],
+      ["", "opacity: 1 !important; border-color: GrayText !important; color: GrayText !important;"],
+      [" *", "color: inherit !important;"],
+    ]);
+    expect(css.lastIndexOf("@media (forced-colors: active) {", at("GrayText"))).toBeGreaterThan(at("cursor: not-allowed"));
   });
 
   it("registers the three classes in the roster", () => {

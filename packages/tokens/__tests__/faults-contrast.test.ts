@@ -2,7 +2,7 @@ import { formatHex, interpolate, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 import { componentTextPairs } from "../src/component-text.js";
 import { componentVars } from "../src/components/registry.js";
-import { alertTextPairs, checkContrast, compositeHex, describeBackground, nonTextPairs, solidNeutralPairs, wcagAAPairs } from "../src/contrast-matrix.js";
+import { alertTextPairs, checkContrast, compositeHex, dangerButtonPairs, describeBackground, nonTextPairs, solidNeutralPairs, wcagAAPairs } from "../src/contrast-matrix.js";
 import { ref, set, slot, token } from "../src/dsl/builders.js";
 import { resolve, type ResolvedTheme } from "../src/dsl/resolver.js";
 import { tokenVar } from "../src/emit/css.js";
@@ -28,23 +28,30 @@ const psi = { palette: defaultPalette, slots: defaultSlots };
 const drawn = (r: ResolvedTheme, ...stack: string[]) =>
   stack.reduceRight((below, name) => compositeHex(r[name]!.hex, r[name]!.oklch.alpha ?? 1, below), r.bgPrimary!.hex);
 
-/** The label of a subtle button on its own tint, hovered and pressed. */
+/** The label of a subtle button on its own tint, at rest (D215), hovered and
+ * pressed. `ink` is the label the theme writes, when it is not the default. */
 const SUBTLE = { "accent-subtle": ["fgAccentOnTint", "fillTintAccent"], "danger-subtle": ["fgDanger", "fillTintDanger"] } as const;
-function subtleButton(r: ResolvedTheme, variant: keyof typeof SUBTLE) {
-  const [label, tint] = SUBTLE[variant];
+function subtleButton(r: ResolvedTheme, variant: keyof typeof SUBTLE, written?: string) {
+  const [byDefault, tint] = SUBTLE[variant];
+  const label = written ?? byDefault;
   const ink = (state: string) => {
     const mix = new RegExp(`^color-mix\\(in oklab, var\\(--psi-button-${variant}-fg\\) (\\d+)%, var\\(--psi-fg-primary\\)\\)$`)
       .exec(componentVars.button![`${variant}-fg-${state}`] ?? "");
     if (!mix) return r[label]!.hex;
     return formatHex(interpolate([r.fgPrimary!.hex, r[label]!.hex], "oklab")(Number(mix[1]) / 100))!;
   };
-  const alpha = (state: string) => Number(/\/ ([\d.]+)\)$/.exec(componentVars.button![`${variant}-bg-${state}`]!)![1]);
-  return ["hover", "active"].flatMap((state) =>
+  const alpha = (state: string) => state === "rest" ? r[tint]!.oklch.alpha! : Number(/\/ ([\d.]+)\)$/.exec(componentVars.button![`${variant}-bg-${state}`]!)![1]);
+  return ["rest", "hover", "active"].flatMap((state) =>
     SURFACES.map((surface) => {
       const ground = compositeHex(r[tint]!.hex, alpha(state), drawn(r, ...surface.split(" over ")));
       return { state, surface, ratio: wcagContrast(ink(state), ground) };
     }));
 }
+
+/** The semantic colour a theme writes for the danger label (D215), if any. */
+const dangerLabel = (overrides: Record<string, string> = {}) =>
+  overrides["button-danger-subtle-fg"] === undefined ? undefined
+    : overrides["button-danger-subtle-fg"] === `var(${tokenVar("fgDangerOnTint")})` ? "fgDangerOnTint" : "another colour";
 
 describe("a solid neutral tag (D207)", () => {
   it("has a background of its own, which its label and StatusTag's shape are held on", () => {
@@ -140,8 +147,46 @@ describe.each(["accent-subtle", "danger-subtle"] as const)("a subtle button, %s 
     expect(componentVars.button![`${variant}-bg`]).toBe(`var(${tokenVar(tint)})`);
   });
 
-  it.each(themes)("%s: its label reads at 4.5 hovered and pressed, wherever it stands", (_name, r) => {
+  it.each(themes)("%s: its label reads at 4.5 at rest, hovered and pressed, wherever it stands", (_name, r) => {
     for (const x of subtleButton(r, variant)) expect(x.ratio, `${x.state} on ${x.surface}`).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("the label of a danger-subtle button at rest (D215)", () => {
+  const LABEL = /--psi-button-danger-subtle-fg(?:-hover|-active)?: [^;]+;/g;
+  // A danger text that clears what older gates ask and not a selected row.
+  const own: CustomerTheme = { ...psi, overrides: { fgDanger: token({ from: slot.danger, l: set(0.5), c: set(0.19) }) } };
+
+  it("is Psi's own ink in Psi's own themes, whose files gain nothing", () => {
+    for (const [name, r] of themes) expect(checkContrast(r, dangerButtonPairs).filter((x) => !x.pass), name).toEqual([]);
+    for (const [name, c] of Object.entries(customerThemes)) expect(buildThemeCss(name, c).css).not.toMatch(LABEL);
+  });
+
+  it("stops one of Psi's own themes that would not read", () => {
+    const pale = { ...lightTheme, ...own.overrides, fgDanger: { ...own.overrides!.fgDanger!, scopes: lightTheme.fgDanger!.scopes } };
+    expect(() => gateTheme("pale", pale, defaultPalette, defaultSlots)).toThrow(/fgDanger on fillTintDanger over fillTintAccent over bgSecondary 4\.\d+ \(need 4\.5\)/);
+  });
+
+  it("is the tag's ink in an app's theme that would not read, and stays stronger under the pointer", () => {
+    const { css } = buildThemeCss("own", own);
+    expect(css.match(LABEL)).toEqual(["--psi-button-danger-subtle-fg: var(--psi-fg-danger-on-tint);"]);
+    const r = resolve(assembleCustomerTheme(own), own.palette, own.slots);
+    expect(subtleButton(r, "danger-subtle").some((x) => x.ratio < 4.5)).toBe(true);
+    for (const x of subtleButton(r, "danger-subtle", "fgDangerOnTint")) expect(x.ratio, `${x.state} on ${x.surface}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("is left alone where the theme sets the label or its background", () => {
+    const label = buildThemeCss("own", { ...own, componentOverrides: { "button-danger-subtle-fg": "var(--psi-fg-primary)" } }).css;
+    expect(label.match(LABEL)).toContain("--psi-button-danger-subtle-fg: var(--psi-fg-primary);");
+    expect(label).not.toContain("--psi-button-danger-subtle-fg: var(--psi-fg-danger-on-tint)");
+    const ground = buildThemeCss("own", { ...own, componentOverrides: { "button-danger-subtle-bg": "var(--psi-fill-tint-danger)" } }).css;
+    expect(ground).not.toMatch(LABEL);
+  });
+
+  it("travels with a generated definition, and building that again writes it once", () => {
+    const { light } = deriveTheme({ hue: 315, chroma: "electric", mode: "light", radius: 8, name: "b" });
+    expect(light.customProperties["--psi-button-danger-subtle-fg"]).toBe("var(--psi-fg-danger-on-tint)");
+    expect(buildThemeCss("b", light.customerTheme).css.match(LABEL)).toEqual(["--psi-button-danger-subtle-fg: var(--psi-fg-danger-on-tint);"]);
   });
 });
 
@@ -186,12 +231,12 @@ describe("themes derived from a brand (D207)", () => {
     for (let hue = 0; hue < 360; hue += 15) {
       await new Promise((done) => setImmediate(done));
       const pair = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "b" });
-      for (const { mode, resolved } of [pair.light, pair.dark]) {
+      for (const { mode, resolved, customerTheme } of [pair.light, pair.dark]) {
         for (const r of checkContrast(resolved, [...solidNeutralPairs, ...alertTextPairs])) {
           if (!r.pass) bad.push(`${hue} ${mode} ${r.fg} on ${describeBackground(r)} ${r.ratio}`);
         }
         for (const variant of ["accent-subtle", "danger-subtle"] as const) {
-          for (const x of subtleButton(resolved, variant)) {
+          for (const x of subtleButton(resolved, variant, variant === "danger-subtle" ? dangerLabel(customerTheme.componentOverrides) : undefined)) {
             if (x.ratio < 4.5) bad.push(`${hue} ${mode} ${variant} button ${x.state} on ${x.surface} ${x.ratio.toFixed(2)}`);
           }
         }

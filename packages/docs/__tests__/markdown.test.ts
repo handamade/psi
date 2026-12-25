@@ -41,6 +41,16 @@ describe("tokenPageMd", () => {
   it("renders every page without throwing", () => {
     for (const p of tokenPages) expect(tokenPageMd(input, p).length).toBeGreaterThan(50);
   });
+
+  it("gives the presets on the Motion page, and the motions none of them covers (D215)", () => {
+    const md = tokenPageMd(input, tokenPages.find((p) => p.slug === "motion")!);
+    expect(md).toContain("- `--psi-motion-feedback-duration` and `--psi-motion-feedback-ease`: 150ms, `standard`.");
+    for (const what of ["Skeleton's pulse", "The loader's turn", ".psi-media-tint"]) expect(md).toContain(`- ${what}`);
+  });
+
+  it("gives the disabled look on the Spacing page (D215)", () => {
+    expect(tokenPageMd(input, tokenPages.find((p) => p.slug === "spacing")!)).toContain("- `--psi-disabled-opacity`: 0.4");
+  });
 });
 
 const dir = join(__dirname, "..", "guides");

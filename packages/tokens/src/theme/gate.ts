@@ -2,10 +2,11 @@
 // consumer's theme build (buildThemeCss). One implementation, so a theme a
 // consumer builds is held to exactly the bar Psi's shipped themes are.
 import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
+import { DANGER_LABEL } from "../emit/danger-label.js";
 import { validate } from "../dsl/validator.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutWarnings } from "../gamut.js";
-import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, tintSeparationPairs, solidNeutralPairs, alertTextPairs, type ContrastResult } from "../contrast-matrix.js";
+import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, tintSeparationPairs, solidNeutralPairs, alertTextPairs, dangerButtonPairs, type ContrastResult } from "../contrast-matrix.js";
 import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
@@ -53,6 +54,8 @@ export class ThemeGateError extends Error {
             ? `--psi-${v.component}-${v.key} is ${v.token}; a duration must be exactly ${v.scopes.join(" or ")}, so prefers-reduced-motion zeroes it (D141)`
             : v.group === "border-width"
               ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so every field keeps its edge (D157)`
+              : v.group === "disabled-opacity"
+              ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so a disabled control stays on the page (D215)`
               : describeBinding(v)).join("; "));
     }
     super(`${theme} theme failed its gates — ${parts.join(" · ")}`);
@@ -127,6 +130,9 @@ export function gateTheme(
     if (options.tints !== "warn") contrastFailures.push(...missed);
     else warnings.push(...missed.map((r) => `${what} in "${name}": ${r.fg} on ${describeBackground(r)} is ${r.ratio} (need ${r.minRatio})`));
   }
+  // D215: a theme that misses this is written with another ink there
+  // (emit/danger-label.ts), so a consumer hears nothing. Psi's own must not.
+  if (options.tints !== "warn" && !(DANGER_LABEL in componentOverrides)) contrastFailures.push(...checkContrast(resolved, dangerButtonPairs).filter((r) => !r.pass));
   // D175 — what each component's text token resolves to, on its own surface.
   const componentText = checkComponentText(resolved, componentVars, componentOverrides);
   // D194: for a consumer theme a market ink on a row it recoloured is a

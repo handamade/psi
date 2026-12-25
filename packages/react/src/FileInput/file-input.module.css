@@ -140,7 +140,7 @@
 }
 
 .box:has(.native:disabled) {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
 }
 
 /* Grey and not faded, as on Checkbox (D207). */

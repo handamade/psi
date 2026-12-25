@@ -296,3 +296,10 @@ export const alertTextPairs: ContrastPair[] = ["fgAccent", "fgDanger"].flatMap((
     [["bgPrimary"], ["bgSecondary"]].map((over) => ({ fg, bg: `fillTint${status}`, over, minRatio: 4.5 })),
   ),
 ]);
+
+/** The label of a `danger-subtle` button at rest (D215), wherever it stands: it
+ * was held on the page alone. Psi's own themes are held to it. A theme that
+ * misses it takes `fgDangerOnTint` there instead (emit/danger-label.ts). */
+export const dangerButtonPairs: ContrastPair[] = TAG_SURFACES.map((over) => ({
+  fg: "fgDanger", bg: "fillTintDanger", over, minRatio: 4.5,
+}));

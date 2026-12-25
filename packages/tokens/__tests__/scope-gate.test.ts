@@ -232,3 +232,22 @@ describe("a theme's border width is a px length of 1 or more (D157)", () => {
       .toThrow(/--psi-border-width is 0.*a px length of 1 or more/);
   });
 });
+
+describe("a theme's disabled look is a number above 0 and up to 1 (D215)", () => {
+  it.each(["0.4", ".6", "1", " 0.55 "])("accepts %s", (value) => {
+    expect(checkOverrideScopes({ "disabled-opacity": value }, { widget: {} }, lightTheme)).toEqual([]);
+  });
+
+  it.each(["0", "0.0", "1.2", "-0.4", "40%", "var(--x)", "calc(0.2 * 2)", ""])("refuses %j", (value) => {
+    expect(checkOverrideScopes({ "disabled-opacity": value }, { widget: {} }, lightTheme)).toEqual([
+      expect.objectContaining({ component: "disabled", key: "opacity", group: "disabled-opacity", token: value }),
+    ]);
+  });
+
+  it("gateTheme names the token, the value and the accepted form", async () => {
+    const { gateTheme } = await import("../src/theme/gate.js");
+    const { defaultPalette, defaultSlots } = await import("../src/palettes/default.js");
+    expect(() => gateTheme("gone", lightTheme, defaultPalette, defaultSlots, { "disabled-opacity": "0" }))
+      .toThrow(/--psi-disabled-opacity is 0;.*a number above 0 and up to 1/);
+  });
+});

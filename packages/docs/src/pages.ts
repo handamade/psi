@@ -85,7 +85,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "color", title: "Color", covers: ["tokens"] },
   { slug: "typography", title: "Typography", covers: ["typography"] },
   { slug: "display", title: "Display", covers: ["display"] },
-  { slug: "spacing", title: "Spacing", covers: ["scales.space", "scales.size", "scales.radius", "scales.focusRing", "scales.borderWidth"] },
+  { slug: "spacing", title: "Spacing", covers: ["scales.space", "scales.size", "scales.radius", "scales.focusRing", "scales.borderWidth", "scales.disabledOpacity"] },
   { slug: "motion", title: "Motion", covers: ["scales.motion"] },
   { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];

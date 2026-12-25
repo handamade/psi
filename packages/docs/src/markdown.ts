@@ -221,11 +221,17 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
           .map(([k, v]) => `- \`--psi-focus-ring-${kebab(k)}\`: ${v}px`)
           .join("\n")}`,
         `## Border width\n\n- \`--psi-border-width\`: ${r.scales.borderWidth}px\n\nThe width of every border Psi draws. Use it for your own: \`border: var(--psi-border-width) solid var(--psi-border-faint)\`. A theme may set it, at 1px or more.`,
+        `## Disabled look\n\n- \`--psi-disabled-opacity\`: ${r.scales.disabledOpacity}\n\nHow much of a disabled control shows. Every control Psi fades reads it, and so does \`.psi-control\`; use it for your own: \`opacity: var(--psi-disabled-opacity)\`. A theme may set it, above 0 and up to 1. A control that keeps focus while it is off shows at least 0.7 of itself while it has the focus ring.`,
       );
       break;
     case "motion":
       out.push(
-        "Under `prefers-reduced-motion: reduce`, every `--psi-duration-*` token resolves to `0.01ms`, so anything driven by a duration token effectively stops animating. Drive transitions and animations with duration tokens rather than hardcoded times.",
+        "Under `prefers-reduced-motion: reduce`, every `--psi-duration-*` token resolves to `0.01ms`, so anything driven by a duration token effectively stops animating. The presets alias the durations, so they stop too. Drive transitions and animations with a preset rather than hardcoded times.",
+        `## Presets\n\nA preset is a duration and an easing chosen together, named by what the motion is for. Pick by intent, not by speed.\n\n${Object.values(r.scales.motion.presets)
+          .map((p) => `- \`${p.durationToken}\` and \`${p.easeToken}\`: ${p.duration}ms, \`${p.ease}\`. ${p.intent}`)
+          .join("\n")}\n\n${g.motion.exceptions.note}\n\n${g.motion.exceptions.list
+          .map((e) => `- ${e.what}: ${e.motion}. ${e.why}`)
+          .join("\n")}`,
         `## Durations\n\n${r.scales.motion.durations.map((d) => `\`--psi-duration-${d}\``).join(", ")}`,
         `## Easings\n\n${Object.entries(r.scales.motion.easings)
           .map(([k, v]) => `- \`--psi-ease-${k}\`: \`${v}\``)

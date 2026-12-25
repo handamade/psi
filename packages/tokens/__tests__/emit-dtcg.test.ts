@@ -35,6 +35,7 @@ describe("emitDTCG", () => {
   it("exports the border width as a px dimension (D157)", () => {
     const parsed = JSON.parse(emitDTCG("light", resolve(lightTheme, defaultPalette, defaultSlots)));
     expect(parsed.dimension.borderWidth).toEqual({ $type: "dimension", $value: "1px" });
+    expect(parsed.opacity.disabled).toEqual({ $type: "number", $value: 0.4 }); // D215
   });
 
   it("exports the focus ring as px dimensions (D82)", () => {

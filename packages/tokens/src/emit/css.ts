@@ -11,6 +11,8 @@ import { compactVars } from "../components/density.js";
 import { componentVars } from "../components/registry.js";
 import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionPreset } from "../direction.js";
 import { lightTheme } from "../themes/light.js";
+import { DEFAULTS_MARK, formerDefaults } from "../theme/former-defaults.js";
+import { DANGER_LABEL_INK, dangerLabelOverride } from "./danger-label.js";
 import { classifyComponentTokens, directionDependents, directionOverrideVar, overrideDependents } from "./component-scope.js";
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -122,9 +124,10 @@ const SUBTLE_LABELS = ["button-accent-subtle-fg", "button-danger-subtle-fg"];
 /** D207: a subtle button's label grows stronger under the pointer by a mix with
  * the text colour, which is right for Psi's label on Psi's tint. One a theme
  * set itself, such as white on a solid fill, stays what it is in every state,
- * unless the theme sets those too. */
+ * unless the theme sets those too. The ink Psi writes for the danger label
+ * (D215) is made for that tint, so it goes on getting stronger. */
 function withOwnLabel(overrides: Record<string, string>): Record<string, string> {
-  const own = SUBTLE_LABELS.filter((label) => label in overrides)
+  const own = SUBTLE_LABELS.filter((label) => label in overrides && overrides[label] !== DANGER_LABEL_INK)
     .flatMap((label) => ["hover", "active"].map((state) => [`${label}-${state}`, `var(--psi-${label})`]));
   return own.length > 0 ? { ...Object.fromEntries(own), ...overrides } : overrides;
 }
@@ -194,6 +197,8 @@ export function emitThemeCSS(
   // paints). Inherited, so a sub-tree theme carries it; layered, so any
   // unlayered consumer rule overrides it.
   lines.push(`    color-scheme: ${scheme};`);
+  // D215: which of Psi's changed defaults this build knew, for psi-theme check.
+  lines.push(`    ${DEFAULTS_MARK}: ${formerDefaults.length};`);
 
   // Scope this theme's own palette vars inside its selector block so a
   // customer brand's colors ship only with that theme, and two customers
@@ -224,7 +229,10 @@ export function emitThemeCSS(
   lines.push("  }");
   lines.push("}");
 
-  const componentOverrides = withOwnLabel(opts?.componentOverrides ?? {});
+  const componentOverrides = withOwnLabel({
+    ...dangerLabelOverride(theme, palette, slots, opts?.componentOverrides),
+    ...opts?.componentOverrides,
+  });
   if (Object.keys(componentOverrides).length > 0) {
     lines.push("@layer psi.components {");
     lines.push(`  [data-psi-theme="${themeName}"] {`);

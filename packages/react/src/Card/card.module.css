@@ -102,7 +102,7 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
 }
 .action:disabled,
 .actionOff {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
   cursor: not-allowed;
 }
 

@@ -34,7 +34,7 @@
 }
 
 .input:disabled {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -264,7 +264,7 @@
 }
 
 .box:has(.native:disabled) {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
   cursor: not-allowed;
 }
 
