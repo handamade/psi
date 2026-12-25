@@ -52,8 +52,7 @@
 /* D210: with a time, both dates on one line when the toolbar has the room. */
 .toolbar > [data-psi-date-range-picker][data-timed],
 .toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > [data-psi-date-range-picker][data-timed] {
-  width: max-content;
-  max-width: 100%;
+  width: auto;
 }
 
 /* D210: a date picker's quick choices stand on its line. Its box is as wide as
@@ -73,6 +72,5 @@
 }
 
 .toolbar [data-psi-date-presets] > [data-psi-date-range-picker][data-timed] {
-  width: max-content;
-  max-width: 100%;
+  width: auto;
 }

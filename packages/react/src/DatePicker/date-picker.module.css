@@ -43,6 +43,8 @@ span.room:first-child {
 .whole::after,
 .time::after {
   grid-area: 1 / 1;
+  /* No part in the line the text stands on: Safari would lift the text to it. */
+  align-self: start;
   height: 0;
   overflow: clip;
   visibility: hidden;
@@ -97,13 +99,22 @@ div.timed {
 }
 
 /* An input as wide as its room, and no part in how wide that is. */
-span.whole,
+.whole,
 .time {
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: minmax(auto, 1fr);
   align-items: baseline;
+}
+
+/* The space is the input's own, as in Input's box. */
+span.whole:first-child,
+span.lines:first-child {
   padding: 0;
+}
+
+.whole {
+  grid-template-rows: 100%;
 }
 
 .whole > .date {
@@ -122,16 +133,23 @@ div.timed:has(> .lines) {
   height: auto;
 }
 
-span.lines {
+.lines {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
-  align-items: baseline;
-  padding: 0;
+  align-items: flex-start;
+  align-self: flex-start;
 }
 
-.lines > * {
+/* A height, not a share of one: Safari would centre nothing in it. */
+.lines > .whole,
+.lines > span.room:first-child {
   height: calc(var(--_psi-input-height) - 2 * var(--psi-border-width));
+}
+
+/* Safari's line for a tall input is not its text's. */
+.lines .first {
+  align-items: center;
 }
 
 /* The times, under the days. Two of them wrap when they have no room. */
