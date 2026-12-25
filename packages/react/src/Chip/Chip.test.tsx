@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Field } from "../Field/Field.js";
+import { Count } from "../Count/Count.js";
 import { Chip } from "./Chip.js";
 import { ChipGroup } from "./ChipGroup.js";
 
@@ -68,6 +69,17 @@ describe("Chip alone (D206)", () => {
     expect(chip("Off")).toBeDisabled();
     expect(change).not.toHaveBeenCalled();
     expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("draws a count after the label and adds it to the name (D208)", () => {
+    const { rerender } = render(<Chip count={<Count value={3} />}>Open</Chip>);
+    const chip = screen.getByRole("button", { name: "Open 3" });
+    // The same markup as a Count that followed the label among the children.
+    expect(chip.firstElementChild!.innerHTML).toMatch(/^Open <span[^>]*>3<\/span>$/);
+    for (const none of [undefined, null, false] as const) {
+      rerender(<Chip count={none}>Open</Chip>);
+      expect(chip.firstElementChild!.innerHTML).toBe("Open");
+    }
   });
 });
 

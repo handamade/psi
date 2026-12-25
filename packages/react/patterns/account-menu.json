@@ -1,6 +1,6 @@
 {
   "id": "account-menu",
-  "intent": "The signed-in user's menu: account actions, sign out, and a read-only line such as the build, which the keyboard skips",
+  "intent": "The signed-in user's menu: account actions, sign out, and a read-only line such as the build, which the keyboard skips. A long name ends in an ellipsis: the span around it has the width",
   "match": ["account menu", "user menu", "profile menu", "sign out", "build number"],
   "compose": {
     "component": "Menu",
@@ -20,7 +20,9 @@
             "onClick": "{toggle:open}",
             "aria-expanded": "{state:open}"
           },
-          "content": "user-name"
+          "slots": {
+            "body": [{ "component": "span", "props": { "style": { "maxInlineSize": 160 } }, "content": "user-name" }]
+          }
         }
       ],
       "body": [
@@ -43,7 +45,7 @@
   "parameters": [],
   "content": {
     "menu-label": "Account",
-    "user-name": "[the signed-in user's display name — wrap it in a span and cap it with --psi-button-label-max-width]",
+    "user-name": "[the signed-in user's display name]",
     "profile-label": "Profile",
     "sign-out-label": "Sign out",
     "build-line": "[read-only information, such as the build identifier]"

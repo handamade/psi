@@ -176,7 +176,7 @@ test("compact takes every button in the row, and in the dialog, to 24 @interacti
   }
 });
 
-const axe = async (page: Page) => {
+const runAxe = async (page: Page) => {
   // axe-core ships in the repo root's node_modules; addScriptTag resolves from cwd.
   await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
   return page.evaluate(async () => {
@@ -189,7 +189,7 @@ const axe = async (page: Page) => {
 for (const id of ["active-filters", "export-menu", "column-settings", "table-toolbar"]) {
   test(`axe finds nothing in ${id} @interaction`, async ({ page }) => {
     await open(page, `patterns-presets--${id}`);
-    expect(await axe(page)).toEqual([]);
+    expect(await runAxe(page)).toEqual([]);
   });
 }
 
@@ -197,11 +197,11 @@ test("axe finds nothing with the menu, the refusal or the dialog open @interacti
   await open(page, TOOLBAR);
   await button(page, "Export").click();
   await expect(page.getByRole("menu")).toBeVisible();
-  expect(await axe(page), "menu").toEqual([]);
+  expect(await runAxe(page), "menu").toEqual([]);
   await page.getByRole("menuitem", { name: "PDF" }).click();
   await expect(button(page, "Dismiss")).toBeVisible();
-  expect(await axe(page), "refusal").toEqual([]);
+  expect(await runAxe(page), "refusal").toEqual([]);
   await button(page, "Columns").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  expect(await axe(page), "dialog").toEqual([]);
+  expect(await runAxe(page), "dialog").toEqual([]);
 });

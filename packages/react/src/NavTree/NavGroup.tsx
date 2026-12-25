@@ -1,7 +1,8 @@
 import { useContext, useId, useLayoutEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { RailContext } from "../AppShell/RailContext.js";
 import { IconChevronDown } from "../icons/IconChevronDown.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./nav-tree.module.css";
 
 const SIDEBAR = "[data-psi-app-shell-sidebar-scroller]";
@@ -26,6 +27,8 @@ export interface NavGroupProps {
   /** `NavItem`s of the group. */
   children: ReactNode;
   className?: string;
+  /** Forwarded ref to the group's `<li>` (D208). */
+  ref?: Ref<HTMLLIElement>;
 }
 
 /** A collapsible group of `NavItem`s in a `NavTree` (D88). Controlled-only,
@@ -46,8 +49,9 @@ export interface NavGroupProps {
  *
  * Changed in 0.47.0: in the rail a group with `open` has `aria-expanded="false"`
  * and a `hidden` list. It said it was expanded. */
-export function NavGroup({ label, icon, count, open, onOpenChange, children, className }: NavGroupProps) {
+export function NavGroup({ label, icon, count, open, onOpenChange, children, className, ref }: NavGroupProps) {
   const rootRef = useRef<HTMLLIElement>(null);
+  const setRef = useMergedRef(rootRef, ref);
   const railed = useContext(RailContext);
   // A flyout or a dialog that the sidebar holds is not in the rail, wherever a
   // portal puts it. So: is the sidebar the nearest of these around the group?
@@ -63,7 +67,7 @@ export function NavGroup({ label, icon, count, open, onOpenChange, children, cla
   // D124: with an icon, the group's items line up under the label's text.
   const cls = [hasIcon ? styles.withIcon : null, className].filter(Boolean).join(" ") || undefined;
   return (
-    <li ref={rootRef} className={cls} data-psi-nav-group="">
+    <li ref={setRef} className={cls} data-psi-nav-group="">
       <button
         type="button"
         className={styles.groupButton}

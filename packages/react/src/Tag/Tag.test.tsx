@@ -149,6 +149,10 @@ describe("Tag dismiss hit area (D153, D173)", () => {
     // The button ends 4px inside the tag, so 4px past the button is the edge.
     expect(before).toMatch(/inset-inline-end:\s*calc\(-1 \* var\(--psi-space-4\)\)/);
     expect(before).toMatch(/translate:\s*0 -50%/);
+    // Without these three it is no box of its own, or starts at the middle (D208).
+    expect(before).toMatch(/content:\s*""/);
+    expect(before).toMatch(/position:\s*absolute/);
+    expect(before).toMatch(/top:\s*50%/);
     expect(rule("\\.dismiss")).toMatch(/position:\s*relative/);
   });
 });

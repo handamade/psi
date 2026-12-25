@@ -42,6 +42,13 @@ describe("controlInPlace", () => {
     expect(controlInPlace(before, before.filter((e) => e.isConnected), lost, controlIn)?.textContent).toBe("a");
   });
 
+  it("goes on past an item with nothing to focus before it turns back (D208)", () => {
+    const before = items("a b - c");
+    const lost = before[1]!;
+    lost.remove();
+    expect(controlInPlace(before, before.filter((e) => e.isConnected), lost, controlIn)?.textContent).toBe("c");
+  });
+
   it("accepts an element inside the lost item", () => {
     const before = items("a b c");
     const lost = before[0]!;

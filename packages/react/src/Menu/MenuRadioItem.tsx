@@ -1,5 +1,5 @@
 import { useContext, useEffect } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { MenuChoice } from "./MenuChoice.js";
 import { MenuRadioGroupContext } from "./MenuRadioGroup.js";
 
@@ -15,12 +15,14 @@ export interface MenuRadioItemProps {
    * go (D204).
    * @default true */
   closeOnSelect?: boolean;
+  /** Forwarded ref to the item's `<button>` (D208). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /** One value in a MenuRadioGroup (D193). It has a tick when the group has its
  * value; the slot for the tick is there either way, so the labels start on one
  * line. */
-export function MenuRadioItem({ children, value, disabled = false, closeOnSelect = true }: MenuRadioItemProps) {
+export function MenuRadioItem({ children, value, disabled = false, closeOnSelect = true, ref }: MenuRadioItemProps) {
   const group = useContext(MenuRadioGroupContext);
   const inGroup = group !== null;
   useEffect(() => {
@@ -30,6 +32,7 @@ export function MenuRadioItem({ children, value, disabled = false, closeOnSelect
   const checked = group?.value === value;
   return (
     <MenuChoice
+      ref={ref}
       role="menuitemradio"
       checked={checked}
       disabled={disabled}

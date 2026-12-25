@@ -1,5 +1,6 @@
 import { scaleLinear } from "@visx/scale";
 import { LinePath } from "@visx/shape";
+import type { Ref } from "react";
 import { checkData } from "../internal/checkData";
 import { cellAt, column, isMissing, isPartialRow, numberAt, partialSuffix } from "../internal/columns";
 import { cx } from "../internal/cx";
@@ -29,12 +30,14 @@ export interface SparklineProps {
   partialLabels?: PartialLabels;
   /** On the `<svg>`. */
   className?: string;
+  /** Forwarded ref to the `<svg>` (D208). */
+  ref?: Ref<SVGSVGElement>;
 }
 
 const PAD = 6; // room for the r=4 dot and its 2px ring
 
 /** A small inline trend (D166): the line muted, the latest point in series 1. `role="img"`, named from its first and last values. No table view: it is sized to sit inline, and its name carries its endpoints. */
-export function Sparkline({ data, label, x, y, width = 120, height = 32, locale, partialLabels, className }: SparklineProps) {
+export function Sparkline({ data, label, x, y, width = 120, height = 32, locale, partialLabels, className, ref }: SparklineProps) {
   const formats = useChartFormats(locale);
   const words = useChartWords({ partialLabels });
   useDevWarnings(checkData(data, [x]));
@@ -43,7 +46,7 @@ export function Sparkline({ data, label, x, y, width = 120, height = 32, locale,
   const rows = data.rows;
   const present = rows.map((r, i) => ({ r, i })).filter(({ r }) => !isMissing(r, y));
   if (present.length === 0) {
-    return <svg className={cx(styles.sparkline, className)} width={width} height={height} role="img" aria-label={words.noTrendLabel(label)} />;
+    return <svg ref={ref} className={cx(styles.sparkline, className)} width={width} height={height} role="img" aria-label={words.noTrendLabel(label)} />;
   }
   const first = present[0]!;
   const last = present[present.length - 1]!;
@@ -66,7 +69,7 @@ export function Sparkline({ data, label, x, y, width = 120, height = 32, locale,
   const name = waiting ? `${trend}, ${words.noValueLabel(time(current))}` : trend;
   const partial = isPartialRow(data, last.i);
   return (
-    <svg className={cx(styles.sparkline, className)} width={width} height={height} role="img" aria-label={name}>
+    <svg ref={ref} className={cx(styles.sparkline, className)} width={width} height={height} role="img" aria-label={name}>
       <LinePath data={rows} x={(_, i) => sx(i)} y={(r) => sy(numberAt(r, y))} defined={(r) => !isMissing(r, y)} className={cx(styles.line, styles.stroke, styles.muted)} />
       <path d={markerPath("circle", sx(last.i), sy(numberAt(last.r, y)), 4)} className={partial ? cx(styles.hollow, styles.stroke, styles.s1) : cx(styles.marker, styles.fill, styles.s1)} />
     </svg>

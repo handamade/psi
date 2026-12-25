@@ -28,7 +28,7 @@ export const GETTING_STARTED = {
     "@handamade/psi-tokens/base.css",
     "@handamade/psi-tokens/<theme>.css — one per theme you use (light|dark|acme|ember)",
     "@handamade/psi-tokens/components.css",
-    "@handamade/psi-tokens/utilities.css — REQUIRED: .psi-container + reduced-motion zeroing",
+    "@handamade/psi-tokens/utilities.css — REQUIRED: .psi-container + the reduced-motion rule (every duration 0.01ms)",
     "@handamade/psi-react/styles — REQUIRED: component CSS. Separate export; the JS never " +
       "imports it for you. Without it every component renders unstyled (HAN-17 finding).",
     "@handamade/psi-charts/styles — only on pages that draw charts: chart CSS. Without it every " +

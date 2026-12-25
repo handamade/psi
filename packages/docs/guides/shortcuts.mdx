@@ -1,0 +1,102 @@
+---
+title: Keyboard shortcuts
+description: When an app should have a shortcut of its own, which keys are taken, how to match a key on every keyboard, and how to tell people about it.
+order: 15
+---
+
+Psi has two keys of its own, F6 in `AppShell` and F8 for the toasts, and no helper for yours. This page is what to decide before you add one, and the code to copy.
+
+## When to have one
+
+- For an action people repeat many times a day: search, save, the next record. A shortcut nobody learns only gets in the way of other keys.
+- Never as the only way. Every shortcut does what a button or a menu item on the page also does.
+- Few. Ten that people know are worth more than forty in a list.
+
+## Which keys
+
+| Keys | Use them? |
+| --- | --- |
+| Ctrl or Cmd with a letter | The usual choice, for a letter the browser does not use. Ctrl+K (Cmd+K on a Mac) for search is widely known |
+| Ctrl or Cmd with T, N or W | No. The browser keeps them and your code does not run |
+| Ctrl or Cmd with F, P, L, R, D, C, V, X, Z or A | No, unless it does the same thing in your app. People expect the browser's |
+| Alt with a letter | With care. It opens a menu of the browser on Windows, and types a character on a Mac |
+| Ctrl and Alt together | No. That is AltGr on many keyboards, which types characters such as @ |
+| One letter alone, such as `J` | Only with a way to turn it off or change it (WCAG 2.1.4). A screen reader uses single letters itself, and a person who dictates sets them off by speaking |
+| F1, F3, F5, F6, F7, F8, F10, F11, F12 | No. The browser, or Psi, has them |
+| Escape, Tab, Enter, Space and the arrows | No. They work the control that has the focus |
+
+## Match the key
+
+A key event says two things. `event.key` is what the key types, and `event.code` is where it is on the keyboard. On a German keyboard the key at `KeyZ` types `y`.
+
+- **A shortcut named after its letter** goes by `event.key`, so that it is the key with that letter on it.
+- **A shortcut that is about a place**, such as W, A, S and D for moving, goes by `event.code`.
+- **Fall back to the place when the key types a character of another alphabet.** On a Greek or Ukrainian keyboard no key types `k`, and on a Mac Option+T types `†`.
+
+```tsx
+// useShortcut.ts
+import { useEffect, useRef } from "react";
+
+const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** Whether the event is `letter` with Cmd on a Mac and Ctrl elsewhere, and no other modifier. */
+export function isShortcut(event: KeyboardEvent, letter: string): boolean {
+  const [mod, other] = mac() ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
+  if (!mod || other || event.altKey || event.shiftKey) return false;
+  if (event.key.toLowerCase() === letter.toLowerCase()) return true;
+  // Not on a key that types a comma, say: that is a shortcut of its own.
+  return !/^[ -~]$/.test(event.key) && event.code === `Key${letter.toUpperCase()}`;
+}
+
+export function useShortcut(letter: string, run: () => void) {
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Handled already, or part of a character being composed.
+      if (event.defaultPrevented || event.isComposing) return;
+      if (!isShortcut(event, letter)) return;
+      // Kept from the browser each time, so that it does not get the key while it is held.
+      event.preventDefault();
+      // The page behind an open modal dialog is out of reach, and so are its shortcuts.
+      if (event.repeat || document.querySelector("dialog:modal")) return;
+      latest.current();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [letter]);
+}
+```
+
+A shortcut with Ctrl or Cmd also works while someone types in a field, which is what people expect of search and save. One without them must not: skip the event when it comes from an `input`, a `textarea`, a `select` or anything editable.
+
+## Its scope
+
+- **The whole app:** listen on `document`, once, where the app starts.
+- **One region**, such as Delete on a selected row: put `onKeyDown` on the region instead. It then works only while the focus is inside, and two regions can use the same key. It also meets WCAG 2.1.4 without a setting.
+- **One page:** call the hook in that page, so that the shortcut goes when the page does.
+
+## Tell people
+
+A shortcut that nothing shows does not exist for most people.
+
+- Put `aria-keyshortcuts` on the button that does the same thing. A screen reader reads it with the name. Write it in the attribute's own words, `Control+K` and `Meta+K`; it changes nothing by itself.
+- Show it to everyone else: in the button's `Tooltip`, or on the help page.
+- Keep one list of all of them, in a `Dialog` or on a help page, with Psi's F6 and F8 in it. `ToastProvider`'s `focusKey` changes F8 or turns it off.
+
+```tsx
+function SearchButton({ openSearch }: { openSearch: () => void }) {
+  useShortcut("k", openSearch);
+  return (
+    <Tooltip content="Search (Ctrl+K, or Cmd+K on a Mac)">
+      <IconButton aria-label="Search" aria-keyshortcuts="Control+K Meta+K" variant="ghost" onClick={openSearch}>
+        <IconSearch />
+      </IconButton>
+    </Tooltip>
+  );
+}
+```
+
+After the shortcut runs, the focus must be where the person goes on. Opening a `Dialog` does that. If it changes something on the page instead, say so with a `Toast` or `useAnnouncer`, since the focus did not move. See [Focus](/docs/get-started/focus/).

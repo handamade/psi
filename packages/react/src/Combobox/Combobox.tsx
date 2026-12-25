@@ -65,7 +65,7 @@ interface ComboboxBaseProps extends InputAttributes {
    * values rather than the text. `form.elements` finds those, a list of them for
    * several values, and `focus()` on one goes to the visible input. Do not bind the Combobox by its name, as
    * `register` of React Hook Form does: it would read the text. Pass `value` and
-   * `onChange`. Changed in 0.48.0: `focus()` on a hidden input did nothing, and
+   * `onValueChange`. Changed in 0.48.0: `focus()` on a hidden input did nothing, and
    * `multiple` with nothing picked had none; it has a disabled one, which is
    * not submitted. */
   name?: string;
@@ -98,7 +98,7 @@ interface ComboboxBaseProps extends InputAttributes {
    * speaks the lines that onAnnounce hands it, as with Field's announce. The
    * status lines still show and still describe the input (aria-describedby).
    * It wins over a `PsiProvider`, which otherwise speaks the line (D180).
-   * @default true (D134), or what the PsiProvider says */
+   * @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Called with each line the live region speaks: the result count, loading, no
    * match, no options (D159). It runs when the kind of line or the count changes,
@@ -131,7 +131,12 @@ export interface ComboboxSingleProps extends ComboboxBaseProps {
   value?: string | null;
   /** The picked option's value, uncontrolled. */
   defaultValue?: string | null;
-  /** Called with the picked value, or null when the text is emptied. */
+  /** Called with the picked value, or null when the text is emptied. Changed in
+   * 0.48.0: it was `onChange`; rename the prop, the value is the same (D208). */
+  onValueChange?: (value: string | null) => void;
+  /** The old name of `onValueChange`. It still works, with a warning in
+   * development; with both, only `onValueChange` is called.
+   * @deprecated Use `onValueChange`. */
   onChange?: (value: string | null) => void;
   /** The picked value's label, for a value the options don't hold: a preset
    * value past the first page of a server-read list, or a list not loaded
@@ -153,7 +158,11 @@ export interface ComboboxMultipleProps extends ComboboxBaseProps {
   value?: string[];
   /** The picked values, uncontrolled. */
   defaultValue?: string[];
-  /** Called with every picked value after each change. */
+  /** With `multiple`, called with every picked value. */
+  onValueChange?: (values: string[]) => void;
+  /** The old name of `onValueChange`. It still works, with a warning in
+   * development; with both, only `onValueChange` is called.
+   * @deprecated Use `onValueChange`. */
   onChange?: (values: string[]) => void;
   /** Single-select only (D134); here it is `valueLabels`. */
   valueLabel?: never;
@@ -169,7 +178,7 @@ export interface ComboboxMultipleProps extends ComboboxBaseProps {
   size?: 32 | 40 | 48;
 }
 
-/** Single-select by default; `multiple` switches value and onChange to
+/** Single-select by default; `multiple` switches value and onValueChange to
  * arrays (a discriminated union). */
 export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
 
@@ -250,6 +259,7 @@ export function Combobox(props: ComboboxProps) {
     multiple: multipleProp,
     value: valueProp,
     defaultValue: defaultValueProp,
+    onValueChange: onValueChangeProp,
     onChange: onChangeProp,
     size: sizeProp,
     onKeyDown: onKeyDownProp,
@@ -292,12 +302,24 @@ export function Combobox(props: ComboboxProps) {
         : [valueProp]
     : uncontrolled;
 
-  // The union keeps value and onChange in step for callers; inside, one
+  // D208: `onChange` is the old name.
+  const oldName = onChangeProp !== undefined;
+  const bothNames = oldName && onValueChangeProp !== undefined;
+  useEffect(() => {
+    if (!oldName || process.env.NODE_ENV === "production") return;
+    console.warn(
+      "Psi Combobox: `onChange` is now `onValueChange` (0.48.0). Rename the prop; it is called with the same value." +
+        (bothNames ? " With both, only `onValueChange` is called." : ""),
+    );
+  }, [oldName, bothNames]);
+  const onValueChange = onValueChangeProp ?? onChangeProp;
+
+  // The union keeps value and onValueChange in step for callers; inside, one
   // string[] carries both shapes, and multiple says which one to report.
   const commit = (next: string[]) => {
     if (!isControlled) setUncontrolled(next);
-    if (multiple) (onChangeProp as ((values: string[]) => void) | undefined)?.(next);
-    else (onChangeProp as ((value: string | null) => void) | undefined)?.(next[0] ?? null);
+    if (multiple) (onValueChange as ((values: string[]) => void) | undefined)?.(next);
+    else (onValueChange as ((value: string | null) => void) | undefined)?.(next[0] ?? null);
   };
 
   // A picked value keeps its label when a caller-owned list no longer holds

@@ -6,20 +6,23 @@
  * (D128), and saying it binds "scale tokens only" was false. A family has
  * derived hover states only when a `-hover` token's value is a shade of another
  * token, `oklch(from …)`: Table's hover is a neutral fill of its own, whatever
- * the row's colour is (D181). `hasOwn` says the family has tokens under this
- * member's own name, such as `--psi-app-shell-banner-gap` (D185). A `-hover-shadow` (D161) is a lift, not a state. */
+ * the row's colour is (D181). `own` is the family's tokens under this member's
+ * own name, such as `--psi-app-shell-banner-gap` (D185), named here while they
+ * are few (D208). A `-hover-shadow` (D161) is a lift, not a state. */
 export function themingSection(
   tokenName: string,
   varsCss: string | null,
   states: { hover: string; active: string },
   families: string[] = [],
-  hasOwn = false,
+  own: string[] = [],
 ): string {
   if (varsCss === null) {
     if (families.length > 0) {
       const list = families.map((f) => `\`--psi-${f}-*\``);
       const named = list.length === 1 ? list[0] : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
-      if (hasOwn) return `Its \`${tokenName}\` tokens belong to its family. Its styling binds the ${named} tokens; override those at any scope.`;
+      const names = own.length > 4 ? [tokenName] : own;
+      const tokens = names.map((n) => `\`${n}\``).join(", ").replace(/, (?=[^,]*$)/, " and ");
+      if (own.length > 0) return `Its own ${own.length > 1 ? "tokens" : "token"}, ${tokens}, ${own.length > 1 ? "belong" : "belongs"} to its family. Its styling binds the ${named} tokens; override those at any scope.`;
       return `This component has no \`${tokenName}\` tokens of its own. Its styling binds the ${named} tokens; override those at any scope.`;
     }
     return `This component has no \`${tokenName}\` tokens — its styling binds scale tokens only, so there is nothing component-scoped to override. Theme changes reach it through the semantic tokens of its children and surroundings.`;

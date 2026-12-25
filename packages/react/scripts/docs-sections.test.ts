@@ -49,9 +49,16 @@ describe("themingSection for a family member (D128)", () => {
   });
 
   it("does not deny tokens the family keeps under the member's name (D185)", () => {
-    const s = themingSection("--psi-app-shell-banner-*", null, states, ["app-shell"], true);
+    const s = themingSection("--psi-app-shell-banner-*", null, states, ["app-shell"], ["--psi-app-shell-banner-gap", "--psi-app-shell-banner-padding-block"]);
     expect(s).not.toContain("no `");
     expect(s).toContain("binds the `--psi-app-shell-*` tokens");
+  });
+
+  it("names the member's own tokens, and only the pattern when they are many (D208)", () => {
+    const own = (...names: string[]) => themingSection("--psi-tabs-bar-*", null, states, ["tabs"], names);
+    expect(own("--psi-tabs-bar-gap")).toMatch(/^Its own token, `--psi-tabs-bar-gap`, belongs to its family\./);
+    expect(own("--psi-tabs-bar-a", "--psi-tabs-bar-b")).toMatch(/^Its own tokens, `--psi-tabs-bar-a` and `--psi-tabs-bar-b`, belong to its family\./);
+    expect(own("a", "b", "c", "d", "e")).toMatch(/^Its own tokens, `--psi-tabs-bar-\*`, belong/);
   });
 
   it("lists several families", () => {

@@ -3,6 +3,7 @@
 // (Station 6 of the 2026-07-15 inspection — the "8 components" drift
 // survived two full cycles).
 import { readdir, readFile } from "node:fs/promises";
+import { rangeProblems } from "./lib/decision-range.mjs";
 import { isChangesetFile } from "./lib/release-status.mjs";
 import { EXCUSED, sectionProblem } from "./lib/upgrade-notes.mjs";
 
@@ -145,6 +146,16 @@ for (const file of (await readdir(".changeset")).filter(isChangesetFile).sort())
     console.error(`UPGRADE NOTES: ${problem}\n`);
     failed = true;
   }
+}
+
+// D208: CLAUDE.md says which decision numbers are taken; the specs know.
+const specsDir = "docs/superpowers/specs";
+const specs = await Promise.all(
+  (await readdir(specsDir)).filter((f) => f.endsWith(".md")).map(async (file) => ({ file, text: await readFile(`${specsDir}/${file}`, "utf8") })),
+);
+for (const problem of rangeProblems(await readFile("CLAUDE.md", "utf8"), specs)) {
+  console.error(`DRIFT: ${problem}`);
+  failed = true;
 }
 
 if (failed) process.exit(1);

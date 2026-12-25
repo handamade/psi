@@ -14,7 +14,7 @@ type Story = StoryObj<typeof Chip>;
 
 const statuses = (
   <>
-    <Chip value="open">Open <Count value={12} /></Chip>
+    <Chip value="open" count={<Count value={12} />}>Open</Chip>
     <Chip value="paid">Paid</Chip>
     <Chip value="late">Late</Chip>
   </>

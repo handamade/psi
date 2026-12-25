@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // D208: a type check only. The app's own tsconfig is its build's, and leaves these out.
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    "typeRoots": ["node_modules", "../../packages/tokens/node_modules/@types"]
+  },
+  "include": ["src", "test"]
+}

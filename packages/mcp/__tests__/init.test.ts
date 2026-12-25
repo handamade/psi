@@ -35,6 +35,14 @@ describe("renderAgentsBlock", () => {
     expect(renderAgentsBlock(renamed)).toContain("ChartTable, PieChart)");
   });
 
+  it("lists every family of utility classes, from the index (D208)", () => {
+    const { families } = index.topics.utilities as { families: Array<{ prefix: string }> };
+    expect(families.length).toBeGreaterThan(5);
+    const line = block.split("\n").find((l) => l.startsWith("- Utility classes"))!;
+    expect(line.match(/`[^`]+`/g)!.map((c) => c.slice(1, -1))).toEqual([...families.map((f) => f.prefix), "topic:utilities"]);
+    expect(renderAgentsBlock({ ...index, topics: {} })).not.toContain("- Utility classes");
+  });
+
   it("includes both MCP connection methods", () => {
     expect(block).toContain("https://psi.kurkin.de/mcp");
     expect(block).toContain("npx @handamade/psi-mcp");

@@ -137,10 +137,10 @@ export interface HookEntry {
   description: string;
   /** The interface it returns, e.g. "ToastHandle". */
   returns: string;
-  members: Array<{ name: string; type: string; required: boolean; default: string | null; description: string }>;
+  members: Array<{ name: string; type: string; required: boolean; default: string | number | boolean | null; description: string }>;
   types: Array<{
     name: string;
-    fields: Array<{ name: string; type: string; required: boolean; default: string | null; description: string }>;
+    fields: Array<{ name: string; type: string; required: boolean; default: string | number | boolean | null; description: string }>;
   }>;
 }
 

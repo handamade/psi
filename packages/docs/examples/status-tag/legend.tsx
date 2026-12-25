@@ -1,14 +1,14 @@
-import { StatusGlyph } from "@handamade/psi-react";
+import { Stack, StatusGlyph, Text } from "@handamade/psi-react";
 
 export default function StatusGlyphLegend() {
   return (
-    <div className="psi-gap-16 psi-text-14-20-regular" style={{ display: "flex", flexWrap: "wrap" }}>
-      <span className="psi-gap-4" style={{ display: "inline-flex", alignItems: "center" }}>
-        <StatusGlyph status="success" /> Online
-      </span>
-      <span className="psi-gap-4" style={{ display: "inline-flex", alignItems: "center" }}>
-        <StatusGlyph status="danger" /> Offline
-      </span>
-    </div>
+    <Stack direction="row" gap={16}>
+      <Stack direction="row" gap={4}>
+        <StatusGlyph status="success" /> <Text as="span">Online</Text>
+      </Stack>
+      <Stack direction="row" gap={4}>
+        <StatusGlyph status="danger" /> <Text as="span">Offline</Text>
+      </Stack>
+    </Stack>
   );
 }

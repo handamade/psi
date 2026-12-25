@@ -14,7 +14,7 @@ const cities: ComboboxOption[] = [
   { value: "zrh", label: "Zürich" },
 ];
 
-const input = () => screen.getByRole("combobox");
+const input = () => screen.getByRole<HTMLInputElement>("combobox");
 const listbox = () => document.querySelector<HTMLElement>('[role="listbox"]')!;
 const popup = () => document.querySelector<HTMLElement>("[data-psi-combobox-popup]")!;
 const isOpen = () => popup().hasAttribute("data-open");
@@ -152,7 +152,7 @@ describe("Combobox: keyboard", () => {
 
   it("Enter picks the highlighted option, closes a single-select and shows its label", async () => {
     const onChange = vi.fn();
-    render(<Combobox options={cities} aria-label="City" onChange={onChange} />);
+    render(<Combobox options={cities} aria-label="City" onValueChange={onChange} />);
     await userEvent.type(input(), "ber{Enter}");
     expect(onChange).toHaveBeenCalledWith("ber");
     expect(isOpen()).toBe(false);
@@ -161,7 +161,7 @@ describe("Combobox: keyboard", () => {
 
   it("Enter on a disabled option does nothing", async () => {
     const onChange = vi.fn();
-    render(<Combobox options={cities} aria-label="City" onChange={onChange} />);
+    render(<Combobox options={cities} aria-label="City" onValueChange={onChange} />);
     await userEvent.type(input(), "bru{Enter}");
     expect(onChange).not.toHaveBeenCalled();
     expect(isOpen()).toBe(true);
@@ -194,7 +194,7 @@ describe("Combobox: keyboard", () => {
 
   it("Tab closes the list and picks nothing", async () => {
     const onChange = vi.fn();
-    render(<><Combobox options={cities} aria-label="City" onChange={onChange} /><button>Next</button></>);
+    render(<><Combobox options={cities} aria-label="City" onValueChange={onChange} /><button>Next</button></>);
     await userEvent.type(input(), "ber");
     await userEvent.tab();
     expect(isOpen()).toBe(false);
@@ -226,7 +226,7 @@ describe("Combobox: single-select value", () => {
       const [value, setValue] = useState<string | null>("ams");
       return (
         <>
-          <Combobox options={cities} aria-label="City" value={value} onChange={setValue} />
+          <Combobox options={cities} aria-label="City" value={value} onValueChange={setValue} />
           <button onClick={() => setValue("zrh")}>Set</button>
         </>
       );
@@ -254,7 +254,7 @@ describe("Combobox: single-select value", () => {
 
   it("leaving with the text emptied sets the value to null", async () => {
     const onChange = vi.fn();
-    render(<><Combobox options={cities} aria-label="City" defaultValue="ber" onChange={onChange} /><button>Next</button></>);
+    render(<><Combobox options={cities} aria-label="City" defaultValue="ber" onValueChange={onChange} /><button>Next</button></>);
     await userEvent.clear(input());
     await userEvent.tab();
     expect(onChange).toHaveBeenCalledWith(null);
@@ -280,7 +280,7 @@ describe("Combobox: single-select value", () => {
 describe("Combobox: multi-select", () => {
   it("toggles a pick, keeps the list open, clears the text and shows a Tag", async () => {
     const onChange = vi.fn();
-    render(<Combobox multiple options={cities} aria-label="Cities" onChange={onChange} />);
+    render(<Combobox multiple options={cities} aria-label="Cities" onValueChange={onChange} />);
     expect(listbox()).toHaveAttribute("aria-multiselectable", "true");
     await userEvent.type(input(), "ber{Enter}");
     expect(onChange).toHaveBeenLastCalledWith(["ber"]);
@@ -295,7 +295,7 @@ describe("Combobox: multi-select", () => {
 
   it("Backspace in an empty input removes the last value", async () => {
     const onChange = vi.fn();
-    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "zrh"]} onChange={onChange} />);
+    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "zrh"]} onValueChange={onChange} />);
     input().focus();
     await userEvent.keyboard("{Backspace}");
     expect(onChange).toHaveBeenLastCalledWith(["ams"]);
@@ -311,7 +311,7 @@ describe("Combobox: multi-select", () => {
 
   it("a Tag's remove button removes its value and isn't a Tab stop", async () => {
     const onChange = vi.fn();
-    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "zrh"]} onChange={onChange} />);
+    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "zrh"]} onValueChange={onChange} />);
     const remove = screen.getByRole("button", { name: "Remove Amsterdam" });
     expect(remove).toHaveAttribute("tabindex", "-1");
     await userEvent.click(remove);
@@ -322,7 +322,7 @@ describe("Combobox: multi-select", () => {
   it("is controlled by value", async () => {
     function Controlled() {
       const [values, setValues] = useState<string[]>(["ams"]);
-      return <Combobox multiple options={cities} aria-label="Cities" value={values} onChange={setValues} />;
+      return <Combobox multiple options={cities} aria-label="Cities" value={values} onValueChange={setValues} />;
     }
     render(<Controlled />);
     await userEvent.type(input(), "zur{Enter}");
@@ -433,7 +433,7 @@ describe("Combobox: buttons", () => {
 
   it("clearable empties the value and the text", async () => {
     const onChange = vi.fn();
-    render(<Combobox options={cities} aria-label="City" defaultValue="ber" clearable onChange={onChange} />);
+    render(<Combobox options={cities} aria-label="City" defaultValue="ber" clearable onValueChange={onChange} />);
     const clear = screen.getByRole("button", { name: "Clear" });
     expect(clear).toHaveAttribute("tabindex", "-1");
     await userEvent.click(clear);
@@ -444,14 +444,14 @@ describe("Combobox: buttons", () => {
 
   it("clearable empties every value in multi-select", async () => {
     const onChange = vi.fn();
-    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "ber"]} clearable onChange={onChange} />);
+    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams", "ber"]} clearable onValueChange={onChange} />);
     await userEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
   it("clicking an option picks it and keeps focus in the input", async () => {
     const onChange = vi.fn();
-    render(<Combobox options={cities} aria-label="City" onChange={onChange} />);
+    render(<Combobox options={cities} aria-label="City" onValueChange={onChange} />);
     await userEvent.type(input(), "ich");
     await userEvent.click(optionByLabel("Zürich"));
     expect(onChange).toHaveBeenCalledWith("zrh");
@@ -460,7 +460,7 @@ describe("Combobox: buttons", () => {
 
   it("clicking a disabled option picks nothing", async () => {
     const onChange = vi.fn();
-    render(<Combobox options={cities} aria-label="City" onChange={onChange} />);
+    render(<Combobox options={cities} aria-label="City" onValueChange={onChange} />);
     await userEvent.type(input(), "b");
     await userEvent.click(optionByLabel("Brussels"));
     expect(onChange).not.toHaveBeenCalled();

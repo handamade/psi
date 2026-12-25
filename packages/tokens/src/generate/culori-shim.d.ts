@@ -29,12 +29,15 @@ declare module "culori" {
   }
 
   export function wcagContrast(a: string | Oklch | Rgb, b: string | Oklch | Rgb): number;
-  export function formatHex(color: string | Oklch | Rgb): string | undefined;
+  export function formatHex(color: string | Oklch | Oklab | Rgb): string | undefined;
   export function clampChroma(color: Oklch, mode?: string, rgbGamut?: string): Oklch;
   export function rgb(color: string | Oklch | Rgb): Rgb | undefined;
   export function oklch(color: string | Oklch | Rgb): Oklch | undefined;
   /** Returns a ΔE2000 metric over two colours. */
   export function differenceCiede2000(): (a: string | Oklch | Rgb, b: string | Oklch | Rgb) => number;
+
+  /** The colour at `t`, 0 to 1, on the way through `colors` in `mode`. */
+  export function interpolate(colors: string[], mode: string): (t: number) => Oklab;
 
   export interface Oklab {
     mode: "oklab";

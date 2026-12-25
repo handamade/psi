@@ -1,7 +1,7 @@
 import type { PsiIndex } from "./types.js";
 
 /** One entry of guidance.json's `utilities.families` (D79). */
-interface UtilityFamily {
+export interface UtilityFamily {
   /** `psi-gap-*` for a family of classes, or the one class. */
   prefix: string;
   /** What it is for. Absent in an index from before D205. */

@@ -131,11 +131,11 @@ describe("check: the API rules", () => {
   });
 
   it("hints the component's own prop before a DOM attribute (D145)", () => {
-    const md = run('<Combobox aria-label="Owner" options={[]} onValueChange={f} />');
-    expect(md).toContain("did you mean `onChange`?");
+    const md = run('<Combobox aria-label="Owner" options={[]} onValueChanged={f} />');
+    expect(md).toContain("did you mean `onValueChange`?");
     expect(md).not.toContain("onVolumeChange");
     expect(md).not.toContain("onInputChange");
-    expect(md).toContain("it is a prop of `CheckboxGroup`, `ChipGroup`, `RadioGroup`");
+    expect(run("<Input onValueChange={f} />")).toContain("it is a prop of `CheckboxGroup`, `ChipGroup`, `RadioGroup`");
   });
 
   it("still hints a plain typo of a DOM attribute, and no far one", () => {

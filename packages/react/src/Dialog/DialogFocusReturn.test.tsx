@@ -6,8 +6,9 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import type { DialogFocusReturnReason } from "./Dialog.js";
 
-type Handler = (e: FocusReturnEvent<"close" | "unmount">) => void;
+type Handler = (e: FocusReturnEvent<DialogFocusReturnReason>) => void;
 
 function Page({ open, show = true, onFocusReturn }: { open: boolean; show?: boolean; onFocusReturn?: Handler }) {
   return (

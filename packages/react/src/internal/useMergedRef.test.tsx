@@ -90,7 +90,7 @@ const CASES: Record<string, (ref: AnyRef) => ReactElement> = {
   Banner: (ref) => <Banner ref={ref}>A</Banner>,
   InlineAlert: (ref) => <InlineAlert ref={ref}>A</InlineAlert>,
   Checkbox: (ref) => <Checkbox ref={ref}>A</Checkbox>,
-  Combobox: (ref) => <Combobox ref={ref} aria-label="C" options={[]} value={null} onChange={noop} />,
+  Combobox: (ref) => <Combobox ref={ref} aria-label="C" options={[]} value={null} onValueChange={noop} />,
   Dialog: (ref) => <Dialog ref={ref} open={false} onClose={noop} title="T">B</Dialog>,
   Menu: (ref) => <Menu ref={ref} open={false} onClose={noop} trigger={<button>M</button>}>x</Menu>,
   Segment: (ref) => (
@@ -101,20 +101,20 @@ const CASES: Record<string, (ref: AnyRef) => ReactElement> = {
   ),
   Select: (ref) => <Select ref={ref} aria-label="S" />,
   Split: (ref) => (
-    <Split ref={ref} aria-label="Size"><SplitPane label="A">a</SplitPane><SplitPane label="B">b</SplitPane></Split>
+    <Split orientation="horizontal" ref={ref} aria-label="Size"><SplitPane label="A">a</SplitPane><SplitPane label="B">b</SplitPane></Split>
   ),
   SplitPane: (ref) => (
-    <Split aria-label="Size"><SplitPane ref={ref} label="A">a</SplitPane><SplitPane label="B">b</SplitPane></Split>
+    <Split orientation="horizontal" aria-label="Size"><SplitPane ref={ref} label="A">a</SplitPane><SplitPane label="B">b</SplitPane></Split>
   ),
-  TableContainer: (ref) => <TableContainer ref={ref} aria-label="T"><Table /></TableContainer>,
-  Table: (ref) => <Table ref={ref} />,
-  TableHead: (ref) => <Table><TableHead ref={ref} /></Table>,
-  Tabs: (ref) => <Tabs ref={ref} value="a" onValueChange={noop} />,
+  TableContainer: (ref) => <TableContainer ref={ref} aria-label="T"><Table>{null}</Table></TableContainer>,
+  Table: (ref) => <Table ref={ref}>{null}</Table>,
+  TableHead: (ref) => <Table><TableHead ref={ref}>{null}</TableHead></Table>,
+  Tabs: (ref) => <Tabs ref={ref} value="a" onValueChange={noop}>{null}</Tabs>,
   Tab: (ref) => <Tabs value="a" onValueChange={noop}><TabList aria-label="T"><Tab ref={ref} value="a">A</Tab></TabList></Tabs>,
   TabList: (ref) => <Tabs value="a" onValueChange={noop}><TabList ref={ref} aria-label="T"><Tab value="a">A</Tab></TabList></Tabs>,
   Tag: (ref) => <Tag ref={ref}>T</Tag>,
   Textarea: (ref) => <Textarea ref={ref} aria-label="T" />,
-  ToastRegion: (ref) => <ToastRegion ref={ref} />,
+  ToastRegion: (ref) => <ToastRegion ref={ref}>{null}</ToastRegion>,
 };
 
 describe("a caller's callback ref keeps its cleanup (D182)", () => {

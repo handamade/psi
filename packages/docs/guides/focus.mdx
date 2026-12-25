@@ -127,6 +127,58 @@ Close the menu and open the dialog in the same handler:
 
 `Menu` hands focus back to its trigger before the dialog opens, so the trigger is the dialog's opener. When the dialog closes, focus returns to the trigger. You write no focus code.
 
+## When your action removes what held focus
+
+A row that is deleted, archived or approved takes its button with it, and the focus. No component can choose the next place: only your list knows what is next. Choose the first of these that is there:
+
+1. the same control in the next row
+2. the same control in the previous row
+3. the table's caption, a `TableCaption` with `tabIndex={-1}`
+4. `main`, which `AppShell` makes focusable, with the id `main`
+
+Move it once the new rows are on the page, in an effect:
+
+```tsx
+const focusNext = useRef<string | null>(null);
+
+const archive = (name: string) => {
+  const at = rows.indexOf(name);
+  focusNext.current = rows[at + 1] ?? rows[at - 1] ?? "";
+  setRows(rows.filter((r) => r !== name));
+};
+
+useEffect(() => {
+  const next = focusNext.current;
+  if (next === null) return;
+  focusNext.current = null;
+  (document.getElementById(`actions-${next}`) ?? captionRef.current)?.focus();
+}, [rows]);
+```
+
+Say what happened with a `Toast`, since the row is no longer there to show it.
+
+**Undo in that toast** brings the row back, and the toast goes. Its region then hands focus back to where it was before, which is another row. To go to the row that came back, use `ToastProvider`'s `onFocusReturn`. It runs after the action, when the row is on the page again:
+
+```tsx
+<ToastProvider
+  onFocusReturn={() => {
+    document.getElementById(`actions-${restored.current}`)?.focus();
+    restored.current = null;
+  }}
+>
+```
+
+`restored` is a ref that the Undo button's handler sets, only when the focus is on that button. A pointer may have pressed it without focusing it, as in Safari; then no focus is handed back, and a row remembered now would take it at some later toast.
+
+```tsx
+onClick={(event) => {
+  if (event.currentTarget === document.activeElement) restored.current = name;
+  bringBack(name);
+}}
+```
+
+While `restored` is `null` nothing takes the focus here, and Psi moves it as usual.
+
 ## Rescues inside a widget
 
 These keep focus inside a Psi widget, so its keyboard keeps working. They follow the same rule. `Dialog` and `Popover` report theirs, because what is inside them is yours: the others take no handler.

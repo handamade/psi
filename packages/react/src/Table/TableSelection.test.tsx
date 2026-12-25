@@ -117,7 +117,7 @@ describe("Table selection", () => {
             <TableHeaderCell>Date</TableHeaderCell>
           </TableRow>
         </TableHead>
-        <TableBody></TableBody>
+        <TableBody>{null}</TableBody>
       </Table>,
     );
     const all = screen.getByRole("checkbox", { name: "Select all rows" }) as HTMLInputElement;

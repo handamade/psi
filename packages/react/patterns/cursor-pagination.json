@@ -1,6 +1,6 @@
 {
   "id": "cursor-pagination",
-  "intent": "Page-size selector and previous/next control beneath a list that pages by opaque token — no page count, no page numbers; pair with a TableCaption whose detail states the range and takes focus after a page change. While a page loads, give the pager busy (D200). The page-size label sits beside its select (D115).",
+  "intent": "Page-size selector and previous/next control beneath a list that pages by opaque token — no page count, no page numbers; pair with a TableCaption whose detail states the range and takes focus after a page change. While a page loads, give the pager busy. The page-size label sits beside its select.",
   "match": [
     "cursor pagination",
     "token pagination",

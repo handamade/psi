@@ -30,12 +30,12 @@ export interface CopyButtonProps {
   ref?: Ref<HTMLButtonElement>;
 }
 
-/** Not a live region: it renders no role and no `aria-live`, never changes its
- * label or icon after a copy, and announces nothing. The application speaks
- * the result — route `onCopy` through its announcer or a Toast (D86).
+/** Copies `value` to the clipboard when pressed. A `Button` with a leading
+ * `IconCopy` and a visible label; the icon only reinforces the word.
  *
- * Copies `value` to the clipboard when pressed. A `Button` with a leading
- * `IconCopy` and a visible label; the icon only reinforces the word. */
+ * It says nothing about the result: it is not a live region and never changes
+ * its label or icon after a copy. The application speaks the result: route
+ * `onCopy` through its announcer or a Toast (D86). */
 export function CopyButton({
   value,
   label,

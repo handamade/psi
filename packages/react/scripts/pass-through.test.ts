@@ -50,6 +50,10 @@ describe("passThroughLine (D205)", () => {
     expect(passThroughLine(true, "ButtonHTMLAttributes", ["id", "disabled", "onClick", "style", "title"])).toBe(
       "Every other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `id` and `style`, and so does any `data-*` or `aria-*`.",
     );
+    expect(passThroughLine(true, "ButtonHTMLAttributes", ["id", "onClick"], ["onClick"])).toContain("such as `id`,");
+    expect(passThroughLine(true, "ButtonHTMLAttributes", ["onClick"], ["onClick"])).toBe(
+      "Every other `ButtonHTMLAttributes` prop reaches its element too, and so does any `data-*` or `aria-*`.",
+    );
     expect(passThroughLine(true, null, [])).toContain("Any other `data-*`");
     expect(passThroughLine(false, null, [])).toContain("does not reach the page");
     expect(passThroughLine(null, null, [])).toBe("");
@@ -71,6 +75,7 @@ describe("the generated manifest and docs", () => {
   });
 
   it("tell a reader of Button's page that onClick works", () => {
-    expect(doc("Button")).toMatch(/\|\n\nEvery other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`/);
+    expect(doc("Button")).toMatch(/^\| `onClick` \|/m);
+    expect(doc("Button")).toMatch(/\|\n\nEvery other `ButtonHTMLAttributes` prop reaches its element too, such as `/);
   });
 });

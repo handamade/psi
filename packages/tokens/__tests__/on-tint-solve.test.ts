@@ -82,7 +82,7 @@ describe("on-tint inks of a custom theme (D173)", () => {
   it("follows a theme's own status colour: as it is when it passes, else its hue where it does", () => {
     const own = (l: number): CustomerTheme => ({
       palette: { ...defaultPalette, plum: { l: 0.5, c: 0.15, h: 340 } },
-      slots: { ...defaultSlots, plum: "plum" },
+      slots: { ...defaultSlots, plum: "plum" } as CustomerTheme["slots"],
       overrides: { fgDanger: token({ from: { type: "slot", name: "plum" }, l: set(l) }) },
     });
     const ink = (c: CustomerTheme) => resolve(mergeCustomerTheme(c), c.palette, c.slots);

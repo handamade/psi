@@ -32,6 +32,7 @@ const components = [button, dialog, tag];
 describe("renderPreset", () => {
   // Inlined from packages/react/patterns/destructive-confirm.json (per task-3 brief).
   const confirm: Pattern = {
+    requires: [],
     id: "destructive-confirm",
     intent: "Dialog confirming a destructive action",
     match: ["delete confirmation", "are you sure", "destructive dialog", "confirm delete"],
@@ -106,6 +107,7 @@ describe("renderPreset", () => {
     ];
 
     const rowActions: Pattern = {
+      requires: [],
       id: "menu-compose-test",
       intent: "Overflow action menu",
       match: ["row actions"],
@@ -142,6 +144,7 @@ describe("renderPreset", () => {
 
   it('escapes " as &quot; in an attribute position, leaves it raw as a text child', () => {
     const withQuote: Pattern = {
+      requires: [],
       id: "quote-test",
       intent: "test",
       match: ["m"],
@@ -169,6 +172,7 @@ describe("renderPreset", () => {
       { name: "Banner", slots: [], props: [] },
     ];
     const withBanner: Pattern = {
+      requires: [],
       id: "app-shell-banner-test",
       intent: "Shell with a page banner",
       match: ["banner"],
@@ -198,5 +202,19 @@ describe("renderPreset", () => {
       },
     };
     expect(renderPreset(pattern, components)).toContain('<option value="10">10</option>');
+  });
+
+  it("prints an object prop as an object, a quoted key only where it needs one (D208)", () => {
+    const pattern: Pattern = {
+      id: "o", intent: "i", match: ["m"], parameters: [], content: {}, gaps: [], requires: [],
+      compose: {
+        component: "Dialog",
+        slots: {
+          body: [{ component: "span", props: { style: { maxInlineSize: 160, marginBlock: "auto", "--x-y": 1 } }, slots: { body: ["Name"] } }],
+          footer: [{ component: "Button" }],
+        },
+      },
+    };
+    expect(renderPreset(pattern, components)).toContain('<span style={{ maxInlineSize: 160, marginBlock: "auto", "--x-y": 1 }}>Name</span>');
   });
 });

@@ -7,15 +7,15 @@ import type { ComboboxOption } from "../../src/index.js";
 const options: ComboboxOption[] = [{ value: "ber", label: "Berlin" }];
 
 // Single: string | null.
-<Combobox options={options} value="ber" onChange={(value: string | null) => value} />;
+<Combobox options={options} value="ber" onValueChange={(value: string | null) => value} />;
 <Combobox options={options} defaultValue={null} size={24} />;
 // @ts-expect-error a single-select reports one value, not an array
-<Combobox options={options} onChange={(values: string[]) => values} />;
+<Combobox options={options} onValueChange={(values: string[]) => values} />;
 // @ts-expect-error a single-select's value is not an array
 <Combobox options={options} value={["ber"]} />;
 
 // Multi: string[].
-<Combobox multiple options={options} value={["ber"]} onChange={(values: string[]) => values} />;
+<Combobox multiple options={options} value={["ber"]} onValueChange={(values: string[]) => values} />;
 <Combobox multiple options={options} size={32} />;
 <Combobox multiple options={options} size={48} />;
 // @ts-expect-error a 24px Tag doesn't fit inside a 24px control

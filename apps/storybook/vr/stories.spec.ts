@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { storyFinished } from "./story-finished";
 
 // D167: without this, Playwright runs one file's tests in one worker, so this
 // file's ~1270 screenshots ran serially on 1 of the 4 workers (14.5 of 17.8 min
@@ -27,6 +28,7 @@ for (const s of stories) {
       // `vr:true` tells play functions they run for the camera (tooltip
       // stories open their bubbles only then — HAN-39).
       await page.goto(`/iframe.html?id=${s.id}&globals=theme:${theme};vr:true`, { waitUntil: "networkidle" });
+      await storyFinished(page);
       if (s.id.startsWith("components-tooltip") && !s.id.startsWith("components-tooltip--at-a-point")) {
         // Tooltip stories open the bubble via a play fn (hover + 150ms delay);
         // wait for it deterministically instead of racing the fixed settle below.

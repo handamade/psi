@@ -4,10 +4,10 @@ import { isKey } from "./focusKey.js";
 import { Announcement } from "./Announcement.js";
 import { Toast } from "./Toast.js";
 import { ToastProvider } from "./ToastProvider.js";
-import type { ToastHandle } from "./ToastProvider.js";
 import { ToastRegion } from "./ToastRegion.js";
 import type { ToastRegionProps } from "./ToastRegion.js";
 import { useToast } from "./useToast.js";
+import type { ToastHandle } from "./useToast.js";
 
 const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
 

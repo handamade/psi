@@ -112,6 +112,6 @@ describe("manifest: icon details and hooks (D145)", () => {
     expect(hook.types.map((t) => t.name)).toEqual(["ToastOptions", "AnnounceOptions"]);
     const options = hook.types[0].fields;
     expect(options.find((f) => f.name === "message")!.required).toBe(true);
-    expect(options.find((f) => f.name === "variant")!.default).toBe('"neutral"');
+    expect(options.find((f) => f.name === "variant")!.default).toBe("neutral");
   });
 });

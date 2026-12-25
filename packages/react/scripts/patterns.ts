@@ -142,11 +142,12 @@ const CANONICAL_CARDINALITIES = new Set(["0..1", "1..1", "0..*", "1..*"]);
 const JSX_UNSAFE_TEXT = /[<{]/;
 
 /** Native elements a compose tree may name besides manifest components
- * (D127). Exactly `option`, so a preset can fill a `Select`; not "any
+ * (D127). `option`, so a preset can fill a `Select`, and `span`, which has no
+ * look of its own, so a label can be capped (D208); not "any
  * lowercase name", which would let a preset route around a Psi component with
  * raw HTML. An intrinsic node is not looked up in the manifest: its props are
  * only scanned for placeholders, and it takes only a `body` slot. */
-export const INTRINSIC_ELEMENTS: ReadonlySet<string> = new Set(["option"]);
+export const INTRINSIC_ELEMENTS: ReadonlySet<string> = new Set(["option", "span"]);
 
 /** Validates every pattern's compose tree against the manifest and the D45
  * slot contracts (D48 error classes 1-8, plus class 9: fill text must be
@@ -769,6 +770,10 @@ export function renderPreset(
         return typeof value === "number" ? `{${value}}` : `"${escapeAttr(String(value))}"`;
       }
       return `"${escapeAttr(resolveText(raw))}"`;
+    }
+    if (typeof raw === "object" && raw !== null) {
+      const fields = Object.entries(raw).map(([key, value]) => `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${JSON.stringify(value)}`);
+      return `{{ ${fields.join(", ")} }}`;
     }
     return `{${raw}}`; // number | boolean literal
   };

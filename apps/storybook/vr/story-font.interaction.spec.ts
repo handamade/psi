@@ -1,6 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { storyFinished } from "./story-finished";
+
+// D208: one page each, so the 500 and more of them share the workers.
+test.describe.configure({ mode: "parallel" });
 
 /** D107 — the preview models a consumer's app root, which sets the body font
  * as well as the background. Before D107 it set only background and colour,
@@ -20,16 +24,11 @@ const stories = Object.values(index.entries).filter((e) => e.type === "story");
 
 for (const s of stories) {
   test(`${s.id} sets every text in a Psi font stack @interaction`, async ({ page }) => {
-    // Wait for Storybook's own `finished` phase (render and play function done):
-    // far cheaper than networkidle. (`sb-show-main` on <body> is set before
-    // the story renders, so waiting on it checked an empty page and passed
-    // with the bug present.)
+    // Far cheaper than networkidle. (`sb-show-main` on <body> is set before the
+    // story renders, so waiting on it checked an empty page and passed with the
+    // bug present.)
     await page.goto(`/iframe.html?id=${s.id}&globals=theme:light;vr:true`, { waitUntil: "load" });
-    await page.waitForFunction(() => {
-      const preview = (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
-        .__STORYBOOK_PREVIEW__;
-      return preview?.currentRender?.phase === "finished";
-    });
+    await storyFinished(page);
     const strays = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
       const stacks = ["sans", "mono", "serif", "display", "heading"].map((r) => {

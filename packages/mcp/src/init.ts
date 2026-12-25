@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ComponentEntry, PsiIndex } from "./types.js";
+import type { UtilityFamily } from "./utilities.js";
 import { loadIndex } from "./load-index.js";
 
 export const START_MARKER = "<!-- psi:agents:start -->";
@@ -17,7 +18,8 @@ function axes(c: ComponentEntry): string {
   return parts.length ? ` — ${parts.join("; ")}` : "";
 }
 
-export function renderAgentsBlock(index: Pick<PsiIndex, "version" | "themes" | "components">): string {
+export function renderAgentsBlock(index: Pick<PsiIndex, "version" | "themes" | "components" | "topics">): string {
+  const utilities = (index.topics.utilities as { families?: UtilityFamily[] } | undefined)?.families ?? [];
   return [
     START_MARKER,
     `# Psi (Ψ) design system — agent guide`,
@@ -28,9 +30,12 @@ export function renderAgentsBlock(index: Pick<PsiIndex, "version" | "themes" | "
     "- Sizes are px numbers (24 | 32 | 40 | 48), never S/M/L.",
     "- Variants are flat: accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline. One accent per visual group (Tags exempt, D40); danger on an action only for a destructive one; on a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking.",
     "- Never hardcode colors — bind var(--psi-*) custom properties.",
-    "- Import all four token CSS files: base.css, one theme css, components.css, utilities.css (utilities is REQUIRED — .psi-container + reduced-motion zeroing) — PLUS @handamade/psi-react/styles (component CSS; separate export, never auto-imported).",
+    "- Import all four token CSS files: base.css, one theme css, components.css, utilities.css (utilities is REQUIRED — .psi-container + the reduced-motion rule) — PLUS @handamade/psi-react/styles (component CSS; separate export, never auto-imported).",
     `- Pages that draw charts (@handamade/psi-charts: ${index.components.filter((c) => c.package === "@handamade/psi-charts").map((c) => c.name).join(", ")}) also import @handamade/psi-charts/styles, a sixth stylesheet; without it every chart renders unstyled.`,
     `- Themes: ${index.themes.join(" | ")} — set data-psi-theme on <html> or a subtree root.`,
+    ...(utilities.length
+      ? [`- Utility classes, all in utilities.css: ${utilities.map((u) => `\`${u.prefix}\``).join(", ")}. Take one before writing CSS; get \`topic:utilities\` says what each sets.`]
+      : []),
     "- Before composing multi-component UI, search for a matching pattern and ask its clarifying parameters; only freehand when no pattern matches.",
     "",
     `## Components (${index.components.length})`,

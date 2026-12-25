@@ -42,7 +42,8 @@ describe("TableToolbarPattern (D169)", () => {
     setup([{ id: "a", label: "Status = Pending" }]);
     await userEvent.click(screen.getByRole("button", { name: "Export" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "CSV", hidden: true }));
-    const alert = await screen.findByRole("alert");
+    // The toast region has an empty alert of its own.
+    const alert = (await screen.findByText("Too many rows to export.")).closest<HTMLElement>("[role=alert]")!;
     const row = screen.getByRole("group", { name: "Active filters" }).parentElement!;
     expect(row.contains(alert)).toBe(false);
     expect(row.nextElementSibling).toBe(alert);

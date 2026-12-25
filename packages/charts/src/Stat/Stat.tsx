@@ -1,5 +1,5 @@
 import { Text } from "@handamade/psi-react";
-import { useId } from "react";
+import { useId, type Ref } from "react";
 import { checkData } from "../internal/checkData";
 import { cellAt, column, isMissing, numberAt } from "../internal/columns";
 import { cx } from "../internal/cx";
@@ -26,6 +26,8 @@ export interface StatProps {
   locale?: string;
   /** On the root. */
   className?: string;
+  /** Forwarded ref to the root (D208). */
+  ref?: Ref<HTMLDivElement>;
 }
 
 const CHANGE: Column = { key: "change", kind: "percent", signed: true };
@@ -33,7 +35,7 @@ const CHANGE: Column = { key: "change", kind: "percent", signed: true };
 /** One headline figure, formatted from its column (D166), with an optional signed change: an arrow, the difference, the percent change and `compareLabel`. Tone comes from --psi-chart-up and --psi-chart-down; the sign and the arrow carry the direction without colour. A group named by its label.
  *
  * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the figure is 18/28, not 24/32. */
-export function Stat({ data, label, field, compare, goodDirection = "up", compareLabel, locale, className }: StatProps) {
+export function Stat({ data, label, field, compare, goodDirection = "up", compareLabel, locale, className, ref }: StatProps) {
   const labelId = useId();
   const formats = useChartFormats(locale);
   const words = useChartWords({ compareLabel });
@@ -58,7 +60,7 @@ export function Stat({ data, label, field, compare, goodDirection = "up", compar
     };
   }
   return (
-    <div className={cx(styles.stat, className)} role="group" aria-labelledby={labelId}>
+    <div ref={ref} className={cx(styles.stat, className)} role="group" aria-labelledby={labelId}>
       <Text as="span" id={labelId} size={12} tone="secondary">{label}</Text>
       <p className={styles.statValue}>{formatCell(cellAt(row, field), col, formats)}</p>
       {delta ? (

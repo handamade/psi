@@ -9,7 +9,7 @@ import type { Cell, Column, ColumnKind, Row, TypedTable } from "@handamade/psi-c
 
 ## TypedTable
 
-The data every chart draws (D166): typed columns, and rows by column key.
+The data every chart draws: typed columns, and rows by column key.
 
 | Field | Type | Default | Required | Description |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ The data every chart draws (D166): typed columns, and rows by column key.
 
 ## Column
 
-A column: its key, and how its cells are written (D187). The rest of it is `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first day), an ISO date and time, or milliseconds since 1970. Changed in 0.47.0: `kind` can be `rate`, and `grain` can be `hour`, `minute` or `second`: give a `switch` or a `Record` over all of them the new ones. A percent is written the locale's own way ("12,5 %" in German), and a negative number has a true minus (U+2212): compare numbers, not their text.
+A column: its key, and how its cells are written. The rest of it is `psi-react`'s `ValueFormat`, so `useFormat` writes a table of your own the same way. A `time` cell is YYYY, YYYY-MM, YYYY-MM-DD (a week is its first day), an ISO date and time, or milliseconds since 1970. Changed in 0.47.0: `kind` can be `rate`, and `grain` can be `hour`, `minute` or `second`: give a `switch` or a `Record` over all of them the new ones. A percent is written the locale's own way ("12,5 %" in German), and a negative number has a true minus (U+2212): compare numbers, not their text.
 
 | Field | Type | Default | Required | Description |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ A column: its key, and how its cells are written (D187). The rest of it is `psi-
 | `kind` | `"label" \| "time" \| "money" \| "count" \| "rate" \| "percent"` | — | yes | `money` is in integer minor units, `percent` in points (12.5 is 12.5%). `rate` is a number with set places, such as an exchange rate. |
 | `currency` | `string` | — | no | ISO 4217 code. Required for "money": Psi does not guess a currency. |
 | `decimals` | `number \| readonly [number, number]` | — | no | Decimal places: a number, or `[least, most]`. Unset: money has its currency's, a count up to 3, a rate 4 and a percent 1. |
-| `notation` | `"standard" \| "compact" \| "short"` | "standard" | no | For large numbers. `compact` is the locale's own ("€1.3m", "1,3 Mio. €"). `short` is the shorthand traders write ("+5.00m", "250k"). It has no places for thousands and two above. |
+| `notation` | `"standard" \| "compact" \| "short"` | standard | no | For large numbers. `compact` is the locale's own ("€1.3m", "1,3 Mio. €"). `short` is the shorthand traders write ("+5.00m", "250k"). It has no places for thousands and two above. |
 | `signed` | `boolean` | — | no | Always show + or −, and neither on zero (a change). |
 | `grain` | `"second" \| "minute" \| "hour" \| "day" \| "week" \| "month" \| "year"` | — | no | For "time". Unset: what the value itself is written to. |
 | `timeZone` | `string` | — | no | For "time", an IANA name such as "Europe/London". It moves only a value that names an instant: one with `Z` or an offset, or milliseconds since 1970. Unset: `PsiProvider`'s, then UTC. |

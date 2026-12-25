@@ -29,7 +29,7 @@ const tag: ManifestComponent = { name: "Tag", slots: [], props: [] };
 const components = [button, dialog, tag];
 const contracts = { "inline-content": ["Tag"] };
 
-const base = (over: Partial<Pattern>): Pattern => ({
+const base = (over: Partial<Pattern> | Record<string, unknown>): Pattern => ({
   id: "p", intent: "i", match: ["m"], parameters: [], content: {}, gaps: [], requires: [],
   compose: { component: "Button" }, ...over,
 });
@@ -348,6 +348,10 @@ describe("intrinsic option nodes (D127)", () => {
 
   it("accepts an option, which is no manifest component", () => {
     expect(() => ok(options())).not.toThrow();
+  });
+
+  it("accepts a span, for a label that is capped (D208)", () => {
+    expect(() => ok(options({ component: "span", props: { style: { maxInlineSize: 160 } } }))).not.toThrow();
   });
 
   it("still rejects any other lowercase name", () => {

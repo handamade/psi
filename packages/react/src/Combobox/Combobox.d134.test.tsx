@@ -42,7 +42,7 @@ describe("D134 · Escape restores the shown label (single-select)", () => {
 
   it("two Escapes and a blur keep the picked value", async () => {
     const onChange = vi.fn();
-    render(<><Combobox options={cities} aria-label="City" defaultValue="ber" onChange={onChange} name="city" /><button>Next</button></>);
+    render(<><Combobox options={cities} aria-label="City" defaultValue="ber" onValueChange={onChange} name="city" /><button>Next</button></>);
     await userEvent.type(input(), "x{Escape}{Escape}");
     expect(input()).toHaveValue("Berlin");
     await userEvent.tab();
@@ -75,7 +75,7 @@ describe("D134 · Escape restores the shown label (single-select)", () => {
 
   it("Escape restores emptied text too: it never clears a value", async () => {
     const onChange = vi.fn();
-    render(<><Combobox options={cities} aria-label="City" defaultValue="ber" onChange={onChange} /><button>Next</button></>);
+    render(<><Combobox options={cities} aria-label="City" defaultValue="ber" onValueChange={onChange} /><button>Next</button></>);
     await userEvent.clear(input());
     await userEvent.keyboard("{Escape}");
     expect(input()).toHaveValue("Berlin");
@@ -94,7 +94,7 @@ describe("D134 · Escape restores the shown label (single-select)", () => {
 describe("D134 · Enter settles edited text (single-select)", () => {
   it("open with nothing highlighted: reverts unmatched text, closes, never submits", async () => {
     const onChange = vi.fn();
-    const onSubmit = inForm(<Combobox options={cities} aria-label="City" defaultValue="ber" onChange={onChange} />);
+    const onSubmit = inForm(<Combobox options={cities} aria-label="City" defaultValue="ber" onValueChange={onChange} />);
     await userEvent.type(input(), "qq");
     expect(isOpen()).toBe(true);
     expect(input()).not.toHaveAttribute("aria-activedescendant");
@@ -107,7 +107,7 @@ describe("D134 · Enter settles edited text (single-select)", () => {
 
   it("open with nothing highlighted and emptied text: clears the value, as blur does", async () => {
     const onChange = vi.fn();
-    render(<Combobox options={[]} filter={false} aria-label="City" defaultValue="ber" valueLabel="Berlin" onChange={onChange} />);
+    render(<Combobox options={[]} filter={false} aria-label="City" defaultValue="ber" valueLabel="Berlin" onValueChange={onChange} />);
     await userEvent.clear(input());
     expect(isOpen()).toBe(true);
     await userEvent.keyboard("{Enter}");
@@ -146,7 +146,7 @@ describe("D134 · Enter settles edited text (single-select)", () => {
 describe("D134 · multi-select keeps D130's Escape and Enter", () => {
   it("Escape open keeps the search text; Escape closed clears it; values stay", async () => {
     const onChange = vi.fn();
-    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams"]} onChange={onChange} />);
+    render(<Combobox multiple options={cities} aria-label="Cities" defaultValue={["ams"]} onValueChange={onChange} />);
     await userEvent.type(input(), "be{Escape}");
     expect(isOpen()).toBe(false);
     expect(input()).toHaveValue("be");

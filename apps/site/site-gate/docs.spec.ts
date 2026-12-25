@@ -5,7 +5,7 @@ import { componentPages } from "../../../packages/docs/src/pages";
 import { BASE, runAxe } from "./helpers";
 
 const TOKEN_SLUGS = ["color", "typography", "display", "spacing", "motion", "layout"];
-const GUIDE_IDS = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "overlays", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices", "forms"];
+const GUIDE_IDS = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "overlays", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices", "forms", "shortcuts"];
 
 
 test.describe("docs without JavaScript", () => {

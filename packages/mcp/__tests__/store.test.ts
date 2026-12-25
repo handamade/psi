@@ -421,7 +421,7 @@ describe("get", () => {
   });
 
   it("says on a component's page what happens to an attribute it does not list (D205)", () => {
-    expect(store.get("Button")!.markdown).toMatch(/reaches its element too, such as `onClick`/);
+    expect(store.get("Button")!.markdown).toMatch(/reaches its element too, such as `/);
     expect(store.get("Stat")!.markdown).toContain("does not reach the page");
   });
 

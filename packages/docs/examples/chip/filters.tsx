@@ -20,8 +20,8 @@ export default function ChipFilters() {
     <Stack>
       <ChipGroup aria-label="Status" multiple value={chosen} onValueChange={setChosen}>
         {statuses.map((s) => (
-          <Chip key={s.value} value={s.value}>
-            {s.label} <Count value={invoices.filter((i) => i.status === s.value).length} />
+          <Chip key={s.value} value={s.value} count={<Count value={invoices.filter((i) => i.status === s.value).length} />}>
+            {s.label}
           </Chip>
         ))}
       </ChipGroup>

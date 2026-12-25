@@ -18,7 +18,18 @@
           "component": "Field",
           "slots": {
             "label": ["{content:select-label}"],
-            "body": [{ "component": "Select", "props": { "size": 32 } }]
+            "body": [
+              {
+                "component": "Select",
+                "props": { "size": 32 },
+                "slots": {
+                  "body": [
+                    { "component": "option", "props": { "value": "" }, "slots": { "body": ["{content:all-option}"] } },
+                    { "component": "option", "slots": { "body": ["{content:option}"] } }
+                  ]
+                }
+              }
+            ]
           }
         },
         { "component": "Button", "props": { "type": "submit", "variant": "accent", "size": 32 }, "content": "find-label" }
@@ -30,6 +41,8 @@
     "form-label": "Filters",
     "text-label": "[field name]",
     "select-label": "[field name]",
+    "all-option": "All",
+    "option": "[a choice]",
     "find-label": "Find"
   },
   "gaps": []

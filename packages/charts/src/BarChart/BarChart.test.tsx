@@ -220,7 +220,7 @@ describe("BarChart", () => {
     // outer edge of the stroke: 1px beyond the path
     const top = (p: Element) => pathBox(p).top - 1;
     const bottom = (p: Element) => pathBox(p).bottom + 1;
-    const [rent, food, travel, other] = segs as [Element, Element, Element, Element];
+    const [rent, food, travel, other] = segs as Element[] as [Element, Element, Element, Element];
     expect(top(rent) - bottom(food)).toBeCloseTo(2);
     expect(top(food) - bottom(travel)).toBeCloseTo(2);
     expect(top(travel) - bottom(other)).toBeCloseTo(2);

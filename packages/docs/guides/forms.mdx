@@ -56,6 +56,21 @@ function ShareForm({ save }: { save: (share: string) => void }) {
 
 The second argument of `onValueChange` is the problem at that moment. Text the field cannot read gives the value `null`, as an empty field does, so look at both.
 
+## An error without a visible label
+
+A filter in a toolbar often has no visible label: its name is an `aria-label`. When what is typed there can be wrong, such as a date or a number, it still needs a place for the error. Put it in a `Field` without a `label`. The message stands below the control and is connected to it, and the control keeps its `aria-label`:
+
+```tsx
+<Toolbar style={{ alignItems: "flex-start" }}>
+  <Input type="search" aria-label="Search orders" />
+  <Field error={problem ? "Enter a number from 0 to 100." : undefined}>
+    <NumberInput aria-label="Smallest share" unit="%" min={0} max={100} onProblemChange={setProblem} />
+  </Field>
+</Toolbar>
+```
+
+A `Toolbar` centres its controls, so without `alignItems` the others would move down when the error comes. A row of fields that all have visible labels uses `align="start"` instead.
+
 ## Bind a control to a form library
 
 A library that binds a plain field by its `name` reads the text of an `<input>`. That is right for `Input` and `Textarea`. It is wrong for `NumberInput`, the date pickers and `Combobox`: their text is what the reader sees, such as `1,234.50` or `24/12/2026`, and their value is something else, such as `"1234.50"` or `"2026-12-24"`. **Give these their value and take it from their callback.**
@@ -66,7 +81,7 @@ A library that binds a plain field by its `name` reads the text of an `<input>`.
 | `NumberInput` | `value`, a decimal string or `null` | `onValueChange` |
 | `DatePicker` | `value`, `YYYY-MM-DD` or `null` | `onValueChange` |
 | `DateRangePicker` | `value`, `{ start, end }`, each of them that | `onValueChange` |
-| `Combobox` | `value`, a string or `null`; with `multiple`, a list | `onChange`, with the value |
+| `Combobox` | `value`, a string or `null`; with `multiple`, a list | `onValueChange`, with the value |
 | `RadioGroup` | `value`, a string | `onValueChange` |
 | `CheckboxGroup` | `value`, a list of strings | `onValueChange` |
 

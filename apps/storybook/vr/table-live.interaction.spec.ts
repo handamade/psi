@@ -98,8 +98,10 @@ test("a flash holds, fades and leaves nothing, and a cell out of view gets none 
   const held = await flashOf(page, 2);
   expect(held.fading).toBe(false);
   expect(held.background).not.toBe(rest.background);
-  await expect.poll(async () => (await flashOf(page, 2)).fading, { intervals: [20] }).toBe(true);
-  expect((await flashOf(page, 2)).animations).toEqual([350]);
+  // One look for both: on a busy machine the fade is over before a second one (D208).
+  let fade = held;
+  await expect.poll(async () => (fade = await flashOf(page, 2)).fading, { intervals: [20] }).toBe(true);
+  expect(fade.animations).toEqual([350]);
   await expect.poll(async () => (await flashOf(page, 2)).flash, { timeout: 5000 }).toBeNull();
   expect(await flashOf(page, 2)).toEqual(rest);
 
@@ -239,30 +241,39 @@ test("a header of three rows with no body gives the frame its edge in every colu
   expect([m.start, m.end]).toEqual([m.inner, m.inner]);
 });
 
-test("no row of an earlier table story grew, but for wrapped text @interaction", async ({ page }) => {
+// D208: a test for each story. All of them in one took most of its 30 s, and a
+// failure hid the stories after it.
+test.describe("no row of an earlier table story grew, but for wrapped text", () => {
+  test.describe.configure({ mode: "parallel" });
   const index = JSON.parse(readFileSync(join(import.meta.dirname, "../storybook-static/index.json"), "utf8")) as {
     entries: Record<string, { id: string; type: string; title: string }>;
   };
   const ids = Object.values(index.entries).filter((e) => e.type === "story" && /table|copyable|cursor/i.test(e.title + e.id) && !e.id.startsWith("data-table-live")).map((e) => e.id);
-  expect(ids.length).toBeGreaterThan(15);
+
+  test("the stories are found @interaction", () => {
+    expect(ids.length).toBeGreaterThan(15);
+  });
+
   for (const id of ids) {
-    await page.goto(`/iframe.html?id=${id}&globals=theme:light`);
-    await page.waitForSelector("#storybook-root > *");
-    const grown = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll("#storybook-root tr")];
-      const heights = () => rows.map((r) => r.getBoundingClientRect().height);
-      const now = heights();
-      document.querySelectorAll<HTMLElement>("#storybook-root table").forEach((t) => t.style.setProperty("--_psi-table-cell-y", "0px"));
-      const before = heights();
-      // A row with a cell whose text wraps does grow, by the space it now keeps.
-      const wraps = (row: Element) => [...(row as HTMLTableRowElement).cells].some((cell) => {
-        const range = document.createRange();
-        range.selectNodeContents(cell);
-        const tops = [...range.getClientRects()].map((r) => r.top);
-        return Math.max(...tops) - Math.min(...tops) >= 12;
+    test(`${id} @interaction`, async ({ page }) => {
+      await page.goto(`/iframe.html?id=${id}&globals=theme:light`);
+      await page.waitForSelector("#storybook-root > *");
+      const grown = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll("#storybook-root tr")];
+        const heights = () => rows.map((r) => r.getBoundingClientRect().height);
+        const now = heights();
+        document.querySelectorAll<HTMLElement>("#storybook-root table").forEach((t) => t.style.setProperty("--_psi-table-cell-y", "0px"));
+        const before = heights();
+        // A row with a cell whose text wraps does grow, by the space it now keeps.
+        const wraps = (row: Element) => [...(row as HTMLTableRowElement).cells].some((cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const tops = [...range.getClientRects()].map((r) => r.top);
+          return Math.max(...tops) - Math.min(...tops) >= 12;
+        });
+        return rows.flatMap((r, i) => (now[i] === before[i] || wraps(r) ? [] : [`${r.textContent!.slice(0, 40)}: ${before[i]} → ${now[i]}`]));
       });
-      return rows.flatMap((r, i) => (now[i] === before[i] || wraps(r) ? [] : [`${r.textContent!.slice(0, 40)}: ${before[i]} → ${now[i]}`]));
+      expect(grown).toEqual([]);
     });
-    expect(grown, id).toEqual([]);
   }
 });

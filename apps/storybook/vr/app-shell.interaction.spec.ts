@@ -545,7 +545,7 @@ const settled = (page: Page) =>
  * what is measured in the middle of a slide does not depend on how fast the
  * machine is. */
 const pressAndHold = async (page: Page) => {
-  const held = await page.getByRole("button", { name: "Menu" }).evaluate(async (menu) => {
+  const held = await page.getByRole("button", { name: "Menu" }).evaluate(async (menu: HTMLElement) => {
     menu.click();
     await new Promise((done) => setTimeout(done));
     const running = document.getAnimations();
@@ -615,7 +615,7 @@ test("under reduced motion the sliding sidebar closes at once @interaction", asy
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(story(SLIDING), { waitUntil: "networkidle" });
   // The slide is there and lasts 0.01ms: its length is read, not raced.
-  const lengths = await page.getByRole("button", { name: "Menu" }).evaluate(async (menu) => {
+  const lengths = await page.getByRole("button", { name: "Menu" }).evaluate(async (menu: HTMLElement) => {
     menu.click();
     await new Promise((done) => setTimeout(done));
     return document.getAnimations().map((animation) => Number(animation.effect!.getTiming().duration));

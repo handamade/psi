@@ -185,7 +185,7 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
 }
 
 /** Data table on native table semantics. Holds no state: sorting, selection,
- * open rows and pagination are the consumer's (D62, extending D50/D53). Rendering the
+ * open rows and pagination are the consumer's (D62). Rendering the
  * table again does not render its rows again: a row renders when its own
  * props, its own selection or the row settings change, so rows of your own
  * component wrapped in `memo` cost nothing when another row changes (D172).

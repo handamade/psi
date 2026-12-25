@@ -1,6 +1,6 @@
 {
   "id": "table-pagination",
-  "intent": "Page-size selector and page range control beneath a data table. The page-size label sits beside its select (D115). After a page change focus stays in the pager: on the button pressed, or on the current page's button when Previous or Next reaches an end and disables itself (D127). After Previous or Next the pager says the new page (D182), so it needs no caption focus, unlike cursor-pagination. When the rows are counted, give the pager itemCount and pageSize and it writes the range; while a page loads, give it busy (D200).",
+  "intent": "Page-size selector and page range control beneath a data table. The page-size label sits beside its select. After a page change focus stays in the pager: on the button pressed, or on the current page's button when Previous or Next reaches an end and disables itself. After Previous or Next the pager says the new page, so it needs no caption focus, unlike cursor-pagination. When the rows are counted, give the pager itemCount and pageSize and it writes the range; while a page loads, give it busy.",
   "match": ["pagination", "table pagination", "page controls", "rows per page", "paging"],
   "compose": {
     "component": "Toolbar",
