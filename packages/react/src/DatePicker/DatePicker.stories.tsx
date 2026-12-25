@@ -116,6 +116,11 @@ export const OpenWithTime: Story = {
   play: opened,
 };
 
+export const OpenWithTimeCompact: Story = {
+  render: (args, context) => <div data-psi-density="compact">{OpenWithTime.render!({ ...args, locale: "en-US" }, context)}</div>,
+  play: opened,
+};
+
 /** Quick choices, and the reason a day is off (D210). */
 export const Presets: Story = {
   render: (args) => (

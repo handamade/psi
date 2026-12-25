@@ -316,3 +316,19 @@ test("forced colours show one ring @interaction", async ({ page }) => {
   expect(await input.evaluate(ring)).toBe("none");
   expect(await input.locator("..").evaluate(ring)).toBe("solid");
 });
+
+/** D210: a prefix looks as Input's does, and a press on it is a press on the field. */
+test("a prefix stands where Input's does, and a press on it focuses the field @interaction", async ({ page }) => {
+  await open(page, "prefix");
+  const at = (label: string) =>
+    page.getByLabel(label, { exact: true }).evaluate((el) => {
+      const box = el.parentElement!.getBoundingClientRect();
+      const sign = el.previousElementSibling!;
+      const { left, top } = sign.getBoundingClientRect();
+      const { color, fontSize } = getComputedStyle(sign);
+      return { sign: left - box.left, top: top - box.top, text: el.getBoundingClientRect().left - box.left, height: box.height, color, fontSize };
+    });
+  expect(await at("Price")).toEqual(await at("Reference"));
+  await page.getByText("$", { exact: true }).first().click();
+  await expect(page.getByLabel("Price", { exact: true })).toBeFocused();
+});

@@ -79,7 +79,7 @@ A library that binds a plain field by its `name` reads the text of an `<input>`.
 | --- | --- | --- |
 | `Input`, `Textarea`, `Select` | `value` | `onChange`, with an event |
 | `NumberInput` | `value`, a decimal string or `null` | `onValueChange` |
-| `DatePicker` | `value`, `YYYY-MM-DD` or `null` | `onValueChange` |
+| `DatePicker` | `value`, `YYYY-MM-DD` or `null`; with `time`, `YYYY-MM-DDTHH:mm` | `onValueChange` |
 | `DateRangePicker` | `value`, `{ start, end }`, each of them that | `onValueChange` |
 | `Combobox` | `value`, a string or `null`; with `multiple`, a list | `onValueChange`, with the value |
 | `RadioGroup` | `value`, a string | `onValueChange` |
@@ -98,7 +98,7 @@ With React Hook Form, use `Controller` for them, not `register`:
         ref={field.ref}
         name={field.name}
         value={field.value}
-        onValueChange={(value) => field.onChange(value)}
+        onValueChange={(value, problem) => field.onChange(problem === "unreadable" ? "" : value)}
         onBlur={field.onBlur}
         unit="%"
         showProblem={false}
@@ -107,6 +107,40 @@ With React Hook Form, use `Controller` for them, not `register`:
   )}
 />
 ```
+
+`DatePicker` is bound in the same way. A `DateRangePicker` has two dates, and its `ref` is a box, so leave the `ref` out:
+
+```tsx
+<DateRangePicker
+  value={field.value}
+  onValueChange={(value, problem) =>
+    field.onChange(problem === "unreadable" ? { start: value.start ?? "", end: value.end ?? "" } : value)
+  }
+/>
+```
+
+The `""` is what lets the library empty the field again. The next part says why.
+
+## Empty a field that holds unreadable text
+
+`1,5x` in a `NumberInput` and `24/13/2026` in a date field stay as typed, and their value is `null`, as if the field were empty. So setting `null` changes nothing, and the text stays.
+
+`null` and `""` are both no value, and **a change from one to the other replaces the text**. Keep `""` while the text cannot be read, and `null` empties the field:
+
+```tsx
+const [share, setShare] = useState<string | null>(null);
+
+<NumberInput value={share} onValueChange={(value, problem) => setShare(problem === "unreadable" ? "" : value)} />
+<Button onClick={() => setShare(null)}>Clear</Button>
+```
+
+It is the same for `DatePicker`, and for `DateRangePicker`, where a change of either end replaces the unreadable text of both. In your own checks and before you save, treat `""` as no value.
+
+With the bindings above, `reset()`, `resetField("share")` and `setValue("share", null)` of React Hook Form all empty the field, or put its default back. Bound with `field.onChange(value)` alone, none of them does when the default is `null`, because the library sees no change. A new `key` on the field also empties it, and moves the focus out of it if it was there.
+
+A field without `value` needs none of this: `form.reset()` puts its `defaultValue` back, whatever its text was.
+
+Changed in 0.49.0: a change of `value` from `null` to `""` or back did nothing, and unreadable text stayed.
 
 ## Move the focus to the first error
 

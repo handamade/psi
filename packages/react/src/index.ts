@@ -165,9 +165,9 @@ export type { NumberInputProps, NumberInputProblem } from "./NumberInput/NumberI
 export { Calendar } from "./Calendar/Calendar.js";
 export type { CalendarProps, DateMark, Weekday } from "./Calendar/Calendar.js";
 export { DatePicker } from "./DatePicker/DatePicker.js";
-export type { DatePickerProps, DatePickerProblem } from "./DatePicker/DatePicker.js";
+export type { DatePickerProps, DatePickerProblem, DatePreset, TimePrecision } from "./DatePicker/DatePicker.js";
 export { DateRangePicker } from "./DatePicker/DateRangePicker.js";
-export type { DateRangePickerProps, DateRangePickerProblem, DateRange } from "./DatePicker/DateRangePicker.js";
+export type { DateRangePickerProps, DateRangePickerProblem, DateRange, DateRangePreset } from "./DatePicker/DateRangePicker.js";
 export { FileTrigger } from "./FileTrigger/FileTrigger.js";
 export type { FileTriggerProps } from "./FileTrigger/FileTrigger.js";
 export { Split } from "./Split/Split.js";

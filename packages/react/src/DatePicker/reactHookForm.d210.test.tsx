@@ -8,7 +8,7 @@ import { DatePicker } from "./DatePicker.js";
 import { DateRangePicker } from "./DateRangePicker.js";
 import type { DateRange } from "./DateRangePicker.js";
 
-/** The bindings of the Forms guide, word for word. */
+/** The bindings of the Forms guide. */
 interface Values {
   share: string | null;
   date: string | null;
@@ -27,8 +27,10 @@ function App({ initial }: { initial: Values }) {
           <NumberInput
             aria-label="Share"
             locale="en"
-            {...field}
-            onChange={undefined}
+            ref={field.ref}
+            name={field.name}
+            value={field.value}
+            onBlur={field.onBlur}
             onValueChange={(value, problem) => field.onChange(problem === "unreadable" ? "" : value)}
           />
         )}
@@ -40,8 +42,10 @@ function App({ initial }: { initial: Values }) {
           <DatePicker
             aria-label="Date"
             locale="en-GB"
-            {...field}
-            onChange={undefined}
+            ref={field.ref}
+            name={field.name}
+            value={field.value}
+            onBlur={field.onBlur}
             onValueChange={(value, problem) => field.onChange(problem === "unreadable" ? "" : value)}
           />
         )}

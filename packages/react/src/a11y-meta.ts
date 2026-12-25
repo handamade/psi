@@ -422,7 +422,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter", behavior: "Shows a problem in the text, then submits the form as natively; a problem stops the submit." },
     ],
     notes:
-      "A text input, never type=number: the mouse wheel changes nothing (D178). With step it is role=spinbutton with aria-valuenow, aria-valuetext, aria-valuemin and aria-valuemax, each only when there is one; without step it is a plain text box, because its arrow keys change nothing. The unit is aria-hidden and is the first part of the description, so it is read once and is not in the name; unitLabel replaces a symbol that reads badly. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; with showProblem={false} it never does, and the form decides when to show the Field's error (D199). The field does not say what is wrong: put the words for onProblemChange in the Field's error. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: unitLabel, problemMessage.",
+      "A text input, never type=number: the mouse wheel changes nothing (D178). With step it is role=spinbutton with aria-valuenow, aria-valuetext, aria-valuemin and aria-valuemax, each only when there is one; without step it is a plain text box, because its arrow keys change nothing. The prefix and the unit are aria-hidden and are the first parts of the description, so each is read once and is not in the name; unitLabel replaces a symbol that reads badly. A prefix that is not text, such as an icon, is not read: say it in the label. An Enter that ends an Asian-language composition does nothing else, in Safari too (D210). A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; with showProblem={false} it never does, and the form decides when to show the Field's error (D199). The field does not say what is wrong: put the words for onProblemChange in the Field's error. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: unitLabel, problemMessage.",
   },
   Calendar: {
     keyboard: [
@@ -433,29 +433,31 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Enter / Space", behavior: "Chooses the day. On a switched-off day: nothing." },
     ],
     notes:
-      "role=grid, named by its month, with a row of columnheaders whose full names are read (D203). Each day is a <button role=gridcell> with the full date as its name, and after it the words of its mark. aria-selected is on the chosen day only, aria-current=date on today. A switched-off day has aria-disabled and stays reachable, so its date can be heard. With aria-label or aria-labelledby the root is a named group. The month buttons say the new month politely, through the PsiProvider or a live region of its own; announce={false} drops that. The marks are the grid's description. Translatable: previousLabel, nextLabel, and the labels in marks.",
+      "role=grid, named by its month, with a row of columnheaders whose full names are read (D203). Each day is a <button role=gridcell> with the full date as its name, and after it the words of its mark. aria-selected is on the chosen day only, aria-current=date on today. A switched-off day has aria-disabled and stays reachable, so its date can be heard, and after it the reason isDateUnavailable gives (D210). A line under the days shows that reason for the day under the pointer, else for the one with the focus; it is aria-hidden, since the day says it. With aria-label or aria-labelledby the root is a named group. The month buttons say the new month politely, through the PsiProvider or a live region of its own; announce={false} drops that. The marks are the grid's description. Translatable: previousLabel, nextLabel, and the labels in marks.",
   },
   DatePicker: {
     keyboard: [
       { keys: "Tab", behavior: "The field, then its calendar button. The clear button is not a tab stop." },
       { keys: "Alt+Arrow Down", behavior: "In the field: opens the calendar, with the focus on the chosen day, else today." },
-      { keys: "Enter", behavior: "In the field: shows a problem in the text, then submits the form as natively. On a day: chooses it and closes the calendar." },
+      { keys: "Enter", behavior: "In the field: shows a problem in the text, then submits the form as natively. On a day: chooses it and closes the calendar; with time the calendar stays, with the focus on the day. In the panel's time: takes it and closes the calendar." },
       { keys: "Esc", behavior: "Closes the calendar and changes nothing. A Dialog around it closes on the next Escape." },
+      { keys: "Tab in the calendar", behavior: "With time: from the days to the time, then to Done." },
       { keys: "In the calendar", behavior: "As in Calendar." },
     ],
     notes:
-      "A text input, and a button that opens a non-modal role=dialog with the Calendar in it (D203). The button and the dialog are named \"Choose date\" and the field's name; the button's description is the chosen date in full, so choosing a day, which hands the focus back to the button, is heard. The placeholder shows the form of a date and is not the only place to say it: put an unusual one in the Field's description. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; put the words for onProblemChange in the Field's error. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: openLabel, clearLabel, problemMessage.",
+      "A text input, and a button that opens a non-modal role=dialog with the Calendar in it (D203). The button and the dialog are named \"Choose date\" and the field's name; the button's description is the chosen date in full, so choosing a day, which hands the focus back to the button, is heard. The placeholder shows the form of a date and is not the only place to say it: put an unusual one in the Field's description. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; put the words for onProblemChange in the Field's error. With presets the buttons follow the field in the tab order and keep the focus when pressed; what they set is said once, through the PsiProvider or a role=status of the field's own, and announce={false} drops that (D210). An Enter that ends an Asian-language composition does nothing else, in Safari too. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: openLabel, clearLabel, timeLabel, doneLabel, problemMessage, and the labels in presets.",
   },
   DateRangePicker: {
     keyboard: [
       { keys: "Tab", behavior: "The start, the end, then the calendar button." },
       { keys: "Alt+Arrow Down", behavior: "In either field: opens the calendar." },
-      { keys: "Enter / Space", behavior: "On a day: the first press is one end, the second the other, in either order, and closes the calendar." },
+      { keys: "Enter / Space", behavior: "On a day: the first press is one end, the second the other, in either order, and closes the calendar; with time the calendar stays, with the focus on the day." },
       { keys: "Esc", behavior: "Closes the calendar and keeps the range there was." },
+      { keys: "Tab in the calendar", behavior: "With time: from the days to the start's time, the end's time, then to Done. Enter in a time takes it and closes the calendar." },
       { keys: "In the calendar", behavior: "As in Calendar." },
     ],
     notes:
-      "role=group around two text inputs named startLabel and endLabel, and one calendar button (D203). Name the group with a Field's label, aria-label or aria-labelledby; in a group Field the fieldset names it. The grid has aria-multiselectable, every day of the range aria-selected, and its first and last day say which they are. The line that asks for the start or the end is the grid's description, and a change of it is announced. A problem marks the field it is in, \"reversed\" the end. Translatable: startLabel, endLabel, startHint, endHint, openLabel, clearLabel, problemMessage.",
+      "role=group around two text inputs named startLabel and endLabel, and one calendar button (D203). Name the group with a Field's label, aria-label or aria-labelledby; in a group Field the fieldset names it. The grid has aria-multiselectable, every day of the range aria-selected, and its first and last day say which they are. The line that asks for the start or the end is the grid's description, and a change of it is announced. A problem marks the field it is in, \"reversed\" the end. Quick choices are as on DatePicker (D210). Translatable: startLabel, endLabel, startTimeLabel, endTimeLabel, doneLabel, startHint, endHint, openLabel, clearLabel, problemMessage, and the labels in presets.",
   },
   FileInput: {
     keyboard: [{ keys: "Enter / Space", behavior: "Opens the browser's file picker. One tab stop: the native input." }],
