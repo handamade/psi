@@ -22,7 +22,7 @@ Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `i
 |---|---|
 | Enter | Follows the link (native anchor behavior). |
 
-An <li> around one link (href, or your router's link as the only child), or around text for a level that has no page. current sets aria-current="page" on either. The current page's name is cut with an ellipsis when the row is too narrow for it; its full text stays in the page for assistive tech, and belongs in the page's heading for everyone.
+An <li> around one link (href, or your router's link as the only child), or around text for a level that has no page. current sets aria-current="page" on either. icon is aria-hidden and drawn before the name, inside the link; the name alone is read, and the "…" menu shows it alone. The current page's name is cut with an ellipsis when the row is too narrow for it; its full text stays in the page for assistive tech, and belongs in the page's heading for everyone.
 
 ## Theming
 

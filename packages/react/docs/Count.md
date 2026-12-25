@@ -8,7 +8,7 @@ A count: a number shown after a label, such as *Cards 238*, in a `NavItem`'s `co
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `value` | `number` | — | yes | The number, a non-negative integer. |
-| `max` | `number` | — | no | The largest number shown as it is. A larger `value` shows as `${max}+`, such as *999+*. Digits are plain, not locale-formatted. |
+| `max` | `number` | 999 | no | The largest number shown as it is. A larger `value` shows as `${max}+`, such as *999+*. Digits are plain, not locale-formatted. |
 | `tone` | `"neutral" \| "attention"` | neutral | no | `neutral` is a quiet bare number. `attention` is a filled pill in the warning tint and medium weight, so it differs by shape and weight, never by colour alone. Give an `attention` count a `label`: the tone is visual only. |
 | `label` | `string` | — | no | What a screen reader reads in place of the number, such as "4 stuck". Start it with the number shown, so a speech user can still name what they see. Without it, the visible text is the count's text. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
