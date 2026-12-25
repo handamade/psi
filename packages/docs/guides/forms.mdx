@@ -192,6 +192,14 @@ A field without `value` needs none of this: `form.reset()` puts its `defaultValu
 
 Changed in 0.49.0: a change of `value` from `null` to `""` or back did nothing, and unreadable text stayed.
 
+## Reset, disabled and read-only
+
+`<button type="reset">` and `form.reset()` bring every control back to its `defaultValue`. The controls with `onValueChange` report the value that came back, when it is another one. When you hold the values yourself, set your state in the form's `onReset` as well: Psi's own controls keep the `value` you pass, but the browser puts a `Select`, a `Checkbox` and a `Switch` back without telling you. React resets a form by itself after its `action` succeeds. A `RadioGroup` without a `defaultValue` goes back to none chosen and reports nothing, because its callback takes a string.
+
+A `disabled` control is not submitted, as in plain HTML. For a value that is fixed and still sent, use `readOnly` where the control has it, as `Input`, `Textarea`, `NumberInput` and `Combobox` do.
+
+Changed in 0.49.0: a reset did not reach `Combobox` and `RadioGroup`, and a disabled `Combobox` was submitted.
+
 ## Move the focus to the first error
 
 `ref` is the visible field on `Input`, `Textarea`, `Select`, `NumberInput`, `DatePicker` and `Combobox`, so `ref.current.focus()` works on each, and a library that keeps the `ref` moves the focus by itself.

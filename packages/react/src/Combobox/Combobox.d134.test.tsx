@@ -87,7 +87,7 @@ describe("D134 · Escape restores the shown label (single-select)", () => {
     const onInputChange = vi.fn();
     render(<Combobox options={cities} aria-label="City" defaultValue="ber" onInputChange={onInputChange} />);
     await userEvent.type(input(), "x{Escape}");
-    expect(onInputChange).toHaveBeenLastCalledWith("Berlin");
+    expect(onInputChange).toHaveBeenLastCalledWith("Berlin", "reverted");
   });
 });
 

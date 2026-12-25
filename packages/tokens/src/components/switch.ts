@@ -1,6 +1,8 @@
 /** Switch component tokens (--psi-switch-*). */
 export const switchVars: Record<string, string> = {
   fg: "var(--psi-fg-primary)",
+  // D211: the line under the label. Text the user reads, gated at 4.5.
+  "description-fg": "var(--psi-fg-secondary)",
   /** D122: the unchecked track is the gated control fill (3:1 on its surface,
    * and the white thumb 3:1 on it), not fillNeutral4 (1.10-1.27). */
   "track-bg": "var(--psi-fill-control)",

@@ -1,11 +1,17 @@
-import type { InputHTMLAttributes, Ref } from "react";
+import { useContext, useId } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref } from "react";
+import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import styles from "./switch.module.css";
 
 export interface SwitchProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "role" | "placeholder"> {
   /** Label text. */
-  children?: React.ReactNode;
+  children?: ReactNode;
+  /** A line under the label, such as what turning it on does (D211). It is the
+   * switch's description, not part of its name, and pressing it toggles the
+   * switch. */
+  description?: ReactNode;
   /** Forwarded ref to the underlying `<input type="checkbox" role="switch">` element. */
   ref?: Ref<HTMLInputElement>;
 }
@@ -24,12 +30,24 @@ export interface SwitchProps
  * `align-items: center`, and `flex-direction` alone does nothing. */
 export function Switch({
   children,
+  description,
   className,
   disabled,
   ref,
   ...rest
 }: SwitchProps) {
-  const wiring = useFieldWiring("Switch", rest, { choice: true });
+  const described = description != null && description !== false && description !== "";
+  const uid = useId();
+  const textId = `${uid}-text`;
+  const descriptionId = `${uid}-description`;
+  const wiring = useFieldWiring("Switch", rest, { choice: true, describedBy: described ? descriptionId : undefined });
+  // As on Checkbox: the description is inside the <label>, so that a press on it
+  // counts, and must not join the name. The Field's label comes first.
+  const field = useContext(FieldContext);
+  const named = described && children && rest["aria-label"] === undefined && rest["aria-labelledby"] === undefined;
+  const name = named
+    ? { "aria-labelledby": [field?.group ? undefined : field?.labelId, textId].filter(Boolean).join(" ") }
+    : undefined;
   const cls = [styles.label, disabled && styles.disabled, className]
     .filter(Boolean)
     .join(" ");
@@ -44,11 +62,13 @@ export function Switch({
         disabled={disabled}
         {...rest}
         {...wiring}
+        {...name}
       />
       <span className={styles.track} aria-hidden="true">
         <span className={styles.thumb} />
       </span>
-      {children && <span className={styles.text}>{children}</span>}
+      {children && <span id={named ? textId : undefined} className={styles.text}>{children}</span>}
+      {described && <span id={descriptionId} className={styles.description}>{description}</span>}
     </label>
   );
 }

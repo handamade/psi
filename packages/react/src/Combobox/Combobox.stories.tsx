@@ -34,6 +34,15 @@ const many: ComboboxOption[] = Array.from({ length: 40 }, (_, i) => ({
   label: `Item ${i + 1}`,
 }));
 
+const grouped: ComboboxOption[] = [
+  { value: "any", label: "Any warehouse" },
+  { value: "ams", label: "Amsterdam", group: "Europe" },
+  { value: "ber", label: "Berlin", group: "Europe" },
+  { value: "lis", label: "Lisbon", group: "Europe", disabled: true },
+  { value: "blr", label: "Bengaluru", group: "Asia" },
+  { value: "osa", label: "Osaka", group: "Asia" },
+];
+
 /** The VR runner opens a list only under its `vr` global, like Tooltip's
  * bubbles (HAN-39): in the canvas and on the docs page every story starts
  * closed, as in an app. Stories named Open… are the ones stories.spec.ts
@@ -195,12 +204,14 @@ export const CallerOwned: Story = {
         value={value}
         onValueChange={setValue}
         inputValue={text}
-        onInputChange={(next) => {
+        onInputChange={(next, reason) => {
           setText(next);
+          // A picked or restored label is no search (D211).
+          const search = reason === "typed" ? next : "";
           setLoading(true);
           clearTimeout(timer.current);
           timer.current = setTimeout(() => {
-            setResults(many.filter((o) => o.label.toLowerCase().includes(next.toLowerCase())).slice(0, 5));
+            setResults(many.filter((o) => o.label.toLowerCase().includes(search.toLowerCase())).slice(0, 5));
             setLoading(false);
           }, 400);
         }}
@@ -415,4 +426,23 @@ export const PresetLabels: Story = {
  * takes a press in 24 by 24 (D191). */
 export const SmallClearable: Story = {
   render: () => column(200, <Combobox clearable size={24} options={plain} aria-label="City" defaultValue="cph" />),
+};
+
+/** `group` on an option (D211) draws the ones that share it under one heading,
+ * and the ones without it first. The arrow keys pass the headings by. */
+export const OpenGroups: Story = {
+  render: () => column(320, <Combobox options={grouped} aria-label="Warehouse" defaultValue="ber" />),
+  play: openList(),
+};
+
+export const OpenGroupsCompact: Story = {
+  render: () => <div data-psi-density="compact">{column(320, <Combobox options={grouped} aria-label="Warehouse" defaultValue="ber" />)}</div>,
+  play: openList(),
+};
+
+/** `autoHighlight={false}` (D211): typing highlights nothing, so Enter picks
+ * only what the arrow keys or the pointer chose. */
+export const OpenNoAutoHighlight: Story = {
+  render: () => column(320, <Combobox autoHighlight={false} options={plain} aria-label="City" />),
+  play: openList("b"),
 };

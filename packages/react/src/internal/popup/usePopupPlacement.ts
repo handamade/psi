@@ -31,24 +31,20 @@ interface Options {
   anchorName: string;
   /** Make the popup at least as wide as its anchor (D130). */
   matchWidth?: boolean;
-  /** At a corner, below the anchor floor: flip and slide to stay in the window,
-   * as CSS does above it, and place again when a size changes (D198). */
-  fit?: boolean;
   /** At a side, below the anchor floor: start level with the anchor, not centred
    * on it (D204). The stylesheet says the same with `position-area`. */
   alignStart?: boolean;
 }
 
-/** The block-axis margin, padding and border of an element, in px: what sits
- * between its content box and the edge of the room it is placed in. */
+/** What sits between the height a popup's `max-block-size` caps and the edge of
+ * the room it is placed in, in px: its block margins, and its padding and border
+ * when its height leaves them out. */
 function blockChrome(el: HTMLElement): number {
   const cs = getComputedStyle(el);
   const px = (v: string) => Number.parseFloat(v) || 0;
-  return (
-    px(cs.marginTop) + px(cs.marginBottom) +
-    px(cs.paddingTop) + px(cs.paddingBottom) +
-    px(cs.borderTopWidth) + px(cs.borderBottomWidth)
-  );
+  const margins = px(cs.marginTop) + px(cs.marginBottom);
+  if (cs.boxSizing === "border-box") return margins;
+  return margins + px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth);
 }
 
 /** The fallback for a side (D186). The popup must be showing: a hidden one
@@ -95,7 +91,7 @@ function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSi
   if (scrollTop) popover.scrollTop = scrollTop;
 }
 
-/** The fallback for a corner with `fit` (D198). The popup must be showing. */
+/** The fallback for a corner (D198). The popup must be showing. */
 function placeCorner(popover: HTMLElement, anchor: HTMLElement, placement: PopupPlacement) {
   // As in placeSide: measured without the last cap, and its scroll kept.
   const { scrollTop } = popover;
@@ -134,11 +130,11 @@ function placeCorner(popover: HTMLElement, anchor: HTMLElement, placement: Popup
  * keeps it current. That branch is dead code above the anchor floor and is
  * deletable outright once the floor rises.
  *
- * For a corner the fallback doesn't flip, unless `fit` is set (D198). It does keep the popup inside the
- * window on its own side (D131): when the room there is less than the popup's
- * CSS `max-block-size`, it caps the popup at the room. For a side it flips and
- * slides too (D186, placeBeside.ts), and measures again when the popup or its
- * anchor changes size.
+ * The fallback flips and slides as CSS does above the floor, and caps a popup
+ * taller than the room on both sides (D186, D198, placeBeside.ts). It measures
+ * the popup, so call this after the hook that shows it (`useAnchoredPopup`), and
+ * it runs again when the popup or its anchor changes size. Every corner does so
+ * since D211; until then only Popover's did.
  *
  * `matchWidth` (D130): `min-inline-size: anchor-size(width)` where
  * `anchor-size()` is supported, the anchor's measured width elsewhere. */
@@ -149,7 +145,6 @@ export function usePopupPlacement({
   placement,
   anchorName,
   matchWidth = false,
-  fit = false,
   alignStart = false,
 }: Options) {
   // Declare the anchor relationship. Harmless where unsupported.
@@ -182,58 +177,24 @@ export function usePopupPlacement({
     if (!anchor || !popover) return;
 
     const place = () => {
-      if (isSide(placement)) {
-        if (placeByScript) placeSide(popover, anchor, placement, alignStart);
-        return;
-      }
-      if (fit && placeByScript) {
-        placeCorner(popover, anchor, placement);
-        return;
-      }
-      const rect = anchor.getBoundingClientRect();
-      if (sizeByScript) popover.style.minInlineSize = `${rect.width}px`;
+      // The width first: the place depends on it.
+      if (sizeByScript) popover.style.minInlineSize = `${anchor.getBoundingClientRect().width}px`;
       if (!placeByScript) return;
-
-      const below = placement.startsWith("bottom");
-      const alignEnd = placement.endsWith("end");
-      // getBoundingClientRect() is always physical, but "-start"/"-end" are
-      // logical: "-start" pins the left edge in LTR and the right edge in
-      // RTL; "-end" is the mirror. Read direction off the anchor (the
-      // natural place to ask, since it's the element the popup is anchored
-      // to) and flip which physical edge we pin accordingly.
-      const rtl = getComputedStyle(anchor).direction === "rtl";
-      const pinRight = alignEnd !== rtl;
-      popover.style.position = "fixed";
-      // "auto", not "": the browser's own style for a popover is `inset: 0`, and
-      // with both edges set the left and the top one win (D204).
-      popover.style.top = below ? `${rect.bottom}px` : "auto";
-      popover.style.bottom = below ? "auto" : `${window.innerHeight - rect.top}px`;
-      popover.style.left = pinRight ? "auto" : `${rect.left}px`;
-      popover.style.right = pinRight ? `${window.innerWidth - rect.right}px` : "auto";
-
-      // D131: keep the popup inside the window on its own side. Read the CSS
-      // cap with the inline one cleared, so a previous pass doesn't stick.
-      popover.style.maxBlockSize = "";
-      const cssCap = Number.parseFloat(getComputedStyle(popover).maxHeight);
-      const room = (below ? window.innerHeight - rect.bottom : rect.top) - blockChrome(popover);
-      if (Number.isFinite(cssCap) && room < cssCap) {
-        popover.style.maxBlockSize = `${Math.max(0, room)}px`;
-      }
+      if (isSide(placement)) placeSide(popover, anchor, placement, alignStart);
+      else placeCorner(popover, anchor, placement);
     };
 
-    // Where the popup's own size decides its place: at a side, and with `fit`.
-    const measured = isSide(placement) || fit;
-    // Such a popup scrolls inside itself when it is capped. Placing it again
-    // would move that scroll, which fires the event again.
+    // A capped popup scrolls inside itself. Placing it again would move that
+    // scroll, which fires the event again.
     const onScroll = (event: Event) => {
-      if (measured && event.target instanceof Node && popover.contains(event.target)) return;
+      if (event.target instanceof Node && popover.contains(event.target)) return;
       place();
     };
 
     place();
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", place);
-    const observer = measured && typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
     observer?.observe(popover);
     observer?.observe(anchor);
     return () => {
@@ -241,5 +202,5 @@ export function usePopupPlacement({
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
     };
-  }, [open, placement, matchWidth, fit, alignStart, popoverRef, anchorRef]);
+  }, [open, placement, matchWidth, alignStart, popoverRef, anchorRef]);
 }

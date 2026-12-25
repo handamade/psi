@@ -2,6 +2,7 @@ import { createContext, useContext, useId, useRef, useState } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useGroupWiring } from "../Field/useGroupWiring.js";
+import { useFormReset } from "../internal/useFormReset.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./radio-group.module.css";
 
@@ -25,9 +26,13 @@ export interface RadioGroupProps
   name?: string;
   /** The selected value (controlled). */
   value?: string;
-  /** The initially selected value (uncontrolled). */
+  /** The initially selected value (uncontrolled). A form's reset brings it back
+   * and calls `onValueChange` when that changed the choice; without one it goes
+   * back to none, which is not reported. Changed in 0.49.0: a reset changed the
+   * radios and not the group's own value, and reported nothing. */
   defaultValue?: string;
-  /** Called with the value of the radio the user selects. */
+  /** Called with the value of the radio the user selects, or with
+   * `defaultValue` when a form's reset brings it back. */
   onValueChange?: (value: string) => void;
   /** Disables every radio in the group. @default false */
   disabled?: boolean;
@@ -80,6 +85,16 @@ export function RadioGroup({
     if (value === undefined) setUncontrolled(next);
     onValueChange?.(next);
   };
+
+  // The browser puts each radio back as it was first drawn, a controlled one too,
+  // so the group is drawn again even when its value is the same (D211).
+  const [, redraw] = useState(0);
+  useFormReset(rootRef, () => {
+    redraw((n) => n + 1);
+    if (value !== undefined) return;
+    setUncontrolled(defaultValue);
+    if (defaultValue !== undefined && defaultValue !== uncontrolled) onValueChange?.(defaultValue);
+  });
 
   const cls = [styles.group, orientation === "horizontal" && styles.horizontal, className]
     .filter(Boolean)
