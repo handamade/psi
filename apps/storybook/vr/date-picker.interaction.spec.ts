@@ -312,7 +312,7 @@ test("a range with times has its end under its start where one line is too short
 });
 
 for (const [id, density] of [["open-with-time", ""], ["open-with-time-compact", "compact"]] as const) {
-  test(`${id}: the times fit beside each other, and the panel is on a phone's screen @interaction`, async ({ page }) => {
+  test(`${id}: the times are whole, in a row or one under the other, and the panel is on a phone's screen @interaction`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 760 });
     await open(page, `daterangepicker--${id}`);
     await button(page).click();
@@ -320,7 +320,13 @@ for (const [id, density] of [["open-with-time", ""], ["open-with-time-compact", 
     await expect(times).toHaveCount(2);
     await uncut(page, times);
     const [first, second] = [await box(times.nth(0)), await box(times.nth(1))];
-    expect(first.y).toBe(second.y);
+    // "05:45:30 PM" twice has room in one row with some fonts and not with others,
+    // so there the end may stand under the start. 24-hour times always fit.
+    if (!density || first.y === second.y) expect(first.y).toBe(second.y);
+    else {
+      expect(second.x).toBe(first.x);
+      expect(second.y).toBeGreaterThanOrEqual(first.bottom);
+    }
     expect(first.height).toBe(density ? 24 : 32);
     const p = await box(panel(page));
     expect(p.x).toBeGreaterThanOrEqual(0);
