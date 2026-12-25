@@ -97,7 +97,7 @@ function dayStarts(walls: (number | null)[], clash: (a: number, b: number) => bo
  * the date where the day changes, and first when the chart covers more than one day. Rows are evenly spaced, so a label marks the
  * first row at or after its round time and says that row's own time. */
 export function axisLabels(data: TypedTable, x: string, column: Column, formats: Formats, place: { at(i: number): number; length: number; right: number }): AxisLabel[] {
-  const { at, length, right } = place;
+  const { length } = place;
   const times = clocks(data, x, column, formats);
   if (!times) {
     const every = labelEvery(data.rows.length, length);
