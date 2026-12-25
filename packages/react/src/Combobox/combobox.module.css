@@ -100,6 +100,12 @@
   cursor: default;
 }
 
+/* Read-only, the values can be copied, as Input's text can. */
+.readOnly .tag {
+  user-select: text;
+  cursor: text;
+}
+
 /* Forced colours drop the shadow and the tint. An outline takes no room (D197). */
 @media (forced-colors: active) {
   .tag {
