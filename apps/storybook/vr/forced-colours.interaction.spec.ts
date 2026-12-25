@@ -2,10 +2,13 @@ import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FORCED_BY_FIREFOX, NO_FORCED_COLOURS, notIn, SWEEP } from "./engines";
 
 /** D197 — marks that are a background, a gradient or a shadow, in forced
  * colours (a Windows contrast theme): the browser drops all three. Most of it is read from the
  * pixels, since a computed style does not say what was drawn. */
+
+test.skip(({ browserName }) => browserName === "webkit", NO_FORCED_COLOURS);
 
 interface IndexEntry { id: string; type: string }
 const index = JSON.parse(
@@ -40,6 +43,8 @@ const system = async (page: Page, name: string, within = "body"): Promise<Rgb> =
     probe.id = "probe";
     probe.style.cssText = `position:fixed;inset:0 auto auto 0;width:4px;height:4px;z-index:9999;forced-color-adjust:none;background:${colour}`;
     document.querySelector(parent!)!.append(probe);
+    // Firefox may take the picture before it has painted this.
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   }, [name, within]);
   const [colour] = await pixels(page, { x: 1, y: 1, width: 1, height: 1 });
   await page.evaluate(() => document.getElementById("probe")!.remove());
@@ -102,6 +107,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   }
 
   test(`Select's chevron is drawn, and the rest of it stays as the browser forces it, in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    notIn(["firefox"], FORCED_BY_FIREFOX);
     const select = page.locator("select").first();
     // What it paints, against a select with no style but a border.
     const paint = (focus: boolean) => page.evaluate(async (focused) => {
@@ -180,11 +186,13 @@ for (const colorScheme of ["light", "dark"] as const) {
 
   test(`a Tag in a Combobox has an edge and keeps its size in ${colorScheme} forced colours @interaction`, async ({ page }) => {
     await open(page, "combobox--multiple", false);
+    await expect(page.locator("[data-psi-combobox] [data-psi-tag]").nth(3)).toBeVisible();
     const sizes = () => page.locator("[data-psi-combobox] [data-psi-tag]").evaluateAll((tags) =>
       tags.map((tag) => { const r = tag.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
     const plain = await sizes();
     expect(plain.length).toBeGreaterThan(3);
     await open(page, "combobox--multiple");
+    await expect(page.locator("[data-psi-combobox] [data-psi-tag]").nth(3)).toBeVisible();
     expect(await sizes()).toEqual(plain);
     const [ink, canvas] = [await system(page, "CanvasText"), await system(page, "Canvas")];
     for (const [x, y, width, height] of plain as [number, number, number, number][]) {
@@ -362,6 +370,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     { what: "control of an app's own", story: "field--file-input", off: ".psi-control:has(input:disabled)", count: 3, live: ".psi-control:has(input:enabled)" },
   ] as { what: string; story: string; off: string; count: number; live?: string; open?: boolean }[]) {
     test(`a disabled ${what} is grey with all it holds, and not faded, in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+      notIn(["firefox"], FORCED_BY_FIREFOX);
       await open(page, story);
       if (opened) await openList(page);
       // No story has these two. The handle to resize by is the browser's drawing.
@@ -653,7 +662,7 @@ for (const colorScheme of ["light", "dark"] as const) {
  * or name a system colour. This reads the svg's own colour and not its shapes':
  * Chromium reports the theme's `fill` for a shape that it draws forced. */
 
-test.describe("every story", () => {
+test.describe("every story", SWEEP, () => {
   test.describe.configure({ mode: "parallel" });
   for (const { id } of stories) {
     test(`${id} has no icon in a colour of the theme's in forced colours @interaction`, async ({ page }) => {

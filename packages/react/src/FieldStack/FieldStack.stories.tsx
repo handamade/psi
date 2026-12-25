@@ -7,6 +7,7 @@ import { Select } from "../Select/Select.js";
 import { Textarea } from "../Textarea/Textarea.js";
 import { Combobox } from "../Combobox/Combobox.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
+import { CheckboxGroup } from "../Checkbox/CheckboxGroup.js";
 import { RadioGroup } from "../RadioGroup/RadioGroup.js";
 import { Radio } from "../RadioGroup/Radio.js";
 
@@ -48,6 +49,42 @@ function Form({ labelPosition = "start", longLabel = false }: { labelPosition?: 
 
 /** D115 — a form whose labels share one column, as wide as the longest label. */
 export const SideLabels: Story = { render: () => <div style={{ maxWidth: 640 }}><Form /></div> };
+
+function Groups() {
+  const boxes = (
+    <CheckboxGroup defaultValue={["email"]}>
+      <Checkbox value="email">Email</Checkbox>
+      <Checkbox value="sms">Text message</Checkbox>
+    </CheckboxGroup>
+  );
+  return (
+    <div style={{ display: "grid", gap: 32, maxWidth: 640 }}>
+      <FieldStack labelPosition="start">
+        <Field label="Name">
+          <Input size={32} />
+        </Field>
+        <Field group label="Notify me by">
+          {boxes}
+        </Field>
+        <Field group label="Plan">
+          <RadioGroup defaultValue="free">
+            <Radio value="free">Free</Radio>
+            <Radio value="team">Team</Radio>
+          </RadioGroup>
+        </Field>
+      </FieldStack>
+      <Field group label="On its own" labelPosition="start">
+        {boxes}
+      </Field>
+      <Field label="An input on its own" labelPosition="start">
+        <Input size={32} />
+      </Field>
+    </div>
+  );
+}
+
+/** D218: groups beside their labels, in a stack and on their own. For the browser tests. */
+export const SideLabelGroups: Story = { tags: ["no-vr"], render: () => <Groups /> };
 
 /** A label longer than --psi-field-label-max-width (240px) wraps. */
 export const LongLabel: Story = { render: () => <div style={{ maxWidth: 640 }}><Form longLabel /></div> };

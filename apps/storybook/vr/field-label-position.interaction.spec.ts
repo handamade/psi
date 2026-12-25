@@ -2,8 +2,7 @@ import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 /** D115 — labels beside their controls. jsdom does no layout, so the shared
- * column, the cap, the stacking and the alignment are measured here, in
- * Chromium. WebKit was measured once by the plan's spike; Firefox is a Follow-up in the spec. */
+ * column, the cap, the stacking and the alignment are measured here. */
 
 const story = (id: string) => `/iframe.html?id=${id}&globals=theme:light`;
 

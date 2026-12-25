@@ -1,8 +1,9 @@
 // D147: Menu's return of focus to its trigger is reported through
 // onFocusReturn. { hidden: true } on role queries: jsdom hides [popover]
 // content, see useMenuKeyboard.test.tsx's header.
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Menu } from "./Menu.js";
 import { MenuItem } from "./MenuItem.js";
 import { Button } from "../Button/Button.js";
@@ -68,5 +69,54 @@ describe("Menu: onFocusReturn (D147)", () => {
     rerender(<Harness open={false} onFocusReturn={onFocusReturn} />);
     expect(onFocusReturn).not.toHaveBeenCalled();
     expect(trigger()).not.toHaveFocus();
+  });
+
+  describe("a press on the trigger that does not focus it, as in Safari (D218)", () => {
+    function Held({ onFocusReturn, onPress }: { onFocusReturn?: (e: FocusReturnEvent<"close">) => void; onPress?: () => void }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <div tabIndex={-1} data-testid="around">
+          <Menu
+            open={open}
+            onClose={() => {}}
+            onFocusReturn={onFocusReturn}
+            trigger={<Button size={32} onClick={() => { setOpen((o) => !o); onPress?.(); }}>Actions</Button>}
+            aria-label="Actions"
+          >
+            <MenuItem onSelect={() => {}}>Edit</MenuItem>
+          </Menu>
+        </div>
+      );
+    }
+
+    it.each(["what is around it", "the page"])("closes and gives the trigger focus, from %s", (from) => {
+      const onFocusReturn = vi.fn();
+      render(<Held onFocusReturn={onFocusReturn} />);
+      fireEvent.click(trigger());
+      act(() => (from === "the page" ? (document.activeElement as HTMLElement).blur() : screen.getByTestId("around").focus()));
+      fireEvent.click(trigger());
+      expect(trigger()).toHaveAttribute("aria-expanded", "false");
+      expect(trigger()).toHaveFocus();
+      expect(onFocusReturn).toHaveBeenCalledTimes(1);
+      expect(onFocusReturn.mock.calls[0][0].target).toBe(trigger());
+    });
+
+    it("leaves focus where the app's own click handler put it", () => {
+      render(<Held onPress={() => screen.getByTestId("around").focus()} />);
+      fireEvent.click(trigger());
+      act(() => item().focus());
+      fireEvent.click(trigger());
+      expect(screen.getByTestId("around")).toHaveFocus();
+    });
+
+    it("makes no return where the press focused the trigger, as in other browsers", () => {
+      const onFocusReturn = vi.fn();
+      render(<Held onFocusReturn={onFocusReturn} />);
+      fireEvent.click(trigger());
+      act(() => trigger().focus());
+      fireEvent.click(trigger());
+      expect(trigger()).toHaveFocus();
+      expect(onFocusReturn).not.toHaveBeenCalled();
+    });
   });
 });

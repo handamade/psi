@@ -38,7 +38,8 @@ test("a row opens under itself, its columns hold still, and the button keeps foc
     };
   });
   expect(m.touches).toBe(0);
-  expect(m.width).toBe(0);
+  // WebKit rounds a width to a 64th of a pixel.
+  expect(m.width).toBeCloseTo(0, 1);
   expect(Math.abs(m.start)).toBeLessThan(1);
   expect(m.line).toBe("rgba(0, 0, 0, 0)");
 });

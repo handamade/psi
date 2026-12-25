@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { engine } from "./engines";
 
 /** D174 — compact density, measured. jsdom has no layout, so heights, fonts
  * and target sizes are read here, in Chromium. No screenshots. */
@@ -365,7 +366,9 @@ for (const [name, story, root, count] of [
     const targets = await targetsIn(page, root);
     expect(targets.length).toBeGreaterThan(count - 1);
     // Points are half a pixel apart, so a 24px side reads as 23.5 or more.
-    expect(targets.filter((t) => t.w < 23.5 || t.h < 23.5)).toEqual([]);
+    // Firefox takes a point to the nearest whole pixel first: 23 or more.
+    const least = engine() === "firefox" ? 23 : 23.5;
+    expect(targets.filter((t) => t.w < least || t.h < least)).toEqual([]);
   });
 }
 

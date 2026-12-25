@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { notIn, NO_FORCED_COLOURS, FORCED_BY_FIREFOX } from "./engines";
 
 /** D179 — aria-disabled on Button and IconButton: the look of `disabled`, with
  * focus kept and the press blocked. jsdom applies no component CSS, so the look
@@ -31,6 +32,8 @@ for (const component of ["button", "iconbutton"]) {
   });
 
   test(`${component}: aria-disabled looks like disabled in forced colours @interaction`, async ({ page }) => {
+    notIn(["webkit"], NO_FORCED_COLOURS);
+    notIn(["firefox"], FORCED_BY_FIREFOX);
     await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
     await page.goto(story(`components-${component}--aria-disabled`), { waitUntil: "networkidle" });
     expect(await looks(page, "aria-disabled")).toEqual(await looks(page, "disabled"));

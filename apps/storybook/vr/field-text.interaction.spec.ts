@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D175 — the error's always-mounted live region, the toolbar control width, and a Field inside a wrapper. jsdom does
  * no layout and has no accessibility tree, so they are checked here, in Chromium. */
@@ -9,6 +10,7 @@ const story = (id: string) => `/iframe.html?id=${id}&globals=theme:light`;
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 
 test("an empty error line is in Chromium's tree as a polite live region @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await page.goto(story("components-fieldstack--text-to-read"), { waitUntil: "networkidle" });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("DOM.enable");
@@ -25,6 +27,8 @@ test("an empty error line is in Chromium's tree as a polite live region @interac
 
 test("an empty error line takes no room and an error takes the description's place @interaction", async ({ page }) => {
   await page.goto(story("components-fieldstack--text-to-read"), { waitUntil: "networkidle" });
+  // Firefox calls the network idle before Storybook has drawn the story.
+  await expect(page.locator("#storybook-root [data-psi-field]")).toHaveCount(5);
   const rows = await page.locator("#storybook-root [data-psi-field]").evaluateAll((fields) =>
     fields.map((f) => ({
       field: f.getBoundingClientRect().bottom,

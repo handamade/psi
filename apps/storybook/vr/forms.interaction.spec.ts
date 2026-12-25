@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { engine } from "./engines";
 
 /** D199 — forms: what a press reaches, how a field grows, and the buttons in
  * one, in a real browser. jsdom has no layout, no undo and no pseudo-elements. */
@@ -237,6 +238,18 @@ for (const native of [true, false]) {
       await expect.poll(() => height(field)).toBeGreaterThan(wide);
       await expect.poll(() => field.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
       expect(errors).toEqual([]);
+    });
+
+    test(`Textarea fills a taller row, as any field does (${native ? "browser" : "fallback"}) @interaction`, async ({ page }) => {
+      test.skip(!native || engine() === "firefox", "without field-sizing a script gives the textarea the text's own height");
+      await open(page, "textarea--growing");
+      const field = page.getByLabel("No limit");
+      const own = await height(field);
+      await field.locator("..").evaluate((el) => { el.style.height = "400px"; });
+      expect(await height(field)).toBeGreaterThan(own + 50);
+      // Not where nothing stretches it.
+      await field.locator("..").evaluate((el) => { el.style.alignItems = "start"; });
+      if (engine() !== "webkit") expect(await height(field)).toBe(own);
     });
 
     test(`a height from the caller's class wins (${native ? "browser" : "fallback"}) @interaction`, async ({ page }) => {

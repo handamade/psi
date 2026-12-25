@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: ".",
   timeout: 30_000,
   retries: 0,
+  // A `test.only` left in would run one spec and pass.
+  forbidOnly: Boolean(process.env.CI),
   workers: 4,
   // HAN-20: the ember fgOnAccent AAA fix (#25211c → #0c0805, every accent-button
   // label) produced ZERO diff pixels at the default per-pixel threshold 0.2 —
@@ -41,7 +43,7 @@ export default defineConfig({
     // `serve`'s default cleanUrls behavior 301-redirects /iframe.html -> /iframe and drops
     // the query string in the process, so every story loads with no id/theme selected
     // (Storybook's "No Preview" screen). serve.json disables cleanUrls to keep query params intact.
-    command: `node ../../../tools/watch-server.mjs npx serve -l ${port} --no-port-switching -c ../vr/serve.json ../storybook-static`,
+    command: `node ../../../tools/watch-server.mjs ../node_modules/.bin/serve -l ${port} --no-port-switching -c ../vr/serve.json ../storybook-static`,
     port,
     // Never true: a server already on this port may be serving another checkout's build.
     reuseExistingServer: false,

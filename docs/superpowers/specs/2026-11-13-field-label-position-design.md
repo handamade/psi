@@ -234,4 +234,5 @@ Verdicts: **GROUP = div-group**, **ALIGN = baseline**.
 ## Follow-ups
 
 - Re-run `node docs/superpowers/plans/assets/d115-spike/spike.mjs fixture-div-group.html` in Firefox on a machine where Playwright's Firefox launches (CI's Linux image, say) and fill in the Firefox column of the engine results; if any check fails there, the group or alignment verdict is reopened. When re-run, add a Checkbox group and a standalone `auto auto` field to the fixture so it covers what this spec claims.
+  Done by D218: the specs `field-label-position` and `field-groups` hold in Firefox 151 on CI's Linux image.
 - `Field`'s `error` (a ReactNode) is not listed in `Field/slots.json`, so a pattern cannot fill it. Pre-existing, not D115.

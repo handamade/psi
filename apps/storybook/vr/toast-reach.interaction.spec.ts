@@ -35,6 +35,11 @@ test("a stack scrolls only while it is taller than the window @interaction", asy
   expect(await scrolls(page)).toBe(false);
   await page.setViewportSize({ width: 400, height: 490 });
   await expect.poll(() => scrolls(page)).toBe(true);
+  // Still too low for it, by less than its padding, which WebKit leaves out of a scroller's scrollHeight (D218).
+  await page.setViewportSize({ width: 400, height: 495 });
+  await still(page);
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+  expect(await scrolls(page)).toBe(true);
   await toasts(page).first().getByRole("button").click();
   await expect(toasts(page)).toHaveCount(1);
   await expect.poll(() => scrolls(page)).toBe(false);

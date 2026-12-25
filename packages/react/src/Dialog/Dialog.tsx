@@ -190,6 +190,16 @@ function closeAndReport(
   onFocusReturn(createFocusReturnEvent(target, reason));
 }
 
+/** Whether an open popover inside takes this Escape. If so, `mark` is true until
+ * the key is released (D218). */
+function leaveToPopover(el: HTMLDialogElement, mark: RefObject<boolean>): boolean {
+  if (!hasOpenLightDismissPopover(el) && !hasOpenPsiPopover(el)) return false;
+  mark.current = true;
+  const { defaultView } = el.ownerDocument;
+  defaultView?.addEventListener("keyup", () => (mark.current = false), { capture: true, once: true });
+  return true;
+}
+
 /** D201: a closed dialog keeps the scroll position it had. Start a new opening at
  * the top, or where the control that has focus shows. */
 function rewind(el: HTMLDialogElement) {
@@ -297,6 +307,10 @@ export function Dialog({
   const [resync, setResync] = useState(0);
   // D177: where the last press began, read by the backdrop check in onClick.
   const pressedOn = useRef<EventTarget | null>(null);
+  // D218: Safari closes a native popover on Escape and asks the dialog to close
+  // as well, at once or in a later task, before the key is released. The mark says
+  // that this Escape was the popover's.
+  const escapeWasPopovers = useRef(false);
   // D152: the element the close/submit listeners are attached to.
   const listenedOn = useRef<HTMLDialogElement | null>(null);
   // D201: what DialogBody last showed, and whether it was closed since.
@@ -454,7 +468,7 @@ export function Dialog({
       // its stopPropagation() does not stop this listener.
       if (e.cancelBubble) return;
       if (topmostOpenModal() !== el) return;
-      if (hasOpenLightDismissPopover(el) || hasOpenPsiPopover(el)) return; // D152, D198
+      if (leaveToPopover(el, escapeWasPopovers)) return; // D152, D198
       e.preventDefault();
       if (escapeClosesRef.current) onCloseRef.current("esc");
     };
@@ -504,6 +518,11 @@ export function Dialog({
   // (D149). Destructured out of the rest props, which are spread after these
   // handlers and would otherwise replace them.
   const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
+    if (e.target === e.currentTarget && escapeWasPopovers.current) {
+      escapeWasPopovers.current = false;
+      e.preventDefault();
+      return;
+    }
     onCancel?.(e);
     // D158: a file input inside sends a bubbling `cancel` when its picker is
     // cancelled. That is not a request to close the dialog.
@@ -536,7 +555,7 @@ export function Dialog({
     // D152: an open native popover inside takes this Escape; the browser closes it.
     // D198: so does an open Popover, which closes itself.
     const el = innerRef.current;
-    if (el && (hasOpenLightDismissPopover(el) || hasOpenPsiPopover(el))) return;
+    if (el && leaveToPopover(el, escapeWasPopovers)) return;
     e.preventDefault();
     if (closeOnEscape ?? dismissible) onClose("esc");
   };

@@ -27,12 +27,16 @@ const inert = (file) => INERT.some((re) => re.test(file));
 /**
  * @param {string[] | null} files the diff's paths, or null when there is no
  *   diff to read (a push to main): then everything runs.
- * @returns {{ vr: boolean, site: boolean }}
+ * @returns {{ vr: boolean, firefox: boolean, webkit: boolean, site: boolean }}
+ *   `firefox` and `webkit` drive the same Storybook as `vr` (D218).
  */
 export function ciScope(files) {
-  if (!files || files.length === 0) return { vr: true, site: true };
+  const all = !files || files.length === 0;
+  const storybook = all || !files.every(inert);
   return {
-    vr: !files.every(inert),
-    site: !files.every((f) => inert(f) && !SITE_READS.some((re) => re.test(f))),
+    vr: storybook,
+    firefox: storybook,
+    webkit: storybook,
+    site: all || !files.every((f) => inert(f) && !SITE_READS.some((re) => re.test(f))),
   };
 }

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SWEEP } from "./engines";
 
 /** D82 — one focus ring, proven in a browser.
  *
@@ -35,6 +36,11 @@ const NOT_PSI: { story: RegExp; selector: string; reason: string }[] = [
     selector: '[aria-label="Plot"]',
     reason: "PointTooltip has no plot of its own; the story's stands for the consumer's.",
   },
+  {
+    story: /^(data-table--(sticky|two-row-header)|components-tooltip--in-a-scrolling-box)/,
+    selector: "div[style*=overflow]:not([class])",
+    reason: "The story's own scrolling box. Firefox makes every box that scrolls a tab stop, Chromium only one with no tab stop in it.",
+  },
 ];
 
 /** A story with more tab stops than this is walked only this far. The longest
@@ -44,7 +50,7 @@ const MAX_STOPS = 40;
 test.describe.configure({ mode: "parallel" });
 
 for (const s of stories) {
-  test(`${s.id} draws the shared ring on every tab stop @interaction`, async ({ page }) => {
+  test(`${s.id} draws the shared ring on every tab stop @interaction`, SWEEP, async ({ page }) => {
     // Input and Select transition their outline; reduced motion zeroes the
     // duration tokens (D30), so the computed value is the settled one.
     await page.emulateMedia({ reducedMotion: "reduce" });

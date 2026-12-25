@@ -26,7 +26,7 @@ export default defineConfig({
     // By default `serve` answers a folder without an index.html with a directory listing
     // and status 200, where production answers 404. /docs/components/ was a live 404 that
     // the link check passed for that reason. serve.json turns the listing off.
-    command: `node ../../../tools/watch-server.mjs npx serve -l ${port} --no-port-switching -c ../site-gate/serve.json ../dist`,
+    command: `node ../../../tools/watch-server.mjs ../node_modules/.bin/serve -l ${port} --no-port-switching -c ../site-gate/serve.json ../dist`,
     port,
     // Never true: a server already on this port may be serving another checkout's build.
     reuseExistingServer: false,

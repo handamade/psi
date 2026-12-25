@@ -246,3 +246,17 @@ test("forced colours keep the rule, and it stays under the tabs @interaction", a
   await open(page, "vertical");
   expect(await list(page).evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
 });
+
+// Any tool that reads every style does this: axe, a browser extension.
+test("the styles of a list that scrolls can be read (D218) @interaction", async ({ page }) => {
+  await open(page, "overflowing");
+  await expect(list(page, 0)).toHaveAttribute("data-overflow", "end");
+  // Every one, as such a tool does. Firefox has no words for `mask` here, so what
+  // counts is that the page is still there to answer. A crashed one never does.
+  const read = list(page, 0).evaluate((el) => {
+    const styles = getComputedStyle(el);
+    return [...styles, "mask"].map((name) => styles.getPropertyValue(name)).length;
+  });
+  const silence = new Promise<number>((done) => setTimeout(done, 5000, 0));
+  expect(await Promise.race([read.catch(() => 0), silence])).toBeGreaterThan(100);
+});

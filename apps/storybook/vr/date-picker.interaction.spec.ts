@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { KEYS_IN_FIREFOX, notIn } from "./engines";
 
 /** D203: what jsdom cannot see of a calendar: its size and place, where the
  * browser really puts the focus, and the top layer. */
@@ -185,6 +186,7 @@ for (const width of [320, 375]) {
 }
 
 test("in a Dialog: over it, as wide as its days, Escape closes one at a time, and the form sends the plain date @interaction", async ({ page }) => {
+  notIn(["firefox"], KEYS_IN_FIREFOX);
   await open(page, "datepicker--in-a-dialog");
   const field = await box(page.locator("[data-psi-date-picker]"));
   expect(field.width).toBeCloseTo(160, 0);

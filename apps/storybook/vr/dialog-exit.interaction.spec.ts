@@ -1,9 +1,12 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { chromiumOnly, notIn } from "./engines";
 import { bodyOf, focused, gotoHarness, openHarness, settle } from "./dialog-harness";
 
 /** D201 — a Dialog's closing animation, slowed down so that a test can look at
  * its middle. What must not wait for it: focus, onClose and the page. */
+
+const NO_EXIT = "Firefox and Safari take a closed dialog off the screen at once: neither animates `overlay` yet";
 
 /** The entrance reads the same tokens and would run again: end it. */
 const slow = async (page: Page) => {
@@ -44,6 +47,7 @@ const place = (page: Page) =>
   });
 
 test("a centred dialog fades where it is, long body and all @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   await openHarness(page);
   const before = await place(page);
   await slow(page);
@@ -59,6 +63,7 @@ for (const [dir, placement, edge] of [
   ["rtl", "inline-start", "right"],
 ] as const) {
   test(`${dir}: an ${placement} drawer slides out to the ${edge}, the way it came @interaction`, async ({ page }) => {
+    chromiumOnly(NO_EXIT);
     await gotoHarness(page, { placement });
     await page.evaluate((d) => { document.documentElement.dir = d; }, dir);
     await slow(page);
@@ -72,6 +77,7 @@ for (const [dir, placement, edge] of [
 }
 
 test("focus, onClose and the page do not wait for the picture @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   await openHarness(page);
   await slow(page);
   await page.keyboard.press("Escape");
@@ -89,6 +95,7 @@ test("focus, onClose and the page do not wait for the picture @interaction", asy
 });
 
 test("Tab does not go into a dialog that is closing, and a screen reader does not see it @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   await openHarness(page);
   await slow(page);
   await page.keyboard.press("Escape");
@@ -118,6 +125,7 @@ test("a dialog opened again while it closes is whole again @interaction", async 
 });
 
 test("opened again while it closes, the first control gets the focus, not the body @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   const dialog = await openHarness(page, { dismissible: false });
   await settle(page);
   await slow(page);
@@ -129,6 +137,7 @@ test("opened again while it closes, the first control gets the focus, not the bo
 });
 
 test("a dialog scrolled down fades with the lines it was showing @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   const dialog = await openHarness(page);
   const top = () => bodyOf(dialog).evaluate((el) => el.scrollTop);
   await bodyOf(dialog).evaluate((el) => { el.scrollTop = 300; });
@@ -145,12 +154,14 @@ test("a dialog closed in the middle of its entrance does not stay @interaction",
   await slow(page);
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await page.keyboard.press("Escape");
-  expect(await focused(page)).toBe("button:Open");
+  // Well within the 3s of the animation: focus does not wait for it.
+  await expect.poll(() => focused(page), { timeout: 1000 }).toBe("button:Open");
   await page.evaluate(() => document.querySelector("dialog")!.getAnimations({ subtree: true }).forEach((a) => a.finish()));
   await expect(page.locator("dialog").first()).toBeHidden({ timeout: 500 });
 });
 
 test("a dialog closed by its own form fades too @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   await openHarness(page, { inside: "form", paragraphs: 2 });
   await slow(page);
   await page.getByRole("button", { name: "Send form" }).click();
@@ -180,6 +191,7 @@ test("a dialog the app removes starts no animation @interaction", async ({ page 
 
 // It is on the top layer by itself, so the dialog's fade does not reach it.
 test("a Popover left open in it goes at once, and takes no Escape @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   await page.goto("/iframe.html?id=components-popover--in-a-dialog&globals=theme:light", { waitUntil: "networkidle" });
   const popover = page.locator("[data-psi-popover]");
   await expect(popover).toBeVisible();
@@ -206,6 +218,7 @@ for (const [when, inside] of [["with it", "record"], ["just after it", "late"]] 
 }
 
 test("the page's own scrollbar comes back without moving a closing dialog @interaction", async ({ playwright, baseURL }) => {
+  chromiumOnly("starts a Chromium of its own, to see scrollbars");
   // Headless Chromium hides scrollbars, and one that takes no room moves nothing.
   const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
@@ -245,6 +258,7 @@ test("under reduced motion it is gone at once @interaction", async ({ page }) =>
 });
 
 test("without the preset slowed down it is gone in a quarter of a second @interaction", async ({ page }) => {
+  chromiumOnly(NO_EXIT);
   const dialog = await openHarness(page);
   expect(
     await dialog.evaluate(async (d: HTMLDialogElement) => {
@@ -255,4 +269,17 @@ test("without the preset slowed down it is gone in a quarter of a second @intera
     }),
   ).toBe(true);
   await expect(dialog).toBeHidden();
+});
+
+// The spec that fails when a browser starts to animate the end: then the ones
+// above can run in it.
+test("a browser that cannot animate it takes the dialog away at once, and the rest is the same (D218) @interaction", async ({ page }) => {
+  notIn(["chromium"], "Chromium animates it");
+  const dialog = await openHarness(page);
+  await slow(page);
+  await page.keyboard.press("Escape");
+  expect(await dialog.evaluate((d) => getComputedStyle(d).display)).toBe("none");
+  expect(await focused(page)).toBe("button:Open");
+  await expect(page.getByRole("status", { name: "Log" })).toHaveText("esc,focus:close");
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
 });

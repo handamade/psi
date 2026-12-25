@@ -99,6 +99,16 @@
   resize: none;
 }
 
+/* Safari keeps the old height when the width changes, and cuts the text, where a
+   grid stretches the textarea: a Field with its label above, and the counter's
+   wrapper (D218). There `stretch` gives what `auto` should. Only Safari knows
+   hanging-punctuation. :where() lets a class of the caller's still win. */
+@supports (hanging-punctuation: first) and (height: stretch) {
+  :where([data-psi-field]:not([data-label-position="start"]), .wrap) > .grow {
+    height: var(--_psi-textarea-height, stretch);
+  }
+}
+
 .error,
 .error:hover:not(:disabled):not(:focus-visible) {
   border-color: var(--psi-textarea-border-error);

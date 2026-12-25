@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { NO_FORCED_COLOURS, notIn } from "./engines";
 
 /** D173 — a StatusTag beside text sits on the text's baseline by its word, not
  * by its shape, and its word stays centred in the tag. No screenshots, so it
@@ -48,6 +49,7 @@ test("the word shares the baseline of the text beside it, with and without a sha
 /** The browser does not force the colour of an svg that sets its own. */
 for (const colorScheme of ["light", "dark"] as const) {
   test(`every shape takes the forced text colour in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    notIn(["webkit"], NO_FORCED_COLOURS);
     await page.emulateMedia({ forcedColors: "active", colorScheme });
     for (const story of ["statuses", "glyphs"]) {
       await page.goto(`/iframe.html?id=components-statustag--${story}&globals=theme:light`, { waitUntil: "networkidle" });

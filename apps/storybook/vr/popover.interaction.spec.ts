@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { engine } from "./engines";
 
 /** D198: what jsdom cannot see of a popover: geometry, the top layer, and how
  * a real browser orders a press, a focus move and an Escape. */
@@ -48,7 +49,17 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
           await open(page, `placement-${placement}`);
           await expect(panel(page)).toBeVisible();
           // A part of the page, not the page: the corner follows the part.
-          if (dir === "rtl") await surround(page, {}, { dir });
+          if (dir === "rtl") {
+            await surround(page, {}, { dir });
+            // In Firefox opened anew, as a popover in such a part is: there it reads
+            // the direction as it opens (usePopupPlacement).
+            if (engine() === "firefox") {
+              await trigger(page).click();
+              await expect(panel(page)).toBeHidden();
+              await trigger(page).click();
+              await expect(panel(page)).toBeVisible();
+            }
+          }
           const t = await box(trigger(page));
           const p = await box(panel(page));
           if (placement.startsWith("bottom")) expect(p.y - t.bottom).toBeCloseTo(4, 0);
@@ -101,7 +112,8 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
       await expect(panel(page)).toBeVisible();
       const p = await box(panel(page));
       expect(p.x).toBeGreaterThanOrEqual(4);
-      expect(p.right).toBeLessThanOrEqual(276.5);
+      // Firefox moves it by its border, not its margin: it may touch the edge.
+      expect(p.right).toBeLessThanOrEqual(engine() === "firefox" ? 280 : 276.5);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(280);
     });
 
@@ -254,6 +266,26 @@ test("in a Dialog, Escape and a press in the Dialog close the popover only @inte
   await page.getByRole("heading", { name: "Export" }).click();
   await expect(panel(page)).toBeHidden();
   await expect(dialog).toBeVisible();
+});
+
+test("in a Dialog, its trigger closes it and has focus after, also where a press does not focus a button (D218) @interaction", async ({ page }) => {
+  await open(page, "in-a-dialog");
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+  // Safari on a Mac: focus goes to what is around the button. Nothing here does
+  // that by itself, Playwright's WebKit on Linux included.
+  await page.evaluate(() =>
+    document.addEventListener("mousedown", (event) => {
+      if (!(event.target as Element).closest("button")) return;
+      event.preventDefault();
+      (event.target as Element).closest("button")!.parentElement!.closest<HTMLElement>("[tabindex], dialog")!.focus();
+    }),
+  );
+  await trigger(page).click();
+  await expect(panel(page)).toBeVisible();
+  await trigger(page).click();
+  await expect(panel(page)).toBeHidden();
+  await expect(trigger(page)).toBeFocused();
 });
 
 test("left open in a Dialog that closes, it is out of the way, and on top again with the Dialog @interaction", async ({

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D155 — Psi's looks and wiring on a control Psi did not write. */
 
@@ -21,6 +22,7 @@ const color = (page: Page, token: string) =>
   }, token);
 
 test("a native file input is named by the Field and its trigger, described, invalid and required @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await page.goto(story(FILE), { waitUntil: "networkidle" });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Accessibility.enable");
