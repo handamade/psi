@@ -6,4 +6,4 @@
 
 **Upgrade notes:**
 
-- `Field`: when a mouse press or a tap takes the focus out of a `Field`, an error that comes, changes or goes because of it shows, and is announced, once that press ends, just after its click. Before, it showed while the button was still down. A click handler that looks for the new error's text on the page does not find it yet; the control's `aria-invalid` is there. With the keyboard, and in a test that makes its own events, such as one in jsdom, nothing changes.
+- `Field`: when a mouse press or a tap takes the focus from a control in a `Field`, an error that comes, changes or goes because of it shows, and is announced, once that press ends, just after its click. Before, it showed while the button was still down. A click handler that looks for the new error's text on the page does not find it yet, though a submit handler does; the control's `aria-invalid` is there for both. With the keyboard, and in a test that makes its own events, such as one in jsdom, nothing changes.

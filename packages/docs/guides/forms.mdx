@@ -60,7 +60,7 @@ The second argument of `onValueChange` is the problem at that moment. Text the f
 
 A press on a button first takes the focus out of the field, and the click comes only when the press ends. An error set in `onBlur` or `onProblemChange` comes between the two. If it moved the button away from the pointer, the browser would give the button no click, and the form would not be sent.
 
-`Field` takes care of this. While a mouse press or a tap takes the focus out of a `Field`, every `Field` keeps the message line it has, and shows the new one once the press ends. The control is marked in red at once, and a reader who leaves with the keyboard sees the error at once. This holds for whatever is below: a button, a link, a checkbox or the next field.
+`Field` takes care of this. While a mouse press or a tap takes the focus from a control in a `Field`, every `Field` keeps the message line it has, and shows the new one once the press ends. The control is marked in red at once, and a reader who leaves with the keyboard sees the error at once. This holds for whatever is below: a button, a link, a checkbox or the next field. A press on a native select or a slider does not wait, since neither needs a click.
 
 Two things are left to an app:
 

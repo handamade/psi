@@ -53,8 +53,8 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
    * `<div data-psi-field-error>` that is always mounted, no longer in the
    * description's `<p>`; a test that finds the error by its `<p>` finds that
    * element, or the text, instead. Changed in 0.49.0: an error that comes,
-   * changes or goes while a mouse press or a tap takes the focus out of a Field
-   * shows once that press ends, so a button below does not move away before
+   * changes or goes while a mouse press or a tap takes the focus from a control
+   * in a Field shows once that press ends, so a button below does not move away before
    * its click. The control is marked at once, and a keyboard user sees the
    * error at once. Nothing to do in an app. */
   error?: ReactNode;
@@ -159,12 +159,9 @@ export function Field({
   const groupLabelId = groupAsDiv && label != null ? `${id}-label` : undefined;
   const invalid = Boolean(error);
   const described = !invalid && description != null && description !== false;
-  const errorRef = useRef<HTMLDivElement>(null);
   // While a press takes the focus away, this is still the line from before it.
   const line = useMessageLine(
     invalid ? { kind: "error", node: error } : described ? { kind: "description", node: description } : { kind: "none" },
-    `${id}-message`,
-    errorRef,
   );
   const showsError = line.kind === "error";
   // One id, on whichever line shows.
@@ -175,6 +172,7 @@ export function Field({
   // and hears of it, and does not say it a second time from another element.
   const announcer = useContext(AnnouncerContext);
   const live = announce ?? announcer?.speaks ?? true;
+  const errorRef = useRef<HTMLDivElement>(null);
   const lastError = useRef<string>(undefined);
   useEffect(() => {
     if (!announcer || !errorRef.current) return;

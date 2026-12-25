@@ -19,7 +19,7 @@ async function open(page: Page, args: Record<string, string | boolean> = {}) {
   await page.goto(`/iframe.html?id=components-field--error-on-leaving&globals=theme:light&args=${query}`, { waitUntil: "networkidle" });
   const field = page.locator("[data-psi-field]").nth(1);
   return {
-    amount: page.getByLabel("Amount"),
+    amount: field.locator("input"),
     send: page.getByRole("button", { name: "Send" }),
     sent: page.locator("output"),
     error: page.locator("[data-psi-field-error]:not(:empty)"),
@@ -41,6 +41,7 @@ async function press(page: Page, target: Locator, fromTop: number) {
   await page.mouse.up();
 }
 
+// Some of these landed before too: where nothing moves, or not far enough. They hold the rest of the button.
 const leave: [name: string, args: Record<string, string | boolean>][] = [
   ["no description", {}],
   ["a one-line description", { description: "In euros" }],
@@ -116,12 +117,46 @@ test("the keyboard gets the error at once @interaction", async ({ page }) => {
   await expect(error).toHaveText("Enter an amount");
 });
 
-test("a press on the field's own control does not hold the error back @interaction", async ({ page }) => {
-  const { amount, error } = await open(page, { control: "number" });
+test("the error is there for the submit, and is announced once @interaction", async ({ page }) => {
+  const { amount, send, sent } = await open(page);
+  await page.evaluate(() => {
+    document.addEventListener("submit", () => {
+      document.title = document.querySelector("[data-psi-field-error]:not(:empty)")?.textContent ?? "none";
+    }, true);
+  });
+  await amount.focus();
+  await press(page, send, 16);
+  await expect(sent).toHaveText("Sent 1");
+  expect(await page.title()).toBe("Enter an amount");
+  await expect(sent).toHaveAttribute("data-announced", "Enter an amount");
+});
+
+test("a press on the calendar button of the field itself opens the calendar, in a Dialog that grows both ways @interaction", async ({ page }) => {
+  const { amount, field, error } = await open(page, { control: "date", inDialog: true });
   await amount.fill("abc");
-  await pointAt(page, amount, 10);
+  const button = field.locator("[data-psi-date-open]");
+  await press(page, button, (await button.boundingBox())!.height - 2);
+  await expect(field.getByRole("grid")).toBeVisible();
+  await expect(error).toHaveText("Enter an amount");
+});
+
+test("a drag on a slider shows the error as it comes @interaction", async ({ page }) => {
+  const { amount, error } = await open(page, { control: "slider", onOther: true });
+  await amount.focus();
+  const box = (await amount.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.5, y);
   await page.mouse.down();
-  await amount.evaluate((el: HTMLInputElement) => el.blur());
+  await page.mouse.move(box.x + box.width * 0.9, y, { steps: 4 });
+  await expect(error).toHaveText("Enter an amount");
+  await page.mouse.up();
+});
+
+test("a press that opens a native select does not hold the error back @interaction", async ({ page }) => {
+  const { amount, error } = await open(page);
+  await amount.focus();
+  await pointAt(page, page.getByLabel("Currency"), 16);
+  await page.mouse.down();
   await expect(error).toHaveText("Enter an amount");
   await page.mouse.up();
 });
