@@ -52,8 +52,14 @@ function Demo({
   sidebarMotion,
   frameTheme,
   pageBanners,
+  stickyBanner,
+  pageMaxWidth,
 }: {
   initialOpen: boolean;
+  /** D213: the banners stay while the page scrolls. */
+  stickyBanner?: boolean;
+  /** D213: the page's largest width. */
+  pageMaxWidth?: number;
   /** D185: one theme for the header, the sidebar and the frame. */
   frameTheme?: string;
   /** D185: what the page raises from inside itself. */
@@ -81,6 +87,8 @@ function Demo({
       sidebarTheme={plainSidebar || frameTheme ? undefined : "dark"}
       style={shellStyle}
       banner={banner}
+      stickyBanner={stickyBanner}
+      pageMaxWidth={pageMaxWidth}
       skipLink={<SkipLink href="#main">Skip to content</SkipLink>}
       header={
         <NavBar
@@ -323,6 +331,56 @@ export const PageBanners: Story = {
       }
     />
   ),
+};
+
+/** D213 — `stickyBanner`: the banners, the page's own too, stay in view while the
+ * page scrolls under them. */
+export const StickyBanner: Story = {
+  render: function StickyBannerStory() {
+    useEffect(() => {
+      document.getElementById("main")!.scrollTop = 200;
+    }, []);
+    return (
+      <Demo
+        initialOpen
+        stickyBanner
+        banner={stale}
+        pageBanners={
+          <AppShellBanner>
+            <Banner variant="neutral">Reports move to a new address on 1 March.</Banner>
+          </AppShellBanner>
+        }
+      />
+    );
+  },
+};
+
+/** D213 — `pageMaxWidth={560}`: the page is centred in a wider `main`. The banner
+ * and the scrollbar stay at main's edges. */
+export const PageMaxWidth: Story = { render: () => <Demo initialOpen pageMaxWidth={560} banner={stale} /> };
+
+/** D213 — hidden text below the fold, in main and in the sidebar, with the bar
+ * clear until main has scrolled. The document itself never scrolls. */
+export const HiddenTextBelowTheFold: Story = {
+  tags: ["no-vr"],
+  render: () => {
+    const long = (what: string) => (
+      <>
+        {Array.from({ length: 60 }, (_, i) => (
+          <p key={i}>{what} {i + 1}</p>
+        ))}
+        <span className="psi-sr-only">Hidden in {what}</span>
+      </>
+    );
+    return (
+      <AppShell
+        header={<NavBar fluid surface="scrolled" brand={<a href="#top">Acme</a>} />}
+        sidebar={long("sidebar")}
+      >
+        {long("page")}
+      </AppShell>
+    );
+  },
 };
 
 const PAGES = {
