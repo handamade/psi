@@ -50,6 +50,7 @@
     "react": "^19.2.0",
     "react-docgen-typescript": "^2.4.0",
     "react-dom": "^19.2.0",
+    "react-hook-form": "^7.94.0",
     "tsx": "^4.22.4",
     "vite": "^6.0.0",
     "vitest": "^3.2.6"

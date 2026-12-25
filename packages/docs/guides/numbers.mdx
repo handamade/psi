@@ -61,7 +61,7 @@ A time can be written to the year, month, day, minute or second. Without a `grai
 
 A value that names an instant moves with `timeZone`: one with `Z` or an offset, or milliseconds since 1970. With no `timeZone` set it is shown in UTC, never in the reader's own zone. A value without an offset, such as `"2026-03-02T09:30"`, is a time on a clock somewhere. It is shown as written.
 
-Say which zone a screen uses where the reader could be wrong about it, in the title or the column's heading: "Time (London)".
+Say which zone a screen uses where the reader could be wrong about it, in the title or the column's heading: "Time (London)". A chart can write it after each time: set `showTimeZone` on its time column.
 
 ## A date in a field
 
@@ -78,6 +78,8 @@ const formats = {
 `format` takes `dd`, `MM` and `yyyy`, or `d` and `M` without a zero in front, with one of `. , / -` or a space between them. The year is last, or first as in `yyyy-MM-dd`. Set it when your readers share one way of writing a date and not one language. `timeZone` decides which day is marked as today.
 
 A date is a plain `"2026-12-24"`, never a `Date`: that is a moment, and another day in another time zone. Store it, compare it and sort it as a string.
+
+With `time="minute"` or `time="second"` a field holds a time too, and its value is `"2026-12-24T14:03"` or `"2026-12-24T14:03:12"`. It has no zone either: it is what a clock shows, and the field cannot know which clock. Say it in the label, "Period (London time)", and turn it into a moment where you know the zone. `formatValue` writes such a value as it is, without moving it. The time is written as the locale writes it, with 12 or 24 hours; `format` changes the date alone.
 
 ## Rendering on a server
 
@@ -107,4 +109,21 @@ const data: TypedTable = {
 <LineChart data={data} label="EUR/USD" x="at" series={["eurusd"]} labels={{ eurusd: "EUR/USD" }} />;
 ```
 
-The axis then marks round times, and the date where the day changes. A line of a rate has an axis that fits its values; `valueRange` sets that for any line. A bar always starts at zero. Rows are evenly spaced, so a night with no rows takes no room. See [LineChart](/docs/components/line-chart/).
+The axis then marks round times, and the date where the day changes. A line of a rate has an axis that fits its values; `valueRange` sets that for any line. A bar always starts at zero. Rows are evenly spaced, so a night with no rows takes no room.
+
+### Nights and weekends
+
+`spacing="time"` puts each row at its own time. Hours without rows keep their real width, and a line breaks there. List the hours that are closed, and the chart cuts them out and marks each cut on the axis:
+
+```tsx
+const nights = [
+  { from: "2026-03-02T16:30Z", to: "2026-03-03T08:00Z" },
+  { from: "2026-03-03T16:30Z", to: "2026-03-04T08:00Z" },
+];
+
+<LineChart data={data} label="EUR/USD" x="at" series={["eurusd"]} spacing="time" closed={nights} />;
+```
+
+A gap you did not list stays as wide as it lasted, so a feed that stopped for an hour is seen. The rows need to be in order of time and at a steady pace. A chart by the day or longer is always evenly spaced.
+
+See [LineChart](/docs/components/line-chart/).

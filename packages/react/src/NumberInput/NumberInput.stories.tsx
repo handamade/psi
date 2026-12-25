@@ -181,3 +181,16 @@ function OnSubmitForm() {
  * `maxFractionDigits` allows decimals without filling them up with zeros. The
  * form finds the field by its name and moves the focus to it. */
 export const ErrorsOnSubmit: Story = { render: () => <OnSubmitForm /> };
+
+/** Text or an icon before the number, as on `Input` (D210). */
+export const Prefix: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 12, maxWidth: 200 }}>
+      <NumberInput aria-label="Price" locale="en" prefix="$" defaultValue="1250.50" fractionDigits={2} />
+      <NumberInput aria-label="Price per unit" locale="en" prefix="$" unit="/ kg" unitLabel="per kilogram" defaultValue="3.20" />
+      <Input aria-label="Reference" prefix="$" defaultValue="1,250.50" />
+      <NumberInput aria-label="In error" locale="en" prefix="$" max={100} defaultValue="250" size={40} />
+      <NumberInput aria-label="Disabled" locale="en" prefix="$" defaultValue="250" disabled />
+    </div>
+  ),
+};

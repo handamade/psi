@@ -27,8 +27,12 @@ const ENGLISH: ChartWords = {
 
 const given = <T extends object>(words: T | undefined) => Object.fromEntries(Object.entries(words ?? {}).filter(([, word]) => word !== undefined));
 
+/** Rows from which one press per row is slow, and the plot's name says how to go faster (D214). */
+const MANY = 100;
+const MANY_KEYS = "Use the arrow keys to read values, with Shift for larger steps.";
+
 /** A chart's words: its own props, then `PsiProvider words.charts`, then English (D187). */
-export function useChartWords(own: Partial<ChartWords> = {}): ChartWords {
+export function useChartWords(own: Partial<ChartWords> = {}, rows = 0): ChartWords {
   const { charts } = usePsiWords();
-  return { ...ENGLISH, ...given(charts), ...given(own) };
+  return { ...ENGLISH, ...(rows > MANY ? { keysLabel: MANY_KEYS } : {}), ...given(charts), ...given(own) };
 }

@@ -61,10 +61,16 @@ export const shortDate = (date: string, locale: string | undefined): string =>
 export const dayNumber = (date: string, locale: string | undefined): string =>
   numberFormatter(locale, { useGrouping: false }).format(Number(date.slice(8)));
 
-/** Today in a time zone; without one, on the reader's own clock. */
-export function todayIn(timeZone: string | undefined, now: number = Date.now()): string {
+/** The clock in a time zone, `2026-12-24T14:03:12`; without one, the reader's. */
+export function clockIn(timeZone: string | undefined, now: number = Date.now()): string {
   const parts: Record<string, string> = {};
-  const day = dateFormatter("en-US", { calendar: "gregory", timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-  for (const { type, value } of day.formatToParts(now)) parts[type] = value;
-  return `${parts.year!.padStart(4, "0")}-${parts.month}-${parts.day}`;
+  const clock = dateFormatter("en-US", {
+    calendar: "gregory", timeZone, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  });
+  for (const { type, value } of clock.formatToParts(now)) parts[type] = value;
+  return `${parts.year!.padStart(4, "0")}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
 }
+
+/** Today there. */
+export const todayIn = (timeZone: string | undefined, now?: number): string => clockIn(timeZone, now).slice(0, 10);

@@ -7,13 +7,14 @@ import userEvent from "@testing-library/user-event";
 import { Field } from "../Field/Field.js";
 import { NumberInput } from "./NumberInput.js";
 import type { NumberInputProblem, NumberInputProps } from "./NumberInput.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 const field = () => screen.getByLabelText<HTMLInputElement>("Amount");
 const task = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
 const setup = (props: NumberInputProps = {}) => {
   const onValueChange = vi.fn();
   const onProblemChange = vi.fn();
-  render(<NumberInput aria-label="Amount" locale="en" onValueChange={onValueChange} onProblemChange={onProblemChange} {...props} />);
+  render(<NumberInput aria-label="Amount" locale="en" onValueChange={firstArgs(2, onValueChange)} onProblemChange={firstArgs(1, onProblemChange)} {...props} />);
   return { user: userEvent.setup(), onValueChange, onProblemChange };
 };
 
@@ -180,7 +181,7 @@ describe("NumberInput: problems (D178)", () => {
 
   it("a value passed in outside the range is reported once, StrictMode included", () => {
     const onProblemChange = vi.fn();
-    render(<StrictMode><NumberInput aria-label="Amount" locale="en" value="150" max="100" onProblemChange={onProblemChange} /></StrictMode>);
+    render(<StrictMode><NumberInput aria-label="Amount" locale="en" value="150" max="100" onProblemChange={firstArgs(1, onProblemChange)} /></StrictMode>);
     expect(onProblemChange).toHaveBeenCalledExactlyOnceWith("too-high");
     expect(field()).toHaveAttribute("aria-invalid", "true");
   });
@@ -345,7 +346,7 @@ describe("NumberInput: the rest is Input (D178)", () => {
 
   it("a form reset returns an uncontrolled field to its default and reports it", async () => {
     const onValueChange = vi.fn();
-    const { container } = render(<form><NumberInput aria-label="Amount" locale="en" defaultValue="1234" onValueChange={onValueChange} /></form>);
+    const { container } = render(<form><NumberInput aria-label="Amount" locale="en" defaultValue="1234" onValueChange={firstArgs(2, onValueChange)} /></form>);
     const user = userEvent.setup();
     await user.clear(field());
     await user.type(field(), "x");
@@ -359,7 +360,7 @@ describe("NumberInput: the rest is Input (D178)", () => {
 
   it("a form reset shows a controlled field's value again and reports nothing", async () => {
     const onValueChange = vi.fn();
-    const { container } = render(<form><NumberInput aria-label="Amount" locale="en" value={null} onValueChange={onValueChange} /></form>);
+    const { container } = render(<form><NumberInput aria-label="Amount" locale="en" value={null} onValueChange={firstArgs(2, onValueChange)} /></form>);
     const user = userEvent.setup();
     await user.type(field(), "x");
     onValueChange.mockClear();
@@ -457,7 +458,7 @@ describe("NumberInput: focus and typing at awkward moments (D178)", () => {
   it("disabled while it has the focus, it is left: some browsers fire no blur", async () => {
     const user = userEvent.setup();
     const onProblemChange = vi.fn();
-    const props = { "aria-label": "Amount", locale: "en", max: 100, onProblemChange };
+    const props = { "aria-label": "Amount", locale: "en", max: 100, onProblemChange: firstArgs(1, onProblemChange) };
     const { rerender } = render(<NumberInput {...props} />);
     await user.type(field(), "1234");
     expect(onProblemChange).not.toHaveBeenCalled();
@@ -507,7 +508,7 @@ describe("NumberInput: focus and typing at awkward moments (D178)", () => {
 
     it("typed text is kept and reported", () => {
       const onValueChange = vi.fn();
-      const done = hydrate({ defaultValue: "1234567", onValueChange }, (input) => {
+      const done = hydrate({ defaultValue: "1234567", onValueChange: firstArgs(2, onValueChange) }, (input) => {
         input.focus();
         input.value = "42";
       });
@@ -520,7 +521,7 @@ describe("NumberInput: focus and typing at awkward moments (D178)", () => {
 
     it("an untouched field reports nothing", () => {
       const onValueChange = vi.fn();
-      const done = hydrate({ defaultValue: "1234567", onValueChange }, () => {});
+      const done = hydrate({ defaultValue: "1234567", onValueChange: firstArgs(2, onValueChange) }, () => {});
       expect(field()).toHaveValue("1,234,567");
       expect(onValueChange).not.toHaveBeenCalled();
       done();

@@ -30,6 +30,8 @@ interface MonthViewProps extends ResolvedDateSettings {
   nextLabel?: string;
   /** A line under the days, above the marks. A new one is announced. */
   hint?: string;
+  /** It is closed: a new `hint` is not said. */
+  quiet?: boolean;
 }
 
 /** One month of days (D203): the grid, its keyboard and its marks. What a press
@@ -37,7 +39,7 @@ interface MonthViewProps extends ResolvedDateSettings {
 export function MonthView({
   locale, firstDay, today, min, max, isDateUnavailable, marks = [],
   from, to, range = false, ends, open, onPick, onTrack, stopRef,
-  announce, previousLabel, nextLabel, hint,
+  announce, previousLabel, nextLabel, hint, quiet = false,
 }: MonthViewProps) {
   const id = useId();
   const words = useWords("Calendar");
@@ -97,8 +99,8 @@ export function MonthView({
   useEffect(() => {
     if (heard.current === hint) return;
     heard.current = hint;
-    if (hint) latestTell.current(hint);
-  }, [hint]);
+    if (hint && !quiet) latestTell.current(hint);
+  }, [hint, quiet]);
 
   const turn = (months: number) => {
     const next = within(addMonths(cursor, months));
@@ -108,13 +110,28 @@ export function MonthView({
   const atStart = first !== null && monthStart(cursor) <= first;
   const atEnd = last !== null && monthEnd(cursor) >= last;
 
-  const isOff = (date: string) =>
-    (min !== null && date < min) || (max !== null && date > max) || (isDateUnavailable?.(date, weekdayOf(date) as Weekday) ?? false);
+  const start = monthStart(cursor);
+  const blank = (weekdayOf(start) - firstDay + 7) % 7;
+  const days = Array.from({ length: daysInMonth(cursor) }, (_, i) => addDays(start, i));
+  const unavailable = new Map(days.map((date) => [date, isDateUnavailable?.(date, weekdayOf(date) as Weekday) || false]));
+  const isOff = (date: string) => (min !== null && date < min) || (max !== null && date > max) || Boolean(unavailable.get(date));
+  const reasonOf = (date: string | null) => {
+    const reason = date !== null && unavailable.get(date);
+    return typeof reason === "string" ? reason : null;
+  };
+  // Why a day is off (D210): the one under the pointer, else the keyboard's. Its
+  // line keeps its room once a month had one, so nothing moves under the pointer.
+  const [pointed, setPointed] = useState<string | null>(null);
+  const reasonDay = pointed !== null && unavailable.has(pointed) ? pointed : cursor;
+  const reason = reasonOf(reasonDay);
+  const [hadReason, setHadReason] = useState(false);
+  if (!hadReason && days.some(reasonOf)) setHadReason(true);
   const isChosen = (date: string) => from !== null && to !== null && date >= from && date <= to;
 
   const nameOf = (date: string) =>
     [
       fullDate(date, locale),
+      reasonOf(date),
       ...marks.filter((mark) => mark.date === date).map((mark) => mark.label),
       range && ends && date === from && ends[0],
       range && ends && date === to && ends[1],
@@ -122,9 +139,6 @@ export function MonthView({
       .filter(Boolean)
       .join(", ");
 
-  const start = monthStart(cursor);
-  const blank = (weekdayOf(start) - firstDay + 7) % 7;
-  const days = Array.from({ length: daysInMonth(cursor) }, (_, i) => addDays(start, i));
   const cells: (string | null)[] = [...Array<null>(blank).fill(null), ...days];
   const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 
@@ -150,9 +164,14 @@ export function MonthView({
         data-before-chosen={(chosen && date !== to) || undefined}
         data-marked={marks.some((mark) => mark.date === date) || undefined}
         onFocus={() => setCursor(date)}
-        onPointerEnter={() => onTrack?.(date)}
+        onPointerEnter={() => {
+          setPointed(date);
+          onTrack?.(date);
+        }}
         onClick={() => {
-          if (!off) onPick(date);
+          // Its reason shows, also where a press moves no focus.
+          if (off) setCursor(date);
+          else onPick(date);
         }}
       >
         {dayNumber(date, locale)}
@@ -160,7 +179,7 @@ export function MonthView({
     );
   };
 
-  const hasNotes = marks.length > 0 || hint !== undefined;
+  const hasNotes = marks.length > 0 || hint !== undefined || hadReason;
   return (
     <>
       <div className={styles.header}>
@@ -196,6 +215,7 @@ export function MonthView({
         aria-describedby={hasNotes ? `${id}-notes` : undefined}
         aria-multiselectable={range || undefined}
         onKeyDown={handleKeyDown}
+        onPointerLeave={() => setPointed(null)}
       >
         <div role="row" className={styles.week}>
           {weekdayNames(locale, firstDay).map(({ short, long }) => (
@@ -218,6 +238,12 @@ export function MonthView({
               {`${mark.label}: ${shortDate(mark.date, locale)}`}
             </div>
           ))}
+          {/* In the day's name already. */}
+          {hadReason && (
+            <div className={styles.reason} aria-hidden="true" data-psi-calendar-reason="">
+              {reason !== null && `${reason}: ${shortDate(reasonDay, locale)}`}
+            </div>
+          )}
         </div>
       )}
       {voice.ownRegion && (

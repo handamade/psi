@@ -92,16 +92,20 @@ export function writeDate(date: string, { units, between, numerals }: DatePatter
   return joined(parts, between);
 }
 
-/** The zeros of digits read in every locale: Arabic, Persian, full width. */
-const ZEROS = [0x0660, 0x06f0, 0xff10];
+/** The zeros of digits read in every locale: Arabic, Persian. */
+const ZEROS = [0x0660, 0x06f0];
 
-function plainDigits(text: string, numerals: readonly string[]): string {
+/** ASCII digits for the locale's own and every other kind, and ASCII for the
+ * full-width forms that an input method types: `２０２６／１２／２４`. */
+export function plainText(text: string, numerals: readonly string[]): string {
   let out = "";
   for (const char of text.replace(DIRECTION, "")) {
     const code = char.codePointAt(0)!;
     const own = numerals.indexOf(char);
     const zero = ZEROS.find((z) => code >= z && code < z + 10);
-    out += own >= 0 ? own : zero !== undefined ? code - zero : char;
+    if (own >= 0) out += own;
+    else if (zero !== undefined) out += code - zero;
+    else out += code >= 0xff01 && code <= 0xff5e ? String.fromCharCode(code - 0xfee0) : char;
   }
   return out;
 }
@@ -125,7 +129,7 @@ interface ReadOptions {
 /** What typed text says: a date, null for an empty field, or undefined for text
  * that is no date or could be two. */
 export function readDate(text: string, pattern: DatePattern, options: ReadOptions): string | null | undefined {
-  const plain = plainDigits(text, pattern.numerals).trim();
+  const plain = plainText(text, pattern.numerals).trim();
   if (plain === "") return null;
   const order = pattern.units.map(({ unit }) => unit);
 

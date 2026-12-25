@@ -21,6 +21,14 @@ export const Default: Story = {
   },
 };
 
+const holidays: Record<string, string> = { "2026-12-25": "Bank holiday", "2026-12-28": "Bank holiday" };
+
+/** Why a day is off (D210): on the line under the days, for the day under the
+ * pointer or with the focus. */
+export const Reasons: Story = {
+  args: { defaultValue: "2026-12-25", isDateUnavailable: (date, weekday) => holidays[date] ?? weekends(date, weekday) },
+};
+
 /** The month before `min` cannot be opened. */
 export const Limits: Story = { args: { min: "2026-12-10", max: "2027-02-15" } };
 
