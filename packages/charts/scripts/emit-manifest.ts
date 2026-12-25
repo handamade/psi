@@ -44,7 +44,8 @@ function dataTypes() {
       if (typed === "any") throw new Error(`emit-manifest: ${name}.${p.name} has no type; build @handamade/psi-react first`);
       return { name: p.name, type: typed, required: !optional, default: tag ? normaliseDefault(ts.displayPartsToString(tag.text)) : null, description: text(p) };
     });
-    return { name, description: text(symbol), fields };
+    // A type's own fields come before the ones it inherits: put what has to be there first.
+    return { name, description: text(symbol), fields: [...fields.filter((f) => f.required), ...fields.filter((f) => !f.required)] };
   });
 }
 

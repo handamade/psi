@@ -6,13 +6,14 @@ import { checkData } from "../internal/checkData";
 import { cellAt, column, isMissing, isPartialRow, numberAt } from "../internal/columns";
 import { cx } from "../internal/cx";
 import { formatCell } from "../internal/format";
-import { roundedBar } from "../internal/geometry";
+import { cutMark, roundedBar } from "../internal/geometry";
 import { TipContent, type LegendItem } from "../internal/Legend";
 import { Plot } from "../internal/Plot";
 import { buildSeries, readoutText, slotName, type SeriesSpec } from "../internal/series";
 import { segmentSpan, stackRow } from "../internal/stack";
 import { TableView } from "../internal/TableView";
-import { axisLabels, rowLabels } from "../internal/timeAxis";
+import { axisLabels, rowLabels, timeLabels } from "../internal/timeAxis";
+import { askedTimes, timeScale } from "../internal/timeScale";
 import { useActivePoint } from "../internal/useActivePoint";
 import { useChartLayout } from "../internal/useChartLayout";
 import { useChartFormats, useChartWords } from "../internal/useChartSettings";
@@ -34,6 +35,8 @@ export interface BarChartProps extends ChartProps {
 
 const BAR_MAX = 24;
 const GAP = 2;
+/** Of a category's room, the part its bars leave free. */
+const PADDING = 0.2;
 const RADIUS = 4;
 /** Half of `.hollow`'s 2px stroke: a hollow bar is inset by it, so the stroke's outer edge lands where a filled bar's edge would. Keep in step with chart.module.css. */
 const STROKE_HALF = 1;
@@ -44,7 +47,9 @@ const EDGES = 32;
 
 /** Bars by category, grouped or stacked (D166). The value axis always includes zero, since a bar's length is its value: for a rate that moves a little, use LineChart. Series 1 to 6 in order, told apart by order and the legend as well as colour; Other and a comparison are muted. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable.
  *
- * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the title is 12/16, the axes and gaps take less room and the table view has 24px rows. The chart's height is the one you give it. */
+ * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the title is 12/16, the axes and gaps take less room and the table view has 24px rows. The chart's height is the one you give it.
+ *
+ * Changed in 0.49.0: Shift with an arrow key moves a twentieth of the chart, five categories at least. It moved one, like the arrow alone. */
 export function BarChart(props: BarChartProps) {
   const {
     data, label, x, layout = "grouped", orientation = "vertical", titleAs = "span",
@@ -53,7 +58,7 @@ export function BarChart(props: BarChartProps) {
   const words = useChartWords({
     chartTabLabel: props.chartTabLabel, tableTabLabel: props.tableTabLabel, emptyLabel: props.emptyLabel,
     keysLabel: props.keysLabel, partialLabels: props.partialLabels, totalLabel: props.totalLabel,
-  });
+  }, data.rows.length);
   const horizontal = orientation === "horizontal";
   const stacked = layout === "stacked";
   const [measureRef, width] = useChartWidth(props.width);
@@ -65,7 +70,11 @@ export function BarChart(props: BarChartProps) {
     series: props.series, other: props.other, compare: props.compare, labels: props.labels, otherLabel: words.otherLabel,
     allowCompare: !stacked, compareRule: stacked ? "is not drawn in a stacked chart" : "needs exactly one series",
   });
-  useDevWarnings([...warnings, ...checkData(data, [x])]);
+  // A horizontal chart is a list of rows: a night would be a hole in it (D214).
+  const { times, warnings: timeWarnings } = horizontal && props.spacing === "time"
+    ? { times: null, warnings: ['Psi charts: spacing="time" is for a vertical BarChart. The rows of a horizontal one are evenly spaced.'] }
+    : askedTimes(data, x, xCol, formats, props);
+  useDevWarnings([...warnings, ...checkData(data, [x]), ...timeWarnings]);
 
   const valueCol = specs[0]!.column;
   const nBars = stacked ? 1 : specs.length;
@@ -91,17 +100,25 @@ export function BarChart(props: BarChartProps) {
   const m = horizontal ? edge : { ...edge, left: Math.max(edge.left, valueAxis(scaleOver([plotH, 0]), valueCol, formats, false, space.tickGap).room) };
   const plotW = Math.max(0, width - m.left - m.right);
   const keys = rows.map((_, i) => String(i));
-  const band = scaleBand<string>({ domain: keys, range: [0, horizontal ? plotH : plotW], padding: 0.2 });
+  const band = scaleBand<string>({ domain: keys, range: [0, horizontal ? plotH : plotW], padding: PADDING });
   const scale = scaleOver(horizontal ? [0, plotW] : [plotH, 0]);
   const zero = scale(0);
   const axis = valueAxis(scale, valueCol, formats, false, space.tickGap);
   // In a very narrow band the bars share it, with no gap: a gap and a 1px bar each would spill into the next band.
-  const roomy = (band.bandwidth() - (nBars - 1) * GAP) / nBars;
+  const time = times && timeScale(times, plotW);
+  // On a time axis a band is the usual step wide, with the same padding.
+  const bandwidth = time ? time.slot * (1 - PADDING) : band.bandwidth();
+  const roomy = (bandwidth - (nBars - 1) * GAP) / nBars;
   const gap = roomy < 1 ? 0 : GAP;
-  const thick = roomy < 1 ? band.bandwidth() / nBars : Math.min(BAR_MAX, roomy);
+  const thick = roomy < 1 ? bandwidth / nBars : Math.min(BAR_MAX, roomy);
   const groupSize = thick * nBars + gap * (nBars - 1);
-  const centerOf = (i: number) => (band(String(i)) ?? 0) + band.bandwidth() / 2;
-  const categories = horizontal ? beside : axisLabels(data, x, xCol, formats, { at: centerOf, length: plotW, right: m.right });
+  const startOf = (i: number) => (time ? time.at(i) - bandwidth / 2 : (band(String(i)) ?? 0));
+  const centerOf = (i: number) => startOf(i) + bandwidth / 2;
+  const under = horizontal
+    ? []
+    : time
+      ? timeLabels(times, time, formats, { length: plotW, right: m.right })
+      : axisLabels(data, x, xCol, formats, { at: centerOf, length: plotW, right: m.right }).map(({ i, text }) => ({ x: centerOf(i), text }));
 
   // A vertical stack reads top to bottom: its legend and tooltip list the last series first.
   const visual: SeriesSpec[] = stacked && !horizontal ? [...specs].reverse() : specs;
@@ -193,15 +210,21 @@ export function BarChart(props: BarChartProps) {
               ) : null}
               {rows.map((row, i) => {
                 const k = String(i);
-                const bandStart = band(k) ?? 0;
-                const across = bandStart + (band.bandwidth() - groupSize) / 2;
+                const bandStart = startOf(i);
+                const across = bandStart + (bandwidth - groupSize) / 2;
                 const step = band.step();
                 // Half the gap to each neighbour, and at the ends all of it: the pointer finds the first and last bar from the plot's edge (D187).
-                const hitStart = i === 0 ? 0 : bandStart - (step - band.bandwidth()) / 2;
-                const hitEnd = i === rows.length - 1 ? (horizontal ? plotH : plotW) : bandStart + (step + band.bandwidth()) / 2;
+                const [hitStart, hitEnd] = time
+                  ? time.hit(i)
+                  : [
+                      i === 0 ? 0 : bandStart - (step - bandwidth) / 2,
+                      i === rows.length - 1 ? (horizontal ? plotH : plotW) : bandStart + (step + bandwidth) / 2,
+                    ];
+                // A row whose time cannot be read has no place on a time axis.
+                const placed = !time || time.placed(i);
                 return (
                   <g key={k}>
-                    {stacked
+                    {!placed ? null : stacked
                       ? stacks[i]!.map((seg) => {
                           const spec = specs.find((s) => s.key === seg.key)!;
                           const span = segmentSpan(scale(seg.start), scale(seg.end), seg.outermost, GAP);
@@ -223,13 +246,13 @@ export function BarChart(props: BarChartProps) {
                   </g>
                 );
               })}
-              {categories.map(({ i, text }) =>
-                horizontal ? (
-                  <text key={i} className={styles.tick} x={-space.tickGap} y={centerOf(i)} dy="0.32em" textAnchor="end">{text}</text>
-                ) : (
-                  <text key={i} className={styles.tick} x={centerOf(i)} y={plotH + space.tickOffset} textAnchor="middle">{text}</text>
-                ),
-              )}
+              {beside.map(({ i, text }) => (
+                <text key={i} className={styles.tick} x={-space.tickGap} y={centerOf(i)} dy="0.32em" textAnchor="end">{text}</text>
+              ))}
+              {time?.marks.map((x, k) => <path key={k} className={styles.cut} data-psi-chart-cut="" d={cutMark(x, plotH)} />)}
+              {under.map(({ x, text }, k) => (
+                <text key={k} className={styles.tick} x={x} y={plotH + space.tickOffset} textAnchor="middle">{text}</text>
+              ))}
               {horizontal ? (
                 <line className={styles.baseline} x1={zero} x2={zero} y1={0} y2={plotH} />
               ) : (

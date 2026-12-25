@@ -29,7 +29,7 @@ The data every chart draws: typed columns, and rows by column key.
 | Field | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `columns` | `Column[]` | — | yes | What each key holds. |
-| `rows` | `Row[]` | — | yes | One object per category, in the order drawn, evenly spaced: each column's key with a `string`, a `number`, or `null` for a missing value. |
+| `rows` | `Row[]` | — | yes | One object per category, in the order drawn, evenly spaced unless the chart has `spacing="time"`: each column's key with a `string`, a `number`, or `null` for a missing value. |
 | `partial` | `{ rows: number[]; current?: number \| undefined; }` | — | no | Incomplete time buckets: `rows` lists them all, `current` is the one cut off by today. |
 
 ### Column
@@ -40,6 +40,7 @@ A column: its key, and how its cells are written. The rest of it is `psi-react`'
 |---|---|---|---|---|
 | `key` | `string` | — | yes | The cells' key in each row. |
 | `kind` | `"label" \| "time" \| "money" \| "count" \| "rate" \| "percent"` | — | yes | `money` is in integer minor units, `percent` in points (12.5 is 12.5%). `rate` is a number with set places, such as an exchange rate. |
+| `showTimeZone` | `boolean` | — | no | For "time": the zone's short name after a time within a day, as in "2 Mar 2026, 14:05 GMT". It is in the tooltip, the spoken line and the table, not on the axis. The zone is the one that places the time: `timeZone`, then `PsiProvider`'s, then UTC. A clock time without an offset gets none. `useFormat` does not read this field. |
 | `currency` | `string` | — | no | ISO 4217 code. Required for "money": Psi does not guess a currency. |
 | `decimals` | `number \| readonly [number, number]` | — | no | Decimal places: a number, or `[least, most]`. Unset: money has its currency's, a count up to 3, a rate 4 and a percent 1. |
 | `notation` | `"standard" \| "compact" \| "short"` | standard | no | For large numbers. `compact` is the locale's own ("€1.3m", "1,3 Mio. €"). `short` is the shorthand traders write ("+5.00m", "250k"). It has no places for thousands and two above. |

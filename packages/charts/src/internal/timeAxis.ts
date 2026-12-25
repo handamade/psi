@@ -1,9 +1,10 @@
-import { parseTime, type TimeGrain } from "@handamade/psi-react";
+import { parseTime } from "@handamade/psi-react";
 import type { Column, TypedTable } from "../types";
 import { cellAt } from "./columns";
-import { asFormats, dateText, formatAxisLabel, isSubDay, shortDate, type Formats } from "./format";
+import { asFormats, dateText, formatAxisLabel, isSubDay, shortDate, type Formats, type SubDay } from "./format";
 import { labelEvery } from "./geometry";
 import { textWidth } from "./textWidth";
+import type { TimeRows, TimeScale } from "./timeScale";
 
 export interface AxisLabel {
   i: number;
@@ -20,7 +21,7 @@ const STEPS = [
   ...[1, 2, 5, 10, 15, 30].map((n) => n * MINUTE),
   ...[1, 2, 3, 6, 12].map((n) => n * HOUR),
 ];
-const FINEST: Partial<Record<TimeGrain, number>> = { hour: HOUR, minute: MINUTE, second: SECOND };
+export const FINEST: Record<SubDay, number> = { hour: HOUR, minute: MINUTE, second: SECOND };
 const MIN_GAP = 48;
 const SPACE = 16;
 
@@ -28,9 +29,9 @@ const dayOf = (wall: number) => Math.floor(wall / DAY);
 const inDay = (wall: number) => wall - dayOf(wall) * DAY;
 
 /** Each row's clock when the column holds times within a day; otherwise null. */
-function clocks(data: TypedTable, x: string, column: Column, formats: Formats): { walls: (number | null)[]; grain: TimeGrain } | null {
+export function clocks(data: TypedTable, x: string, column: Column, formats: Formats): { walls: (number | null)[]; grain: SubDay } | null {
   if (column.kind !== "time") return null;
-  let grain: TimeGrain | null = null;
+  let grain = null as SubDay | null;
   const walls = data.rows.map((row) => {
     const time = parseTime(cellAt(row, x), column, asFormats(formats));
     if (time && isSubDay(time.grain) && grain !== "second") grain = time.grain;
@@ -96,13 +97,25 @@ function dayStarts(walls: (number | null)[], clash: (a: number, b: number) => bo
  * the date where the day changes, and first when the chart covers more than one day. Rows are evenly spaced, so a label marks the
  * first row at or after its round time and says that row's own time. */
 export function axisLabels(data: TypedTable, x: string, column: Column, formats: Formats, place: { at(i: number): number; length: number; right: number }): AxisLabel[] {
-  const { at, length, right } = place;
+  const { length } = place;
   const times = clocks(data, x, column, formats);
   if (!times) {
     const every = labelEvery(data.rows.length, length);
     return data.rows.flatMap((row, i) => (i % every === 0 ? [{ i, text: formatAxisLabel(cellAt(row, x), column, formats) }] : []));
   }
-  const { walls, grain } = times;
+  return pickLabels(times.walls, times.grain, formats, place);
+}
+
+interface Place {
+  at(i: number): number;
+  length: number;
+  right: number;
+  /** Whether it is the first after a stretch that is cut out: a time just before the cut gives way to it. */
+  opens?(i: number): boolean;
+}
+
+/** Labels for the clock readings `walls`, each at its place, by D187's rules: `i` is an index into `walls`. */
+function pickLabels(walls: (number | null)[], grain: SubDay, formats: Formats, { at, length, right, opens }: Place): AxisLabel[] {
   // Every time counts as wide as the widest, so only the labels that are drawn are written.
   const clockWidths = clockOf(formats).widths;
   const written = new Map<number, { text: string; width: number }>();
@@ -122,8 +135,13 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
   const dates = starts.filter((i) => fits(i, dateOf(i).width));
   const crowded = dates.some((i, k) => k > 0 && datesClash(dates[k - 1]!, i));
 
+  const cutBetween = (a: number, b: number | undefined) => {
+    for (let i = a + 1; b !== undefined && i <= b; i++) if (opens?.(i)) return true;
+    return false;
+  };
+
   for (const step of crowded ? [] : STEPS) {
-    if (step < FINEST[grain]!) continue;
+    if (step < FINEST[grain]) continue;
     const marked: number[] = [];
     let previous: number | null = null;
     walls.forEach((wall, i) => {
@@ -145,7 +163,8 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
     const before = labels.filter((i) => i > firstDay && i < lastDay && !isDate.has(i));
     const dropped = new Set(before.map(hourOf));
     before.filter(free).forEach((i) => dropped.delete(hourOf(i)));
-    const kept = labels.filter((i) => free(i) && (i <= lastDay || !dropped.has(hourOf(i))));
+    const beside = labels.filter((i) => free(i) && (i <= lastDay || !dropped.has(hourOf(i))));
+    const kept = opens ? beside.filter((i, k) => isDate.has(i) || !cutBetween(i, beside[k + 1]) || !clash(i, beside[k + 1]!)) : beside;
     if (kept.length > 0 && kept.every((i, k) => k === 0 || !clash(kept[k - 1]!, i))) {
       return kept.map((i) => ({ i, text: isDate.has(i) ? dateOf(i).text : clockText(walls[i]!, seconds, formats) }));
     }
@@ -156,6 +175,63 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
   }
   const first = walls.findIndex((wall) => wall !== null);
   return first < 0 ? [] : [{ i: first, text: clockText(walls[first]!, false, formats) }];
+}
+
+/** The labels under a time axis (D214): round times at their own place, wherever the rows are, and the date at midnight, or where the day opens when its midnight is cut out. A cut has none. */
+export function timeLabels(times: TimeRows, scale: TimeScale, formats: Formats, { length, right }: { length: number; right: number }): { x: number; text: string }[] {
+  const { first, last, step, grain, toWall } = times;
+  const perMs = scale.slot / step;
+  if (!(perMs > 0)) return [];
+  // The finest step with room for its labels, then the longest one that divides it and every step after it: pickLabels may need any of those.
+  const base = STEPS.find((s) => s >= FINEST[grain] && s * perMs >= MIN_GAP) ?? STEPS.at(-1)!;
+  let unit = Math.max(...STEPS.filter((s) => s <= base && STEPS.every((other) => other < base || other % s === 0)));
+  // Years on a phone: a date every few days is enough to pick from.
+  if (DAY * perMs < 4) unit = DAY * Math.ceil(4 / (DAY * perMs));
+  const points: { t: number; wall: number; opens: boolean }[] = [];
+  const add = (t: number, wall: number, opens = false) => points.push({ t, wall, opens });
+  /** Where a day begins at a time that is not round: after a cut, or after a clock change that skips midnight. */
+  const addDay = (t: number, opens: boolean) => {
+    const before = points.at(-1);
+    const wall = toWall(t);
+    if (!before || dayOf(before.wall) !== dayOf(wall)) add(t, wall, opens);
+  };
+  const starts = [first, ...scale.cuts.map((cut) => cut.to)];
+  const ends = [...scale.cuts.map((cut) => cut.from), last];
+  starts.forEach((start, k) => {
+    const end = ends[k]!;
+    let opens = k > 0;
+    addDay(start, opens);
+    // From one round time to the next. A clock change on the way is stopped at, since round times are others after it.
+    for (let t = start; t <= end; ) {
+      const ahead = toWall(t) - t;
+      const round = Math.ceil((t + ahead) / unit) * unit - ahead;
+      const change = clockChange(t, Math.min(round, end), ahead, toWall);
+      if (change !== null) {
+        t = change;
+        addDay(t, false);
+        continue;
+      }
+      if (round > end) break;
+      // A round time at the very start of a cut stands beside the one that opens after it, and gives way to it.
+      if (round !== points.at(-1)?.t && (round < end || end === last)) add(round, round + ahead, opens);
+      opens = false;
+      t = round + 1;
+    }
+  });
+  const place = { length, right, at: (i: number) => scale.x(points[i]!.t), opens: (i: number) => points[i]!.opens };
+  return pickLabels(points.map((p) => p.wall), grain, formats, place).map(({ i, text }) => ({ x: place.at(i), text }));
+}
+
+/** The first instant after `from` and up to `to` at which the clock is no longer `ahead` of UTC, or null. */
+function clockChange(from: number, to: number, ahead: number, toWall: (instant: number) => number): number | null {
+  if (toWall(to) - to === ahead) return null;
+  let [low, high] = [from, to];
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (toWall(middle) - middle === ahead) low = middle;
+    else high = middle;
+  }
+  return high;
 }
 
 /** Labels for a chart that has room for every row (horizontal bars). Within a day the date is written once, on its first row. */
