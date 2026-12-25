@@ -21,9 +21,11 @@ const LISTS = {
   Menu: {
     id: "components-menu--default",
     popup: '[role="menu"]',
-    anchor: "#storybook-root button",
+    // The trigger's wrapper, which the list is anchored to.
+    anchor: "#storybook-root :has(> button)",
     gap: { block: 4, inline: 4 },
-    show: async (page: Page) => page.locator("#storybook-root button").first().click(),
+    // The story holds it open; a resize places it anew.
+    show: async (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("resize"))),
   },
 };
 
@@ -37,10 +39,9 @@ async function openAt(page: Page, name: keyof typeof LISTS, dir: "ltr" | "rtl", 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/iframe.html?id=${list.id}&globals=theme:light`, { waitUntil: "networkidle" });
   const popup = page.locator(list.popup).first();
-  if (await popup.evaluate((el) => el.matches(":popover-open"))) await page.keyboard.press("Escape");
   await page.locator("#storybook-root").evaluate(
     (root, { dir, at, anchor }) => {
-      root.dir = dir;
+      root.setAttribute("dir", dir);
       const el = document.querySelector<HTMLElement>(anchor)!;
       const edges = Object.entries(at).map(([edge, px]) => `${edge}: ${px}px`);
       el.style.cssText += `; position: fixed; inline-size: 100px; ${edges.join("; ")}`;

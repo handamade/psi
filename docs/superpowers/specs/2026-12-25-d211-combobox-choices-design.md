@@ -70,7 +70,8 @@ since D130, after the listbox and outside it, and the input's `aria-describedby`
   group's; a `filter` function gets the option, its `group` included.
 - Each group is a `role="group"` named by its heading. The heading is no option: the arrow keys and the result count pass it
   by. Moving up to the first option of a group brings the heading into view as well.
-- The heading is 12/16 medium in `--psi-combobox-group-fg`, `fgSecondary` by default, held at 4.5 on the popup.
+- The heading is 12/16 medium in `--psi-combobox-group-fg`, `fgSecondary` by default, held at 4.5 on the popup. Measured:
+  5.38 in light, 7.69 in dark, 8.33 in ember and 5.55 in acme.
 - Templates for an option and drawing only the rows in view stay out.
 
 #### 4. Forms
@@ -96,9 +97,12 @@ since D130, after the listbox and outside it, and the input's `aria-describedby`
 #### 7. `Switch` and `Radio`
 
 - `description` on `Switch` is `Checkbox`'s (D199): a 12/16 line under the label, in `--psi-switch-description-fg`, that is
-  the switch's description and not part of its name. A press on it toggles the switch.
+  the switch's description and not part of its name. A press on it toggles the switch. Measured on the page: 5.15 in light,
+  8.07 in dark, 8.47 in ember and 5.32 in acme.
 - A `Radio` with neither a label nor a description answers to a press in 24 by 24px: its 16px circle, 4px above and below it
   and 8px before it. It takes no room, as on `Checkbox`.
+- **`Radio` takes `aria-label` and `aria-labelledby`.** It dropped both without a word, so a radio with no label of its own had
+  no name. The browser test of the target found it.
 
 #### 8. `--psi-select-placeholder`
 

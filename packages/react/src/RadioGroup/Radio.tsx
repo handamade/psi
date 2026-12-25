@@ -12,6 +12,11 @@ export interface RadioProps {
    * radio's description, not part of its name, and pressing it chooses the
    * option. */
   description?: ReactNode;
+  /** The name of a radio with no visible label, such as one in a table's row.
+   * Changed in 0.49.0: it was dropped, and the radio had no name. */
+  "aria-label"?: string;
+  /** The `id` of the text that names it. Changed in 0.49.0: it was dropped. */
+  "aria-labelledby"?: string;
   /** Disables this radio; a disabled RadioGroup disables all of them. */
   disabled?: boolean;
   className?: string;
@@ -31,7 +36,16 @@ export interface RadioProps {
  * beside the first line of a label that wraps. A `className` that sets
  * `display: flex` on the label also needs `align-items: center`, and
  * `flex-direction` alone does nothing. */
-export function Radio({ value, children, description, disabled, className, ref }: RadioProps) {
+export function Radio({
+  value,
+  children,
+  description,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+  disabled,
+  className,
+  ref,
+}: RadioProps) {
   const group = useContext(RadioGroupContext);
   const isDisabled = disabled || group?.disabled || false;
   const described = description != null && description !== false && description !== "";
@@ -58,7 +72,8 @@ export function Radio({ value, children, description, disabled, className, ref }
         disabled={isDisabled}
         required={group?.required || undefined}
         aria-invalid={group?.invalid || undefined}
-        aria-labelledby={named ? textId : undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy ?? (named && ariaLabel === undefined ? textId : undefined)}
         aria-describedby={described ? descriptionId : undefined}
       />
       <span className={styles.circle} aria-hidden="true" />

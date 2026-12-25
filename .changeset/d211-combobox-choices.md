@@ -14,7 +14,7 @@ Combo box and choices (D211).
 - `Combobox`: the list takes its corner from the reading direction of its own part of the page, not the page's.
 - `Tab`: a focused tab that is a router's link keeps the focus when it is disabled or enabled.
 - `Switch`: `description`, a line under the label, as on `Checkbox` and `Radio`. Its colour is `--psi-switch-description-fg`.
-- `Radio`: without a visible label it answers to a press in 24 by 24px.
+- `Radio`: without a visible label it answers to a press in 24 by 24px, and takes its name from `aria-label` or `aria-labelledby`, which were dropped.
 - `Select`: `--psi-select-placeholder`, which nothing read, now gives "Loading…" its colour.
 
 **Upgrade notes:**
@@ -27,5 +27,6 @@ Combo box and choices (D211).
 - `Combobox`: in a part of the page that reads the other way than the page, the list hangs from the other corner.
 - `Menu` and `Combobox`: without CSS anchor positioning, the list may open above, or moved along to stay in the window.
 - `Radio`: without a label, a press up to 8px before its circle and 4px above or below it chooses it. It takes no more room.
+- `Radio`: an `aria-label` or `aria-labelledby` you already pass now names it. It was dropped.
 - `Tab`: one that is a router's link takes the focus back, without scrolling, when `disabled` changes while it has it.
 - `Select`: an app that sets `--psi-select-placeholder` sees it on "Loading…".

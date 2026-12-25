@@ -90,9 +90,10 @@ test("a Radio without a label answers to a press in 24 by 24px, and takes the ro
     const circle = el.nextElementSibling!.getBoundingClientRect();
     const hits = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
     let n = 0;
+    // Whole pixels: elementFromPoint rounds a half to the next one.
     for (let x = -14; x < 30; x++) {
       for (let y = -14; y < 30; y++) {
-        if (document.elementFromPoint(circle.left + x + 0.5, circle.top + y + 0.5)?.closest("label") !== label) continue;
+        if (document.elementFromPoint(Math.round(circle.left) + x, Math.round(circle.top) + y)?.closest("label") !== label) continue;
         n += 1;
         hits.left = Math.min(hits.left, x);
         hits.right = Math.max(hits.right, x + 1);

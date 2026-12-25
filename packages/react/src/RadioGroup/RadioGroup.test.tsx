@@ -197,3 +197,20 @@ describe("RadioGroup and a form's reset (D211)", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 });
+
+describe("A Radio without a visible label (D211)", () => {
+  it("is named by aria-label or aria-labelledby, which win over the text", () => {
+    render(
+      <RadioGroup aria-label="Address">
+        <span id="office">Office</span>
+        <Radio value="home" aria-label="Home" />
+        <Radio value="office" aria-labelledby="office" />
+        <Radio value="other" aria-label="Another address" description="Type it below.">Other</Radio>
+      </RadioGroup>,
+    );
+    expect(radios()[0]).toHaveAccessibleName("Home");
+    expect(radios()[1]).toHaveAccessibleName("Office");
+    expect(radios()[2]).toHaveAccessibleName("Another address");
+    expect(radios()[2]).toHaveAccessibleDescription("Type it below.");
+  });
+});
