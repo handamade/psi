@@ -1,5 +1,13 @@
 /* packages/react/src/Table/table.module.css */
 
+/* D212: TableContainer writes it on its own element and reads it there. Handed
+   down, as a custom property is by default, writing it once after the first
+   render made the browser lay out every cell again. */
+@property --_psi-table-head-size {
+  syntax: "*";
+  inherits: false;
+}
+
 /* D126: the separate model, not collapse. A collapsed table does not round
    its border: the background takes the curve and the border meets in a
    square corner outside it. --_psi-table-corner is the border's inner radius,
@@ -107,6 +115,13 @@
 
 .headerCell:where(:not(:has(:not(span, a:not([data-variant], [aria-label]), strong, b, em, i, small, code, abbr, time, mark, bdi, sub, sup, br, svg:is([width="12"], [width="14"], [width="16"]), svg *, .sortButton, .sortButton *), [data-psi-tag], [data-psi-status-tag]))) {
   padding-block: var(--_psi-table-cell-y);
+}
+
+/* D212: contains the hidden word, which is absolutely positioned and would
+   otherwise stretch the page below a table in a scrolling element of the app's.
+   A TableContainer holds it by itself. */
+.cell.struck {
+  position: relative;
 }
 
 /* D194: one column of long strings with no spaces in the auto layout. */

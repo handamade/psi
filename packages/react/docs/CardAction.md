@@ -7,13 +7,13 @@ Makes the whole `Card` around it one link or button. Put it around the card's ti
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `children` | `ReactNode` | — | no | The card's title, a few words: it is the name of the link or button. Or one link element, your router's, with the title as its text; it keeps its own props, and of these takes `className` alone. |
+| `children` | `ReactNode` | — | no | The card's title, a few words: it is the name of the link or button. Or one link element, your router's, with the title as its text; it keeps its own props, and of these takes `className` and `ref` alone. |
 | `href` | `string` | — | no | Where the card leads: renders `<a href>`. Router apps leave it out and pass their own link as the only child. |
 | `target` | `string` | — | no | Anchor target; only used with `href`. |
 | `rel` | `string` | — | no | Anchor rel; only used with `href`. |
 | `disabled` | `boolean` | false | no | Off, and out of the tab order. Only for a button: leave a link that leads nowhere out of the card. |
 | `aria-disabled` | `boolean \| "true" \| "false"` | — | no | Off but still focusable, as on `Button`. Only for a button. |
-| `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | — | no | Forwarded ref to the link or button. |
+| `ref` | `Ref<HTMLButtonElement \| HTMLAnchorElement>` | — | no | Forwarded ref to the link or button. With your router's link as the child it goes to that link, which must pass a `ref` on, as routers' links do; the link's own `ref` still works. Changed in 0.49.0: with a child link it was ignored. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 
 Every other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`, `name`, `id` and `style`, and so does any `data-*` or `aria-*`.

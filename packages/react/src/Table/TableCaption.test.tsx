@@ -79,7 +79,7 @@ describe("TableCaption (D85)", () => {
     );
     const caption = screen.getByTestId("caption");
     expect(caption.childElementCount).toBe(1);
-    expect(caption.firstElementChild!.textContent).toBe("ApplicationsRows 1–50");
+    expect(caption.firstElementChild!.textContent).toBe("Applications Rows 1–50");
     expect(caption.hasAttribute("sticky")).toBe(false);
     expect(screen.getByRole("table", { name: /Applications/ })).toBeTruthy();
   });
@@ -104,5 +104,20 @@ describe("TableCaption count (D204)", () => {
       </Table>,
     );
     expect(document.querySelector("caption")!.innerHTML).toBe("Cards");
+  });
+
+  it("puts a space before the detail line and marks it (D212)", () => {
+    const { container, rerender } = render(<Table><TableCaption detail="Rows 1-2">Devices</TableCaption><TableBody>{[]}</TableBody></Table>);
+    const caption = container.querySelector("caption")!;
+    expect(caption.textContent).toBe("Devices Rows 1-2");
+    expect(caption.firstChild!.textContent).toBe("Devices");
+    expect(caption.querySelector("[data-psi-table-caption-detail]")!.textContent).toBe("Rows 1-2");
+    rerender(<Table><TableCaption count={<Count value={2} />} detail="Rows 1-2" sticky>Devices</TableCaption><TableBody>{[]}</TableBody></Table>);
+    expect(caption.textContent).toBe("Devices 2 Rows 1-2");
+    expect(screen.getByRole("table", { name: "Devices 2 Rows 1-2" })).toBeInTheDocument();
+    for (const none of [undefined, null, false, ""]) {
+      rerender(<Table><TableCaption detail={none}>Devices</TableCaption><TableBody>{[]}</TableBody></Table>);
+      expect(caption.innerHTML).toBe("Devices");
+    }
   });
 });

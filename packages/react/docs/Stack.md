@@ -10,7 +10,7 @@ A column, or a row that wraps, with a gap from the space scale. A plain <div> wi
 | `children` | `ReactNode` | — | no | Stack contents, laid out in the order they are written. |
 | `direction` | `"column" \| "row"` | column | no | `row` puts small things side by side and wraps them onto the next line: tags, buttons, icons. For filters and other controls use `Toolbar`, and for boxes of one width `Grid`. |
 | `gap` | `4 \| 8 \| 12 \| 16 \| 24 \| 32` | 16 | no | Space between children in px, from the space scale; in a row, between its lines too. |
-| `align` | `"stretch" \| "start" \| "center" \| "end"` | — | no | Cross-axis alignment. In a column, `stretch` (the default there) makes each child full width, and `start` keeps a Button or a short line at its own width. In a row the default is `center`. |
+| `align` | `"stretch" \| "start" \| "center" \| "end"` | — | no | Cross-axis alignment. In a column, `stretch` (the default there) makes each child full width, but for a Tag, a StatusTag and a Count, which keep their own, and `start` keeps a Button or a short line at its own width. In a row the default is `center`. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the root element. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 

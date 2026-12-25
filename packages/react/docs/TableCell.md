@@ -16,6 +16,8 @@
 | `barTone` | `"up" \| "down" \| "buy" \| "sell"` | — | no | The bar's colour, with `tone`'s meanings. Neutral grey without it. |
 | `barFrom` | `"start" \| "end"` | start | no | The side the bar grows from; it mirrors right to left. |
 | `wrap` | `"anywhere"` | — | no | `"anywhere"` lets a long string with no spaces, an account number or a hash say, break inside the cell instead of widening its column. A `numeric` cell stays on one line, and `<Table layout="fixed">` breaks one without it. |
+| `struck` | `boolean` | false | no | The value is no longer current: strikes the cell with `.psi-struck`, a `Tag`, a `StatusTag` or a `Count` in it too, and starts it with a visually hidden word, because a line is not announced. Buttons in it stay as they are. Put it on the cells it is true of, not on a `Tag` inside one as well. The cell carries `data-struck`, the hook for tests. |
+| `struckLabel` | `string \| null` | No longer current: | no | The hidden word a struck cell starts with. A string replaces it (a translation, or a closer word such as "Withdrawn:"); null drops it, when the cell already says so. |
 | `children` | `ReactNode` | — | no | Cell content. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableCellElement>` | — | no | Forwarded ref to the cell element. |
