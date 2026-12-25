@@ -32,6 +32,50 @@ test("a menu that hangs out of an app's own header still lies over the page @int
   expect(over).toBe("hang");
 });
 
+test("the last button of a header wider than the window can be brought into view @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await open(page, "brand-aligned");
+  const last = page.locator("header").getByRole("button", { name: "Account" });
+  // The story has to be too wide here, or the test proves nothing.
+  expect(await last.evaluate((el) => el.getBoundingClientRect().right)).toBeGreaterThan(360);
+  const right = () => last.evaluate((el) => el.getBoundingClientRect().right);
+  await page.evaluate(() => window.scrollTo(9999, 0));
+  // Its edge is on half a pixel, and a window scrolls by whole ones.
+  await expect.poll(right).toBeLessThan(361);
+});
+
+test("the frame leaves the page where the document paints it: Safari ignores order for that @interaction", async ({ page }) => {
+  await open(page, "default");
+  const [main, sidebar, header] = await page.evaluate(() => {
+    const cell = document.querySelector("header")!.parentElement!;
+    return [document.getElementById("main")!, document.getElementById("sidebar")!, cell].map((el) => {
+      const css = getComputedStyle(el);
+      return [css.position, css.order, css.zIndex];
+    });
+  });
+  expect(main).toEqual(["static", "0", "auto"]);
+  expect(sidebar).toEqual(["static", "0", "auto"]);
+  // Positioned for its own ring (D171), and no stacking context.
+  expect(header).toEqual(["relative", "0", "auto"]);
+});
+
+for (const [id, name] of [["checkbox--default", "checkbox"], ["radiogroup--horizontal", "radio"], ["switch--default", "switch"]]) {
+  test(`focus on a ${name} below the fold of a scrolling box scrolls to it @interaction`, async ({ page }) => {
+    await page.goto(`/iframe.html?id=components-${id}&globals=theme:light`, { waitUntil: "networkidle" });
+    await page.getByRole(name as "checkbox").first().waitFor({ state: "attached" });
+    const label = await page.getByRole(name as "checkbox").first().evaluate((el) => el.closest("label")!.outerHTML);
+    await page.evaluate((html) => {
+      const box = document.createElement("div");
+      box.id = "box";
+      box.style.cssText = "block-size:300px;overflow:auto";
+      box.innerHTML = `<div style="block-size:2000px"></div>${html}`;
+      document.body.replaceChildren(box);
+      box.querySelector("input")!.focus();
+    }, label);
+    await expect.poll(() => page.locator("#box").evaluate((el) => el.scrollTop)).toBeGreaterThan(1000);
+  });
+}
+
 const banner = (page: Page) =>
   page.evaluate(() => {
     const main = document.getElementById("main")!;

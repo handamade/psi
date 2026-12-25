@@ -23,12 +23,34 @@ On `main` at `bd2aba2b`, in Chromium and WebKit with the same result, in a windo
 
 #### `AppShell`
 
-1. **`main` and the sidebar are the box their absolutely placed content belongs to.** `position: relative` on both, and on
-   the part of a sliding sidebar that scrolls. Hidden text and hidden inputs then scroll with the content they belong to.
-   The sidebar was not asked for; it has the same fault from the same cause. An app that placed something in `main` with
-   `position: absolute` against the window now gets it against `main`: that is a "Changed in 0.49.0" note. A positioned `main`
-   is painted after the header, so the header takes `order: 1`: a menu that hangs out of an app's own header still lies over
-   the page. A `z-index` on the header would have trapped such a menu under anything higher in the page.
+1. **The shell is the box for what is absolutely placed in it, and cuts it at its bottom edge.** `position: relative` and
+   `overflow: visible clip` on the shell. Hidden text far down `main` or the sidebar no longer makes the document scroll. The sidebar was
+   not asked for; it has the same fault from the same cause. On paper the shell cuts nothing.
+
+   The first version, merged and never released, positioned `main` and the sidebar and gave the header `order: 1` to be painted after them. Safari paints
+   and hit-tests by the order in the document, whatever `order` says, so there a menu that hangs out of an app's own header lay under the page.
+   Measured in Chromium 149 and WebKit 26.5, on a menu with `position: absolute` in a header that is not a `NavBar`:
+
+   | | 0.48.0 | `main` positioned, `order: 1` | header `z-index: 100` | header `z-index: 1` | the shell |
+   | --- | --- | --- | --- | --- | --- |
+   | The menu lies over the page | yes | **not in WebKit** | yes | yes | yes |
+   | A menu at `z-index: 10` over a page's element at 2 | yes | yes | yes | **no** | yes |
+   | A menu at 1000 over a page's element at 500 | yes | yes | **no** | **no** | yes |
+   | A page's own overlay at 50 covers the header | yes | yes | **no** | yes | yes |
+   | A `NavBar`'s menu over a page's element at 50 | yes | yes | yes | **no** | yes |
+   | The document grows with hidden text | **1,805px** | 0 | 0 | 0 | 0 |
+   | `offsetTop` in `main` as in 0.48.0 | yes | **no** | **no** | **no** | yes |
+   | A menu taller than the window can be scrolled to | yes, the frame slides | yes | yes | yes | **no** |
+
+   It cuts downwards only. Cut at the sides too, the last button of a header wider than the window could not be reached: at
+   360px "Account" in Storybook ends at 412px, and neither scrolling nor focus brought it into view. With the sides free the
+   document scrolls the 52px, as in 0.48.0. So hidden text at the end of content wider than `main` still widens the document.
+
+   The shell keeps the stacking an app has today. Its price is the last row: such a menu has to scroll by itself, as `Menu` does.
+   A menu with no `z-index` is still under a positioned element of the page, such as a sticky table header, as in 0.48.0.
+
+   Focus on a hidden input scrolls to it only if its box is inside the scroller. The label of `Checkbox` and `Radio` was that box
+   already; `Switch` gets the same line. Anything of an app's own that is hidden and takes focus needs one.
 2. **`focusKey`**, `"F6"` by default, `null` for none: `ToastRegion`'s prop, with its way of writing a key. The same key with
    Shift goes back. A key that types a character does nothing where someone types; F6 works there, as before.
 3. **`stickyBanner`** keeps the banner slot in view while `main` scrolls.
