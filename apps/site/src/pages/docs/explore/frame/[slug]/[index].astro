@@ -16,8 +16,7 @@ const themes = THEMES;
 const Specimen = () => specimens[slug].render(cell.props);
 ---
 
-<Base title={`${title}, ${cell.label} — Psi`} description={`The ${title} specimen.`}>
-  <meta slot="head" name="robots" content="noindex" />
+<Base indexed={false} title={`${title}, ${cell.label} — Psi`} description={`The ${title} specimen.`}>
   <div id="scope" class="explore-scope explore-frame-body" data-explore-scope data-psi-theme="light" data-psi-force="" inert>
     <Specimen />
   </div>

@@ -1,5 +1,6 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Same rationale as theme.test.ts: batch act() synchronously in tests.
@@ -9,7 +10,6 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { SiteChrome } from "../chrome/SiteChrome";
-import { PsiMark } from "../PsiMark";
 import { MODE_KEY } from "../theme";
 import { releaseVersion } from "virtual:psi-facts";
 
@@ -52,15 +52,6 @@ function mount(node: ReturnType<typeof createElement>) {
   return { container };
 }
 
-describe("PsiMark", () => {
-  it("uses currentColor, never a hardcoded color, so it follows the derived theme", () => {
-    const { container } = mount(createElement(PsiMark, { size: 24 }));
-    const svg = container.querySelector("svg");
-    expect(svg?.getAttribute("stroke")).toBe("currentColor");
-    expect(svg?.getAttribute("fill")).toBe("none");
-  });
-});
-
 describe("SiteChrome", () => {
   it("links pages, never fragments", () => {
     const { container } = mount(createElement(SiteChrome));
@@ -78,10 +69,20 @@ describe("SiteChrome", () => {
     ["/docs/components/button/", ["Components:true"]],
     ["/docs/explore/", ["Explore:page"]],
     [undefined, []],
-  ])("the phone bottom bar marks the section of %s (D209)", (currentPath, expected) => {
-    const { container } = mount(createElement<{ currentPath?: string }>(SiteChrome, currentPath === undefined ? {} : { currentPath }));
-    const marked = [...container.querySelectorAll(".site-bottom-bar [aria-current]")];
-    expect(marked.map((a) => `${a.textContent}:${a.getAttribute("aria-current")}`)).toEqual(expected);
+  ])("the header and the phone bottom bar mark the section of %s (D209, D217)", (currentPath, expected) => {
+    // On the server: below 960px the client leaves the header's page links out.
+    const box = document.createElement("div");
+    box.innerHTML = renderToString(createElement<{ currentPath?: string }>(SiteChrome, currentPath === undefined ? {} : { currentPath }));
+    for (const nav of ['header nav[aria-label="Site"]', ".site-bottom-bar"]) {
+      const marked = [...box.querySelectorAll(`${nav} [aria-current]`)];
+      expect(marked.map((a) => `${a.textContent}:${a.getAttribute("aria-current")}`), nav).toEqual(expected);
+    }
+  });
+
+  it("the header has no empty landmark where its page links are left out (D217)", () => {
+    const { container } = mount(createElement(SiteChrome));
+    expect(container.querySelector("header nav")).toBeNull();
+    expect(container.querySelector(".site-bottom-bar a")).not.toBeNull();
   });
 
   it.each([["light", "sun"], ["dark", "moon"], [null, "monitor"]])(

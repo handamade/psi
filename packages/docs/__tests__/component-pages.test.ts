@@ -120,6 +120,18 @@ describe("summary", () => {
     expect(of("Dialog").length).toBeGreaterThanOrEqual(40);
   });
 
+  it("strips emphasis and code marks, and keeps a * or _ that is part of a name (D217)", () => {
+    expect(summary("A **bold** and *slanted* word, a __strong__ and _soft_ one, and `code` in a sentence.")).toBe(
+      "A bold and slanted word, a strong and soft one, and code in a sentence.",
+    );
+    expect(summary("Colours come from the `--psi-chart-*` tokens and `--psi-data-*` ones, never from props.")).toBe(
+      "Colours come from the --psi-chart-* tokens and --psi-data-* ones, never from props.",
+    );
+    expect(summary("Reads snake_case_name and MAX_SAFE_INTEGER as they are written in the code.")).toBe(
+      "Reads snake_case_name and MAX_SAFE_INTEGER as they are written in the code.",
+    );
+  });
+
   it("reads as a description on every page", () => {
     for (const p of componentPages) {
       const s = summary(getExport(p.members[0]).description);

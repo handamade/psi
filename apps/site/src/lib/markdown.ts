@@ -2,6 +2,7 @@ import {
   componentPageMd as pageMd,
   guideMd as guideOf,
   hookMd as hookOf,
+  iconsPageMd as iconsOf,
   overviewMd as overviewOf,
   tokenPageMd as tokensMd,
   type ComponentPage,
@@ -14,6 +15,7 @@ import { loadDocsInput } from "@handamade/psi-docs/node";
 export const componentPageMd = (page: ComponentPage): string => pageMd(loadDocsInput(), page);
 export const tokenPageMd = (page: TokenPage): string => tokensMd(loadDocsInput(), page);
 export const overviewMd = (): string => overviewOf(loadDocsInput());
+export const iconsMd = (): string => iconsOf(loadDocsInput());
 /** D145: a hook's section, as the component page's markdown twin has it. */
 export const hookMd = (name: string): string => hookOf(loadDocsInput(), name);
 

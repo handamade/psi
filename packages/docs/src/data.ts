@@ -20,7 +20,16 @@ export function docSection(md: string, heading: string): string | null {
  * two when that one is too short or only says what the component is not. A
  * sentence ends at ". " followed by a letter, never at "e.g." or "i.e.". */
 export function summary(description: string): string {
-  const plain = description.replace(/[`*_]{1,2}/g, "").replace(/\s+/g, " ").trim();
+  // Code first, and out of the way: a `*` or `_` in it is part of a name, as in
+  // `--psi-chart-*` (D217). Elsewhere a pair around words is emphasis.
+  const code: string[] = [];
+  const plain = description
+    .replace(/`([^`]*)`/g, (_, text: string) => `\0${code.push(text) - 1}\0`)
+    .replace(/(\*{1,2})(?=\S)([^*]*?\S)\1/g, "$2")
+    .replace(/(?<!\w)(_{1,2})(?=\S)([^_]*?\S)\1(?!\w)/g, "$2")
+    .replace(/\0(\d+)\0/g, (_, i: string) => code[Number(i)])
+    .replace(/\s+/g, " ")
+    .trim();
   const sentences = plain.split(/(?<!\be\.g|\bi\.e|\bvs|\betc)(?<=[.!?])\s+(?=[A-Za-z])/);
   let out = sentences[0];
   if ((out.length < 40 || out.startsWith("Not ")) && sentences.length > 1) {

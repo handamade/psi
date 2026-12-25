@@ -9,6 +9,8 @@ const config: StorybookConfig = {
     "../../../packages/react/src/**/*.stories.tsx",
     "../../../packages/charts/src/**/*.stories.tsx",
   ],
+  // The logo and the tab icon (D217).
+  staticDirs: ["../public"],
   addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
   framework: "@storybook/react-vite",
   // D94: Storybook compiles the component CSS Modules from source, so it needs

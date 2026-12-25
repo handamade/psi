@@ -3,6 +3,7 @@ import { getCollection, render } from "astro:content";
 import DocsLayout from "../../../layouts/DocsLayout.astro";
 import { guideMd } from "../../../lib/markdown";
 import H2 from "../../../components/H2.astro";
+import ScrollTables from "../../../components/ScrollTables.astro";
 import H3 from "../../../components/H3.astro";
 
 export async function getStaticPaths() {
@@ -21,5 +22,5 @@ const { Content, headings } = await render(entry);
   mdHref={`/docs/get-started/${entry.id}.md`}
   mdSource={guideMd(entry.id)}
 >
-  <Content components={{ h2: H2, h3: H3 }} />
+  <ScrollTables title={entry.data.title}><Content components={{ h2: H2, h3: H3 }} /></ScrollTables>
 </DocsLayout>

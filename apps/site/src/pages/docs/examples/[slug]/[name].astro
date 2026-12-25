@@ -3,23 +3,15 @@ import Base from "../../../../layouts/Base.astro";
 import { ExampleHost } from "../../../../components/ExampleHost";
 import { examples, isFramed } from "../../../../examples/registry";
 
+// Only the examples a docs page frames (D217): the rest are drawn in place.
 export function getStaticPaths() {
-  return examples.map((e) => ({ params: { slug: e.slug, name: e.name }, props: { e } }));
+  return examples.filter((e) => isFramed(e.slug, e.name)).map((e) => ({ params: { slug: e.slug, name: e.name }, props: { e } }));
 }
 
 const { e } = Astro.props;
-const ownLandmarks = isFramed(e.slug, e.name);
 ---
 
-<Base title={`${e.slug} ${e.name} example — Psi`} description={`A live ${e.slug} example.`}>
-  <meta slot="head" name="robots" content="noindex" />
-  {
-    ownLandmarks ? (
-      <ExampleHost client:load slug={e.slug} name={e.name} />
-    ) : (
-      <main>
-        <ExampleHost client:load slug={e.slug} name={e.name} />
-      </main>
-    )
-  }
+<Base indexed={false} title={`${e.slug} ${e.name} example — Psi`} description={`A live ${e.slug} example.`}>
+  <!-- A framed example brings its own landmarks, so there is no <main> here. -->
+  <ExampleHost client:load slug={e.slug} name={e.name} />
 </Base>

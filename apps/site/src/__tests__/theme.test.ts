@@ -324,8 +324,33 @@ describe("a stored brand's colours (D209)", () => {
     expect(readStoredBrand()).toEqual({ vector: v, caches });
   });
 
-  it("are empty, and the brand is kept, when it was stored with one mode's", () => {
+  it("are the one mode's a brand was stored with before D209, and empty for the other", () => {
     localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, cache: { "--psi-bg-primary": "l" }, mode: "light" }));
-    expect(readStoredBrand()).toEqual({ vector: v, caches: { light: {}, dark: {} } });
+    expect(readStoredBrand()).toEqual({ vector: v, caches: { light: { "--psi-bg-primary": "l" }, dark: {} } });
+  });
+
+  it("are repainted when the mode changes, on a page that never derives (D217)", () => {
+    stubMatchMedia(false);
+    const caches = { light: { "--psi-bg-primary": "l" }, dark: { "--psi-bg-primary": "d" } };
+    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, caches }));
+    let last!: ReturnType<typeof useModePref>;
+    mount(createElement(function P() { last = useModePref(); return null; }));
+    const painted = () => document.documentElement.style.getPropertyValue("--psi-bg-primary");
+    act(() => last[2]("dark"));
+    expect(painted()).toBe("d");
+    act(() => last[2]("light"));
+    expect(painted()).toBe("l");
+  });
+
+  it("give way to Psi's own in a mode that was never stored (D217)", () => {
+    stubMatchMedia(false);
+    localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, cache: { "--psi-bg-primary": "l" }, mode: "light" }));
+    document.documentElement.style.setProperty("--psi-bg-primary", "l");
+    let last!: ReturnType<typeof useModePref>;
+    mount(createElement(function P() { last = useModePref(); return null; }));
+    act(() => last[2]("dark"));
+    expect(document.documentElement.style.getPropertyValue("--psi-bg-primary")).toBe("");
+    act(() => last[2]("light"));
+    expect(document.documentElement.style.getPropertyValue("--psi-bg-primary")).toBe("l");
   });
 });

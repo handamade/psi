@@ -123,14 +123,16 @@ test("Split's kept-size example draws the stored size and never the default (D19
   await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["30"]);
 });
 
-test("the components index has no axe violations, light and dark", async ({ page }) => {
-  for (const theme of ["light", "dark"] as const) {
-    await page.addInitScript((t) => localStorage.setItem("psi-theme", t), theme);
-    const res = await page.goto(`${BASE}/docs/components/`, { waitUntil: "networkidle" });
-    expect(res?.status()).toBe(200);
-    expect(await runAxe(page), theme).toEqual([]);
-  }
-});
+for (const path of ["/docs/components/", "/docs/icons/"]) {
+  test(`${path} has no axe violations, light and dark`, async ({ page }) => {
+    for (const theme of ["light", "dark"] as const) {
+      await page.addInitScript((t) => localStorage.setItem("psi-theme", t), theme);
+      const res = await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+      expect(res?.status()).toBe(200);
+      expect(await runAxe(page), theme).toEqual([]);
+    }
+  });
+}
 
 test("every token page exists and has no axe violations, light and dark", async ({ page }) => {
   test.setTimeout(300_000);
@@ -173,6 +175,7 @@ test("no internal link on a docs page points at a missing page", async ({ page, 
     "/docs/",
     "/docs/changelog/",
     "/docs/explore/",
+    "/docs/icons/",
     "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
@@ -206,6 +209,7 @@ test("every docs page fits 320px, in the document and in the main scroller", asy
   const paths = [
     "/docs/",
     "/docs/explore/",
+    "/docs/icons/",
     "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
@@ -248,6 +252,7 @@ test.describe("at 375px", () => {
     test.setTimeout(120_000);
     for (const path of [
       "/docs/",
+      "/docs/icons/",
       "/docs/components/tabs/",
       "/docs/tokens/color/",
       "/docs/tokens/typography/",
@@ -320,6 +325,7 @@ test("every docs page has a markdown twin, and /docs/llms.txt lists exactly them
     ...GUIDE_IDS.map((g) => `/docs/get-started/${g}.md`),
     "/docs/changelog.md",
     "/docs/explore.md",
+    "/docs/icons.md",
     "/docs/components.md",
     ...componentSlugs().map((s) => `/docs/components/${s}.md`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}.md`),
@@ -382,6 +388,7 @@ test("the MCP's get returns exactly each docs page's markdown twin (D129)", asyn
   const index = JSON.parse(readFileSync("packages/mcp/dist/psi-index.json", "utf8")) as {
     docs: {
       overview: string;
+      icons: { all: string };
       components: Record<string, { markdown: string }>;
       tokenPages: Record<string, { markdown: string }>;
       guides: Record<string, { markdown: string }>;
@@ -389,6 +396,7 @@ test("the MCP's get returns exactly each docs page's markdown twin (D129)", asyn
   };
   const pairs: Array<[string, string]> = [
     ["/docs/index.md", index.docs.overview],
+    ["/docs/icons.md", index.docs.icons.all],
     ...Object.entries(index.docs.components).map(([s, p]) => [`/docs/components/${s}.md`, p.markdown] as [string, string]),
     ...Object.entries(index.docs.tokenPages).map(([s, p]) => [`/docs/tokens/${s}.md`, p.markdown] as [string, string]),
     ...Object.entries(index.docs.guides).map(([g, p]) => [`/docs/get-started/${g}.md`, p.markdown] as [string, string]),

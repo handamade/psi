@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppShell, Button, NavBar, NavGroup, NavItem, NavTree, Text } from "@handamade/psi-react";
+import { AppShell, Button, NavBar, NavGroup, NavItem, NavTree, PageHeading, Stack, Text } from "@handamade/psi-react";
 
 export default function AppShellBasic() {
   const [reports, setReports] = useState(true);
@@ -22,10 +22,10 @@ export default function AppShellBasic() {
         </NavTree>
       }
     >
-      <Text as="h2" size={18} weight="medium">
-        Overview
-      </Text>
-      <Text tone="secondary">The sidebar and the page scroll on their own.</Text>
+      <Stack gap={4}>
+        <PageHeading>Overview</PageHeading>
+        <Text tone="secondary">The sidebar and the page scroll on their own.</Text>
+      </Stack>
     </AppShell>
   );
 }

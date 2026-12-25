@@ -11,7 +11,7 @@ export interface StoredBrand {
   /** Resolved custom properties of both members, so a boot script can paint
    * the one its page is in before `generate/` is available (D209). Rewritten by
    * the homepage whenever they drift. A brand stored before D209 has one
-   * member's, as `cache`, which only Base.astro's boot script still reads. */
+   * member's, as `cache` with its `mode`; the other member's is then empty. */
   caches: BrandCaches;
 }
 
@@ -55,11 +55,11 @@ export function readStoredBrand(): StoredBrand | null {
   if (raw === null) return null;
 
   try {
-    const parsed = JSON.parse(raw) as { vector?: unknown; caches?: Partial<Record<Mode, unknown>> };
+    const parsed = JSON.parse(raw) as { vector?: unknown; caches?: Partial<Record<Mode, unknown>>; cache?: unknown; mode?: unknown };
     if (!isBrandVector(parsed.vector)) throw new Error("invalid vector");
     const member = (mode: Mode) => {
-      const cache = parsed.caches?.[mode];
-      return typeof cache === "object" && cache !== null ? (cache as Record<string, string>) : {};
+      const cache = parsed.caches ? parsed.caches[mode] : parsed.mode === mode && parsed.cache;
+      return typeof cache === "object" && cache ? (cache as Record<string, string>) : {};
     };
     return { vector: parsed.vector, caches: { light: member("light"), dark: member("dark") } };
   } catch {
@@ -88,6 +88,14 @@ export const MODE_EVENT = "psi-site:mode";
 
 function applyMode(next: Mode): void {
   document.documentElement.dataset.psiTheme = next;
+  // The brand's colours are inline on <html>, so they beat the theme's: swap them
+  // with it (D217). The home page then paints what it derives, the same values.
+  // A brand from before D209 has colours for one mode; in the other Psi's own show.
+  const brand = readStoredBrand();
+  if (brand) {
+    clearAppliedTheme();
+    if (Object.keys(brand.caches[next]).length > 0) applyCustomProperties(brand.caches[next]);
+  }
   window.dispatchEvent(new CustomEvent<Mode>(MODE_EVENT, { detail: next }));
 }
 

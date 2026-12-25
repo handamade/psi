@@ -1,0 +1,47 @@
+---
+import { loadDocsInput } from "@handamade/psi-docs/node";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import HeadingAnchor from "../../components/HeadingAnchor.astro";
+import { IconGrid } from "../../components/IconGrid";
+import { highlight } from "../../lib/highlight";
+import { iconsMd } from "../../lib/markdown";
+import { mdToHtml, splitSections } from "../../lib/render-md";
+
+// The words are the markdown twin's, which the MCP serves too (D145). Its last
+// section, a table of names and keywords, is the grid here, and stands first.
+const { names, keywords } = loadDocsInput().icons;
+const icons = names.map((name) => ({ name, keywords: keywords[name] ?? [] }));
+const sections = splitSections(iconsMd());
+const intro = sections.find((s) => s.depth === 0)!;
+const rest = sections.filter((s) => s.depth !== 0 && s.slug !== "icons");
+const fence = /```(\w+)\n([\s\S]*?)\n```/;
+// A code block of the twin, coloured as a guide's is.
+const html = async (md: string, label: string) => {
+  const m = md.match(fence);
+  if (!m) return mdToHtml(md, label);
+  const code = await highlight(m[2], m[1] as "tsx" | "ts");
+  return mdToHtml(md.slice(0, m.index), label) + code + mdToHtml(md.slice(m.index! + m[0].length), label);
+};
+const introHtml = await html(intro.md, "Icons");
+const blocks = await Promise.all(rest.map(async (s) => ({ ...s, html: await html(s.md, `Icon ${s.text.toLowerCase()}`) })));
+---
+
+<DocsLayout
+  title="Icons"
+  description="Every Psi icon, with a search and its import to copy."
+  headings={[{ depth: 2, slug: "all-icons", text: "All icons" }, ...blocks.map((s) => ({ depth: 2, slug: s.slug, text: s.text }))]}
+  mdHref="/docs/icons.md"
+  mdSource={iconsMd()}
+>
+  <Fragment set:html={introHtml} />
+  <HeadingAnchor level={2} id="all-icons">All icons</HeadingAnchor>
+  <IconGrid client:load icons={icons} />
+  {
+    blocks.map((s) => (
+      <>
+        <HeadingAnchor level={2} id={s.slug}>{s.text}</HeadingAnchor>
+        <Fragment set:html={s.html} />
+      </>
+    ))
+  }
+</DocsLayout>

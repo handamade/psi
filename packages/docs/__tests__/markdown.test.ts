@@ -44,7 +44,7 @@ describe("tokenPageMd", () => {
 
   it("gives the presets on the Motion page, and the motions none of them covers (D215)", () => {
     const md = tokenPageMd(input, tokenPages.find((p) => p.slug === "motion")!);
-    expect(md).toContain("- `--psi-motion-feedback-duration` and `--psi-motion-feedback-ease`: 150ms, `standard`.");
+    expect(md).toContain("- **feedback**: `--psi-motion-feedback-duration` and `--psi-motion-feedback-ease`, aliasing `--psi-duration-150` and `--psi-ease-standard`.");
     for (const what of ["Skeleton's pulse", "The loader's turn", ".psi-media-tint"]) expect(md).toContain(`- ${what}`);
   });
 

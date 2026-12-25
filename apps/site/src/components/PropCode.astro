@@ -1,0 +1,9 @@
+---
+/** A prop's type or default. A value with a hyphen, such as "accent-subtle", stays on one line (D217). */
+interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split(/(["\w-]+-["\w-]+)/);
+---
+
+<code>{parts.map((part, i) => (i % 2 ? <span class="props-value">{part}</span> : part))}</code>

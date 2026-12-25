@@ -3,8 +3,7 @@ import Base from "../../../../layouts/Base.astro";
 import { CanopyFrame } from "../../../../home/CanopyFrame";
 ---
 
-<Base title="Canopy, a greenhouse monitor — Psi" description="Canopy, a demo built only from Psi, shown in the homepage's frame.">
-  <meta slot="head" name="robots" content="noindex" />
+<Base indexed={false} title="Canopy, a greenhouse monitor — Psi" description="Canopy, a demo built only from Psi, shown in the homepage's frame.">
   <!-- Canopy brings its own <main> and <header>, so there is no wrapper here.
        This runs in the head, after Base's boot script and before any paint: ?theme= picks the theme
        (anything else is dark, as frameTheme in CanopyFrame.tsx). Base painted the

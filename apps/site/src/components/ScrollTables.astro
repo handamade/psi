@@ -1,0 +1,12 @@
+---
+import { wrapTables } from "../lib/render-md";
+
+/** Puts every table of a rendered guide in a named scroll region (D217). */
+interface Props {
+  /** Names a table that stands above every heading. */
+  title: string;
+}
+const html = wrapTables(await Astro.slots.render("default"), Astro.props.title);
+---
+
+<Fragment set:html={html} />

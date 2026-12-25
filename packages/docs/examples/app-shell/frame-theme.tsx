@@ -1,4 +1,4 @@
-import { AppShell, AppShellBanner, Banner, NavBar, NavItem, NavTree, Text } from "@handamade/psi-react";
+import { AppShell, AppShellBanner, Banner, NavBar, NavItem, NavTree, PageHeading, Stack, Text } from "@handamade/psi-react";
 
 /** A page that raises its own banner from inside itself. */
 function Overview() {
@@ -7,10 +7,10 @@ function Overview() {
       <AppShellBanner>
         <Banner variant="warning">Figures are an hour old.</Banner>
       </AppShellBanner>
-      <Text as="h2" size={18} weight="medium">
-        Overview
-      </Text>
-      <Text tone="secondary">The header, the sidebar and the frame share one theme.</Text>
+      <Stack gap={4}>
+        <PageHeading>Overview</PageHeading>
+        <Text tone="secondary">The header, the sidebar and the frame share one theme.</Text>
+      </Stack>
     </>
   );
 }

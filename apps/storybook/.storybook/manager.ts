@@ -7,6 +7,7 @@ addons.setConfig({
   theme: create({
     base: "light",
     brandTitle: "Psi",
+    brandImage: "./psi-logo.svg",
     brandUrl: "/",
     brandTarget: "_self",
   }),

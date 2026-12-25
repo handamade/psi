@@ -1,6 +1,7 @@
 ---
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@handamade/psi-react";
 import type { ExportInfo } from "../lib/components";
+import PropCode from "./PropCode.astro";
 import ScrollRegion from "./ScrollRegion.astro";
 
 interface Props {
@@ -15,9 +16,9 @@ const { info } = Astro.props;
     <TableHead>
       <TableRow>
         <TableHeaderCell>Prop</TableHeaderCell>
-        <TableHeaderCell>Type</TableHeaderCell>
+        <TableHeaderCell style={{ minWidth: 160 }}>Type</TableHeaderCell>
         <TableHeaderCell>Default</TableHeaderCell>
-        <TableHeaderCell>Description</TableHeaderCell>
+        <TableHeaderCell style={{ minWidth: 240 }}>Description</TableHeaderCell>
       </TableRow>
     </TableHead>
     <TableBody>
@@ -28,8 +29,8 @@ const { info } = Astro.props;
               <code>{p.name}</code>
               {p.required && <span class="props-required"> required</span>}
             </TableCell>
-            <TableCell><code>{p.type}</code></TableCell>
-            <TableCell>{p.default === null ? "—" : <code>{String(p.default)}</code>}</TableCell>
+            <TableCell><PropCode text={p.type} /></TableCell>
+            <TableCell>{p.default === null ? "—" : <PropCode text={String(p.default)} />}</TableCell>
             <TableCell>{p.description}</TableCell>
           </TableRow>
         ))

@@ -69,9 +69,10 @@ export function ThemeConsole() {
     async (vector: BrandVector, source: string) => {
       const derived = deriveTheme(vector);
       const member = derived[vector.mode];
-      applyCustomProperties(member.customProperties);
-      setModeEphemeral(vector.mode);
+      // Stored first: a change of mode paints the stored brand (D217).
       setBrand(vector, cachesOf(derived));
+      setModeEphemeral(vector.mode);
+      applyCustomProperties(member.customProperties);
       setPair(derived);
       await log(`> art direction: ${source} · "${vector.name.replace(/-/g, " ")}"`);
       await log("> applied. both modes. zero failures — by construction.");
