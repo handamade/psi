@@ -70,7 +70,7 @@ const headings = [
     infos.map((info) => (
       <>
         <PropsTable info={info} />
-        {passThrough(info.name) && <Fragment set:html={mdToHtml(passThrough(info.name), `${info.name} props`)} />}
+        {passThrough(info.name) && <Fragment set:html={mdToHtml(passThrough(info.name), `${info.name} native props`)} />}
       </>
     ))
   }

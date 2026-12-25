@@ -98,8 +98,10 @@ test("a flash holds, fades and leaves nothing, and a cell out of view gets none 
   const held = await flashOf(page, 2);
   expect(held.fading).toBe(false);
   expect(held.background).not.toBe(rest.background);
-  await expect.poll(async () => (await flashOf(page, 2)).fading, { intervals: [20] }).toBe(true);
-  expect((await flashOf(page, 2)).animations).toEqual([350]);
+  // One look for both: on a busy machine the fade is over before a second one (D208).
+  let fade = held;
+  await expect.poll(async () => (fade = await flashOf(page, 2)).fading, { intervals: [20] }).toBe(true);
+  expect(fade.animations).toEqual([350]);
   await expect.poll(async () => (await flashOf(page, 2)).flash, { timeout: 5000 }).toBeNull();
   expect(await flashOf(page, 2)).toEqual(rest);
 
