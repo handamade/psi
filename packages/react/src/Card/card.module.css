@@ -191,6 +191,12 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
 }
 
 @media (forced-colors: active) {
+  /* Grey says it: 0.4 of it is under 3 to 1 (D207). */
+  .action:disabled,
+  .actionOff {
+    opacity: 1;
+    color: GrayText;
+  }
   .selected {
     border-color: Highlight;
   }

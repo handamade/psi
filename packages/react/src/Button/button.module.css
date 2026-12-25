@@ -370,8 +370,15 @@
 }
 
 /* The browser greys a native disabled button in forced colours; do the same
-   for one it does not know is disabled (D179). */
+   for one it does not know is disabled (D179). Grey says it: 0.4 of it is under
+   3 to 1, so neither is faded as well (D207). */
 @media (forced-colors: active) {
+  .button:disabled,
+  .button.disabled,
+  .button.disabled:focus-visible {
+    opacity: 1;
+  }
+
   .button.disabled {
     color: GrayText;
     border-color: GrayText;

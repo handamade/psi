@@ -102,6 +102,26 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
     one. The colour lies on an opaque `Canvas`: Chromium's emulated `Highlight` is translucent, and over the guide line it
     came out as (4,0,58) on black. The surface stays dropped: the bar and the weight are the marks.
 
+#### The other states in forced colours, added after those two
+
+What was measured, in Chromium's light and dark contrast themes: `GrayText` is 14.0:1, and 2.55 and 2.76:1 at an opacity of 0.4.
+The text's own colour at 0.4 is 2.85 and 3.66:1. The current page of a `Pagination`, the option the arrow keys are on and a
+`Skeleton` drew no pixel that said so.
+
+20. **A disabled `Tab`, `Segment` and `Combobox` option take `GrayText`,** as the menu item of 18 does, with what they hold: a
+    count, a tick, a second line. A `Segment` can be selected and disabled. It keeps its fill, in `GrayText`.
+21. **Whatever is disabled is grey at full strength,** as 5 did for a `Select`: `Button`, `IconButton`, `Chip`, `CardAction`,
+    `Input`, `Textarea`, `NumberInput`, `FileInput`, `Combobox`, `Checkbox`, `Radio`, `Switch`, and the date pickers, which are an
+    `Input`. A browser greys a native control and not the box, the unit or the label Psi draws around it, so those name the
+    colour. With focus it is not faded either. A `Switch` that is on keeps its fill, in `GrayText`.
+22. **The current page of a `Pagination` and the option the arrow keys are on take `Highlight`,** as a hovered menu item does.
+    The keys reach a disabled option too (D130), and there the fill is `GrayText`: with no mark the place would be lost. The current page keeps
+    its mark while the next one loads.
+23. **A `Skeleton` is filled with `GrayText`.** An edge alone would look like an empty, disabled field.
+
+The test compares every pixel of a disabled part with the line from the page's colour to `GrayText`, so a fade, a colour of the
+theme's and one of the text's all fail it.
+
 ### Defaults chosen here
 
 - 12% and not a border, so a solid tag keeps its size and looks like the other solid tags.
@@ -124,13 +144,9 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 
 ## Follow-ups
 
-- In forced colours other components have the faults of 18 and 19. Found by measuring every story and reading every state's
-  rule in the source, and not fixed:
-  - Disabled, and in the colour of what works: a `Tab`, a `Segment` of a `SegmentedControl`, an option of a `Combobox`.
-  - Marked by a background alone: the current page in `Pagination`, and the option of a `Combobox` that the arrow keys are on.
-    Neither has any other mark there. A `Skeleton` draws nothing at all.
-  - Disabled, and faded instead of grey: `Checkbox`, `Radio`, `Switch`, `FileInput`. Grey and faded as well, which 5 found too
-    faint in a `Select`: `Button`, `IconButton`, `Chip`, `Input`.
+- `.psi-control`, the utility for an app's own control, still fades a disabled box to 0.4 in forced colours, as the controls of 21 did.
+- While a page of a `Pagination` loads, its other buttons do not fade, so that the pager does not flash. In forced colours they
+  turn grey for that moment, because `Button` greys what is `aria-disabled` (D179).
 - At rest the label of a `danger-subtle` button is `fgDanger` on its tint, and no gate holds it on a row. Psi's own themes pass
   (4.54 and more). Generated ones do not: down to 4.26 on a hovered row and 4.02 on a selected one in light, 4.13 and 3.59 in
   dark. `fgDangerOnTint`, as in `Tag`, is the ink to try. It changes the look at rest.

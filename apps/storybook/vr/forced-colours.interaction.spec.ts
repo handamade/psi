@@ -308,6 +308,188 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   }
 
+  const openList = async (page: Page) => {
+    const list = page.getByRole("listbox");
+    await page.getByRole("combobox").press("ArrowDown");
+    await expect(list).toBeVisible();
+    return list;
+  };
+
+  // Each of these was faded, or in the colour of what works. The pixels say it
+  // for every part at once: a colour of the text's, of the theme's or of a fade
+  // is off the line from the ground to GrayText, or never gets to its end.
+  for (const { what, story, off, count, live, open: opened } of [
+    { what: "tab", story: "tabs--with-disabled-tab", off: '[role="tab"][aria-disabled="true"]', count: 1, live: '[role="tab"][aria-selected="false"]:not([aria-disabled="true"])' },
+    { what: "tab with a count", story: "tabs--with-counts", off: '[role="tab"][aria-disabled="true"]', count: 3 },
+    { what: "tab that is a link", story: "tabs--links", off: '[role="tab"][aria-disabled="true"]', count: 1 },
+    { what: "segment", story: "segmentedcontrol--with-disabled-segment", off: '[role="radio"][aria-disabled="true"]', count: 1, live: '[role="radio"][aria-checked="false"]:not([aria-disabled="true"])' },
+    { what: "option of a Combobox", story: "combobox--open-single", off: '[role="option"][aria-disabled="true"]', count: 1, live: '[role="option"]:not([aria-disabled="true"], [data-highlighted])', open: true },
+    { what: "Checkbox", story: "checkbox--states", off: "label:has(input:disabled)", count: 2, live: "label:has(input:enabled)" },
+    { what: "Checkbox that is mixed", story: "checkbox--indeterminate", off: "label:has(input:disabled)", count: 1, live: "label:has(input:enabled)" },
+    { what: "Checkbox with a description", story: "checkbox--with-description", off: "label:has(input:disabled)", count: 1 },
+    { what: "Radio", story: "radiogroup--in-field", off: "label:has(input:disabled)", count: 1, live: "label:has(input:enabled)" },
+    { what: "Radio that is picked", story: "radiogroup--in-field", off: "label:has(input:disabled)", count: 1 },
+    { what: "Radio with a description", story: "radiogroup--with-description", off: "label:has(input:disabled)", count: 1 },
+    { what: "Switch", story: "switch--states", off: "label:has(input:disabled)", count: 2, live: "label:has(input:enabled)" },
+    { what: "FileInput", story: "fileinput--states", off: "div:has(> input[type=file]:disabled)", count: 2, live: "div:has(> input[type=file]:enabled)" },
+    { what: "Button", story: "button--aria-disabled", off: '#storybook-root :is(button, a)', count: 17 },
+    { what: "IconButton", story: "iconbutton--aria-disabled", off: "#storybook-root button", count: 8 },
+    { what: "Chip", story: "chip--disabled", off: "#storybook-root button", count: 3 },
+    { what: "Input", story: "input--states", off: "input:disabled", count: 1 },
+    { what: "Input with a suffix", story: "input--prefix-and-suffix", off: "[data-psi-input-box]:has(input:disabled)", count: 1 },
+    { what: "Textarea", story: "textarea--plain", off: "textarea:disabled", count: 1 },
+    { what: "NumberInput", story: "numberinput--states", off: "[data-psi-number-input]:has(input:disabled)", count: 1 },
+    { what: "Combobox", story: "combobox--error-and-disabled", off: "[data-psi-combobox]:has(input:disabled)", count: 2 },
+    { what: "DatePicker", story: "datepicker--states", off: "[data-psi-input-box]:has(input:disabled)", count: 1 },
+    { what: "action of a Card", story: "card--pressable", off: "button:disabled", count: 1 },
+  ] as { what: string; story: string; off: string; count: number; live?: string; open?: boolean }[]) {
+    test(`a disabled ${what} is grey with all it holds, and not faded, in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+      await open(page, story);
+      if (opened) await openList(page);
+      // No story has these two. The handle to resize by is the browser's drawing.
+      if (what === "Textarea") await page.locator("textarea").first().evaluate((el: HTMLTextAreaElement) => { el.disabled = true; el.style.resize = "none"; });
+      if (what === "Radio that is picked") await page.locator("input:disabled").evaluate((el: HTMLInputElement) => { el.checked = true; });
+      await page.mouse.move(990, 790);
+      await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+      const [grey, ground] = [await system(page, "GrayText"), await system(page, "Canvas")];
+      // The channel in which the two are furthest apart says how far along a pixel is.
+      const widest = [0, 1, 2].reduce((a, b) => (Math.abs(grey[b]! - ground[b]!) > Math.abs(grey[a]! - ground[a]!) ? b : a));
+      const between = (p: Rgb) => {
+        const share = (p[widest]! - ground[widest]!) / (grey[widest]! - ground[widest]!);
+        return p.every((v, i) => Math.abs(v - (ground[i]! + share * (grey[i]! - ground[i]!))) <= 3);
+      };
+      const parts = page.locator(off).filter({ visible: true });
+      await expect(parts).toHaveCount(count);
+      for (const part of await parts.all()) {
+        const px = await pixels(page, await box(part));
+        expect(distinct(px)).toContain(String(grey));
+        expect(distinct(px.filter((p) => !between(p)))).toEqual([]);
+      }
+      if (live) expect(distinct(await pixels(page, await box(page.locator(live).filter({ visible: true }).first())))).not.toContain(String(grey));
+    });
+  }
+
+  test(`a disabled Button, IconButton and Chip that have focus are not faded in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    for (const story of ["button--aria-disabled", "iconbutton--aria-disabled", "chip--disabled"]) {
+      await open(page, story);
+      await page.keyboard.press("Tab");
+      const focused = page.locator('[aria-disabled="true"]:focus-visible');
+      await expect(focused, story).toHaveCount(1);
+      expect(await focused.evaluate((el) => getComputedStyle(el).opacity), story).toBe("1");
+    }
+  });
+
+  test(`a selected segment that is disabled is told from the rest in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    await open(page, "segmentedcontrol--with-disabled-segment");
+    const picked = page.locator('[role="radio"][aria-checked="true"]');
+    await picked.evaluate((el) => el.setAttribute("aria-disabled", "true"));
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    const at = await box(picked);
+    const middle = { x: at.x + 4, y: at.y + at.height / 2, width: 1, height: 1 };
+    expect(distinct(await pixels(page, middle))).toEqual([String(await system(page, "GrayText"))]);
+    expect(distinct(await pixels(page, at))).toContain(String(await system(page, "Canvas")));
+  });
+
+  /** A part filled with one system colour, and everything in it in another. */
+  const filled = async (page: Page, part: Locator, within: string, fill = "Highlight", ink = "HighlightText") => {
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    const at = await box(part);
+    const [ground] = await pixels(page, { x: at.x + 4, y: at.y + at.height / 2, width: 1, height: 1 });
+    expect(String(ground)).toBe(String(await system(page, fill, within)));
+    const inks = await part.evaluate((el, name) => {
+      const probe = document.createElement("i");
+      probe.style.cssText = `forced-color-adjust:none;color:${name}`;
+      el.parentElement!.append(probe);
+      const wanted = getComputedStyle(probe).color;
+      probe.remove();
+      return { wanted, drawn: [el, ...el.querySelectorAll("*")].map((one) => getComputedStyle(one).color) };
+    }, ink);
+    expect([...new Set(inks.drawn)]).toEqual([inks.wanted]);
+  };
+
+  test(`the current page of a Pagination is marked in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    const show = (id: string) => page.goto(`/iframe.html?id=data-pagination--${id}&globals=theme:${theme}`, { waitUntil: "networkidle" });
+    await page.emulateMedia({ forcedColors: "active", colorScheme, reducedMotion: "reduce" });
+    await show("hundred-pages");
+    const current = page.locator('nav [aria-current="page"]').filter({ visible: true });
+    await expect(current).toHaveCount(1);
+    await page.mouse.move(990, 790);
+    await filled(page, current, "nav");
+    // No other page has it.
+    const highlight = String(await system(page, "Highlight", "nav"));
+    for (const other of await page.locator("nav button:not([aria-current])").filter({ visible: true }).all()) {
+      expect(distinct(await pixels(page, await box(other)))).not.toContain(highlight);
+    }
+    await current.hover();
+    await filled(page, current, "nav");
+    // Its ring is a system colour, and not the theme's.
+    await page.mouse.move(990, 790);
+    await page.keyboard.press("Tab");
+    while (!(await current.evaluate((el) => el === document.activeElement))) await page.keyboard.press("Tab");
+    const at = await box(current);
+    const ring = await pixels(page, { x: at.x + at.width / 2, y: at.y - 6, width: 1, height: 6 });
+    expect(distinct(ring)).toContain(String(await system(page, "CanvasText", "nav")));
+
+    // It stays while the next page loads.
+    await show("loading");
+    const during = await page.evaluate(async () => {
+      document.querySelector<HTMLElement>('nav button[aria-label="Next page"]')!.click();
+      for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+      const el = document.querySelector('nav [aria-current="page"]')!;
+      return { off: el.getAttribute("aria-disabled"), background: getComputedStyle(el).backgroundColor };
+    });
+    expect(during.off).toBe("true");
+    expect(during.background).toBe(await page.locator("nav").evaluate((nav) => {
+      const probe = document.createElement("i");
+      probe.style.cssText = "forced-color-adjust:none;background:Highlight";
+      nav.append(probe);
+      const colour = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return colour;
+    }));
+  });
+
+  test(`the option the arrow keys are on is marked in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    await open(page, "combobox--open-single");
+    const list = await openList(page);
+    await page.mouse.move(990, 790);
+    const on = list.locator("[data-highlighted]");
+    const highlight = String(await system(page, "Highlight", '[role="listbox"]'));
+    // It opens on the picked one, which has a tick. The one before is disabled:
+    // the keys reach it, so it has a mark as well, in grey.
+    for (const { key, name, disabled } of [
+      { key: "ArrowDown", name: "Lisbon" },
+      { key: "ArrowUp", name: "Copenhagen" },
+      { key: "ArrowUp", name: "Brussels", disabled: true },
+      { key: "ArrowUp", name: "Berlin" },
+    ]) {
+      await page.keyboard.press(key);
+      await expect(on).toHaveCount(1);
+      await expect(on).toContainText(name);
+      if (disabled) await filled(page, on, '[role="listbox"]', "GrayText", "Canvas");
+      else await filled(page, on, '[role="listbox"]');
+    }
+    for (const other of await list.locator('[role="option"]:not([data-highlighted])').all()) {
+      expect(distinct(await pixels(page, await box(other)))).not.toContain(highlight);
+    }
+  });
+
+  test(`a Skeleton is drawn in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme, reducedMotion: "reduce" });
+    for (const { story, part, count } of [
+      { story: "block", part: "[data-psi-skeleton]", count: 1 },
+      { story: "three-lines", part: "[data-psi-skeleton] > *", count: 3 },
+    ]) {
+      await page.goto(`/iframe.html?id=feedback-skeleton--${story}&globals=theme:${theme}`, { waitUntil: "networkidle" });
+      await expect(page.locator(part)).toHaveCount(count);
+      const grey = String(await system(page, "GrayText"));
+      for (const one of await page.locator(part).all()) {
+        const at = await box(one);
+        expect(distinct(await pixels(page, { x: at.x + 8, y: at.y + 2, width: at.width - 16, height: at.height - 4 })), story).toEqual([grey]);
+      }
+    }
+  });
+
   // In the last two the bar is on the guide line, which must not show through it.
   for (const story of ["navtree--default", "navtree--with-counts", "navtree--menu-tokens", "navtree--guide-line"]) {
     test(`the current page's bar is drawn in ${colorScheme} forced colours: ${story} @interaction`, async ({ page }) => {

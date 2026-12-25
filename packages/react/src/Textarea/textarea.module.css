@@ -43,6 +43,13 @@
   cursor: not-allowed;
 }
 
+/* The browser greys it, and 0.4 of that is under 3 to 1 (D207). */
+@media (forced-colors: active) {
+  .textarea:disabled {
+    opacity: 1;
+  }
+}
+
 /* ── Sizes (D199) ────────────────────────────────────────────── */
 
 /* The text and padding of a control that high. The height is the rows. */

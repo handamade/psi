@@ -264,6 +264,19 @@ a.tab[data-orientation="vertical"] {
     forced-color-adjust: none;
     background: Highlight;
   }
+
+  /* The disabled colour is the theme's and is dropped as well: the system's own,
+     for an icon and an edge in it too, as in a Menu (D207). */
+  .tab[aria-disabled="true"] {
+    color: GrayText;
+  }
+
+  .tab[aria-disabled="true"] * {
+    border-color: currentColor;
+    /* stylelint-disable-next-line psi/focus-ring -- a Tag's edge, not a focus ring */
+    outline-color: currentColor;
+    color: inherit;
+  }
 }
 
 /* ── Bar (D165) ───────────────────────────────────────────────── */

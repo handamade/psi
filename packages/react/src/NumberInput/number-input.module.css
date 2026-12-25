@@ -126,3 +126,17 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* The browser greys the number alone, and 0.4 of that is under 3 to 1: the whole
+   box is grey, and not faded (D207). */
+@media (forced-colors: active) {
+  .box:has(.native:disabled) {
+    opacity: 1;
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .box:has(.native:disabled) > .unit {
+    color: inherit;
+  }
+}
