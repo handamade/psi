@@ -48,6 +48,42 @@ describe("CardAction (D206)", () => {
     expect(link).toHaveAttribute("aria-current", "true");
   });
 
+  it("gives its ref the router's link, and the link keeps its own (D212)", () => {
+    const ref = createRef<HTMLAnchorElement>();
+    const own = createRef<HTMLAnchorElement>();
+    let given: object = {};
+    const Plain = (props: { to: string; children?: string }) => {
+      given = props;
+      return <a href={props.to}>{props.children}</a>;
+    };
+    const { rerender, unmount } = render(<Card><CardAction ref={ref}><RouterLink to="/pro">Pro</RouterLink></CardAction></Card>);
+    expect(ref.current).toBe(screen.getByRole("link"));
+    rerender(<Card><CardAction ref={ref}><a ref={own} href="/pro">Pro</a></CardAction></Card>);
+    expect(ref.current).toBe(screen.getByRole("link"));
+    expect(own.current).toBe(ref.current);
+    unmount();
+    expect(ref.current).toBeNull();
+    expect(own.current).toBeNull();
+    // Without a ref of its own it hands the link none, and the link's stays.
+    render(<Card><CardAction><a ref={own} href="/pro">Pro</a></CardAction></Card>);
+    expect(own.current).toBe(screen.getByRole("link"));
+    render(<Card><CardAction><Plain to="/a">Plain</Plain></CardAction></Card>);
+    expect(given).not.toHaveProperty("ref");
+  });
+
+  it("runs a callback ref's cleanup when the router's link goes (D212)", () => {
+    const calls: string[] = [];
+    const ref = (el: HTMLElement | null) => {
+      calls.push(el ? "in" : "null");
+      return () => void calls.push("out");
+    };
+    const { rerender, unmount } = render(<Card><CardAction ref={ref}><RouterLink to="/pro">Pro</RouterLink></CardAction></Card>);
+    rerender(<Card><CardAction ref={ref}><RouterLink to="/pro">Plus</RouterLink></CardAction></Card>);
+    expect(calls).toEqual(["in"]);
+    unmount();
+    expect(calls).toEqual(["in", "out"]);
+  });
+
   it("keeps a router's className function and its own aria-current", () => {
     const NavLink = ({ className, to, ...rest }: { className?: (s: { active: boolean }) => string; to: string; children: string; "aria-current"?: "page" }) => (
       <a href={to} className={className?.({ active: true })} {...rest} />

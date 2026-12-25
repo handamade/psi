@@ -466,6 +466,46 @@ for (const colorScheme of ["light", "dark"] as const) {
     }));
   });
 
+  test(`a pager's waiting buttons are not grey in ${colorScheme} forced colours (D212) @interaction`, async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme, reducedMotion: "reduce" });
+    for (const [id, label] of [["data-pagination--loading", "Previous page"], ["data-cursorpagination--loading", "Next"]] as const) {
+      await page.goto(`/iframe.html?id=${id}&globals=theme:${theme}`, { waitUntil: "networkidle" });
+      const seen = await page.evaluate(async (name) => {
+        const nav = document.querySelector("nav")!;
+        const system = (colour: string) => {
+          const probe = document.createElement("i");
+          probe.style.color = colour;
+          nav.append(probe);
+          const read = getComputedStyle(probe).color;
+          probe.remove();
+          return read;
+        };
+        const buttons = [...nav.querySelectorAll("button")];
+        const press = buttons.find((b) => (b.getAttribute("aria-label") ?? b.textContent) === name)!;
+        press.click();
+        for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+        const waiting = buttons.filter((b) => b.getAttribute("aria-disabled") === "true" && b !== press && !b.hasAttribute("aria-current"));
+        // An icon follows its button's colour.
+        const drawn = [...new Set(waiting.flatMap((b) => [b, ...b.querySelectorAll("svg")]).map((el) => getComputedStyle(el).color))];
+        // An arrow at an end is `disabled`, page or no page.
+        const end = waiting[0]!;
+        end.removeAttribute("aria-disabled");
+        end.disabled = true;
+        return {
+          count: waiting.length,
+          drawn,
+          end: getComputedStyle(end).color,
+          text: system("ButtonText"),
+          grey: system("GrayText"),
+        };
+      }, label);
+      expect(seen.count, id).toBeGreaterThan(0);
+      expect(seen.text).not.toBe(seen.grey);
+      expect(seen.drawn, id).toEqual([seen.text]);
+      expect(seen.end, id).toBe(seen.grey);
+    }
+  });
+
   test(`the option the arrow keys are on is marked in ${colorScheme} forced colours @interaction`, async ({ page }) => {
     await open(page, "combobox--open-single");
     const list = await openList(page);

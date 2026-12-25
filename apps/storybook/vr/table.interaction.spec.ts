@@ -99,6 +99,24 @@ test("Shift+Tab onto a row under a sticky header scrolls it clear of the header 
   expect(m.gap).toBeGreaterThanOrEqual(0);
 });
 
+test("the header's height reaches the container and stops there (D212) @interaction", async ({ page }) => {
+  await page.goto(story("in-container"), { waitUntil: "networkidle" });
+  const read = await page.getByRole("region").first().evaluate((box) => {
+    const size = (el: Element) => getComputedStyle(el).getPropertyValue("--_psi-table-head-size");
+    return {
+      head: Math.round(box.querySelector("thead")!.getBoundingClientRect().height),
+      padding: Math.round(parseFloat(getComputedStyle(box).scrollPaddingBlockStart)),
+      container: size(box),
+      // Inherited, it restyled every cell of the table when the header was measured.
+      cell: size(box.querySelector("td")!),
+    };
+  });
+  expect(read.head).toBeGreaterThan(20);
+  expect(Math.abs(read.padding - read.head)).toBeLessThanOrEqual(1);
+  expect(read.container).toMatch(/px$/);
+  expect(read.cell).toBe("");
+});
+
 /** D128 — with bodies [rows, rows, empty], the edge is the second body's. And
  * with no head and an empty first body, the top corners are the next one's. */
 test("the frame's edges belong to the first and last body that have rows @interaction", async ({ page }) => {

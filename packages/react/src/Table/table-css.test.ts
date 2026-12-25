@@ -103,6 +103,10 @@ describe("table.module.css follow-ups (D128)", () => {
   it("keeps a sticky header's measured size clear at the container's top", () => {
     expect(rule(".container")).toMatch(/scroll-padding-block-start:\s*var\(--_psi-table-head-size,\s*0px\)/);
   });
+
+  it("does not hand that size down to the cells, or writing it lays every one of them out again (D212)", () => {
+    expect(rule("@property --_psi-table-head-size")).toMatch(/inherits:\s*false/);
+  });
 });
 
 

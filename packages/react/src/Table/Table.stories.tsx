@@ -10,6 +10,9 @@ import { TableCaption } from "./TableCaption.js";
 import { Count } from "../Count/Count.js";
 import { TableContainer } from "./TableContainer.js";
 import { TableSortMark } from "./TableSortMark.js";
+import { Button } from "../Button/Button.js";
+import { StatusTag } from "../StatusTag/StatusTag.js";
+import { Tag } from "../Tag/Tag.js";
 import type { TableSize, TableSortState } from "./Table.js";
 
 const meta: Meta<typeof Table> = { title: "Data/Table", component: Table };
@@ -310,6 +313,47 @@ export const OwnSort: Story = {
             <TableCell>{r.date}</TableCell>
           </TableRow>
         ))}
+      </TableBody>
+    </Table>
+  ),
+};
+
+/** D212 — values that are no longer current. The line reaches the text and the tags
+ * of a struck cell, and not its button; the cell that names the row stays. */
+export const Struck: Story = {
+  render: () => (
+    <Table aria-label="Steps">
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Step</TableHeaderCell>
+          <TableHeaderCell>Command</TableHeaderCell>
+          <TableHeaderCell>State</TableHeaderCell>
+          <TableHeaderCell numeric>Bytes</TableHeaderCell>
+          <TableHeaderCell numeric>Change</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        <TableRow>
+          <TableCell rowHeader>1</TableCell>
+          <TableCell>Select the application</TableCell>
+          <TableCell><StatusTag status="success">Passed</StatusTag></TableCell>
+          <TableCell numeric>1,204</TableCell>
+          <TableCell numeric tone="up">+0.12</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell rowHeader>2</TableCell>
+          <TableCell struck wrap="anywhere">Read the card <Button size={24} variant="ghost">Copy</Button></TableCell>
+          <TableCell struck><StatusTag status="success">Passed</StatusTag> <Tag>Manual</Tag> <Count value={2} tone="attention" label="2 notes" /></TableCell>
+          <TableCell struck numeric>980</TableCell>
+          <TableCell struck numeric tone="down">−0.31</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell rowHeader struck struckLabel="Withdrawn:">3</TableCell>
+          <TableCell struck struckLabel="Withdrawn:">Write the record</TableCell>
+          <TableCell>None</TableCell>
+          <TableCell struck struckLabel="Withdrawn:" numeric bar={0.4}>40%</TableCell>
+          <TableCell numeric>0.00</TableCell>
+        </TableRow>
       </TableBody>
     </Table>
   ),

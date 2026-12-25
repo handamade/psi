@@ -34,3 +34,51 @@ test("a button in a struck container keeps its label unstruck @interaction", asy
   expect(lines.tag).toBe("line-through");
   expect(new Set(lines.button)).toEqual(new Set(["none"]));
 });
+
+test("the line reaches the text and the tags of a struck table cell, not its button (D212) @interaction", async ({ page }) => {
+  await page.goto("/iframe.html?id=data-table--struck&globals=theme:light", { waitUntil: "networkidle" });
+  const cells = await page.locator("#storybook-root tbody tr:nth-child(2)").evaluate((row) => {
+    const line = (el: Element) => getComputedStyle(el).textDecorationLine;
+    const [name, command, state, bytes, change] = [...row.children];
+    return {
+      name: line(name!),
+      text: [command, state, bytes, change].map((cell) => line(cell!)),
+      status: line(state!.querySelector("[data-psi-status-tag]")!.lastElementChild!),
+      tag: line(state!.querySelector("[data-psi-tag]")!.lastElementChild!),
+      count: line(state!.querySelector("[class*=count]")!),
+      // An inline-flex box: the line of the cell does not enter it.
+      button: [getComputedStyle(command!.querySelector("button")!).display, line(command!.querySelector("button")!)],
+    };
+  });
+  expect(cells).toEqual({
+    name: "none",
+    text: Array(4).fill("line-through"),
+    status: "line-through",
+    tag: "line-through",
+    count: "line-through",
+    button: ["inline-flex", "none"],
+  });
+  await expect(page.getByRole("cell", { name: "No longer current: 980" })).toHaveCount(1);
+  await expect(page.getByRole("rowheader", { name: "Withdrawn: 3" })).toHaveCount(1);
+});
+
+/** `sticky` is a table in a scrolling element of the app's own. A TableContainer
+ * would hold the word without the cell's help. */
+test("the hidden word of a struck cell below the fold does not stretch the page (D212) @interaction", async ({ page }) => {
+  await page.goto("/iframe.html?id=data-table--sticky&globals=theme:light", { waitUntil: "networkidle" });
+  const [before, after] = await page.evaluate(() => {
+    const height = () => document.documentElement.scrollHeight;
+    const from = height();
+    // As the component draws it: its class comes from a struck cell's own rule.
+    const cls = [...document.styleSheets].flatMap((s) => [...s.cssRules]).flatMap(function flat(r): CSSRule[] {
+      return "cssRules" in r && !(r instanceof CSSStyleRule) ? [...(r as CSSGroupingRule).cssRules].flatMap(flat) : [r];
+    }).map((r) => /\.(_struck_\w+)/.exec((r as CSSStyleRule).selectorText ?? "")?.[1]).find(Boolean);
+    if (!cls) throw new Error("no rule for a struck cell");
+    for (const cell of document.querySelectorAll("tbody td")) {
+      cell.classList.add(cls, "psi-struck");
+      cell.insertAdjacentHTML("afterbegin", '<span class="psi-sr-only">No longer current:</span>');
+    }
+    return [from, height()];
+  });
+  expect(after).toBe(before);
+});
