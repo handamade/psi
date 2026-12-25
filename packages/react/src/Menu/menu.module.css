@@ -160,6 +160,13 @@
   color: var(--psi-menu-chevron-fg);
 }
 
+/* A browser does not force the colour of an svg, so the theme's stayed. */
+@media (forced-colors: active) {
+  .chevron {
+    color: inherit;
+  }
+}
+
 /* The mirror swaps the padding's side too, so it starts on the other one. */
 .chevron:dir(rtl) {
   scale: -1 1;
