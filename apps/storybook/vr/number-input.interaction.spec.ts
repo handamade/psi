@@ -324,9 +324,10 @@ test("a prefix stands where Input's does, and a press on it focuses the field @i
     page.getByLabel(label, { exact: true }).evaluate((el) => {
       const box = el.parentElement!.getBoundingClientRect();
       const sign = el.previousElementSibling!;
-      const { left, top } = sign.getBoundingClientRect();
       const { color, fontSize } = getComputedStyle(sign);
-      return { sign: left - box.left, top: top - box.top, text: el.getBoundingClientRect().left - box.left, height: box.height, color, fontSize };
+      // Where the text starts: Input keeps the space in a padding, this one in a gap.
+      const from = (part: Element) => Math.round((part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - box.left) * 10) / 10;
+      return { sign: from(sign), text: from(el), top: sign.getBoundingClientRect().top - box.top, height: box.height, color, fontSize };
     });
   expect(await at("Price")).toEqual(await at("Reference"));
   await page.getByText("$", { exact: true }).first().click();
