@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,8 +46,8 @@ function List({ restored }: { restored: { current: string | null } }) {
       message: `${name} archived.`,
       action: (
         <Button
-          onClick={() => {
-            restored.current = name;
+          onClick={(event) => {
+            if (event.currentTarget === document.activeElement) restored.current = name;
             setRows((now) => all.filter((r) => r === name || now.includes(r)));
             toast.dismiss(id);
           }}
@@ -127,5 +127,19 @@ describe("focus after an action removes its row (D208)", () => {
     expect(seen).toHaveBeenCalledTimes(1);
     expect(seen.mock.calls[0]![0]).toBe(screen.getByRole("button", { name: "Actions for Hill" }));
     expect(screen.getByRole("button", { name: "Actions for Hill" })).toHaveFocus();
+  });
+
+  it("an Undo pressed without focus leaves no row for a later toast", async () => {
+    const seen = vi.fn();
+    render(<App seen={seen} />);
+    await archive("Hill");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" })); // as Safari's: no focus
+    expect(screen.getByRole("button", { name: "Actions for Hill" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Actions for Lake" })).toHaveFocus();
+    await archive("Fern");
+    screen.getByRole("button", { name: "Undo" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(seen).toHaveBeenLastCalledWith(screen.getByRole("button", { name: "Actions for Fern" }));
+    expect(seen).toHaveBeenCalledTimes(1);
   });
 });

@@ -31,7 +31,7 @@ describe("normaliseDefault (D166, shared by D208)", () => {
     expect(normaliseDefault("32\n32")).toBe(32);
   });
 
-  it("reads a JSDoc tag's first value when words follow a quoted one", () => {
+  it("leaves a default with words after it as it is written", () => {
     expect(normaliseDefault('"12 / 280 characters", and "3 characters over"')).toBe('"12 / 280 characters", and "3 characters over"');
     expect(normaliseDefault("(page) => `Page ${page}`")).toBe("(page) => `Page ${page}`");
   });

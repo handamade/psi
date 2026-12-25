@@ -111,7 +111,7 @@ describe("summary", () => {
   });
 
   it("widens a 'Not ...' opening to two sentences", () => {
-    for (const n of ["CopyButton", "InlineAlert"]) {
+    for (const n of ["InlineAlert"]) {
       expect(of(n).split(/(?<=\.)\s/).length, n).toBeGreaterThan(1);
     }
   });

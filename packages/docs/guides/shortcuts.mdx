@@ -22,7 +22,7 @@ Psi has two keys of its own, F6 in `AppShell` and F8 for the toasts, and no help
 | Alt with a letter | With care. It opens a menu of the browser on Windows, and types a character on a Mac |
 | Ctrl and Alt together | No. That is AltGr on many keyboards, which types characters such as @ |
 | One letter alone, such as `J` | Only with a way to turn it off or change it (WCAG 2.1.4). A screen reader uses single letters itself, and a person who dictates sets them off by speaking |
-| F1, F3, F5, F6, F7, F10, F11, F12 | No. The browser, or Psi, has them |
+| F1, F3, F5, F6, F7, F8, F10, F11, F12 | No. The browser, or Psi, has them |
 | Escape, Tab, Enter, Space and the arrows | No. They work the control that has the focus |
 
 ## Match the key
@@ -31,7 +31,7 @@ A key event says two things. `event.key` is what the key types, and `event.code`
 
 - **A shortcut named after its letter** goes by `event.key`, so that it is the key with that letter on it.
 - **A shortcut that is about a place**, such as W, A, S and D for moving, goes by `event.code`.
-- **Fall back to the place when the key types no Latin letter or digit.** On a Greek or Ukrainian keyboard no key types `k`, and on a Mac Option+T types `†`.
+- **Fall back to the place when the key types a character of another alphabet.** On a Greek or Ukrainian keyboard no key types `k`, and on a Mac Option+T types `†`.
 
 ```tsx
 // useShortcut.ts
@@ -43,9 +43,9 @@ const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 export function isShortcut(event: KeyboardEvent, letter: string): boolean {
   const [mod, other] = mac() ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
   if (!mod || other || event.altKey || event.shiftKey) return false;
-  const typed = event.key.toLowerCase();
-  if (typed === letter) return true;
-  return !/^[a-z0-9]$/.test(typed) && event.code === `Key${letter.toUpperCase()}`;
+  if (event.key.toLowerCase() === letter.toLowerCase()) return true;
+  // Not on a key that types a comma, say: that is a shortcut of its own.
+  return !/^[ -~]$/.test(event.key) && event.code === `Key${letter.toUpperCase()}`;
 }
 
 export function useShortcut(letter: string, run: () => void) {
@@ -55,12 +55,13 @@ export function useShortcut(letter: string, run: () => void) {
   });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // Handled already, held down, or part of a character being composed.
-      if (event.defaultPrevented || event.repeat || event.isComposing) return;
+      // Handled already, or part of a character being composed.
+      if (event.defaultPrevented || event.isComposing) return;
       if (!isShortcut(event, letter)) return;
-      // The page behind an open modal dialog is out of reach, and so are its shortcuts.
-      if (document.querySelector("dialog:modal")) return;
+      // Kept from the browser each time, so that it does not get the key while it is held.
       event.preventDefault();
+      // The page behind an open modal dialog is out of reach, and so are its shortcuts.
+      if (event.repeat || document.querySelector("dialog:modal")) return;
       latest.current();
     };
     document.addEventListener("keydown", onKeyDown);
@@ -83,7 +84,7 @@ A shortcut that nothing shows does not exist for most people.
 
 - Put `aria-keyshortcuts` on the button that does the same thing. A screen reader reads it with the name. Write it in the attribute's own words, `Control+K` and `Meta+K`; it changes nothing by itself.
 - Show it to everyone else: in the button's `Tooltip`, or on the help page.
-- Keep one list of all of them, in a `Dialog` or on a help page, with Psi's F6 and F8 in it.
+- Keep one list of all of them, in a `Dialog` or on a help page, with Psi's F6 and F8 in it. `ToastProvider`'s `focusKey` changes F8 or turns it off.
 
 ```tsx
 function SearchButton({ openSearch }: { openSearch: () => void }) {

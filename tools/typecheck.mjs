@@ -2,6 +2,7 @@
 // fails on a test file that none of them reads (D208). Part of `pnpm lint`.
 import { execFile, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { PROJECTS, readOutput, unread } from "./lib/typecheck.mjs";
 
@@ -30,7 +31,7 @@ await Promise.all(
   }),
 );
 
-const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }).split("\n");
+const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0").filter((f) => f && existsSync(f));
 for (const file of unread(tracked, read)) {
   failed = true;
   console.error(`${file}: no project in tools/lib/typecheck.mjs reads this test, so its types are unchecked`);

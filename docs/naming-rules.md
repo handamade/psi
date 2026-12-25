@@ -16,7 +16,7 @@ These three stay apart because an app does a different thing in each.
 
 - `onOpenChange(open)`: the component opens and closes by itself and tells you, as `NavGroup` and `Combobox` do.
 - `onClose(reason)`: the app holds `open`, and the component asks to be closed: `Dialog`, `Menu`, `Popover`.
-- `onDismiss()`: the reader put away something that does not come back: `Toast`, `Banner`, `Tag`.
+- `onDismiss()`: the reader put the thing away, and the app takes it out: `Toast`, `Banner`, `Tag`, `PointTooltip`.
 
 ## Looks
 

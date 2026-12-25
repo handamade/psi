@@ -117,7 +117,7 @@ Each was read or measured on `1259aedc` before anything changed.
     42,000 requests, one in three of them cut off, did not bring it down.
 22. **`tools/generation-eval/start.mjs`** starts the agent in an empty folder
     outside the repository, with the MCP server and nothing else.
-23. **An open popup is visible in every unit test.** jsdom hides every `[popover]`,
+23. **An open popup is visible in every unit test of `psi-react`.** jsdom hides every `[popover]`,
     so a role query or axe found nothing in one. The shared setup shows any that
     is open, so no test needs a helper of its own.
 

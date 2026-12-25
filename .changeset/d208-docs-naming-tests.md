@@ -18,4 +18,4 @@ One name for one thing, and documentation that says what the code does (D208).
 
 **Upgrade notes:**
 
-- `Combobox`: with `onChange`, development builds warn once that it is now `onValueChange`. It is called as before.
+- `Combobox`: with `onChange`, each one warns in development that it is now `onValueChange`. It is called as before.

@@ -27,7 +27,10 @@ describe("the browser gates' server (D208)", () => {
   });
 
   it("stays silent when the run ends it", async () => {
-    const { said } = await run('console.error("ready"); setInterval(() => {}, 1000);', "SIGTERM");
+    const { code, said } = await run('console.error("ready " + process.pid); setInterval(() => {}, 1000);', "SIGTERM");
+    expect(code).toBe(0);
     expect(said).not.toContain("STOPPED");
+    const pid = Number(/ready (\d+)/.exec(said)[1]);
+    expect(() => process.kill(pid, 0), "the server is gone too").toThrow(/ESRCH/);
   });
 });

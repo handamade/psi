@@ -10,8 +10,8 @@ It gives a fresh agent the prompt below in an empty folder **outside this repo**
 Psi MCP and a way to write files, and nothing else (D208). An agent started inside the repo is
 given `CLAUDE.md` and the memory of earlier sessions, so what it knows is no longer what the
 published documentation told it: the runs of 2026-11-29, 2026-12-01 and 2026-12-03 were like that,
-and are not strictly comparable with later ones. The script reads the transcript and says so if the
-run had more than it should. `--brief <file.md>` sends another task, `--model <id>` picks the model.
+and are not strictly comparable with later ones. The script reads the start of the transcript
+and says so if the run had another folder, MCP server, tool, plugin or memory. `--brief <file.md>` sends another task, `--model <id>` picks the model.
 
 The MCP describes the latest release on npm, not `main`. Do not add context to the prompt.
 

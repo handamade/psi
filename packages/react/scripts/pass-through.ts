@@ -81,16 +81,18 @@ const EXAMPLES = ["onClick", "disabled", "name", "href", "id", "style", "title"]
 
 /** The line under a props table: what happens to an attribute it does not
  * list. `attributes` is the React interface the props extend, `set` the names
- * that come from it. Empty when the code does not say. */
-export function passThroughLine(forwards: boolean | null, attributes: string | null, set: string[]): string {
+ * that come from it, `listed` those the page has a row for already (D208).
+ * Empty when the code does not say. */
+export function passThroughLine(forwards: boolean | null, attributes: string | null, set: string[], listed: string[] = []): string {
   if (forwards === null) return "";
   if (!forwards) {
     return "An attribute that is not in this table does not reach the page, `data-*` and `aria-*` included.";
   }
-  const examples = EXAMPLES.filter((n) => set.includes(n)).slice(0, 4).map((n) => `\`${n}\``);
-  if (!attributes || examples.length === 0) {
+  if (!attributes || !EXAMPLES.some((n) => set.includes(n))) {
     return "Any other `data-*` or `aria-*` attribute reaches its element. Other native props are not in its type.";
   }
+  const examples = EXAMPLES.filter((n) => set.includes(n) && !listed.includes(n)).slice(0, 4).map((n) => `\`${n}\``);
+  if (examples.length === 0) return `Every other \`${attributes}\` prop reaches its element too, and so does any \`data-*\` or \`aria-*\`.`;
   const list = examples.length === 1 ? examples[0] : `${examples.slice(0, -1).join(", ")} and ${examples[examples.length - 1]}`;
   return `Every other \`${attributes}\` prop reaches its element too, such as ${list}, and so does any \`data-*\` or \`aria-*\`.`;
 }

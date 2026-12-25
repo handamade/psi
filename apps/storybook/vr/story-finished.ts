@@ -10,17 +10,21 @@ type Threw = { message?: string; stack?: string };
 export async function storyFinished(page: Page): Promise<void> {
   const seen = await page.waitForFunction(() => {
     const channel = (window as unknown as { __STORYBOOK_ADDONS_CHANNEL__?: Channel }).__STORYBOOK_ADDONS_CHANNEL__;
-    const finished = channel?.last("storyFinished")?.[0] as { storyId: string; status: string } | undefined;
+    const finished = channel?.last("storyFinished")?.[0] as { storyId: string; status: string; reporters?: { type: string; status: string; result?: { error?: Threw } }[] } | undefined;
     if (!channel || !finished) return null;
     const errors = [
       channel.last("playFunctionThrewException")?.[0],
       channel.last("storyThrewException")?.[0],
       ...((channel.last("unhandledErrorsWhilePlaying")?.[0] as unknown[]) ?? []),
     ].filter(Boolean) as Threw[];
-    return { ...finished, errors: errors.map((e) => e.stack || e.message || String(e)) };
+    // An addon that broke, such as axe's, also ends the story with an error.
+    const reports = (finished.reporters ?? []).filter((r) => r.status === "failed").map((r) => `the ${r.type} report failed: ${r.result?.error?.message ?? "no reason given"}`);
+    // One error comes through two events.
+    const said = [...new Set(errors.map((e) => e.stack || e.message || String(e)))];
+    return { storyId: finished.storyId, status: finished.status, errors: [...said, ...reports] };
   });
   const { storyId, status, errors } = (await seen.jsonValue())!;
   if (errors.length > 0 || status === "error") {
-    throw new Error(`The story ${storyId} threw, in its render or its play function:\n${errors.join("\n\n") || "no error was reported"}`);
+    throw new Error(`The story ${storyId} threw or ended with an error:\n${errors.join("\n\n") || "no error was reported"}`);
   }
 }

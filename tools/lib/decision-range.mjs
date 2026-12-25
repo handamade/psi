@@ -37,7 +37,11 @@ export function specNumbers(file, text) {
   const title = /^# .*$/m.exec(text)?.[0] ?? "";
   return [
     ...[...file.matchAll(/(?:^|-)d(\d+)(?=[-.])/g)].map((m) => Number(m[1])),
-    ...[...title.matchAll(/\bD(\d+)\b/g)].map((m) => Number(m[1])),
+    // "D210–D212" is three of them.
+    ...[...title.matchAll(/\bD(\d+)(?:\s*[–-]\s*D(\d+))?\b/g)].flatMap((m) => {
+      const first = Number(m[1]);
+      return Array.from({ length: Math.max(1, Number(m[2] ?? first) - first + 1) }, (_, i) => first + i);
+    }),
   ];
 }
 
@@ -52,8 +56,16 @@ export function rangeProblems(claudeMd, specs) {
   const claimed = claimedRange(claudeMd);
   if (!claimed) return ['CLAUDE.md: no readable range after "decision log", such as **D1–D163, D165–D209**'];
   const owner = new Map();
-  for (const { file, text } of specs) for (const n of specNumbers(file, text)) if (n >= FIRST) owner.set(n, file);
+  const shared = [];
+  for (const { file, text } of specs) {
+    for (const n of new Set(specNumbers(file, text))) {
+      if (n < FIRST) continue;
+      if (owner.has(n)) shared.push(`D${n} is taken twice, by ${owner.get(n)} and by ${file}; the later one needs the next free number`);
+      owner.set(n, file);
+    }
+  }
   return [
+    ...shared,
     ...[...owner].filter(([n]) => !claimed.has(n)).sort(([a], [b]) => a - b)
       .map(([n, file]) => `CLAUDE.md: the decision range leaves out D${n}, which ${file} has`),
     ...[...claimed].filter((n) => n >= FIRST && !owner.has(n)).sort((a, b) => a - b)

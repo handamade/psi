@@ -18,6 +18,8 @@ export function briefIn(promptMd) {
 export function claudeArgs({ config, model }) {
   return [
     "-p",
+    // The files it writes stay in its folder.
+    "--restricted",
     "--output-format", "stream-json",
     "--verbose",
     "--strict-mcp-config",
@@ -38,7 +40,13 @@ export function claudeArgs({ config, model }) {
  * @returns {string[]}
  */
 export function startProblems(transcript, folder) {
-  const events = transcript.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  const events = transcript.split("\n").filter(Boolean).flatMap((line) => {
+    try {
+      return [JSON.parse(line)];
+    } catch {
+      return []; // cut off
+    }
+  });
   const init = events.find((e) => e.type === "system" && e.subtype === "init");
   if (!init) return ["the transcript has no init event"];
   const problems = [];
@@ -47,5 +55,11 @@ export function startProblems(transcript, folder) {
   if (servers.join() !== "psi (connected)") problems.push(`its MCP servers were ${servers.join(", ") || "none"}`);
   const extra = (init.tools ?? []).filter((t) => !t.startsWith("mcp__psi__") && !ALLOWED.includes(t));
   if (extra.length > 0) problems.push(`it had other tools: ${extra.join(", ")}`);
+  // A plugin of the user's own, or the memory of another folder, may bring anything.
+  const plugins = (init.plugins ?? []).filter((p) => p.path !== "builtin").map((p) => p.name);
+  if (plugins.length > 0) problems.push(`it had plugins: ${plugins.join(", ")}`);
+  const memory = Object.values(init.memory_paths ?? {}).filter((path) => !path.includes(folder.split("/").at(-1)));
+  if (memory.length > 0) problems.push(`it had the memory in ${memory.join(", ")}`);
+  if (events.at(-1).type !== "result") problems.push("the transcript is cut off: it has no result");
   return problems;
 }

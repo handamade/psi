@@ -14,6 +14,7 @@ describe("the decision range in CLAUDE.md (D208)", () => {
   it("reads a spec's own numbers, not the ones it mentions", () => {
     expect(specNumbers("2026-01-01-d80-d81-x-design.md", "# X\n\nSee D12.")).toEqual([80, 81]);
     expect(specNumbers("2026-01-01-x-design.md", "# X (D82)\n\n## Y (D83)")).toEqual([82]);
+    expect(specNumbers("x.md", "# X (D210–D212)")).toEqual([210, 211, 212]);
   });
 
   it("finds a number that is missing, on either side", () => {
@@ -22,6 +23,11 @@ describe("the decision range in CLAUDE.md (D208)", () => {
     expect(rangeProblems(line("D1–D76"), specs)).toEqual([expect.stringContaining("leaves out D78, which 2026-01-01-d78-x-design.md has")]);
     expect(rangeProblems(line("D1–D78"), specs)).toEqual([expect.stringContaining("says D77 is taken")]);
     expect(rangeProblems("nothing", specs)).toEqual([expect.stringContaining("no readable range")]);
+  });
+
+  it("finds a number two specs have", () => {
+    const other = { file: "2026-02-02-d76-y-design.md", text: "# Y (D76)" };
+    expect(rangeProblems(line("D1–D76"), [spec(75), spec(76), other])).toEqual([expect.stringMatching(/D76 is taken twice, by 2026-01-01-d76.* and by 2026-02-02-d76/)]);
   });
 
   it("leaves the numbers before the first checked one alone", () => {

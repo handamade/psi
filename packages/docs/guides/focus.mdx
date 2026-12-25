@@ -168,7 +168,16 @@ Say what happened with a `Toast`, since the row is no longer there to show it.
 >
 ```
 
-`restored` is a ref that the Undo button's handler sets to the row it brings back. When it is `null` nothing takes the focus here, and Psi moves it as usual.
+`restored` is a ref that the Undo button's handler sets, only when the focus is on that button. A pointer may have pressed it without focusing it, as in Safari; then no focus is handed back, and a row remembered now would take it at some later toast.
+
+```tsx
+onClick={(event) => {
+  if (event.currentTarget === document.activeElement) restored.current = name;
+  bringBack(name);
+}}
+```
+
+While `restored` is `null` nothing takes the focus here, and Psi moves it as usual.
 
 ## Rescues inside a widget
 

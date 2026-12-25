@@ -422,7 +422,7 @@ export function emitUtilitiesRoster(): {
 
   return {
     note:
-      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control, .psi-focus-ring, .psi-popup) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the rule that makes every duration 0.01ms under prefers-reduced-motion live there.",
+      "Every utility class shipped in utilities.css, generated from the same source as the CSS. Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control, .psi-focus-ring, .psi-popup) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value. Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the rule that makes every duration 0.01ms under prefers-reduced-motion live there.",
     families,
     classes: [...new Set(families.flatMap((f) => f.classes))].sort(),
   };

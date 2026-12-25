@@ -64,7 +64,6 @@ export const NATIVE_PROPS: Record<string, Record<string, string>> = {
   },
   NumberInput: field,
   DatePicker: field,
-  Combobox: { readOnly },
   Link: {
     target: 'Where it opens. `"_blank"` is a new tab.',
     rel: 'Its relation to the page, such as `"noreferrer"`.',

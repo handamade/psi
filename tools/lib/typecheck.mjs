@@ -42,7 +42,7 @@ export function readOutput(out, root) {
   const files = [];
   const errors = [];
   for (const line of out.split(/\r?\n/)) {
-    if (line.startsWith("/") || /^[A-Za-z]:\//.test(line)) {
+    if (line.startsWith("/")) {
       if (line.startsWith(`${root}/`)) files.push(line.slice(root.length + 1));
     } else if (line.trim()) errors.push(line);
   }
