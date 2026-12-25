@@ -41,12 +41,6 @@ Search a list and pick one value, or several. Focus stays in the input; `aria-ac
 | `className` | `string` | — | no | Goes on the root element. |
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the `<input>`. |
 
-Native props to know:
-
-| Native prop | Type | Description |
-|---|---|---|
-| `readOnly` | `boolean` | It can be focused, read and copied, and not changed. It is still submitted. |
-
 Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
