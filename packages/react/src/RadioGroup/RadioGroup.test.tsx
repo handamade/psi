@@ -2,7 +2,7 @@ import { useState } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RadioGroup } from "./RadioGroup.js";
 import { Radio } from "./Radio.js";
@@ -151,5 +151,49 @@ describe("Radio in error (D108)", () => {
     const css = readFileSync(join(import.meta.dirname, "radio-group.module.css"), "utf8");
     const rule = /\.input\[aria-invalid="true"\]:not\(:checked\)\s*\+\s*\.circle\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toMatch(/border-color:\s*var\(--psi-radio-group-circle-border-error\)/);
+  });
+});
+
+describe("RadioGroup and a form's reset (D211)", () => {
+  const reset = () => act(async () => {
+    screen.getByTestId<HTMLFormElement>("form").reset();
+    await new Promise((done) => setTimeout(done));
+  });
+  const chosen = () => radios().filter((r) => r.checked).map((r) => r.value);
+
+  it("goes back to the default, says so once, and can be changed again", async () => {
+    const onValueChange = vi.fn();
+    render(<form data-testid="form"><RadioGroup aria-label="Category" defaultValue="bug" onValueChange={onValueChange}>{options}</RadioGroup></form>);
+    await userEvent.click(radios()[1]);
+    onValueChange.mockClear();
+    await reset();
+    expect(chosen()).toEqual(["bug"]);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("bug");
+    await reset();
+    expect(onValueChange).toHaveBeenCalledOnce();
+    // The group knows of the reset: the same option can be chosen again.
+    await userEvent.click(radios()[1]);
+    expect(chosen()).toEqual(["idea"]);
+    expect(onValueChange).toHaveBeenLastCalledWith("idea");
+  });
+
+  it("without a default goes back to none, and reports nothing", async () => {
+    const onValueChange = vi.fn();
+    render(<form data-testid="form"><RadioGroup aria-label="Category" onValueChange={onValueChange}>{options}</RadioGroup></form>);
+    await userEvent.click(radios()[1]);
+    onValueChange.mockClear();
+    await reset();
+    expect(chosen()).toEqual([]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves a controlled group at its value", async () => {
+    const onValueChange = vi.fn();
+    const ui = (value: string) => <form data-testid="form"><RadioGroup aria-label="Category" value={value} onValueChange={onValueChange}>{options}</RadioGroup></form>;
+    const { rerender } = render(ui("bug"));
+    rerender(ui("idea"));
+    await reset();
+    expect(chosen()).toEqual(["idea"]);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 });

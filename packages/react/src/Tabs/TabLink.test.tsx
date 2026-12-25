@@ -111,6 +111,30 @@ describe("Tab as a link (D204)", () => {
     expect(went).not.toHaveBeenCalled();
   });
 
+  it("a focused router's link keeps the focus while it is disabled, and after (D211)", () => {
+    const list = (disabled: boolean) => (
+      <Tabs value="all" onValueChange={() => {}}>
+        <TabList aria-label="Cards">
+          <Tab value="all">All</Tab>
+          <Tab value="blocked" disabled={disabled}><Link to="/b">Blocked</Link></Tab>
+        </TabList>
+      </Tabs>
+    );
+    const { rerender } = render(<>{list(false)}<button>Other</button></>);
+    const tab = () => screen.getByRole("tab", { name: "Blocked" });
+    tab().focus();
+    rerender(<>{list(true)}<button>Other</button></>);
+    expect(tab()).toHaveAttribute("aria-disabled", "true");
+    expect(tab()).toHaveFocus();
+    rerender(<>{list(false)}<button>Other</button></>);
+    expect(tab()).toHaveAttribute("href", "/b");
+    expect(tab()).toHaveFocus();
+    // It takes no focus that it did not have.
+    screen.getByRole("button", { name: "Other" }).focus();
+    rerender(<>{list(true)}<button>Other</button></>);
+    expect(screen.getByRole("button", { name: "Other" })).toHaveFocus();
+  });
+
   it("fills its ref and the link's own, and keeps both classes", () => {
     const ref = createRef<HTMLAnchorElement>();
     const own = createRef<HTMLAnchorElement>();

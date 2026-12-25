@@ -370,8 +370,9 @@
    fallbacks are the shared popup.module.css's (D186). */
 
 @supports (anchor-name: --x) {
+  /* "self-": the direction of the list's own part of the page, as Menu's (D211). */
   .popup {
     margin: var(--psi-space-4) 0;
-    position-area: block-end span-inline-end;
+    position-area: self-block-end span-self-inline-end;
   }
 }

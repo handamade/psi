@@ -451,10 +451,11 @@ export function Combobox(props: ComboboxProps) {
     else active.setActive(options[options.length - 1]?.value ?? null);
   };
 
-  usePopupPlacement({ popoverRef: popupRef, anchorRef: rootRef, open, placement: "bottom-start", anchorName, matchWidth: true });
   // close() reads open, openProp and onOpenChange; nothing else changes it.
   const dismiss = useCallback(() => close(), [open, openProp, onOpenChange]);
+  // Shown before it is placed: the fallback measures it.
   const popupProps = useAnchoredPopup({ popoverRef: popupRef, anchorRef: rootRef, open, mode: "manual", onDismiss: dismiss });
+  usePopupPlacement({ popoverRef: popupRef, anchorRef: rootRef, open, placement: "bottom-start", anchorName, matchWidth: true });
 
   // Keep the highlighted option in view as it moves.
   useEffect(() => {

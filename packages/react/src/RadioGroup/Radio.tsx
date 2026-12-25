@@ -23,6 +23,10 @@ export interface RadioProps {
  * drawn like Checkbox on a circle. Takes its name, checked state, required
  * and aria-invalid from the group.
  *
+ * Changed in 0.49.0: with no visible label the circle answers to a press in 24 by
+ * 24px, 4px above and below it and 8px before it, not in 16 by 16. It looks the
+ * same and takes the same room.
+ *
  * Changed in 0.47.0: the label is an inline grid, no longer an inline flex row, and the circle is
  * beside the first line of a label that wraps. A `className` that sets
  * `display: flex` on the label also needs `align-items: center`, and
@@ -37,7 +41,9 @@ export function Radio({ value, children, description, disabled, className, ref }
   // The description is inside the <label>, so that a press on it counts, and
   // must not join the name.
   const named = described && children;
-  const cls = [styles.label, isDisabled && styles.disabled, className].filter(Boolean).join(" ");
+  const cls = [styles.label, isDisabled && styles.disabled, !children && !described && styles.bare, className]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <label className={cls}>

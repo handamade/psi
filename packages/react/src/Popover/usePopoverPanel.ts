@@ -141,7 +141,7 @@ export function usePopoverPanel({
   }, [close, panelRef]);
   const popupProps = useAnchoredPopup({ popoverRef: panelRef, anchorRef, open, mode: "manual", onDismiss: onOutside });
   // After the effect that shows the panel: a hidden one has no size to place.
-  usePopupPlacement({ popoverRef: panelRef, anchorRef, open, placement, anchorName, fit: true });
+  usePopupPlacement({ popoverRef: panelRef, anchorRef, open, placement, anchorName });
 
   useEffect(() => {
     if (open && panelRef.current) focusInside(panelRef.current, initialFocusRef.current);
