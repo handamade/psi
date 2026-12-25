@@ -1,4 +1,4 @@
-import type { TypedTable } from "./types";
+import type { TimeSpan, TypedTable } from "./types";
 
 const months = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"];
 
@@ -118,4 +118,35 @@ export const netPositions: TypedTable = {
     { currency: "CHF", net: -400_000 },
     { currency: "AUD", net: 1_750_000 },
   ],
+};
+
+const HOUR = 3_600_000;
+
+/** A share price on an exchange in London: a week from Friday to Thursday, 08:00 to 16:00, a row an hour, with the volume.
+ * No row at night, none at the weekend, and none at noon on Wednesday, when the feed was down. */
+export const tradingWeek: TypedTable = {
+  columns: [
+    { key: "at", kind: "time", grain: "hour", timeZone: "Europe/London", showTimeZone: true },
+    { key: "price", kind: "money", currency: "GBP" },
+    { key: "volume", kind: "count", notation: "short" },
+  ],
+  rows: [6, 9, 10, 11, 12].flatMap((day, d) =>
+    Array.from({ length: 9 }, (_, h) => ({
+      at: Date.UTC(2026, 2, day, 8 + h),
+      price: Math.round(2410 + 12 * d + 38 * wave((d * 9 + h) * 1.7)),
+      volume: Math.round(420_000 + 260_000 * Math.abs(h - 4) / 4 + 60_000 * wave(d * 9 + h)),
+    })).filter((_, h) => !(day === 11 && h === 4)),
+  ),
+};
+
+/** The nights and the weekend of `tradingWeek`, from the close at 16:30 to the next opening. */
+export const tradingWeekClosed: TimeSpan[] = [[6, 9], [9, 10], [10, 11], [11, 12]].map(([shut, open]) => ({
+  from: Date.UTC(2026, 2, shut!, 16, 30),
+  to: Date.UTC(2026, 2, open!, 8),
+}));
+
+/** EUR/USD for 1,000 minutes. */
+export const thousandRates: TypedTable = {
+  columns: intradayRate.columns,
+  rows: Array.from({ length: 1000 }, (_, i) => ({ at: Date.UTC(2026, 2, 2, 5) + (i * HOUR) / 60, eurusd: Number((1.0842 + 0.0011 * wave(i / 7)).toFixed(5)) })),
 };

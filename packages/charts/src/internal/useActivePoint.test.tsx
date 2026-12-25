@@ -98,3 +98,33 @@ describe("useActivePoint", () => {
     expect(el).toHaveAttribute("data-active", "");
   });
 });
+
+describe("Shift with an arrow key (D214)", () => {
+  const press = async (count: number, keys: string) => {
+    const el = await setup(count);
+    await userEvent.keyboard(keys);
+    return el.getAttribute("data-active");
+  };
+  it("moves a twentieth of a long chart, and stops at the ends", async () => {
+    expect(await press(1000, "{Home}{Shift>}{ArrowRight}{ArrowRight}{/Shift}")).toBe("100");
+  });
+  it("crosses 1,000 rows in 20 presses, and lands on the last one", async () => {
+    expect(await press(1000, `{Home}{Shift>}${"{ArrowDown}".repeat(20)}{/Shift}`)).toBe("999");
+  });
+  it("crosses any longer chart in 20 presses at most", async () => {
+    expect(await press(107, `{Home}{Shift>}${"{ArrowRight}".repeat(20)}{/Shift}`)).toBe("106");
+  });
+  it("moves five in a short one, and back", async () => {
+    expect(await press(30, "{Home}{Shift>}{ArrowRight}{ArrowRight}{ArrowLeft}{/Shift}{ArrowRight}")).toBe("6");
+  });
+  it("starts where the arrow alone starts", async () => {
+    expect(await press(30, "{Shift>}{ArrowRight}{/Shift}")).toBe("0");
+  });
+  it("starts at the last with the arrow back", async () => {
+    expect(await press(30, "{Shift>}{ArrowUp}{/Shift}")).toBe("29");
+  });
+  it("leaves Page Up and Page Down to the page", async () => {
+    expect(await press(1000, "{Home}{PageDown}{PageUp}")).toBe("0");
+    expect(seen.filter((k) => k.key.startsWith("Page")).map((k) => k.prevented)).toEqual([false, false]);
+  });
+});

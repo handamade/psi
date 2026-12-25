@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { hourlyPrices, intradayRate, monthlySpend, singleWithCompare } from "../fixtures";
+import { hourlyPrices, intradayRate, monthlySpend, singleWithCompare, thousandRates, tradingWeek, tradingWeekClosed } from "../fixtures";
 import { LineChart } from "./LineChart";
 
 const meta: Meta<typeof LineChart> = {
@@ -42,6 +42,26 @@ export const Intraday: Story = {
 /** Four days by the hour: the date where the day changes. Money fits its data only when asked (D187). */
 export const SeveralDays: Story = {
   args: { data: hourlyPrices, label: "Share price", x: "at", series: ["bid", "ask"], valueRange: "data", width: 640 },
+};
+
+const week = { data: tradingWeek, label: "Share price (London)", x: "at", valueRange: "data", width: 640 } as const;
+
+/** A week by the hour, evenly spaced: the nights and the weekend close up, and the line runs across them. */
+export const WeekEven: Story = { args: { ...week, series: ["price"] } };
+
+/** The same week with each row at its own time: the nights, the weekend and the hour without data are gaps (D214). */
+export const WeekInTime: Story = { args: { ...week, series: ["price"], spacing: "time" } };
+
+/** The same week with the hours the exchange is closed cut out, each cut marked on the axis. The missing hour stays a gap (D214). */
+export const WeekClosedHours: Story = { args: { ...week, series: ["price"], spacing: "time", closed: tradingWeekClosed } };
+
+/** At a phone's width (D214). */
+export const WeekClosedHoursNarrow: Story = { args: { ...week, series: ["price"], spacing: "time", closed: tradingWeekClosed, width: 328 } };
+
+/** 1,000 rows: Shift with an arrow key moves 50 of them (D214). Drives apps/storybook/vr/charts.interaction.spec.ts. */
+export const ThousandRows: Story = {
+  tags: ["no-vr"],
+  args: { data: thousandRates, label: "EUR/USD, 2 March (London)", x: "at", series: ["eurusd"], labels: { eurusd: "EUR/USD" }, width: 640 },
 };
 
 /** The HTML a server sends for a chart with a fixed width, until a `psi-hydrate`
