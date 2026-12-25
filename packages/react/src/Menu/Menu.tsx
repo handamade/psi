@@ -148,7 +148,7 @@ export function Menu({
 
   // D130: the popup and its placement are internal layers Menu shares with
   // the Combobox. Menu keeps the platform's light dismiss ("auto").
-  usePopupPlacement({ popoverRef, anchorRef: triggerRef, open, placement, anchorName });
+  // Shown before it is placed: the fallback measures it.
   const popupProps = useAnchoredPopup({
     popoverRef,
     anchorRef: triggerRef,
@@ -156,6 +156,7 @@ export function Menu({
     mode: "auto",
     onDismiss: onClose,
   });
+  usePopupPlacement({ popoverRef, anchorRef: triggerRef, open, placement, anchorName });
 
   const setRef = useMergedRef(popoverRef, ref);
 

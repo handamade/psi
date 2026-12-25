@@ -78,3 +78,18 @@ export const WithDescription: Story = {
     </div>
   ),
 };
+
+/** D211: a radio beside text of its own, such as in a table's row, is named by
+ * `aria-label`. It answers to a press in 24 by 24px and takes the room of its circle. */
+export const WithoutLabel: Story = {
+  render: () => (
+    <RadioGroup aria-label="Default address" defaultValue="office">
+      {[["home", "Home, 12 Mill Lane"], ["office", "Office, 4 Harbour Street"]].map(([value, address]) => (
+        <div key={value} style={{ display: "flex", alignItems: "center", gap: "var(--psi-space-12)" }}>
+          <Radio value={value} aria-label={address} />
+          {address}
+        </div>
+      ))}
+    </RadioGroup>
+  ),
+};

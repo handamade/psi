@@ -72,3 +72,16 @@ export const InError: Story = {
     </Field>
   ),
 };
+
+/** D211: a line under the label, read as the switch's description. A press on it turns the switch. */
+export const WithDescription: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-12)", inlineSize: 280 }}>
+      <Switch defaultChecked description="One message a week, on Monday.">Weekly summary</Switch>
+      <Switch description="Sent at once, by email and by text message to every number on the account.">
+        Failed payments
+      </Switch>
+      <Switch disabled description="Ask an administrator to turn this on.">Exports</Switch>
+    </div>
+  ),
+};
