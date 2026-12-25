@@ -5,6 +5,7 @@ import { Field } from "../Field/Field.js";
 import { FieldStack } from "../FieldStack/FieldStack.js";
 import { Toolbar } from "../Toolbar/Toolbar.js";
 import { DateRangePicker } from "./DateRangePicker.js";
+import type { DateRangePickerProps } from "./DateRangePicker.js";
 
 const meta: Meta<typeof DateRangePicker> = {
   title: "Components/DateRangePicker",
@@ -17,6 +18,12 @@ type Story = StoryObj<typeof DateRangePicker>;
 
 const base = { locale: "en-GB", today: "2026-12-24" };
 const range = { start: "2026-12-10", end: "2026-12-22" };
+const times = { start: "2026-12-10T09:30:00", end: "2026-12-22T17:45:30" };
+const presets: DateRangePickerProps["presets"] = [
+  { label: "Today", value: (today) => ({ start: today, end: today }) },
+  { label: "Yesterday", value: { start: "2026-12-23", end: "2026-12-23" } },
+  { label: "Last 7 days", value: (today) => ({ start: "2026-12-18", end: today }) },
+];
 const narrow = { maxWidth: 320 };
 const Room = ({ children }: { children: ReactNode }) => <div style={{ ...narrow, minHeight: 400 }}>{children}</div>;
 /** For the camera only: nobody wants a panel that opens by itself. */
@@ -80,5 +87,54 @@ export const InAToolbar: Story = {
       <DateRangePicker {...base} aria-label="Period" />
       <Button variant="neutral">Find</Button>
     </Toolbar>
+  ),
+};
+
+/** To the second: on two lines where one is too short (D210). */
+export const WithTime: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24 }}>
+      <div style={{ maxWidth: 480 }}>
+        <Field label="With room"><DateRangePicker {...base} time="second" defaultValue={times} clearable /></Field>
+      </div>
+      <div style={narrow}>
+        <FieldStack>
+          <Field label="Without"><DateRangePicker {...base} time="second" defaultValue={times} clearable /></Field>
+          <Field label="American"><DateRangePicker {...base} locale="en-US" time="second" defaultValue={times} clearable /></Field>
+          <Field label="Empty"><DateRangePicker {...base} time="minute" /></Field>
+        </FieldStack>
+      </div>
+    </div>
+  ),
+};
+
+export const OpenWithTime: Story = {
+  render: (args) => (
+    <div style={{ maxWidth: 480, minHeight: 500 }}>
+      <Field label="Period">
+        <DateRangePicker {...args} time="second" defaultValue={times} clearable />
+      </Field>
+    </div>
+  ),
+  play: opened,
+};
+
+export const OpenWithTimeCompact: Story = {
+  render: (args, context) => <div data-psi-density="compact">{OpenWithTime.render!({ ...args, locale: "en-US" }, context)}</div>,
+  play: opened,
+};
+
+/** Quick choices (D210): below a field, and on a toolbar's line. */
+export const Presets: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24 }}>
+      <div style={narrow}>
+        <Field label="Period" description="Up to today."><DateRangePicker {...base} presets={presets} defaultValue={range} /></Field>
+      </div>
+      <Toolbar>
+        <DateRangePicker {...base} aria-label="Period" time="second" defaultValue={times} presets={presets} clearable />
+        <Button variant="neutral">Find</Button>
+      </Toolbar>
+    </div>
   ),
 };

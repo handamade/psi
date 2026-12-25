@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dayNumber, fullDate, monthTitle, todayIn, weekdayNames, weekStart } from "./dateLocale.js";
+import { clockIn, dayNumber, fullDate, monthTitle, todayIn, weekdayNames, weekStart } from "./dateLocale.js";
 
 const LOCALES = [
   "en-GB", "en-US", "en-CA", "en-AU", "en-IN", "en-ZA", "de", "de-CH", "fr", "fr-CA", "es", "es-MX", "pt-BR", "pt-PT", "it", "nl", "sv", "pl",
@@ -62,5 +62,13 @@ describe("todayIn (D203)", () => {
     expect(todayIn("UTC", at)).toBe("2026-12-24");
     expect(todayIn("Asia/Tokyo", at)).toBe("2026-12-25");
     expect(todayIn("America/New_York", at)).toBe("2026-12-24");
+  });
+});
+
+describe("clockIn (D210)", () => {
+  it("is the time on the clock there, midnight as 00", () => {
+    const at = Date.UTC(2026, 11, 24, 15, 0, 9);
+    expect(clockIn("UTC", at)).toBe("2026-12-24T15:00:09");
+    expect(clockIn("Asia/Tokyo", at)).toBe("2026-12-25T00:00:09");
   });
 });

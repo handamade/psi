@@ -272,3 +272,137 @@ test("forced colours keep the chosen day, today and a switched-off day apart @in
   const dot = await day(page, "2026-12-29").evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
   expect(dot).not.toBe(plain.background);
 });
+
+/** D210: a time beside the date, quick choices, and why a day is off. */
+
+const uncut = async (page: Page, inputs = page.locator("input[type=text]")) => {
+  for (const input of await inputs.all()) {
+    // A placeholder does not scroll, so it is measured as a value.
+    const { scroll, client, text } = await input.evaluate((el: HTMLInputElement) => {
+      const before = el.value;
+      if (before === "") el.value = el.placeholder;
+      const found = { scroll: el.scrollWidth, client: el.clientWidth, text: el.value };
+      el.value = before;
+      return found;
+    });
+    expect(scroll, text).toBeLessThanOrEqual(client);
+  }
+};
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+for (const id of ["datepicker--with-time", "daterangepicker--with-time", "datepicker--in-a-toolbar-with-time", "daterangepicker--presets"]) {
+  for (const width of [320, 1000]) {
+    test(`${id}: no date and time is cut off at ${width}px @interaction`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, id);
+      await uncut(page);
+      expect(await sideways(page)).toBeLessThanOrEqual(0);
+    });
+  }
+}
+
+test("a range with times has its end under its start where one line is too short @interaction", async ({ page }) => {
+  await open(page, "daterangepicker--with-time");
+  const [wide, narrow] = [page.locator("[data-psi-date-range-picker]").nth(0), page.locator("[data-psi-date-range-picker]").nth(1)];
+  expect((await box(wide)).height).toBe(32);
+  expect((await box(narrow)).height).toBe(62);
+  const [start, end] = [await box(narrow.locator("[data-psi-date-start]")), await box(narrow.locator("[data-psi-date-end]"))];
+  expect(end.y).toBeCloseTo(start.bottom, 0);
+  expect(end.x).toBeCloseTo(start.x, 0);
+});
+
+for (const [id, density] of [["open-with-time", ""], ["open-with-time-compact", "compact"]] as const) {
+  test(`${id}: the times are whole, in a row or one under the other, and the panel is on a phone's screen @interaction`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await open(page, `daterangepicker--${id}`);
+    await button(page).click();
+    const times = page.locator("[data-psi-date-time]");
+    await expect(times).toHaveCount(2);
+    await uncut(page, times);
+    const [first, second] = [await box(times.nth(0)), await box(times.nth(1))];
+    // "05:45:30 PM" twice has room in one row with some fonts and not with others,
+    // so there the end may stand under the start. 24-hour times always fit.
+    if (!density || first.y === second.y) expect(first.y).toBe(second.y);
+    else {
+      expect(second.x).toBe(first.x);
+      expect(second.y).toBeGreaterThanOrEqual(first.bottom);
+    }
+    expect(first.height).toBe(density ? 24 : 32);
+    const p = await box(panel(page));
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.right).toBeLessThanOrEqual(320);
+    expect(p.bottom).toBeLessThanOrEqual(760);
+  });
+}
+
+test("with a time: the day keeps the focus, Tab goes to the time, and Enter gives the button the focus @interaction", async ({ page }) => {
+  await open(page, "datepicker--open-with-time");
+  await button(page).click();
+  await day(page, "2026-12-16").click();
+  await expect(panel(page)).toBeVisible();
+  await expect(day(page, "2026-12-16")).toBeFocused();
+  await expect(page.locator("[data-psi-date-picker] input")).toHaveValue("16/12/2026 14:03");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("[data-psi-date-time]")).toBeFocused();
+  // Tab selects the text of a field, so typing replaces it.
+  await page.keyboard.type("9:15");
+  await page.keyboard.press("Enter");
+  await expect(panel(page)).toBeHidden();
+  await expect(page.locator("[data-psi-date-picker] input")).toHaveValue("16/12/2026 09:15");
+  await expect(button(page)).toBeFocused();
+});
+
+test("a range with times: typing beside the open panel, and Done @interaction", async ({ page }) => {
+  await open(page, "daterangepicker--open-with-time");
+  await button(page).click();
+  await day(page, "2026-12-16").click();
+  await day(page, "2026-12-14").click();
+  await expect(page.locator("[data-psi-date-start]")).toHaveValue("14/12/2026 09:30:00");
+  await expect(page.locator("[data-psi-date-end]")).toHaveValue("16/12/2026 17:45:30");
+  await expect(day(page, "2026-12-14")).toBeFocused();
+  await page.locator("[data-psi-date-end]").click();
+  await expect(panel(page)).toBeVisible();
+  await page.locator("[data-psi-date-end]").selectText();
+  await page.keyboard.type("16/12/2026 18:00:01");
+  await expect(page.locator("[data-psi-date-time]").nth(1)).toHaveValue("18:00:01");
+  await page.locator("[data-psi-date-done]").click();
+  await expect(panel(page)).toBeHidden();
+  await expect(button(page)).toBeFocused();
+});
+
+test("quick choices: below a field, on a toolbar's line, and one press keeps the focus @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await open(page, "daterangepicker--presets");
+  const [below, beside] = [page.locator("[data-psi-date-presets]").nth(0), page.locator("[data-psi-date-presets]").nth(1)];
+  const parts = async (root: Locator) => [await box(root.locator("[data-psi-date-range-picker]")), await box(root.getByRole("button", { name: "Today" }))] as const;
+  const [field, first] = await parts(below);
+  expect(first.y - field.bottom).toBeCloseTo(8, 0);
+  const [bar, next] = await parts(beside);
+  expect(next.y).toBeCloseTo(bar.y, 0);
+  expect(next.x).toBeGreaterThan(bar.right);
+  const week = below.getByRole("button", { name: "Last 7 days" });
+  await week.click();
+  await expect(week).toBeFocused();
+  await expect(below.locator("[data-psi-date-start]")).toHaveValue("18/12/2026");
+  await expect(below.locator("[data-psi-date-end]")).toHaveValue("24/12/2026");
+  await expect(below.locator("[data-psi-date-status]")).toHaveText("Last 7 days: 18 Dec 2026 – 24 Dec 2026");
+});
+
+test("the reason a day is off shows for the pointer and the keyboard, and moves nothing @interaction", async ({ page }) => {
+  await open(page, "datepicker--presets");
+  await button(page).click();
+  const line = page.locator("[data-psi-calendar-reason]");
+  await expect(line).toHaveText("Bank holiday: 25 Dec 2026");
+  const before = await box(panel(page));
+  await day(page, "2026-12-29").hover();
+  await expect(line).toHaveText("");
+  expect(await box(panel(page))).toEqual(before);
+  await day(page, "2026-12-28").hover();
+  await expect(line).toHaveText("Bank holiday: 28 Dec 2026");
+  await page.mouse.move(0, 0);
+  await expect(line).toHaveText("Bank holiday: 25 Dec 2026");
+  // `force`: Playwright waits for a day that is off to be on.
+  await day(page, "2026-12-28").click({ force: true });
+  await expect(panel(page)).toBeVisible();
+  await expect(day(page, "2026-12-28")).toBeFocused();
+});

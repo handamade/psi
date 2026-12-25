@@ -20,6 +20,7 @@ type Story = StoryObj<typeof DatePicker>;
 
 const base = { locale: "en-GB", today: "2026-12-24" };
 const weekends = (_: string, weekday: number) => weekday === 0 || weekday === 6;
+const at = "2026-12-24T14:03:12";
 const narrow = { maxWidth: 240 };
 /** The panel in the top layer adds nothing to the page's height. */
 const Room = ({ children }: { children: ReactNode }) => <div style={{ ...narrow, minHeight: 400 }}>{children}</div>;
@@ -77,6 +78,67 @@ export const InAToolbar: Story = {
       <Button variant="neutral">Find</Button>
     </Toolbar>
   ),
+};
+
+export const InAToolbarWithTime: Story = {
+  render: () => (
+    <Toolbar>
+      <Input aria-label="Payee" placeholder="Payee" />
+      <DatePicker {...base} locale="en-US" time="second" defaultValue={at} aria-label="Due" clearable presets={[{ label: "Now", value: (_, now) => now }]} />
+      <Button variant="neutral">Find</Button>
+    </Toolbar>
+  ),
+};
+
+/** To the minute or the second, in the locale's own clock (D210). */
+export const WithTime: Story = {
+  render: () => (
+    <div style={narrow}>
+      <FieldStack>
+        <Field label="To the minute"><DatePicker {...base} time="minute" defaultValue={at} clearable /></Field>
+        <Field label="To the second"><DatePicker {...base} time="second" defaultValue={at} clearable /></Field>
+        <Field label="American"><DatePicker {...base} locale="en-US" time="second" defaultValue={at} clearable /></Field>
+        <Field label="Empty"><DatePicker {...base} locale="en-US" time="second" /></Field>
+        <Field label="Machine form"><DatePicker {...base} format="yyyy-MM-dd" time="second" defaultValue={at} /></Field>
+      </FieldStack>
+    </div>
+  ),
+};
+
+export const OpenWithTime: Story = {
+  render: (args) => (
+    <div style={{ ...narrow, minHeight: 460 }}>
+      <Field label="Cut-off">
+        <DatePicker {...args} time="minute" defaultValue={at} clearable />
+      </Field>
+    </div>
+  ),
+  play: opened,
+};
+
+export const OpenWithTimeCompact: Story = {
+  render: (args, context) => <div data-psi-density="compact">{OpenWithTime.render!({ ...args, locale: "en-US" }, context)}</div>,
+  play: opened,
+};
+
+/** Quick choices, and the reason a day is off (D210). */
+export const Presets: Story = {
+  render: (args) => (
+    <Room>
+      <Field label="Trade date">
+        <DatePicker
+          {...args}
+          defaultValue="2026-12-25"
+          isDateUnavailable={(date) => ({ "2026-12-25": "Bank holiday", "2026-12-28": "Bank holiday" })[date]}
+          presets={[
+            { label: "Today", value: (today) => today },
+            { label: "Year end", value: "2026-12-31" },
+          ]}
+        />
+      </Field>
+    </Room>
+  ),
+  play: opened,
 };
 
 /** Driven by the browser tests: a field as wide as `controlWidth`, in a form in a Dialog. */

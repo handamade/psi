@@ -39,8 +39,12 @@ span.room:first-child {
 }
 
 .room::after,
-.first::before {
+.first::before,
+.whole::after,
+.time::after {
   grid-area: 1 / 1;
+  /* No part in the line the text stands on: Safari would lift the text to it. */
+  align-self: start;
   height: 0;
   overflow: clip;
   visibility: hidden;
@@ -52,6 +56,11 @@ span.room:first-child {
 
 .first::before {
   content: attr(data-text);
+}
+
+.whole::after,
+.time::after {
+  content: attr(data-room);
 }
 
 .room::after {
@@ -80,4 +89,111 @@ span.room:first-child {
 .date.end {
   flex: 1 1000 11ch;
   box-sizing: content-box;
+}
+
+/* ── With a time (D210) ───────────────────────────────────────── */
+
+/* Never narrower than the longest text of one field, in a Toolbar too. */
+div.timed {
+  min-width: min-content;
+}
+
+/* An input as wide as its room, and no part in how wide that is. */
+.whole,
+.time {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(auto, 1fr);
+  align-items: baseline;
+}
+
+/* The space is the input's own, as in Input's box. */
+span.whole:first-child,
+span.lines:first-child {
+  padding: 0;
+}
+
+.whole {
+  grid-template-rows: 100%;
+}
+
+.whole > .date {
+  grid-area: 1 / 1;
+  width: 0;
+  min-width: 100%;
+  padding-inline: var(--_psi-input-padding) 0;
+}
+
+span.whole:first-child {
+  height: 100%;
+}
+
+/* A range: the end goes under the start where one line is too short. */
+div.timed:has(> .lines) {
+  height: auto;
+}
+
+.lines {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-self: flex-start;
+}
+
+/* A height, not a share of one: Safari would centre nothing in it. */
+.lines > .whole,
+.lines > span.room:first-child {
+  height: calc(var(--_psi-input-height) - 2 * var(--psi-border-width));
+}
+
+/* Safari's line for a tall input is not its text's. */
+.lines .first {
+  align-items: center;
+}
+
+/* The times, under the days. Two of them wrap when they have no room. */
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--psi-space-8);
+  /* No wider than the days. */
+  inline-size: 0;
+  min-inline-size: 100%;
+  margin-block-start: var(--psi-space-12);
+}
+
+/* Input's size class gives the font and the padding its text is measured with. */
+div.time {
+  height: auto;
+  padding: 0;
+}
+
+.time > * {
+  grid-area: 1 / 1;
+}
+
+.time input {
+  width: 0;
+  min-width: 100%;
+}
+
+.done {
+  margin-inline-start: auto;
+}
+
+/* ── Quick choices (D210) ─────────────────────────────────────── */
+
+.withChoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--psi-space-8);
+  min-width: 0;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--psi-space-4);
 }
