@@ -265,7 +265,7 @@ describe("Combobox: single-select value", () => {
     const onInputChange = vi.fn();
     const { rerender } = render(<Combobox options={cities} aria-label="City" onInputChange={onInputChange} />);
     await userEvent.type(input(), "b");
-    expect(onInputChange).toHaveBeenLastCalledWith("b");
+    expect(onInputChange).toHaveBeenLastCalledWith("b", "typed");
     rerender(<Combobox options={cities} aria-label="City" inputValue="Bru" onInputChange={onInputChange} />);
     expect(input()).toHaveValue("Bru");
   });

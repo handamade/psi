@@ -119,6 +119,23 @@
 .circle + .description { grid-area: 1 / 2; }
 .label:has(> .description) { row-gap: 0; }
 
+/* ── Press target (D211) ─────────────────────────────────────── */
+
+/* With no visible label, 24 by 24px, as on Checkbox (D199): in the circle's own
+   cell, with margins that take back what is more than the circle. The 8px across
+   are all before it: after it they would scroll a container it is at the end of. */
+.bare > .circle {
+  grid-area: 1 / 1;
+}
+
+.bare::after {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: stretch;
+  margin-block: -4px;
+  margin-inline-start: -8px;
+}
+
 /* Forced colours paint every background in the page's own, which erased the
    dot (D191). */
 @media (forced-colors: active) {
