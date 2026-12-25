@@ -2,6 +2,10 @@
 
 .tag {
   display: inline-flex;
+  /* A flex column or a grid would stretch it to their own width (D212). An app's
+     own `inline-size: 100%` is the column's width, padding and all. */
+  box-sizing: border-box;
+  inline-size: fit-content;
   align-items: center;
   gap: var(--psi-space-4);
   height: var(--psi-tag-height);

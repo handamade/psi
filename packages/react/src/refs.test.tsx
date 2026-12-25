@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import { createRef } from "react";
 import type { ReactElement, Ref } from "react";
 import {
+  CardAction,
   CursorPagination,
   MenuCheckboxItem,
   MenuItem,
@@ -22,6 +23,9 @@ import {
 
 const noop = () => {};
 const cases: Array<[name: string, element: string, draw: (ref: Ref<never>) => ReactElement]> = [
+  ["CardAction, a button", "button", (ref) => <CardAction ref={ref} onClick={noop}>Pro</CardAction>],
+  ["CardAction, a link", "a[href='/a']", (ref) => <CardAction ref={ref} href="/a">Pro</CardAction>],
+  ["CardAction, the router's link", "a[href='/a']", (ref) => <CardAction ref={ref}><a href="/a">Pro</a></CardAction>],
   ["CursorPagination", "nav", (ref) => <CursorPagination ref={ref} hasPrevious hasNext onPrevious={noop} onNext={noop} />],
   ["Pagination", "nav", (ref) => <Pagination ref={ref} page={1} pageCount={3} onPageChange={noop} />],
   ["PointTooltip", "div[aria-hidden]", (ref) => <PointTooltip ref={ref} open x={0} y={0}>1.08</PointTooltip>],

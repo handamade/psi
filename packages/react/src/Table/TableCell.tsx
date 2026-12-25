@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode, Ref, RefObject, TdHTMLAttributes } from 
 import styles from "./table.module.css";
 import { TableRowContext } from "./TableContext.js";
 import { flashCell, forgetCell } from "./flash.js";
+import { useStruckWord } from "../PsiProvider/words.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
 /** A market's meanings (D194). Up and down follow `data-psi-direction`; buy
@@ -44,6 +45,16 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
    * `numeric` cell stays on one line, and `<Table layout="fixed">` breaks one
    * without it. */
   wrap?: "anywhere";
+  /** The value is no longer current: strikes the cell with `.psi-struck`, a `Tag`,
+   * a `StatusTag` or a `Count` in it too, and starts it with a visually hidden
+   * word, because a line is not announced. Buttons in it stay as they are. Put it
+   * on the cells it is true of, not on a `Tag` inside one as well. The cell carries
+   * `data-struck`, the hook for tests (D212). @default false */
+  struck?: boolean;
+  /** The hidden word a struck cell starts with. A string replaces it (a
+   * translation, or a closer word such as "Withdrawn:"); null drops it, when
+   * the cell already says so. @default "No longer current:" */
+  struckLabel?: string | null;
   /** Cell content. */
   children?: ReactNode;
   className?: string;
@@ -69,6 +80,21 @@ function CellFlash({ value, cell }: { value: number | null; cell: RefObject<HTML
   return null;
 }
 
+/** Hands a row header's id to its row (D128). A component of its own, as CellFlash
+ * is: in a table of thousands of cells most have nothing to report (D212). */
+function RowHeaderName({ id, register }: { id: string | undefined; register: (id: string | undefined) => void }) {
+  useLayoutEffect(() => {
+    register(id);
+    return () => register(undefined);
+  }, [register, id]);
+  return null;
+}
+
+function StruckWord({ label }: { label: string | null | undefined }) {
+  const word = useStruckWord(label);
+  return word != null && <span className="psi-sr-only">{word}</span>;
+}
+
 /** `<td>`, or `<th scope="row">` with `rowHeader`. `numeric` means
  * right-aligned *and* tabular — a column that aligns but whose digits jitter
  * between rows defeats the purpose. Remaining attributes land on the cell
@@ -86,6 +112,8 @@ export function TableCell({
   barTone,
   barFrom = "start",
   wrap,
+  struck = false,
+  struckLabel,
   children,
   className,
   style,
@@ -97,26 +125,25 @@ export function TableCell({
   // row's checkbox is labelled by it (D128). An empty id names nothing.
   const row = useContext(TableRowContext);
   const headerId = rowHeader ? id || row?.offeredHeaderId || undefined : id;
-  const register = rowHeader ? row?.registerHeader : undefined;
-  useLayoutEffect(() => {
-    if (!register) return;
-    register(headerId);
-    return () => register(undefined);
-  }, [register, headerId]);
 
   const node = useRef<HTMLTableCellElement | null>(null);
   const setRef = useMergedRef(node, ref);
   // NaN, a share of nothing, draws no bar.
   const share = bar == null || Number.isNaN(bar) ? undefined : Math.min(1, Math.max(0, bar));
+  // D212: a table renders this thousands of times, so a plain cell builds no list,
+  // and fills a ref only for a flash or for the app.
+  const plain = !rowHeader && !tone && !wrap && !struck && share === undefined && !className;
   const attributes = {
     ...rest,
-    ref: setRef,
+    ref: ref != null || flash !== undefined ? setRef : undefined,
     colSpan,
-    className: [
+    className: plain ? styles.cell : [
       styles.cell,
       rowHeader && styles.rowHeader,
       tone && styles[`tone-${tone}`],
       wrap && styles.wrapAnywhere,
+      struck && styles.struck,
+      struck && "psi-struck",
       share !== undefined && styles.bar,
       share !== undefined && barFrom === "end" && styles.barFromEnd,
       share !== undefined && barTone && styles[`barTone-${barTone}`],
@@ -128,19 +155,25 @@ export function TableCell({
     // own by that name, as it did before D194.
     ...(tone && { "data-tone": tone }),
     ...(wrap && { "data-wrap": wrap }),
+    ...(struck && { "data-struck": "" }),
     ...(share !== undefined && { "data-bar": barFrom, ...(barTone && { "data-bar-tone": barTone }) }),
     "data-psi-table-cell": "",
   };
+  const word = struck && <StruckWord label={struckLabel} />;
   const watch = flash !== undefined && <CellFlash value={flash} cell={node} />;
+  const name = rowHeader && row && <RowHeaderName id={headerId} register={row.registerHeader} />;
+  // Text alone is the cell's only child, which React writes without a node of its
+  // own for it (D212). Anything else keeps its place in the list, so that striking
+  // or flashing a cell does not make its content again.
+  const alone = !word && !watch && !name && (typeof children === "string" || typeof children === "number");
+  const content = alone ? children : <>{word}{children}{watch}{name}</>;
   return rowHeader ? (
     <th {...attributes} id={headerId} scope="row">
-      {children}
-      {watch}
+      {content}
     </th>
   ) : (
     <td {...attributes} id={id}>
-      {children}
-      {watch}
+      {content}
     </td>
   );
 }

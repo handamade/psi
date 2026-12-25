@@ -32,7 +32,11 @@ export const countText = (value: number, max = 999) => (value > max ? `${max}+` 
  *
  * Changed in 0.46.0: a Count inside an element with `.psi-struck` is struck
  * too (D173). Before, the line stopped at the count. To leave one out, move it
- * outside the struck element. */
+ * outside the struck element.
+ *
+ * Changed in 0.49.0: a flex column or a grid no longer stretches it: it is as wide
+ * as its number, as in a block. If you relied on that, set `inline-size: 100%` on
+ * it (D212). A width of your own now includes the padding. */
 export function Count({ value, max = 999, tone = "neutral", label, className, ref, ...rest }: CountProps) {
   const text = countText(value, max);
   const cls = [styles.count, tone === "attention" ? styles.attention : styles.neutral, className]

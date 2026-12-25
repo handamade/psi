@@ -48,7 +48,11 @@ export interface StatusTagProps extends HTMLAttributes<HTMLSpanElement> {
  *
  * Changed in 0.47.0: a subtle `neutral` tag's background is
  * `--psi-fill-tint-neutral`, not `--psi-fill-neutral2`, so it shows on the page
- * and on every table row. */
+ * and on every table row.
+ *
+ * Changed in 0.49.0: a flex column or a grid no longer stretches it: it is as wide
+ * as its label, as in a block. If you relied on that, set `inline-size: 100%` on
+ * it (D212). */
 export function StatusTag({
   status,
   subtle = true,

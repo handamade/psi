@@ -90,6 +90,7 @@ const cases: [string, ReactElement, string[], ReactElement, string[]][] = [
   ["StatusTag, struck", <StatusTag status="success" struck>A</StatusTag>, ["Nicht mehr aktuell:"], <StatusTag status="success" struck struckLabel="Own">A</StatusTag>, ["Own"]],
   ["Text, struck", <Text struck>A</Text>, ["Nicht mehr aktuell:"], <Text struck struckLabel="Own">A</Text>, ["Own"]],
   ["DescriptionItem, struck", <DescriptionItem term="T" struck>A</DescriptionItem>, ["Nicht mehr aktuell:"], <DescriptionItem term="T" struck struckLabel="Own">A</DescriptionItem>, ["Own"]],
+  ["TableCell, struck", <Table aria-label="T"><TableBody><TableRow><TableCell struck>A</TableCell></TableRow></TableBody></Table>, ["Nicht mehr aktuell:"], <Table aria-label="T"><TableBody><TableRow><TableCell struck struckLabel="Own">A</TableCell></TableRow></TableBody></Table>, ["Own"]],
   ["Tag, dismiss", <Tag onDismiss={noop}>A</Tag>, ['aria-label="Entfernen:"'], <Tag onDismiss={noop} dismissLabel="Own">A</Tag>, ['aria-label="Own"']],
   ["Banner", <Banner variant="success" onDismiss={noop}>A</Banner>, ["Erfolg:", "Banner schließen"], <Banner variant="success" onDismiss={noop} statusLabel="Own" dismissLabel="Own X">A</Banner>, ["Own", "Own X"]],
   ["InlineAlert", <InlineAlert variant="warning">A</InlineAlert>, ["Warnung:"], <InlineAlert variant="warning" statusLabel="Own">A</InlineAlert>, ["Own"]],

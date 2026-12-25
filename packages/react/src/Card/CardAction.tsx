@@ -1,13 +1,14 @@
-import { cloneElement, Fragment, isValidElement, useContext } from "react";
+import { cloneElement, Fragment, isValidElement, useContext, useRef } from "react";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEventHandler, ReactElement, ReactNode, Ref } from "react";
 import { blockPress, isAriaDisabled } from "../internal/blockedPress.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { CardContext } from "./CardContext.js";
 import styles from "./card.module.css";
 
 export interface CardActionProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** The card's title, a few words: it is the name of the link or button. Or
    * one link element, your router's, with the title as its text; it keeps its
-   * own props, and of these takes `className` alone. */
+   * own props, and of these takes `className` and `ref` alone. */
   children?: ReactNode;
   /** Where the card leads: renders `<a href>`. Router apps leave it out and
    * pass their own link as the only child. */
@@ -21,12 +22,16 @@ export interface CardActionProps extends ButtonHTMLAttributes<HTMLButtonElement>
   disabled?: boolean;
   /** Off but still focusable, as on `Button` (D179). Only for a button. */
   "aria-disabled"?: boolean | "true" | "false";
-  /** Forwarded ref to the link or button. */
+  /** Forwarded ref to the link or button. With your router's link as the child it
+   * goes to that link, which must pass a `ref` on, as routers' links do; the
+   * link's own `ref` still works. Changed in 0.49.0: with a child link it was
+   * ignored (D212). */
   ref?: Ref<HTMLButtonElement | HTMLAnchorElement>;
 }
 
 type RouterLink = ReactElement<{
   className?: string | ((state: never) => string | undefined);
+  ref?: Ref<HTMLButtonElement | HTMLAnchorElement>;
   "aria-current"?: AnchorHTMLAttributes<HTMLAnchorElement>["aria-current"];
 }>;
 const join = (...names: (string | undefined | false)[]) => names.filter(Boolean).join(" ");
@@ -57,6 +62,13 @@ export function CardAction({
 }: CardActionProps) {
   const { selected } = useContext(CardContext);
   const current = selected ? ("true" as const) : undefined;
+  // A link of the app's own: a component, or an <a>. Any other tag is a title.
+  const link =
+    isValidElement(children) && children.type !== Fragment && (typeof children.type !== "string" || children.type === "a")
+      ? (children as RouterLink)
+      : null;
+  const node = useRef<HTMLButtonElement | HTMLAnchorElement | null>(null);
+  const linkRef = useMergedRef(node, ref, link?.props.ref);
 
   if (href !== undefined) {
     return (
@@ -76,12 +88,11 @@ export function CardAction({
   }
 
   const blocked = isAriaDisabled(ariaDisabled);
-  // A link of the app's own: a component, or an <a>. Any other tag is a title.
-  const isLink = isValidElement(children) && children.type !== Fragment && (typeof children.type !== "string" || children.type === "a");
-  if (isLink && onClick === undefined && !disabled && !blocked) {
-    const link = children as RouterLink;
+  if (link && onClick === undefined && !disabled && !blocked) {
     const own = link.props.className;
     return cloneElement(link, {
+      // Only when asked for: a link of the app's own may not take one.
+      ...(ref ? { ref: linkRef } : {}),
       // A router's className may be a function of its state (NavLink).
       className:
         typeof own === "function"
