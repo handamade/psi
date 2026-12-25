@@ -6,7 +6,7 @@
 Combo box and choices (D211).
 
 - `Combobox`: `group` on an option draws the options that share it under one heading, in the order the groups first appear. Options without one come first. The heading's colour is `--psi-combobox-group-fg`.
-- `Combobox`: `autoHighlight={false}` leaves the highlight to the user. Typing highlights nothing, and Enter with nothing highlighted picks nothing and does not submit.
+- `Combobox`: `autoHighlight={false}` leaves the highlight to the user. Typing highlights nothing, and in an open list Enter with nothing highlighted picks nothing and does not submit.
 - `Combobox`: `onInputChange` gets a second argument, the reason: `"typed"`, `"picked"`, `"reverted"`, `"cleared"` or `"set"`. The type is `ComboboxInputChangeReason`.
 - `Combobox`: a disabled one no longer submits its value, and `form` reaches the inputs it submits through.
 - `Combobox` and `RadioGroup`: a form's reset brings the starting value back.
@@ -22,6 +22,9 @@ Combo box and choices (D211).
 - `Combobox`: a disabled one is no longer in the submitted form. For a value that is fixed and still sent, use `readOnly`.
 - `Combobox`: `form` puts its value in the form it names. It was in none, or in the form around it.
 - `Combobox`: a form's reset brings `defaultValue` back, calls `onValueChange` when the value changed, gives up an unfinished edit and closes the list. Before, a reset changed nothing.
+- `Combobox` and `RadioGroup`: React resets a `<form action={fn}>` after the action succeeds, so an uncontrolled one goes back to its `defaultValue` there too.
+- `Combobox`: options that already carry a `group` field get headings and a new order, and one that is no string no longer compiles. Leave the field out of the objects you pass.
+- `Combobox`: a development build warns when two options have the same `value`.
 - `RadioGroup`: a form's reset calls `onValueChange` with `defaultValue` when the choice changed. Without a `defaultValue` it goes back to none chosen and calls nothing.
 - `Combobox`: `onInputChange` is called with two arguments. A function you pass by its name, such as one with an optional second parameter of its own, now gets the reason there.
 - `Combobox`: in a part of the page that reads the other way than the page, the list hangs from the other corner.

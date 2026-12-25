@@ -111,7 +111,13 @@ describe("Tab as a link (D204)", () => {
     expect(went).not.toHaveBeenCalled();
   });
 
-  it("a focused router's link keeps the focus while it is disabled, and after (D211)", () => {
+  /** React Router's Link merges refs and drops the cleanup a ref returns, so
+   * the ref is called with null instead. */
+  function MergingLink({ to, ref, ...rest }: ComponentProps<"a"> & { to: string }) {
+    return <a {...rest} href={to} ref={(el) => { if (typeof ref === "function") ref(el); }} />;
+  }
+
+  it.each([["passes its ref on", Link], ["merges refs", MergingLink]])("a focused router's link that %s keeps the focus while it is disabled, and after (D211)", (_how, Link) => {
     const list = (disabled: boolean) => (
       <Tabs value="all" onValueChange={() => {}}>
         <TabList aria-label="Cards">

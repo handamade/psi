@@ -64,11 +64,20 @@ export function Tab({ value, children, href, count, disabled = false, className,
   // it removes the element, which is the last moment the old one has it.
   const hadFocus = useRef(false);
   const setRef = useCallback(
-    // Never null: React calls the cleanup instead.
     (el: HTMLButtonElement | HTMLAnchorElement | null) => {
+      const leave = () => {
+        hadFocus.current = innerRef.current?.matches(":focus") ?? false;
+      };
+      // A link that merges refs of its own may drop the cleanup, as React
+      // Router's does, and call with null.
+      if (!el) {
+        leave();
+        fillRefs(null);
+        return;
+      }
       const clear = fillRefs(el);
       return () => {
-        hadFocus.current = el!.matches(":focus");
+        leave();
         clear?.();
       };
     },

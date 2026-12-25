@@ -42,7 +42,7 @@ interface ComboboxBaseProps extends InputAttributes {
   options: ComboboxOption[];
   /** The default (undefined) is a "contains" match on the label that ignores
    * case and accents. A function replaces it. `false` hands the list to the
-   * caller: the options are shown as given, and nothing is filtered.
+   * caller: every option given is shown, and nothing is filtered.
    * @default "contains", case- and accent-blind */
   filter?: ComboboxFilter | false;
   /** The text in the input, controlled. Pair with onInputChange. */
@@ -50,15 +50,18 @@ interface ComboboxBaseProps extends InputAttributes {
   /** Called with the text whenever it changes, and why: "typed", "picked",
    * "reverted", "cleared" or "set". A caller that reads options as the user types
    * listens here, and reads by the text only for "typed": the label of a picked
-   * option is no search. Changed in 0.49.0: the reason is new; before, only the
+   * option is no search. It is not called when the text stays as it is, such as
+   * for a label typed in full and then picked: `onValueChange` reports the pick.
+   * Changed in 0.49.0: the reason is new; before, only the
    * text was passed. */
   onInputChange?: (text: string, reason: ComboboxInputChangeReason) => void;
   /** Highlight the first option on typing, and again when the highlighted one
    * leaves the list, so that Enter picks it. With `false` only the user moves the
-   * highlight, with the arrow keys or the pointer, and it stays on its option
-   * while a new list holds it. Enter with nothing highlighted picks nothing and
-   * does not submit: in single-select it closes the list and settles the text, as
-   * leaving the field does; with `multiple` it does nothing. @default true */
+   * highlight, with the arrow keys or the pointer. It stays on its option while a
+   * new list holds it, and typing clears it. In an open list Enter with nothing
+   * highlighted picks nothing and does not submit: in single-select it closes the
+   * list and settles the text, as leaving the field does; with `multiple` it does
+   * nothing. @default true */
   autoHighlight?: boolean;
   /** A read is in flight: the listbox is aria-busy, and the loading line shows
    * while there is no option to show (D159). Keep passing the last options; they
@@ -398,16 +401,25 @@ export function Combobox(props: ComboboxProps) {
   const valueKey = values.join("\u0000");
   const lastValueKey = useRef(valueKey);
   const lastLabel = useRef(singleLabel);
+  // D191: a disabled input gets no blur, and a read-only one settles nothing on
+  // it, so an unfinished single-select edit is cancelled when it turns off: the
+  // shown label comes back, and the value stands.
+  const wasOff = useRef(off);
+  // Opening by key or chevron shows the whole list; typing filters (plan).
+  const [filtering, setFiltering] = useState(false);
   useEffect(() => {
     const previousKey = lastValueKey.current;
     const previousLabel = lastLabel.current;
+    const turnedOff = off && !wasOff.current;
     lastValueKey.current = valueKey;
     lastLabel.current = singleLabel;
+    wasOff.current = off;
     if (multiple) return;
-    if (valueKey !== previousKey) writeText(singleLabel, "set");
-    else if (singleLabel !== previousLabel && text === previousLabel) writeText(singleLabel, "set");
-    // writeText is recreated each render; the value and its label are the triggers.
-  }, [valueKey, singleLabel, multiple]);
+    if (valueKey !== previousKey || (singleLabel !== previousLabel && text === previousLabel)) writeText(singleLabel, "set");
+    else if (turnedOff) writeText(singleLabel, "reverted");
+    if (turnedOff) setFiltering(false);
+    // writeText is recreated each render; the value, its label and `off` are the triggers.
+  }, [valueKey, singleLabel, multiple, off]);
 
   // ── The list ──
   // D134: controlled by `open` when it's set; otherwise our own state. Every
@@ -431,20 +443,17 @@ export function Combobox(props: ComboboxProps) {
     onOpenChange?.(false);
     // `open` going false is the trigger; the rest is read as it stands then.
   }, [open, off]);
-  // Opening by key or chevron shows the whole list; typing filters (plan).
-  const [filtering, setFiltering] = useState(false);
-  // D191: a disabled input gets no blur, and a read-only one settles nothing on
-  // it, so an unfinished single-select edit is cancelled here: the shown label
-  // comes back, and the value stands.
-  const wasOff = useRef(off);
+  // Two options of one value are one to the highlight, and under two headings
+  // React does not warn of it.
+  const warned = useRef(false);
   useEffect(() => {
-    const turnedOff = off && !wasOff.current;
-    wasOff.current = off;
-    if (!turnedOff || !edited) return;
-    writeText(singleLabel, "reverted");
-    setFiltering(false);
-    // `off` is the trigger; the rest is read as it stands then.
-  }, [off]);
+    if (process.env.NODE_ENV === "production" || warned.current) return;
+    const seen = new Set<string>();
+    const twice = options.find((option) => seen.size === seen.add(option.value).size);
+    if (!twice) return;
+    warned.current = true;
+    console.warn(`Psi Combobox: two options have the value "${twice.value}". Give each option its own, also in another group.`);
+  }, [options]);
   // Every index below is a place in this order, the one drawn (D211).
   const ordered = useMemo(() => inGroupOrder(options), [options]);
   const visible = useMemo(() => {
@@ -483,12 +492,14 @@ export function Combobox(props: ComboboxProps) {
   usePopupPlacement({ popoverRef: popupRef, anchorRef: rootRef, open, placement: "bottom-start", anchorName, matchWidth: true });
 
   // Keep the highlighted option in view as it moves.
+  const pointed = useRef(false);
   useEffect(() => {
     if (!open || activeIndex < 0) return;
-    // A group's first option brings the heading along (D211).
-    for (const id of [headingId(activeIndex), optionId(activeIndex)]) {
-      document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
-    }
+    // A group's first option brings the heading along (D211). Not under a
+    // pointer: the list would move, and the press land on the heading.
+    if (!pointed.current) document.getElementById(headingId(activeIndex))?.scrollIntoView?.({ block: "nearest" });
+    pointed.current = false;
+    document.getElementById(optionId(activeIndex))?.scrollIntoView?.({ block: "nearest" });
     // The ids are derived from uid, which is stable.
   }, [open, activeIndex]);
 
@@ -635,8 +646,6 @@ export function Combobox(props: ComboboxProps) {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     writeText(event.target.value, "typed");
     setFiltering(true);
-    // A closed list keeps its last highlight, which is not the user's now.
-    if (!open) active.clear();
     active.follow();
     if (!open && !off) requestOpen(true);
   };
@@ -725,7 +734,9 @@ export function Combobox(props: ComboboxProps) {
         aria-disabled={option.disabled || undefined}
         data-highlighted={index === activeIndex || undefined}
         onPointerMove={() => {
-          if (active.active !== option.value) active.setActive(option.value);
+          if (active.active === option.value) return;
+          pointed.current = true;
+          active.setActive(option.value);
         }}
         onClick={() => {
           pick(option);

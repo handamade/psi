@@ -110,7 +110,7 @@ With React Hook Form, use `Controller` for them, not `register`:
 
 ## Reset, disabled and read-only
 
-`<button type="reset">` and `form.reset()` bring every control back to its `defaultValue`. The controls with `onValueChange` report the value that came back, when it is another one. A control with a `value` of its own keeps it: listen to `onReset` on the form and set your state there. A `RadioGroup` without a `defaultValue` goes back to none chosen and reports nothing, because its callback takes a string.
+`<button type="reset">` and `form.reset()` bring every control back to its `defaultValue`. The controls with `onValueChange` report the value that came back, when it is another one. When you hold the values yourself, set your state in the form's `onReset` as well: Psi's own controls keep the `value` you pass, but the browser puts a `Select`, a `Checkbox` and a `Switch` back without telling you. React resets a form by itself after its `action` succeeds. A `RadioGroup` without a `defaultValue` goes back to none chosen and reports nothing, because its callback takes a string.
 
 A `disabled` control is not submitted, as in plain HTML. For a value that is fixed and still sent, use `readOnly` where the control has it, as `Input`, `Textarea`, `NumberInput` and `Combobox` do.
 

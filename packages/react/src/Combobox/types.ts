@@ -1,7 +1,8 @@
 /** One choice in a Combobox (D130). Options are data, not children:
  * filtering needs each option's text. */
 export interface ComboboxOption {
-  /** What onValueChange reports and a form submits. */
+  /** What onValueChange reports and a form submits. Each option has its own,
+   * also under another heading. */
   value: string;
   /** Shown, filtered on and read aloud. */
   label: string;

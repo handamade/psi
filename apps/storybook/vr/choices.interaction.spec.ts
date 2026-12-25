@@ -42,9 +42,9 @@ for (const theme of ["light", "dark", "ember", "acme"]) {
 test("moving up to a group's first option brings its heading into view @interaction", async ({ page }) => {
   await open(page, "combobox--open-groups");
   const popup = await openList(page);
-  await popup.evaluate((el) => (el.style.maxBlockSize = "110px"));
+  await popup.evaluate((el) => (el.style.maxBlockSize = "80px"));
   await page.keyboard.press("ArrowUp"); // Berlin to Amsterdam, or on from there
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 9; i++) {
     const name = await page.locator("[data-highlighted] [data-psi-combobox-option-label]").textContent();
     const seen = await popup.evaluate((el) => {
       const box = el.getBoundingClientRect();
@@ -59,6 +59,27 @@ test("moving up to a group's first option brings its heading into view @interact
     expect(seen, `at ${name}`).toEqual({ option: true, heading: true });
     await page.keyboard.press("ArrowUp");
   }
+});
+
+test("a pointer on a group's first option does not move the list under itself @interaction", async ({ page }) => {
+  await open(page, "combobox--open-groups");
+  const popup = await openList(page);
+  await popup.evaluate((el) => (el.style.maxBlockSize = "120px"));
+  const option = page.getByRole("option", { name: "Bengaluru" });
+  // Its heading is just out of view, above it.
+  const top = await option.evaluate((el) => {
+    const list = el.closest("[data-psi-combobox-popup]")!;
+    list.scrollTop += el.getBoundingClientRect().top - list.getBoundingClientRect().top - 1;
+    return list.scrollTop;
+  });
+  const box = (await option.boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 10);
+  await page.mouse.move(box.x + 42, box.y + 10);
+  await expect(option).toHaveAttribute("data-highlighted", "true");
+  expect(await popup.evaluate((el) => el.scrollTop)).toBeCloseTo(top, 0);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.getByRole("combobox")).toHaveValue("Bengaluru");
 });
 
 test("a group's heading takes no highlight and no press @interaction", async ({ page }) => {

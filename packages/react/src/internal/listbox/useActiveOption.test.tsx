@@ -11,15 +11,17 @@ function setup(initial: ActiveOptionItem[]) {
 }
 
 describe("useActiveOption with auto: false (D211)", () => {
-  it("follow does nothing, and an option that is gone leaves nothing", () => {
+  it("follow highlights nothing, and an option that is gone leaves nothing", () => {
     const { result, rerender } = renderHook(({ items }) => useActiveOption(items, { auto: false }), {
       initialProps: { items: list("a", "b") },
     });
     act(() => result.current.follow());
     expect(result.current.active).toBeNull();
     act(() => result.current.move(-1));
-    act(() => result.current.follow());
     expect(result.current.active).toBe("b");
+    act(() => result.current.follow());
+    expect(result.current.active).toBeNull();
+    act(() => result.current.move(-1));
     rerender({ items: list("c", "b") });
     expect(result.current.active).toBe("b");
     rerender({ items: list("c") });

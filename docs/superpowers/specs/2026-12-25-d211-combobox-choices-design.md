@@ -39,10 +39,11 @@ since D130, after the listbox and outside it, and the input's `aria-describedby`
 - `true` by default, which is what it did. With `false` nothing is highlighted on typing, and nothing takes the place of a
   highlighted option that leaves the list.
 - An option the user moved to stays highlighted while it is in the list, wherever a new read puts it. A list that grows at its
-  end does not lose the user's place.
+  end does not lose the user's place. Typing clears it: with `multiple`, an option just picked would otherwise be taken back by
+  the next *Enter*.
 - The arrow keys, *Page Up*, *Page Down* and the pointer highlight as before, and so does opening the list with an arrow key
   or the chevron: the user asked for it.
-- ***Enter* with nothing highlighted never picks and never submits edited text.** In single-select it closes the list and
+- ***Enter* in an open list with nothing highlighted never picks and never submits.** In single-select it closes the list and
   settles the text, as leaving the field does: the picked label comes back, and emptied text clears the value (D134). With
   `multiple` it does nothing, and the text stays to be corrected. This is what *Enter* already did in the rare case that
   nothing was highlighted, so there is one rule and no second prop.
@@ -69,7 +70,10 @@ since D130, after the listbox and outside it, and the input's `aria-describedby`
 - A group whose options are all filtered out goes with its heading. The default filter reads the option's label and not the
   group's; a `filter` function gets the option, its `group` included.
 - Each group is a `role="group"` named by its heading. The heading is no option: the arrow keys and the result count pass it
-  by. Moving up to the first option of a group brings the heading into view as well.
+  by. Moving up to the first option of a group with the keys brings the heading into view as well. The pointer does not: the
+  list would move under it.
+- Each option has its own `value`, also under another heading. A development build warns when two share one, because the
+  highlight and the value could not tell them apart, and React is silent when they have different parents.
 - The heading is 12/16 medium in `--psi-combobox-group-fg`, `fgSecondary` by default, held at 4.5 on the popup. Measured:
   5.38 in light, 7.69 in dark, 8.33 in ember and 5.55 in acme.
 - Templates for an option and drawing only the rows in view stay out.
@@ -92,7 +96,8 @@ since D130, after the listbox and outside it, and the input's `aria-describedby`
 #### 6. `Tab`
 
 - The element is still replaced: a router's link cannot be told to drop its address. The tab hands its focus from the old
-  element to the new one, in both directions.
+  element to the new one, in both directions. A link that merges refs of its own and drops the cleanup, as React Router's does,
+  is covered.
 
 #### 7. `Switch` and `Radio`
 

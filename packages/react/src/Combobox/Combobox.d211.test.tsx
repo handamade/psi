@@ -82,6 +82,24 @@ describe("Combobox: autoHighlight={false} (D211)", () => {
     expect(isOpen()).toBe(true);
   });
 
+  it("with multiple, typing after a pick does not leave that option for Enter to take back", async () => {
+    const { user, onValueChange } = setup({ multiple: true, autoHighlight: false });
+    await user.type(input(), "b{ArrowDown}{Enter}");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(["ber"]);
+    await user.type(input(), "b");
+    expect(highlighted()).toBeNull();
+    await user.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenCalledOnce();
+  });
+
+  it("turned off while the list is open, drops the highlight that typing gave", async () => {
+    const { user, update } = setup();
+    await user.type(input(), "b");
+    expect(highlighted()).toBe("Berlin");
+    update({ autoHighlight: false });
+    expect(highlighted()).toBeNull();
+  });
+
   it("is on by default", async () => {
     const { user } = setup();
     await user.type(input(), "b");
@@ -124,6 +142,13 @@ describe("Combobox: the reason given to onInputChange (D211)", () => {
     await user.type(input(), "q");
     update({ disabled: true });
     expect(onInputChange).toHaveBeenLastCalledWith("Berlin", "reverted");
+  });
+
+  it("a new value that comes with disabled is set, and reported once", () => {
+    const { onInputChange, update } = setup({ value: "ams" });
+    update({ value: "ber", disabled: true });
+    expect(onInputChange.mock.calls).toEqual([["Berlin", "set"]]);
+    expect(input()).toHaveValue("Berlin");
   });
 
   it("with multiple, a pick empties the text as picked, and Escape as cleared", async () => {
@@ -202,6 +227,15 @@ describe("Combobox: groups (D211)", () => {
     expect(screen.queryAllByRole("option")).toHaveLength(0);
     update({ filter: (option: ComboboxOption, text: string) => (option.group ?? "").toLowerCase().includes(text) });
     expect(drawn()).toEqual(["Osaka", "Bengaluru"]);
+  });
+
+  it("warns once of one value under two headings", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const options = [{ value: "ber", label: "Berlin", group: "Recent" }, { value: "ber", label: "Berlin", group: "All" }];
+    const { update } = setup({ options });
+    update({ options: [...options] });
+    expect(warn.mock.calls.filter(([m]) => /"ber"/.test(String(m)))).toHaveLength(1);
+    warn.mockRestore();
   });
 
   it("an empty group is none, and a list without groups is as it was", async () => {

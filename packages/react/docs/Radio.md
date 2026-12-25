@@ -10,6 +10,8 @@ One choice in a RadioGroup: a native radio with a built-in label, drawn like Che
 | `value` | `string` | — | yes | The value this radio selects. |
 | `children` | `ReactNode` | — | no | Label text. |
 | `description` | `ReactNode` | — | no | A line under the label, such as what the option includes. It is the radio's description, not part of its name, and pressing it chooses the option. |
+| `aria-label` | `string` | — | no | The name of a radio with no visible label, such as one in a table's row. Changed in 0.49.0: it was dropped, and the radio had no name. |
+| `aria-labelledby` | `string` | — | no | The `id` of the text that names it. Changed in 0.49.0: it was dropped. |
 | `disabled` | `boolean` | — | no | Disables this radio; a disabled RadioGroup disables all of them. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLInputElement>` | — | no | Forwarded ref to the underlying `<input type="radio">` element. |
