@@ -3,6 +3,7 @@ import type { KeyboardEvent } from "react";
 import { Button } from "../Button/Button.js";
 import { Field, FieldContext } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
+import input from "../Input/input.module.css";
 import { isComposing } from "../internal/isComposing.js";
 import type { FieldForm } from "./fieldForm.js";
 import { useDateEntry } from "./useDateEntry.js";
@@ -73,7 +74,7 @@ function TimeField({ label, value, onTime, form, longest, onDone }: TimeFieldPro
     </Field>
   );
   return (
-    <div className={styles.time} data-room={longest.join("\n")}>
+    <div className={`${input.sizeDefault} ${styles.time}`} data-room={longest.join("\n")}>
       {field}
     </div>
   );

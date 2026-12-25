@@ -164,9 +164,10 @@ div.timed:has(> .lines) {
   margin-block-start: var(--psi-space-12);
 }
 
-.time {
-  --_psi-input-padding: var(--psi-input-default-padding-inline);
-  font: var(--psi-input-default-font);
+/* Input's size class gives the font and the padding its text is measured with. */
+div.time {
+  height: auto;
+  padding: 0;
 }
 
 .time > * {
