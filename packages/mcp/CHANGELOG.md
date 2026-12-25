@@ -1,5 +1,202 @@
 # @handamade/psi-mcp
 
+## 0.48.0
+
+### Minor Changes
+
+- 3dd72fc: `Popover` is new (D198): a panel beside its trigger that holds any content and stays open while the reader works in it, such as a filter form, a colour choice or an explanation with a link.
+
+  ```tsx
+  <Popover trigger={<Button>Filters</Button>} aria-label="Filters" width={320}>
+    …
+  </Popover>
+  ```
+
+  - It opens and closes by itself, or takes `open`. `onClose` says why it closed: `"esc"`, `"outside"`, `"trigger"` or `"tab"`.
+  - The page behind stays usable. A press outside closes it and still reaches what was pressed.
+  - Focus moves inside when it opens and back to its trigger when it closes.
+  - `Select`, `Combobox`, `Menu`, `Tooltip` and another `Popover` work inside it, and it works inside a `Dialog`.
+  - It has the look of Psi's other popups, follows compact density, and has component tokens of its own, `--psi-popover-*`.
+
+  The pattern `filter-popover` is a Filters button with a form behind it. The guide "Choosing an overlay" says when to use `Tooltip`, `Menu`, `Popover` or `Dialog`.
+
+  **Upgrade notes:** none
+
+- 11036ed: Tables whose rows open in place, sorting by several columns, and pagers that say more and wait for a page (D200).
+
+  - **Rows that open in place.** `<Table expandable expanded onExpandedChange>` and `<TableRow detail={…}>`. Psi adds the button, its name and state, the detail across every column, and a button in the header that opens every row. Several rows can be open.
+  - **Sorting by several columns** with `sorts` and `onSortsChange`. Each sorted header shows its place in the order and says it. With one sorted column, `onSortClear` gives a way back to unsorted.
+  - **A header that sorts one way**: `<TableHeaderCell sortDirections={["asc"]}>` shows one arrow and never asks for the other direction. `<TableSortMark only="asc">` is the mark for a button of your own.
+  - **A caption that stays in view** while the table scrolls sideways: `<TableCaption sticky>`.
+  - **`Pagination`** can show the range ("1–50 of 1,234", from `itemCount` and `pageSize`), first and last buttons (`firstAndLast`) and a field for a page number (`goToPage`), and takes `size={40}`.
+  - **`busy` on `Pagination` and `CursorPagination`** while a page loads: more presses ask for nothing, and the pressed button shows the loader and keeps focus.
+  - **Fixed:** checkboxes in a scrolled table no longer make the page longer than it looks. A table in a cell keeps its own size and header. `TableContainer` and `AppShell` print whole, not just the visible part. The label of an `accent-subtle` button passes AA on a selected row.
+
+  **Upgrade notes:**
+
+  - `Pagination`: the page numbers are 32px tall like the arrows, 24px in compact density. They were 2px taller.
+  - `Pagination`, `CursorPagination`: their buttons are `type="button"`. In a `<form>` they used to submit it.
+  - `Button`, `IconButton`: the text of `accent-subtle` is a little darker in the light themes, `--psi-fg-accent-on-tint`.
+  - `Checkbox`: its `<label>` is `position: relative`.
+  - `TableContainer`: it is `position: relative`, so an absolutely positioned element in a cell is placed from it and scrolls with it.
+  - `TableContainer`, `AppShell`: on paper they are as tall as their content, and a sticky table header prints above the rows of each sheet, not over them.
+  - `Table`: a table inside a cell of another keeps its own row height, padding, fonts and edges, starts aligned to the start, and is sticky only when it says so.
+
+- 597d104: Dialogs whose title and actions stay in place, two more widths, and a closing animation (D201).
+
+  - **Only the body of a `Dialog` scrolls**, in a centred dialog and in a drawer. The title, the close button and the `footer` stay in view, and a line shows at an edge with more content beyond it. The body can be scrolled with the keyboard. In a very low window, as at 400% zoom, the whole dialog scrolls, as before.
+  - **`width={960}` and `width={1200}`**, for a table or two columns. The dialog keeps 16px free on each side of the window, and the description and each `<p>` directly in the body stop at 640px (`--psi-dialog-text-max-width`).
+  - **A closing animation**: a centred dialog fades out and a drawer slides out. `onClose`, the return of focus and the page do not wait for it, and it is gone under reduced motion. It shows in Chrome and Edge 135 and later; other browsers close the dialog at once, as before.
+  - A drawer slides from and to its own edge in right-to-left pages too.
+
+  **Upgrade notes:**
+
+  - `Dialog`: a long centred dialog no longer scrolls as a whole, and a long drawer no longer scrolls its title and footer away.
+  - `Dialog`: `children` are inside three more `<div>` elements. A DOM snapshot changes, and so does a selector that expects them directly in the panel.
+  - `Dialog`: a body that scrolls is a tab stop, with `role="group"` and the dialog's name.
+  - `Dialog`: with focus on the close button or in the footer, the arrow keys no longer scroll a long dialog. Tab to the body first.
+  - `Dialog`: what does not fit side by side in the footer takes a second line. Text beside a button used to get narrower first, and the dialog then scrolled sideways.
+  - `Dialog`: in Chrome, a long drawer puts the first focus on its first control. It was on the drawer's panel.
+  - `Dialog`: an element with `position: absolute` in the body is placed against the body, not against the dialog.
+  - `Dialog`: in a body that scrolls, a popup that is not on the browser's top layer, such as another library's date list, is cut at the body's edge. Psi's own popups are not.
+  - `Dialog`: the dialog element and a drawer's panel no longer scroll, so `scrollTo()` on the ref does nothing and `onScroll` does not run. The body that scrolls is `ref.current.querySelector("[data-psi-dialog-body]")`.
+  - `Dialog`: in Chrome and Edge a dialog stays visible for 200ms after `open={false}`. It is inert, and focus is back at once. A browser test that checks right after closing must wait until the dialog is hidden.
+  - `Dialog`: in a right-to-left page a drawer slides in from its own edge. It came across the page.
+
+- f6fb6de: Easier upgrades for apps (D202). `npx psi-theme check my-theme.css` says whether a theme file you built is up to date with the installed version. It names each color the file lacks and the command that builds the theme again, and exits with an error, so you can run it in your own checks. `checkThemeCss` in `@handamade/psi-tokens/theme` is the same check as a function. It covers every color a later release adds.
+
+  A toast raised in the step that opens a dialog stands in one live region, not two, when the app moves its `ToastRegion` into that dialog. `InlineAlert` and `Banner` have a hook on their action, `data-psi-message-action`, and `Toast` has `data-psi-toast-body` and `data-psi-toast-action`.
+
+  **Upgrade notes:**
+
+  - Themes: if you build your own, build them again with this version, then run `npx psi-theme check <file.css>`. A file built with an earlier version can lack colors, and a dark theme then shows light-theme ink that is hard to read.
+  - `psi-theme`: it now runs when npm installed it. Through npm's link it did nothing and exited 0, so a build script that relied on it can start to write files, or to fail on a theme the contrast gate refuses.
+  - `InlineAlert`, `Banner`: the box around the action has the attribute `data-psi-message-action`.
+  - `Toast`: the message has the attribute `data-psi-toast-body` and the box around the action `data-psi-toast-action`.
+  - `ToastRegion`: without a `PsiProvider`, a toast that is in the topmost dialog 100ms after it was raised, because the app moved the region there, is no longer also written into Psi's hidden live region. A `PsiProvider` says each toast once, with nothing moved.
+  - `Tag`, `StatusTag`, `MenuItem`: when no loaded theme sets `--psi-fg-success-on-tint`, `-warning-`, `-danger-` or `-accent-on-tint`, or `--psi-fill-tint-neutral`, a subtle tag and a danger item take the color they had before those existed. They took the page's text color, or no background. In `components.css` those values are now written `var(--psi-fg-danger-on-tint, var(--psi-fg-danger))`.
+
+- 4632b5d: Dates (D203).
+
+  ```tsx
+  <Field label="Trade date">
+    <DatePicker value={date} onValueChange={setDate} min="2026-12-01" />
+  </Field>
+  ```
+
+  - `DatePicker`: a field that can be typed into, with a calendar beside it. A value is a plain `YYYY-MM-DD`. It reads the locale's own order, keeps text it cannot read and says so, and never guesses or moves a date.
+  - `DateRangePicker`: a first and a last day in one box, with one calendar that shows the days between.
+  - `Calendar`: the month alone, always on the page.
+  - All three take `min`, `max`, `isDateUnavailable` for days that cannot be chosen, and `marks` for a day the app worked out, such as a settlement date.
+  - `PsiProvider`: `formats.dates` sets the `format` and the `firstDayOfWeek` for the whole app, and `words` has the pickers' words.
+  - `IconCalendar`.
+  - `Input type="date"` is still enough when any day will do, in the browser's own language.
+
+  **Upgrade notes:** none
+
+- 704d1ad: Finding the way (D204): a path to the current page, menus with submenus, menu items and tabs that are real links, and counts in more places.
+
+  ```tsx
+  <Breadcrumb>
+    <BreadcrumbItem href="/">Home</BreadcrumbItem>
+    <BreadcrumbItem href="/cards">Cards</BreadcrumbItem>
+    <BreadcrumbItem current>Card 4021</BreadcrumbItem>
+  </Breadcrumb>
+  ```
+
+  - `Breadcrumb` and `BreadcrumbItem` are new. Without room for the whole path, the levels in the middle go behind a "…" button that opens them as a menu.
+  - `MenuSubmenu` is new: an item that opens another menu beside it, by pointer, touch or keyboard.
+  - `MenuItem` and `Tab` can be links: with `href`, or with your router's link as the only child. They open in a new browser tab and can be copied. A plain press on such a tab only calls `onValueChange`.
+  - `MenuCheckboxItem` and `MenuRadioItem` take `closeOnSelect={false}`, which keeps the menu open for several settings set in one go.
+  - `NavGroup`, `Tab` and `TableCaption` take a `count`.
+  - `TabPanel` takes `lazy`: its content renders from the first selection on.
+
+  **Upgrade notes:**
+
+  - A `Tab` whose only child is a link (`<Tab value="b"><Link to="/b">B</Link></Tab>`) is now that link, not a button around it, and a plain press no longer follows it: change the address in `onValueChange`.
+  - A `MenuItem` whose only child is a link is now that link, not a button around it. A press still follows it and still calls `onSelect`.
+  - A `TabPanel` that holds a field, a link or another control is no longer a Tab stop itself (`tabindex="-1"`): Tab goes from the tab straight to the control.
+  - In browsers without CSS anchor positioning, a `Menu` with an `-end` or `top-` placement, and any `Menu` in right-to-left, opened at the window's edge. It opens at its trigger.
+  - A `Menu`'s `placement` follows the reading direction of the part of the page it is in, not of the page. Nothing changes where the two are the same.
+
+- 98ac6fc: An MCP server that finds more and checks more (D205).
+
+  `check` now reports an `aria-*` or `data-*` attribute on a component that drops it, a label on an icon that is still hidden from screen readers, a chart imported from the wrong Psi package, and a wrong or missing field in a chart's `data`. It reads sibling elements that end in a semicolon. It lists 50 problems at most and says how many are left. It stops after 3 seconds on code the parser cannot finish, and no longer breaks on very deep code. It leaves an element alone when the file has a variable or a parameter with the component's name.
+
+  `search` finds the utility classes, `psi-sr-only` among them, and the guides about compact density. The word "icon" no longer brings up every icon. `get` takes `guide:*` and the like, and lists that kind's ids. Every component page says what happens to an attribute its table does not list.
+
+  `@handamade/psi-mcp/http` also exports `loadIndex`, and loads the JSX parser only when `check` first runs. `@handamade/psi-tokens/generate` exports `ContrastSolveError`, which `deriveTheme` throws for a color that cannot reach WCAG AA. Both manifests have `forwardsRest` for each component, and each utility family in `guidance.json` has a `description`.
+
+  **Upgrade notes:**
+
+  - MCP `check`: the same code can get more findings than before, `unknown-field` among them, a new rule. One answer lists 50 findings at most.
+  - MCP `theme`: a name is at most 59 characters. It was 64, but the dark theme's name adds `-dark`.
+  - MCP over HTTP: a refused `subscriptions/listen` is no longer written to the log.
+
+- f587909: The label of a `danger-subtle` `Button` reads at 4.5:1 when hovered and pressed, on the page, a Panel, a hovered row and a selected one, in Psi's themes and in generated ones (D207). It grows stronger with its background, as the `accent-subtle` one does. The background and the look at rest are the same.
+
+  **Upgrade notes:**
+
+  - `Button`: the text of `danger-subtle` is stronger while hovered and pressed: darker in a light theme, lighter in a dark one. A theme that sets `button-danger-subtle-fg` keeps its label in every state. An app that sets `--psi-button-danger-subtle-fg` in CSS of its own sets `-fg-hover` and `-fg-active` as well.
+
+- 9386005: Known faults fixed: contrast, forced colours, the app frame, long notifications and narrow layouts (D207).
+
+  - **A solid neutral `Tag` and `StatusTag` can be seen everywhere.** They had the colour of a hovered table row, and vanished on one.
+  - **A key that goes to the notifications.** F8, while there is one. `focusKey` on `ToastProvider` or `ToastRegion` is another key, such as `"Alt+T"`, or `null` for none.
+  - **A stack of long notifications scrolls** when it is taller than the window, whatever their number.
+  - **F6 says where it landed**: "Header" and "Sidebar", or your words in `words.AppShell.headerLabel` and `sidebarLabel`.
+  - **`Split`**: `groupLabel` names the whole split. A `minSize` that is no whole number from 0 to 50 warns in development, with the one that is used.
+  - **Fixed, contrast:** the label of an `accent-subtle` button reads at 4.5:1 when hovered and pressed. Links and errors in an alert do in every generated theme, and the build now checks both, with a pressed `danger` menu item. In forced colours every `Tag` has an edge, the menu item under the pointer stands out, and a disabled `Select` is not faded twice.
+  - **Fixed, app frame:** under another library's native dialog in a shadow root, F6 does nothing, and Escape closes the dialog and not the sidebar that lies over the page. An icon rail hides its names inside a dialog or a popover.
+  - **Fixed, layout:** a `NavBar` in a narrow part of a wide window wraps. A `RadioGroup` in a scrolling box no longer makes the page longer. `--psi-space-0` works inside `calc()`. A chart of a fixed width that a server drew does not move when React takes over.
+
+  **Upgrade notes:**
+
+  - `Tag`, `StatusTag`: the background of the solid `neutral` variant is a stronger grey, `--psi-fill-tint-neutral-strong`, and lets what is behind it through. It was `--psi-fill-neutral3`. An app that set `--psi-tag-neutral-bg` keeps its colour.
+  - Theme files: build them again. A dark one built with an earlier release takes the new grey from the light theme, and its solid neutral tag cannot be seen.
+  - `Button`: the text of `accent-subtle` is a little stronger while hovered and pressed: darker in a light theme, lighter in a dark one. A theme that sets `button-accent-subtle-fg` keeps its label in every state. An app that sets `--psi-button-accent-subtle-fg` in CSS of its own sets `-fg-hover` and `-fg-active` as well.
+  - Themes built from a definition or a brand prompt: links and errors can be a little stronger in a generated theme. A theme you keep in a file builds as before, and may give new warnings about text in alerts and about neutral tags.
+  - `ToastRegion`, `ToastProvider`: F8 puts focus on the stack while it holds a toast. An app that uses F8 itself passes `focusKey`.
+  - `ToastRegion`: it can have the attribute `data-psi-tall`, and scrolls then.
+  - `AppShell`: the wrapper of the header or the sidebar has `role="group"` and an `aria-label` while F6 has focus on it.
+  - `NavBar`: under 320px of its own width it wraps its actions and grows, in any window. It then has the attribute `data-psi-small`.
+  - `Tag`: in forced colours it has an outline. `MenuItem` is in the system's highlight colour under the pointer, and so is the item of an open submenu.
+  - `Radio`: its `<label>` is `position: relative`.
+  - `--psi-space-0` is `0px`. It was `0`. Used as a plain number, for `flex-grow`, `order` or `z-index`, it no longer works: write `0`.
+  - `LineChart`, `BarChart`: HTML from a server for a chart with a fixed `width`, in compact density or with layout tokens of your own, stays blank until React runs, for 4 seconds at most.
+  - `Split`: a `minSize` that is a fraction or `NaN` warns in development. The size it uses is the same.
+
+- 49e0e78: One name for one thing, and documentation that says what the code does (D208).
+
+  - `Combobox`: `onValueChange`, the name every other component with a value uses. `onChange` still works until 1.0, and says in development that it was renamed.
+  - `Chip`: `count` for a number after the label.
+  - 15 more components, five of them charts, take a `ref`: each item of a `Menu`, `NavGroup`, both pagers and `PointTooltip` among them.
+  - A new guide, _Keyboard shortcuts_: a hook to copy, which goes by the letter on any keyboard layout, stays quiet behind an open dialog and names its keys to a screen reader.
+  - The _Focus_ guide says where focus goes when a row's action removes the row, and after an Undo. The _Forms_ guide says where a filter without a visible label shows its error.
+  - Each component's page lists the native attributes worth knowing, and which defaults are numbers or booleans.
+  - The presets `filter-form` and `filter-toolbar` have options in their selects, `date-range-filter` lines up when one date has an error, and `account-menu` keeps a long name on one line.
+  - No test's types are in the published packages any more.
+
+  **Upgrade notes:**
+
+  - `Combobox`: with `onChange`, each one warns in development that it is now `onValueChange`. It is called as before.
+
+### Patch Changes
+
+- Updated dependencies [3dd72fc]
+- Updated dependencies [ccf5465]
+- Updated dependencies [11036ed]
+- Updated dependencies [597d104]
+- Updated dependencies [f6fb6de]
+- Updated dependencies [4632b5d]
+- Updated dependencies [704d1ad]
+- Updated dependencies [98ac6fc]
+- Updated dependencies [4a0c92f]
+- Updated dependencies [f587909]
+- Updated dependencies [9386005]
+- Updated dependencies [49e0e78]
+  - @handamade/psi-tokens@0.48.0
+
 ## 0.47.0
 
 ### Minor Changes

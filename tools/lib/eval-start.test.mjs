@@ -26,6 +26,7 @@ describe("a generation-eval run starts with the MCP and nothing else (D208)", ()
     expect(startProblems(init({ plugins: [{ name: "mine", path: "/u/mine" }] }), "/t/psi-eval-1")).toEqual(["it had plugins: mine"]);
     expect(startProblems(init({ memory_paths: { auto: "/u/projects/-repo/memory/" } }), "/t/psi-eval-1")).toEqual(["it had the memory in /u/projects/-repo/memory/"]);
     expect(startProblems(init({}).replace('{"type":"result"}', '{"type":"res'), "/t/psi-eval-1")).toEqual(["the transcript is cut off: it has no result"]);
+    expect(startProblems(`${init({})}{"type":"system","subtype":"task_summary"}\n`, "/t/psi-eval-1")).toEqual([]);
     expect(startProblems("", "/t")).toEqual(["the transcript has no init event"]);
   });
 });
