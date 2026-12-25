@@ -9,6 +9,7 @@ One level of a `Breadcrumb`: a link with `href`, or with your router's link as t
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | yes | The level's name, or one link of your router's with the name in it and its `href` or `to` on it. |
 | `href` | `string` | — | no | Make the level a link to this address, with `children` as its text. |
+| `icon` | `ReactNode` | — | no | An icon before the name, such as `<IconSettings />`, passed without a size: the level draws it at 16px, in the text's colour. Always decorative, so the name has to say it all. In the "…" menu the level is its name alone. |
 | `current` | `boolean` | false | no | The page the reader is on: `aria-current="page"`, on the link or, without one, on the text. The last level as a rule. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLLIElement>` | — | no | Forwarded ref to the `<li>`. |
@@ -21,7 +22,7 @@ Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `i
 |---|---|
 | Enter | Follows the link (native anchor behavior). |
 
-An <li> around one link (href, or your router's link as the only child), or around text for a level that has no page. current sets aria-current="page" on either. The current page's name is cut with an ellipsis when the row is too narrow for it; its full text stays in the page for assistive tech, and belongs in the page's heading for everyone.
+An <li> around one link (href, or your router's link as the only child), or around text for a level that has no page. current sets aria-current="page" on either. icon is aria-hidden and drawn before the name, inside the link; the name alone is read, and the "…" menu shows it alone. The current page's name is cut with an ellipsis when the row is too narrow for it; its full text stays in the page for assistive tech, and belongs in the page's heading for everyone.
 
 ## Theming
 
