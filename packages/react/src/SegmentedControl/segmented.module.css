@@ -224,4 +224,23 @@
     background: Highlight;
     color: HighlightText;
   }
+
+  /* The disabled colour is the theme's and is dropped as well: the system's own,
+     for an icon and an edge in it too, as in a Menu (D207). A selected one keeps
+     its fill, in that grey. */
+  .segment[aria-disabled="true"] {
+    color: GrayText;
+  }
+
+  .segment[aria-disabled="true"]:is([aria-checked="true"], [aria-selected="true"]) {
+    background: GrayText;
+    color: Canvas;
+  }
+
+  .segment[aria-disabled="true"] * {
+    border-color: currentColor;
+    /* stylelint-disable-next-line psi/focus-ring -- a Tag's edge, not a focus ring */
+    outline-color: currentColor;
+    color: inherit;
+  }
 }

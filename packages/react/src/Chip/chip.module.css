@@ -144,7 +144,11 @@
     background: Highlight;
     color: HighlightText;
   }
-  .chip.disabled {
+  /* Grey says it: 0.4 of it is under 3 to 1 (D207). */
+  .chip:disabled,
+  .chip.disabled,
+  .chip.disabled:focus-visible {
+    opacity: 1;
     border-color: GrayText;
     color: GrayText;
   }

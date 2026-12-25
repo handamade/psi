@@ -271,3 +271,21 @@
 .native:disabled {
   cursor: not-allowed;
 }
+
+/* The browser greys a disabled input, and 0.4 of that is under 3 to 1. In a box
+   it greys the text alone (D207). */
+@media (forced-colors: active) {
+  .input:disabled {
+    opacity: 1;
+  }
+
+  .box:has(.native:disabled) {
+    opacity: 1;
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .box:has(.native:disabled) > .affix {
+    color: inherit;
+  }
+}

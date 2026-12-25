@@ -108,6 +108,19 @@
     outline-offset: calc(-1 * var(--psi-border-width));
     /* stylelint-enable psi/focus-ring */
   }
+
+  /* GrayText says it, and 0.4 of it is under 3 to 1 (D207). */
+  .disabled {
+    opacity: 1;
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .disabled .tag {
+    /* stylelint-disable-next-line psi/focus-ring -- an edge, not a focus ring */
+    outline-color: GrayText;
+    color: inherit;
+  }
 }
 
 .actions {
@@ -312,6 +325,31 @@
 
 .option[aria-disabled="true"] .description {
   color: var(--psi-combobox-option-fg-disabled);
+}
+
+/* Forced colours drop the fill, and nothing said where the arrow keys were
+   (D207). The system's own pair, as for a hovered item in a Menu. The keys reach
+   a disabled option too, so its fill is the disabled grey. */
+@media (forced-colors: active) {
+  .option[aria-disabled="true"] {
+    color: GrayText;
+  }
+
+  .option[data-highlighted] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .option[data-highlighted][aria-disabled="true"] {
+    background: GrayText;
+    color: Canvas;
+  }
+
+  /* The tick and the second line have colours of their own. */
+  .option:is([data-highlighted], [aria-disabled="true"]) :is(.check, .description) {
+    color: inherit;
+  }
 }
 
 .status {
