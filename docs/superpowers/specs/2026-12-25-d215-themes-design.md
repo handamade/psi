@@ -20,7 +20,7 @@ Measured on `a0b1ff54`.
 | `Skeleton`'s pulse and `.psi-media-tint` | 600ms `ease-in-out`, and 450ms `soft`. The presets are 150, 200 and 350ms |
 
 **How often Psi changes a value.** `light.css` and `dark.css` of all 53 released versions were built from their tags and
-compared. Colours were added eight times. A formula that was already there changed in one release, 0.47.0: one in light,
+compared. Colours were added in seven of them. A formula that was already there changed in one release, 0.47.0: one in light,
 eight in dark.
 
 ## Decisions
@@ -32,7 +32,7 @@ eight in dark.
 - **It knows the values Psi used to write.** `src/theme/former-defaults.ts` lists each formula a release replaced, by base
   theme. A colour in the file with exactly that formula is reported, with the release that replaced it. The palette's names
   are the app's own and are not compared; spaces and a minifier's `.48` for `0.48` are not either.
-- **What it says is true whether or not the value is deliberate:** "the value Psi wrote before 0.47.0". A colour a theme
+- **What it says is true whether or not the value is deliberate:** "a value that Psi wrote until 0.47.0 changed it". A colour a theme
   sets to anything else is its own, and is never mentioned.
 - **A theme that keeps an old value on purpose is told apart once it is built again.** The build now writes a mark,
   `--_psi-defaults: 1`: how many of those changes it knew about. A change the build knew about is never reported, so what
@@ -84,7 +84,9 @@ and would not reach a theme an app wrote itself.
 
 #### 5. `.psi-control` in forced colours
 
-The box, its text and what it holds are `GrayText` at full strength, focused too, as D207 did for Psi's own controls.
+The box, its text and what it holds are `GrayText` at full strength, focused too, as D207 did for Psi's own controls. The
+rules are important: an app's own unlayered colour inside the box would otherwise win, and with the fade gone nothing would
+say that the control is off.
 
 #### 6. The two motions outside the presets
 

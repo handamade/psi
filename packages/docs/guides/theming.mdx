@@ -113,7 +113,7 @@ Do not rely on colour alone in any preset. Show a sign or an arrow as well.
 
 ## Build a theme of your own
 
-`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them. It also throws when a chart series cannot reach 3:1 on the page and on a Panel or Card; when two chart series land closer than ΔE 7 on your canvas, it still builds and adds a warning naming the pair, the colour-vision view and the value. The colours for up, down, buy and sell are fitted to your canvas, and a warning names any that cannot reach 4.5:1 or stay ΔE 7 apart. The labels of tags are fitted too. A warning names secondary text or a label that stays under 4.5:1 on a tint, a danger label that stays under it on a menu row, a link or an error that stays under it in an alert, and a neutral tag that cannot be told from its surface. If your theme sets `fgSecondary` paler than 72% of the primary text on a light base, neutral tags get a fainter background so that their label still reads: a stronger `fgSecondary` brings it back.
+`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them. It also throws when a chart series cannot reach 3:1 on the page and on a Panel or Card; when two chart series land closer than ΔE 7 on your canvas, it still builds and adds a warning naming the pair, the colour-vision view and the value. The colours for up, down, buy and sell are fitted to your canvas, and a warning names any that cannot reach 4.5:1 or stay ΔE 7 apart. The labels of tags are fitted too, and so is the label of a `danger-subtle` button: where your `fgDanger` would miss 4.5:1 on a hovered or selected row, the theme gives that button `--psi-fg-danger-on-tint`. Set `button-danger-subtle-fg` or `button-danger-subtle-bg` in `componentOverrides` and your value stays. A warning names secondary text or a label that stays under 4.5:1 on a tint, a danger label that stays under it on a menu row, a link or an error that stays under it in an alert, and a neutral tag that cannot be told from its surface. If your theme sets `fgSecondary` paler than 72% of the primary text on a light base, neutral tags get a fainter background so that their label still reads: a stronger `fgSecondary` brings it back.
 
 ```ts
 import { buildThemeCss } from "@handamade/psi-tokens/theme";
@@ -151,7 +151,7 @@ The module default-exports the definition. It exits 0 when built, 1 when a gate 
 
 ### Check that a theme is up to date
 
-A theme file is finished CSS: it has the colors that Psi had when you built it. A later release can add one, and a file without it still loads. The part that reads the new color then shows another theme's, which in a dark theme can be too dark to read. No build or type check notices.
+A theme file is finished CSS: it has the colors that Psi had when you built it. A later release can add one or change one, and an older file still loads. The part that reads a new color then shows another theme's, which in a dark theme can be too dark to read, and a changed color stays as it was. No build or type check notices.
 
 So build your themes again with every upgrade, and let your own checks catch the time someone forgets:
 
@@ -164,10 +164,18 @@ It compares the file with the installed version of `@handamade/psi-tokens`, and 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Every theme in the files is up to date |
-| 1 | A theme lacks a color. The output names each one, and the command that builds the theme again. Put the new rules in place of the old ones: `--out` replaces the whole file |
+| 1 | A theme lacks a color, or has a value that Psi itself wrote in an earlier release and has changed since. The output names each one, and the command that builds the theme again. Put the new rules in place of the old ones: `--out` replaces the whole file |
 | 2 | A file cannot be read, or holds no Psi theme |
 
-`fonts`, `componentOverrides` and the names of your palette are yours to leave out, and never count as missing. The check sees a color that is not there, not one that has an older value: a release's upgrade notes tell you about those.
+`fonts`, `componentOverrides` and the names of your palette are yours to leave out, and never count as missing.
+
+**A value you chose is not a fault.** A color that Psi never wrote is never listed. If you set a color to exactly the value Psi used to have, an old file looks the same either way, so the check names it and says only what it knows: Psi wrote that value until the release it names. Build the theme again. The new file records which of Psi's changes it was built with, so your value stays and is not listed again.
+
+**It finds a theme by what its rule sets, not only by its name.** `:where([data-psi-theme="acme-portal"])`, a nested rule and a theme behind a selector of your own, such as `.dark`, are read too. A rule that changes a few colors over a theme is not taken for one.
+
+**What it cannot see:** a color that the build works out for each theme, such as a chart series or a label on a tint, when a release works it out in another way. Building again brings those too.
+
+Changed in 0.49.0: the check fails for a changed value and finds themes behind other selectors, so a file that passed can fail. Build the theme again.
 
 In a test of your own, use the function:
 
@@ -175,8 +183,9 @@ In a test of your own, use the function:
 import { readFileSync } from "node:fs";
 import { checkThemeCss } from "@handamade/psi-tokens/theme";
 
-const [{ missing }] = checkThemeCss(readFileSync("acme-portal.css", "utf8"));
+const [{ missing, outdated }] = checkThemeCss(readFileSync("acme-portal.css", "utf8"));
 expect(missing).toEqual([]);
+expect(outdated).toEqual([]);
 ```
 
 ### Component colors
@@ -213,6 +222,18 @@ componentOverrides: { "border-width": "2px" },
 ```
 
 Controls with a height token keep their height, and the line grows inward. A box with no set height, such as a `Card`, grows with its border. So do a centred `Dialog`, the `Checkbox` box and the line under a `NavBar`. Psi's tests check 1px and 2px. The gate does not see a value you set in your own CSS: keep the unit there, since Psi uses the token inside `calc()`.
+
+### Disabled look
+
+`--psi-disabled-opacity` is how much of a disabled control shows, `0.4` by default. Every control that Psi fades reads it: buttons, fields, checkboxes, radios, switches, chips, a card's action, and a control of your own with `psi-control`. A theme sets it in `componentOverrides`, as a number above 0 and up to 1. The gate refuses anything else:
+
+```ts
+componentOverrides: { "disabled-opacity": "0.55" },
+```
+
+A control that is off and keeps the focus shows at least 0.7 of itself, because its focus ring fades with it. In a high-contrast mode (forced colours) a disabled control is the system's grey at full strength, whatever the theme sets.
+
+A line of text that is off is not faded. It has a color of its own, which a theme sets by name: `menu-item-fg-disabled`, `tabs-fg-disabled`, `segmented-fg-disabled`, `combobox-option-fg-disabled`, `calendar-day-fg-disabled`. Set those too if everything that is off should look alike.
 
 ## Derive a brand from a prompt
 
