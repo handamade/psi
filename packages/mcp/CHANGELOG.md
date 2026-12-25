@@ -1,5 +1,51 @@
 # @handamade/psi-mcp
 
+## 0.49.0
+
+### Minor Changes
+
+- d29eacd: The MCP server's `search` finds a token by the name CSS uses, such as `--psi-bg-primary` or `var(--psi-bg-primary)`, and `get` takes it too. Any other `--psi-*` name finds the pages about it.
+
+  An empty `search` answers with one row for each kind of page. It names every topic, guide, component, pattern and hook, in fewer characters than before.
+
+  `check` reports a chart prop, such as `x` or `series`, that names a column its data does not have, and a `Split` with one or three panes. It reads a snippet of imports followed by several elements without a wrapper, and prose between two elements.
+
+  The `app-shell` pattern folds its sidebar with an icon button and has an icon on each top-level entry. `empty-state` asks which heading the list is under. `row-actions` names its row in the menu button.
+
+  `PageHeading`'s page says where a description under the title goes.
+
+  **Upgrade notes:**
+
+  - `search` of the MCP server: the answer to an empty query has one row for all patterns (`pattern:*`) and one for all topics (`topic:*`), where it had a row for each. A program that reads those rows finds the names in the row's `summary`, or with `get pattern:*`.
+  - `check` of the MCP server: a snippet that passed can have a new finding, `unknown-column`, or a `slot` finding for a `Split` without exactly two panes.
+  - `Split`: its slot's `cardinality` in `dist/manifest.json` is `2..2`. It was `1..*`. The component is the same.
+
+### Patch Changes
+
+- 3b9e5bd: `LineChart` and `BarChart` take `spacing="time"`, for a column of times within a day. Each row stands at its own time, so a night, a weekend or an hour without data keeps its real width, and a line breaks there. Without it every chart is drawn as before.
+
+  `closed` lists hours to cut out, such as an exchange's nights and weekends. Each cut is a little wider than one step and is marked on the axis, as long as the marks have room. Hours without rows that are not listed stay as wide as they lasted.
+
+  `showTimeZone` on a time column writes the zone after a time, "2 Mar 2026, 14:05 GMT", in the tooltip, the spoken line and the table.
+
+  Shift with an arrow key moves a twentieth of the chart, five categories at least. A chart of 1,000 rows is 20 presses from end to end.
+
+  **Upgrade notes:**
+
+  - `LineChart`, `BarChart`: Shift with an arrow key takes a larger step. It moved one category before, like the arrow alone.
+  - `LineChart`, `BarChart`: the accessible name of a chart with more than 100 rows ends in "Use the arrow keys to read values, with Shift for larger steps." It keeps your own words where `keysLabel` is set, on the chart or in `PsiProvider`.
+
+- 88ef93f: The docs have a page for the icons, `/docs/icons/`, with a search and each icon's import to copy, and the overview lists it. The Motion page says more about the presets: each is two tokens, which tokens it points at, and what a theme may set. A page's summary keeps `*` and `_` where they are part of a name, such as `--psi-chart-*`. The `AppShell` examples start with a `PageHeading`.
+
+  **Upgrade notes:** none
+
+- Updated dependencies [e7c9d7c]
+- Updated dependencies [d73bec0]
+- Updated dependencies [709eedd]
+- Updated dependencies [a0b1ff5]
+- Updated dependencies [971dedf]
+  - @handamade/psi-tokens@0.49.0
+
 ## 0.48.0
 
 ### Minor Changes

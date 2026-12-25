@@ -1,5 +1,121 @@
 # @handamade/psi-tokens
 
+## 0.49.0
+
+### Minor Changes
+
+- e7c9d7c: `AppShell`, `NavBar` and drawers take on what apps did by hand around them.
+
+  - `AppShell`: `stickyBanner` keeps the banners in view while the page scrolls. `pageMaxWidth` is the page's largest width, in px. `focusKey` changes F6 and Shift+F6, or turns them off with `null`.
+  - `AppShell`: visually hidden text far down `main` or the sidebar no longer makes the whole document scroll.
+  - `Switch`: focus on one far down a box that scrolls now scrolls to it.
+  - `NavBar`: `linksAlign="center"` puts the links on the bar's centre axis. `surface="scrolled"` shows the bar's background, blur and line only once content has scrolled under it.
+  - `Dialog`: a drawer's `footer` is at the bottom of the screen, however short its content.
+  - `Segment` takes a `count`, as `Tab` does, and `BreadcrumbItem` an `icon`.
+  - New token: `--psi-app-shell-banner-bg`, the surface under banners that stay.
+
+  **Upgrade notes:**
+
+  - `Dialog`: in a drawer whose content is shorter than the window, the footer moves from under the content to the bottom of the screen.
+  - `AppShell`: the shell cuts what goes past its bottom edge, where it made the document scroll. A menu of an app's own that hangs out of the header and goes past that edge needs its own scrolling; `Menu` has it.
+  - `AppShell`: an element with `position: absolute` and no positioned parent of its own is placed against the shell; it was placed against the window. In a shell that fills the window nothing moves.
+  - `NavBar`: a bar under 320px wide has 16px at its sides, where it had 24px or 40px. With `brandAlign="sidebar"` nothing changes.
+  - `AppShell`: focus that goes into a sidebar lying over the page can land on editable text, an `iframe` or a media player, when one comes first.
+  - `ToastRegion`: when a toast without a dismiss button hands focus on, a control in it that is hidden no longer takes it, and a `summary` or editable text can.
+
+- d73bec0: Combo box and choices (D211).
+
+  - `Combobox`: `group` on an option draws the options that share it under one heading, in the order the groups first appear. Options without one come first. The heading's colour is `--psi-combobox-group-fg`.
+  - `Combobox`: `autoHighlight={false}` leaves the highlight to the user. Typing highlights nothing, and in an open list Enter with nothing highlighted picks nothing and does not submit.
+  - `Combobox`: `onInputChange` gets a second argument, the reason: `"typed"`, `"picked"`, `"reverted"`, `"cleared"` or `"set"`. The type is `ComboboxInputChangeReason`.
+  - `Combobox`: a disabled one no longer submits its value, and `form` reaches the inputs it submits through.
+  - `Combobox` and `RadioGroup`: a form's reset brings the starting value back.
+  - `Menu` and `Combobox`: in a browser without CSS anchor positioning, the list opens above when there is no room below, and stays inside the window at its side, as `Popover` does.
+  - `Combobox`: the list takes its corner from the reading direction of its own part of the page, not the page's.
+  - `Tab`: a focused tab that is a router's link keeps the focus when it is disabled or enabled.
+  - `Switch`: `description`, a line under the label, as on `Checkbox` and `Radio`. Its colour is `--psi-switch-description-fg`.
+  - `Radio`: without a visible label it answers to a press in 24 by 24px, and takes its name from `aria-label` or `aria-labelledby`, which were dropped.
+  - `Select`: `--psi-select-placeholder`, which nothing read, now gives "Loading…" its colour.
+
+  **Upgrade notes:**
+
+  - `Combobox`: a disabled one is no longer in the submitted form. For a value that is fixed and still sent, use `readOnly`.
+  - `Combobox`: `form` puts its value in the form it names. It was in none, or in the form around it.
+  - `Combobox`: a form's reset brings `defaultValue` back, calls `onValueChange` when the value changed, gives up an unfinished edit and closes the list. Before, a reset changed nothing.
+  - `Combobox` and `RadioGroup`: React resets a `<form action={fn}>` after the action succeeds, so an uncontrolled one goes back to its `defaultValue` there too.
+  - `Combobox`: options that already carry a `group` field get headings and a new order, and one that is no string no longer compiles. Leave the field out of the objects you pass.
+  - `Combobox`: a development build warns when two options have the same `value`.
+  - `RadioGroup`: a form's reset calls `onValueChange` with `defaultValue` when the choice changed. Without a `defaultValue` it goes back to none chosen and calls nothing.
+  - `Combobox`: `onInputChange` is called with two arguments. A function you pass by its name, such as one with an optional second parameter of its own, now gets the reason there.
+  - `Combobox`: in a part of the page that reads the other way than the page, the list hangs from the other corner.
+  - `Menu` and `Combobox`: without CSS anchor positioning, the list may open above, or moved along to stay in the window.
+  - `Radio`: without a label, a press up to 8px before its circle and 4px above or below it chooses it. It takes no more room.
+  - `Radio`: an `aria-label` or `aria-labelledby` you already pass now names it. It was dropped.
+  - `Tab`: one that is a router's link takes the focus back, without scrolling, when `disabled` changes while it has it.
+  - `Select`: an app that sets `--psi-select-placeholder` sees it on "Loading…".
+
+- 709eedd: Themes of your own (D215).
+
+  - `psi-theme check` and `checkThemeCss` also name a value that Psi itself wrote in an earlier release and has changed since, with that release and the value now. A value you chose is not called a fault: one Psi never wrote is never listed, and one you keep on purpose is not listed once the theme is built again. The result has a new part, `outdated`.
+  - They find a theme behind any selector: `:where([data-psi-theme="x"])`, `body[data-psi-theme="x"]`, a nested rule, a class such as `.dark`, or `:root` for a dark page (`@media (prefers-color-scheme: dark)`) beside a light one. A rule that changes a few colors of `light`, `dark` or `:root` is no longer taken for a theme.
+  - `serializeCustomerTheme` writes all of a theme's `componentOverrides`, not only the corner radius.
+  - The label of a `danger-subtle` button reads at 4.5:1 or more in every theme, on a hovered and on a selected row too. In themes made from a brand it was as low as 3.59:1.
+  - New token: `--psi-disabled-opacity`, `0.4`, how much of a disabled control shows. A theme sets it in `componentOverrides` as `"disabled-opacity"`, and every control Psi fades follows, a control of your own with `psi-control` too.
+  - `.psi-control`: a disabled control is the system's grey at full strength in forced colours (a high-contrast mode), as Psi's own controls are. It was faded to 0.4.
+  - The motion docs list the three motions that no preset covers, with their times.
+
+  **Upgrade notes:**
+
+  - `psi-theme check`: a theme file that passed can fail, for a value Psi has changed or for a theme it did not find before. Build the theme again.
+  - `checkThemeCss`: each result has `outdated` beside `missing`, and there is one more result for each theme behind another selector. It has `condition` too when the CSS has that theme more than once. A test that compares the whole result needs the new part.
+  - `Button`: in a theme you build again, a `danger-subtle` label can be a stronger red. Psi's own themes keep theirs.
+  - `Button`: a theme that already sets `button-danger-subtle-fg` to `var(--psi-fg-danger-on-tint)` gets a stronger label under the pointer and pressed, once it is built again.
+  - `serializeCustomerTheme`: the file it writes can have `button-danger-subtle-fg` in `componentOverrides`. Keep it: without it Psi's own token build refuses the theme.
+  - A built theme has one more line, `--_psi-defaults`. It paints nothing.
+  - `.psi-control`: in forced colours a disabled box, its text and what it holds are `GrayText`, not faded. This also beats a colour of your own inside the box.
+
+- a0b1ff5: Dates and times, quick choices, and fields your app can empty (D210).
+
+  - **`DatePicker` and `DateRangePicker` take a time.** `time="minute"` or `time="second"` puts it beside the date, typed or chosen in the calendar's panel. The value is then `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone. A day chosen without a time starts at 00:00 and, in a range, ends at 23:59; `fallbackTime` and `fallbackTimes` change that. Where a range does not fit on one line, its end goes under its start.
+  - **Quick choices.** `presets={[{ label: "Last 7 days", value: (today) => … }]}` puts buttons beside the field. A press fills it, clears its error, keeps the focus and is said once.
+  - **Why a day is off.** `isDateUnavailable` may return a reason, such as `"Bank holiday"`, in `Calendar` and both pickers. It shows under the days and is read with the day.
+  - **Empty a field that holds unreadable text.** In `NumberInput` and both date pickers a change of `value` from `""` to `null`, or back, replaces the text. The Forms guide shows the bindings for React Hook Form, with which `reset()`, `resetField()` and `setValue(name, null)` work.
+  - **`NumberInput` takes a `prefix`,** the counterpart of `unit`, with the look of `Input`'s.
+  - **What the reader typed, and why a problem shows.** In the same three, `onValueChange` gets the text in the field as a third argument, also when it cannot be read. `onProblemChange` gets the reason as its last: `"typed"`, `"left"`, `"entered"` or `"set"`, and on dates `"picked"` or `"cleared"`. The types are `NumberInputProblemChangeReason` and `DatePickerProblemChangeReason`.
+  - **Safari and Asian-language typing.** The Enter that ends a composition no longer counts as Enter in these fields.
+
+  **Upgrade notes:**
+
+  - `DateRangePicker`: closing the calendar after its second day no longer announces "Choose the start date".
+  - `NumberInput`, `DatePicker`, `DateRangePicker`: a `value` that changes from `null` to `""`, or from `""` to `null`, replaces text the field could not read. It stayed before.
+  - `NumberInput`, `DatePicker`, `DateRangePicker`: `onValueChange` and `onProblemChange` are called with one more argument. A function you pass by its name, such as one with an optional last parameter of its own, now gets the text or the reason there: with a type that does not fit it no longer compiles, so wrap it. A test of yours that compares all arguments, such as `toHaveBeenCalledWith("12.50", null)`, needs the new one. They are not called more often.
+  - `NumberInput`: a `prefix` attribute, which did nothing visible, now shows before the number.
+  - `DatePicker`, `DateRangePicker`: full-width digits and marks, as an Asian-language keyboard types them, are read. They were `"unreadable"`.
+  - `Calendar`, `DatePicker`, `DateRangePicker`: `isDateUnavailable` may return a string, `null` or `undefined` beside a `boolean`. Only code that reads the function's type from these props, and expects a `boolean`, no longer compiles: wrap its result in `Boolean()`.
+
+### Patch Changes
+
+- 971dedf: `TableCell` takes `struck` and `struckLabel`, for a value that is no longer current. It strikes the cell's text and the tags in it, and starts the cell with a visually hidden "No longer current:". `data-struck` is the hook for tests.
+
+  `Tag`, `StatusTag` and `Count` keep their own width in a flex column and in a grid, which stretched them.
+
+  `TableCaption` has a space before `detail` and `data-psi-table-caption-detail` on it, and its page says what the table's accessible name is made of.
+
+  In forced colours, the waiting buttons of `Pagination` and `CursorPagination` no longer turn grey while a page loads.
+
+  `CardAction` passes its `ref` to a router's link, when the link takes one.
+
+  The cells of a `Table` with a sticky header in a `TableContainer` are laid out once when it first shows, not twice (with a sticky caption or an open row the browser still goes over their styles twice), and a render of every row takes less time.
+
+  **Upgrade notes:**
+
+  - `Tag`, `StatusTag`, `Count`: as wide as the label in a flex column and in a grid. They were as wide as the column. The same holds for one you give `display: flex` or `grid`. To stretch one, set `inline-size: 100%`. `align-self: stretch` and `justify-self: stretch` no longer do it.
+  - `Tag`, `Count`: a `width` or a `max-width` of your own now includes the padding, as on `StatusTag`.
+  - `Tag`, `StatusTag`, `Count`: a label longer than its column stays in the tag, and the tag is wider than the column. The text ran out of the tag before.
+  - `TableCaption`: the caption's text content has a space before the detail, "Devices Rows 1-2" and not "DevicesRows 1-2". The accessible name in a browser is the same. A test that compares the whole text changes.
+  - `CardAction`: a `ref` on it now holds the element when its child is a link that takes a `ref`. It was always empty.
+  - `Pagination`, `CursorPagination`: in forced colours the buttons that wait for a page keep the text colour.
+
 ## 0.48.0
 
 ### Minor Changes
