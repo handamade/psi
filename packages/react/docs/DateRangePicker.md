@@ -13,7 +13,7 @@ Two fields for a first and a last day, with one calendar. Each reads dates as `D
 | `onProblemChange` | `((problem: DateRangePickerProblem \| null, field: "start" \| "end" \| null) => void)` | — | no | Called when a problem should show, once its field is left or Enter is pressed, with the field it is in, and with `null, null` when it is solved. |
 | `time` | `"minute" \| "second"` | — | no | A time beside each date, as on `DatePicker`: every date is then `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone. A date without a time, in a prop, typed or chosen, starts at 00:00, or ends at 23:59, or 23:59:59 to the second, so one day is the whole of it. Where there is no room for both on one line the end goes under the start. |
 | `defaultTimes` | `{ start?: string; end?: string; } \| undefined` | { start: "00:00", end: "23:59" } | no | The times of dates that have none, with `time`: `{ start: "09:00", end: "17:00" }`. A range that ends before its end, and not with it, takes `{ end: "00:00" }`. |
-| `presets` | `readonly DateRangePreset[]` | — | no | Quick choices: buttons beside the fields, which keep the focus. `[{ label: "Today", value: (today) => ({ start: today, end: today }) }]`. A press reports once and says the range once. A range outside `min` and `max` is reported and not moved. With them `className`, `style`, `ref` and native attributes go to the element around the fields and their buttons. |
+| `presets` | `readonly DateRangePreset[]` | — | no | Quick choices: buttons beside the fields, which keep the focus. `[{ label: "Today", value: (today) => ({ start: today, end: today }) }]`. A press reports once and says the range once. A range outside `min` and `max` is reported and not moved. With them `className`, `style`, `ref` and native attributes go to the element around the fields and their buttons. Choices that load later start as `[]`, or a field loses the focus when they come. |
 | `format` | `string` | — | no | How the dates are typed and shown: `"dd/MM/yyyy"`. Unset: `PsiProvider formats.dates.format`, then the locale's. A time is always the locale's. |
 | `clearable` | `boolean` | false | no | A button that empties both fields, while there is something in one. |
 | `problemMessage` | `((problem: DateRangePickerProblem) => string)` | (problem: DateRangePickerProblem) => MESSAGES[problem] | no | Words the browser's own message when a problem stops a form from being submitted. The defaults are English, and stand in for an empty string. |
@@ -54,7 +54,7 @@ Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `i
 | Tab | The start, the end, then the calendar button. |
 | Alt+Arrow Down | In either field: opens the calendar. |
 | Enter / Space | On a day: the first press is one end, the second the other, in either order, and closes the calendar; with time the calendar stays, with the focus on the day. |
-| Esc | Closes the calendar and keeps the range there was. |
+| Esc | Closes the calendar and keeps the range there was; with time, what is half typed in the panel goes. |
 | Tab in the calendar | With time: from the days to the start's time, the end's time, then to Done. Enter in a time takes it and closes the calendar. |
 | In the calendar | As in Calendar. |
 
