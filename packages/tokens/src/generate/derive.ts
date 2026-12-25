@@ -18,6 +18,7 @@ import {
 import { buildBrandPalette } from "./palette.js";
 import { CHART_SERIES_NAMES, chartFloorWarning, closestPair } from "./chart-series.js";
 import { checkDirection, DECLARED_PRESETS, describeDirection, directionSourceVar, DIRECTION_TOKENS } from "../direction.js";
+import { dangerLabelOverride } from "../emit/danger-label.js";
 import { hexFor, solveL } from "./solve.js";
 import type { BrandVector } from "./types.js";
 
@@ -268,6 +269,8 @@ function deriveMember(
   };
 
   const theme = assembleCustomerTheme(customerTheme);
+  // D215: written into the definition, so every way of using it carries it.
+  Object.assign(customerTheme.componentOverrides!, dangerLabelOverride(theme, palette, slots));
   const resolved = resolve(theme, palette, slots);
   const direction = checkDirection(theme, palette, slots);
 
