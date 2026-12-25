@@ -179,7 +179,7 @@ export const CallerOwned: Story = {
         filter={false}
         loading={loading}
         value={value}
-        onChange={setValue}
+        onValueChange={setValue}
         inputValue={text}
         onInputChange={(next) => {
           setText(next);

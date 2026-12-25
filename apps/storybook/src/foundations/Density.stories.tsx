@@ -243,13 +243,13 @@ function RestSample() {
       </Stack>
       <FieldStack data-testid="field-stack">
         <Field label="Desk">
-          <Combobox data-testid="combobox" options={desks} value={desk} onChange={setDesk} clearable />
+          <Combobox data-testid="combobox" options={desks} value={desk} onValueChange={setDesk} clearable />
         </Field>
         <Field label="Desk, size 32">
-          <Combobox data-testid="combobox-32" size={32} options={desks} value={desk} onChange={setDesk} />
+          <Combobox data-testid="combobox-32" size={32} options={desks} value={desk} onValueChange={setDesk} />
         </Field>
         <Field label="Books">
-          <Combobox data-testid="combobox-multiple" multiple options={desks} value={books} onChange={setBooks} />
+          <Combobox data-testid="combobox-multiple" multiple options={desks} value={books} onValueChange={setBooks} />
         </Field>
       </FieldStack>
       <FieldStack data-testid="field-stack-24" gap={24}>
@@ -315,8 +315,8 @@ export const Workbench: Story = {
               <FieldStack>
                 <Field label="Pair"><Select><option>EUR/USD</option><option>USD/JPY</option></Select></Field>
                 <Field label="Amount"><Input defaultValue="5,000,000" /></Field>
-                <Field label="Desk"><Combobox options={desks} value={desk} onChange={setDesk} clearable /></Field>
-                <Field label="Books"><Combobox multiple options={desks} value={books} onChange={setBooks} /></Field>
+                <Field label="Desk"><Combobox options={desks} value={desk} onValueChange={setDesk} clearable /></Field>
+                <Field label="Books"><Combobox multiple options={desks} value={books} onValueChange={setBooks} /></Field>
                 <Stack direction="row" gap={8}>
                   <Button variant="accent">Place order</Button>
                   <Button>Cancel</Button>

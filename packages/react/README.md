@@ -23,7 +23,7 @@ import { Button } from "@handamade/psi-react";
 import "@handamade/psi-react/styles";
 
 // Also import token styles in your app root — all four, not three.
-// utilities.css is required: .psi-container and the reduced-motion zeroing
+// utilities.css is required: .psi-container and the reduced-motion rule
 // live there, and omitting it renders a working build subtly wrong.
 import "@handamade/psi-tokens/base.css";
 import "@handamade/psi-tokens/light.css"; // or dark.css

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { spacingScale } from "../src/scales/spacing.js";
 import { sizeScale } from "../src/scales/sizes.js";
@@ -82,6 +83,16 @@ describe("scales", () => {
       ].join("\n");
       expect(css).toContain(block);
       expect(css.indexOf("--psi-motion-feedback-duration")).toBeGreaterThan(css.indexOf("--psi-ease-soft:"));
+    });
+
+    it("never says a duration is zero under reduced motion, since it is 0.01ms (D208)", async () => {
+      const { guidance } = await import("../src/guidance.js");
+      const { emitUtilitiesRoster } = await import("../scripts/emit-utilities.js");
+      const said = [JSON.stringify(guidance), emitUtilitiesRoster().note, ...["llms.txt", "README.md"].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"))];
+      for (const text of said) {
+        expect(text).toContain("0.01ms");
+        expect(text).not.toMatch(/\bzero(es|ed|ing)?\b[^.]{0,60}(duration|motion)|(duration|motion)[^.]{0,40}\bzero(es|ed|ing)?\b/i);
+      }
     });
 
     it("zeroes durations under prefers-reduced-motion (D30)", () => {

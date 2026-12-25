@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { MenuChoice } from "./MenuChoice.js";
 
 export interface MenuCheckboxItemProps {
@@ -15,6 +15,8 @@ export interface MenuCheckboxItemProps {
    * Pass `false` on each of several settings that a reader sets in one go
    * (D204). @default true */
   closeOnSelect?: boolean;
+  /** Forwarded ref to the item's `<button>` (D208). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /** A Menu item that turns one thing on or off (D193): a tick shows that it is
@@ -26,9 +28,11 @@ export function MenuCheckboxItem({
   onCheckedChange,
   disabled = false,
   closeOnSelect = true,
+  ref,
 }: MenuCheckboxItemProps) {
   return (
     <MenuChoice
+      ref={ref}
       role="menuitemcheckbox"
       checked={checked}
       disabled={disabled}

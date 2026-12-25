@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent, Ref } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./pagination.module.css";
 import { Button } from "../Button/Button.js";
@@ -8,6 +8,7 @@ import { Input } from "../Input/Input.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useEndFocus } from "../internal/useEndFocus.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 import { usePressedPager } from "../internal/usePressedPager.js";
 
@@ -148,7 +149,7 @@ export interface PaginationProps {
    * `onSelectionChange`, which are optional because `sortable`/`selectable`
    * gate whether they're meaningful, `Pagination` has no such gating boolean:
    * the prop is unconditionally meaningful, so a `Pagination` without it is a
-   * dead control (final review finding, D62).
+   * dead control (D62).
    */
   onPageChange: (page: number) => void;
   /**
@@ -223,6 +224,8 @@ export interface PaginationProps {
   /** Accessible name for the nav landmark. @default "Pagination" */
   "aria-label"?: string;
   className?: string;
+  /** Forwarded ref to the `<nav>` element (D208). */
+  ref?: Ref<HTMLElement>;
 }
 
 const defaultPageMessage = (page: number, pageCount: number) => `Page ${page} of ${pageCount}`;
@@ -274,6 +277,7 @@ export function Pagination({
   announce,
   "aria-label": ariaLabel,
   className,
+  ref,
 }: PaginationProps) {
   const words = useWords("Pagination");
   const voice = useVoice(announce);
@@ -295,6 +299,7 @@ export function Pagination({
   // D127: focus leaves an arrow that has reached an end for the current page's
   // button, whose aria-current tells a screen reader where the user landed.
   const navRef = useRef<HTMLElement>(null);
+  const setRef = useMergedRef(navRef, ref);
   const ends = useEndFocus(busy, `${effectivePage}/${pageCount}`, () => navRef.current?.querySelector<HTMLElement>('[aria-current="page"]'));
   const { status, press, release, onBlur } = usePageAnnouncement(
     voice,
@@ -433,7 +438,7 @@ export function Pagination({
   );
   return (
     <nav
-      ref={navRef}
+      ref={setRef}
       aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
       className={[styles.nav, parts && styles.lines, className].filter(Boolean).join(" ")}
       style={navStyle}

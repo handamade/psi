@@ -90,7 +90,7 @@ const CASES: Record<string, (ref: AnyRef) => ReactElement> = {
   Banner: (ref) => <Banner ref={ref}>A</Banner>,
   InlineAlert: (ref) => <InlineAlert ref={ref}>A</InlineAlert>,
   Checkbox: (ref) => <Checkbox ref={ref}>A</Checkbox>,
-  Combobox: (ref) => <Combobox ref={ref} aria-label="C" options={[]} value={null} onChange={noop} />,
+  Combobox: (ref) => <Combobox ref={ref} aria-label="C" options={[]} value={null} onValueChange={noop} />,
   Dialog: (ref) => <Dialog ref={ref} open={false} onClose={noop} title="T">B</Dialog>,
   Menu: (ref) => <Menu ref={ref} open={false} onClose={noop} trigger={<button>M</button>}>x</Menu>,
   Segment: (ref) => (

@@ -1,4 +1,5 @@
 import type { ValueFormat, ValueKind } from "@handamade/psi-react";
+import type { Ref } from "react";
 
 /** What a column holds; a chart formats every cell from it (D166). */
 export type ColumnKind = ValueKind;
@@ -92,4 +93,6 @@ export interface ChartProps {
   partialLabels?: PartialLabels;
   /** On the `<figure>`. */
   className?: string;
+  /** Forwarded ref to the `<figure>` (D208). */
+  ref?: Ref<HTMLElement>;
 }

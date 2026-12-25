@@ -113,7 +113,7 @@ interface TimerState {
  * (D65).
  *
  * This is the library's one stateful container, and the exception is
- * deliberately narrow. D50 and D53 rejected internal state for Dialog and Menu
+ * deliberately narrow. Psi rejected internal state for Dialog and Menu
  * because the consumer already owned the state that decided visibility — a
  * menu is open because a user clicked a trigger the consumer rendered. A toast
  * has no such owner: it is created by an outcome, not by a UI state, and it

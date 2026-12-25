@@ -113,6 +113,7 @@ export type { MenuRadioItemProps } from "./Menu/MenuRadioItem.js";
 export { MenuCheckboxItem } from "./Menu/MenuCheckboxItem.js";
 export type { MenuCheckboxItemProps } from "./Menu/MenuCheckboxItem.js";
 export { MenuSeparator } from "./Menu/MenuSeparator.js";
+export type { MenuSeparatorProps } from "./Menu/MenuSeparator.js";
 export { MenuText } from "./Menu/MenuText.js";
 export type { MenuTextProps } from "./Menu/MenuText.js";
 export { Table } from "./Table/Table.js";

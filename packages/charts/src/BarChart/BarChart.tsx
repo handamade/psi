@@ -164,7 +164,7 @@ export function BarChart(props: BarChartProps) {
     <ChartFrame
       label={label} titleAs={titleAs} view={props.view} defaultView={props.defaultView} onViewChange={props.onViewChange}
       legend={legend} empty={rows.length === 0} words={words}
-      table={table} className={props.className}
+      table={table} className={props.className} ref={props.ref}
     >
       <Plot label={label} keysLabel={words.keysLabel} active={active} readout={readout} tooltip={tooltip} measureRef={measureRef} layoutRef={layoutRef} announce={props.announce} onAnnounce={props.onAnnounce}>
         {width > 0 ? (

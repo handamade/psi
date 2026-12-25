@@ -38,7 +38,7 @@ export interface TabProps {
  *
  * `disabled` sets `aria-disabled` rather than the `disabled` attribute, so the
  * tab stays focusable and discoverable to assistive tech — the same choice
- * MenuItem made in D53. Since D131 the arrow keys reach it too; it takes
+ * MenuItem made (D53). The arrow keys reach it too; it takes
  * focus but never the selection.
  *
  * A tab with an address of its own is a link: with `href`, or with your router's

@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, Ref } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./cursor-pagination.module.css";
 import { Button } from "../Button/Button.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useEndFocus } from "../internal/useEndFocus.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
 import { usePressedPager } from "../internal/usePressedPager.js";
 import { IconChevronLeft, IconChevronRight } from "../icons/index.js";
@@ -50,6 +51,8 @@ export interface CursorPaginationProps {
   /** Accessible name for the nav landmark. @default "Pagination" */
   "aria-label"?: string;
   className?: string;
+  /** Forwarded ref to the `<nav>` element (D208). */
+  ref?: Ref<HTMLElement>;
 }
 
 const defaultPageMessage = (page: number) => `Page ${page}`;
@@ -81,6 +84,7 @@ export function CursorPagination({
   busy = false,
   "aria-label": ariaLabel,
   className,
+  ref,
 }: CursorPaginationProps) {
   const words = useWords("CursorPagination");
   const voice = useVoice(announce);
@@ -89,6 +93,7 @@ export function CursorPagination({
   const previousRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const nextRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const setRef = useMergedRef(navRef, ref);
   const ends = useEndFocus(busy, `${hasPrevious}/${hasNext}`, (ended) => {
     const other = ended === previousRef.current ? nextRef.current : previousRef.current;
     return other instanceof HTMLButtonElement && !other.disabled ? other : null;
@@ -122,7 +127,7 @@ export function CursorPagination({
 
   return (
     <nav
-      ref={navRef}
+      ref={setRef}
       aria-label={ariaLabel ?? words["aria-label"] ?? "Pagination"}
       className={[styles.nav, className].filter(Boolean).join(" ")}
       data-busy={busy || undefined}

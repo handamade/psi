@@ -271,7 +271,7 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-popup { padding: var(--psi-popup-padding); border: var(--psi-border-width) solid var(--psi-popup-border); border-radius: var(--psi-popup-radius); background: var(--psi-popup-bg); color: var(--psi-popup-fg); box-shadow: var(--psi-popup-shadow); }`);
 
   lines.push("");
-  lines.push("  /* Reduced motion (D30): zero every duration token; anything driven by");
+  lines.push("  /* Reduced motion (D30): every duration token is 0.01ms; anything driven by");
   lines.push("     --psi-duration-* complies for free. psi.utilities wins over psi.base. */");
   lines.push("  @media (prefers-reduced-motion: reduce) {");
   lines.push("    :root {");
@@ -422,7 +422,7 @@ export function emitUtilitiesRoster(): {
 
   return {
     note:
-      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control, .psi-focus-ring, .psi-popup) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the reduced-motion duration zeroing live there.",
+      "Every utility class shipped in utilities.css, generated from the same source as the CSS (D79). Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control, .psi-focus-ring, .psi-popup) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value (D94). Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the rule that makes every duration 0.01ms under prefers-reduced-motion live there.",
     families,
     classes: [...new Set(families.flatMap((f) => f.classes))].sort(),
   };

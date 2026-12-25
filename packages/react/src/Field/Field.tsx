@@ -110,7 +110,7 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
 
 /** Labeled form-row wrapper: label above, or beside with `labelPosition` (D115), control, one message line below —
  * description normally, error when set (a polite live region unless
- * `announce={false}`; the description is not one, D175).
+ * `announce={false}`; the description is not one) (D175).
  * Auto-wires id/aria-describedby/aria-invalid/required into Input, NumberInput, DatePicker, Select,
  * Textarea, FileInput, Combobox, Checkbox and Switch (D49, D135); the Field's values win over the
  * control's own props (D135). A RadioGroup, a SegmentedControl or a

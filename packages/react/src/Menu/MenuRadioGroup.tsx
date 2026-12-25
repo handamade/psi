@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 interface MenuRadioGroupContextValue {
   value: string;
@@ -23,15 +23,17 @@ export interface MenuRadioGroupProps {
   "aria-label"?: string;
   /** The id of the element that names the group, such as a `MenuText` above it. */
   "aria-labelledby"?: string;
+  /** Forwarded ref to the group element (D208). */
+  ref?: Ref<HTMLDivElement>;
 }
 
 /** The items of a Menu that pick one value of several (D193): a colour mode, a
  * sort order. The chosen one has a tick, and choosing one closes the menu.
  * Controlled, like Menu. For a setting that should stay in view use
  * `SegmentedControl`, and in a form `Select` or `RadioGroup`. */
-export function MenuRadioGroup({ children, value, onValueChange, ...name }: MenuRadioGroupProps) {
+export function MenuRadioGroup({ children, value, onValueChange, ref, ...name }: MenuRadioGroupProps) {
   return (
-    <div role="group" aria-label={name["aria-label"]} aria-labelledby={name["aria-labelledby"]} data-psi-menu-radio-group="">
+    <div ref={ref} role="group" aria-label={name["aria-label"]} aria-labelledby={name["aria-labelledby"]} data-psi-menu-radio-group="">
       <MenuRadioGroupContext.Provider value={{ value, onValueChange }}>{children}</MenuRadioGroupContext.Provider>
     </div>
   );

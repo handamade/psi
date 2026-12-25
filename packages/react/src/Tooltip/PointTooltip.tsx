@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 import { useEscapeToDismiss } from "../internal/popup/useEscapeToDismiss.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import styles from "./tooltip.module.css";
 
 export interface PointTooltipProps {
@@ -42,6 +43,8 @@ export interface PointTooltipProps {
   onDismiss?: () => void;
   /** On the bubble. */
   className?: string;
+  /** Forwarded ref to the bubble, which is there only while `open` (D208). */
+  ref?: Ref<HTMLDivElement>;
 }
 
 /** Where to centre a bubble `width` wide over `x`, so that it stays inside a
@@ -69,8 +72,10 @@ export function PointTooltip({
   onAnnounce,
   onDismiss,
   className,
+  ref,
 }: PointTooltipProps) {
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const setRef = useMergedRef(bubbleRef, ref);
   const [left, setLeft] = useState(x);
 
   const measure = () => {
@@ -121,7 +126,7 @@ export function PointTooltip({
     <>
       {open && (
         <div
-          ref={bubbleRef}
+          ref={setRef}
           aria-hidden="true"
           data-placement={placement}
           className={[styles.bubble, styles.point, placement === "bottom" && styles.pointBottom, className]

@@ -18,10 +18,10 @@ export default function ComboboxBasic() {
   return (
     <FieldStack>
       <Field label="Ships from" controlWidth={240}>
-        <Combobox options={cities} value={city} onChange={setCity} clearable />
+        <Combobox options={cities} value={city} onValueChange={setCity} clearable />
       </Field>
       <Field label="Stops" controlWidth={320}>
-        <Combobox multiple options={cities} value={stops} onChange={setStops} placeholder="Add a city" />
+        <Combobox multiple options={cities} value={stops} onValueChange={setStops} placeholder="Add a city" />
       </Field>
     </FieldStack>
   );

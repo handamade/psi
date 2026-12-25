@@ -58,7 +58,7 @@ describe("charts manifest", () => {
     expect(fields["TypedTable.rows"]!.type).toBe("Row[]");
     expect(fields["Column.kind"]).toMatchObject({ type: '"label" | "time" | "money" | "count" | "rate" | "percent"', required: true });
     expect(fields["Column.grain"]!.type).toBe('"second" | "minute" | "hour" | "day" | "week" | "month" | "year"');
-    expect(fields["Column.notation"]).toMatchObject({ type: '"standard" | "compact" | "short"', required: false, default: '"standard"' });
+    expect(fields["Column.notation"]).toMatchObject({ type: '"standard" | "compact" | "short"', required: false, default: "standard" });
     for (const t of types) for (const f of t.fields) expect(f.description, `${t.name}.${f.name}`).not.toBe("");
   });
 

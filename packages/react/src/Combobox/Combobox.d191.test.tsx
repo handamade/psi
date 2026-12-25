@@ -69,7 +69,7 @@ describe.each([false, true])("disabled while open (D191, StrictMode %s)", (stric
   it("cancels an unfinished edit: the picked label comes back and the value stands", async () => {
     const onChange = vi.fn();
     const ui = (disabled: boolean) =>
-      show(<Combobox aria-label="City" options={page} defaultValue="ams" disabled={disabled} onChange={onChange} />);
+      show(<Combobox aria-label="City" options={page} defaultValue="ams" disabled={disabled} onValueChange={onChange} />);
     const { rerender } = render(ui(false));
     const input = screen.getByRole("combobox");
     for (const typed of ["xy", ""]) {

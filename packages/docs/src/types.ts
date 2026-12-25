@@ -4,7 +4,7 @@ export interface PropInfo {
   name: string;
   type: string;
   required: boolean;
-  default: string | number | null;
+  default: string | number | boolean | null;
   description: string;
 }
 
@@ -14,7 +14,7 @@ export interface HookMember {
   name: string;
   type: string;
   required: boolean;
-  default: string | null;
+  default: string | number | boolean | null;
   description: string;
 }
 

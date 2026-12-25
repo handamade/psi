@@ -1,5 +1,5 @@
 import { Segment, SegmentedControl, TabPanel, Tabs, TabsBar, Text } from "@handamade/psi-react";
-import { memo, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { cx } from "./cx";
 import { Legend, type LegendItem } from "./Legend";
 import { checkStyles } from "./stylesCheck";
@@ -18,6 +18,7 @@ export interface ChartFrameProps {
   words: Pick<ChartWords, "emptyLabel" | "chartTabLabel" | "tableTabLabel" | "viewLabel">;
   table: ReactNode;
   className?: string;
+  ref?: Ref<HTMLElement>;
   children: ReactNode;
 }
 
@@ -31,9 +32,10 @@ const WhileShown = memo(
 
 /** A chart's frame (D166): a figure named by its title, with D165's TabsBar holding the title, the legend and the Chart/Table switch. */
 export function ChartFrame(props: ChartFrameProps) {
-  const { label, titleAs, view, defaultView, onViewChange, legend, empty, words, table, className, children } = props;
+  const { label, titleAs, view, defaultView, onViewChange, legend, empty, words, table, className, ref, children } = props;
   const titleId = useId();
   const figureRef = useRef<HTMLElement>(null);
+  useImperativeHandle(ref, () => figureRef.current!, []);
   const [own, setOwn] = useState<ChartView>(defaultView ?? "chart");
   const current = view ?? own;
   useEffect(() => {

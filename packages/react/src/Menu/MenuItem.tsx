@@ -1,7 +1,8 @@
 import { cloneElement, useContext, useEffect, useRef } from "react";
-import type { MouseEvent, ReactNode } from "react";
+import type { MouseEvent, ReactNode, Ref } from "react";
 import { joinClass, linkChild, linkLabel, opensElsewhere, useNestedLinkWarning } from "../internal/link/linkChild.js";
 import { useLinkHref } from "../internal/useLinkHref.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 import { MenuContext } from "./Menu.js";
 import styles from "./menu.module.css";
 
@@ -26,6 +27,9 @@ export interface MenuItemProps {
   /** Stays reachable by the keyboard, and does nothing when chosen. A link then
    * has no address. @default false */
   disabled?: boolean;
+  /** Forwarded ref to the item's `<button>`, or to its `<a>` when it is a link
+   * (D208). */
+  ref?: Ref<HTMLButtonElement | HTMLAnchorElement>;
 }
 
 /** One action in a Menu, or one link (D204). An action is a real <button>, so
@@ -49,16 +53,18 @@ export function MenuItem({
   rel,
   variant = "neutral",
   disabled = false,
+  ref,
 }: MenuItemProps) {
   const { close } = useContext(MenuContext);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const itemRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   // Without onSelect a single element can only be the link.
   const link = href === undefined ? linkChild(children, onSelect === undefined) : null;
+  const setRef = useMergedRef(itemRef, ref, link?.props.ref as Ref<HTMLButtonElement | HTMLAnchorElement> | undefined);
   // A press can disable its own item, and the browser follows the link after.
   const liveHref = useLinkHref(href, disabled);
   const idle = onSelect === undefined && href === undefined && link === null;
 
-  useNestedLinkWarning(buttonRef, "MenuItem");
+  useNestedLinkWarning(itemRef, "MenuItem");
   useEffect(() => {
     if (!idle || process.env.NODE_ENV === "production") return;
     console.warn("Psi MenuItem: this item does nothing. Pass onSelect, href, or your router's link as the only child.");
@@ -83,6 +89,8 @@ export function MenuItem({
   if (link && !disabled) {
     return cloneElement(link, {
       ...shared,
+      // Only when asked for: a link of the app's own may not take one.
+      ...(ref ? { ref: setRef } : {}),
       className: joinClass(link.props.className, styles.item),
       onClick: (event: MouseEvent<HTMLAnchorElement>) => {
         link.props.onClick?.(event);
@@ -92,14 +100,14 @@ export function MenuItem({
   }
   if (href !== undefined || link) {
     return (
-      <a {...shared} href={link ? undefined : liveHref} target={target} rel={rel} className={styles.item} onClick={follow}>
+      <a ref={ref as Ref<HTMLAnchorElement>} {...shared} href={link ? undefined : liveHref} target={target} rel={rel} className={styles.item} onClick={follow}>
         {link ? linkLabel(link) : children}
       </a>
     );
   }
   return (
     <button
-      ref={buttonRef}
+      ref={setRef}
       type="button"
       {...shared}
       className={styles.item}

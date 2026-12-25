@@ -6,9 +6,11 @@ import { ChipGroupContext } from "./ChipGroupContext.js";
 import styles from "./chip.module.css";
 
 export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "type" | "aria-pressed"> {
-  /** The label, a word or two. A `Count` may follow it, after a space on the
-   * same line or a `{" "}`. */
+  /** The label, a word or two. */
   children?: ReactNode;
+  /** A `<Count>` after the label (D208), as on a `Tab`. Its text joins the
+   * chip's name ("Open 12"). */
+  count?: ReactNode;
   /** Which value of its `ChipGroup` the chip stands for. The group then holds
    * whether it is on. */
   value?: string;
@@ -39,6 +41,7 @@ const sizeClass = { 24: styles.size24, 32: styles.size32, 40: styles.size40, 48:
  * of two to four views, where one is always chosen, `SegmentedControl`. */
 export function Chip({
   children,
+  count,
   value,
   selected,
   defaultSelected = false,
@@ -57,6 +60,7 @@ export function Chip({
   const on = grouped ? group.values.includes(value) : (selected ?? uncontrolled);
   const blocked = isAriaDisabled(ariaDisabled);
   const px = size ?? group?.size;
+  const counted = count !== undefined && count !== null && count !== false;
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
@@ -81,7 +85,10 @@ export function Chip({
         .join(" ")}
     >
       {on && <IconCheck className={styles.check} />}
-      <span className={styles.label}>{children}</span>
+      <span className={styles.label}>
+        {children}
+        {counted && <> {count}</>}
+      </span>
     </button>
   );
 }

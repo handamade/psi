@@ -101,7 +101,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["CheckboxGroup in Field group with an error (D199)", <Field group label="Notify me by" required error="Pick one."><CheckboxGroup><Checkbox value="a" description="To your address.">Email</Checkbox><Checkbox value="b">Push</Checkbox></CheckboxGroup></Field>],
   ["CheckboxGroup in a Field (D199)", <Field label="Notify me by" description="Pick one or more."><CheckboxGroup><Checkbox value="a">Email</Checkbox></CheckboxGroup></Field>],
   ["Chip (D206)", <Chip defaultSelected>Unread</Chip>],
-  ["ChipGroup (D206)", <ChipGroup aria-label="Status" defaultValue="open"><Chip value="open">Open <Count value={3} /></Chip><Chip value="paid" aria-disabled>Paid</Chip></ChipGroup>],
+  ["ChipGroup (D206)", <ChipGroup aria-label="Status" defaultValue="open"><Chip value="open" count={<Count value={3} />}>Open</Chip><Chip value="paid" aria-disabled>Paid</Chip></ChipGroup>],
   ["ChipGroup in a Field (D206)", <Field label="Status" description="Pick any."><ChipGroup multiple defaultValue={["open"]}><Chip value="open">Open</Chip></ChipGroup></Field>],
   ["Divider (D206)", <Stack><Text>One</Text><Divider /><Text>Two</Text><Divider decorative /><Text>Three</Text></Stack>],
   ["ButtonGroup (D206)", <ButtonGroup aria-label="Invoice"><Button iconEnd={<IconSimCard />}>Send</Button><IconButton aria-label="More"><IconSimCard aria-hidden="true" /></IconButton></ButtonGroup>],

@@ -74,8 +74,8 @@ export interface TabsProps {
   handleRef?: Ref<TabsHandle>;
 }
 
-/** Tab set root (D67) — holds no selection state of its own, following D50,
- * D53 and D62: `value` and `onValueChange` are required and there is no
+/** Tab set root (D67) — holds no selection state of its own, as Dialog, Menu
+ * and Table hold none: `value` and `onValueChange` are required and there is no
  * `defaultValue`.
  *
  * Values are strings rather than indices because an index breaks the moment a
