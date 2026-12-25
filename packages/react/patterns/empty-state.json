@@ -1,6 +1,6 @@
 {
   "id": "empty-state",
-  "intent": "Placeholder shown when a list has no results, distinguishing an empty filter from an empty dataset",
+  "intent": "Placeholder shown when a list has no results, distinguishing an empty filter from an empty dataset. The headline is one level under the heading it belongs to: h2 straight under the page's title, h3 in a section that has an h2 of its own. The level changes what a screen reader hears, never the size",
   "match": [
     "empty state",
     "no results",
@@ -26,7 +26,7 @@
               {
                 "component": "Text",
                 "props": {
-                  "as": "h3",
+                  "as": "{param:heading-level}",
                   "size": 16,
                   "weight": "medium"
                 },
@@ -52,7 +52,18 @@
       ]
     }
   },
-  "parameters": [],
+  "parameters": [
+    {
+      "key": "heading-level",
+      "ask": "Which heading is this list under? The page's title (h1): h2. A section with an h2: h3. A part with an h3: h4.",
+      "options": [
+        "h2",
+        "h3",
+        "h4"
+      ],
+      "default": "h2"
+    }
+  ],
   "content": {
     "headline": "[nothing matches these filters]",
     "explanation": "[say whether the dataset is empty or the filters are too narrow]",

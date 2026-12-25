@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { attributesByComponent } from "./pattern-bindings.js";
@@ -128,12 +128,24 @@ describe("validatePatterns (one case per D48 error class)", () => {
   it("5b: unrecognized cardinality is a defensive throw, not silently accepted", () => {
     const weird: ManifestComponent = {
       name: "Weird",
-      slots: [{ name: "body", accepts: {}, cardinality: "2..3", order: 1 }],
+      slots: [{ name: "body", accepts: {}, cardinality: "two", order: 1 }],
       props: [],
     };
     expect(() =>
       validatePatterns([base({ compose: { component: "Weird" } })], [...components, weird], contracts),
-    ).toThrow(/slot "body".*unrecognized cardinality "2\.\.3"/);
+    ).toThrow(/slot "body".*unrecognized cardinality "two"/);
+  });
+  it("5c: an exact and a bounded count (D216)", () => {
+    const pair = (cardinality: string, count: number) =>
+      validatePatterns(
+        [base({ compose: { component: "Pair", slots: { body: Array.from({ length: count }, () => ({ component: "Tag" })) } } })],
+        [...components, { name: "Pair", slots: [{ name: "body", accepts: {}, cardinality }], props: [] }],
+        contracts,
+      );
+    expect(() => pair("2..2", 2)).not.toThrow();
+    for (const count of [1, 3]) expect(() => pair("2..2", count)).toThrow(`requires cardinality 2..2 but got ${count} entries`);
+    expect(() => pair("2..4", 4)).not.toThrow();
+    expect(() => pair("2..4", 5)).toThrow(/requires cardinality 2\.\.4/);
   });
   it("6: param referenced but undeclared, and declared but unreferenced", () => {
     expect(() => ok(base({ compose: { component: "Button", props: { size: "{param:size}" } } }))).toThrow(/param "size".*not declared/);
@@ -203,6 +215,35 @@ describe("validatePatterns (one case per D48 error class)", () => {
   });
 });
 
+describe("an icon in a slot (D216)", () => {
+  const nav: ManifestComponent = {
+    name: "NavItem",
+    slots: [
+      { name: "icon", accepts: {}, cardinality: "0..1" },
+      { name: "count", accepts: { components: ["Tag"] }, cardinality: "0..1" },
+      { name: "body", accepts: {}, cardinality: "0..*" },
+    ],
+    props: [],
+  };
+  const withIcon = (icon: Record<string, unknown>, slot = "icon") =>
+    base({ state: [{ key: "open", initial: false }], compose: { component: "NavItem", props: { "aria-expanded": "{state:open}" }, slots: { [slot]: [icon] } } });
+  const check = (p: Pattern) => validatePatterns([p], [...components, nav], contracts, ["IconSettings"]);
+
+  it("is a node named by the icon, rendered as the prop and imported", () => {
+    const p = withIcon({ component: "IconSettings" });
+    expect(check(p)).toEqual({ gaps: {} });
+    const preset = renderPreset(p, [...components, nav])!;
+    expect(preset).toContain("icon={<IconSettings />}");
+    expect(preset).toContain('import { IconSettings, NavItem } from "@handamade/psi-react";');
+  });
+
+  it("refuses a name that is no icon, anything on the icon, and a slot that takes other parts", () => {
+    expect(() => check(withIcon({ component: "IconNope" }))).toThrow(/unknown component "IconNope"/);
+    expect(() => check(withIcon({ component: "IconSettings", props: { size: 20 } }))).toThrow(/icon "IconSettings" takes no props, slots or content/);
+    expect(() => check(withIcon({ component: "IconSettings" }, "count"))).toThrow(/slot "count" does not accept component "IconSettings"/);
+  });
+});
+
 describe("real patterns/ + real dist/manifest.json (D62-D63)", () => {
   it("data-table and table-pagination are unblocked once Table and Pagination ship", () => {
     const root = join(import.meta.dirname, "..");
@@ -220,7 +261,8 @@ describe("real patterns/ + real dist/manifest.json (D62-D63)", () => {
         components: Record<string, number>;
       },
     );
-    validatePatterns(patterns, manifest.components, contracts, [], attributes);
+    const icons = readdirSync(join(root, "src", "icons")).map((f) => f.replace(/\.tsx$/, ""));
+    validatePatterns(patterns, manifest.components, contracts, icons, attributes);
     const builtPatterns = patterns.map((p) => ({
       id: p.id,
       gaps: p.gaps,

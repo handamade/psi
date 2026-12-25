@@ -20,6 +20,9 @@ export interface PageHeadingProps extends HTMLAttributes<HTMLHeadingElement> {
  * keeps the page one block padding below the header and below a banner
  * alike (D113). Actions for the page go in `actions`, never inside the
  * heading; `className`, `ref` and every other prop stay on the `h1` (D182).
+ * A sentence about the page is a `Text tone="secondary"` right after the
+ * heading, the two in a `Stack gap={4}`, never inside the heading or `actions`:
+ * the title alone is the page's name (D216).
  * Sub-headings are `Text as="h2"` or `"h3"`. */
 export function PageHeading(props: PageHeadingProps) {
   const { className, children, actions, ref, ...rest } = props;

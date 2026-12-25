@@ -2,7 +2,7 @@ import { nearest } from "../nearest.js";
 import type { DataTypeEntry } from "../types.js";
 import { clip, literalUnion, show } from "./literal.js";
 import type { AnyNode } from "./parse.js";
-import type { Attr, RuleContext } from "./rules.js";
+import type { Attr, Element, RuleContext } from "./rules.js";
 
 /** D205: the object a prop such as a chart's `data` takes, checked against the
  * types the manifest states. Only what is written in the code can be judged:
@@ -173,8 +173,27 @@ function plain(n: AnyNode): string | null {
 }
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-/** Checks an attribute whose prop takes one of `types`. False when it does not,
- * so the caller's own rules apply. */
+/** The chart props whose value is a column's key, or a list of them (D216). A
+ * test holds this list to the charts' own descriptions. */
+export const COLUMN_PROPS = new Set(["x", "y", "field", "series", "other", "compare", "keys"]);
+/** The type of the data those props look in. */
+const TABLE = "TypedTable";
+
+/** An object's field when the object is written out: undefined when it has
+ * none, null when a spread or a computed key may give it one. */
+function fieldOf(object: AnyNode, name: string): AnyNode | null | undefined {
+  let found: AnyNode | undefined;
+  for (const p of object.properties as AnyNode[]) {
+    if (p.type !== "ObjectProperty" || p.computed === true) return null;
+    const key = p.key as AnyNode;
+    if ((key.type === "Identifier" ? key.name : key.value) === name) found = p.value as AnyNode;
+  }
+  return found;
+}
+
+/** `attribute` checks one whose prop takes one of `types`: false when it does
+ * not, so the caller's own rules apply. `columns` checks an element's props
+ * that name a column of its data (D216). */
 export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ctx: RuleContext) {
   const byName = new Map(types.map((t) => [t.name, t]));
   interface Written {
@@ -290,11 +309,65 @@ export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ct
     }
   }
 
-  return (component: string, attr: Attr, type: string): boolean => {
+  /** The keys a table's columns have. Null when any of them cannot be read. */
+  function keysOf(table: AnyNode): string[] | null {
+    if (table.type !== "ObjectExpression") return null;
+    const given = fieldOf(table, "columns");
+    const columns = given && written(given, "Column[]", false).node;
+    if (!columns || columns.type !== "ArrayExpression") return null;
+    // Many charts can share one list of columns.
+    if (!keysRead.has(columns)) keysRead.set(columns, readKeys(columns));
+    return keysRead.get(columns)!;
+  }
+
+  const keysRead = new Map<AnyNode, string[] | null>();
+  function readKeys(columns: AnyNode): string[] | null {
+    const keys: string[] = [];
+    for (const item of columns.elements as Array<AnyNode | null>) {
+      const column = item && item.type !== "SpreadElement" ? written(item, "Column", false).node : null;
+      const key = column?.type === "ObjectExpression" ? fieldOf(column, "key") : null;
+      const name = key && written(key, "string", false).node;
+      if (!name || name.type !== "StringLiteral") return null;
+      keys.push(name.value as string);
+    }
+    // No columns at all is data that has not come yet, not a wrong name.
+    return keys.length > 0 ? keys : null;
+  }
+
+  function attribute(component: string, attr: Attr, type: string): boolean {
     if (!byName.has(type)) return false;
     const container = attr.node.value as AnyNode | null;
     if (container?.type !== "JSXExpressionContainer") return true;
     check(container.expression as AnyNode, type, true, `\`${attr.name}\` on \`${component}\``, attr.node);
     return true;
-  };
+  }
+
+  function columns(el: Element): void {
+    // A spread may bring other data, or another column.
+    if (el.spread || !byName.has(TABLE)) return;
+    const props = new Map(el.component.props.map((p) => [p.name, p.type]));
+    const data = el.attrs.find((a) => props.get(a.name) === TABLE)?.node.value as AnyNode | null | undefined;
+    if (data?.type !== "JSXExpressionContainer") return;
+    const keys = keysOf(written(data.expression as AnyNode, TABLE, true).node);
+    if (!keys) return;
+
+    for (const attr of el.attrs) {
+      if (!COLUMN_PROPS.has(attr.name) || !props.has(attr.name)) continue;
+      const container = attr.node.value as AnyNode | null;
+      const value = container?.type === "JSXExpressionContainer" ? written(container.expression as AnyNode, "names", false).node : container;
+      const items = value?.type === "ArrayExpression" ? (value.elements as Array<AnyNode | null>) : [value];
+      for (const item of items) {
+        const node = item && item.type !== "SpreadElement" ? written(item, "string", false).node : null;
+        if (node?.type !== "StringLiteral" || keys.includes(node.value as string)) continue;
+        const name = node.value as string;
+        ctx.find(attr.node, "unknown-column", () => {
+          const near = nearest(name, keys);
+          const has = `Its columns are ${keys.slice(0, 12).map((k) => `\`${clip(k)}\``).join(", ")}${keys.length > 12 ? ", …" : ""}.`;
+          return `\`${attr.name}\` on \`${el.component.name}\` names \`${clip(name)}\`, which is no column of its data${near ? `; did you mean \`${clip(near)}\`?` : `. ${has}`}`;
+        });
+      }
+    }
+  }
+
+  return { attribute, columns };
 }

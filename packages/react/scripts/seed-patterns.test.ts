@@ -234,6 +234,18 @@ describe("declared affordances resolve (D71)", () => {
     expect(icons).toContain("IconMoreHorizontal");
   });
 
+  it("row-actions names its row, and app-shell folds its sidebar with an icon button and has icons to fold to (D216)", () => {
+    const row = renderPreset(patterns.find((p) => p.id === "row-actions")!, manifest.components)!;
+    expect(row).toContain("aria-label={label}");
+    expect(row).toContain("  label: string;");
+    expect(row.match(/aria-label/g)).toHaveLength(1); // the menu is named by its button (D179)
+
+    const shell = renderPreset(patterns.find((p) => p.id === "app-shell")!, manifest.components)!;
+    expect(shell).toMatch(/<IconButton\s+aria-controls="sidebar"[^>]*aria-label="Menu"/);
+    expect(shell).toContain("<IconMenu />");
+    expect(shell.match(/icon=\{<Icon\w+ \/>\}/g)).toHaveLength(3); // each top-level entry
+  });
+
   it("would block row-actions if the icon vanished", () => {
     // The guard, exercised: strip the roster and the pattern must go blocked.
     // Without this the test above only proves the icon is present today.

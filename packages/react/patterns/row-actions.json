@@ -1,6 +1,6 @@
 {
   "id": "row-actions",
-  "intent": "List or table row with an icon-only actions menu, including a destructive item — hand the destructive item's confirmation off to the destructive-confirm pattern",
+  "intent": "List or table row with an icon-only actions menu, including a destructive item — hand the destructive item's confirmation off to the destructive-confirm pattern. Every row has this menu, so the button names its row (label: \"Actions for Aurora\"), and the menu takes its name from the button",
   "match": [
     "row actions",
     "per-row actions",
@@ -12,7 +12,6 @@
     "component": "Menu",
     "props": {
       "placement": "{param:placement}",
-      "aria-label": "{content:trigger-label}",
       "open": "{state:open}",
       "onClose": "{set:open:false}"
     },
@@ -22,7 +21,7 @@
           "component": "IconButton",
           "props": {
             "variant": "ghost",
-            "aria-label": "{content:trigger-label}",
+            "aria-label": "{input:label}",
             "onClick": "{toggle:open}",
             "aria-expanded": "{state:open}"
           },
@@ -70,7 +69,6 @@
     }
   ],
   "content": {
-    "trigger-label": "Actions",
     "trigger-icon": "the ellipsis glyph",
     "edit-label": "Edit",
     "duplicate-label": "Duplicate",
@@ -83,6 +81,11 @@
     }
   ],
   "inputs": [
+    {
+      "key": "label",
+      "type": "string",
+      "story": "Actions for Aurora"
+    },
     {
       "key": "onEdit",
       "type": "() => void"

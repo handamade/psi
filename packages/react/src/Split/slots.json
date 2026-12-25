@@ -3,7 +3,7 @@
     {
       "name": "body",
       "accepts": { "components": ["SplitPane"] },
-      "cardinality": "1..*",
+      "cardinality": "2..2",
       "order": 1
     }
   ]

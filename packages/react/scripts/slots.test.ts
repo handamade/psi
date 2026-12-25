@@ -31,6 +31,13 @@ describe("loadSlotContracts", () => {
     expect(out.B).toEqual([]);
   });
 
+  it("takes an exact or a bounded count, and refuses anything else (D216)", () => {
+    const load = (cardinality: string) =>
+      loadSlotContracts(fixture({ "A/slots.json": { slots: [{ name: "body", accepts: {}, cardinality }] } }), ["A"]);
+    for (const good of ["0..1", "1..1", "0..*", "1..*", "2..2", "2..4"]) expect(() => load(good), good).not.toThrow();
+    for (const bad of ["3..2", "0..0", "*", "2", "1..", "one"]) expect(() => load(bad), bad).toThrow(/unrecognized cardinality/);
+  });
+
   it("throws on a slot accepting an unknown component", () => {
     const dir = fixture({
       "A/slots.json": { slots: [{ name: "x", accepts: { components: ["Ghost"] }, cardinality: "0..1" }] },

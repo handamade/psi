@@ -33,8 +33,9 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
       description:
         "Keyword search over Psi components, icons (by name or by what they show), hooks, " +
         "composition patterns, semantic tokens, utility classes, the charts' data format, and guidance topics. Returns compact briefs " +
-        "with ids for the get tool. Empty query returns an overview: topics, every " +
-        "component by name, the icon count, and the patterns.",
+        "with ids for the get tool. Empty query returns an overview: one row for each kind, " +
+        "naming every topic, guide, component and pattern. A token is found by its CSS name too " +
+        "('--psi-bg-primary'), and any other --psi-* name finds the page about it.",
       inputSchema: z.object({ query: z.string().max(500).describe("Keywords, e.g. 'button variants' or 'bg token'") }),
     },
     async ({ query }) => ({
@@ -119,9 +120,9 @@ export function createPsiServer(store: Store, version: string, index: CheckIndex
       description:
         "Report where a JSX snippet uses Psi wrongly: a name Psi does not export, an unknown " +
         "prop, a value outside a prop's allowed values (size=\"md\", variant=\"primary\"), a " +
-        "missing required prop, a child a slot does not accept, a component without the " +
-        "accessible name it needs, an aria-* or data-* attribute that a component drops, or a wrong field in a " +
-        "chart's data. Icons are checked too. At most 50 problems are listed. Reports only; never rewrites the code. Spreads and computed " +
+        "missing required prop, a child a slot does not accept, too few or too many of them, a component without the " +
+        "accessible name it needs, an aria-* or data-* attribute that a component drops, a wrong field in a " +
+        "chart's data, or a chart prop that names a column the data does not have. Icons are checked too. At most 50 problems are listed. Reports only; never rewrites the code. Spreads and computed " +
         "values are listed as skipped, not guessed.",
       inputSchema: z.object({
         code: z.string().describe("TSX or JSX: a module, or one or more elements. At most 20000 characters."),

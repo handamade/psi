@@ -223,7 +223,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   PageHeading: {
     keyboard: [{ keys: "Tab", behavior: "Not focusable." }],
     notes:
-      "Renders the page's one h1 (D118). Use one per screen, as the first thing in the page: inside an AppShell, the page's first child, after any banner. Sub-headings are Text as=\"h2\" or \"h3\". It has no as or size prop, because a page heading is always the h1. actions renders beside the h1, never inside it, so the heading's name stays the title alone; in the DOM and the tab order they come after it, in one row or under it (D182).",
+      "Renders the page's one h1 (D118). Use one per screen, as the first thing in the page: inside an AppShell, the page's first child, after any banner. Sub-headings are Text as=\"h2\" or \"h3\". It has no as or size prop, because a page heading is always the h1. actions renders beside the h1, never inside it, so the heading's name stays the title alone; in the DOM and the tab order they come after it, in one row or under it (D182). A sentence about the page is a Text after the heading, not part of it, so the page's name stays short (D216).",
   },
   Toolbar: {
     keyboard: [

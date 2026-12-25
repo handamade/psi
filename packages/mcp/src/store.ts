@@ -10,15 +10,16 @@ export interface Brief {
   summary: string;
 }
 
-/** A pattern or topic row in the empty-query overview: a `Brief` without
- * `title`, which for both only repeats the id after its prefix (D100 for
- * patterns, D169 for topics). At the derived intro cap of 0 the title was a
- * quarter of a pattern's row, and the row is all the overview can no longer
- * shorten. */
+/**
+ * What a pattern or topic row of the overview was until 0.49.0, when it had
+ * one row for each of them (D100, D169).
+ *
+ * @deprecated Every row of the overview is a `Brief` now (D216).
+ */
 export type OverviewPatternBrief = Omit<Brief, "title">;
 
-/** What `search()` returns: stored briefs for a keyword query; for the empty
- * query, the overview, where pattern and topic rows are `OverviewPatternBrief`. */
+/** What `search()` returns: a `Brief` for each hit, and for the empty query
+ * the overview, one `Brief` for each kind. */
 export type SearchBrief = Brief | OverviewPatternBrief;
 
 export type DocKind = "component" | "tokens" | "guide" | "token" | "pattern" | "topic" | "icon" | "icons" | "hook" | "type" | "upgrade" | "utility";
@@ -44,39 +45,19 @@ const MAX_RESULTS = 20;
  * asserted by __tests__/store.test.ts's "stays within the response budget". */
 const RESPONSE_BUDGET = 6000;
 
-/** How the empty-query overview divides its budget across kinds. Topics,
- * patterns, and components grow and cost very differently:
+/* The overview (the answer to an empty query) is one row for each kind (D216).
  *
- *   topics   — a fixed, slow-growing set of terse briefs (~90 chars each).
- *              Carries the rules an agent cannot guess, `getting-started`
- *              (the five required CSS imports) above all. Takes its full
- *              cost, unconditionally.
- *   components — verbose (up to 220 chars each) and the only axis that grows
- *              with every release. Also the axis a keyword query recovers
- *              best: search("menu") finds Menu; no query re-derives a house
- *              rule an agent doesn't know exists. One fixed `component:*` row
- *              names every component and states the total (D145); full
- *              briefs only fill budget the patterns leave.
- *   patterns — composition recipes; their stored summaries carry match
- *              phrases for keyword ranking and can run long, so the overview
- *              projects a trimmed copy (see overviewBrief) at a *derived*
- *              per-call cap — the largest that lets every pattern fit
- *              alongside topics and the fixed index rows. The stored,
- *              untrimmed brief is still what score() ranks against.
+ * It is a consumer agent's first call, so it has to say that a part exists;
+ * `get` and a keyword search say the rest. Each row names every id of its
+ * kind, a few words beside the ones whose name does not say enough. Written
+ * once in a row, `"id": "pattern:"` and `"kind": "pattern"` no longer cost 45
+ * characters for each of 31 patterns and 18 topics, which is what had the
+ * answer 9 characters from its limit.
  *
- * Previously the overview filled topics, then patterns, then components
- * until the budget ran out, so whichever kind was filled last absorbed all
- * catalog growth — three more patterns was enough to starve components from
- * six down to four (D61). Allocating by kind first means catalog growth
- * shortens pattern summaries instead of evicting items off the tail. */
-
-/* D145 revises the component floor. The overview used to reserve room for
- * eight full component briefs (2,289 of 6,000 characters at 0.37.0), which
- * left 24 patterns an intro cap of 0 — one word each — and never said there
- * were 60 components. It now carries one `component:*` row naming every
- * component (about 700 characters, growing ~11 per component) and one
- * `icons:all` row; patterns take what is left at the derived cap, and full
- * component briefs fill whatever budget remains after them. */
+ * Earlier shapes filled the budget kind by kind, so whichever came last paid
+ * for the catalog's growth: components fell from six to four (D61), then
+ * pattern summaries to one word (D145). Now only the words about a pattern
+ * give way, for all patterns alike, and only once the budget is spent. */
 
 const TOPIC_SUMMARIES: Record<string, string> = {
   variants: "When to use each",
@@ -140,20 +121,10 @@ function patternSummary(p: PatternEntry): string {
   return summary;
 }
 
-/** Most an overview pattern intro (intent + match phrases + parameter count)
- * may cost. The effective limit is derived per-call (see the empty-query
- * branch): patterns take whatever the budget leaves after topics and the
- * component floor, so a growing catalog shortens summaries instead of
- * evicting items (D61).
- *
- * The `, blocked (gaps: …)` tail is never subject to this cap: it is the
- * backlog signal this cycle exists to publish, and patternSummary() puts it
- * at the END of the string — a length-based slice of the assembled summary
- * would silently drop it for every one of the 13 patterns (all longer than
- * 120 chars), which is exactly the bug this trims to avoid. So the overview
- * projects a pattern's summary from the underlying PatternEntry directly:
- * trim the intro, then always append the tail. */
-const OVERVIEW_PATTERN_INTRO_MAX = 120;
+/** The most the overview says of one pattern. The effective limit is derived
+ * per call, so a catalog that outgrows the budget shortens these words and
+ * keeps every name (D61). */
+const OVERVIEW_PATTERN_INTRO_MAX = 40;
 
 /** Trims `s` to at most `limit` chars, backing off to the last word boundary
  * and marking the cut with an ellipsis — never a mid-word fragment that
@@ -165,12 +136,24 @@ function truncateAtWord(s: string, limit: number): string {
   return `${lastSpace > 0 ? cut.slice(0, lastSpace) : cut}…`;
 }
 
-function overviewPatternSummary(p: PatternEntry, limit: number): string {
-  const intro = truncateAtWord(
-    `${p.intent} — ${p.match.join(", ")}, ${p.parameters.length} parameters`,
-    limit,
-  );
-  return p.blocked ? `${intro}, blocked (gaps: ${p.gaps.join(", ")})` : intro;
+/** One pattern in the overview: its id and the start of its intent, up to the
+ * first pause that leaves at least two words. The `blocked (gaps: …)` tail is the list of what Psi lacks, so
+ * no limit ever cuts it. */
+function overviewPattern(p: PatternEntry, limit: number): string {
+  const intent = p.intent.replace(/^(An?|The) /, "");
+  const clause = intent.match(/^\S+ .*?(?=[,.:;()]| — |$)/)?.[0].trim() ?? intent;
+  const intro = limit > 0 ? truncateAtWord(clause, limit) : "";
+  return [p.id, intro && `(${intro})`, p.blocked && `blocked (gaps: ${p.gaps.join(", ")})`].filter(Boolean).join(" ");
+}
+
+/** D216: the custom property a semantic token is, as the token build names it. */
+function cssName(token: string): string {
+  return `--psi-${token.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}`;
+}
+
+/** The Psi custom property in a word: `--psi-bg-primary` out of `var(--psi-bg-primary);`. */
+function customProperty(word: string): string | null {
+  return word.match(/--psi-[a-z0-9]+(?:-[a-z0-9]+)*/)?.[0] ?? null;
 }
 
 /** D187: psi-react's other exports for formatting, all told on useFormat's page. */
@@ -192,6 +175,8 @@ const KIND_TITLES: Record<Exclude<DocKind, "icon" | "icons" | "upgrade">, string
   utility: "Utility classes",
 };
 
+/** How many pages a custom property that is no semantic token finds. */
+const PROPERTY_PAGES = 5;
 const PATTERN_PREFIX = "pattern:";
 const UPGRADE_ALL = "upgrade:all";
 /** The longest summary on a line of a `<kind>:*` page. */
@@ -217,28 +202,14 @@ export function createStore(index: PsiIndex): Store {
   }
 
   const utilities = utilitiesOf(index);
-  /** D205: other names a brief answers to: a utility family's classes. */
-  const classesOf = new Map(utilities.map((u) => [`utility:${u.name}`, new Set(u.classes)]));
+  /** Other names a brief answers to: a utility family's classes (D205), and
+   * a token's CSS name without `--psi-` (D216). */
+  const aliasesOf = new Map<string, Set<string>>([
+    ...utilities.map((u) => [`utility:${u.name}`, new Set(u.classes)] as const),
+    ...index.tokens.map((t) => [`token:${t.name}`, new Set([cssName(t.name).slice("--psi-".length)])] as const),
+  ]);
 
-  const patternsById = new Map(index.patterns.map((p) => [p.id, p]));
-
-  /** Overview-only projection: returns `b` unchanged for every kind except
-   * topic, which loses its title (D169), and pattern, where it re-derives the summary from the underlying
-   * `PatternEntry` (via `overviewPatternSummary`) rather than slicing the
-   * already-assembled, full-length `Brief.summary` — so the `blocked (gaps:
-   * …)` tail always survives the overview's trim. A pattern row is a new
-   * `{id, kind, summary}` object with no `title`, which would only repeat
-   * the id (D100); the stored brief kept in `briefs` (and used by score())
-   * is never mutated. `limit` is derived per-call by the empty-query branch
-   * (D61), not a module constant, so a growing catalog shortens summaries
-   * instead of evicting items. */
-  function overviewBrief(b: Brief, limit: number): SearchBrief {
-    if (b.kind === "topic") return { id: b.id, kind: b.kind, summary: b.summary };
-    if (b.kind !== "pattern") return b;
-    const pattern = patternsById.get(b.id.slice(PATTERN_PREFIX.length));
-    if (!pattern) return b;
-    return { id: b.id, kind: b.kind, summary: overviewPatternSummary(pattern, limit) };
-  }
+  const tokenByCss = new Map(index.tokens.map((t) => [cssName(t.name), t.name]));
 
   const briefs: Brief[] = [
     ...index.components.map((c) => ({
@@ -317,12 +288,44 @@ export function createStore(index: PsiIndex): Store {
     },
   ];
 
+  /** D216: every page an app can read about a custom property, the likeliest first. */
+  const pages: { id: string; own: string; markdown: string }[] = [
+    ...Object.entries(index.docs.components).map(([slug, p]) => ({ id: `component:${p.members[0]}`, own: `--psi-${slug}-`, markdown: p.markdown })),
+    ...Object.entries(index.docs.tokenPages).map(([slug, p]) => ({ id: `tokens:${slug}`, own: "", markdown: p.markdown })),
+    ...Object.entries(index.docs.guides).map(([id, g]) => ({ id: `guide:${id}`, own: "", markdown: g.markdown })),
+    ...Object.entries(index.docs.topics).map(([id, markdown]) => ({ id: `topic:${id}`, own: "", markdown })),
+  ];
+  const PAGE_ORDER = ["tokens", "component", "guide", "topic"];
+
+  /** D216: what a custom property is: the semantic token of that name, or
+   * those whose names start with it, or the pages that tell it. A page may
+   * name only the family (`--psi-button-*`), so the name is shortened a word
+   * at a time until a page has it. */
+  function idsOfProperty(property: string): string[] {
+    const exact = tokenByCss.get(property);
+    if (exact) return [`token:${exact}`];
+    const family = [...tokenByCss].filter(([css]) => css.startsWith(`${property}-`)).map(([, name]) => `token:${name}`);
+    if (family.length > 0) return family;
+    // `--psi-button-radius` belongs to Button's page, whether or not it names it.
+    const own = pages.filter((p) => p.own && property.startsWith(p.own) && p.markdown.includes(p.own)).sort((a, z) => z.own.length - a.own.length)[0];
+    const words = property.slice("--psi-".length).split("-");
+    const parts = words.map((_, n) => `--psi-${words.slice(0, words.length - n).join("-")}`);
+    // The name or its family first, then a page with a sibling (`-control-32-` for `-control-40-`).
+    for (const named of [...parts.map((p) => new RegExp(`${p}(?:-\\*|(?![\\w-]))`)), ...parts.map((p) => new RegExp(`${p}-`))]) {
+      const found = pages.filter((p) => named.test(p.markdown));
+      if (found.length === 0) continue;
+      const rank = (p: (typeof pages)[number]) => (p === own ? 0.5 : PAGE_ORDER.indexOf(p.id.split(":")[0]));
+      return [...new Set(own ? [own, ...found] : found)].sort((a, z) => rank(a) - rank(z)).slice(0, PROPERTY_PAGES).map((p) => p.id);
+    }
+    return own ? [own.id] : [];
+  }
+
   function score(brief: Brief, terms: string[]): number {
     let s = 0;
     const title = brief.title.toLowerCase();
     const summary = brief.summary.toLowerCase();
     for (const term of terms) {
-      if (title === term || classesOf.get(brief.id)?.has(term)) s += 10;
+      if (title === term || aliasesOf.get(brief.id)?.has(term)) s += 10;
       else if (title.includes(term)) s += 5;
       if (summary.includes(term)) s += 1;
     }
@@ -338,67 +341,45 @@ export function createStore(index: PsiIndex): Store {
     return score(brief, telling) === 0 ? 0 : score(brief, terms);
   }
 
+  /** One row for each kind, in the order an app needs them. */
+  function overview(): Brief[] {
+    const row = (kind: DocKind, summary: string, id = `${kind}:*`): Brief => ({
+      id,
+      kind,
+      title: kind === "icon" || kind === "icons" ? "Icons" : kind === "upgrade" ? "Upgrade notes" : KIND_TITLES[kind],
+      summary,
+    });
+    const topics = Object.keys(index.topics).map((name) => (TOPIC_SUMMARIES[name] ? `${name} (${TOPIC_SUMMARIES[name]})` : name));
+    const list = (names: string[]) => names.join(", ");
+    const rows = (limit: number) => [
+      row("topic", `Rules. Read getting-started first. get topic:<name>: ${topics.join("; ")}`),
+      row("guide", `get guide:<name>: ${list(Object.keys(index.docs.guides))}`),
+      row("component", `${index.components.length} components. get component:<Name>: ${list(index.components.map((c) => c.name))}`),
+      row("pattern", `${index.patterns.length} recipes with code. get pattern:<name>: ${index.patterns.map((p) => overviewPattern(p, limit)).join("; ")}`),
+      row("icons", `${index.icons.names.length} icons. Search what one shows: "delete" finds IconTrash`, "icons:all"),
+      row("tokens", `get tokens:<name>: ${list(Object.keys(index.docs.tokenPages))}`),
+      row("token", `${index.tokens.length} semantic colours. Search bgPrimary or --psi-bg-primary`),
+      row("hook", `get hook:<name>: ${list(index.hooks.map((h) => h.name))}`),
+      row("type", `get type:<name>: ${list(Object.keys(index.docs.types))} (the data of every chart)`),
+      row("utility", "CSS classes for layout, text and colour. Search one, such as psi-gap-8"),
+      row("upgrade", "What an app can notice after an upgrade. get upgrade:<the version you have>", UPGRADE_ALL),
+    ];
+    let limit = OVERVIEW_PATTERN_INTRO_MAX;
+    while (limit > 0 && JSON.stringify(rows(limit)).length > RESPONSE_BUDGET) limit -= 1;
+    return rows(limit);
+  }
+
   function search(query: string): SearchBrief[] {
     // A class may be written with its dot: ".psi-sr-only" (D205).
     const terms = query.toLowerCase().split(/\s+/).map((t) => t.replace(/^\.+/, "")).filter(Boolean);
     if (terms.length === 0 && query.trim() !== "") return []; // "..." asks for nothing
-    if (terms.length === 0) {
-      // D61: allocate before filling. Topics and the index rows (guides,
-      // token pages, every component by name, icons — D145) take their full
-      // cost, and patterns take the remainder via a derived cap — so catalog
-      // growth shortens summaries instead of evicting the tail. Whichever kind was filled last used to absorb all growth;
-      // that was the bug. (Tokens are omitted; they are discoverable via
-      // query.)
-      const fixed: SearchBrief[] = [
-        ...briefs.filter((b) => b.kind === "topic").map((b) => overviewBrief(b, 0)),
-        {
-          id: "guide:*",
-          kind: "guide",
-          title: "Guides",
-          summary: `get guide:<name> — ${Object.keys(index.docs.guides).join(", ")}`,
-        },
-        {
-          id: "tokens:*",
-          kind: "tokens",
-          title: "Token pages",
-          summary: `get tokens:<name> — ${Object.keys(index.docs.tokenPages).join(", ")}`,
-        },
-        // D145: the totals, and every component by name.
-        {
-          id: "component:*",
-          kind: "component",
-          title: "Components",
-          summary: `${index.components.length} components — get component:<Name>: ${index.components.map((c) => c.name).join(", ")}`,
-        },
-        {
-          id: "icons:all",
-          kind: "icons",
-          title: "Icons",
-          summary: `${index.icons.names.length} icons — search what one shows: "delete" finds IconTrash`,
-        },
-      ];
-      const patterns = briefs.filter((b) => b.kind === "pattern");
-      const components = briefs.filter((b) => b.kind === "component");
-
-      const fits = (limit: number) =>
-        JSON.stringify([...fixed, ...patterns.map((b) => overviewBrief(b, limit))]).length <= RESPONSE_BUDGET;
-
-      let limit = OVERVIEW_PATTERN_INTRO_MAX;
-      while (limit > 0 && !fits(limit)) limit -= 1;
-
-      const out: SearchBrief[] = [...fixed, ...patterns.map((b) => overviewBrief(b, limit))];
-      for (const component of components) {
-        out.push(component);
-        if (JSON.stringify(out).length > RESPONSE_BUDGET) {
-          out.pop();
-          break;
-        }
-      }
-      return out;
-    }
+    if (terms.length === 0) return overview();
     const asked = QUESTIONS.filter((q) => q.asks.every((ask) => ask.test(terms.join(" ")))).map((q) => q.id);
+    // D216: a custom property's token or pages come first, in their own order.
+    const properties = terms.map(customProperty).filter((p) => p !== null);
+    const named = [...new Set(properties.flatMap(idsOfProperty))];
     const ranked = briefs
-      .map((b) => ({ b, s: relevance(b, terms) + (asked.includes(b.id) ? 100 : 0) }))
+      .map((b) => ({ b, s: relevance(b, terms) + (asked.includes(b.id) ? 100 : 0) + (named.includes(b.id) ? 1000 - named.indexOf(b.id) : 0) }))
       .filter((x) => x.s > 0)
       .sort((a, z) => z.s - a.s)
       .slice(0, MAX_RESULTS)
@@ -431,6 +412,12 @@ export function createStore(index: PsiIndex): Store {
   }
 
   function get(id: string): Page | null {
+    // D216: a token by its CSS name, as an app's stylesheet has it.
+    const property = customProperty(id.toLowerCase());
+    if (property) {
+      const token = tokenByCss.get(property);
+      return token ? get(`token:${token}`) : null;
+    }
     const [prefix, rest] = id.includes(":") ? id.split(/:(.*)/s) : [null, id];
     const name = (rest ?? id).toLowerCase();
     if (prefix !== null && name === "*") return listOf(prefix);
@@ -447,7 +434,8 @@ export function createStore(index: PsiIndex): Store {
       }
     }
     if (want("token")) {
-      const t = index.tokens.find((t) => t.name.toLowerCase() === name);
+      const css = tokenByCss.get(`--psi-${name}`);
+      const t = index.tokens.find((t) => t.name.toLowerCase() === name) ?? index.tokens.find((t) => t.name === css);
       if (t) return { id: `token:${t.name}`, kind: "token", title: t.name, markdown: index.docs.tokens[t.name] };
     }
     if (want("pattern")) {
@@ -527,6 +515,9 @@ export function createStore(index: PsiIndex): Store {
 
   function suggest(id: string): string[] {
     if (id.startsWith("upgrade:")) return [UPGRADE_ALL];
+    const property = customProperty(id.toLowerCase());
+    const told = property ? idsOfProperty(property).slice(0, 3) : [];
+    if (told.length > 0) return told;
     const [prefix, rest] = id.includes(":") ? id.split(/:(.*)/s) : [null, id];
     const bare = rest || id;
     // D205: a near miss of the kind that was asked for comes before a nearer
