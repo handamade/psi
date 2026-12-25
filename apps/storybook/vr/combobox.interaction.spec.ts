@@ -310,3 +310,22 @@ test("D134: valueLabel shows a preset value the first page doesn't hold @interac
   await expect(input).toHaveValue("Item 37");
   await expect(page.locator('input[type="hidden"][name="item"]')).toHaveValue("item-37");
 });
+
+test("read-only, the text and a Tag's text can be selected, and nothing opens @interaction", async ({ page }) => {
+  await page.goto(story("read-only"), { waitUntil: "networkidle" });
+  const selected = () => page.evaluate(() => String(getSelection()));
+  const input = page.getByRole("combobox", { name: "City" });
+
+  await input.dblclick();
+  await expect(input).toBeFocused();
+  expect(await input.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart!, el.selectionEnd!))).toBe("Berlin");
+  await page.keyboard.press("ArrowDown");
+  expect(await isOpen(page)).toBe(false);
+
+  await page.locator("[data-psi-tag]", { hasText: "Oslo" }).dblclick();
+  expect(await selected()).toBe("Oslo");
+
+  // The chevron is off; a press on it still goes to the field.
+  await page.locator("[data-psi-combobox-toggle]").first().click({ force: true });
+  expect(await isOpen(page)).toBe(false);
+});

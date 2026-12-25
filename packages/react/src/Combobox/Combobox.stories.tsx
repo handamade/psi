@@ -115,6 +115,20 @@ export const ErrorAndDisabled: Story = {
     ),
 };
 
+/** `readOnly` shows the value and does not let it change: the list does not
+ * open, there is no clear button and no Tag can be removed. The text can be
+ * selected and copied, and a form still submits the value. */
+export const ReadOnly: Story = {
+  render: () =>
+    column(
+      320,
+      <>
+        <Combobox readOnly clearable options={plain} aria-label="City" defaultValue="ber" />
+        <Combobox readOnly clearable multiple options={plain} aria-label="Cities" defaultValue={["ams", "osl"]} />
+      </>,
+    ),
+};
+
 /** A Field wires the label, description, error and required; controlWidth
  * (D125) sizes the Combobox like any Field control. */
 export const InField: Story = {

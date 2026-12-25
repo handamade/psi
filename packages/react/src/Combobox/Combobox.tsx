@@ -25,7 +25,7 @@ export type ComboboxFilter = (option: ComboboxOption, text: string) => boolean;
 
 type InputAttributes = Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  "value" | "defaultValue" | "onChange" | "size" | "type" | "multiple" | "children" | "role" | "list" | "name" | "required" | "disabled" | "placeholder"
+  "value" | "defaultValue" | "onChange" | "size" | "type" | "multiple" | "children" | "role" | "list" | "name" | "required" | "disabled" | "readOnly" | "placeholder"
 >;
 
 interface ComboboxBaseProps extends InputAttributes {
@@ -60,6 +60,13 @@ interface ComboboxBaseProps extends InputAttributes {
    * closed when enabled again and `onOpenChange(false)` is called; before, the
    * list came back by itself and nothing was reported. @default false */
   disabled?: boolean;
+  /** Shows the value and does not let it change: the list does not open, and
+   * there is no clear button and no remove button on a Tag. The text can be
+   * focused, selected and copied, a Tag's too, and a form still submits the
+   * value. Making an open Combobox read-only closes its list, as `disabled` does.
+   * Changed in 0.49.0: it stopped only typing; before, the list, the clear button
+   * and the remove buttons still changed the value. @default false */
+  readOnly?: boolean;
   placeholder?: string;
   /** Writes hidden inputs, one per value, so a native form submits the
    * values rather than the text. `form.elements` finds those, a list of them for
@@ -107,7 +114,7 @@ interface ComboboxBaseProps extends InputAttributes {
   onAnnounce?: (message: ReactNode) => void;
   /** The list's open state, controlled (D134). Leave it unset and the list
    * opens and closes by itself. Set it and the list shows exactly while it
-   * is true (and the Combobox isn't disabled): typing, the arrow keys and
+   * is true (and the Combobox is neither disabled nor read-only): typing, the arrow keys and
    * the chevron then ask to open through onOpenChange, and a pick, Esc, Tab,
    * blur and an outside press ask to close, but nothing changes until the
    * new `open` arrives. Hold it false while a caller-owned read has failed,
@@ -115,7 +122,7 @@ interface ComboboxBaseProps extends InputAttributes {
    * list by itself the moment the hold ends. */
   open?: boolean;
   /** Called when the list opens or closes, or, with `open` set, when it asks
-   * to, and with `false` when it is disabled while open (D191). Never called
+   * to, and with `false` when it is disabled or made read-only while open. Never called
    * for a change made through `open`. */
   onOpenChange?: (open: boolean) => void;
   /** Goes on the root element. */
@@ -235,6 +242,7 @@ export function Combobox(props: ComboboxProps) {
     moreMessage,
     error = false,
     disabled = false,
+    readOnly = false,
     placeholder,
     name,
     required: requiredProp,
@@ -268,6 +276,8 @@ export function Combobox(props: ComboboxProps) {
   } = props;
   const emptyMessage = emptyMessageProp === undefined ? wordOr(words.emptyMessage, "No matches") : emptyMessageProp;
   const multiple = multipleProp === true;
+  /** The value cannot be changed, nor the list opened. */
+  const off = disabled || readOnly;
 
   const field = useContext(FieldContext);
   const invalid = error || (field?.invalid ?? false);
@@ -382,36 +392,37 @@ export function Combobox(props: ComboboxProps) {
   // open and close goes through requestOpen, which reports it.
   const [openState, setOpenState] = useState(false);
   const asked = openProp ?? openState;
-  const open = asked && !disabled;
+  const open = asked && !off;
   const requestOpen = (next: boolean) => {
     if (next === open) return;
     if (openProp === undefined) setOpenState(next);
     onOpenChange?.(next);
   };
-  // D191: disabling an open list closes it for good and says so, once. A
+  // D191: turning an open list off closes it for good and says so, once. A
   // caller that holds `open` is asked to close it.
   const wasOpen = useRef(open);
   useEffect(() => {
     const showed = wasOpen.current;
     wasOpen.current = open;
-    if (!showed || !disabled || !asked) return;
+    if (!showed || !off || !asked) return;
     setOpenState(false);
     onOpenChange?.(false);
     // `open` going false is the trigger; the rest is read as it stands then.
-  }, [open, disabled]);
+  }, [open, off]);
   // Opening by key or chevron shows the whole list; typing filters (plan).
   const [filtering, setFiltering] = useState(false);
-  // D191: a disabled input gets no blur, so an unfinished single-select edit is
-  // cancelled here: the shown label comes back, and the value stands.
-  const wasDisabled = useRef(disabled);
+  // D191: a disabled input gets no blur, and a read-only one settles nothing on
+  // it, so an unfinished single-select edit is cancelled here: the shown label
+  // comes back, and the value stands.
+  const wasOff = useRef(off);
   useEffect(() => {
-    const turnedOff = disabled && !wasDisabled.current;
-    wasDisabled.current = disabled;
+    const turnedOff = off && !wasOff.current;
+    wasOff.current = off;
     if (!turnedOff || !edited) return;
     writeText(singleLabel);
     setFiltering(false);
-    // `disabled` is the trigger; the rest is read as it stands then.
-  }, [disabled]);
+    // `off` is the trigger; the rest is read as it stands then.
+  }, [off]);
   const visible = useMemo(() => {
     if (filter === false || !filtering) return options;
     const fn = filter ?? defaultFilter;
@@ -426,7 +437,7 @@ export function Combobox(props: ComboboxProps) {
    * picked option, else the first / last (Down / Up). "picked": the picked
    * option, else nothing (the chevron). "none": nothing (Alt + Down). */
   const openWith = (highlight: "picked-first" | "picked-last" | "picked" | "none") => {
-    if (disabled) return;
+    if (off) return;
     setFiltering(false);
     requestOpen(true);
     if (highlight === "none") {
@@ -455,7 +466,8 @@ export function Combobox(props: ComboboxProps) {
 
   // ── Picking ──
   const pick = (option: ComboboxOption) => {
-    if (option.disabled) return;
+    // Off: a press can still land on a list that is fading out.
+    if (option.disabled || off) return;
     setFiltering(false);
     if (multiple) {
       const next = values.includes(option.value)
@@ -505,6 +517,8 @@ export function Combobox(props: ComboboxProps) {
   // ── Keyboard ──
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!passKeyToCaller(event, onKeyDownProp)) return;
+    // Every key is the browser's, and Escape and Enter the page's.
+    if (readOnly) return;
     const { key, altKey } = event;
 
     if (key === "ArrowDown") {
@@ -583,13 +597,13 @@ export function Combobox(props: ComboboxProps) {
     writeText(event.target.value);
     setFiltering(true);
     active.follow();
-    if (!open && !disabled) requestOpen(true);
+    if (!open && !off) requestOpen(true);
   };
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
     onBlurProp?.(event);
     close();
-    if (multiple) return;
+    if (multiple || readOnly) return;
     settle();
   };
 
@@ -598,6 +612,8 @@ export function Combobox(props: ComboboxProps) {
   const handleRootMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     if (event.target === inputRef.current || disabled) return;
     if (popupRef.current?.contains(event.target as Node)) return;
+    // Read-only, a Tag's text can be selected.
+    if (readOnly && (event.target as Element).closest("[data-psi-tag]")) return;
     event.preventDefault();
     inputRef.current?.focus();
   };
@@ -650,6 +666,7 @@ export function Combobox(props: ComboboxProps) {
     multiple && styles.multiple,
     invalid && styles.error,
     disabled && styles.disabled,
+    readOnly && styles.readOnly,
     className,
   ]
     .filter(Boolean)
@@ -674,7 +691,7 @@ export function Combobox(props: ComboboxProps) {
                 variant="neutral"
                 subtle
                 className={styles.tag}
-                onDismiss={disabled ? undefined : () => removeValue(value)}
+                onDismiss={off ? undefined : () => removeValue(value)}
                 dismissLabel={removeLabel(labelOf(value))}
               >
                 {labelOf(value)}
@@ -692,6 +709,7 @@ export function Combobox(props: ComboboxProps) {
           value={text}
           placeholder={placeholder}
           disabled={disabled}
+          readOnly={readOnly}
           autoComplete="off"
           aria-autocomplete="list"
           aria-expanded={expanded}
@@ -706,7 +724,7 @@ export function Combobox(props: ComboboxProps) {
         />
       </div>
       <div className={styles.actions}>
-        {clearable && hasValue && !disabled && (
+        {clearable && hasValue && !off && (
           <button
             type="button"
             tabIndex={-1}
@@ -730,7 +748,7 @@ export function Combobox(props: ComboboxProps) {
           aria-expanded={expanded}
           aria-controls={listboxId}
           data-open={open || undefined}
-          disabled={disabled}
+          disabled={off}
           onMouseDown={keepFocus}
           onClick={() => {
             if (open) close();

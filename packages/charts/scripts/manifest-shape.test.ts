@@ -50,9 +50,7 @@ describe("the two manifests", () => {
     const listed = (name: string) => every.find((c) => c.name === name)!;
     const names = (name: string) => [...listed(name).props, ...listed(name).nativeProps].map((p) => p.name);
     for (const field of ["Input", "Textarea", "NumberInput", "DatePicker", "Combobox"]) {
-      expect(names(field), field).toEqual(expect.arrayContaining(["value", "defaultValue", "placeholder", "disabled", "required", "name"]));
-      // Combobox has no read-only state: its list and its clear button still change it.
-      expect(names(field).includes("readOnly"), field).toBe(field !== "Combobox");
+      expect(names(field), field).toEqual(expect.arrayContaining(["value", "defaultValue", "placeholder", "disabled", "readOnly", "required", "name"]));
     }
     expect(names("Input")).toEqual(expect.arrayContaining(["onChange", "type", "autoComplete"]));
     for (const choice of ["Checkbox", "Switch"]) expect(names(choice), choice).toEqual(expect.arrayContaining(["checked", "onChange", "disabled"]));
