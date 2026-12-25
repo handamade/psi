@@ -60,6 +60,7 @@ export function startProblems(transcript, folder) {
   if (plugins.length > 0) problems.push(`it had plugins: ${plugins.join(", ")}`);
   const memory = Object.values(init.memory_paths ?? {}).filter((path) => !path.includes(folder.split("/").at(-1)));
   if (memory.length > 0) problems.push(`it had the memory in ${memory.join(", ")}`);
-  if (events.at(-1).type !== "result") problems.push("the transcript is cut off: it has no result");
+  // The result is not always the last event: a summary of the session can follow it.
+  if (!events.some((e) => e.type === "result")) problems.push("the transcript is cut off: it has no result");
   return problems;
 }
