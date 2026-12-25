@@ -73,3 +73,36 @@ test("a centered dialog is still centered and not full height @interaction", asy
   // Centered leaves comparable space on both sides.
   expect(Math.abs(g.x - (g.vw - g.x - g.w))).toBeLessThanOrEqual(1);
 });
+
+/** Where the footer ends, against the panel's padding. */
+const footer = (page: Page) =>
+  page.evaluate(() => {
+    const panel = document.querySelector("dialog > div")!;
+    const foot = panel.lastElementChild!.getBoundingClientRect();
+    const body = document.querySelector("[data-psi-dialog-body]")!.getBoundingClientRect();
+    return {
+      below: panel.getBoundingClientRect().bottom - parseFloat(getComputedStyle(panel).paddingBottom) - foot.bottom,
+      gap: Math.round(foot.top - body.bottom),
+      bottom: Math.round(foot.bottom),
+    };
+  });
+
+test("a short drawer's footer is at the bottom, and a long one's stays there (D213) @interaction", async ({ page }) => {
+  for (const id of ["drawer-inline-end", "drawer-inline-start", "drawer-long-content"]) {
+    await page.goto(story(`components-dialog--${id}`), { waitUntil: "networkidle" });
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(Math.abs((await footer(page)).below), id).toBeLessThanOrEqual(1);
+  }
+  // Too low for a fixed footer: the panel scrolls whole, and nothing lies over the body.
+  await page.setViewportSize({ width: 800, height: 160 });
+  await page.goto(story("components-dialog--drawer-inline-end"), { waitUntil: "networkidle" });
+  const low = await footer(page);
+  expect(low.gap).toBeGreaterThanOrEqual(0);
+  expect(low.bottom).toBeGreaterThan(160);
+});
+
+test("a centred dialog's footer follows its content (D213) @interaction", async ({ page }) => {
+  await page.goto(story("components-dialog--default"), { waitUntil: "networkidle" });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect((await footer(page)).gap).toBeLessThan(32);
+});

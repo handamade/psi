@@ -3,14 +3,12 @@ import type { RefObject } from "react";
 import { hasOpenLightDismissPopover, hasOpenPsiPopover } from "../Dialog/escape.js";
 import { hasOpenModal, subscribeModals, topmostOpenModal } from "../Dialog/modalStack.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
-
-const FOCUSABLE =
-  'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+import { TAB_STOP } from "../internal/focus/tabStop.js";
 
 /** Focus the first control in `root` that takes it, or `root` itself. Tried and
  * not guessed: a control can be hidden by any rule of the app's own. */
 function focusFirst(root: HTMLElement) {
-  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+  for (const el of root.querySelectorAll<HTMLElement>(TAB_STOP)) {
     if (el.closest("[hidden], [inert]") || el.tabIndex === -1) continue;
     el.focus();
     if (el.ownerDocument.activeElement === el) return;

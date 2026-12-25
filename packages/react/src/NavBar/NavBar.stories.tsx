@@ -54,3 +54,25 @@ export const Fluid: Story = {
     navLabel: "Primary",
   },
 };
+
+/** D213 — `linksAlign="center"`: the links on the bar's axis, beside a brand and
+ * actions of any width. In the last bar the brand needs the room, so they give way. */
+export const LinksCentred: Story = {
+  args: { ...Default.args, linksAlign: "center" },
+  render: (args) => (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "var(--psi-space-16)" }}>
+      <NavBar {...args} />
+      <NavBar {...args} brand={<a href="/">A brand with a name of some length</a>} />
+      <NavBar {...args} actions={undefined} />
+      <div style={{ maxInlineSize: 640 }}>
+        <NavBar {...args} brand={<a href="/">A brand with a name of some length</a>} />
+      </div>
+    </div>
+  ),
+};
+
+/** D213 — `surface="scrolled"`: no background, blur or line until the page has
+ * scrolled under the bar. */
+export const SurfaceOnScroll: Story = {
+  args: { ...Default.args, surface: "scrolled" },
+};

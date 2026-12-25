@@ -78,8 +78,8 @@ export interface DialogProps
    * `aria-describedby` you pass is kept after it, never replaced. */
   description?: ReactNode;
   /** Action row (Buttons — one accent per group, danger for destructive). It
-   * stays in view while the body scrolls (D201). It
-   * sits outside `children`, so a button here submits a form in the body
+   * stays in view while the body scrolls (D201), and in a drawer it is at the
+   * bottom of the screen, however short the content (D213). It sits outside `children`, so a button here submits a form in the body
    * through the platform's `form` attribute (D177):
    * `<Button type="submit" form="rename-form">` with
    * `<form id="rename-form">` in the body. Enter in a field uses it too. */
@@ -251,7 +251,9 @@ function rewind(el: HTMLDialogElement) {
  *
  * Changed in 0.48.0: the body scrolls between the title and the footer. A long dialog used to scroll as a whole, so its actions were at the end of the content. `children` are inside three more elements, and an element with `position: absolute` in the body is placed against the body, not the dialog. In a body that scrolls, a popup that is not on the top layer is cut at the body's edge. The dialog element itself never scrolls: to scroll from code, use `ref.current.querySelector("[data-psi-dialog-body]")`.
  *
- * Changed in 0.48.0: a closing dialog stays visible for 200ms after `open={false}` in Chrome and Edge. It is inert, and focus is already back. A browser test that looks right after closing must wait until it is hidden. */
+ * Changed in 0.48.0: a closing dialog stays visible for 200ms after `open={false}` in Chrome and Edge. It is inert, and focus is already back. A browser test that looks right after closing must wait until it is hidden.
+ *
+ * Changed in 0.49.0: in a drawer whose content is shorter than the window, the footer is at the bottom of the screen. It was right under the content. */
 export function Dialog({
   open,
   onClose,

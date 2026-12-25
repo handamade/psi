@@ -70,15 +70,15 @@ test("under 320px the gap shrinks, and the actions wrap and stay inside the bar 
 });
 
 test("a bar under 320px wide in a wide window does the same, and one of 320px does not (D207) @interaction", async ({ page }) => {
-  // 144px: the least that holds the brand and one button beside a wide window's gutters.
-  for (const width of [220, 160, 144]) {
+  // 96px: the least that holds the brand and one button (D213; 144px beside a wide window's gutters).
+  for (const width of [220, 160, 96]) {
     const m = await measure(page, 1000, 2, width);
     expect(m.width).toBe(width);
     expect(m.past, `${width}: past the padding`).toBeLessThanOrEqual(0);
     expect(m.above, `${width}: above`).toBeGreaterThanOrEqual(0);
     expect(m.below, `${width}: below`).toBeGreaterThanOrEqual(0);
   }
-  expect((await measure(page, 1000, 2, 144)).rows).toBe(2);
+  expect((await measure(page, 1000, 2, 96)).rows).toBe(2);
   const whole = await measure(page, 1000, 6, 320);
   expect([whole.gap, whole.height, whole.rows]).toEqual(["24px", 64, 1]);
 });
@@ -97,4 +97,102 @@ test("a bar that crosses 320px in a wide window raises no ResizeObserver error (
   });
   expect(errors).toEqual([]);
   expect(await page.locator("header").getAttribute("data-psi-small")).not.toBeNull();
+});
+
+const open = (page: Page, id: string) =>
+  page.goto(`/iframe.html?id=components-${id}&globals=theme:light`, { waitUntil: "networkidle" });
+
+test("a narrow bar's sides are 16px, and a brand column keeps its own (D213) @interaction", async ({ page }) => {
+  const sides = (width: number, cls = "") =>
+    page.locator("header").first().evaluate(async (bar, { width, cls }) => {
+      bar.style.width = `${width}px`;
+      const inner = bar.firstElementChild as HTMLElement;
+      if (cls) inner.className = inner.className.replace("psi-container", cls);
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+      const css = getComputedStyle(inner);
+      return [css.paddingLeft, css.paddingRight];
+    }, { width, cls });
+  for (const id of ["navbar--no-links", "navbar--fluid"]) {
+    await open(page, id);
+    expect(await sides(319), id).toEqual(["16px", "16px"]);
+    expect(await sides(320), id).toEqual(["40px", "40px"]);
+  }
+  await open(page, "appshell--brand-aligned");
+  expect(await sides(319)).toEqual(["40px", "40px"]);
+});
+
+for (const dir of ["ltr", "rtl"]) {
+  test(`centred links stand on the bar's axis and never lie over the brand or the actions, in ${dir} (D213) @interaction`, async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await open(page, "navbar--links-centred");
+    await page.evaluate((d) => (document.documentElement.dir = d), dir);
+    const read = () =>
+      page.locator("header").evaluateAll((bars) =>
+        bars.map((bar) => {
+          const box = bar.getBoundingClientRect();
+          const parts = [...bar.firstElementChild!.children].map((el) => el.getBoundingClientRect());
+          const links = bar.querySelector("nav")!.getBoundingClientRect();
+          const sorted = parts.sort((a, b) => a.left - b.left);
+          return {
+            off: Math.abs((links.left + links.right) / 2 - (box.left + box.right) / 2),
+            gap: Math.min(...sorted.slice(1).map((r, i) => r.left - sorted[i]!.right)),
+            inside: sorted[0]!.left >= box.left && sorted.at(-1)!.right <= box.right,
+          };
+        }),
+      );
+    const bars = await read();
+    expect(bars).toHaveLength(4);
+    for (const bar of bars.slice(0, 3)) expect(bar.off).toBeLessThanOrEqual(1);
+    // The brand needs more than its half: the links moved, by no more than that.
+    expect(bars[3]!.off).toBeGreaterThan(8);
+    for (const bar of bars) {
+      expect(bar.gap).toBeGreaterThanOrEqual(24);
+      expect(bar.inside).toBe(true);
+    }
+    // A narrow bar in this wide window: the brand wraps and the bar holds everything.
+    await page.locator("header").nth(1).evaluate((bar) => { bar.style.width = "480px"; });
+    await expect(page.locator("header").nth(1)).toHaveAttribute("data-psi-narrow");
+    const small = (await read())[1]!;
+    expect(small.inside).toBe(true);
+    expect(small.gap).toBeGreaterThanOrEqual(0);
+    // A phone: whatever wraps, nothing overlaps.
+    await page.setViewportSize({ width: 375, height: 800 });
+    for (const bar of await read()) expect(bar.gap).toBeGreaterThanOrEqual(0);
+  });
+}
+
+/** What the bar paints, once its transition has run. */
+const surface = (page: Page) =>
+  page.locator("header").first().evaluate(async (bar) => {
+    await new Promise(requestAnimationFrame);
+    await Promise.all(bar.getAnimations().map((a) => a.finished));
+    const css = getComputedStyle(bar);
+    return {
+      shown: css.backgroundColor !== "rgba(0, 0, 0, 0)" && css.borderBottomColor !== "rgba(0, 0, 0, 0)",
+      clear: css.backgroundColor === "rgba(0, 0, 0, 0)" && css.borderBottomColor === "rgba(0, 0, 0, 0)" && css.backdropFilter === "none",
+      height: bar.getBoundingClientRect().height,
+    };
+  });
+
+test("the surface shows once the page has scrolled, and the bar keeps its height (D213) @interaction", async ({ page }) => {
+  await open(page, "navbar--surface-on-scroll");
+  const top = await surface(page);
+  expect(top.clear).toBe(true);
+  await page.evaluate(() => window.scrollTo(0, 40));
+  await expect(page.locator("header[data-psi-scrolled]")).toBeVisible();
+  expect(await surface(page)).toEqual({ shown: true, clear: false, height: top.height });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator("header[data-psi-scrolled]")).toHaveCount(0);
+  expect((await surface(page)).clear).toBe(true);
+});
+
+test("in an AppShell the surface follows main (D213) @interaction", async ({ page }) => {
+  await open(page, "appshell--hidden-text-below-the-fold");
+  expect((await surface(page)).clear).toBe(true);
+  await page.locator("#sidebar").evaluate((el) => { el.scrollTop = 100; });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect((await surface(page)).clear).toBe(true);
+  await page.locator("#main").evaluate((el) => { el.scrollTop = 100; });
+  await expect(page.locator("header[data-psi-scrolled]")).toBeVisible();
+  expect((await surface(page)).shown).toBe(true);
 });

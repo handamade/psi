@@ -61,6 +61,11 @@
  * banner-gap spaces the banners in the banner slot. 0px, not 0: it is used
  * inside calc().
  *
+ * D213 — banner-bg is the surface under banners that stay in view: a Banner's own
+ * tint is translucent, and the page scrolls under it. It is the page's colour, so
+ * a Banner looks as it does in the flow. No contrast pair added: Banner's own
+ * pairs are gated over bg-primary. Under a frame theme it is frame-main-bg.
+ *
  * D188 — the closed sidebar as a rail, and the sidebar over the page.
  * rail-width is what a NavTree entry needs to show its icon alone: the
  * sidebar's padding, the entry's (--psi-nav-tree-item-padding-inline, D189) and
@@ -88,6 +93,7 @@ export const appShellVars: Record<string, string> = {
   "main-padding-inline": "var(--psi-space-24)",
   "main-padding-block": "var(--psi-space-24)",
   "banner-gap": "0px",
+  "banner-bg": "var(--psi-bg-primary)",
   "rail-width": "calc((var(--psi-app-shell-sidebar-padding) + var(--psi-nav-tree-item-padding-inline)) * 2 + var(--psi-nav-tree-icon-size))",
   "rail-current-bg": "var(--psi-nav-tree-item-bg-current)",
   "rail-indicator": "var(--psi-nav-tree-indicator)",

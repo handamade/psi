@@ -10,8 +10,10 @@ import { RailContext } from "./RailContext.js";
 import { RailHints } from "./RailHints.js";
 import { entriesWithoutIcon, groupButtonOf, nestedListOf } from "./rail.js";
 import { useNarrow } from "./useNarrow.js";
+import { useStickyBanner } from "./useStickyBanner.js";
 import { followsLink, useSidebarOverlay } from "./useSidebarOverlay.js";
 import { useWords } from "../PsiProvider/words.js";
+import { isKey, isTyping } from "../Toast/focusKey.js";
 
 /** Why AppShell hands focus back (D147). */
 export type AppShellFocusReturnReason = "sidebar-close";
@@ -38,6 +40,24 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * the banners no longer collapse; space them with the token. `banner={false}`
    * renders no wrapper; it used to leave an empty one. */
   banner?: ReactNode;
+  /** Keep the banners in view while the page scrolls under them (D213), an
+   * `AppShellBanner`'s too. Their tint is laid over `--psi-app-shell-banner-bg`,
+   * the page's background by default, so the page does not show through; under
+   * `frameTheme` it is `--psi-app-shell-frame-main-bg`. Focus
+   * and an anchor's target stop below them. Banners taller than half of `main`,
+   * as in a low or much zoomed window, scroll with the page. A `position:
+   * sticky` element of the page's own, such as a `Table`'s `stickyHeader`, goes
+   * under them. So does a menu that hangs out of a header of your own, unless its
+   * `z-index` is `var(--psi-z-nav)` or more; a `NavBar`'s does not.
+   * @default false */
+  stickyBanner?: boolean;
+  /** The largest width of the page inside `main`, in px (D213). A wider `main`
+   * centres the page, and its scrollbar and the banners stay at the edges. The
+   * page is then inside one more `<div>`, as tall as its content, so a page that
+   * fills `main`'s height, such as a `Split`, needs `Infinity`: that lifts the
+   * limit and keeps the page mounted. Adding or removing the prop mounts it
+   * again. */
+  pageMaxWidth?: number;
   /** The page, rendered inside `<main>` (D88). */
   children?: ReactNode;
   /** Whether the sidebar is shown. Controlled: wire your Menu toggle's
@@ -131,6 +151,12 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * where it is going. Focus your own element in the handler to take over, or
    * call `preventDefault()` to leave focus where it is. See the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<AppShellFocusReturnReason>) => void;
+  /** The key that moves focus to the next region, and with Shift to the previous
+   * one: a function key, or a letter or a digit with a modifier other than Shift,
+   * such as `"F6"` or `"Alt+P"` (D213). A letter or
+   * a digit does nothing where someone types. `null` turns both off,
+   * for an app that needs the key or moves focus itself. @default "F6" */
+  focusKey?: string | null;
   /** `id` of `<main>`, which a `SkipLink`'s `href` names (D88). @default "main" */
   mainId?: string;
   className?: string;
@@ -161,7 +187,7 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * `data-psi-app-shell-sidebar-scroller` on the element of the sidebar that
  * scrolls.
  *
- * F6 moves focus to the next of the header, the sidebar when shown, and `main`,
+ * F6, or the key in `focusKey`, moves focus to the next of the header, the sidebar when shown, and `main`,
  * or, when `main` holds `SplitPane`s, each leaf `SplitPane` (one that holds no
  * `Split`) in its place; Shift+F6 moves back; both wrap (D171). From focus
  * outside them it goes to the next one in the document. It passes over a region
@@ -176,6 +202,13 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  *
  * Changed in 0.48.0: it prints whole, over as many sheets as the page needs; it
  * printed the part of `main` in view (D200).
+ *
+ * Changed in 0.49.0: `main` and the sidebar are positioned, so an element with
+ * `position: absolute` in them is placed against them and scrolls with them. It
+ * was placed against the window, and visually hidden text far down a page made
+ * the whole document scroll. For one that must stay in the window, use
+ * `position: fixed`. They are the `offsetParent` of what is in them too, so
+ * `offsetTop` is measured from them: do not subtract `main.offsetTop` from it.
  *
  * A page whose document must scroll as a whole does not use `AppShell`. Mount it
  * at the root of the page with no margin or padding around it: it is `100dvh`
@@ -203,8 +236,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * `main` pads the page from `--psi-app-shell-main-padding-inline` and
  * `--psi-app-shell-main-padding-block`, 24px by default (D113); set both to `0`
  * if your page pads itself. They take lengths only: a percentage or `auto` breaks
- * the banner, which subtracts them. A page that wants a maximum width sets
- * `max-inline-size` itself: `.psi-container` would add a gutter of its own.
+ * the banner, which subtracts them. For a largest width use `pageMaxWidth`:
+ * `.psi-container` would add a gutter of its own.
  * The sidebar draws a line on its inline-end edge when
  * `--psi-app-shell-sidebar-border-width` is `var(--psi-border-width)`; it is
  * `0` by default, and its colour is `--psi-app-shell-sidebar-border` (D114).
@@ -221,6 +254,8 @@ export function AppShell({
   header,
   sidebar,
   banner,
+  stickyBanner = false,
+  pageMaxWidth,
   children,
   sidebarOpen,
   onSidebarOpenChange,
@@ -230,6 +265,7 @@ export function AppShell({
   frameTheme,
   sidebarTheme,
   sidebarId = "sidebar",
+  focusKey = "F6",
   mainId = "main",
   onFocusReturn,
   className,
@@ -269,10 +305,11 @@ export function AppShell({
   const sidebarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLButtonElement>(null);
   const words = useWords("AppShell");
   // D171, D188: under a sidebar that lies over the page, F6 has nowhere to go.
-  const paneRef = useLatestRef({ showSidebar, overlaid, words });
+  const paneRef = useLatestRef({ showSidebar, overlaid, words, focusKey });
   const onFocusReturnRef = useLatestRef(onFocusReturn);
 
   useSidebarOverlay({ active: overlaid, sidebarRef, scrimRef, onClose: () => onSidebarOpenChange?.(false) });
@@ -333,17 +370,21 @@ export function AppShell({
   }, [slide, showSidebar]);
   // D171: F6 and Shift+F6 move focus between the header, the sidebar and each
   // pane in main (or main). On the document, so it works before anything has
-  // focus; a prevented event, a modifier other than Shift, or an open modal
-  // dialog (D192) leaves it alone.
+  // focus; a prevented event, another modifier, or an open modal dialog (D192)
+  // leaves it alone. D213: the key is the app's choice.
   useEffect(() => {
     const doc = mainRef.current?.ownerDocument;
     if (!doc) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "F6" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const key = paneRef.current.focusKey;
+      if (!key || e.defaultPrevented || e.isComposing) return;
+      const forward = isKey(e, key);
+      if (!forward && !isKey(e, `Shift+${key}`)) return;
+      if (/(^|\+)\s*\S$/.test(key) && isTyping(e)) return;
       const main = mainRef.current;
       if (!main || paneRef.current.overlaid || hasOpenModal(doc)) return;
       const stops = f6Stops(headerRef.current, paneRef.current.showSidebar ? sidebarRef.current : null, main);
-      const target = nextStop(stops, activeIn(doc), e.shiftKey);
+      const target = nextStop(stops, activeIn(doc), !forward);
       if (!target) return;
       e.preventDefault();
       // D207: the two stops with no name of their own say where focus is.
@@ -396,6 +437,7 @@ export function AppShell({
   }, []);
   const bannerSlot = useMemo(() => ({ target, register }), [target, register]);
   const showBanner = !isNothing(banner) || parts > 0;
+  useStickyBanner(mainRef, bannerRef, stickyBanner && showBanner);
   // The rounded corner needs both a header and a sidebar beside it (D110).
   const mainCls = [styles.main, (!showSidebar || header == null) && styles.mainSquare].filter(Boolean).join(" ");
   return (
@@ -455,12 +497,21 @@ export function AppShell({
         )}
         <main ref={mainRef} id={mainId} className={mainCls} tabIndex={-1}>
           {showBanner && (
-            <div className={styles.banner} data-psi-app-shell-banner="">
+            <div ref={bannerRef} className={styles.banner} data-psi-app-shell-banner="">
               {banner}
               {parts > 0 && <div ref={setTarget} className={styles.bannerParts} />}
             </div>
           )}
-          {children}
+          {pageMaxWidth === undefined ? (
+            children
+          ) : (
+            <div
+              className={Number.isFinite(pageMaxWidth) ? styles.page : styles.pageWhole}
+              style={{ maxInlineSize: Number.isFinite(pageMaxWidth) ? pageMaxWidth : undefined }}
+            >
+              {children}
+            </div>
+          )}
         </main>
       </div>
     </AppShellBannerContext.Provider>
