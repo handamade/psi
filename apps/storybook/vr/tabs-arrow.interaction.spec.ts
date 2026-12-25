@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { NO_FORCED_COLOURS, notIn } from "./engines";
 
 /** D182: the arrow on a tab list that scrolls. No screenshots, so these run on
  * any platform. */
@@ -220,6 +221,7 @@ test("a class on TabList places the box, and its gap reaches the tabs @interacti
 });
 
 test("forced colours draw the arrow @interaction", async ({ page }) => {
+  notIn(["webkit"], NO_FORCED_COLOURS);
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "overflowing");
   await expect(arrowOf(list(page))).toBeVisible();
@@ -316,6 +318,8 @@ test("justify-content on the class hides no tab @interaction", async ({ page }) 
 });
 
 test("dark forced colours: a background from the class is forced too @interaction", async ({ page }) => {
+  notIn(["webkit"], NO_FORCED_COLOURS);
+  notIn(["firefox"], "Playwright's Firefox has one set of forced colours, a light one");
   await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
   await open(page, "overflowing");
   const c = await list(page).evaluate((el) => {

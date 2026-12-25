@@ -103,8 +103,9 @@ test("links in a menu, tabs and date fields in a card keep their own press @inte
       const outside = await el.evaluate((e) => {
         const r = e.getBoundingClientRect();
         const missed: string[] = [];
-        for (let x = r.left + 2; x < r.right - 2; x += 6) {
-          for (let y = r.top + 2; y < r.bottom - 2; y += 6) {
+        // From 3px: at 2 the first point is outside the round corner.
+        for (let x = r.left + 3; x < r.right - 3; x += 6) {
+          for (let y = r.top + 3; y < r.bottom - 3; y += 6) {
             if (!e.contains(document.elementFromPoint(x, y))) missed.push(`${Math.round(x)},${Math.round(y)}`);
           }
         }

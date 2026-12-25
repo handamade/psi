@@ -37,11 +37,11 @@ test("the arrow keys read a chart by the minute @interaction", async ({ page }) 
   await page.keyboard.press("Tab");
   while (!(await plot(page).evaluate((el) => el === document.activeElement))) await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 09:00: EUR\/USD 1\.\d{5}$/);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 09:00: EUR\/USD 1\.\d{5}$/);
   await page.keyboard.press("ArrowRight");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 09:01: /);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 09:01: /);
   await page.keyboard.press("End");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 10:29: /);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 10:29: /);
   await expect(tip(page)).toContainText("10:29");
   await page.keyboard.press("Escape");
   await expect(tip(page)).toBeHidden();
@@ -66,7 +66,7 @@ test("new data under a chosen point is shown and not spoken @interaction", async
   await plot(page).focus();
   await page.keyboard.press("Home");
   const line = await spoken(page).textContent();
-  expect(line).toMatch(/^2 Mar 2026, 09:00: EUR\/USD 1\.08/);
+  expect(line).toMatch(/^2 Mar 2026(,| at) 09:00: EUR\/USD 1\.08/);
   const lines = await page.evaluateHandle(() => {
     const heard: (string | null)[] = [];
     const region = document.querySelector('[role="group"] [aria-live]')!;
@@ -157,22 +157,23 @@ test("a server-drawn chart that no React takes over shows by itself, where the l
   expect(clips[1]).toBe("none");
 });
 
+// The words between a date and its time are the browser's: "," or " at".
 test("Shift with an arrow key crosses 1,000 rows in 20 presses, and Page Down is left to the page (D214) @interaction", async ({ page }) => {
   await open(page, "linechart--thousand-rows");
   await expect(plot(page)).toHaveAccessibleName(/with Shift for larger steps\.$/);
   await plot(page).focus();
   await page.keyboard.press("Home");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 05:00: /);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 05:00: /);
   await page.keyboard.press("Shift+ArrowRight");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 05:50: /);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 05:50: /);
   await page.keyboard.press("ArrowLeft");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 05:49: /);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 05:49: /);
   for (let i = 0; i < 20; i++) await page.keyboard.press("Shift+ArrowRight");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 21:39: /);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 21:39: /);
   await page.evaluate(() => (document.body.style.minHeight = "3000px"));
   await page.keyboard.press("PageDown");
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 21:39: /);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 21:39: /);
 });
 
 test("a night on a time axis: the pointer finds the nearest row, and the tooltip says its time and zone (D214) @interaction", async ({ page }) => {
@@ -183,9 +184,9 @@ test("a night on a time axis: the pointer finds the nearest row, and the tooltip
   );
   expect(friday!.right - friday!.left).toBeGreaterThan(100);
   await page.mouse.move(friday!.right - 2, friday!.y);
-  await expect(tip(page)).toContainText("6 Mar 2026, 16:00 GMT");
+  await expect(tip(page)).toContainText(/6 Mar 2026(,| at) 16:00 GMT/);
   await page.mouse.move(monday!.left + 2, monday!.y);
-  await expect(tip(page)).toContainText("9 Mar 2026, 08:00 GMT");
+  await expect(tip(page)).toContainText(/9 Mar 2026(,| at) 08:00 GMT/);
 });
 
 for (const id of ["linechart--week-in-time", "linechart--week-closed-hours", "linechart--week-closed-hours-narrow", "barchart--closed-hours"]) {
@@ -193,13 +194,24 @@ for (const id of ["linechart--week-in-time", "linechart--week-closed-hours", "li
     await open(page, id);
     const { labels, cuts, end } = await plot(page).evaluate((el) => {
       const box = (node: Element) => { const r = node.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-      return { labels: [...el.querySelectorAll('text[text-anchor="middle"]')].map(box), cuts: [...el.querySelectorAll("[data-psi-chart-cut]")].map(box), end: box(el).r };
+      // Browsers disagree on the box of a text and on a path's stroke: from its lowest point with the stroke, to the top of the digits.
+      const ink = document.createElement("canvas").getContext("2d")!;
+      const labels = [...el.querySelectorAll<SVGTextElement>('text[text-anchor="middle"]')].map((node) => {
+        const css = getComputedStyle(node);
+        ink.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+        return { ...box(node), t: node.getScreenCTM()!.f + Number(node.getAttribute("y")) - ink.measureText(node.textContent!).actualBoundingBoxAscent };
+      });
+      const cuts = [...el.querySelectorAll<SVGPathElement>("[data-psi-chart-cut]")].map((node) => {
+        const own = node.getBBox();
+        return { ...box(node), b: node.getScreenCTM()!.f + own.y + own.height + parseFloat(getComputedStyle(node).strokeWidth) / 2 };
+      });
+      return { labels, cuts, end: box(el).r };
     });
     expect(labels.length).toBeGreaterThan(2);
     for (let i = 1; i < labels.length; i++) expect(labels[i]!.l - labels[i - 1]!.r).toBeGreaterThanOrEqual(8);
     expect(labels.at(-1)!.r).toBeLessThanOrEqual(end);
     expect(cuts).toHaveLength(id.endsWith("in-time") ? 0 : 4);
-    for (const cut of cuts) for (const label of labels) expect(cut.b <= label.t || cut.r <= label.l || cut.l >= label.r).toBe(true);
+    expect(cuts.flatMap((cut) => labels.filter((label) => cut.b > label.t && cut.r > label.l && cut.l < label.r).map((label) => ({ cut, label })))).toEqual([]);
   });
 }
 

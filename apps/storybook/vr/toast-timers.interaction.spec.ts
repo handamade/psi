@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { notIn } from "./engines";
 
 /** D190: which toasts leave by themselves, what holds the timers, and what a
  * burst leaves on screen. jsdom moves no pointer, gives no focus on a click and
@@ -178,7 +179,8 @@ test("a burst under one key is one toast, whose timer starts with the last @inte
   await expect(toasts(page)).toHaveCount(0);
 });
 
-test("errors past the limit all show, and every one can be reached @interaction", async ({ page }) => {
+test("errors past the limit all show, and a wheel over one reaches the rest @interaction", async ({ page }) => {
+  notIn(["webkit"], "WebKit on Linux scrolls no box that has `pointer-events: none`, as the region has; on a Mac it does");
   await open(page);
   await press(page, "Fail 20 times");
   await expect(toasts(page)).toHaveCount(20);
@@ -192,10 +194,19 @@ test("errors past the limit all show, and every one can be reached @interaction"
   const last = toasts(page).first(); // the oldest is at the bottom
   await expect(last).not.toBeInViewport();
   await page.mouse.move(900, 400);
-  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 600);
-  await expect(last).toBeInViewport({ ratio: 1 });
+  // As often as it takes: WebKit makes one turn of several quick ones.
+  await expect(async () => {
+    await page.mouse.wheel(0, 600);
+    await expect(last).toBeInViewport({ ratio: 1, timeout: 250 });
+  }).toPass({ timeout: 10_000 });
+});
 
-  // By keyboard: focus brings the toast into view.
+test("errors past the limit can all be reached by keyboard: focus brings each into view @interaction", async ({ page }) => {
+  await open(page);
+  await press(page, "Fail 20 times");
+  await expect(toasts(page)).toHaveCount(20);
+  await toasts(page).first().getByRole("button").focus();
+  await expect(toasts(page).first()).toBeInViewport({ ratio: 1 });
   await toasts(page).last().getByRole("button").focus();
   await expect(toasts(page).last()).toBeInViewport({ ratio: 1 });
 });

@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D184: `busy` on Button and IconButton. The width, the press and focus need a
  * browser: jsdom does no layout and applies no component CSS. No screenshots. */
@@ -138,6 +139,7 @@ test("Enter in a field submits once while the submit button is busy @interaction
 });
 
 test("an icon that names the button still does while the loader stands in for it @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "components-button--busy-named-by-icon");
   const cdp = await page.context().newCDPSession(page);
   const { nodes } = await cdp.send("Accessibility.getFullAXTree");
@@ -175,6 +177,7 @@ test("a link that turns busy keeps focus and goes nowhere @interaction", async (
 });
 
 test("a screen reader finds the same name and why the button is off @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "components-button--busy");
   const cdp = await page.context().newCDPSession(page);
   const { nodes } = await cdp.send("Accessibility.getFullAXTree");

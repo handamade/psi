@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // browsers.config.ts only: see story-test.ts.
+    "paths": { "@playwright/test": ["./story-test.ts"] }
+  }
+}

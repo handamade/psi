@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { engine } from "./engines";
 
 /** D171 — a Split, proven in a browser: the drag, the line staying put under a
  * wide child, the focus ring, and F6 through an AppShell. No screenshots. */
@@ -112,13 +113,16 @@ test("while dragging, the page shows the resize cursor and text selection is off
     }, [x, py]);
   const overPane = await probe(box.x + box.width * 0.9, y);
   expect(overPane.cursor).toBe("col-resize");
-  expect(overPane.select).toBe("none");
+  // Firefox says "auto" for what an element takes from the one above it. That
+  // nothing is selected is checked at the end, in every browser.
+  const off = engine() === "firefox" ? "auto" : "none";
+  expect(overPane.select).toBe(off);
   const rootStyle = await root.evaluate((el) => ({ cursor: getComputedStyle(el).cursor, select: getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect }));
   expect(rootStyle).toEqual({ cursor: "col-resize", select: "none" });
   // D192: outside the split too, over a cursor of the app's own.
   const outside = (await page.locator("#outside").boundingBox())!;
   await page.mouse.move(outside.x + 40, outside.y + outside.height / 2, { steps: 5 });
-  expect(await probe(outside.x + 40, outside.y + outside.height / 2)).toEqual({ tag: "A", cursor: "col-resize", select: "none" });
+  expect(await probe(outside.x + 40, outside.y + outside.height / 2)).toEqual({ tag: "A", cursor: "col-resize", select: off });
   // No selection was started by the drag.
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe("");
   await page.mouse.up();

@@ -4,8 +4,11 @@ import type { Page } from "@playwright/test";
 /** D176 — the X of a Banner, a Toast and a Dialog lines up with the padding, as
  * the icon or the text at the start does. No screenshots. */
 
-const open = (page: Page, id: string) =>
-  page.goto(`/iframe.html?id=${id}&globals=theme:light`, { waitUntil: "networkidle" });
+const open = async (page: Page, id: string) => {
+  await page.goto(`/iframe.html?id=${id}&globals=theme:light`, { waitUntil: "networkidle" });
+  // Firefox calls the network idle before Storybook has drawn the story.
+  await page.locator("[data-psi-banner], [data-psi-toast], dialog[open]").first().waitFor();
+};
 
 /** How far the drawn X is from the box's padding edge, and the button's own box. */
 const corner = (page: Page, box: string) =>
@@ -13,7 +16,11 @@ const corner = (page: Page, box: string) =>
     const root = document.querySelector<HTMLElement>(box)!;
     const button = [...root.querySelectorAll("button")].find((b) => /^(dismiss|close)/i.test(b.ariaLabel ?? ""))!;
     const svg = button.querySelector("svg")!;
-    const line = svg.querySelector("line")!.getBoundingClientRect();
+    // Its ends as drawn: Firefox counts the stroke in a line's own rectangle, the others do not.
+    const el = svg.querySelector("line")!;
+    const m = el.getScreenCTM()!;
+    const xs = [el.x1, el.x2].map((x) => m.a * x.baseVal.value + m.e);
+    const line = { left: Math.min(...xs), right: Math.max(...xs), top: m.d * Math.min(el.y1.baseVal.value, el.y2.baseVal.value) + m.f };
     const half = svg.getBoundingClientRect().width / 24; // half of the 2-unit stroke
     const css = getComputedStyle(root);
     const r = root.getBoundingClientRect();

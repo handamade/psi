@@ -23,6 +23,20 @@ function supportsAnchorSize(): boolean {
   return typeof CSS !== "undefined" && CSS.supports("min-inline-size", "anchor-size(width)");
 }
 
+/** What places a popup in the stylesheets, and what placeSide and placeCorner set. */
+const CSS_PLACEMENT = ["position-area", "position-try-fallbacks"];
+const SCRIPT_PLACEMENT = ["position", "left", "top", "right", "bottom", "max-block-size", "margin-top"];
+
+/** Firefox 151 mirrors a popup whose direction is not the page's, for any
+ * `position-area`, "left" and "right" included: a right-to-left part of a
+ * left-to-right page had its popups at the far edge of the window (D218).
+ * `-moz-appearance` is how it is told from browsers that place it right. */
+function isMirrored(popover: HTMLElement): boolean {
+  if (!CSS.supports("-moz-appearance", "none")) return false;
+  const { body } = popover.ownerDocument;
+  return getComputedStyle(popover).direction !== getComputedStyle(body).direction;
+}
+
 interface Options {
   popoverRef: RefObject<HTMLElement | null>;
   anchorRef: RefObject<HTMLElement | null>;
@@ -127,8 +141,9 @@ function placeCorner(popover: HTMLElement, anchor: HTMLElement, placement: Popup
  * position-anchor and lets CSS position the popover. Below it, a top-layer
  * element's containing block is the viewport — there is no declarative way to
  * place it near its anchor — so this sets `inset` from the anchor's rect and
- * keeps it current. That branch is dead code above the anchor floor and is
- * deletable outright once the floor rises.
+ * keeps it current. Above the floor it runs for one case only, a popup that
+ * Firefox mirrors (D218), and is deletable once the floor rises and that is
+ * mended.
  *
  * The fallback flips and slides as CSS does above the floor, and caps a popup
  * taller than the room on both sides (D186, D198, placeBeside.ts). It measures
@@ -166,15 +181,21 @@ export function usePopupPlacement({
     };
   }, [popoverRef, matchWidth]);
 
-  // Fallback branch: below the anchor floor, and for matchWidth where
-  // anchor-size() is missing.
+  // Fallback branch: below the anchor floor, where Firefox gets the place wrong,
+  // and for matchWidth where anchor-size() is missing.
   useEffect(() => {
-    const placeByScript = !supportsAnchor();
-    const sizeByScript = matchWidth && !supportsAnchorSize();
-    if (!open || (!placeByScript && !sizeByScript)) return;
     const anchor = anchorRef.current;
     const popover = popoverRef.current;
-    if (!anchor || !popover) return;
+    if (!open || !anchor || !popover) return;
+    const mirrored = supportsAnchor() && isMirrored(popover);
+    const placeByScript = !supportsAnchor() || mirrored;
+    const sizeByScript = matchWidth && !supportsAnchorSize();
+    if (!placeByScript && !sizeByScript) return;
+    // The caller may have an inline style of its own for one of these.
+    const before = mirrored
+      ? [...CSS_PLACEMENT, ...SCRIPT_PLACEMENT].map((name) => [name, popover.style.getPropertyValue(name)] as const)
+      : [];
+    if (mirrored) for (const name of CSS_PLACEMENT) popover.style.setProperty(name, "none");
 
     const place = () => {
       // The width first: the place depends on it.
@@ -201,6 +222,8 @@ export function usePopupPlacement({
       observer?.disconnect();
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
+      // The next time it may read the page's way, and be the stylesheet's.
+      for (const [name, value] of before) popover.style.setProperty(name, value);
     };
   }, [open, placement, matchWidth, alignStart, popoverRef, anchorRef]);
 }

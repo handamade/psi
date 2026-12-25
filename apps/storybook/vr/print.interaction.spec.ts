@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D193 — on paper, a box that scrolls shows all of its content. The page is
  * printed to a real PDF: only there does the content break across sheets. */
@@ -40,6 +41,7 @@ test("a ScrollRegion with an app's own height prints every line @interaction", a
 });
 
 test("an open LongList prints over as many sheets as it needs, without its button @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.pdf);
   await open(page, "components-longlist--translated");
   expect(await sheets(page)).toBe(1);
   const toggle = page.getByRole("button");
@@ -77,6 +79,7 @@ test("on the screen the boxes still scroll @interaction", async ({ page }) => {
 /** The buttons after the content are the first thing a cut dialog loses. */
 for (const [name, story] of [["dialog", "components-dialog--form-dialog"], ["drawer", "components-dialog--drawer-inline-end"]] as const) {
   test(`an open ${name} prints whole, down to its buttons @interaction`, async ({ page }) => {
+    chromiumOnly(TOOL.pdf);
     await open(page, story);
     const dialog = page.locator("dialog");
     if (!(await dialog.evaluate((d: HTMLDialogElement) => d.open))) await page.getByRole("button").first().click();
@@ -117,6 +120,7 @@ test("a TableContainer prints every row and no sticky header over them @interact
 
 for (const [name, story] of [["open", "default"], ["closed, sliding", "sliding-closed"], ["sliding", "sliding"], ["in a frame theme", "frame-theme"]] as const) {
   test(`an AppShell prints its whole page, sidebar ${name} @interaction`, async ({ page }) => {
+    chromiumOnly(TOOL.pdf);
     await open(page, `components-appshell--${story}`);
     await page.locator("main").evaluate((main) =>
       main.insertAdjacentHTML("beforeend", Array.from({ length: 200 }, (_, i) => `<p style="margin: 0; block-size: 20px">Line ${i + 1}</p>`).join("")));

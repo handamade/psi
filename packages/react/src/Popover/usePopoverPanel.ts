@@ -5,7 +5,7 @@ import { isUnderModal, modalAround, onNextModalGone, subscribeModals, topmostOpe
 import { initialFocusElement, useFocusRescue } from "../Dialog/useFocusRescue.js";
 import type { InitialFocus, RescueHost } from "../Dialog/useFocusRescue.js";
 import { afterNextFrame } from "../internal/afterNextFrame.js";
-import { handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
+import { focusCaughtBy, handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { TAB_STOP } from "../internal/focus/tabStop.js";
 import { isPopoverOpen } from "../internal/popup/isPopoverOpen.js";
@@ -111,6 +111,8 @@ export function usePopoverPanel({
   const lastReason = useRef<PopoverCloseReason | null>(null);
   const tabbing = useRef(false);
   const lostOnClose = useRef(false);
+  /** What had focus as the last click began, before any handler of the app's. */
+  const focusAtClick = useRef<Element | null>(null);
 
   const close = useCallback(
     (reason: PopoverCloseReason) => {
@@ -128,9 +130,14 @@ export function usePopoverPanel({
       if (event.type !== "keyup") lastReason.current = null;
       tabbing.current = event.type === "keydown" && (event as globalThis.KeyboardEvent).key === "Tab";
     };
+    const onClick = () => {
+      focusAtClick.current = win.document.activeElement;
+    };
     const types = ["pointerdown", "pointerup", "keydown", "keyup"];
     for (const type of types) win.addEventListener(type, onInput, true);
+    win.addEventListener("click", onClick, true);
     return () => {
+      win.removeEventListener("click", onClick, true);
       for (const type of types) win.removeEventListener(type, onInput, true);
     };
   }, [open, panelRef]);
@@ -172,10 +179,13 @@ export function usePopoverPanel({
       if (openRef.current || !panel) return;
       // The reader has chosen another place.
       if (reason === "outside" || reason === "tab") return;
+      const caughtBy = reason === "trigger" ? focusCaughtBy(returnFocusToRef.current(), focusAtClick.current) : null;
+      focusAtClick.current = null;
       const giveBack = (includeNowhere: boolean) =>
         void handBackFocus({
           departing: panel,
           includeNowhere,
+          caughtBy,
           candidates: [returnFocusToRef.current()],
           reason: "close",
           onFocusReturn: onFocusReturnRef.current,
@@ -192,7 +202,6 @@ export function usePopoverPanel({
         });
       };
       if (isUnderDialog(panel)) afterDialog();
-      // Safari does not focus a button that is pressed, so focus is nowhere.
       else giveBack(reason === "trigger" || lostOnClose.current);
     };
   }, [open, openRef, panelRef, returnFocusToRef, onFocusReturnRef]);

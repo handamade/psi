@@ -1,5 +1,6 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D158 — a file field whose native input covers the box. */
 
@@ -47,6 +48,7 @@ test("the picker opens from both ends of the box, by Enter and by Space @interac
 });
 
 test("the name is the Field's label and the segment, and the value is the file @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await page.goto(story("in-field"), { waitUntil: "networkidle" });
   const cdp = await page.context().newCDPSession(page);
   const read = async () => {
@@ -59,12 +61,14 @@ test("the name is the Field's label and the segment, and the value is the file @
 });
 
 test("a dropped file is taken and named in the box @interaction", async ({ page }, info) => {
+  chromiumOnly(TOOL.drop);
   await page.goto(story("in-field"), { waitUntil: "networkidle" });
   await drop(page, info, "dropped.csv");
   await expect(page.getByText("dropped.csv")).toBeVisible();
 });
 
 test("a controlled field keeps a dropped file when its form renders on input @interaction", async ({ page }, info) => {
+  chromiumOnly(TOOL.drop);
   await page.goto(story("in-form-that-tracks-changes"), { waitUntil: "networkidle" });
   await drop(page, info, "dropped.csv");
   await expect(page.getByText("Not saved")).toBeVisible();
@@ -73,6 +77,7 @@ test("a controlled field keeps a dropped file when its form renders on input @in
 });
 
 test("a saved file's name reaches the accessibility tree as the description @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await page.goto(story("in-field"), { waitUntil: "networkidle" });
   const cdp = await page.context().newCDPSession(page);
   const { nodes } = await cdp.send("Accessibility.getFullAXTree");

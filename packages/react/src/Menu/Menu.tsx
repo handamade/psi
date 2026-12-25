@@ -63,8 +63,9 @@ export interface MenuProps {
   /** Called when the menu closes while focus is inside it and Psi is about to
    * return focus to the trigger (D147): `event.target` is the trigger. Focus
    * your own element in the handler to take over, or call `preventDefault()`
-   * to leave focus where it is. Not called after a light dismiss or Tab moved
-   * focus elsewhere. See the Focus guide. */
+   * to leave focus where it is. Also called when a press on the trigger closes
+   * the menu and has not focused the trigger, as in Safari. Not called after a
+   * light dismiss or Tab moved focus elsewhere. See the Focus guide. */
   onFocusReturn?: (event: FocusReturnEvent<MenuFocusReturnReason>) => void;
   /**
    * The trigger element. Must be a single React element that spreads unknown

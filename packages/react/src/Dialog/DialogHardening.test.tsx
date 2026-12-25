@@ -178,6 +178,33 @@ describe("Dialog: an open native popover inside takes Escape (D152)", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("ignores the browser's own close request for that key, and not a later one (D218)", async () => {
+    fakeOpenPopover();
+    const onClose = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <Dialog open onClose={onClose} onCancel={onCancel} title="T">
+        <div popover="auto">
+          <button>In popover</button>
+        </div>
+      </Dialog>,
+    );
+    // Safari closes the popover and sends the dialog `cancel` before the keyup.
+    const cancel = () =>
+      fireEvent(screen.getByRole("dialog", { hidden: true }), new Event("cancel", { cancelable: true }));
+    fireEvent.keyDown(screen.getByText("In popover"), { key: "Escape" });
+    await nextTask();
+    expect(cancel()).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+    // The other browsers send none: the mark goes with the key.
+    fireEvent.keyDown(screen.getByText("In popover"), { key: "Escape" });
+    fireEvent.keyUp(screen.getByText("In popover"), { key: "Escape" });
+    expect(cancel()).toBe(false);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith("esc");
+  });
+
   it("a manual popover leaves Escape with the dialog", () => {
     fakeOpenPopover();
     const onClose = vi.fn();

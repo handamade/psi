@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D153 — Tag's dismiss button in a real browser: its computed accessible
  * name, where focus goes after a keyboard dismissal, and the 24px hit area.
@@ -23,6 +24,7 @@ async function axName(page: Page, target: Locator): Promise<string> {
 }
 
 test("the dismiss button's computed name is Remove plus the tag's text @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await page.goto(STORY, { waitUntil: "networkidle" });
   expect(await axName(page, page.locator("[data-psi-tag-dismiss]").first())).toBe("Remove Berlin");
 });

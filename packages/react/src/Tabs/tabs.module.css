@@ -86,20 +86,20 @@
   --_psi-tabs-end-gone: 0px;
   --_psi-tabs-end-full: 0px;
 
+  /* The shorthand, not its parts: WebKit 26 crashes when a script reads the
+     computed `mask` of two layers whose other lists have one entry (D218). */
   /* stylelint-disable psi/component-tokens-only -- a mask reads alpha, not colour */
-  mask-image:
+  mask:
     linear-gradient(
-      var(--_psi-tabs-fade-to),
-      transparent var(--_psi-tabs-start-gone),
-      #000 var(--_psi-tabs-start-full),
-      #000 calc(100% - var(--_psi-tabs-end-full)),
-      transparent calc(100% - var(--_psi-tabs-end-gone))
-    ),
-    linear-gradient(#000 0 0);
+        var(--_psi-tabs-fade-to),
+        transparent var(--_psi-tabs-start-gone),
+        #000 var(--_psi-tabs-start-full),
+        #000 calc(100% - var(--_psi-tabs-end-full)),
+        transparent calc(100% - var(--_psi-tabs-end-gone))
+      )
+      top / 100% 100% no-repeat,
+    linear-gradient(#000 0 0) bottom / 100% 2px no-repeat;
   /* stylelint-enable psi/component-tokens-only */
-  mask-position: top, bottom;
-  mask-size: 100% 100%, 100% 2px;
-  mask-repeat: no-repeat;
 }
 
 .list[data-overflow]:dir(rtl) {

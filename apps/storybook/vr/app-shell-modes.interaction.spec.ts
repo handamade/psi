@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { chromiumOnly, engine, TOOL } from "./engines";
 
 /** D188 — the rail, the sidebar over the page, a narrow window's first paint and
  * the back-button recipe, in a browser: all of it is layout, focus and what
@@ -145,6 +146,7 @@ test("a sidebar whose first control is hidden by CSS puts focus on the next @int
 });
 
 test("printing from a wide window moves neither the sidebar nor focus @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.pdf);
   await open(page, "overlay");
   const link = page.locator('#sidebar a[href="#overview"]');
   await link.focus();
@@ -194,7 +196,8 @@ for (const id of ["overlay", "both"]) {
         }),
       );
     }
-    expect(new Set(reached)).toEqual(new Set(["sidebar", "browser"]));
+    // Playwright's Firefox has no browser around the page to go to.
+    expect(new Set(reached)).toEqual(new Set(engine() === "firefox" ? ["sidebar"] : ["sidebar", "browser"]));
     await page.keyboard.press("Escape");
     await expect(menu(page)).toBeFocused();
     await settle(page);

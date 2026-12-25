@@ -97,6 +97,8 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
     test("taller than the room above and below, it fills the larger side and scrolls, and is no tab stop @interaction", async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 96 });
       await open(page, "long-text-near-an-edge");
+      // Somewhere to go: with one tab stop, Playwright's Firefox stays on it.
+      await page.evaluate(() => document.body.append(document.createElement("button")));
       await page.keyboard.press("Tab");
       await expect(bubble(page)).toBeVisible();
       const b = await box(bubble(page));

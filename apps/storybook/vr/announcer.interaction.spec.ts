@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D180: which live regions a screen reader can reach, and what they hold, read
  * from Chromium's accessibility tree. An open modal makes the rest of the page
@@ -66,6 +67,7 @@ const heard = (page: Page, lines: string[], step = 10) =>
 const silence = (page: Page) => heard(page, ["assertive:", "polite:"], 200);
 
 test("one polite and one assertive region are exposed, wherever the open dialog is @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "with-dialogs");
   await silence(page);
   await press(page, "Say on the page");
@@ -96,6 +98,7 @@ test("one polite and one assertive region are exposed, wherever the open dialog 
 });
 
 test("a line announced as the dialog closes is said on the page @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "with-dialogs");
   await press(page, "Open outer");
   await press(page, "Save and close");
@@ -105,6 +108,7 @@ test("a line announced as the dialog closes is said on the page @interaction", a
 
 for (const [id, name] of [["with-dialogs", "with a PsiProvider"], ["toasts-alone", "without a PsiProvider"]] as const) {
   test(`a toast raised in a dialog, and in a nested one, is said there, ${name} @interaction`, async ({ page }) => {
+    chromiumOnly(TOOL.tree);
     await open(page, id);
     await press(page, "Open outer");
     await press(page, "Toast in outer");
@@ -120,6 +124,7 @@ for (const [id, name] of [["with-dialogs", "with a PsiProvider"], ["toasts-alone
 
 /* D202: Psi's copy is written 100ms after the toast, and by then the app has moved its region into the dialog. */
 test("a toast raised as a dialog opens stands once, when the app moves the region into it @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "region-moved-by-the-app");
   await press(page, "Open and toast");
   await expect(page.locator("dialog[open] [data-psi-toast-region]")).toBeVisible();
@@ -143,6 +148,7 @@ for (const [id, name] of [
   ["under-another-modal-alone", "without a PsiProvider"],
 ] as const) {
   test(`a line said over another library's modal is heard in it, ${name} @interaction`, async ({ page }) => {
+    chromiumOnly(TOOL.tree);
     await open(page, id);
     await press(page, "Open outer");
     await press(page, "Say in outer");
@@ -169,6 +175,7 @@ for (const [id, name] of [
 }
 
 test("a provider inside another library's modal over a Psi Dialog is heard @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "voice-in-another-modal");
   await press(page, "Open outer");
   await press(page, "Open theirs");
@@ -190,7 +197,8 @@ test("the regions take no room in the dialog and add no scrolling @interaction",
     await press(page, "Open outer");
     const dialog = page.getByRole("dialog", { name: "Outer" });
     await expect(dialog).toBeVisible();
-    await page.waitForTimeout(400); // the opening motion
+    // The opening motion, however long a busy runner takes for it.
+    await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     return dialog.evaluate((el) => ({
       regions: el.querySelectorAll("[data-psi-live-region]").length,
       height: el.getBoundingClientRect().height,
@@ -206,6 +214,7 @@ test("the regions take no room in the dialog and add no scrolling @interaction",
 });
 
 test("announce={false} exposes no live region, on the page or in a dialog @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "off");
   await press(page, "Toast on the page");
   expect(await liveRegions(page)).toEqual([]);
@@ -216,6 +225,7 @@ test("announce={false} exposes no live region, on the page or in a dialog @inter
 });
 
 test("without a PsiProvider a toast raised just before the dialog closes is said on the page @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   await open(page, "toasts-alone");
   await press(page, "Open outer");
   await press(page, "Save later and close");
@@ -234,6 +244,7 @@ for (const [id, name] of [
   ["select-in-a-label-alone", "Country Options loaded"],
 ] as const) {
   test(`a Select in a <label> that has just loaded is named "${name}" (${id}) @interaction`, async ({ page }) => {
+    chromiumOnly(TOOL.tree);
     await open(page, id);
     await press(page, "Finish loading in a second");
     const select = page.getByRole("combobox");

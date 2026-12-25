@@ -246,6 +246,75 @@ test("two sticky header rows stay one under the other, over the body @interactio
   expect(m.aligned).toBe(true);
 });
 
+test("a table whose rows all go away meets its frame with its header, and with its rows again when they come back (D218) @interaction", async ({ page }) => {
+  await page.goto(story("size-40"), { waitUntil: "networkidle" });
+  const [filled, emptied, again] = await page.evaluate(async () => {
+    const table = document.querySelector("#storybook-root table")!;
+    const cells = [...table.querySelectorAll("thead tr > *")];
+    const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const read = async () => {
+      await frame();
+      const [first, last] = [getComputedStyle(cells[0]!), getComputedStyle(cells.at(-1)!)];
+      return { line: first.borderBottomWidth, start: parseFloat(first.borderBottomLeftRadius) > 0, end: parseFloat(last.borderBottomRightRadius) > 0 };
+    };
+    const body = table.querySelector("tbody")!;
+    const rows = [...body.children];
+    const seen = [await read()];
+    rows.forEach((row) => row.remove());
+    seen.push(await read());
+    body.append(...rows);
+    seen.push(await read());
+    return seen;
+  });
+  expect(filled).toEqual({ line: "1px", start: false, end: false });
+  expect(emptied).toEqual({ line: "0px", start: true, end: true });
+  expect(again).toEqual(filled);
+});
+
+for (const [way, bodies, steps] of [
+  ["its only body's rows", 1, ["rows 0"]],
+  ["its only body", 1, ["body 0"]],
+  ["the last of two bodies' rows", 2, ["rows 1"]],
+  ["both bodies' rows, the first one's first", 2, ["rows 0", "rows 1"]],
+  ["both bodies' rows, the last one's first", 2, ["rows 1", "rows 0"]],
+  ["the last of two bodies", 2, ["body 1"]],
+] as const) {
+  test(`a table that loses ${way} is drawn as one that never had them (D218) @interaction`, async ({ page }) => {
+    await page.goto(story("size-40"), { waitUntil: "networkidle" });
+    const seen = await page.evaluate(
+      async ({ bodies, steps }) => {
+        const table = document.querySelector("#storybook-root table")!;
+        const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const read = (table: Element) =>
+          [...table.querySelectorAll("tr > *")].map((cell) => {
+            const css = getComputedStyle(cell);
+            return [css.borderBottomWidth, css.borderBottomLeftRadius, css.borderBottomRightRadius].join(" ");
+          });
+        if (bodies === 2) table.append(table.querySelector("tbody")!.cloneNode(true));
+        const all = [...table.querySelectorAll("tbody")];
+        await frame();
+        read(table);
+        for (const step of steps) {
+          const [what, at] = step.split(" ");
+          const body = all[Number(at)]!;
+          if (what === "body") body.remove();
+          else body.replaceChildren();
+          await frame();
+          read(table);
+        }
+        // A copy is styled from nothing.
+        const copy = table.parentElement!.cloneNode(true) as HTMLElement;
+        table.parentElement!.after(copy);
+        await frame();
+        return { kept: read(table), fresh: read(copy.querySelector("table")!) };
+      },
+      { bodies, steps },
+    );
+    expect(seen.kept).toEqual(seen.fresh);
+    expect(seen.fresh.filter((cell) => cell.startsWith("0px")).length).toBeGreaterThan(1);
+  });
+}
+
 test("a two-row header keeps the frame's corners, with rows and without @interaction", async ({ page }) => {
   await page.goto(story("two-row-header"), { waitUntil: "networkidle" });
   const m = await page.evaluate(() => {

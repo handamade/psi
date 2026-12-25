@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent, RefObject } from "react";
-import { handBackFocus, isFocusLost } from "../internal/focus/focusReturn.js";
+import { focusCaughtBy, handBackFocus, isFocusLost } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { triggerElement } from "../internal/popup/triggerElement.js";
 import { isOwn, itemsOf } from "./menuLevel.js";
@@ -60,11 +60,35 @@ export function useMenuKeyboard({
     [menuItems],
   );
 
+  /** What had focus as the last click on the trigger began, before any handler
+   * of the app's. Forgotten at the next key or press (D218). */
+  const focusAtClick = useRef<Element | null>(null);
+  useEffect(() => {
+    const win = triggerRef.current?.ownerDocument.defaultView;
+    if (!open || !win) return;
+    const forget = () => {
+      focusAtClick.current = null;
+    };
+    const onClick = (event: MouseEvent) => {
+      const pressed = triggerElement(triggerRef.current)?.contains(event.target as Node);
+      focusAtClick.current = pressed ? win.document.activeElement : null;
+    };
+    forget();
+    win.addEventListener("pointerdown", forget, true);
+    win.addEventListener("keydown", forget, true);
+    win.addEventListener("click", onClick, true);
+    return () => {
+      win.removeEventListener("pointerdown", forget, true);
+      win.removeEventListener("keydown", forget, true);
+      win.removeEventListener("click", onClick, true);
+    };
+  }, [open, triggerRef]);
+
   // Focus the first item on open; restore focus to the trigger on
   // close — but only if focus is still inside the menu.
   //
   // Every close route funnels through this one cleanup, because a close is
-  // always the consumer flipping `open` (D50). The three routes differ only
+  // always the consumer flipping `open` (D50). The routes differ only
   // in where focus sits by the time the flip lands:
   //
   //   esc / item-select — focus is still on a menu item, so restoring it to
@@ -74,6 +98,8 @@ export function useMenuKeyboard({
   //     user's click already moved focus somewhere deliberate (a text field,
   //     say). Yanking it back to the trigger would steal keystrokes from
   //     whatever they just clicked, so the guard declines.
+  //   the trigger's own click — focus is on the trigger, except in Safari,
+  //     which does not focus a pressed button. `focusCaughtBy` knows it (D218).
   //
   // The guard reads the DOM rather than a reason flag so it stays correct for
   // any route, including ones no reason is reported for.
@@ -89,6 +115,7 @@ export function useMenuKeyboard({
       handBackFocus({
         departing: popoverRef.current,
         includeNowhere: false,
+        caughtBy: focusCaughtBy(triggerElement(triggerRef.current), focusAtClick.current),
         candidates: [triggerElement(triggerRef.current)],
         reason: "close",
         onFocusReturn: onFocusReturnRef?.current,
