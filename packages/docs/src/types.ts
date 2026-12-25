@@ -117,9 +117,9 @@ export interface Guidance {
   variants: { variant: string; intent: string; typicalUse: string }[];
   statusVariants: { variant: string; intent: string; typicalUse: string }[];
   typographyDefaults: Record<string, string>;
-  motion: { reducedMotion: string; recipes: Record<string, string> };
-  /** D215 — the motions no preset covers, with their times. */
-  motion: { exceptions: { note: string; list: { what: string; motion: string; why: string }[] } };
+  motion: { reducedMotion: string;
+    /** D215 — the motions no preset covers, with their times. */
+    exceptions: { note: string; list: { what: string; motion: string; why: string }[] }; recipes: Record<string, string> };
   layout: { note: string; container: string };
   geometry: {
     note: string;
