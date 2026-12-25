@@ -136,7 +136,7 @@ const [share, setShare] = useState<string | null>(null);
 
 It is the same for `DatePicker`, and for `DateRangePicker`, where a change of either end replaces the unreadable text of both. In your own checks and before you save, treat `""` as no value.
 
-With the bindings above, `reset()`, `resetField("share")` and `setValue("share", null)` of React Hook Form all empty the field, or put its default back. Bound with `field.onChange(value)` alone, none of them does when the default is `null`, because the library sees no change. A new `key` on the field also empties it, and moves the focus out of it if it was there.
+With the bindings above, `reset()`, `resetField("share")` and `setValue("share", null)` of React Hook Form all empty the field, or put its default back. Bound with `field.onChange(value)` alone, none of them does when the default is `null`, because the library sees no change. Give such a field `null` as its default, not `""`: going back to `""` is no change either. A new `key` on the field also empties it, and moves the focus out of it if it was there.
 
 A field without `value` needs none of this: `form.reset()` puts its `defaultValue` back, whatever its text was.
 

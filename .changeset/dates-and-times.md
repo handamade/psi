@@ -14,6 +14,7 @@ Dates and times, quick choices, and fields your app can empty (D210).
 
 **Upgrade notes:**
 
+- `DateRangePicker`: closing the calendar after its second day no longer announces "Choose the start date".
 - `NumberInput`, `DatePicker`, `DateRangePicker`: a `value` that changes from `null` to `""`, or from `""` to `null`, replaces text the field could not read. It stayed before.
 - `NumberInput`: a `prefix` attribute, which did nothing visible, now shows before the number.
 - `DatePicker`, `DateRangePicker`: full-width digits and marks, as an Asian-language keyboard types them, are read. They were `"unreadable"`.

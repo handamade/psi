@@ -59,7 +59,8 @@ branch at spec time.
   the field does, and change it as soon as a time is whole.
 - **It stays open after a day is chosen**, because the time is still to come. Focus stays on the day. Done, Enter in a
   time field, Escape or a press outside closes it. Done and Enter go to a time that cannot be read instead.
-- A time typed before a day is kept for the day. A new day keeps the time that is there.
+- Escape does not finish a time: what is half typed goes with the panel. A press outside does, as leaving a field does.
+- A time typed before a day is kept for the day, pressed or typed. A new day keeps the time that is there.
 - In a range the times belong to the two ends, whichever day was pressed first. Once both days are chosen the line under
   the days says which they are.
 - **Text fields, and no list of hours or arrows.** Typing is quicker, and `NumberInput` made the same choice. The
@@ -83,6 +84,8 @@ branch at spec time.
   stand on its line, elsewhere below the field.
 - A press fills the field and clears a problem on show, keeps focus on the button, reports once, and says the result once:
   `Last 7 days: 18 Dec 2026 – 24 Dec 2026`. A choice outside `min` and `max` is reported as a problem and not moved.
+- An empty list keeps their place, for choices that load later: without it the field would move into a new element and
+  lose the focus.
 - With `presets` an element holds the field and the buttons. What went to the box goes there: `className`, `style`, and
   on a range also `ref`, the group's name and native attributes.
 
@@ -124,6 +127,9 @@ branch at spec time.
 - Escape that ends a composition in Safari, in `Dialog` and `Popover`: see *Limits*.
 
 ## Limits
+
+- Turning `time` or `presets` on after the first render gives the field a new element: a focused one loses the focus. Its
+  text, its value and its validity stay.
 
 - A form that stores unreadable text as `null` and sets `null` changes nothing. That cannot be seen.
 - An app that stores what it is given later than in the callback loses unreadable text when it does. It lost readable

@@ -440,19 +440,19 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "The field, then its calendar button. The clear button is not a tab stop." },
       { keys: "Alt+Arrow Down", behavior: "In the field: opens the calendar, with the focus on the chosen day, else today." },
       { keys: "Enter", behavior: "In the field: shows a problem in the text, then submits the form as natively. On a day: chooses it and closes the calendar; with time the calendar stays, with the focus on the day. In the panel's time: takes it and closes the calendar." },
-      { keys: "Esc", behavior: "Closes the calendar and changes nothing. A Dialog around it closes on the next Escape." },
+      { keys: "Esc", behavior: "Closes the calendar and changes nothing; with time, what is half typed in the panel goes. A Dialog around it closes on the next Escape." },
       { keys: "Tab in the calendar", behavior: "With time: from the days to the time, then to Done." },
       { keys: "In the calendar", behavior: "As in Calendar." },
     ],
     notes:
-      "A text input, and a button that opens a non-modal role=dialog with the Calendar in it (D203). The button and the dialog are named \"Choose date\" and the field's name; the button's description is the chosen date in full, so choosing a day, which hands the focus back to the button, is heard. The placeholder shows the form of a date and is not the only place to say it: put an unusual one in the Field's description. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; put the words for onProblemChange in the Field's error. With presets the buttons follow the field in the tab order and keep the focus when pressed; what they set is said once, through the PsiProvider or a role=status of the field's own, and announce={false} drops that (D210). An Enter that ends an Asian-language composition does nothing else, in Safari too. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: openLabel, clearLabel, timeLabel, doneLabel, problemMessage, and the labels in presets.",
+      "A text input, and a button that opens a non-modal role=dialog with the Calendar in it (D203). The button and the dialog are named \"Choose date\" and the field's name; the button's description is the chosen date in full, so choosing a day, which hands the focus back to the button, is heard. The placeholder shows the form of a date and is not the only place to say it: put an unusual one in the Field's description. A problem of its own sets aria-invalid once the field is left or Enter is pressed, until it is solved; put the words for onProblemChange in the Field's error. With presets the buttons follow the field in the tab order and keep the focus when pressed; what they set is said once, through the PsiProvider, or a polite live region of the field's own without one (D210). An Enter that ends an Asian-language composition does nothing else, in Safari too. Inside a Field, id/aria-describedby/aria-invalid/required are wired as for Input. Translatable: openLabel, clearLabel, timeLabel, doneLabel, problemMessage, and the labels in presets.",
   },
   DateRangePicker: {
     keyboard: [
       { keys: "Tab", behavior: "The start, the end, then the calendar button." },
       { keys: "Alt+Arrow Down", behavior: "In either field: opens the calendar." },
       { keys: "Enter / Space", behavior: "On a day: the first press is one end, the second the other, in either order, and closes the calendar; with time the calendar stays, with the focus on the day." },
-      { keys: "Esc", behavior: "Closes the calendar and keeps the range there was." },
+      { keys: "Esc", behavior: "Closes the calendar and keeps the range there was; with time, what is half typed in the panel goes." },
       { keys: "Tab in the calendar", behavior: "With time: from the days to the start's time, the end's time, then to Done. Enter in a time takes it and closes the calendar." },
       { keys: "In the calendar", behavior: "As in Calendar." },
     ],

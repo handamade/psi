@@ -74,7 +74,8 @@ export interface DateRangePickerProps
    * `[{ label: "Today", value: (today) => ({ start: today, end: today }) }]`. A
    * press reports once and says the range once. A range outside `min` and `max`
    * is reported and not moved. With them `className`, `style`, `ref` and native
-   * attributes go to the element around the fields and their buttons. */
+   * attributes go to the element around the fields and their buttons. Choices
+   * that load later start as `[]`, or a field loses the focus when they come. */
   presets?: readonly DateRangePreset[];
   /** How the dates are typed and shown: `"dd/MM/yyyy"`. Unset: `PsiProvider
    * formats.dates.format`, then the locale's. A time is always the locale's. */
@@ -163,8 +164,10 @@ export function DateRangePicker({
     time,
   });
   const { locale } = settings;
-  const ownStart = fieldOf(defaultTimes?.start, DAY_START);
-  const ownEnd = fieldOf(defaultTimes?.end, DAY_END);
+  // Set in the panel before there is a day for them.
+  const [waiting, setWaiting] = useState<{ start?: string; end?: string }>({});
+  const ownStart = fieldOf(defaultTimes?.start, DAY_START, waiting.start);
+  const ownEnd = fieldOf(defaultTimes?.end, DAY_END, waiting.end);
   const rules = { ...limits, isDateUnavailable };
 
   const startRef = useRef<HTMLInputElement | null>(null);
@@ -182,8 +185,6 @@ export function DateRangePicker({
   const [typed, setTyped] = useState<"start" | "end">("start");
   // Both days are chosen and the times are still to come: the hint says the range.
   const [chosen, setChosen] = useState(false);
-  // Set in the panel before there is a day for them.
-  const [waiting, setWaiting] = useState<{ start?: string; end?: string }>({});
   const forget = () => {
     setPressed(null);
     setTracked(null);
@@ -257,10 +258,12 @@ export function DateRangePicker({
   const wordsOf = (problem: DateRangePickerProblem | null) =>
     problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
   const [firstValidity, lastValidity] = [wordsOf(problems.first), wordsOf(problems.last)];
+  const withChoices = presets !== undefined;
   useLayoutEffect(() => {
     startRef.current?.setCustomValidity(firstValidity);
     endRef.current?.setCustomValidity(lastValidity);
-  }, [firstValidity, lastValidity]);
+    // `time` and `presets` give the fields another place, and so other elements.
+  }, [firstValidity, lastValidity, time, withChoices]);
 
   const put = (from: string | null, to: string | null) => {
     const [first, last] = [start.now(), end.now()];
@@ -373,7 +376,11 @@ export function DateRangePicker({
         const { value: current } = entry.now();
         if (current === null) return setWaiting((times) => ({ ...times, [which]: at }));
         const next = `${dayOf(current)}T${at}`;
-        put(which === "start" ? next : start.now().value, which === "end" ? next : end.now().value);
+        if (next === current) return;
+        // The other field keeps its text, also one that cannot be read.
+        entry.put(next);
+        (which === "start" ? end : start).awaitAnswer();
+        report();
       },
     };
   };
@@ -435,11 +442,13 @@ export function DateRangePicker({
               open={typed === "end" ? (to ?? from) : (from ?? to)}
               stopRef={stopRef}
               hint={hint}
+              quiet={!open}
               onTrack={setTracked}
               onPick={pick}
             />
             {time && (
               <TimePanel
+                key={`times-${times}`}
                 fields={[timeField("start"), timeField("end")]}
                 form={timeForm(locale, time)}
                 doneLabel={doneLabel ?? words.doneLabel ?? "Done"}

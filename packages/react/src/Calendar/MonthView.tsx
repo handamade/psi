@@ -30,6 +30,8 @@ interface MonthViewProps extends ResolvedDateSettings {
   nextLabel?: string;
   /** A line under the days, above the marks. A new one is announced. */
   hint?: string;
+  /** It is closed: a new `hint` is not said. */
+  quiet?: boolean;
 }
 
 /** One month of days (D203): the grid, its keyboard and its marks. What a press
@@ -37,7 +39,7 @@ interface MonthViewProps extends ResolvedDateSettings {
 export function MonthView({
   locale, firstDay, today, min, max, isDateUnavailable, marks = [],
   from, to, range = false, ends, open, onPick, onTrack, stopRef,
-  announce, previousLabel, nextLabel, hint,
+  announce, previousLabel, nextLabel, hint, quiet = false,
 }: MonthViewProps) {
   const id = useId();
   const words = useWords("Calendar");
@@ -97,8 +99,8 @@ export function MonthView({
   useEffect(() => {
     if (heard.current === hint) return;
     heard.current = hint;
-    if (hint) latestTell.current(hint);
-  }, [hint]);
+    if (hint && !quiet) latestTell.current(hint);
+  }, [hint, quiet]);
 
   const turn = (months: number) => {
     const next = within(addMonths(cursor, months));

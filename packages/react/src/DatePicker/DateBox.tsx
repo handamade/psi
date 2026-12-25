@@ -99,7 +99,7 @@ export function DateBox({
 
   // A press on the box is a press on the field.
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>) => {
-    onMouseDown?.(event);
+    if (!choices) onMouseDown?.(event);
     const target = event.target as Element;
     if (event.defaultPrevented || event.button !== 0 || target.closest("input, button")) return;
     event.preventDefault();
@@ -122,11 +122,11 @@ export function DateBox({
           .join(" ")}
         onMouseDown={handleMouseDown}
         onKeyDown={(event) => {
-          onKeyDown?.(event);
+          if (!choices) onKeyDown?.(event);
           anchorProps.onKeyDown(event);
         }}
         onBlur={(event) => {
-          onBlur?.(event);
+          if (!choices) onBlur?.(event);
           anchorProps.onBlur(event);
         }}
         {...hooks}
@@ -189,22 +189,32 @@ export function DateBox({
     voice.say(line);
   };
   return (
-    <div {...others} ref={ref} className={[styles.withChoices, className].filter(Boolean).join(" ")} data-psi-date-presets="">
+    <div
+      {...others}
+      ref={ref}
+      className={[styles.withChoices, className].filter(Boolean).join(" ")}
+      onMouseDown={onMouseDown}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      data-psi-date-presets=""
+    >
       {box}
-      <div
-        className={styles.choices}
-        // A range is a group already, which has the name.
-        role={range ? undefined : "group"}
-        aria-label={range || nameId ? undefined : label}
-        aria-labelledby={range ? undefined : nameId}
-        onBlur={() => setStatus("")}
-      >
-        {choices.map((choice) => (
-          <Button key={choice.label} type="button" variant="neutral-subtle" size={size} disabled={off} onClick={() => press(choice)}>
-            {choice.label}
-          </Button>
-        ))}
-      </div>
+      {choices.length > 0 && (
+        <div
+          className={styles.choices}
+          // A range is a group already, which has the name.
+          role={range ? undefined : "group"}
+          aria-label={range || nameId ? undefined : label}
+          aria-labelledby={range ? undefined : nameId}
+          onBlur={() => setStatus("")}
+        >
+          {choices.map((choice) => (
+            <Button key={choice.label} type="button" variant="neutral-subtle" size={size} disabled={off} onClick={() => press(choice)}>
+              {choice.label}
+            </Button>
+          ))}
+        </div>
+      )}
       {voice.ownRegion && (
         <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-date-status="">
           {status}

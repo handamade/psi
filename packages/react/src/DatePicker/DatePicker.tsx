@@ -75,7 +75,8 @@ export interface DatePickerProps
   /** Quick choices (D210): buttons beside the field, which keep the focus.
    * `[{ label: "Today", value: (today) => today }]`. A date outside `min` and
    * `max` is reported and not moved. With them `className` and `style` go to the
-   * element around the field and its buttons. */
+   * element around the field and its buttons. Choices that load later start as
+   * `[]`, or the field loses the focus when they come. */
   presets?: readonly DatePreset[];
   /** How the date is typed and shown, in place of the locale's form: `dd`, `MM`
    * and `yyyy` with one of `. , / -` or a space between them, such as
@@ -147,7 +148,9 @@ export function DatePicker({
     time,
   });
   const { locale } = settings;
-  const own = fieldOf(defaultTime, DAY_START);
+  // Set in the panel before there is a day for it.
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const own = fieldOf(defaultTime, DAY_START, waiting);
   const rules = { ...limits, isDateUnavailable };
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -179,14 +182,14 @@ export function DatePicker({
   }, [shownProblem, onProblemChange]);
 
   const validity = problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
+  const withChoices = presets !== undefined;
   useLayoutEffect(() => {
     inputRef.current?.setCustomValidity(validity);
-  }, [validity]);
+    // `time` and `presets` give the field another place, and so another element.
+  }, [validity, time, withChoices]);
 
   const off = Boolean(disabled || readOnly);
   const { open, times, setOpen } = useCalendarOpen(off);
-  // Set in the panel before there is a day for it.
-  const [waiting, setWaiting] = useState<string | null>(null);
   const changeOpen = (next: boolean) => {
     setWaiting(null);
     setOpen(next);
@@ -285,6 +288,7 @@ export function DatePicker({
             />
             {time && (
               <TimePanel
+                key={`times-${times}`}
                 fields={[
                   {
                     label: timeLabel ?? words.timeLabel ?? "Time",

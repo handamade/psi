@@ -17,7 +17,8 @@ interface TimeFieldProps {
   form: FieldForm;
   /** The longest texts: the field is wide enough for them. */
   longest: readonly string[];
-  onDone: () => void;
+  /** Its own field is in order, whatever is drawn. */
+  onDone: (own: HTMLInputElement) => void;
 }
 
 /** The time of one date, in the panel (D210). It writes and reads as the field
@@ -32,7 +33,7 @@ function TimeField({ label, value, onTime, form, longest, onDone }: TimeFieldPro
     held = { from: value, text: value };
     setHeld(held);
   }
-  const { entry, now, settle, handlers } = useDateEntry({
+  const { entry, now, put, settle, handlers } = useDateEntry({
     inputRef,
     value: held.text,
     defaultValue: null,
@@ -63,11 +64,16 @@ function TimeField({ label, value, onTime, form, longest, onDone }: TimeFieldPro
           if (now().value === null && !now().unreadable) setHeld({ from: value, text: value });
         }}
         onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-          handlers.onKeyDown(event);
-          if (event.key !== "Enter" || isComposing(event)) return;
+          if (isComposing(event)) return;
+          if (event.key === "Escape") {
+            // The panel closes, and what is half typed is not finished by that.
+            put(value);
+            setHeld({ from: value, text: value });
+          }
+          if (event.key !== "Enter") return;
           event.preventDefault();
           settle();
-          if (!now().unreadable) onDone();
+          if (!now().unreadable) onDone(event.currentTarget);
         }}
         data-psi-date-time=""
       />
@@ -91,9 +97,9 @@ interface TimePanelProps {
 export function TimePanel({ fields, form, doneLabel, onDone }: TimePanelProps) {
   const ref = useRef<HTMLDivElement>(null);
   const longest = [form.placeholder, ...["10:58:58", "22:58:58"].map((time) => form.write(form.fit(time)))];
-  const done = () => {
+  const done = (own?: HTMLInputElement) => {
     // What cannot be read would be lost with the panel.
-    const wrong = ref.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    const wrong = [...ref.current!.querySelectorAll<HTMLElement>("[aria-invalid=true]")].find((other) => other !== own);
     if (wrong) wrong.focus();
     else onDone();
   };
@@ -104,7 +110,7 @@ export function TimePanel({ fields, form, doneLabel, onDone }: TimePanelProps) {
         {fields.map((field) => (
           <TimeField key={field.label} {...field} form={form} longest={longest} onDone={done} />
         ))}
-        <Button type="button" variant="neutral" className={styles.done} onClick={done} data-psi-date-done="">
+        <Button type="button" variant="neutral" className={styles.done} onClick={() => done()} data-psi-date-done="">
           {doneLabel}
         </Button>
       </div>

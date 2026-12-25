@@ -1,5 +1,5 @@
 import { clockIn, shortDate } from "../Calendar/dateLocale.js";
-import { dateSetting, useDateSettings } from "../Calendar/useDateSettings.js";
+import { dateSetting, reportSetting, useDateSettings } from "../Calendar/useDateSettings.js";
 import type { DateSettings } from "../Calendar/useDateSettings.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
 import { dayOf, fieldForm, momentSetting, place, timeOf } from "./fieldForm.js";
@@ -36,11 +36,13 @@ export function usePickerSettings({ component, settings: own, format: ownFormat,
     settings,
     limits,
     /** One field: `defaultTime` is that of a date without one, `fallback` the
-     * time when the app sets none. */
-    fieldOf: (defaultTime: string | undefined, fallback: string) => {
+     * time when the app sets none, `waiting` one that was set in the panel for a
+     * day still to come. */
+    fieldOf: (defaultTime: string | undefined, fallback: string, waiting?: string | null) => {
       const given = defaultTime === undefined ? null : fitTime(defaultTime, time ?? "second");
+      if (defaultTime !== undefined && given === null) reportSetting(component, defaultTime, 'a time. Pass HH:mm, such as "09:00".');
       const whole = given ?? fitTime(fallback, time ?? "second")!;
-      const form = fieldForm({ locale, format, today: settings.today, time, defaultTime: whole, ...limits });
+      const form = fieldForm({ locale, format, today: settings.today, time, defaultTime: waiting ?? whole, ...limits });
       const samples = SAMPLES.map(form.fit);
       return {
         form,
@@ -48,7 +50,10 @@ export function usePickerSettings({ component, settings: own, format: ownFormat,
         longest: [...new Set([...samples.map(form.write), samples[0]!])],
         time: whole,
         /** A value from a prop. */
-        read: (value: string | null | undefined) => momentSetting(component, value, time, whole),
+        read: (value: string | null | undefined) => {
+          const moment = momentSetting(component, value, time, whole);
+          return moment !== null && time && value!.length === 10 ? place(dayOf(moment), whole, limits) : moment;
+        },
         /** A day that was pressed, with the time that is there. */
         on: (day: string, at: string | null) => place(day, time && (at ?? whole), limits),
       };

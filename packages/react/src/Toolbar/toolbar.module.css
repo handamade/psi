@@ -63,14 +63,17 @@
   align-items: center;
 }
 
-.toolbar [data-psi-date-presets] > [data-psi-date-picker] {
+.toolbar > [data-psi-date-presets] > [data-psi-date-picker],
+.toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > [data-psi-date-presets] > [data-psi-date-picker] {
   width: var(--psi-toolbar-control-width);
 }
 
-.toolbar [data-psi-date-presets] > [data-psi-date-range-picker] {
+.toolbar > [data-psi-date-presets] > [data-psi-date-range-picker],
+.toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > [data-psi-date-presets] > [data-psi-date-range-picker] {
   width: calc(1.5 * var(--psi-toolbar-control-width));
 }
 
-.toolbar [data-psi-date-presets] > [data-psi-date-range-picker][data-timed] {
+.toolbar > [data-psi-date-presets] > [data-psi-date-range-picker][data-timed],
+.toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > [data-psi-date-presets] > [data-psi-date-range-picker][data-timed] {
   width: auto;
 }
