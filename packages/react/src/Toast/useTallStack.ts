@@ -3,7 +3,12 @@ import type { RefObject } from "react";
 
 function mark(region: HTMLElement | null) {
   const view = region?.ownerDocument.defaultView;
-  if (region && view) region.toggleAttribute("data-psi-tall", region.scrollHeight > view.innerHeight);
+  if (!region || !view) return;
+  // WebKit leaves the padding after the last toast out of a scroller's
+  // `scrollHeight`, so a stack only that much too tall stopped scrolling (D218).
+  const last = region.lastElementChild as HTMLElement | null;
+  const end = last ? last.offsetTop + last.offsetHeight + (parseFloat(view.getComputedStyle(region).paddingBottom) || 0) : 0;
+  region.toggleAttribute("data-psi-tall", Math.max(region.scrollHeight, end) > view.innerHeight);
 }
 
 /** Marks the region `data-psi-tall` while its toasts are taller than the window,

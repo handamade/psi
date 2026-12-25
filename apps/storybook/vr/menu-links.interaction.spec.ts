@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { engine } from "./engines";
 
 /** D204: a link in a menu or a tab list keeps what a browser does with links. */
 
@@ -79,10 +80,16 @@ test("tab links are laid out as the button beside them, in both densities @inter
         const range = document.createRange();
         range.selectNodeContents(el);
         const [b, t] = [el.getBoundingClientRect(), range.getBoundingClientRect()];
-        return [b.y, b.height, t.y, t.left - b.left, getComputedStyle(el).textDecorationLine].map(String);
+        return { place: [b.y, b.height, t.y, t.left - b.left], line: getComputedStyle(el).textDecorationLine };
       });
-    expect(await line("Billing")).toEqual(await line("Log"));
-    expect(await line("Members")).toEqual(await line("Log"));
+    const button = await line("Log");
+    for (const name of ["Billing", "Members"]) {
+      const link = await line(name);
+      expect(link.line).toBe(button.line);
+      // WebKit has the text of a button and of a link on another half pixel.
+      const most = engine() === "webkit" ? 0.5 : 0;
+      link.place.forEach((v, i) => expect(Math.abs(v - button.place[i]!), `${name}, ${i}`).toBeLessThanOrEqual(most));
+    }
   }
 });
 

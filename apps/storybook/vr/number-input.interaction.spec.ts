@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { chromiumOnly, copy, KEYS_IN_FIREFOX, notIn, TOOL } from "./engines";
 
 /** D178 — typing, the caret, pasting, stepping and submitting, in a real browser.
  * jsdom has no caret placement, no undo and no layout. */
@@ -32,8 +33,7 @@ for (const [locale, typed, shown, editing] of [
   ["en-IN", "9876543.2", "98,76,543.20", "9876543.20"],
   ["ar-EG", "٩٨٧٦٥٤٣٫٢", "٩٬٨٧٦٬٥٤٣٫٢٠", "٩٨٧٦٥٤٣٫٢٠"],
 ] as const) {
-  test(`${locale}: types, groups on leaving, ungroups on returning, and takes a paste @interaction`, async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  test(`${locale}: types, groups on leaving, ungroups on returning, and takes a paste @interaction`, async ({ page }) => {
     await open(page, "locales");
     const input = page.getByLabel(locale, { exact: true });
     await input.press("ControlOrMeta+a");
@@ -43,9 +43,9 @@ for (const [locale, typed, shown, editing] of [
     await expect(input).toHaveValue(shown);
     await input.focus();
     await expect(input).toHaveValue(editing);
-    await input.press("ControlOrMeta+a");
     // What the field itself shows, copied from elsewhere.
-    await page.evaluate((text) => navigator.clipboard.writeText(text), shown);
+    await copy(page, shown);
+    await input.press("ControlOrMeta+a");
     await input.press("ControlOrMeta+v");
     await input.blur();
     await expect(input).toHaveValue(shown);
@@ -152,6 +152,7 @@ test("the mouse wheel changes nothing @interaction", async ({ page }) => {
 });
 
 test("a keypad's decimal key types a comma in French, and undo still works @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.keypad);
   await open(page, "locales");
   const input = page.getByLabel("fr", { exact: true });
   await input.fill("");
@@ -199,6 +200,7 @@ test("submits plain decimals, refuses to submit a problem, and resets @interacti
 });
 
 test("the accessibility tree: role, value, limits, and the unit once @interaction", async ({ page }) => {
+  chromiumOnly(TOOL.tree);
   const node = async (name: string) => {
     const cdp = await page.context().newCDPSession(page);
     const { nodes } = await cdp.send("Accessibility.getFullAXTree");
@@ -279,13 +281,12 @@ test("the unit stands on the digits' line @interaction", async ({ page }) => {
   expect(bottom).toBe((await digits(page, "Amount"))[1]);
 });
 
-test("two lines pasted are refused, not joined into one number @interaction", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("two lines pasted are refused, not joined into one number @interaction", async ({ page }) => {
   await open(page, "locales");
   const input = page.getByLabel("en", { exact: true });
   for (const [pasted, shown, invalid] of [["100\n200\n", "100\t200", true], ["100\t200", "100\t200", true], ["2,500\n", "2,500.00", false]] as const) {
+    await copy(page, pasted);
     await input.press("ControlOrMeta+a");
-    await page.evaluate((text) => navigator.clipboard.writeText(text), pasted);
     await input.press("ControlOrMeta+v");
     await input.blur();
     await expect(input).toHaveValue(shown);
@@ -294,6 +295,7 @@ test("two lines pasted are refused, not joined into one number @interaction", as
 });
 
 test("typing while the mouse button is still down goes into the plain number @interaction", async ({ page }) => {
+  notIn(["firefox"], KEYS_IN_FIREFOX);
   await open(page, "locales");
   const input = page.getByLabel("en", { exact: true });
   const { y, height } = (await input.boundingBox())!;

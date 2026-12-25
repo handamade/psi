@@ -140,6 +140,13 @@
   border-bottom: 0;
 }
 
+/* Firefox does not look again at `:not(:has(…))` when the last row goes away, and
+   an emptied table kept its line and its square corners. It does at a `:has()`
+   that comes true, and then at every rule of the cell (D218). Nothing reads this. */
+.table:has(> .body:empty) > .head > .row > * {
+  --_psi-table-emptied: 1;
+}
+
 /* Corner cells (D126). Top: the first row of whichever section comes first.
    Bottom: the last body's last row, or the head's when the body is empty. A
    cell that is both first and last (colSpan) takes both. The :has() cases are

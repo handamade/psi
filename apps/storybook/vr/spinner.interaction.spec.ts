@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { chromiumOnly, TOOL } from "./engines";
 
 /** D184: Spinner. What is spoken is read from Chromium's accessibility tree;
  * where the loader sits needs layout. No screenshots. */
@@ -8,6 +9,7 @@ const open = (page: Page, id: string) =>
 
 for (const [story, regions] of [["speaks", 1], ["speaks-through-provider", 2]] as const) {
   test(`${story}: each text is said once, politely, and leaves @interaction`, async ({ page }) => {
+    chromiumOnly(TOOL.tree);
     await page.clock.install();
     await open(page, story);
     await page.clock.pauseAt(Date.now() + 60_000);

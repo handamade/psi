@@ -19,8 +19,8 @@ export async function storyFinished(page: Page): Promise<void> {
     ].filter(Boolean) as Threw[];
     // An addon that broke, such as axe's, also ends the story with an error.
     const reports = (finished.reporters ?? []).filter((r) => r.status === "failed").map((r) => `the ${r.type} report failed: ${r.result?.error?.message ?? "no reason given"}`);
-    // One error comes through two events.
-    const said = [...new Set(errors.map((e) => e.stack || e.message || String(e)))];
+    // One error comes through two events. Only Chromium's stack starts with the message.
+    const said = [...new Set(errors.map((e) => (e.stack?.includes(e.message ?? "") ? e.stack : [e.message ?? String(e), e.stack].filter(Boolean).join("\n"))))];
     return { storyId: finished.storyId, status: finished.status, errors: [...said, ...reports] };
   });
   const { storyId, status, errors } = (await seen.jsonValue())!;

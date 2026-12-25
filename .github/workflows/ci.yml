@@ -67,6 +67,16 @@ jobs:
           - { gate: vr, shard: 3/4 }
           - { gate: vr, shard: 4/4 }
           - { gate: site, shard: "" }
+          # D218: the behaviour specs `vr` runs in Chromium, in two more browsers.
+          - { gate: firefox, shard: 1/3 }
+          - { gate: firefox, shard: 2/3 }
+          - { gate: firefox, shard: 3/3 }
+          - { gate: webkit, shard: 1/3 }
+          - { gate: webkit, shard: 2/3 }
+          - { gate: webkit, shard: 3/3 }
+    env:
+      # The browser this gate drives; Playwright installs that one.
+      PSI_BROWSER: ${{ (matrix.gate == 'firefox' || matrix.gate == 'webkit') && matrix.gate || 'chromium' }}
     steps:
       # ci-scope reads the pull request's diff from base to head, which needs
       # the history.
@@ -111,8 +121,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/apt-debs
-          key: playwright-apt-${{ runner.os }}-none
-          restore-keys: playwright-apt-${{ runner.os }}-
+          key: playwright-apt-${{ runner.os }}-${{ env.PSI_BROWSER }}-none
+          restore-keys: playwright-apt-${{ runner.os }}-${{ env.PSI_BROWSER }}-
 
       - id: browsers
         if: steps.scope.outputs[matrix.gate] == 'true'
@@ -121,7 +131,7 @@ jobs:
           cached=("$HOME"/apt-debs/*.deb)
           echo "${#cached[@]} cached .deb file(s)"
           if (( ${#cached[@]} )); then sudo cp "${cached[@]}" /var/cache/apt/archives/; fi
-          if ! pnpm exec playwright install --with-deps chromium; then
+          if ! pnpm exec playwright install --with-deps "$PSI_BROWSER"; then
             # D168: a runner whose apt sees no Ubuntu mirror resolves no package
             # at all, cache or not. The cache holds what a full run installed:
             # put on the files this image lacks or has older, then the browser.
@@ -134,7 +144,7 @@ jobs:
             done
             echo "apt failed; installing ${#todo[@]} cached .deb file(s) directly"
             if (( ${#todo[@]} )); then sudo dpkg -i --auto-deconfigure "${todo[@]}"; fi
-            pnpm exec playwright install chromium
+            pnpm exec playwright install "$PSI_BROWSER"
           fi
           # Keep only the files whose package and version are now installed,
           # so a cache never carries versions apt has moved past.
@@ -146,12 +156,12 @@ jobs:
           kept=$(ls "$HOME/apt-debs" | wc -l)
           echo "$kept .deb file(s) to cache"
           if (( kept )); then
-            echo "key=playwright-apt-${{ runner.os }}-$(ls "$HOME/apt-debs" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+            echo "key=playwright-apt-${{ runner.os }}-$PSI_BROWSER-$(ls "$HOME/apt-debs" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
           fi
 
-      # D168: every job restores the cache, one saves it, so six jobs never
-      # race to write the same key.
-      - if: strategy.job-index == 0 && steps.browsers.outputs.key != '' && steps.browsers.outputs.key != steps.apt-restore.outputs.cache-matched-key
+      # D168: every job restores its browser's cache and one job for each browser
+      # saves it, so no two race to write the same key.
+      - if: (strategy.job-index == 0 || (env.PSI_BROWSER != 'chromium' && matrix.shard == '1/3')) && steps.browsers.outputs.key != '' && steps.browsers.outputs.key != steps.apt-restore.outputs.cache-matched-key
         uses: actions/cache/save@v4
         with:
           path: ~/apt-debs
@@ -174,6 +184,39 @@ jobs:
       # The public site is a prose artifact and a product: axe + reflow (D74).
       - if: matrix.gate == 'site' && steps.scope.outputs.site == 'true'
         run: pnpm test:site
+
+      # D218: every behaviour spec but the sweeps over every story, which the
+      # `sweeps` job below runs on main. It prints how many ran, and why each of
+      # the others did not.
+      - if: env.PSI_BROWSER != 'chromium' && steps.scope.outputs[matrix.gate] == 'true'
+        run: pnpm test:browsers --project=${{ matrix.gate }} --shard=${{ matrix.shard }}
+        env: { CI: "true", PSI_SWEEPS: skip }
+
+  # D218: the specs that look at every story, marked `@sweep`, in Firefox and
+  # WebKit. A pull request does without them, to need two runners fewer; main has
+  # them for its newest commit. Nothing stops a release when they are red, so look
+  # at main's run before one. Not in `ci` below: a skipped job there is a fault,
+  # and a pull request would skip this one.
+  sweeps:
+    name: sweeps ${{ matrix.browser }}
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm test:browsers --project=${{ matrix.browser }} --grep @sweep
+        env: { CI: "true" }
 
   # The required check. It runs whatever happened above (except a cancelled
   # run, which a newer push replaced) and fails unless every job succeeded.

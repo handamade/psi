@@ -37,16 +37,19 @@ async function openAt(page: Page, name: keyof typeof LISTS, dir: "ltr" | "rtl", 
   const list = LISTS[name];
   await page.setViewportSize(WINDOW);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // From the start: Menu's story opens at once, and Firefox reads the direction then.
+  await page.addInitScript((dir) => {
+    document.addEventListener("DOMContentLoaded", () => document.getElementById("storybook-root")!.setAttribute("dir", dir));
+  }, dir);
   await page.goto(`/iframe.html?id=${list.id}&globals=theme:light`, { waitUntil: "networkidle" });
   const popup = page.locator(list.popup).first();
   await page.locator("#storybook-root").evaluate(
-    (root, { dir, at, anchor }) => {
-      root.setAttribute("dir", dir);
+    (_root, { at, anchor }) => {
       const el = document.querySelector<HTMLElement>(anchor)!;
       const edges = Object.entries(at).map(([edge, px]) => `${edge}: ${px}px`);
       el.style.cssText += `; position: fixed; inline-size: 100px; ${edges.join("; ")}`;
     },
-    { dir, at, anchor: list.anchor },
+    { at, anchor: list.anchor },
   );
   await list.show(page);
   await expect.poll(() => popup.evaluate((el) => el.matches(":popover-open"))).toBe(true);

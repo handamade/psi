@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { engine } from "./engines";
 
 /** D204: what jsdom cannot see of a submenu: where it is, the way the pointer
  * takes to it, and the browser's own dismissal of nested popovers. */
@@ -64,9 +65,15 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
     });
 
     test("no room below: up, still beside it @interaction", async ({ page }) => {
-      await page.setViewportSize({ width: 700, height: 420 });
+      await page.setViewportSize({ width: 700, height: engine() === "webkit" ? 440 : 420 });
       await open(page);
       await surround(page, { paddingBlockStart: "160px" });
+      // In steps, as a window is dragged: WebKit chooses the side again one change
+      // of size late, and not when the page moves under an open menu.
+      for (const height of engine() === "webkit" ? [430, 422, 420] : []) {
+        await page.setViewportSize({ width: 700, height });
+        await page.waitForTimeout(100);
+      }
       const panel = await box(submenu(page));
       const parent = await box(item(page, "Move to"));
       expect(panel.x).toBeGreaterThanOrEqual(parent.right);

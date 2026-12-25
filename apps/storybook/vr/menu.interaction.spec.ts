@@ -263,3 +263,26 @@ for (const dir of ["ltr", "rtl"] as const) {
     });
   }
 }
+
+for (const around of ["the page", "a box that takes focus"]) {
+  test(`its trigger closes it and has focus after, where a press gives focus to ${around} instead (D218) @interaction`, async ({ page }) => {
+    await page.goto(STORY, { waitUntil: "networkidle" });
+    // What Safari on a Mac does. Playwright's browsers all focus the button.
+    await page.evaluate((box) => {
+      const root = document.querySelector<HTMLElement>("#storybook-root")!;
+      if (box) root.tabIndex = -1;
+      document.addEventListener("mousedown", (event) => {
+        if (!(event.target as Element).closest("button")) return;
+        event.preventDefault();
+        if (box) root.focus();
+        else (document.activeElement as HTMLElement).blur();
+      });
+    }, around !== "the page");
+    const trigger = page.getByRole("button", { name: "A", exact: true });
+    await trigger.click();
+    await expect(page.locator(menu("a"))).toBeVisible();
+    await trigger.click();
+    await expect(page.locator(menu("a"))).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+}

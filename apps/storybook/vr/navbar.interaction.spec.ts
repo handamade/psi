@@ -146,7 +146,8 @@ for (const dir of ["ltr", "rtl"]) {
     // The brand needs more than its half: the links moved, by no more than that.
     expect(bars[3]!.off).toBeGreaterThan(8);
     for (const bar of bars) {
-      expect(bar.gap).toBeGreaterThanOrEqual(24);
+      // Firefox places in 60ths of a pixel.
+      expect(bar.gap).toBeGreaterThan(23.95);
       expect(bar.inside).toBe(true);
     }
     // A narrow bar in this wide window: the brand wraps and the bar holds everything.

@@ -29,15 +29,26 @@ export function isNowhere(el: EventTarget | null | undefined): boolean {
  * active element is `departing` or inside it; with `includeNowhere` (the
  * default) also when it is null, <body>, <html> or disconnected. A container
  * that is still in the document passes `includeNowhere: false`, so that focus
- * a click put on <body> is not pulled back. */
+ * a click put on <body> is not pulled back. `caughtBy` is the element a press
+ * left focus on because the browser does not focus what was pressed (D218). */
 export function isFocusLost(
   departing: Element | null,
-  { includeNowhere = true }: { includeNowhere?: boolean } = {},
+  { includeNowhere = true, caughtBy = null }: { includeNowhere?: boolean; caughtBy?: Element | null } = {},
 ): boolean {
   const doc = departing?.ownerDocument ?? document;
   const active = doc.activeElement;
+  if (caughtBy != null && active === caughtBy) return true;
   if (isNowhere(active) || !active?.isConnected) return includeNowhere;
   return departing != null && departing.contains(active);
+}
+
+/** What a press on `trigger` left focus on, when that is not the trigger: Safari
+ * does not focus a button that is pressed. Focus is then nowhere, or on what is
+ * around the button and takes it, such as a Dialog. Null when an app's own click
+ * handler has moved focus since `atClick`, what had it as the click began (D218). */
+export function focusCaughtBy(trigger: HTMLElement | null, atClick: Element | null): Element | null {
+  const active = trigger?.ownerDocument.activeElement ?? null;
+  return active !== null && active === atClick && active !== trigger && active.contains(trigger) ? active : null;
 }
 
 export function createFocusReturnEvent<R extends string>(
@@ -76,6 +87,8 @@ export interface HandBackOptions<R extends string> {
   departing: Element | null;
   /** @default true. See isFocusLost. */
   includeNowhere?: boolean;
+  /** See isFocusLost. */
+  caughtBy?: Element | null;
   /** Where focus may go, best first. The first non-null one is the event's target. */
   candidates: ReadonlyArray<HTMLElement | null | undefined>;
   reason: R;
@@ -87,11 +100,12 @@ export interface HandBackOptions<R extends string> {
 export function handBackFocus<R extends string>({
   departing,
   includeNowhere = true,
+  caughtBy = null,
   candidates,
   reason,
   onFocusReturn,
 }: HandBackOptions<R>): HTMLElement | null {
-  if (!isFocusLost(departing, { includeNowhere })) return null;
+  if (!isFocusLost(departing, { includeNowhere, caughtBy })) return null;
   const list = candidates.filter((el): el is HTMLElement => el != null);
   const event = createFocusReturnEvent(list[0] ?? null, reason);
   onFocusReturn?.(event);
@@ -99,7 +113,7 @@ export function handBackFocus<R extends string>({
     if (departing && !departing.isConnected) declined.add(departing);
     return null;
   }
-  if (!isFocusLost(departing, { includeNowhere })) return null;
+  if (!isFocusLost(departing, { includeNowhere, caughtBy })) return null;
   const doc = departing?.ownerDocument ?? document;
   for (const el of list) {
     el.focus();

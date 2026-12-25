@@ -22,7 +22,7 @@ pnpm build   # required first: generates apps/storybook/storybook-static/
 pnpm vr      # runs Playwright against the built Storybook, diffs against baselines
 ```
 
-`pnpm vr` serves `storybook-static/` via `npx serve` and exits non-zero
+`pnpm vr` serves `storybook-static/` via `serve`, pinned in `apps/storybook/package.json`, and exits non-zero
 on any visual diff (`maxDiffPixels: 0`, per-pixel `threshold: 0.02`).
 
 The port is 6208 in CI. Anywhere else it comes from the checkout's path
@@ -43,6 +43,56 @@ installs Chromium and runs `pnpm vr --shard=<i>/4`, about 365 tests apiece.
 The shards render on the same image with the same config, so the baselines
 and the budget below are unchanged. To reproduce one shard's failure locally,
 pass the same flag: `pnpm vr --shard=2/4 --update-snapshots=none`.
+
+### The behaviour specs in Firefox and WebKit (D218)
+
+The `*.interaction.spec.ts` files look at behaviour, not at pictures, and run in
+three browsers. `pnpm vr` and `pnpm test:e2e` run them in Chromium, and:
+
+```sh
+pnpm exec playwright install firefox webkit     # once
+pnpm test:browsers                              # both
+pnpm test:browsers --project=webkit popover     # one browser, one file
+```
+
+It ends with how many specs ran and how many did not in each browser, with the
+reason of each. A skip without a reason fails the run. `engines.ts` has the ways
+to say one, each the first line of a spec:
+
+- `chromiumOnly(reason)` and `notIn(["webkit"], reason)` skip it: Playwright has
+  the tool in Chromium only, or the browser does not have the thing.
+- `knownFault(["webkit"], reason)` runs it and expects it to fail. It is for a
+  fault that is written down and not fixed yet. Once the fault is fixed the run
+  fails until the line is removed.
+
+In CI they are the jobs `firefox` and `webkit`, three parts of each, beside `vr`.
+A spec that fails there runs once more, and the report names each that came out
+right only then. The sweeps, three specs that look at every story, carry the tag
+`@sweep`. A pull request leaves them out (`PSI_SWEEPS=skip`); on `main` the job
+`sweeps` runs them alone (`--grep @sweep`). A newer push to `main` stops a run
+that is not done, so look at the last one before a release. Nothing else does.
+
+Firefox and WebKit call the network idle before Storybook has drawn the story. So
+in this run `page.goto` waits for that too: `tsconfig.browsers.json` gives the
+specs `story-test.ts` for `@playwright/test`. A spec needs to do nothing.
+
+**Playwright's WebKit is not Safari.** It is the same engine built for Linux, or
+for this Mac, without Safari around it. It differs where the system decides:
+
+- **A mouse press.** Safari on a Mac does not focus a button, a link, a checkbox
+  or a radio that is pressed. WebKit on Linux does. The Mac build does as Safari.
+- **Tab.** Safari on a Mac goes past buttons and links unless the reader has
+  turned that on in its settings. WebKit on Linux stops at them.
+- **The wheel** over a box with `pointer-events: none` scrolls it on a Mac, and
+  nothing in WebKit on Linux.
+- **Everything of a phone**: the keyboard on the screen, the bars that come and
+  go, touch.
+
+Playwright's Firefox is Firefox, but **its keys** are not a person's: they act before
+React has drawn what the `keydown` changed (`KEYS_IN_FIREFOX` in `engines.ts`).
+
+So a run of `--project=webkit` on a Mac fails about 60 specs that pass in CI.
+Trust CI for those, and look at focus after a press in Safari itself.
 
 ### Why absolute maxDiffPixels and a strict threshold (HAN-20)
 

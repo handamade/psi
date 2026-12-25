@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SWEEP } from "./engines";
 import { storyFinished } from "./story-finished";
 
 // D208: one page each, so the 500 and more of them share the workers.
@@ -23,7 +24,7 @@ const index = JSON.parse(
 const stories = Object.values(index.entries).filter((e) => e.type === "story");
 
 for (const s of stories) {
-  test(`${s.id} sets every text in a Psi font stack @interaction`, async ({ page }) => {
+  test(`${s.id} sets every text in a Psi font stack @interaction`, SWEEP, async ({ page }) => {
     // Far cheaper than networkidle. (`sb-show-main` on <body> is set before the
     // story renders, so waiting on it checked an empty page and passed with the
     // bug present.)

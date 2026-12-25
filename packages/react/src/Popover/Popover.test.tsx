@@ -307,6 +307,50 @@ describe("Popover: focus (D147, D152, D198)", () => {
     expect(trigger()).toHaveFocus();
   });
 
+  it("returns to the trigger when a press on it left focus on what is around it, as Safari does in a Dialog (D218)", () => {
+    const onFocusReturn = vi.fn();
+    render(
+      <div tabIndex={-1} data-testid="around">
+        <Held onFocusReturn={onFocusReturn} />
+      </div>,
+    );
+    fireEvent.click(trigger());
+    act(() => screen.getByTestId("around").focus());
+    fireEvent.click(trigger());
+    expect(panel()).toBeNull();
+    expect(trigger()).toHaveFocus();
+    expect(onFocusReturn).toHaveBeenCalledTimes(1);
+    expect(onFocusReturn.mock.calls[0][0].reason).toBe("close");
+    expect(onFocusReturn.mock.calls[0][0].target).toBe(trigger());
+  });
+
+  it("leaves focus on what is around the trigger when the app's own click handler put it there (D218)", () => {
+    const outer = createRef<HTMLDivElement>();
+    render(
+      <div tabIndex={-1} ref={outer}>
+        <Popover aria-label="Filters" trigger={<button onClick={() => outer.current!.focus()}>Open</button>} defaultOpen>
+          <input aria-label="Name" />
+        </Popover>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(outer.current).toHaveFocus();
+  });
+
+  it("then leaves focus where the app put it, though that is around the trigger too (D218)", () => {
+    render(
+      <div tabIndex={-1} data-testid="outer">
+        <div tabIndex={-1} data-testid="around">
+          <Held onFocusReturn={() => screen.getByTestId("outer").focus()} />
+        </div>
+      </div>,
+    );
+    fireEvent.click(trigger());
+    act(() => screen.getByTestId("around").focus());
+    fireEvent.click(trigger());
+    expect(screen.getByTestId("outer")).toHaveFocus();
+  });
+
   it("does not return after a press outside", () => {
     const onFocusReturn = vi.fn();
     render(<Held onFocusReturn={onFocusReturn} />);

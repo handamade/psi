@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import { useRef } from "react";
 import type { CSSProperties } from "react";
 import { usePopupPlacement } from "./usePopupPlacement.js";
@@ -42,6 +42,60 @@ describe("usePopupPlacement", () => {
   afterEach(() => {
     CSS.supports = originalSupports;
     vi.restoreAllMocks();
+  });
+
+  describe("a popup that reads the other way than the page (D218)", () => {
+    const rects = () =>
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === "popup" ? anchorRect(0, 60, 0, 300) : anchorRect(100, 30, 400, 100);
+      });
+    const inPart = (dir: "ltr" | "rtl", placement: PopupPlacement | PopupSide) =>
+      within(render(<div style={{ direction: dir }}><Harness placement={placement} /></div>).container).getByTestId("popup").style;
+
+    it("is placed by the script in Firefox, which mirrors such a popup", () => {
+      supportsAllBut();
+      rects();
+      const setProperty = vi.spyOn(CSSStyleDeclaration.prototype, "setProperty");
+      const style = inPart("rtl", "bottom-start");
+      expect([style.left, style.top]).toEqual(["200px", "130px"]);
+      expect(setProperty).toHaveBeenCalledWith("position-area", "none");
+      expect(setProperty).toHaveBeenCalledWith("position-try-fallbacks", "none");
+    });
+
+    it("so is one at a side", () => {
+      supportsAllBut();
+      rects();
+      expect(inPart("rtl", "start").left).toBe("500px");
+    });
+
+    it("is left to CSS in Firefox when both read the same way, and in other browsers", () => {
+      supportsAllBut();
+      rects();
+      expect(inPart("ltr", "bottom-start").left).toBe("");
+      supportsAllBut("-moz-appearance");
+      expect(inPart("rtl", "bottom-start").left).toBe("");
+    });
+
+    it("gives the caller's own inline styles back when it closes", () => {
+      supportsAllBut();
+      rects();
+      const Own = ({ open }: { open: boolean }) => {
+        const anchorRef = useRef<HTMLButtonElement>(null);
+        const popoverRef = useRef<HTMLDivElement>(null);
+        usePopupPlacement({ popoverRef, anchorRef, open, placement: "bottom-start", anchorName: "--own" });
+        return (
+          <div style={{ direction: "rtl" }}>
+            <button ref={anchorRef} />
+            <div ref={popoverRef} data-testid="popup" style={{ marginTop: 12, maxBlockSize: 300 }} />
+          </div>
+        );
+      };
+      const { getByTestId, rerender } = render(<Own open />);
+      const { style } = getByTestId("popup");
+      expect(style.position).toBe("fixed");
+      rerender(<Own open={false} />);
+      expect([style.position, style.left, style.marginTop, style.maxBlockSize]).toEqual(["", "", "12px", "300px"]);
+    });
   });
 
   describe("matchWidth", () => {

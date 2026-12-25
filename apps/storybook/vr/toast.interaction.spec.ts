@@ -33,6 +33,8 @@ test("a toast raised from inside a modal Dialog paints above the backdrop @inter
 
   await page.getByRole("button", { name: "Void" }).click();
   await expect(page.locator(toast)).toBeVisible();
+  // It fades in, and its first frame shows nothing yet.
+  await page.locator(toast).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   const after = await page.screenshot({ clip });
 
   // This is the claim popover="manual" exists to satisfy. A region positioned

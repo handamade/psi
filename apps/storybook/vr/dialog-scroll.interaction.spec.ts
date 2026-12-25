@@ -1,10 +1,13 @@
 import { test, expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 import { bodyOf, focused, gotoHarness, open, openHarness, settle } from "./dialog-harness";
+import { knownFault } from "./engines";
 
 /** D201 — only a Dialog's body scrolls. jsdom has no layout, so what stays in
  * view, the lines at the edges and the keyboard are here. No screenshots, so
  * this passes on macOS as well as CI. */
+
+const FIELD_CUT = "WebKit on Linux leaves 4px of a long body's focused field under its edge";
 
 const box = async (l: Locator) => (await l.boundingBox())!;
 const scrollTo = (body: Locator, top: number | "end") =>
@@ -130,6 +133,7 @@ test("a dialog that opens again gives the first control the focus, not the body 
 });
 
 test("a dialog that opens again shows its focused field @interaction", async ({ page }) => {
+  knownFault(["webkit"], FIELD_CUT);
   const dialog = await openHarness(page, { dismissible: false, inside: "field" });
   await scrollTo(bodyOf(dialog), 0);
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -168,6 +172,7 @@ for (const [name, size] of [["upright", { width: 375, height: 667 }], ["on its s
 
 // Straight past 360px, where the panel takes the scrolling over from the body.
 test("a keyboard that shrinks the page leaves the focused field in view, and so does its going @interaction", async ({ page }) => {
+  knownFault(["webkit"], FIELD_CUT);
   await page.setViewportSize({ width: 375, height: 667 });
   const dialog = await openHarness(page, { inside: "field" });
   const field = dialog.getByRole("textbox");
