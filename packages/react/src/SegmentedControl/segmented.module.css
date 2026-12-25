@@ -169,6 +169,19 @@
   white-space: nowrap;
 }
 
+/* D213: the count is never cut, and what is left of the label is two characters
+   wide at least: a segment that gives way by its share would lose a short label
+   whole. A grid, because its least width can be less than its label's. */
+.counted {
+  display: inline-grid;
+  grid-template-columns: minmax(2ch, max-content) auto;
+  min-inline-size: min-content;
+}
+
+.count {
+  margin-inline-start: var(--psi-space-4);
+}
+
 .segment[aria-checked="false"]:not([aria-disabled="true"]):hover,
 .segment[aria-selected="false"]:not([aria-disabled="true"]):hover {
   background: var(--psi-segmented-bg-hover);
@@ -185,9 +198,20 @@
   box-shadow: inset 0 0 0 var(--psi-border-width) var(--psi-segmented-selected-ring);
 }
 
+/* On the tint a neutral count takes the label's colour, which the contrast gate
+   holds there. An attention count has a surface of its own (D213). */
+.segment:is([aria-checked="true"], [aria-selected="true"]) > .count {
+  --psi-count-fg: currentColor;
+}
+
 .segment[aria-disabled="true"] {
   color: var(--psi-segmented-fg-disabled);
   cursor: default;
+}
+
+/* Or the count is louder than its label. */
+.segment[aria-disabled="true"] > .count > * {
+  color: inherit;
 }
 
 /* Inset (D82): segments sit flush inside the track, so an outside ring would
@@ -223,6 +247,13 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  /* What it holds is not forced either: a count's own colour and surface would
+     stay the theme's on Highlight (D213). */
+  .segment:is([aria-checked="true"], [aria-selected="true"]) > .count > * {
+    background: none;
+    color: inherit;
   }
 
   /* The disabled colour is the theme's and is dropped as well: the system's own,

@@ -207,6 +207,12 @@
   flex-grow: 1;
 }
 
+/* D213: at the bottom of a drawer whose content is shorter than the window. */
+.inlineStart .footer,
+.inlineEnd .footer {
+  margin-block-start: auto;
+}
+
 /* D201: the body, between the header and the footer. It reaches into the gap on
    each side by as much as a focus ring takes, and over the panel's inline
    padding, so that the box that scrolls cuts neither a ring nor a ghost button's

@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Breadcrumb } from "./Breadcrumb.js";
 import { BreadcrumbItem } from "./BreadcrumbItem.js";
 import { Button } from "../Button/Button.js";
+import { IconBlocks } from "../icons/IconBlocks.js";
+import { IconSettings } from "../icons/IconSettings.js";
+import { IconUser } from "../icons/IconUser.js";
 
 const meta: Meta<typeof Breadcrumb> = { title: "Components/Breadcrumb", component: Breadcrumb };
 export default meta;
@@ -64,4 +67,24 @@ export const InARow: Story = {
       <Button style={{ flex: "none" }}>Edit</Button>
     </div>
   ),
+};
+
+/** D213: an icon before a name, on a link, on a router's link and on the current
+ * page. With less room the name is cut and the icon stays. */
+export const WithIcons: Story = {
+  render: () => {
+    const path = (label: string) => (
+      <Breadcrumb aria-label={label}>
+        <BreadcrumbItem href="#settings" icon={<IconSettings />}>Settings</BreadcrumbItem>
+        <BreadcrumbItem icon={<IconUser />}><a href="#people">People</a></BreadcrumbItem>
+        <BreadcrumbItem icon={<IconBlocks />} current>Marketing and communications</BreadcrumbItem>
+      </Breadcrumb>
+    );
+    return (
+      <div style={{ display: "grid", gap: 16 }}>
+        {path("Wide")}
+        <div style={{ width: 180 }}>{path("Narrow")}</div>
+      </div>
+    );
+  },
 };

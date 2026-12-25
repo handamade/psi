@@ -84,7 +84,7 @@ A shortcut that nothing shows does not exist for most people.
 
 - Put `aria-keyshortcuts` on the button that does the same thing. A screen reader reads it with the name. Write it in the attribute's own words, `Control+K` and `Meta+K`; it changes nothing by itself.
 - Show it to everyone else: in the button's `Tooltip`, or on the help page.
-- Keep one list of all of them, in a `Dialog` or on a help page, with Psi's F6 and F8 in it. `ToastProvider`'s `focusKey` changes F8 or turns it off.
+- Keep one list of all of them, in a `Dialog` or on a help page, with Psi's F6 and F8 in it. `focusKey` on `AppShell` and on `ToastProvider` changes one or turns it off.
 
 ```tsx
 function SearchButton({ openSearch }: { openSearch: () => void }) {

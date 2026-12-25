@@ -1,14 +1,10 @@
 import { isNowhere } from "../internal/focus/focusReturn.js";
+import { hostOf } from "../internal/hostOf.js";
 
 /** D171 — F6 stops in an AppShell, found in the DOM on each press, so a pane
  * needs no registration and a collapsed or nested pane needs no bookkeeping.
  * D192: the page may be in shadow trees, or have some, so every question here is
  * asked of an element and then of the host its tree hangs on. */
-
-const hostOf = (el: Element): Element | null => {
-  const root = el.getRootNode();
-  return "host" in root ? (root as ShadowRoot).host : null;
-};
 
 /** `el`, then the host of its shadow tree, and so on out. */
 function* outward(el: Element): Generator<Element> {

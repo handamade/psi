@@ -2,6 +2,7 @@ import { Children, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useOwnWidth } from "./useOwnWidth.js";
+import { useScrolledUnder } from "./useScrolledUnder.js";
 import styles from "./navbar.module.css";
 
 export interface NavBarProps extends HTMLAttributes<HTMLElement> {
@@ -31,6 +32,20 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
    * Logical properties: it mirrors in right-to-left. The alignment assumes a
    * size-32 toggle, so under `data-psi-density="compact"` pass it `size={32}`. */
   brandAlign?: "sidebar";
+  /** Where the links stand (D213). `"end"` puts them before the actions.
+   * `"center"` puts them on the bar's centre axis, whatever the widths of the
+   * brand and the actions. Where one of those needs the room, the links move off
+   * the axis and never lie over it. A long brand takes more lines only in a bar
+   * under 560px wide. @default "end" */
+  linksAlign?: "end" | "center";
+  /** When the bar has its background, blur and line (D213). `"scrolled"` shows
+   * them only once content has scrolled under the bar, and leaves it clear at
+   * the top of the page. It follows what the bar stands in: the window, a box
+   * that scrolls, or `main` when the bar is an `AppShell`'s `header`. The line
+   * keeps its place, so nothing moves. Keep `"always"` over panes that scroll
+   * inside `main`, such as a `SplitPane`: it does not follow them. In HTML from
+   * a server the bar is clear until React runs. @default "always" */
+  surface?: "always" | "scrolled";
   /** Forwarded ref to the header element. */
   ref?: Ref<HTMLElement>;
 }
@@ -38,13 +53,27 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
 /** Top navigation bar with brand, nav-link, and trailing-action slots. Plain text
  * in a slot takes `--psi-navbar-fg`, the foreground of the theme on the bar, so
  * `data-psi-theme` on the `NavBar` reaches it (D111). Under 320px wide the
- * actions wrap and the bar grows with them, wherever it stands (D189, D207). */
-export function NavBar({ brand, actions, children, navLabel, fluid = false, brandAlign, className, ref, ...rest }: NavBarProps) {
+ * actions wrap and the bar grows with them, wherever it stands (D189, D207).
+ *
+ * Changed in 0.49.0: a bar under 320px wide pads its sides by 16px at most, so a
+ * brand and a button fit in a narrower one. It kept the wide window's 40px. With
+ * `brandAlign` it is as it was. */
+export function NavBar({ brand, actions, children, navLabel, fluid = false, brandAlign, linksAlign = "end", surface = "always", className, ref, ...rest }: NavBarProps) {
   const barRef = useRef<HTMLElement | null>(null);
   const setRef = useMergedRef(barRef, ref);
   useOwnWidth(barRef);
+  const clearsAtTop = surface === "scrolled";
+  useScrolledUnder(barRef, clearsAtTop);
   const alignSidebar = brandAlign === "sidebar";
-  const cls = [styles.navbar, alignSidebar && styles.brandSidebar, className].filter(Boolean).join(" ");
+  const cls = [
+    styles.navbar,
+    alignSidebar && styles.brandSidebar,
+    linksAlign === "center" && styles.linksCenter,
+    clearsAtTop && styles.clearsAtTop,
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const hasLinks = Children.toArray(children).length > 0;
   return (
     <header ref={setRef} className={cls} {...rest}>
