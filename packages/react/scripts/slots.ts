@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseCardinality, type Cardinality } from "./cardinality.js";
 
 /** Authored slot contract (D45): what a named slot accepts, how many, in
  * what order. `accepts: {}` = unrestricted (an open slot). */
 export interface SlotContract {
   name: string;
   accepts: { components?: string[]; contracts?: string[] };
-  cardinality: "0..1" | "1..1" | "0..*" | "1..*";
+  cardinality: Cardinality;
   order?: number;
 }
 
@@ -47,6 +48,9 @@ export function loadSlotContracts(
     }
     const { slots } = JSON.parse(readFileSync(slotsPath, "utf8")) as { slots: SlotContract[] };
     for (const slot of slots) {
+      if (!parseCardinality(slot.cardinality)) {
+        throw new Error(`${rel}: slot "${slot.name}" has unrecognized cardinality "${slot.cardinality}"`);
+      }
       for (const comp of slot.accepts.components ?? []) {
         if (!componentNames.includes(comp)) {
           throw new Error(

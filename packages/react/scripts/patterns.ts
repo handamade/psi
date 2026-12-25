@@ -1,6 +1,7 @@
 import { createElement, useId, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { KEY_RE, RESERVED_KEYS, bindingExpr, bindingValue, isFunctionType, parseBinding, setterName, wrapperName } from "./pattern-bindings.js";
 import type { BindingScope } from "./pattern-bindings.js";
+import { parseCardinality } from "./cardinality.js";
 
 // D48's "scopes entry" class is enforced by the D46 token build (packages/tokens); not duplicated here.
 
@@ -8,6 +9,7 @@ import type { BindingScope } from "./pattern-bindings.js";
  * props (which may hold `{param:key}` / `{content:key}` placeholders), and
  * its slot fills (nested nodes or string literals / placeholders). */
 export interface PatternNode {
+  /** A manifest component, an intrinsic element, or an icon's export name (D216). */
   component: string;
   props?: Record<string, unknown>;
   slots?: Record<string, Array<PatternNode | string>>;
@@ -129,7 +131,6 @@ export function parseLiteralUnion(type: string): Array<string | number> | null {
 const PARAM_RE = /^\{param:([a-z0-9-]+)\}$/;
 const CONTENT_RE = /^\{content:([a-z0-9-]+)\}$/;
 const ARIA_PROP_RE = /^aria-[a-z]+$/;
-const CANONICAL_CARDINALITIES = new Set(["0..1", "1..1", "0..*", "1..*"]);
 
 /** Characters that end a JSX text run: `<` opens an element, `{` opens an
  * expression container. Fill text carrying either one renders into a preset
@@ -272,7 +273,7 @@ export function validatePatterns(
     // self-clear instead: a gap that now resolves in the manifest must be
     // removed from `gaps`, not left validated-around forever.
     for (const gapName of pattern.gaps) {
-      if (byName.has(gapName)) {
+      if (byName.has(gapName) || iconNames.has(gapName)) {
         throw new Error(`${prefix}gap "${gapName}" is no longer missing — remove it from gaps`);
       }
     }
@@ -385,6 +386,14 @@ export function validatePatterns(
         }
         return;
       }
+      // D216: an icon is not in the manifest, so a node names it as the barrel
+      // exports it. The slot sizes and colours it; a prop here would undo that.
+      if (iconNames.has(node.component) && !byName.has(node.component)) {
+        if (node.props || node.slots || node.content !== undefined) {
+          throw new Error(`${prefix}${path}: icon "${node.component}" takes no props, slots or content: what it sits in sizes and names it`);
+        }
+        return;
+      }
       const isGap = pattern.gaps.includes(node.component);
       const manifestComponent = byName.get(node.component);
 
@@ -491,12 +500,11 @@ export function validatePatterns(
       const checkCardinality = (slotName: string, slotDef: ManifestComponent["slots"][number] | undefined, count: number) => {
         if (!slotDef) return;
         const cardinality = slotDef.cardinality;
-        if (!CANONICAL_CARDINALITIES.has(cardinality)) {
+        const bounds = parseCardinality(cardinality);
+        if (!bounds) {
           throw new Error(`${prefix}slot "${slotName}" has unrecognized cardinality "${cardinality}"`);
         }
-        const min = cardinality === "1..1" || cardinality === "1..*" ? 1 : 0;
-        const max = cardinality === "0..1" || cardinality === "1..1" ? 1 : Infinity;
-        if (count < min || count > max) {
+        if (count < bounds.min || count > bounds.max) {
           throw new Error(
             `${prefix}${path}: slot "${slotName}" requires cardinality ${cardinality} but got ${count} entries`,
           );
@@ -725,9 +733,8 @@ export function renderPreset(
   const ind = (depth: number) => "  ".repeat(depth);
 
   // D71: a content key satisfied by an icon requirement renders as the real
-  // element, not its prose placeholder. Icons are not manifest components, so
-  // they cannot appear in the compose tree — this is the only place a pattern
-  // can emit one, and emitting `[icon]` was the defect the 2026-08-07 eval hit.
+  // element, not its prose placeholder: emitting `[icon]` was the defect the
+  // 2026-08-07 eval hit. An icon in a slot is a node of its own (D216).
   const iconForContent = new Map(
     (pattern.requires ?? []).filter((r) => r.kind === "icon").map((r) => [r.content, r.name]),
   );

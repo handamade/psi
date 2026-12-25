@@ -123,7 +123,7 @@
       "properties": {
         "component": {
           "type": "string",
-          "description": "Component name; must be in the manifest or listed in the pattern's `gaps`. The one exception is `option`, a native element (D127): it is not looked up in the manifest, its props are not validated, and it takes only a `body` slot, so a preset can fill a `Select`."
+          "description": "Component name; must be in the manifest or listed in the pattern's `gaps`. Two exceptions. `option` and `span` are native elements (D127, D208): not looked up in the manifest, props not validated, only a `body` slot. An icon's name, such as `IconSettings` (D216), fills a slot like `icon` and takes no props, slots or content."
         },
         "props": {
           "type": "object",

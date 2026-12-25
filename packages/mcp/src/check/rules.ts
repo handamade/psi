@@ -13,7 +13,8 @@ export type Rule =
   | "missing-required"
   | "slot"
   | "accessible-name"
-  | "unknown-field";
+  | "unknown-field"
+  | "unknown-column";
 
 export interface Finding {
   line: number;
@@ -107,6 +108,9 @@ function itemsOf(nodes: AnyNode[]): Item[] {
     } else if (n.type === "JSXExpressionContainer") {
       const e = n.expression as AnyNode;
       if (e.type === "JSXEmptyExpression") continue;
+      // `{" "}`, which a formatter writes at a line's end, is a space (D216).
+      const blank = e.type === "StringLiteral" ? (e.value as string) : e.type === "TemplateLiteral" && (e.expressions as AnyNode[]).length === 0 ? (((e.quasis as AnyNode[])[0].value as { cooked?: string }).cooked ?? "x") : "x";
+      if (blank.trim() === "") continue;
       if (e.type === "StringLiteral" || e.type === "NumericLiteral" || e.type === "TemplateLiteral") out.push({ kind: "text" });
       else if (e.type === "JSXElement" || e.type === "JSXFragment") stack.push(e);
       else out.push({ kind: "computed" });
@@ -117,12 +121,12 @@ function itemsOf(nodes: AnyNode[]): Item[] {
   return out;
 }
 
-const CARDINALITY: Record<string, [number, number | null]> = {
-  "0..1": [0, 1],
-  "1..1": [1, 1],
-  "0..*": [0, null],
-  "1..*": [1, null],
-};
+/** "1..*" or "2..2" as the least and the most (D216); the most is null when
+ * there is none. What cannot be read sets no limit. */
+function bounds(cardinality: string): [number, number | null] {
+  const m = /^(\d+)\.\.(\d+|\*)$/.exec(cardinality);
+  return m ? [Number(m[1]), m[2] === "*" ? null : Number(m[2])] : [0, null];
+}
 
 export function checkSlots(el: Element, index: CheckIndex, ctx: RuleContext): void {
   const c = el.component;
@@ -166,10 +170,20 @@ export function checkSlots(el: Element, index: CheckIndex, ctx: RuleContext): vo
     }
 
     if (el.spread) continue; // a spread may supply children or the prop
-    const [min, max] = CARDINALITY[slot.cardinality] ?? [0, null];
+    const [min, max] = bounds(slot.cardinality);
     const requiredProp = c.props.some((p) => p.name === (slot.name === "body" ? "children" : slot.name) && p.required);
-    if (items.length < min && !requiredProp) {
-      ctx.find(el.node, "slot", () => `${label} need${slot.name === "body" ? "" : "s"} at least ${min} ${slot.name === "body" ? "child" : "element"}.`);
+    // With nothing in it, missing-required says so.
+    if (items.length === 0 && requiredProp) continue;
+    if (min > 1 && min === max) {
+      // An exact count reads as one (D216), not as "at least 2" and "at most 2".
+      if (items.length !== min) {
+        ctx.find(el.node, "slot", () => `${label} need${slot.name === "body" ? "" : "s"} exactly ${min}; got ${items.length}.`);
+      }
+      continue;
+    }
+    if (items.length < min) {
+      const what = slot.name === "body" ? (min === 1 ? "child" : "children") : min === 1 ? "element" : "elements";
+      ctx.find(el.node, "slot", () => `${label} need${slot.name === "body" ? "" : "s"} at least ${min} ${what}${items.length > 0 ? `; got ${items.length}` : ""}.`);
     }
     if (max !== null && items.length > max) {
       ctx.find(el.node, "slot", () => `${label} take${slot.name === "body" ? "" : "s"} at most ${max}; got ${items.length}.`);
@@ -397,7 +411,7 @@ export function runCheck(code: string, index: CheckIndex): Report {
         }
         continue;
       }
-      if (checkData(c.name, attr, prop.type)) continue;
+      if (checkData.attribute(c.name, attr, prop.type)) continue;
       const union = literalUnion(prop.type);
       if (attr.value.kind === "computed") {
         if (union !== null) report.skipped.push(`a computed \`${attr.name}\` on \`${c.name}\` at ${where(attr.node)}`);
@@ -422,6 +436,7 @@ export function runCheck(code: string, index: CheckIndex): Report {
       }
     }
 
+    checkData.columns(el);
     checkSlots(el, index, ctx);
     checkAccessibleName(el, ctx);
     if (icons.has(c.name)) checkHiddenIcon(el, ctx);

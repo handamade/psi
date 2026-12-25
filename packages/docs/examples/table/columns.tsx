@@ -1,4 +1,5 @@
 import {
+  Grid,
   Table,
   TableBody,
   TableCaption,
@@ -15,7 +16,7 @@ const groups = [
 
 export default function TableColumns() {
   return (
-    <div style={{ display: "grid", gap: 24, inlineSize: "100%" }}>
+    <Grid gap={24} minColumnWidth={480}>
       {groups.map((group) => (
         <Table key={group.name} layout="fixed" size={32}>
           <TableCaption>{group.name}</TableCaption>
@@ -39,6 +40,6 @@ export default function TableColumns() {
           </TableBody>
         </Table>
       ))}
-    </div>
+    </Grid>
   );
 }

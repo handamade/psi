@@ -26,6 +26,12 @@ describe("search", () => {
     };
   }
 
+  /** The names an index row lists, without what it says of each. */
+  function namesIn(briefs: { id: string; summary: string }[], id: string): string[] {
+    const list = briefs.find((b) => b.id === id)!.summary.replace(/^.*?:<name>: /, "");
+    return list.split("; ").map((entry) => entry.split(" ")[0]);
+  }
+
   it("ranks the Button component first for 'button'", () => {
     const briefs = store.search("button");
     expect(briefs[0].id).toBe("component:Button");
@@ -98,12 +104,11 @@ describe("search", () => {
     // rules that no keyword query re-derives, and `getting-started` carries
     // the five required CSS imports. Components are the affordable tail —
     // search("menu") finds Menu.
-    expect(briefs.some((b) => b.id === "topic:getting-started")).toBe(true);
+    expect(briefs.find((b) => b.id === "topic:*")!.summary).toContain("getting-started");
     // Not just getting-started: every topic and every pattern the index holds
-    // must survive the budget fill.
-    const ids = new Set(briefs.map((b) => b.id));
-    for (const name of Object.keys(index.topics)) expect(ids.has(`topic:${name}`)).toBe(true);
-    for (const p of index.patterns) expect(ids.has(`pattern:${p.id}`)).toBe(true);
+    // must survive, however the budget is spent.
+    expect(namesIn(briefs, "topic:*")).toEqual(expect.arrayContaining(Object.keys(index.topics)));
+    expect(namesIn(briefs, "pattern:*")).toEqual(expect.arrayContaining(index.patterns.map((p) => p.id)));
     // And the overview is still worth calling: it names every component and
     // states the totals (D145), where it used to show 8 of 60.
     const components = briefs.find((b) => b.id === "component:*")!;
@@ -113,13 +118,28 @@ describe("search", () => {
     expect(icons.summary).toContain(`${index.icons.names.length} icons`);
   });
 
-  it("gives every pattern row more than one word of its intent (D145)", () => {
-    // At 0.37.0's 24 patterns the D61 component floor left an intro cap of 0:
-    // "The…", "Transient…". The names row costs a third of the 8 briefs.
-    for (const row of store.search("").filter((b) => b.kind === "pattern")) {
-      const intro = row.summary.replace(/, blocked \(gaps: .*\)$/, "");
-      expect(intro.split(" ").length, row.id).toBeGreaterThan(3);
+  it("says of every pattern in more than a word what it is (D145, D216)", () => {
+    const { summary } = store.search("").find((b) => b.id === "pattern:*")!;
+    for (const p of index.patterns) {
+      const intro = summary.match(new RegExp(`(?:: |; )${p.id} \\(([^)]*)\\)`))?.[1] ?? "";
+      expect(intro.split(" ").length, `${p.id}: ${intro}`).toBeGreaterThan(1);
     }
+  });
+
+  it("leaves the overview room for a year of new parts (D216)", () => {
+    // The rows it replaced were 9 characters from the limit, so each release
+    // had to shorten something. A new component costs its name here and a new
+    // pattern a line of about 55 characters.
+    expect(JSON.stringify(store.search("")).length).toBeLessThanOrEqual(5400);
+  });
+
+  it("names a way to every kind of page there is (D216)", () => {
+    const kinds = new Set(store.search("").map((b) => b.kind));
+    for (const kind of ["topic", "guide", "tokens", "token", "component", "icons", "pattern", "hook", "type", "utility", "upgrade"]) {
+      expect(kinds.has(kind as never), kind).toBe(true);
+    }
+    const hooks = store.search("").find((b) => b.id === "hook:*")!;
+    for (const h of index.hooks) expect(hooks.summary).toContain(h.name);
   });
 
   it("ranks the destructive-confirm pattern first for 'delete confirmation' (D47)", () => {
@@ -127,101 +147,45 @@ describe("search", () => {
     expect(briefs[0].id).toBe("pattern:destructive-confirm");
   });
 
-  it("drops the repeated title from the overview's pattern and topic rows only (D100, D169)", () => {
-    // A pattern's or a topic's title is its id after the prefix, so in the
-    // budget-capped overview it is pure cost. Every other row, and every
-    // keyword result, keeps it.
+  it("has one row for each kind in the overview, and whole briefs in a keyword result (D100, D216)", () => {
     const overview = store.search("");
-    const patternRows = overview.filter((b) => b.kind === "pattern");
-    expect(patternRows.length).toBe(index.patterns.length);
-    for (const row of patternRows) {
-      expect(Object.keys(row)).toEqual(["id", "kind", "summary"]);
-      expect(row.id).toMatch(/^pattern:/);
-    }
-    for (const row of overview.filter((b) => b.kind === "topic")) {
-      expect(Object.keys(row)).toEqual(["id", "kind", "summary"]);
-      expect(row.id).toMatch(/^topic:/);
-    }
-    for (const row of overview.filter((b) => b.kind !== "pattern" && b.kind !== "topic")) {
-      expect(row).toHaveProperty("title");
-    }
+    expect(new Set(overview.map((b) => b.id)).size).toBe(overview.length);
+    for (const row of overview) expect(Object.keys(row)).toEqual(["id", "kind", "title", "summary"]);
+    expect(overview.filter((b) => b.kind === "pattern").map((b) => b.id)).toEqual(["pattern:*"]);
+    expect(overview.filter((b) => b.kind === "topic").map((b) => b.id)).toEqual(["topic:*"]);
 
-    // The stored brief is untouched: keyword search returns it whole.
     expect(store.search("radius").find((b) => b.id === "topic:scales")).toHaveProperty("title", "scales");
     const hit = store.search("delete confirmation")[0];
     expect(hit).toMatchObject({ id: "pattern:destructive-confirm", title: "destructive-confirm" });
   });
 
-  it("keeps every pattern, the index rows and readable intros inside the operating envelope (D61, D100, D145)", () => {
-    // 31 real + 2 synthetic = 33. D145 replaced the D61 floor of 8 component
-    // briefs with one `component:*` row naming them all, and added
-    // `icons:all`; what growth spends now is the pattern intro. With long
-    // synthetic ids every intro keeps at least 16 characters through 34
-    // patterns and falls to a word at 35 (scripts/measure-overview-envelope.ts;
-    // D169 paid for its four patterns by dropping the topic rows' titles, D182
-    // for its one by fitting the intros to the last character, D198 for its one by
-    // shorter topic rows, as D206 did for five component names).
-    // The synthetic count is what you lower when the real catalog grows.
-    //
-    // The envelope is a function of per-pattern *cost*, not pattern count:
-    // id, kind and the never-capped `blocked (gaps: …)` tail are not
-    // compressible, so the same count of cheaper patterns fits and the same
-    // count of dearer ones does not. A sweep with short synthetic ids puts
-    // the edge at 36; this test deliberately uses long ids, which is the
-    // conservative case and the one closer to Psi's real ids.
-    const grown = synthesizePatterns(2);
-    const grownStore = createStore(grown as typeof index);
-    const briefs = grownStore.search("");
+  it("names every part, shortens what it says of patterns and stays in the budget as the catalog grows (D61, D216)", () => {
+    // Growth shortens the words about each pattern, for all of them alike. It
+    // never drops a name or the `blocked (gaps: …)` tail, which is the list
+    // of what Psi lacks. The sizes are 31 real patterns and the synthetic
+    // ones, with ids as long as real ones get
+    // (scripts/measure-overview-envelope.ts sweeps further).
+    let before = 41;
+    for (const extra of [0, 3, 14, 30, 60]) {
+      const grown = synthesizePatterns(extra);
+      // No real pattern has a gap today.
+      grown.patterns = grown.patterns.map((p, n) => (n % 7 === 3 ? { ...p, blocked: true, gaps: ["tree", "map"] } : p));
+      const briefs = createStore(grown as typeof index).search("");
+      expect(JSON.stringify(briefs).length, `${extra} more`).toBeLessThanOrEqual(6000);
+      expect(namesIn(briefs, "topic:*")).toEqual(expect.arrayContaining(Object.keys(grown.topics)));
+      expect(namesIn(briefs, "pattern:*")).toEqual(expect.arrayContaining(grown.patterns.map((p) => p.id)));
+      for (const id of ["component:*", "icons:all"]) expect(briefs.some((b) => b.id === id)).toBe(true);
 
-    expect(JSON.stringify(briefs).length).toBeLessThanOrEqual(6000);
-    for (const name of Object.keys(grown.topics)) {
-      expect(briefs.some((b) => b.id === `topic:${name}`)).toBe(true);
+      const { summary } = briefs.find((b) => b.id === "pattern:*")!;
+      for (const p of grown.patterns.filter((x) => x.blocked)) {
+        const line = summary.split("; ").find((l) => l.replace(/^.*?:<name>: /, "").split(" ")[0] === p.id);
+        expect(line, p.id).toContain(`blocked (gaps: ${p.gaps.join(", ")})`);
+      }
+      const longest = Math.max(0, ...[...summary.matchAll(/ \((?!gaps)([^)]*)\)/g)].map((m) => m[1].length));
+      expect(longest).toBeLessThanOrEqual(before);
+      before = longest;
     }
-    for (const p of grown.patterns) {
-      expect(briefs.some((b) => b.id === `pattern:${p.id}`)).toBe(true);
-    }
-    expect(briefs.some((b) => b.id === "component:*")).toBe(true);
-    expect(briefs.some((b) => b.id === "icons:all")).toBe(true);
-    for (const row of briefs.filter((b) => b.kind === "pattern")) {
-      expect(row.summary.replace(/, blocked \(gaps: .*\)$/, "").length, row.id).toBeGreaterThanOrEqual(16);
-    }
-
-    // The backlog must survive the trim inside the envelope — this is the
-    // assertion whose absence let a flat 120-char cap ship a truncated tail.
-    for (const p of grown.patterns.filter((x) => x.blocked)) {
-      const brief = briefs.find((b) => b.id === `pattern:${p.id}`);
-      expect(brief?.summary).toContain("blocked (gaps:");
-    }
-  });
-
-  it("degrades by shortening pattern intros, never by dropping patterns, past the envelope (D61)", () => {
-    // 14 synthetic on top of 31 real = 45 total, past the envelope. At
-    // this size the component floor provably cannot hold: 45 patterns'
-    // irreducible per-item JSON overhead (id/kind, never capped, plus the
-    // always-uncapped `blocked (gaps: …)` tail) alone
-    // exceeds what's left of the 6000-byte budget after topics and any
-    // component reserve — no derived pattern-intro limit can close that
-    // gap. So COMPONENT_FLOOR is deliberately NOT asserted here; instead
-    // this test pins the intended degradation mode — components decline
-    // one at a time rather than vanishing, and neither topics nor patterns
-    // are ever sacrificed to make room. If a future change makes patterns
-    // start vanishing instead of components, this test must fail.
-    const grown = synthesizePatterns(14);
-    const grownStore = createStore(grown as typeof index);
-    const briefs = grownStore.search("");
-
-    expect(JSON.stringify(briefs).length).toBeLessThanOrEqual(6000);
-    for (const p of grown.patterns) {
-      expect(briefs.some((b) => b.id === `pattern:${p.id}`)).toBe(true);
-    }
-    // The names row is fixed: every component stays named however far the
-    // catalog grows (D145).
-    expect(briefs.some((b) => b.id === "component:*")).toBe(true);
-
-    for (const p of grown.patterns.filter((x) => x.blocked)) {
-      const brief = briefs.find((b) => b.id === `pattern:${p.id}`);
-      expect(brief?.summary).toContain("blocked (gaps:");
-    }
+    expect(before, "the last size is past the budget, so its words are shorter").toBeLessThan(41);
   });
 
   it("finds an icon by its name and by what it shows (D145)", () => {
@@ -241,7 +205,7 @@ describe("search", () => {
     expect(first).toMatchObject({ id: "type:TypedTable", kind: "type" });
     for (const word of ["label", "time", "money", "count", "rate", "percent", "second", "minute", "hour", "year"]) expect(first.summary).toContain(word);
     for (const q of ["column kinds grain", "currency"]) expect(store.search(q).some((b) => b.id === "type:TypedTable"), q).toBe(true);
-    expect(store.search("").some((b) => b.kind === "type")).toBe(false);
+    expect(store.search("").find((b) => b.kind === "type")?.summary).toContain("TypedTable");
   });
 
   it("finds a utility class by its name, with or without the dot, and by what it is for (D205)", () => {
@@ -257,7 +221,7 @@ describe("search", () => {
     // What had an answer keeps it.
     expect(store.search("link")[0].id).toBe("component:Link");
     expect(store.search("text")[0].id).toBe("component:Text");
-    expect(store.search("").some((b) => b.kind === "utility")).toBe(false);
+    expect(store.search("").find((b) => b.kind === "utility")?.id).toBe("utility:*");
   });
 
   it("finds the guides about density for 'compact' (D205)", () => {
@@ -521,7 +485,52 @@ describe("upgrade notes (D183)", () => {
     expect(store.suggest("upgrade:latest")).toEqual(["upgrade:all"]);
   });
 
-  it("costs the overview nothing", () => {
-    expect(store.search("").some((b) => b.kind === "upgrade")).toBe(false);
+  it("has a row in the overview, now that there is room (D216)", () => {
+    expect(store.search("").find((b) => b.kind === "upgrade")?.id).toBe("upgrade:all");
+  });
+});
+
+describe("a token by its CSS name (D216)", () => {
+  const first = (query: string) => store.search(query)[0]?.id;
+
+  it("finds every semantic token by the name CSS uses", () => {
+    for (const t of index.tokens) {
+      const css = `--psi-${t.name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}`;
+      expect(first(css), css).toBe(`token:${t.name}`);
+      expect(store.get(css)?.id, css).toBe(`token:${t.name}`);
+    }
+  });
+
+  it("finds it as it is pasted", () => {
+    for (const query of ["var(--psi-bg-primary)", "background: var(--psi-bg-primary);", "var(--psi-bg-primary, #fff)", "--PSI-BG-PRIMARY", "bg-primary"]) {
+      expect(first(query), query).toBe("token:bgPrimary");
+    }
+    for (const id of ["token:--psi-bg-primary", "var(--psi-bg-primary)", "bg-primary", "token:bg-primary"]) {
+      expect(store.get(id)?.id, id).toBe("token:bgPrimary");
+    }
+  });
+
+  it("lists a family for the start of a name", () => {
+    const ids = store.search("--psi-fill-tint").map((b) => b.id);
+    expect(ids.length).toBeGreaterThan(3);
+    for (const id of ids) expect(id).toMatch(/^token:fillTint/);
+  });
+
+  it("finds the page that tells any other name", () => {
+    expect(first("--psi-button-radius")).toBe("component:Button");
+    expect(first("--psi-menu-max-height")).toBe("component:Menu");
+    expect(first("--psi-nav-tree-item-bg-current")).toBe("component:NavTree");
+    expect(first("--psi-space-16")).toBe("tokens:spacing");
+    expect(first("--psi-text-12-16-regular-line")).toBe("tokens:typography");
+    // The guide shows the 32 step only.
+    expect(store.search("--psi-control-40-height").map((b) => b.id)).toContain("guide:own-controls");
+    expect(store.get("--psi-button-radius")).toBeNull();
+    expect(store.suggest("--psi-button-radius")[0]).toBe("component:Button");
+  });
+
+  it("says nothing of a name that is on no page, and leaves the utility classes alone", () => {
+    expect(store.search("--psi-nope")).toEqual([]);
+    expect(first("psi-sr-only")).toBe("utility:psi-sr-only");
+    expect(store.get("psi-bg-primary")?.kind).not.toBe("token");
   });
 });

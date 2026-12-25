@@ -14,7 +14,7 @@ const rows = (page: Page, selectors: string[]) =>
 
 test("the empty-state preset is three rows 8px apart @interaction", async ({ page }) => {
   await page.goto(story("patterns-presets--empty-state"), { waitUntil: "networkidle" });
-  const [headline, explanation, button] = await rows(page, ["#storybook-root h3", "#storybook-root p", "#storybook-root button"]);
+  const [headline, explanation, button] = await rows(page, ["#storybook-root h2", "#storybook-root p", "#storybook-root button"]);
   expect(explanation.top - headline.bottom).toBeCloseTo(8, 0);
   expect(button.top - explanation.bottom).toBeCloseTo(8, 0);
 });

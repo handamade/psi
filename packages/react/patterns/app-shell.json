@@ -1,10 +1,14 @@
 {
   "id": "app-shell",
-  "intent": "An application frame: a skip link, a full-width header with a Menu toggle that names the sidebar (aria-expanded and aria-controls — wire both and sidebarOpen to one piece of state), a dark sub-themed sidebar holding a NavTree, and a main region that scrolls on its own so nothing hides under the header. A closed sidebar is hidden; sidebarCollapse=\"rail\" leaves its icons, and every top-level entry then needs an icon. For one theme on the header, the sidebar and the frame, set frameTheme in place of sidebarTheme. For a phone, take the open state from useAppShellSidebar and set sidebarNarrow=\"overlay\". Put a link of your own router in each NavItem instead of href, and aria-current=\"page\" on the current one. The page opens with its one PageHeading, the screen's h1",
+  "intent": "An application frame: a skip link, a full-width header with an icon button that folds the sidebar (IconMenu, named Menu, with aria-expanded and aria-controls: wire both and sidebarOpen to one piece of state), a dark sub-themed sidebar holding a NavTree with an icon on each top-level entry, and a main region that scrolls on its own so nothing hides under the header. A closed sidebar is hidden; sidebarCollapse=\"rail\" leaves those icons, so every top-level entry then needs one. For one theme on the header, the sidebar and the frame, set frameTheme in place of sidebarTheme. For a phone, take the open state from useAppShellSidebar and set sidebarNarrow=\"overlay\". Put a link of your own router in each NavItem instead of href, and aria-current=\"page\" on the current one. The page opens with its one PageHeading, the screen's h1",
   "match": ["app shell", "application shell", "sidebar layout", "admin layout", "side navigation"],
   "compose": {
     "component": "AppShell",
-    "props": { "sidebarOpen": "{state:sidebarOpen}", "sidebarTheme": "dark" },
+    "props": {
+      "sidebarOpen": "{state:sidebarOpen}",
+      "onSidebarOpenChange": "{setter:sidebarOpen}",
+      "sidebarTheme": "dark"
+    },
     "slots": {
       "skipLink": [{ "component": "SkipLink", "props": { "href": "#main" }, "content": "skip-label" }],
       "header": [
@@ -14,15 +18,16 @@
           "slots": {
             "brand": [
               {
-                "component": "Button",
+                "component": "IconButton",
                 "props": {
                   "variant": "ghost",
                   "size": 32,
+                  "aria-label": "{content:menu-label}",
                   "aria-expanded": "{state:sidebarOpen}",
                   "aria-controls": "sidebar",
                   "onClick": "{toggle:sidebarOpen}"
                 },
-                "content": "menu-label"
+                "slots": { "body": [{ "component": "IconMenu" }] }
               },
               "{content:brand}"
             ],
@@ -45,6 +50,7 @@
               {
                 "component": "NavItem",
                 "props": { "href": "#overview", "current": true },
+                "slots": { "icon": [{ "component": "IconChartColumnBig" }] },
                 "content": "overview-label"
               },
               {
@@ -55,6 +61,7 @@
                   "onOpenChange": "{setter:group1Open}"
                 },
                 "slots": {
+                  "icon": [{ "component": "IconBlocks" }],
                   "body": [
                     {
                       "component": "NavItem",
@@ -77,6 +84,7 @@
                   "onOpenChange": "{setter:group2Open}"
                 },
                 "slots": {
+                  "icon": [{ "component": "IconSettings" }],
                   "body": [
                     {
                       "component": "NavItem",

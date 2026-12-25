@@ -122,7 +122,8 @@ describe("emitPatterns (real-dist posture)", () => {
     expect(emptyState.preset).toContain("<Panel");
     // D109: a column, and the headline and explanation each in their own element.
     expect(emptyState.preset).toMatch(/<Stack\s+align="start"\s+gap=\{8\}\s*>/);
-    expect(emptyState.preset).toMatch(/<Text\s+as="h3"\s+size=\{16\}\s+weight="medium"\s*>/);
+    // D216: h2, which is right under a page's h1; the parameter has the other levels.
+    expect(emptyState.preset).toMatch(/<Text\s+as="h2"\s+size=\{16\}\s+weight="medium"\s*>/);
     expect(emptyState.preset).toMatch(/<Text\s+tone="secondary"\s*>/);
 
     const feedbackForm = output.patterns.find((p: { id: string }) => p.id === "feedback-form");
