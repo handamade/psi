@@ -98,6 +98,14 @@
   cursor: progress;
 }
 
+/* D212: Button greys what is aria-disabled in forced colours. These only wait. An
+   arrow at an end is :disabled, and stays grey. */
+@media (forced-colors: active) {
+  .nav[data-busy] button[aria-disabled="true"] {
+    color: ButtonText;
+  }
+}
+
 /* ── Range and field (D200) ───────────────────────────────────────
    The range is as wide as the last page's, the widest: a second line of no
    height holds that text, which nobody sees or hears. */

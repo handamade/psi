@@ -9,8 +9,8 @@ export interface PsiWords {
    * `IconButton`, and the hidden text of a `Spinner` without one. null drops the
    * description. @default "In progress" */
   busy?: string | null;
-  /** Hidden, before struck text: `Tag`, `StatusTag`, `Text` and
-   * `DescriptionItem`. null leaves it out. @default "No longer current:" */
+  /** Hidden, before struck text: `Tag`, `StatusTag`, `Text`,
+   * `DescriptionItem` and `TableCell`. null leaves it out. @default "No longer current:" */
   struck?: string | null;
   /** The hidden status word of `Toast`, `Banner` and `InlineAlert`. null leaves
    * one out. @default "Success:", "Warning:", "Error:" */

@@ -14,8 +14,9 @@ export interface StackProps extends HTMLAttributes<HTMLDivElement> {
    * lines too. @default 16 */
   gap?: Gap;
   /** Cross-axis alignment. In a column, `stretch` (the default there) makes
-   * each child full width, and `start` keeps a Button or a short line at its
-   * own width. In a row the default is `center`. */
+   * each child full width, but for a Tag, a StatusTag and a Count, which keep
+   * their own, and `start` keeps a Button or a short line at its own width. In a
+   * row the default is `center`. */
   align?: "stretch" | "start" | "center" | "end";
   /** Forwarded ref to the root element. */
   ref?: Ref<HTMLDivElement>;

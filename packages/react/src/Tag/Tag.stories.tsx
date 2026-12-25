@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Tag } from "./Tag.js";
 import { Button } from "../Button/Button.js";
+import { Count } from "../Count/Count.js";
+import { StatusTag } from "../StatusTag/StatusTag.js";
 
 const meta: Meta<typeof Tag> = {
   title: "Components/Tag",
@@ -100,3 +102,31 @@ function FilterGroupDemo() {
 }
 
 export const FilterGroup: Story = { render: () => <FilterGroupDemo /> };
+
+const LONG = "A label that is longer than its box";
+const parts = (label: string) => (
+  <>
+    <Tag variant="accent" subtle>{label}</Tag>
+    <Tag onDismiss={() => {}}>{label}</Tag>
+    <StatusTag status="success">{label}</StatusTag>
+    <Count value={4} tone="attention" label="4 stuck" />
+    <Count value={238} />
+  </>
+);
+const gap = "var(--psi-space-8)";
+
+/** D212 — as wide as its label in any layout: a block, a row, a column, a grid. */
+export const OwnWidth: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--psi-space-24)", justifyItems: "start" }}>
+      {[["Beta", 320], [LONG, 160]].map(([label, width]) => (
+        <React.Fragment key={label}>
+          <div data-layout="block" style={{ width }}>{parts(String(label))}</div>
+          <div data-layout="row" style={{ width, display: "flex", alignItems: "center", gap }}>{parts(String(label))}</div>
+          <div data-layout="column" style={{ width, display: "flex", flexDirection: "column", gap }}>{parts(String(label))}</div>
+          <div data-layout="grid" style={{ width, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap }}>{parts(String(label))}</div>
+        </React.Fragment>
+      ))}
+    </div>
+  ),
+};
