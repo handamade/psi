@@ -28,17 +28,22 @@ function renderMenuInDir(dir: "ltr" | "rtl", placement: MenuPlacement = "bottom-
   );
 }
 
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({ x: left, y: top, left, top, width, height, right: left + width, bottom: top + height, toJSON: () => ({}) }) as DOMRect;
+let triggerTop = 250;
+
 describe("useMenuPlacement", () => {
   const originalSupports = CSS.supports;
 
   beforeEach(() => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      x: 100, y: 50, top: 50, left: 100, bottom: 82, right: 180,
-      width: 80, height: 32, toJSON: () => ({}),
-    } as DOMRect);
+    // The trigger is 80 by 32 at (300, 250), the menu 200 by 120.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return this.matches("[data-psi-menu]") ? rect(0, 0, 200, 120) : rect(300, triggerTop, 80, 32);
+    });
   });
 
   afterEach(() => {
+    triggerTop = 250;
     CSS.supports = originalSupports;
     vi.restoreAllMocks();
   });
@@ -55,8 +60,16 @@ describe("useMenuPlacement", () => {
     CSS.supports = vi.fn().mockReturnValue(false);
     renderMenu();
     const popover = document.querySelector<HTMLElement>("[data-psi-menu]")!;
-    expect(popover.style.top).toBe("82px"); // trigger bottom
-    expect(popover.style.left).toBe("100px"); // trigger left, "-start"
+    expect(popover.style.top).toBe("282px"); // trigger bottom
+    expect(popover.style.left).toBe("300px"); // trigger left, "-start"
+  });
+
+  // D211: as CSS does above the floor.
+  it("opens above the trigger when only that has room, 768px tall", () => {
+    CSS.supports = vi.fn().mockReturnValue(false);
+    triggerTop = 700;
+    renderMenu();
+    expect(document.querySelector<HTMLElement>("[data-psi-menu]")!.style.top).toBe("580px");
   });
 
   it("declares an anchor-name linking the trigger and the popover", () => {
@@ -103,14 +116,10 @@ describe("useMenuPlacement", () => {
       ({ placement, dir, pinned }) => {
         renderMenuInDir(dir, placement);
         const popover = document.querySelector<HTMLElement>("[data-psi-menu]")!;
+        expect(popover.style.left).toBe(pinned === "left" ? "300px" : "180px"); // 380, the trigger's right, less 200
         // "auto": left empty, the browser's own `inset: 0` for a popover wins (D204).
-        if (pinned === "left") {
-          expect(popover.style.left).toBe("100px"); // trigger's physical left
-          expect(popover.style.right).toBe("auto");
-        } else {
-          expect(popover.style.right).toBe(`${window.innerWidth - 180}px`); // trigger's physical right
-          expect(popover.style.left).toBe("auto");
-        }
+        expect(popover.style.right).toBe("auto");
+        expect(popover.style.top).toBe(placement.startsWith("bottom") ? "282px" : "130px");
       },
     );
 
@@ -120,8 +129,7 @@ describe("useMenuPlacement", () => {
       // fall back to the ltr default and pin the wrong edge.
       renderMenuInDir("rtl", "bottom-start");
       const popover = document.querySelector<HTMLElement>("[data-psi-menu]")!;
-      expect(popover.style.right).toBe(`${window.innerWidth - 180}px`);
-      expect(popover.style.left).toBe("auto");
+      expect(popover.style.left).toBe("180px");
     });
   });
 });

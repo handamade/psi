@@ -1,27 +1,26 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { useRef } from "react";
+import type { CSSProperties } from "react";
 import { usePopupPlacement } from "./usePopupPlacement.js";
 import type { PopupPlacement, PopupSide } from "./usePopupPlacement.js";
 
 function Harness({
   matchWidth,
   placement = "bottom-start",
-  cap,
-  fit,
+  css,
 }: {
   matchWidth?: boolean;
   placement?: PopupPlacement | PopupSide;
-  cap?: string;
-  fit?: boolean;
+  css?: CSSProperties;
 }) {
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const anchorRef = useRef<HTMLDivElement | null>(null);
-  usePopupPlacement({ popoverRef, anchorRef, open: true, placement, anchorName: "--a", matchWidth, fit });
+  usePopupPlacement({ popoverRef, anchorRef, open: true, placement, anchorName: "--a", matchWidth });
   return (
     <>
       <div ref={anchorRef} data-testid="anchor" />
-      <div ref={popoverRef} data-testid="popup" style={cap ? { maxHeight: cap } : undefined} />
+      <div ref={popoverRef} data-testid="popup" style={css} />
     </>
   );
 }
@@ -68,38 +67,7 @@ describe("usePopupPlacement", () => {
     });
   });
 
-  describe("the fallback's height cap (D131)", () => {
-    it("caps the popup at the room below when that is less than its CSS cap", () => {
-      supportsAllBut("anchor-name", "min-inline-size");
-      // jsdom's window is 768 tall: an anchor ending at 568 leaves 200px.
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(anchorRect(536));
-      const { getByTestId } = render(<Harness cap="320px" />);
-      expect(getByTestId("popup").style.maxBlockSize).toBe("200px");
-    });
-
-    it("caps at the room above for a top placement", () => {
-      supportsAllBut("anchor-name", "min-inline-size");
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(anchorRect(150));
-      const { getByTestId } = render(<Harness cap="320px" placement="top-start" />);
-      expect(getByTestId("popup").style.maxBlockSize).toBe("150px");
-    });
-
-    it("sets no cap when the room is more than the CSS cap", () => {
-      supportsAllBut("anchor-name", "min-inline-size");
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(anchorRect(50));
-      const { getByTestId } = render(<Harness cap="320px" />);
-      expect(getByTestId("popup").style.maxBlockSize).toBe("");
-    });
-
-    it("sets no cap above the anchor floor", () => {
-      supportsAllBut();
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(anchorRect(536));
-      const { getByTestId } = render(<Harness cap="320px" />);
-      expect(getByTestId("popup").style.maxBlockSize).toBe("");
-    });
-  });
-
-  describe("a corner with `fit`, below the anchor floor (D198)", () => {
+  describe("a corner below the anchor floor (D198, D211)", () => {
     const rects = (anchor: DOMRect, height: number) =>
       vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
         return this.dataset.testid === "popup" ? anchorRect(0, height, 0, 300) : anchor;
@@ -108,7 +76,7 @@ describe("usePopupPlacement", () => {
     it("flips and slides into the window, 1024 by 768", () => {
       supportsAllBut("anchor-name");
       rects(anchorRect(700, 32, 900, 100), 200);
-      const { style } = render(<Harness fit />).getByTestId("popup");
+      const { style } = render(<Harness />).getByTestId("popup");
       expect([style.left, style.top, style.right, style.bottom]).toEqual(["700px", "500px", "auto", "auto"]);
       expect(style.maxBlockSize).toBe("");
     });
@@ -116,14 +84,39 @@ describe("usePopupPlacement", () => {
     it("caps on the larger side", () => {
       supportsAllBut("anchor-name");
       rects(anchorRect(500), 900);
-      const { style } = render(<Harness fit />).getByTestId("popup");
+      const { style } = render(<Harness />).getByTestId("popup");
       expect([style.top, style.maxBlockSize]).toEqual(["0px", "500px"]);
+    });
+
+    it("takes its margins from the cap, and its padding only when its height leaves it out", () => {
+      supportsAllBut("anchor-name");
+      rects(anchorRect(500), 900);
+      const css = { margin: "4px 0", padding: "8px" };
+      const cap = (boxSizing: "border-box" | "content-box") => {
+        const { getByTestId, unmount } = render(<Harness css={{ ...css, boxSizing }} />);
+        const { maxBlockSize } = getByTestId("popup").style;
+        unmount();
+        return maxBlockSize;
+      };
+      expect(cap("border-box")).toBe("492px");
+      expect(cap("content-box")).toBe("476px");
+    });
+
+    it("sets the width of its anchor before it measures itself", () => {
+      supportsAllBut("anchor-name", "min-inline-size");
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const wide = this.style.minInlineSize === "240px";
+        return this.dataset.testid === "popup" ? anchorRect(0, 200, 0, wide ? 240 : 40) : anchorRect(100, 32, 900, 240);
+      });
+      const { style } = render(<Harness matchWidth />).getByTestId("popup");
+      // 40px would fit to the right of 900; 240px does not.
+      expect([style.minInlineSize, style.left]).toEqual(["240px", "784px"]);
     });
 
     it("is not placed again by its own scrolling, and keeps that scroll", () => {
       supportsAllBut("anchor-name");
       const spy = rects(anchorRect(100), 200);
-      const popup = render(<Harness fit />).getByTestId("popup");
+      const popup = render(<Harness />).getByTestId("popup");
       popup.scrollTop = 40;
       const calls = spy.mock.calls.length;
       fireEvent.scroll(popup);
@@ -135,7 +128,7 @@ describe("usePopupPlacement", () => {
 
     it("is inert above the floor", () => {
       supportsAllBut();
-      const { style } = render(<Harness fit />).getByTestId("popup");
+      const { style } = render(<Harness />).getByTestId("popup");
       expect(style.left).toBe("");
     });
   });

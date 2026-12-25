@@ -48,6 +48,7 @@ const SURFACES: Record<string, readonly string[]> = {
   "combobox-option-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
   "combobox-option-check-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
   "combobox-option-description-fg": ["combobox-popup-bg", "combobox-option-bg-highlight"],
+  "combobox-group-fg": ["combobox-popup-bg"],
   "combobox-status-fg": ["combobox-popup-bg"],
   "select-chevron-fg": ["select-bg"],
   "select-status-fg": ["select-bg"],

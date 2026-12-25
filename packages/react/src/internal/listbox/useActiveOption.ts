@@ -21,7 +21,7 @@ export interface ActiveOption {
   /** Highlight one option by value (pointer hover, opening on the picked one). */
   setActive: (value: string | null) => void;
   /** Highlight the first option now and after every list change, until
-   * something else is chosen. */
+   * something else is chosen. With `auto` false, highlight nothing. */
   follow: () => void;
   /** Highlight nothing. */
   clear: () => void;
@@ -44,21 +44,23 @@ const PAGE = 10;
  * list it clears. A fallback to the first is then an ordinary highlight, kept
  * by value through the next change. Menu answers the same question
  * differently (D131: the neighbour), because a menu item disappears under
- * the user's focus, while a combobox list changes because the user typed. */
-export function useActiveOption(items: readonly ActiveOptionItem[]): ActiveOption {
+ * the user's focus, while a combobox list changes because the user typed.
+ *
+ * With `auto: false` only the user moves the highlight (D211): `follow`
+ * highlights nothing, and neither does an option that is gone. */
+export function useActiveOption(items: readonly ActiveOptionItem[], { auto = true } = {}): ActiveOption {
   const [intent, setIntent] = useState<Intent>({ kind: "none" });
 
   // Resolve during render, so `active` is never stale for a frame.
   let active: string | null = null;
-  if (intent.kind === "follow") active = items[0]?.value ?? null;
+  if (intent.kind === "follow") active = auto ? (items[0]?.value ?? null) : null;
   else if (intent.kind === "value") {
     if (items.some((item) => item.value === intent.value)) active = intent.value;
     else {
       // Gone: the first option, or nothing. Store it, so the fallback is kept
       // by value from here on (React re-renders before committing).
-      const next: Intent = items.length > 0 ? { kind: "value", value: items[0].value } : { kind: "none" };
-      active = items[0]?.value ?? null;
-      setIntent(next);
+      active = auto ? (items[0]?.value ?? null) : null;
+      setIntent(active === null ? { kind: "none" } : { kind: "value", value: active });
     }
   }
 
@@ -75,7 +77,7 @@ export function useActiveOption(items: readonly ActiveOptionItem[]): ActiveOptio
   return {
     active,
     setActive: (value) => setIntent(value === null ? { kind: "none" } : { kind: "value", value }),
-    follow: () => setIntent({ kind: "follow" }),
+    follow: () => setIntent({ kind: auto ? "follow" : "none" }),
     clear: () => setIntent({ kind: "none" }),
     move: (step) => {
       if (n === 0) return;

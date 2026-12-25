@@ -2,6 +2,8 @@
 export const selectVars: Record<string, string> = {
   bg: "var(--psi-bg-primary)",
   fg: "var(--psi-fg-primary)",
+  // D211: text that stands in for a value. Read through status-fg below; an empty
+  // option, such as "Choose a city", is drawn in fg.
   placeholder: "var(--psi-fg-secondary)",
   // D120: the field's border is its only edge (its fill is the canvas), so
   // WCAG 1.4.11 asks 3:1 at rest and on hover. Both are gated (nonTextPairs).
@@ -11,9 +13,7 @@ export const selectVars: Record<string, string> = {
   "focus-ring": "var(--psi-border-focus)",
   "chevron-fg": "var(--psi-fg-secondary)",
   // D156: the closed control while its value is the "Loading…" option.
-  // Same source as --psi-combobox-status-fg; fgSecondary is gated at 4.5 on
-  // every surface (contrast-matrix).
-  "status-fg": "var(--psi-fg-secondary)",
+  "status-fg": "var(--psi-select-placeholder)",
 
   // ── Shape (D56) ──
   radius: "var(--psi-control-radius)",

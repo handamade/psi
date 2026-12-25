@@ -111,6 +111,20 @@
   color: var(--psi-switch-fg);
 }
 
+/* ── Description (D211) ──────────────────────────────────────── */
+
+/* Under the label text, in its column, as on Checkbox (D199). */
+.text { grid-area: 1 / 2; }
+
+.description {
+  grid-area: 2 / 2;
+  color: var(--psi-switch-description-fg);
+  font: var(--psi-text-12-16-regular);
+}
+
+.track + .description { grid-area: 1 / 2; }
+.label:has(> .description) { row-gap: 0; }
+
 /* ── Forced colours ──────────────────────────────────────────────
    Every background becomes the page's own, which left a Switch with nothing to
    see (D191). The track takes an edge, and a fill while it is on; the thumb
@@ -149,7 +163,7 @@
     color: GrayText;
   }
 
-  .disabled .text {
+  .disabled :is(.text, .description) {
     color: inherit;
   }
 
