@@ -10,6 +10,8 @@ A form often needs a control Psi does not ship: a time picker, a combo box from 
 
 Put `psi-control` on the visible box of the control. It draws the border, the hover border, the error border, the focus ring and the disabled look of an `Input`. It reads the state from attributes the control already has: `aria-invalid="true"`, `disabled`, `aria-disabled="true"` and keyboard focus. A control that is `aria-disabled` is faded, and less so while it has the focus ring, so the ring stays visible.
 
+How far it fades is `--psi-disabled-opacity`, which a theme can set (see [Theming](/docs/get-started/theming/#disabled-look)). For a part of your own outside the box, use the same token: `opacity: var(--psi-disabled-opacity)`. In a high-contrast mode (forced colours) the box and all it holds are the system's grey, not faded.
+
 The class sets no height, padding, font or fill. Take those from the control ramp, such as `--psi-control-32-height`.
 
 Let the class draw the border. Psi's CSS is in cascade layers, so a border in your own unlayered CSS beats Psi's error colour.

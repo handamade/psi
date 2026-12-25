@@ -93,6 +93,8 @@ export interface Resolved {
     focusRing: Record<string, number>;
     /** D157 — the shared border width, in px. */
     borderWidth: number;
+    /** D215 — how much of a disabled control shows, 0 to 1. */
+    disabledOpacity: number;
     /** D161 — the light's default direction and each level's layers. */
     elevation: {
       light: { x: number; y: number };
@@ -115,7 +117,9 @@ export interface Guidance {
   variants: { variant: string; intent: string; typicalUse: string }[];
   statusVariants: { variant: string; intent: string; typicalUse: string }[];
   typographyDefaults: Record<string, string>;
-  motion: { reducedMotion: string; recipes: Record<string, string> };
+  motion: { reducedMotion: string;
+    /** D215 — the motions no preset covers, with their times. */
+    exceptions: { note: string; list: { what: string; motion: string; why: string }[] }; recipes: Record<string, string> };
   layout: { note: string; container: string };
   geometry: {
     note: string;

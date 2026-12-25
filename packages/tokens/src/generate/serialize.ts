@@ -77,6 +77,12 @@ function overridesLiteral(overrides: ThemeDef): string {
     .join("\n");
 }
 
+function componentLines(overrides: Record<string, string> = {}): string {
+  return Object.entries(overrides)
+    .map(([name, value]) => `  ${JSON.stringify(name)}: ${JSON.stringify(value)},`)
+    .join("\n");
+}
+
 /**
  * The brand's font-role block, in exactly the shape `customers/ember.ts`
  * carries by hand (`emberFonts`). Empty string when the vector names no
@@ -111,7 +117,10 @@ export function serializeCustomerTheme(pair: DerivedPair): {
   const { vector, light, dark } = pair;
   const id = ident(vector.name);
   const palette = light.customerTheme.palette;
-  const radius = `var(--psi-radius-${vector.radius})`;
+  // D215: what the pair itself carries, so nothing the build added is dropped.
+  const lightParts = componentLines(light.customerTheme.componentOverrides);
+  const darkParts = componentLines(dark.customerTheme.componentOverrides);
+  const sameParts = lightParts === darkParts;
 
   // A prompt containing `editorial`, `technical` or `friendly` gives the
   // vector a font-role set (dictionaries.ts FONT_SETS), and `deriveMember`
@@ -163,11 +172,16 @@ ${darkOverridesBody}
 };
 
 ${fontsBlock}
-/** One dial for control shape (D56). */
+/** Control shape (D56), and the label a danger-subtle button needs here (D215). */
 export const ${id}ComponentOverrides: Record<string, string> = {
-  "control-radius": "${radius}",
+${lightParts}
 };
-`;
+${sameParts ? "" : `
+/** The same for the dark member. */
+export const ${id}DarkComponentOverrides: Record<string, string> = {
+${darkParts}
+};
+`}`;
 
   // BOTH keys are quoted. A kebab slug is not a valid bare object key, and
   // every multi-word prompt produces one. `fonts` is registered on both
@@ -175,7 +189,7 @@ export const ${id}ComponentOverrides: Record<string, string> = {
   // the brand's typography is not a light-mode-only property.
   const fontsField = fontsBlock ? `fonts: ${id}Fonts, ` : "";
   const registration = `  "${vector.name}": { palette: ${id}Palette, slots: ${id}Slots, overrides: ${id}Overrides, ${fontsField}componentOverrides: ${id}ComponentOverrides },
-  "${vector.name}-dark": { palette: ${id}Palette, slots: ${id}DarkSlots, base: "dark", overrides: ${id}DarkOverrides, ${fontsField}componentOverrides: ${id}ComponentOverrides },`;
+  "${vector.name}-dark": { palette: ${id}Palette, slots: ${id}DarkSlots, base: "dark", overrides: ${id}DarkOverrides, ${fontsField}componentOverrides: ${id}${sameParts ? "" : "Dark"}ComponentOverrides },`;
 
   return { filename: `${vector.name}.ts`, source, registration };
 }

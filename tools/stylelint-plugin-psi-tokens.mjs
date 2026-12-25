@@ -6,7 +6,8 @@ import { dirname, join } from "node:path";
 const ruleName = "psi/component-tokens-only";
 // border-width (D157) is named whole: the rest of --psi-border-* are colours.
 // transparent (D189) is no paint, for any colour property.
-const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z|focus-ring)-|(?:border-width|transparent)$)/;
+// disabled-opacity (D215) is one number for every faded control.
+const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z|focus-ring)-|(?:border-width|disabled-opacity|transparent)$)/;
 // componentName derived from filename: button.module.css → button; icon-button → button (declared alias)
 const ALIASES = { "icon-button": "button", "field-stack": "field" };
 
@@ -225,6 +226,32 @@ const hiddenRule = (enabled) => (root, result) => {
 hiddenRule.ruleName = hiddenRuleName;
 hiddenRule.messages = stylelint.utils.ruleMessages(hiddenRuleName, {});
 
+const disabledRuleName = "psi/disabled-opacity";
+const OFF_SELECTOR = /disabled|actionOff/i;
+
+/** D215 — one disabled look. In a component CSS Module a rule for a disabled
+ * control fades it with --psi-disabled-opacity, so a theme changes every
+ * control at once. A literal 0.4 renders the same at the default, so no visual
+ * test sees it. 1 and 0 are not a fade; a number beside the token, as the
+ * floor under a focus ring, is allowed. */
+const disabledRule = (enabled) => (root, result) => {
+  if (!enabled) return;
+  if (!/\.module\.css$/.test(root.source?.input.file ?? "")) return;
+  root.walkDecls("opacity", (decl) => {
+    if (decl.parent?.type !== "rule" || decl.value.includes("--psi-disabled-opacity")) return;
+    const selectors = [];
+    for (let rule = decl.parent; rule; rule = rule.parent) if (rule.type === "rule") selectors.push(...rule.selectors);
+    if (!selectors.some((s) => OFF_SELECTOR.test(s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "")))) return;
+    if (/^(0|1|0%|100%)$/.test(decl.value.trim()) || !/\d/.test(decl.value)) return;
+    stylelint.utils.report({
+      ruleName: disabledRuleName, result, node: decl,
+      message: `literal opacity "${decl.value}" on a disabled control — bind var(--psi-disabled-opacity) (psi/disabled-opacity)`,
+    });
+  });
+};
+disabledRule.ruleName = disabledRuleName;
+disabledRule.messages = stylelint.utils.ruleMessages(disabledRuleName, {});
+
 export default [
   stylelint.createPlugin(ruleName, rule),
   stylelint.createPlugin(scopeRuleName, scopeRule),
@@ -232,4 +259,5 @@ export default [
   stylelint.createPlugin(motionRuleName, motionRule),
   stylelint.createPlugin(borderRuleName, borderRule),
   stylelint.createPlugin(hiddenRuleName, hiddenRule),
+  stylelint.createPlugin(disabledRuleName, disabledRule),
 ];

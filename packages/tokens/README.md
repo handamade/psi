@@ -103,7 +103,7 @@ The definition has the same shape as a `customers/<name>.ts` theme. It passes th
 
 From a build script: `psi-theme <definition.mjs|.ts> --name <name> [--out <file.css>]`, where the definition module default-exports the theme. Exit codes: 0 built, 1 refused by a gate, 2 usage error.
 
-A theme file built with an older Psi lacks the colors a newer one added, and the page then shows another theme's in their place. Build your themes again with every upgrade, and run `psi-theme check <file.css>...` in your own checks (D202): it compares finished files with the installed version and names what is missing. Exit codes: 0 up to date, 1 a theme is out of date, 2 a file cannot be read or holds no theme. `checkThemeCss(css)` in `@handamade/psi-tokens/theme` is the same check as a function: `[{ theme, missing }]`.
+A theme file built with an older Psi lacks the colors a newer one added, and the page then shows another theme's in their place. It also keeps the values a newer one changed. Build your themes again with every upgrade, and run `psi-theme check <file.css>...` in your own checks (D202): it compares finished files with the installed version and names what is missing, and each value that Psi itself wrote in an earlier release and has changed since (D215). Exit codes: 0 up to date, 1 a theme is out of date, 2 a file cannot be read or holds no theme. `checkThemeCss(css)` in `@handamade/psi-tokens/theme` is the same check as a function: `[{ theme, missing, outdated }]`.
 
 ## Machine-readable artifacts
 

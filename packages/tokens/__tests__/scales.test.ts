@@ -144,6 +144,7 @@ describe("scales", () => {
   describe("border width (D157)", () => {
     it("is one px custom property, not rem", () => {
       expect(emitScaleVarsCSS()).toContain("--psi-border-width: 1px;");
+      expect(emitScaleVarsCSS()).toContain("--psi-disabled-opacity: 0.4;"); // D215
     });
   });
 

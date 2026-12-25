@@ -16,7 +16,8 @@ export interface ScopeViolation {
 const VAR_RE = /var\((--psi-[\w-]+)/g;
 // border-width (D157) is named whole: the rest of --psi-border-* are colours.
 // transparent (D189) is no paint, so any colour key may bind it.
-const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|(?:border-width|transparent)$)/;
+// disabled-opacity (D215) is a number, no colour.
+const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|(?:border-width|disabled-opacity|transparent)$)/;
 const camelToKebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /** Collect the semantic token names (camelCase) a component-token value
@@ -116,6 +117,16 @@ function borderWidthViolation(fullKey: string, value: string): ScopeViolation[] 
   return [{ component: "border", key: "width", group: "border-width", token: value, scopes: ["a px length of 1 or more"] }];
 }
 
+/** D215: a theme sets the shared `disabled-opacity` to a number above 0 and up
+ * to 1. At 0 a disabled control is gone while its place and its name stay. A
+ * percentage is refused, so a script that reads the token reads one form. */
+function disabledOpacityViolation(fullKey: string, value: string): ScopeViolation[] {
+  if (fullKey !== "disabled-opacity") return [];
+  const v = value.trim();
+  if (/^\d*\.?\d+$/.test(v) && Number(v) > 0 && Number(v) <= 1) return [];
+  return [{ component: "disabled", key: "opacity", group: "disabled-opacity", token: value, scopes: ["a number above 0 and up to 1"] }];
+}
+
 /** D46 primary gate: every component token whose key declares a property
  * group (-bg/-fg/-border) may only bind semantic tokens scoped to it. */
 export function checkScopes(
@@ -153,6 +164,7 @@ export function checkOverrideScopes(
   const violations: ScopeViolation[] = [];
   for (const [fullKey, value] of Object.entries(overrides)) {
     violations.push(...borderWidthViolation(fullKey, value));
+    violations.push(...disabledOpacityViolation(fullKey, value));
     const component = components.find((c) => fullKey.startsWith(`${c}-`));
     // D141: every -duration override, whether or not Psi knows its component.
     if (!component) {

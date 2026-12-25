@@ -6,6 +6,7 @@ import { typographyCombos, comboName, comboFontVar, WEIGHT_VALUES, displayCombos
 import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
 import { breakpoints, container, zIndex } from "../src/scales/layout.js";
 import { borderWidth } from "../src/scales/border.js";
+import { disabledOpacity } from "../src/scales/disabled.js";
 import { lightDirection } from "../src/scales/elevation.js";
 import { focusRing } from "../src/scales/focus-ring.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -17,6 +18,9 @@ function pxToRem(px: number): string {
   if (px === 0) return "0px";
   return `${px / 16}rem`;
 }
+
+/** A box that is off: its own state, or its input's. */
+const OFF_CONTROL = `.psi-control:is(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"])))`;
 
 // ── Scale CSS custom properties ──────────────────────────────────
 
@@ -88,6 +92,8 @@ export function emitScaleVarsCSS(): string {
   lines.push(`    --psi-focus-ring-offset-inset: ${focusRing.offsetInset}px;`);
   // Border width (D157) — see scales/border.ts.
   lines.push(`    --psi-border-width: ${borderWidth}px;`);
+  // The disabled look (D215) — unitless; see scales/disabled.ts.
+  lines.push(`    --psi-disabled-opacity: ${disabledOpacity};`);
   // No paint (D189) — see scales/paint.ts.
   lines.push(`    --psi-transparent: ${transparentPaint};`);
   // Light direction (D161) — unitless, page-wide; see scales/elevation.ts.
@@ -244,11 +250,11 @@ export function emitUtilitiesCSS(): string {
   lines.push(`  .psi-control:where(:hover:not(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"])))) { border-color: var(--psi-border-control-hover); }`);
   lines.push(`  .psi-control-borderless { border-color: transparent; }`);
   lines.push(`  .psi-control:is([aria-invalid="true"], :has(.psi-control-input[aria-invalid="true"])) { border-color: var(--psi-fg-danger); }`);
-  lines.push(`  .psi-control:is(:disabled, [aria-disabled="true"], :has(.psi-control-input:is(:disabled, [aria-disabled="true"]))) { opacity: 0.4; cursor: not-allowed; }`);
+  lines.push(`  ${OFF_CONTROL} { opacity: var(--psi-disabled-opacity); cursor: not-allowed; }`);
   lines.push(`  .psi-control:is(:focus-visible, :has(.psi-control-input:focus-visible)) { outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset-inset); border-color: transparent; }`);
   lines.push("  /* opacity fades the ring with the box. An aria-disabled box keeps focus, and");
   lines.push("     at 0.7 its ring clears 3:1, as Button's does (D179, D191). */");
-  lines.push(`  .psi-control:is([aria-disabled="true"], :has(.psi-control-input[aria-disabled="true"])):is(:focus-visible, :has(.psi-control-input:focus-visible)) { opacity: 0.7; }`);
+  lines.push(`  .psi-control:is([aria-disabled="true"], :has(.psi-control-input[aria-disabled="true"])):is(:focus-visible, :has(.psi-control-input:focus-visible)) { opacity: max(0.7, var(--psi-disabled-opacity)); }`);
   lines.push(`  .psi-control-input { outline-offset: var(--psi-focus-ring-offset-inset); }`);
   lines.push(`  .psi-control .psi-control-input:focus-visible { outline: var(--psi-focus-ring-width) solid transparent; }`);
   lines.push(`  .psi-control-input:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }`);
@@ -256,6 +262,11 @@ export function emitUtilitiesCSS(): string {
   lines.push("     would draw a second ring inside the box's (D179). */");
   lines.push("  @media (forced-colors: active) {");
   lines.push("    .psi-control .psi-control-input:focus-visible { outline: none; }");
+  lines.push("    /* Off is grey at full strength, as Psi's own controls are (D215): faded grey");
+  lines.push("       is under 3:1. Important, or a colour of the app's own inside the box, or");
+  lines.push("       the focused box's 0.7, would win. */");
+  lines.push(`    ${OFF_CONTROL} { opacity: 1 !important; border-color: GrayText !important; color: GrayText !important; }`);
+  lines.push(`    ${OFF_CONTROL} * { color: inherit !important; }`);
   lines.push("  }");
 
   lines.push("");

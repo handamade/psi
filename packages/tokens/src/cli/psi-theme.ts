@@ -3,12 +3,14 @@
 // The definition is an ES module whose default export is a CustomerTheme.
 // Exit codes: 0 built · 1 refused by a gate or invalid · 2 usage error.
 // D202 — psi-theme check <file.css>...
-// Exit codes: 0 up to date · 1 a theme lacks something · 2 usage error, a file
+// Exit codes: 0 up to date · 1 a theme lacks something, or has a value Psi has
+// changed since (D215) · 2 usage error, a file
 // that cannot be read, or one with no theme in it.
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildThemeCss, checkThemeCss, type CustomerTheme, type ThemeCheck } from "../theme/index.js";
+import { inspectThemeCss } from "../theme/check.js";
+import { buildThemeCss, type CustomerTheme } from "../theme/index.js";
 
 const USAGE = `usage: psi-theme <definition-module> --name <theme-name> [--out <file.css>]
        psi-theme check <file.css>...`;
@@ -19,22 +21,36 @@ function installedVersion(): string {
   return (JSON.parse(readFileSync(url, "utf8")) as { version: string }).version;
 }
 
-/** What one out-of-date theme lacks, what that does, and how to fix it. */
-function report(file: string, { theme, missing }: ThemeCheck, version: string): string {
+type Inspected = ReturnType<typeof inspectThemeCss>[number];
+
+const inFile = (file: string, { theme, condition }: Inspected) => `${theme} (${file}${condition ? `, ${condition}` : ""})`;
+
+/** What one out-of-date theme lacks or still has, what that does, and how to fix it. */
+function report(file: string, result: Inspected, version: string): string {
+  const { theme, named, missing, outdated } = result;
   // Private names, two presets of six: say what they are for, not what they are called.
   const presets = missing.filter((name) => name.startsWith("--_psi-"));
   const colors = missing.filter((name) => !name.startsWith("--_psi-"));
-  const lines = colors.map((name) => `  ${name}`);
-  if (presets.length > 0) lines.push(`  the up and down colors that data-psi-direction switches between (${presets.length} values)`);
-  const own = theme === "light" || theme === "dark";
-  return [
-    `psi-theme: ${theme} (${file}) is out of date. @handamade/psi-tokens ${version} needs ${missing.length === 1 ? "a color" : `${missing.length} colors`} that it does not set:`,
-    ...lines,
-    "Where one is missing, the page shows another theme's color, which can be unreadable, or none.",
-    own
-      ? `This is a copy of Psi's own theme. Import @handamade/psi-tokens/${theme}.css instead.`
-      : `Build the theme again with the installed version, and put the result in place of the old rules:\n  npx psi-theme <definition-module> --name ${theme === ":root" ? "<theme-name>" : theme} --out <file.css>`,
-  ].join("\n");
+  const lines = [`psi-theme: ${inFile(file, result)} is out of date with @handamade/psi-tokens ${version}.`];
+  if (missing.length > 0) {
+    lines.push(`It does not set ${missing.length === 1 ? "a color" : `${missing.length} colors`} that this version needs:`, ...colors.map((name) => `  ${name}`));
+    if (presets.length > 0) lines.push(`  the up and down colors that data-psi-direction switches between (${presets.length} values)`);
+    lines.push("Where one is missing, the page shows another theme's color, which can be unreadable, or none.");
+  }
+  for (const release of [...new Set(outdated.map((o) => o.changedIn))]) {
+    const old = outdated.filter((o) => o.changedIn === release);
+    lines.push(`It has ${old.length === 1 ? "a value" : `${old.length} values`} that Psi wrote until ${release} changed ${old.length === 1 ? "it" : "them"}:`,
+      ...old.map((o) => `  ${o.name}: ${o.value}\n    now ${o.now}`));
+  }
+  const page = theme === ":root";
+  if (theme === "light" || theme === "dark") {
+    lines.push(`This is a copy of Psi's own theme. Import @handamade/psi-tokens/${theme}.css instead.`);
+  } else {
+    lines.push(`Build the theme again with the installed version, and put the result in place of the old rules:\n  npx psi-theme <definition-module> --name ${named ? theme : "<theme-name>"} --out <file.css>`);
+    if (!named && !page) lines.push(`Then write ${theme} where the new file has [data-psi-theme="<theme-name>"].`);
+    if (outdated.length > 0) lines.push("If your definition sets one of those values on purpose, the new build keeps it, and it is not listed again.");
+  }
+  return lines.join("\n");
 }
 
 function check(files: readonly string[]): number {
@@ -45,21 +61,21 @@ function check(files: readonly string[]): number {
   const version = installedVersion();
   let code = 0;
   for (const file of files) {
-    let themes: ThemeCheck[];
+    let themes: Inspected[];
     try {
-      themes = checkThemeCss(readFileSync(file, "utf8"));
+      themes = inspectThemeCss(readFileSync(file, "utf8"));
     } catch (e) {
       console.error(`psi-theme: cannot read ${file}: ${(e as Error).message}`);
       code = 2;
       continue;
     }
     if (themes.length === 0) {
-      console.error(`psi-theme: no Psi theme in ${file}. Give it the CSS file that psi-theme or buildThemeCss wrote.`);
+      console.error(`psi-theme: no Psi theme in ${file}. Give it the CSS file that psi-theme or buildThemeCss wrote, or the one your app loads.`);
       code = 2;
     }
     for (const theme of themes) {
-      if (theme.missing.length === 0) {
-        console.log(`psi-theme: ${theme.theme} (${file}) is up to date with @handamade/psi-tokens ${version}.`);
+      if (theme.missing.length === 0 && theme.outdated.length === 0) {
+        console.log(`psi-theme: ${inFile(file, theme)} is up to date with @handamade/psi-tokens ${version}.`);
       } else {
         console.error(report(file, theme, version));
         code = Math.max(code, 1);
