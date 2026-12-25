@@ -237,6 +237,10 @@ describe("an icon in a slot (D216)", () => {
     expect(preset).toContain('import { IconSettings, NavItem } from "@handamade/psi-react";');
   });
 
+  it("clears a gap once the icon exists", () => {
+    expect(() => check({ ...withIcon({ component: "IconSettings" }), gaps: ["IconSettings"] })).toThrow(/gap "IconSettings" is no longer missing/);
+  });
+
   it("refuses a name that is no icon, anything on the icon, and a slot that takes other parts", () => {
     expect(() => check(withIcon({ component: "IconNope" }))).toThrow(/unknown component "IconNope"/);
     expect(() => check(withIcon({ component: "IconSettings", props: { size: 20 } }))).toThrow(/icon "IconSettings" takes no props, slots or content/);

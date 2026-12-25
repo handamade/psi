@@ -273,7 +273,7 @@ export function validatePatterns(
     // self-clear instead: a gap that now resolves in the manifest must be
     // removed from `gaps`, not left validated-around forever.
     for (const gapName of pattern.gaps) {
-      if (byName.has(gapName)) {
+      if (byName.has(gapName) || iconNames.has(gapName)) {
         throw new Error(`${prefix}gap "${gapName}" is no longer missing — remove it from gaps`);
       }
     }

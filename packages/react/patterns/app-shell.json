@@ -4,7 +4,11 @@
   "match": ["app shell", "application shell", "sidebar layout", "admin layout", "side navigation"],
   "compose": {
     "component": "AppShell",
-    "props": { "sidebarOpen": "{state:sidebarOpen}", "sidebarTheme": "dark" },
+    "props": {
+      "sidebarOpen": "{state:sidebarOpen}",
+      "onSidebarOpenChange": "{setter:sidebarOpen}",
+      "sidebarTheme": "dark"
+    },
     "slots": {
       "skipLink": [{ "component": "SkipLink", "props": { "href": "#main" }, "content": "skip-label" }],
       "header": [

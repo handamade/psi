@@ -482,8 +482,7 @@ export function createStore(index: PsiIndex): Store {
       const found = utilities.find((u) => names.some((n) => u.name === n || u.classes.includes(n)));
       if (found) return { id: `utility:${found.name}`, kind: "utility", title: found.name, markdown: found.markdown };
     }
-    // D183: not in the overview, which has no room for a row; the get tool's
-    // description names it, and a search for "upgrade" finds it.
+    // D183: what an app can notice after an upgrade.
     if (prefix === "upgrade" || (prefix === null && name === "upgrade")) {
       const page = upgradePage(prefix === null ? "all" : name, index.upgrades);
       if (page) return { ...page, kind: "upgrade" };

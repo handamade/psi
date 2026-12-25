@@ -28,7 +28,9 @@ The four names that still find nothing are three display styles only one theme h
 
 #### `search`
 
-1. **The overview is one row for each kind.** A row names every id of its kind, with a few words beside each topic and pattern.
+1. **The overview is one row for each kind.** The rows for topics, guides, components, patterns, token
+   pages, hooks and types name every id, with a few words beside each topic and pattern; the other four (icons, single tokens,
+   utility classes, upgrade notes) say how to search or ask.
    Patterns and topics had a row each, and `"id"`, `"kind"` and the punctuation cost 44 to 48 characters a row, 49 times. The limit stays
    6,000. The room goes to hooks, single tokens, the chart data type, utility classes and upgrade notes, which had been left
    out for want of it.
@@ -45,7 +47,7 @@ The four names that still find nothing are three display styles only one theme h
 
 5. **`unknown-column`**: a chart's `x`, `y`, `field`, `series`, `other`, `compare` or `keys` that names no column of its `data`. Only where
    the columns can be read from the snippet: written in the attribute, or a `const` nothing changes. A spread, a computed key, an
-   empty list or a cast makes it silent. A wrong report costs an assistant more than a missing one.
+   empty list or a cast to `any` makes it silent. A wrong report costs an assistant more than a missing one.
 6. **Imports or statements followed by several elements** with no wrapper are read, as is a line of prose ending in `;`
    between two elements. Both were one parse error, and nothing was checked.
 7. **A slot says an exact or a bounded count** (`2..2`, `2..4`). `Split`'s contract is `2..2`: it always took two panes, and said
@@ -56,7 +58,8 @@ The four names that still find nothing are three display styles only one theme h
 8. **An icon can fill a slot**: `{ "component": "IconSettings" }`. It takes no props: the part it sits in sizes and hides it (D124).
    A slot that lists what it accepts still refuses it.
 9. **`app-shell`** folds the sidebar with the `IconButton` and `IconMenu` of the App frame guide, not a button that says "Menu".
-   Its three top-level entries have icons, so `sidebarCollapse="rail"` works in it as pasted.
+   Its three top-level entries have icons, and the shell can open its own sidebar (`onSidebarOpenChange`), so
+   `sidebarCollapse="rail"` is one prop away.
 10. **`empty-state`** asks which heading the list is under. The default is `h2`, right under a page's title; it was `h3`, which
     skipped a level there. The size does not change.
 11. **`row-actions`** takes a `label` for its button, "Actions for Aurora". Every row said "Actions". The menu has no name of

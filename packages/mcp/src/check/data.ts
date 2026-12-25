@@ -360,6 +360,8 @@ export function createDataCheck(types: DataTypeEntry[], sources: DataSources, ct
         const node = item && item.type !== "SpreadElement" ? written(item, "string", false).node : null;
         if (node?.type !== "StringLiteral" || keys.includes(node.value as string)) continue;
         const name = node.value as string;
+        // The charts read an empty one of these as none.
+        if (name === "" && (attr.name === "compare" || attr.name === "other")) continue;
         ctx.find(attr.node, "unknown-column", () => {
           const near = nearest(name, keys);
           const has = `Its columns are ${keys.slice(0, 12).map((k) => `\`${clip(k)}\``).join(", ")}${keys.length > 12 ? ", …" : ""}.`;

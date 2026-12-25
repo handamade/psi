@@ -206,3 +206,49 @@ describe("check: how many a slot takes (D216)", () => {
     expect(manifest.components.find((c: { name: string }) => c.name === "Split").slots[0].cardinality).toBe("2..2");
   });
 });
+
+describe("check: what the review of D216 found", () => {
+  const psi = 'import { Button, Split, SplitPane } from "@handamade/psi-react";\n';
+  const charts = 'import { Button } from "@handamade/psi-react";\nimport { LineChart, Stat } from "@handamade/psi-charts";\n';
+  const data = 'const data = { columns: [{ key: "month", kind: "time" }, { key: "a", kind: "count" }], rows: [] }\n';
+
+  it("does not count a space between panes as a pane", () => {
+    const pane = '<SplitPane label="a">p</SplitPane>';
+    for (const space of ['{" "}', '{""}', "{` `}", '{" "}\n  ']) {
+      expect(findings(`${psi}<Split orientation="horizontal" label="R">${pane}${space}${pane}</Split>`), space).toEqual([]);
+    }
+    expect(findings(`${psi}<Split orientation="horizontal" label="R">${pane}{"and"}${pane}</Split>`)[0]).toContain("got 3");
+  });
+
+  it("reads a statement between elements as one, with or without a semicolon", () => {
+    const chart = '<LineChart label="s" data={data} x="month" series={["b"]} />';
+    for (const change of ["data.columns.push(x)", "data.columns = other", "data.columns.push(x);"]) {
+      const lines = findings(`${charts}${data}<Button>go</Button>\n${change}\n${chart}`);
+      expect(lines.filter((l) => l.includes("unknown-column")), change).toEqual([]);
+    }
+    expect(findings(`${charts}${data}<Button>go</Button>\n${chart}`)[0]).toContain("**unknown-column**");
+  });
+
+  it("reads an empty compare or other as none", () => {
+    const stat = (prop: string) => `${charts}${data}<Stat label="s" data={data} field="a" ${prop} />`;
+    expect(findings(stat('compare=""')).filter((l) => l.includes("unknown-column"))).toEqual([]);
+    expect(findings(stat('compare="b"'))[0]).toContain("**unknown-column**");
+  });
+
+  it("finds the elements after a long component, and before a last comment", () => {
+    const helper = `function Help() {\n  return (\n    <div>\n${"      <p>one</p>\n".repeat(30)}    </div>\n  );\n}\n`;
+    const pair = '<Button size="md">A</Button>\n<Button>B</Button>';
+    const line = (psi + helper).split("\n").length;
+    expect(findings(`${psi}${helper}${pair}`)).toEqual([expect.stringContaining(`\`${line}:9\` **invalid-value**`)]);
+    for (const end of ["\n// done", "\n{/* done */}"]) {
+      expect(findings(`${psi}${pair}${end}`), end).toEqual([expect.stringContaining("`2:9` **invalid-value**")]);
+    }
+  });
+
+  it("counts lines as the parser does", () => {
+    for (const end of ["\n", "\r\n", "\r", "\u2028"]) {
+      const code = ['import { Button } from "@handamade/psi-react";', '<Button size="md">B</Button>', '<Button size="md">A</Button>'].join(end);
+      expect(findings(code).map((l) => l.match(/`(\d+:\d+)`/)![1]), JSON.stringify(end)).toEqual(["2:9", "3:9"]);
+    }
+  });
+});

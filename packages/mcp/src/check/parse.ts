@@ -55,12 +55,14 @@ const isProse = (line: string) => SENTENCE.test(line) && !STATEMENT.test(line) &
 
 /** Whether a fragment put around the code turned statements into JSX text
  * (D205). What stands between sibling elements may be spaces, semicolons,
- * comments and words. Where a semicolon ends the line, or the whole code, the
- * words must read as a sentence (D216), and after the last element there may be
- * none. */
+ * comments and words. Where a semicolon ends the line, or the whole code, or
+ * where statements stand before the elements, the words must read as a sentence
+ * (D216), and after the last element there may be none. */
 function swallowedCode(ast: AnyNode, endsInSemicolon: boolean): boolean {
-  const wrapper = ((ast.program as AnyNode).body as AnyNode[]).at(-1)?.expression as AnyNode | undefined;
+  const body = (ast.program as AnyNode).body as AnyNode[];
+  const wrapper = body.at(-1)?.expression as AnyNode | undefined;
   if (wrapper?.type !== "JSXFragment") return true;
+  const amongStatements = body.some((n) => n.type !== "EmptyStatement" && !/^JSX/.test(((n.expression as AnyNode | undefined)?.type as string) ?? ""));
   const children = wrapper.children as AnyNode[];
   return children.some((child, i) => {
     if (child.type !== "JSXText") return false;
@@ -71,7 +73,7 @@ function swallowedCode(ast: AnyNode, endsInSemicolon: boolean): boolean {
       const line = raw.trim();
       let end = line.length;
       while (end > 0 && (line[end - 1] === ";" || line[end - 1] === " ")) end -= 1;
-      if (end === 0 || (end === line.length && !endsInSemicolon)) return false;
+      if (end === 0 || (end === line.length && !endsInSemicolon && !amongStatements)) return false;
       return !isProse(line.slice(0, end));
     });
   });
@@ -80,21 +82,29 @@ function swallowedCode(ast: AnyNode, endsInSemicolon: boolean): boolean {
 /** How many places are tried as the start of the elements. Each costs a parse. */
 const MAX_STARTS = 10;
 
+/** What ends a line for the parser. */
+const LINE_END = /\r\n|[\n\r\u2028\u2029]/;
+
 /** Reads sibling elements with no wrapper, after imports and other statements
  * if there are any (D216): a fragment is put around the elements, and what
- * stands before them must parse by itself. Null when that is not what the code is. */
-function parseSiblings(code: string): Parsed | null {
-  // Code that starts and ends as JSX. Anything else that failed to parse has a
-  // real syntax error.
-  const trimmed = code.trim();
-  if (!/[>;]$/.test(trimmed)) return null;
+ * stands before them must parse by itself. `failedAt` is where the code as given
+ * stops being a module, so the elements start there or before. Null when that is
+ * not what the code is. */
+function parseSiblings(code: string, failedAt: number): Parsed | null {
   // A line that is a comment may hold a brace or a tag. Blanked, it reads
   // as space, and everything keeps its position.
   const bare = code.replace(/^[ \t]*\/\/.*$/gm, (line) => " ".repeat(line.length));
-  let tries = 0;
-  for (const match of bare.matchAll(/(?:^|;)[ \t]*(?=<)/gm)) {
-    if (++tries > MAX_STARTS) return null;
-    const start = match.index + match[0].length;
+  // Code that ends as JSX, or in a JSX comment. Anything else that failed to
+  // parse has a real syntax error.
+  const trimmed = bare.trim();
+  if (!/(?:[>;]|\*\/\})$/.test(trimmed)) return null;
+  // The least indented first, since the elements are at the top level, and of
+  // those the nearest to the error.
+  const starts = [...bare.matchAll(/(?:^|;)([ \t]*)(?=<)/gm)]
+    .map((m) => ({ start: m.index + m[0].length, indent: m[1].length }))
+    .filter(({ start }) => start <= failedAt)
+    .sort((a, z) => a.indent - z.indent || z.start - a.start);
+  for (const { start } of starts.slice(0, MAX_STARTS)) {
     const before = bare.slice(0, start);
     try {
       if (before.trim() !== "") parse(before, OPTIONS);
@@ -106,8 +116,8 @@ function parseSiblings(code: string): Parsed | null {
       const open = before.trim() === "" ? "<>" : ";<>";
       const ast = parse(`${before}${open}${bare.slice(start)}</>`, OPTIONS) as unknown as AnyNode;
       if (swallowedCode(ast, trimmed.endsWith(";"))) return null;
-      const line = before.split("\n").length;
-      return { ok: true, ast, shift: { line, column: start - (before.lastIndexOf("\n") + 1), by: open.length } };
+      const lines = before.split(LINE_END);
+      return { ok: true, ast, shift: { line: lines.length, column: lines.at(-1)!.length, by: open.length } };
     } catch {
       return null; // The first error is the one to report.
     }
@@ -124,9 +134,9 @@ export function parseSource(code: string): Parsed {
     if (first instanceof RangeError) {
       return { ok: false, message: "The code is nested too deeply to read. Check a smaller part of it.", line: 1, column: 1 };
     }
-    const siblings = parseSiblings(code);
+    const e = first as { message: string; pos?: number; loc?: { line: number; column: number } };
+    const siblings = parseSiblings(code, e.pos ?? code.length);
     if (siblings) return siblings;
-    const e = first as { message: string; loc?: { line: number; column: number } };
     return {
       ok: false,
       message: e.message.replace(/\s*\(\d+:\d+\)$/, ""),

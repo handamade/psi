@@ -108,6 +108,9 @@ function itemsOf(nodes: AnyNode[]): Item[] {
     } else if (n.type === "JSXExpressionContainer") {
       const e = n.expression as AnyNode;
       if (e.type === "JSXEmptyExpression") continue;
+      // `{" "}`, which a formatter writes at a line's end, is a space (D216).
+      const blank = e.type === "StringLiteral" ? (e.value as string) : e.type === "TemplateLiteral" && (e.expressions as AnyNode[]).length === 0 ? (((e.quasis as AnyNode[])[0].value as { cooked?: string }).cooked ?? "x") : "x";
+      if (blank.trim() === "") continue;
       if (e.type === "StringLiteral" || e.type === "NumericLiteral" || e.type === "TemplateLiteral") out.push({ kind: "text" });
       else if (e.type === "JSXElement" || e.type === "JSXFragment") stack.push(e);
       else out.push({ kind: "computed" });

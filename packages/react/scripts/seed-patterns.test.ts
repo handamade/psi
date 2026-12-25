@@ -243,6 +243,7 @@ describe("declared affordances resolve (D71)", () => {
     const shell = renderPreset(patterns.find((p) => p.id === "app-shell")!, manifest.components)!;
     expect(shell).toMatch(/<IconButton\s+aria-controls="sidebar"[^>]*aria-label="Menu"/);
     expect(shell).toContain("<IconMenu />");
+    expect(shell).toContain("onSidebarOpenChange={setSidebarOpen}"); // what the rail needs to open
     expect(shell.match(/icon=\{<Icon\w+ \/>\}/g)).toHaveLength(3); // each top-level entry
   });
 
