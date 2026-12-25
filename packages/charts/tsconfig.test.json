@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // D208: a type check only. Vitest runs the tests and Vite builds the source.
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "typeRoots": ["../tokens/node_modules/@types"]
+  },
+  "include": ["src", "scripts", "vitest.setup.ts"],
+  "exclude": ["src/**/*.stories.tsx"]
+}

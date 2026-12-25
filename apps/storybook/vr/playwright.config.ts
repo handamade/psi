@@ -41,7 +41,7 @@ export default defineConfig({
     // `serve`'s default cleanUrls behavior 301-redirects /iframe.html -> /iframe and drops
     // the query string in the process, so every story loads with no id/theme selected
     // (Storybook's "No Preview" screen). serve.json disables cleanUrls to keep query params intact.
-    command: `npx serve -l ${port} --no-port-switching -c ../vr/serve.json ../storybook-static`,
+    command: `node ../../../tools/watch-server.mjs npx serve -l ${port} --no-port-switching -c ../vr/serve.json ../storybook-static`,
     port,
     // Never true: a server already on this port may be serving another checkout's build.
     reuseExistingServer: false,

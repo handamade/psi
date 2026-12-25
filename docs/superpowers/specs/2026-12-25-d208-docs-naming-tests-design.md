@@ -27,6 +27,8 @@ Each was read or measured on `1259aedc` before anything changed.
 
 ## Decisions
 
+### D208: one thing has one name in every component, the documentation says what the code does, and every test file is checked
+
 ### D208: One name for one thing, one source for the docs, and tests that can fail
 
 #### Naming

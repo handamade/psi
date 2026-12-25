@@ -25,7 +25,7 @@ const trigger = () => screen.getByRole("button", { name: "Filters" });
 const panel = () => screen.queryByRole("dialog", { name: "Filters" });
 const element = () => document.querySelector<HTMLElement>("[data-psi-popover]")!;
 
-function Free({ children = <input aria-label="Name" />, ...rest }: Rest) {
+function Free({ children = <input aria-label="Name" />, ...rest }: Rest & { open?: boolean }) {
   return (
     <>
       <Popover aria-label="Filters" trigger={<Button>Filters</Button>} {...rest}>

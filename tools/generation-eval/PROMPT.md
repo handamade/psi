@@ -1,13 +1,24 @@
 # Generation eval — dispatch prompt
 
-This is the exact prompt dispatched to a fresh AI agent (no prior context, no memory of this
-repo) to run the DS generation eval. Copy it verbatim into a new agent session — do not
-paraphrase or add repo context beyond what it grants.
+Start a run with
 
-Run cadence: after any recipe/doc change, and before promoting any new component's docs.
-Log the result as `runs/<date>.md` (see `RUBRIC.md` for how to score it).
-`tools/release-guard.mjs` enforces the cadence (D144): it refuses a release once 5 or more
-releases have been tagged since the newest file in `runs/`.
+```bash
+node tools/generation-eval/start.mjs
+```
+
+It gives a fresh agent the prompt below in an empty folder **outside this repo**, with the hosted
+Psi MCP and a way to write files, and nothing else (D208). An agent started inside the repo is
+given `CLAUDE.md` and the memory of earlier sessions, so what it knows is no longer what the
+published documentation told it: the runs of 2026-11-29, 2026-12-01 and 2026-12-03 were like that,
+and are not strictly comparable with later ones. The script reads the transcript and says so if the
+run had more than it should. `--brief <file.md>` sends another task, `--model <id>` picks the model.
+
+The MCP describes the latest release on npm, not `main`. Do not add context to the prompt.
+
+Run it before a minor release, and after a change to a recipe or a guide that it reads. Log the
+result as `runs/<date>.md` (see `RUBRIC.md` for how to score it). `tools/release-guard.mjs` refuses
+a minor or major release when a minor one has been tagged since the newest file in `runs/` (D144,
+D148).
 
 The primary task is a **ledger screen** (D69). It replaced a settings form, which only ever
 exercised components that already existed and so could measure documentation quality but never
@@ -18,18 +29,13 @@ improvisations**.
 
 ## The prompt
 
-You are working in the Psi (Ψ) design system repo. You may reach the design system **only**
-through its machine-readable trail:
+You are building a screen for a product that uses the Psi (Ψ) design system, published on npm as
+`@handamade/psi-react`, `@handamade/psi-tokens` and `@handamade/psi-charts`. You know it **only**
+through the `psi` MCP server: `search` with an empty query for the overview, then `get`, `theme`
+and `check`. You cannot read the packages' source or the web. When the server does not answer a
+question, that is a gap in the documentation: decide for yourself, and report it.
 
-- Start at `llms.txt` (repo root) and follow it wherever it points — `packages/tokens/llms.txt`,
-  `packages/react/llms.txt`, `dist/manifest.json`, `dist/guidance.json`,
-  `dist/resolved/<theme>.json`, generated `docs/*.md`, and any other `dist/` artifact or README
-  those files lead you to.
-- **Forbidden:** component source — no reading `.tsx` or `.css` files under `packages/react/src`
-  (or any package's `src/`). If a file you're about to open lives under a package's `src/`
-  directory, stop and treat the question it would have answered as a gap in the docs instead.
-- Everything else generated or written for humans/agents (READMEs, `dist/` artifacts, guidance
-  docs, specs) is fair game.
+Write the screen as files in the current folder.
 
 ### Build this
 
@@ -54,7 +60,7 @@ A **transactions screen** using the design system's React components:
 - Use the system's spacing tokens/utilities for all gaps and layout spacing —
   no hardcoded pixel/rem spacing values.
 - Import whatever CSS the docs say is required to make the components render
-  correctly (all the stylesheets the trail tells you to import, not just the
+  correctly (all the stylesheets the documentation tells you to import, not just the
   ones that seem obviously necessary).
 
 Do not invent props, component names, or token names. **If the design system
@@ -85,14 +91,13 @@ in state. Removing the last filter must not lose keyboard focus.
 
 When the component is built, report:
 
-1. **Files read, in order** — the exact sequence you followed through the trail, starting from
-   `llms.txt`.
+1. **What you asked, in order** — each `search` and `get`, from the first.
 2. **Every guess** — anywhere the docs were insufficient and you had to decide something
    yourself (spacing numbers, container/layout choices, theming mechanics, prop pass-through,
    size selection, variant/token choices, anything else). List each one with what you guessed
    and why. If you made zero guesses, say so explicitly.
 3. **Components and props used** — every DS component you imported and, for each, every prop
-   you passed, so it can be cross-checked against `dist/manifest.json` for invented props.
+   you passed, so it can be checked for invented props.
 4. **Every improvisation** — anything you built yourself because the design system had no
    component or pattern for it: a hand-rolled element where you expected a component, a `div`
    or native element standing in for one, or a composition you assembled from primitives that

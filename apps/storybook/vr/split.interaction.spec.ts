@@ -132,7 +132,7 @@ test("a drag ends when the browser takes the pointer away (D192) @interaction", 
   const root = page.locator("[data-psi-split]");
   const h = (await handle.boundingBox())!;
   const y = h.y + h.height / 2;
-  await handle.evaluate((el) => el.addEventListener("pointerdown", (e) => el.setAttribute("data-pointer", String(e.pointerId))));
+  await handle.evaluate((el) => el.addEventListener("pointerdown", (e) => el.setAttribute("data-pointer", String((e as PointerEvent).pointerId))));
   await page.mouse.move(h.x + h.width / 2, y);
   await page.mouse.down();
   await page.mouse.move(h.x + 60, y, { steps: 3 });

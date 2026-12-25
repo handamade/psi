@@ -32,6 +32,7 @@ const components = [button, dialog, tag];
 describe("renderPreset", () => {
   // Inlined from packages/react/patterns/destructive-confirm.json (per task-3 brief).
   const confirm: Pattern = {
+    requires: [],
     id: "destructive-confirm",
     intent: "Dialog confirming a destructive action",
     match: ["delete confirmation", "are you sure", "destructive dialog", "confirm delete"],
@@ -106,6 +107,7 @@ describe("renderPreset", () => {
     ];
 
     const rowActions: Pattern = {
+      requires: [],
       id: "menu-compose-test",
       intent: "Overflow action menu",
       match: ["row actions"],
@@ -142,6 +144,7 @@ describe("renderPreset", () => {
 
   it('escapes " as &quot; in an attribute position, leaves it raw as a text child', () => {
     const withQuote: Pattern = {
+      requires: [],
       id: "quote-test",
       intent: "test",
       match: ["m"],
@@ -169,6 +172,7 @@ describe("renderPreset", () => {
       { name: "Banner", slots: [], props: [] },
     ];
     const withBanner: Pattern = {
+      requires: [],
       id: "app-shell-banner-test",
       intent: "Shell with a page banner",
       match: ["banner"],

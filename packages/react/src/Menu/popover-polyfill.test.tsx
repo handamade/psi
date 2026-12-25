@@ -1,3 +1,4 @@
+import { screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 
 describe("jsdom popover polyfill", () => {
@@ -12,5 +13,19 @@ describe("jsdom popover polyfill", () => {
 
     el.hidePopover();
     expect(el.hasAttribute("data-open")).toBe(false);
+  });
+
+  it("lets a role query and axe see any open popup, and none that is closed (D208)", () => {
+    const el = document.createElement("div");
+    el.setAttribute("popover", "manual");
+    el.setAttribute("role", "listbox");
+    document.body.appendChild(el);
+
+    expect(screen.queryByRole("listbox")).toBeNull();
+    el.showPopover();
+    expect(screen.getByRole("listbox")).toBeVisible();
+    el.hidePopover();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    el.remove();
   });
 });

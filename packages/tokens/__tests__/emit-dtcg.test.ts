@@ -64,7 +64,7 @@ describe("emitDTCG", () => {
     const parsed = JSON.parse(json);
 
     for (const group of Object.values(parsed.color)) {
-      for (const token of Object.values(group)) {
+      for (const token of Object.values(group as Record<string, unknown>)) {
         const tokenObj = token as Record<string, unknown>;
         expect(tokenObj.$description).toBeDefined();
         expect(typeof tokenObj.$description).toBe("string");

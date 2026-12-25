@@ -14,7 +14,7 @@ const cities: ComboboxOption[] = [
   { value: "zrh", label: "Zürich" },
 ];
 
-const input = () => screen.getByRole("combobox");
+const input = () => screen.getByRole<HTMLInputElement>("combobox");
 const listbox = () => document.querySelector<HTMLElement>('[role="listbox"]')!;
 const popup = () => document.querySelector<HTMLElement>("[data-psi-combobox-popup]")!;
 const isOpen = () => popup().hasAttribute("data-open");

@@ -48,10 +48,7 @@ describe("ToastRegion", () => {
     expect(container.firstChild).toHaveAttribute("popover", "manual");
   });
 
-  it.each([
-    ["neutral", "polite"],
-    ["success", "polite"],
-  ] as const)("routes %s into the polite wrapper", (variant) => {
+  it.each(["neutral", "success"] as const)("routes %s into the polite wrapper", (variant) => {
     render(
       <ToastRegion>
         <Toast variant={variant}>routed</Toast>
@@ -61,10 +58,7 @@ describe("ToastRegion", () => {
     expect(assertive()).toBeEmptyDOMElement();
   });
 
-  it.each([
-    ["warning", "assertive"],
-    ["danger", "assertive"],
-  ] as const)("routes %s into the assertive wrapper", (variant) => {
+  it.each(["warning", "danger"] as const)("routes %s into the assertive wrapper", (variant) => {
     render(
       <ToastRegion>
         <Toast variant={variant}>routed</Toast>

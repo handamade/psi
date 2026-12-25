@@ -136,7 +136,7 @@ describe("psi-theme check (D202)", () => {
   /** The exit code and everything the command printed. */
   async function check(...args: string[]) {
     const lines: string[] = [];
-    const spies = (["log", "error"] as const).map((k) => vi.spyOn(console, k).mockImplementation((s: string) => void lines.push(s)));
+    const spies = (["log", "error"] as const).map((k) => vi.spyOn(console, k).mockImplementation((...s: unknown[]) => void lines.push(s.join(" "))));
     const code = await run(["check", ...args]);
     for (const spy of spies) spy.mockRestore();
     return { code, text: lines.join("\n") };

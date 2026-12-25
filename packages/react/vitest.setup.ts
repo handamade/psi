@@ -62,9 +62,11 @@ if (!HTMLElement.prototype.hidePopover) {
 }
 
 // jsdom's own stylesheet hides every `[popover]` and knows no :popover-open, so
-// an open tooltip or popover would stay hidden from getByRole (D186, D198).
+// an open one would stay hidden from getByRole and from axe. This shows every
+// popup the polyfill has opened (D186, D198; all of them since D208), so a test
+// needs neither `{ hidden: true }` nor a style of its own.
 const shown = document.createElement("style");
-shown.textContent = '[role="tooltip"][data-open], [data-psi-popover][data-open] { display: block !important; }';
+shown.textContent = "[popover][data-open] { display: block !important; }";
 document.head.append(shown);
 
 // Polyfill CSS.supports for jsdom (D53 — Menu placement). jsdom's CSS global

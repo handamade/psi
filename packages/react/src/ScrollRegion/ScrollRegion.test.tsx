@@ -54,6 +54,7 @@ describe("ScrollRegion (D176)", () => {
   it("forwards its ref, merges className and keeps its own attributes", () => {
     const ref = createRef<HTMLDivElement>();
     render(
+      // @ts-expect-error tabIndex is not a prop: the region is always a tab stop
       <ScrollRegion ref={ref} className="custom" id="r" aria-label="a" tabIndex={-1}>
         x
       </ScrollRegion>,

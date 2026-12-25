@@ -239,34 +239,26 @@ describe("axe: no violations in rendered components", () => {
     });
   }
 
-  // D130: the open list. jsdom's UA sheet hides a [popover] its polyfill can't
-  // mark :popover-open, and axe skips hidden content, so show the popup for
-  // the run: the listbox, its options, the status lines and the live region.
+  // D130: the open list: the listbox, its options, the status lines and the
+  // live region. axe skips hidden content; vitest.setup.ts shows an open popup.
   for (const [name, multiple, extra] of [
     ["Combobox open, single, a highlighted option", false, {}],
     ["Combobox open, multiple with picks", true, {}],
     ["Combobox open, loading with a more line", false, { loading: true, filter: false as const, moreMessage: "Showing 3 of 812" }],
   ] as const) {
     it(name, async () => {
-      const style = document.createElement("style");
-      style.textContent = "[data-psi-combobox-popup] { display: block !important; }";
-      document.head.append(style);
-      try {
-        const options = [{ value: "ams", label: "Amsterdam" }, { value: "ber", label: "Berlin", description: "Germany" }, { value: "bru", label: "Brussels", disabled: true }];
-        const { container } = render(
-          multiple
-            ? <Combobox multiple options={options} aria-label="Cities" defaultValue={["ber"]} {...extra} />
-            : <Combobox options={options} aria-label="City" defaultValue="ber" {...extra} />,
-        );
-        fireEvent.keyDown(container.querySelector("input")!, { key: "ArrowDown" });
-        expect(container.querySelector("[aria-activedescendant]")).not.toBeNull();
-        // Proof that axe reads the list rather than skipping it as hidden.
-        expect(getComputedStyle(container.querySelector("[data-psi-combobox-popup]")!).display).toBe("block");
-        const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
-        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(", ")}`)).toEqual([]);
-      } finally {
-        style.remove();
-      }
+      const options = [{ value: "ams", label: "Amsterdam" }, { value: "ber", label: "Berlin", description: "Germany" }, { value: "bru", label: "Brussels", disabled: true }];
+      const { container } = render(
+        multiple
+          ? <Combobox multiple options={options} aria-label="Cities" defaultValue={["ber"]} {...extra} />
+          : <Combobox options={options} aria-label="City" defaultValue="ber" {...extra} />,
+      );
+      fireEvent.keyDown(container.querySelector("input")!, { key: "ArrowDown" });
+      expect(container.querySelector("[aria-activedescendant]")).not.toBeNull();
+      // Proof that axe reads the list rather than skipping it as hidden.
+      expect(getComputedStyle(container.querySelector("[data-psi-combobox-popup]")!).display).toBe("block");
+      const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(", ")}`)).toEqual([]);
     });
   }
 
@@ -312,9 +304,8 @@ describe("axe: the announcement region is a landmark (D90)", () => {
   // never go red for this defect. Real-browser measurement is in the D90 spec.
   it("raises neither a violation nor a needs-review result for aria-prohibited-attr", async () => {
     const { container } = render(<ToastRegion><Toast variant="success">Transaction voided</Toast></ToastRegion>);
-    // jsdom's popover UA stylesheet leaves the shown region `display: none`,
-    // which axe skips; a real browser shows it. Show it, so axe looks.
-    (container.firstElementChild as HTMLElement).style.display = "block";
+    // axe skips what is hidden, and would then find nothing whatever the markup is.
+    expect(container.firstElementChild).toBeVisible();
     const results = await axe.run(container, {
       rules: { "color-contrast": { enabled: false } },
     });
