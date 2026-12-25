@@ -5,6 +5,7 @@ import type { FieldLabelPosition } from "../FieldStack/FieldStackContext.js";
 import { AnnouncerContext } from "../internal/announcer/AnnouncerContext.js";
 import { spokenText } from "../internal/announcer/spokenText.js";
 import { hasLongWord } from "../internal/text/longWord.js";
+import { useMessageLine } from "./useMessageLine.js";
 import styles from "./field.module.css";
 
 /** Wiring a Field provides to its control (D49): Input, NumberInput, DatePicker, Select, Textarea,
@@ -51,7 +52,11 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
    * of it when it appears or changes. Changed in 0.46.0: it renders in a
    * `<div data-psi-field-error>` that is always mounted, no longer in the
    * description's `<p>`; a test that finds the error by its `<p>` finds that
-   * element, or the text, instead. */
+   * element, or the text, instead. Changed in 0.49.0: an error that comes,
+   * changes or goes while a mouse press or a tap takes the focus out of a Field
+   * shows once that press ends, so a button below does not move away before
+   * its click. The control is marked at once, and a keyboard user sees the
+   * error at once. Nothing to do in an app. */
   error?: ReactNode;
   /** Renders the required marker and flows `required` to the control. @default false */
   required?: boolean;
@@ -154,19 +159,26 @@ export function Field({
   const groupLabelId = groupAsDiv && label != null ? `${id}-label` : undefined;
   const invalid = Boolean(error);
   const described = !invalid && description != null && description !== false;
+  const errorRef = useRef<HTMLDivElement>(null);
+  // While a press takes the focus away, this is still the line from before it.
+  const line = useMessageLine(
+    invalid ? { kind: "error", node: error } : described ? { kind: "description", node: description } : { kind: "none" },
+    `${id}-message`,
+    errorRef,
+  );
+  const showsError = line.kind === "error";
   // One id, on whichever line shows.
-  const messageId = invalid || described ? `${id}-message` : undefined;
+  const messageId = line.kind === "none" ? undefined : `${id}-message`;
   const labelId = label != null && !group ? `${id}-label` : undefined;
 
   // D180: the line on screen is the live region, so a provider switches it off
   // and hears of it, and does not say it a second time from another element.
   const announcer = useContext(AnnouncerContext);
   const live = announce ?? announcer?.speaks ?? true;
-  const errorRef = useRef<HTMLDivElement>(null);
   const lastError = useRef<string>(undefined);
   useEffect(() => {
     if (!announcer || !errorRef.current) return;
-    const text = invalid ? spokenText(errorRef.current) : "";
+    const text = showsError ? spokenText(errorRef.current) : "";
     const isNew = lastError.current !== undefined && lastError.current !== text && text !== "";
     lastError.current = text;
     if (isNew && announce === undefined) announcer.report(text, { politeness: "polite" });
@@ -193,7 +205,7 @@ export function Field({
     first?.();
   };
 
-  const cls = [styles.field, invalid && styles.invalid, className].filter(Boolean).join(" ");
+  const cls = [styles.field, showsError && styles.invalid, className].filter(Boolean).join(" ");
 
   const labelContent =
     label != null ? (
@@ -236,22 +248,22 @@ export function Field({
       <FieldContext.Provider value={{ id, labelId, describedBy: messageId, invalid, required, group, onLabelPress }}>
         {children}
       </FieldContext.Provider>
-      {described && (
-        <p id={messageId} className={styles.message} data-long-word={longWord(description)}>
-          {description}
+      {line.kind === "description" && (
+        <p id={messageId} className={styles.message} data-long-word={longWord(line.node)}>
+          {line.node}
         </p>
       )}
       {/* D175: mounted before there is an error, so its first one is heard. */}
       <div
-        id={invalid ? messageId : undefined}
+        id={showsError ? messageId : undefined}
         className={styles.message}
-        data-long-word={invalid ? longWord(error) : undefined}
+        data-long-word={showsError ? longWord(line.node) : undefined}
         ref={errorRef}
         aria-live={live ? "polite" : undefined}
         aria-atomic={live ? true : undefined}
         data-psi-field-error
       >
-        {invalid ? error : null}
+        {showsError ? line.node : null}
       </div>
     </>
   );

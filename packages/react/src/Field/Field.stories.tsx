@@ -3,6 +3,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Field } from "./Field.js";
 import { FieldStack } from "../FieldStack/FieldStack.js";
 import { Input } from "../Input/Input.js";
+import { NumberInput } from "../NumberInput/NumberInput.js";
+import { Button } from "../Button/Button.js";
+import { Dialog } from "../Dialog/Dialog.js";
 import { Select } from "../Select/Select.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Toolbar } from "../Toolbar/Toolbar.js";
@@ -315,3 +318,57 @@ function RtlRange() {
     </SegmentedControl>
   );
 }
+
+interface LeavingProps {
+  description?: string;
+  error: string;
+  /** The error the field starts with; it goes once the field is left with text in it. */
+  startError?: string;
+  control?: "input" | "number";
+  /** The error shows on the field before the one that is left. */
+  onOther?: boolean;
+  /** The description is a link, which counts as sending. */
+  descriptionLink?: boolean;
+  inDialog?: boolean;
+}
+
+function LeavingForm({ description, error: text, startError, control = "input", onOther, descriptionLink, inDialog }: LeavingProps) {
+  const [error, setError] = React.useState(startError);
+  const [sent, setSent] = React.useState(0);
+  const [agreed, setAgreed] = React.useState(false);
+  const form = (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSent((n) => n + 1);
+      }}
+      style={{ inlineSize: 320 }}
+    >
+      <FieldStack>
+        <Field label="Limit" error={onOther ? error : undefined}>
+          <Input />
+        </Field>
+        <Field label="Amount" description={descriptionLink ? <a href="#rules" onClick={() => setSent((n) => n + 1)}>Rules</a> : description || undefined} error={onOther ? undefined : error}>
+          {control === "number" ? (
+            <NumberInput onProblemChange={(problem) => setError(problem ? text : undefined)} />
+          ) : (
+            <Input onBlur={(event) => setError(event.currentTarget.value ? undefined : text)} />
+          )}
+        </Field>
+        <Button type="submit">Send</Button>
+        <Checkbox checked={agreed} onChange={(event) => setAgreed(event.currentTarget.checked)}>Agree</Checkbox>
+        <output>Sent {sent}</output>
+      </FieldStack>
+    </form>
+  );
+  return inDialog ? <Dialog open onClose={() => {}} title="Order">{form}</Dialog> : form;
+}
+
+/** An error that comes, or goes, when its control is left, above things to
+ * press. Nothing to look at: `vr/field-press.interaction.spec.ts` drives it. */
+export const ErrorOnLeaving: StoryObj<typeof LeavingForm> = {
+  tags: ["no-vr"],
+  render: (args) => <LeavingForm {...args} />,
+  args: { description: "", error: "Enter an amount", startError: "", control: "input", onOther: false, descriptionLink: false, inDialog: false },
+};
