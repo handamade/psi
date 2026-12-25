@@ -333,6 +333,15 @@
   color: var(--psi-combobox-option-fg-disabled);
 }
 
+/* On the options' own inline start. Not an option: no highlight, no press. */
+.groupHeading {
+  padding: var(--psi-combobox-option-padding-block) var(--psi-combobox-option-padding-inline) var(--psi-space-4);
+  color: var(--psi-combobox-group-fg);
+  font: var(--psi-text-12-16-medium);
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
 /* Forced colours drop the fill, and nothing said where the arrow keys were
    (D207). The system's own pair, as for a hovered item in a Menu. The keys reach
    a disabled option too, so its fill is the disabled grey. */

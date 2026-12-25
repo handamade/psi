@@ -64,10 +64,11 @@ export function Tab({ value, children, href, count, disabled = false, className,
   // it removes the element, which is the last moment the old one has it.
   const hadFocus = useRef(false);
   const setRef = useCallback(
-    (el: HTMLButtonElement | HTMLAnchorElement) => {
+    // Never null: React calls the cleanup instead.
+    (el: HTMLButtonElement | HTMLAnchorElement | null) => {
       const clear = fillRefs(el);
       return () => {
-        hadFocus.current = el.matches(":focus");
+        hadFocus.current = el!.matches(":focus");
         clear?.();
       };
     },

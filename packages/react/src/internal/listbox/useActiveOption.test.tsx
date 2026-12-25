@@ -10,6 +10,25 @@ function setup(initial: ActiveOptionItem[]) {
   return renderHook(({ items }) => useActiveOption(items), { initialProps: { items: initial } });
 }
 
+describe("useActiveOption with auto: false (D211)", () => {
+  it("follow does nothing, and an option that is gone leaves nothing", () => {
+    const { result, rerender } = renderHook(({ items }) => useActiveOption(items, { auto: false }), {
+      initialProps: { items: list("a", "b") },
+    });
+    act(() => result.current.follow());
+    expect(result.current.active).toBeNull();
+    act(() => result.current.move(-1));
+    act(() => result.current.follow());
+    expect(result.current.active).toBe("b");
+    rerender({ items: list("c", "b") });
+    expect(result.current.active).toBe("b");
+    rerender({ items: list("c") });
+    expect(result.current.active).toBeNull();
+    rerender({ items: list("c", "b") });
+    expect(result.current.active).toBeNull();
+  });
+});
+
 describe("useActiveOption (D130)", () => {
   it("starts with nothing highlighted", () => {
     const { result } = setup(list("a", "b"));

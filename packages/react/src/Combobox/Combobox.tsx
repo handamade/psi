@@ -11,8 +11,10 @@ import { passKeyToCaller } from "../internal/popup/useEscapeToDismiss.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
+import { inGroupOrder, sectionsOf } from "./groups.js";
 import type { ComboboxOption } from "./types.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
+import { useFormReset } from "../internal/useFormReset.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./combobox.module.css";
@@ -23,9 +25,16 @@ export type { ComboboxOption } from "./types.js";
 /** Decides whether an option stays in the list for the text typed (D130). */
 export type ComboboxFilter = (option: ComboboxOption, text: string) => boolean;
 
+/** Why the text changed (D211): "typed", the user edited it, emptying it
+ * included; "picked", an option was picked; "reverted", an unfinished edit was
+ * given up by Escape, Enter, leaving, or turning the field off; "cleared", the
+ * clear button, or Escape on the text with `multiple`; "set", the value or its
+ * label changed from outside, or the form was reset. */
+export type ComboboxInputChangeReason = "typed" | "picked" | "reverted" | "cleared" | "set";
+
 type InputAttributes = Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  "value" | "defaultValue" | "onChange" | "size" | "type" | "multiple" | "children" | "role" | "list" | "name" | "required" | "disabled" | "readOnly" | "placeholder"
+  "value" | "defaultValue" | "onChange" | "size" | "form" | "type" | "multiple" | "children" | "role" | "list" | "name" | "required" | "disabled" | "readOnly" | "placeholder"
 >;
 
 interface ComboboxBaseProps extends InputAttributes {
@@ -38,10 +47,19 @@ interface ComboboxBaseProps extends InputAttributes {
   filter?: ComboboxFilter | false;
   /** The text in the input, controlled. Pair with onInputChange. */
   inputValue?: string;
-  /** Called with the text whenever it changes: typing, a pick, a revert on
-   * blur, a clear. A caller that reads options as the user types listens
-   * here. */
-  onInputChange?: (text: string) => void;
+  /** Called with the text whenever it changes, and why: "typed", "picked",
+   * "reverted", "cleared" or "set". A caller that reads options as the user types
+   * listens here, and reads by the text only for "typed": the label of a picked
+   * option is no search. Changed in 0.49.0: the reason is new; before, only the
+   * text was passed. */
+  onInputChange?: (text: string, reason: ComboboxInputChangeReason) => void;
+  /** Highlight the first option on typing, and again when the highlighted one
+   * leaves the list, so that Enter picks it. With `false` only the user moves the
+   * highlight, with the arrow keys or the pointer, and it stays on its option
+   * while a new list holds it. Enter with nothing highlighted picks nothing and
+   * does not submit: in single-select it closes the list and settles the text, as
+   * leaving the field does; with `multiple` it does nothing. @default true */
+  autoHighlight?: boolean;
   /** A read is in flight: the listbox is aria-busy, and the loading line shows
    * while there is no option to show (D159). Keep passing the last options; they
    * stay on screen, with no line and nothing spoken until the read ends.
@@ -58,7 +76,9 @@ interface ComboboxBaseProps extends InputAttributes {
   error?: boolean;
   /** Disabling an open Combobox closes its list. Changed in 0.47.0: it stays
    * closed when enabled again and `onOpenChange(false)` is called; before, the
-   * list came back by itself and nothing was reported. @default false */
+   * list came back by itself and nothing was reported. Changed in 0.49.0: a form
+   * no longer submits its value, as with every disabled control; use `readOnly`
+   * for a value that is fixed and submitted. @default false */
   disabled?: boolean;
   /** Shows the value and does not let it change: the list does not open, and
    * there is no clear button and no remove button on a Tag. The text can be
@@ -68,6 +88,9 @@ interface ComboboxBaseProps extends InputAttributes {
    * and the remove buttons still changed the value. @default false */
   readOnly?: boolean;
   placeholder?: string;
+  /** The `id` of the form it belongs to, when it stands outside that form.
+   * Changed in 0.49.0: its value was not submitted there. */
+  form?: string;
   /** Writes hidden inputs, one per value, so a native form submits the
    * values rather than the text. `form.elements` finds those, a list of them for
    * several values, and `focus()` on one goes to the visible input. Do not bind the Combobox by its name, as
@@ -136,7 +159,8 @@ export interface ComboboxSingleProps extends ComboboxBaseProps {
   multiple?: false;
   /** The picked option's value, controlled; null for none. */
   value?: string | null;
-  /** The picked option's value, uncontrolled. */
+  /** The picked option's value, uncontrolled. Changed in 0.49.0: a form's reset
+   * brings it back and calls `onValueChange`; before, a reset changed nothing. */
   defaultValue?: string | null;
   /** Called with the picked value, or null when the text is emptied. Changed in
    * 0.48.0: it was `onChange`; rename the prop, the value is the same (D208). */
@@ -163,7 +187,8 @@ export interface ComboboxMultipleProps extends ComboboxBaseProps {
   multiple: true;
   /** The picked values, controlled. */
   value?: string[];
-  /** The picked values, uncontrolled. */
+  /** The picked values, uncontrolled. Changed in 0.49.0: a form's reset brings
+   * them back and calls `onValueChange`; before, a reset changed nothing. */
   defaultValue?: string[];
   /** With `multiple`, called with every picked value. */
   onValueChange?: (values: string[]) => void;
@@ -211,6 +236,9 @@ function requiredMessage(): string {
   return probe.validationMessage || "Please fill out this field.";
 }
 
+const toValues = (value: string | string[] | null | undefined): string[] =>
+  Array.isArray(value) ? value : value == null ? [] : [value];
+
 /** Keep the control's focus where it is: pressing an option, a button or
  * the popup's scrollbar must not blur the input (D130). On mousedown, not
  * pointerdown: mousedown's default action is what moves focus, and a
@@ -238,6 +266,7 @@ export function Combobox(props: ComboboxProps) {
     filter,
     inputValue: inputValueProp,
     onInputChange,
+    autoHighlight = true,
     loading = false,
     moreMessage,
     error = false,
@@ -288,6 +317,8 @@ export function Combobox(props: ComboboxProps) {
   const uid = useId().replace(/:/g, "");
   const listboxId = `psi-combobox-${uid}-listbox`;
   const optionId = (index: number) => `psi-combobox-${uid}-option-${index}`;
+  /** A heading's id, from the place of its first option. */
+  const headingId = (start: number) => `psi-combobox-${uid}-group-${start}`;
   const statusId = `psi-combobox-${uid}-status`;
   const moreId = `psi-combobox-${uid}-more`;
   const anchorName = `--psi-combobox-${uid}`;
@@ -300,17 +331,8 @@ export function Combobox(props: ComboboxProps) {
 
   // ── The value: controlled or not, one string or several ──
   const isControlled = valueProp !== undefined;
-  const [uncontrolled, setUncontrolled] = useState<string[]>(() => {
-    if (Array.isArray(defaultValueProp)) return defaultValueProp;
-    return defaultValueProp == null ? [] : [defaultValueProp];
-  });
-  const values: string[] = isControlled
-    ? Array.isArray(valueProp)
-      ? valueProp
-      : valueProp == null
-        ? []
-        : [valueProp]
-    : uncontrolled;
+  const [uncontrolled, setUncontrolled] = useState<string[]>(() => toValues(defaultValueProp));
+  const values = isControlled ? toValues(valueProp) : uncontrolled;
 
   // D208: `onChange` is the old name.
   const oldName = onChangeProp !== undefined;
@@ -362,9 +384,9 @@ export function Combobox(props: ComboboxProps) {
   const singleLabel = !multiple && values[0] !== undefined ? labelOf(values[0]) : "";
   const [textState, setTextState] = useState(singleLabel);
   const text = inputValueProp ?? textState;
-  const writeText = (next: string) => {
+  const writeText = (next: string, reason: ComboboxInputChangeReason) => {
     if (inputValueProp === undefined) setTextState(next);
-    if (next !== text) onInputChange?.(next);
+    if (next !== text) onInputChange?.(next, reason);
   };
   /** Single-select text that differs from the shown label (D134). */
   const edited = !multiple && text !== singleLabel;
@@ -382,8 +404,8 @@ export function Combobox(props: ComboboxProps) {
     lastValueKey.current = valueKey;
     lastLabel.current = singleLabel;
     if (multiple) return;
-    if (valueKey !== previousKey) writeText(singleLabel);
-    else if (singleLabel !== previousLabel && text === previousLabel) writeText(singleLabel);
+    if (valueKey !== previousKey) writeText(singleLabel, "set");
+    else if (singleLabel !== previousLabel && text === previousLabel) writeText(singleLabel, "set");
     // writeText is recreated each render; the value and its label are the triggers.
   }, [valueKey, singleLabel, multiple]);
 
@@ -419,17 +441,20 @@ export function Combobox(props: ComboboxProps) {
     const turnedOff = off && !wasOff.current;
     wasOff.current = off;
     if (!turnedOff || !edited) return;
-    writeText(singleLabel);
+    writeText(singleLabel, "reverted");
     setFiltering(false);
     // `off` is the trigger; the rest is read as it stands then.
   }, [off]);
+  // Every index below is a place in this order, the one drawn (D211).
+  const ordered = useMemo(() => inGroupOrder(options), [options]);
   const visible = useMemo(() => {
-    if (filter === false || !filtering) return options;
+    if (filter === false || !filtering) return ordered;
     const fn = filter ?? defaultFilter;
-    return options.filter((option) => fn(option, text));
-  }, [options, filter, filtering, text]);
+    return ordered.filter((option) => fn(option, text));
+  }, [ordered, filter, filtering, text]);
+  const sections = useMemo(() => sectionsOf(visible), [visible]);
 
-  const active = useActiveOption(visible);
+  const active = useActiveOption(visible, { auto: autoHighlight });
   const activeIndex = active.active === null ? -1 : visible.findIndex((o) => o.value === active.active);
 
   const close = () => requestOpen(false);
@@ -447,8 +472,8 @@ export function Combobox(props: ComboboxProps) {
     const picked = options.find((o) => values.includes(o.value));
     if (picked) active.setActive(picked.value);
     else if (highlight === "picked") active.clear();
-    else if (highlight === "picked-first") active.setActive(options[0]?.value ?? null);
-    else active.setActive(options[options.length - 1]?.value ?? null);
+    else if (highlight === "picked-first") active.setActive(ordered[0]?.value ?? null);
+    else active.setActive(ordered[ordered.length - 1]?.value ?? null);
   };
 
   // close() reads open, openProp and onOpenChange; nothing else changes it.
@@ -460,9 +485,11 @@ export function Combobox(props: ComboboxProps) {
   // Keep the highlighted option in view as it moves.
   useEffect(() => {
     if (!open || activeIndex < 0) return;
-    const el = document.getElementById(optionId(activeIndex));
-    el?.scrollIntoView?.({ block: "nearest" });
-    // optionId is derived from uid, which is stable.
+    // A group's first option brings the heading along (D211).
+    for (const id of [headingId(activeIndex), optionId(activeIndex)]) {
+      document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
+    }
+    // The ids are derived from uid, which is stable.
   }, [open, activeIndex]);
 
   // ── Picking ──
@@ -476,10 +503,10 @@ export function Combobox(props: ComboboxProps) {
         : [...values, option.value];
       commit(next);
       active.setActive(option.value);
-      writeText("");
+      writeText("", "picked");
     } else {
       commit([option.value]);
-      writeText(option.label);
+      writeText(option.label, "picked");
       close();
     }
   };
@@ -496,17 +523,28 @@ export function Combobox(props: ComboboxProps) {
     if (text === "") {
       if (values.length > 0) commit([]);
     } else if (text !== singleLabel) {
-      writeText(singleLabel);
+      writeText(singleLabel, "reverted");
     }
     setFiltering(false);
   };
 
   const clearAll = () => {
     commit([]);
-    writeText("");
+    writeText("", "cleared");
     setFiltering(false);
     inputRef.current?.focus();
   };
+
+  // D211: the starting value comes back, and an unfinished edit goes. The app
+  // keeps a value it controls, and hears of the reset on its form.
+  useFormReset(inputRef, () => {
+    const next = isControlled ? values : toValues(defaultValueProp);
+    if (next.length !== values.length || next.some((value, i) => value !== values[i])) commit(next);
+    writeText(multiple || next[0] === undefined ? "" : labelOf(next[0]), "set");
+    setFiltering(false);
+    active.clear();
+    close();
+  });
 
   // ── required: custom validity from the value, not the text ──
   useLayoutEffect(() => {
@@ -568,7 +606,7 @@ export function Combobox(props: ComboboxProps) {
         } else if (text !== "") {
           event.preventDefault();
           event.stopPropagation();
-          writeText("");
+          writeText("", "cleared");
           setFiltering(false);
         }
       } else if (open || edited) {
@@ -578,7 +616,7 @@ export function Combobox(props: ComboboxProps) {
         event.stopPropagation();
         if (open) close();
         if (edited) {
-          writeText(singleLabel);
+          writeText(singleLabel, "reverted");
           setFiltering(false);
         }
       }
@@ -595,8 +633,10 @@ export function Combobox(props: ComboboxProps) {
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    writeText(event.target.value);
+    writeText(event.target.value, "typed");
     setFiltering(true);
+    // A closed list keeps its last highlight, which is not the user's now.
+    if (!open) active.clear();
     active.follow();
     if (!open && !off) requestOpen(true);
   };
@@ -672,6 +712,42 @@ export function Combobox(props: ComboboxProps) {
   ]
     .filter(Boolean)
     .join(" ");
+
+  const renderOption = (option: ComboboxOption, index: number) => {
+    const selected = values.includes(option.value);
+    return (
+      <div
+        key={option.value}
+        id={optionId(index)}
+        role="option"
+        className={styles.option}
+        aria-selected={selected}
+        aria-disabled={option.disabled || undefined}
+        data-highlighted={index === activeIndex || undefined}
+        onPointerMove={() => {
+          if (active.active !== option.value) active.setActive(option.value);
+        }}
+        onClick={() => {
+          pick(option);
+          inputRef.current?.focus();
+        }}
+      >
+        <span className={styles.check} aria-hidden="true">
+          {selected && (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          )}
+        </span>
+        <span className={styles.optionText}>
+          <span data-psi-combobox-option-label>{option.label}</span>
+          {option.description && (
+            <span className={styles.description}> {option.description}</span>
+          )}
+        </span>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -765,11 +841,13 @@ export function Combobox(props: ComboboxProps) {
       </div>
       {name !== undefined &&
         (multiple && values.length > 0 ? (
-          values.map((value) => <input ref={relayFocus} key={value} type="hidden" name={name} value={value} />)
+          values.map((value) => (
+            <input ref={relayFocus} key={value} type="hidden" name={name} form={rest.form} disabled={disabled} value={value} />
+          ))
         ) : (
           // With nothing picked, multiple submits nothing, but a form still
           // finds the field by its name (D199).
-          <input ref={relayFocus} type="hidden" name={name} disabled={multiple || undefined} value={values[0] ?? ""} />
+          <input ref={relayFocus} type="hidden" name={name} form={rest.form} disabled={multiple || disabled} value={values[0] ?? ""} />
         ))}
       <div
         ref={popupRef}
@@ -793,38 +871,16 @@ export function Combobox(props: ComboboxProps) {
           hidden={empty || undefined}
           {...listboxName}
         >
-          {visible.map((option, index) => {
-            const selected = values.includes(option.value);
+          {sections.map(({ group, options: grouped, start }) => {
+            const drawn = grouped.map((option, i) => renderOption(option, start + i));
+            if (group === "") return drawn;
             return (
-              <div
-                key={option.value}
-                id={optionId(index)}
-                role="option"
-                className={styles.option}
-                aria-selected={selected}
-                aria-disabled={option.disabled || undefined}
-                data-highlighted={index === activeIndex || undefined}
-                onPointerMove={() => {
-                  if (active.active !== option.value) active.setActive(option.value);
-                }}
-                onClick={() => {
-                  pick(option);
-                  inputRef.current?.focus();
-                }}
-              >
-                <span className={styles.check} aria-hidden="true">
-                  {selected && (
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  )}
-                </span>
-                <span className={styles.optionText}>
-                  <span data-psi-combobox-option-label>{option.label}</span>
-                  {option.description && (
-                    <span className={styles.description}> {option.description}</span>
-                  )}
-                </span>
+              <div key={group} role="group" aria-labelledby={headingId(start)}>
+                {/* Presentational: a listbox holds options and groups. */}
+                <div id={headingId(start)} role="presentation" className={styles.groupHeading} data-psi-combobox-group>
+                  {group}
+                </div>
+                {drawn}
               </div>
             );
           })}

@@ -71,6 +71,9 @@ export const comboboxVars: Record<string, string> = {
   "option-check-fg": "var(--psi-popup-fg)",
   "option-description-fg": "var(--psi-fg-secondary)",
 
+  // D211: a group's heading.
+  "group-fg": "var(--psi-fg-secondary)",
+
   // ── The status and "more" lines: MenuText's value ──
   "status-fg": "var(--psi-fg-secondary)",
 };
