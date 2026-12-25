@@ -3,6 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Field } from "./Field.js";
 import { FieldStack } from "../FieldStack/FieldStack.js";
 import { Input } from "../Input/Input.js";
+import { DatePicker } from "../DatePicker/DatePicker.js";
+import { NumberInput } from "../NumberInput/NumberInput.js";
+import { Button } from "../Button/Button.js";
+import { Dialog } from "../Dialog/Dialog.js";
+import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Select } from "../Select/Select.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Toolbar } from "../Toolbar/Toolbar.js";
@@ -315,3 +320,64 @@ function RtlRange() {
     </SegmentedControl>
   );
 }
+
+interface LeavingProps {
+  description?: string;
+  error: string;
+  /** The error the field starts with; it goes once the field is left with text in it. */
+  startError?: string;
+  control?: "input" | "number" | "date" | "slider";
+  /** The error shows on the field before the one that is left. */
+  onOther?: boolean;
+  /** The description is a link, which counts as sending. */
+  descriptionLink?: boolean;
+  inDialog?: boolean;
+}
+
+function LeavingForm({ description, error: text, startError, control = "input", onOther, descriptionLink, inDialog }: LeavingProps) {
+  const [error, setError] = React.useState(startError);
+  const [sent, setSent] = React.useState(0);
+  const [announced, setAnnounced] = React.useState<string[]>([]);
+  const [agreed, setAgreed] = React.useState(false);
+  const form = (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSent((n) => n + 1);
+      }}
+      style={{ inlineSize: 320 }}
+    >
+      <FieldStack>
+        <Field label="Limit" error={onOther ? error : undefined}>
+          <Input />
+        </Field>
+        <Field label="Amount" description={descriptionLink ? <a href="#rules" onClick={() => setSent((n) => n + 1)}>Rules</a> : description || undefined} error={onOther ? undefined : error}>
+          {control === "number" ? (
+            <NumberInput onProblemChange={(problem) => setError(problem ? text : undefined)} />
+          ) : control === "date" ? (
+            <DatePicker locale="en-GB" today="2026-12-24" onProblemChange={(problem) => setError(problem ? text : undefined)} />
+          ) : control === "slider" ? (
+            <input type="range" onChange={(event) => setError(Number(event.currentTarget.value) > 60 ? text : undefined)} />
+          ) : (
+            <Input onBlur={(event) => setError(event.currentTarget.value ? undefined : text)} />
+          )}
+        </Field>
+        <Button type="submit">Send</Button>
+        <Checkbox checked={agreed} onChange={(event) => setAgreed(event.currentTarget.checked)}>Agree</Checkbox>
+        <Select aria-label="Currency"><option>EUR</option></Select>
+        <output data-announced={announced.join("; ")}>Sent {sent}</output>
+      </FieldStack>
+    </form>
+  );
+  const page = inDialog ? <Dialog open onClose={() => {}} title="Order">{form}</Dialog> : form;
+  return <PsiProvider onAnnounce={(message) => setAnnounced((before) => [...before, String(message)])}>{page}</PsiProvider>;
+}
+
+/** An error that comes, or goes, when its control is left, above things to
+ * press. Nothing to look at: `vr/field-press.interaction.spec.ts` drives it. */
+export const ErrorOnLeaving: StoryObj<typeof LeavingForm> = {
+  tags: ["no-vr"],
+  render: (args) => <LeavingForm {...args} />,
+  args: { description: "", error: "Enter an amount", startError: "", control: "input", onOther: false, descriptionLink: false, inDialog: false },
+};
