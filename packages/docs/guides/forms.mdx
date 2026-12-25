@@ -56,6 +56,17 @@ function ShareForm({ save }: { save: (share: string) => void }) {
 
 The second argument of `onValueChange` is the problem at that moment. Text the field cannot read gives the value `null`, as an empty field does, so look at both.
 
+## An error that comes when a field is left
+
+A press on a button first takes the focus out of the field, and the click comes only when the press ends. An error set in `onBlur` or `onProblemChange` comes between the two. If it moved the button away from the pointer, the browser would give the button no click, and the form would not be sent.
+
+`Field` takes care of this. While a mouse press or a tap takes the focus from a control in a `Field`, every `Field` keeps the message line it has, and shows the new one once the press ends. The control is marked in red at once, and a reader who leaves with the keyboard sees the error at once. This holds for whatever is below: a button, a link, a checkbox or the next field. A press on a native select or a slider does not wait, since neither needs a click.
+
+Two things are left to an app:
+
+- **A message of your own.** An `InlineAlert`, or a line you draw yourself, does not wait. Do not add one above a button in `onBlur`: put the words in the `Field`'s `error`, or show the message when the form is sent.
+- **A form that must not move at all.** The button still moves down after the click when the error adds a line. A `description` with as many lines as the error keeps the room for it.
+
 ## Act on the way a problem came up
 
 `onProblemChange` of `NumberInput`, `DatePicker` and `DateRangePicker` says when a problem should show, and why, as its last argument:
