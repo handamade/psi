@@ -57,6 +57,17 @@ const contrast = (a: Rgb, b: Rgb) => {
 const distinct = (px: Rgb[]) => [...new Set(px.map(String))];
 const box = async (mark: Locator) => (await mark.boundingBox())!;
 
+// Linux, where CI runs, smooths text in the three channels one by one, so the
+// edge of a grey letter has colours that no part was given. Smoothed as a whole,
+// every pixel of it lies between its ink and its ground. This is for this file
+// alone: the screenshots keep the browser as it comes.
+test.use({
+  launchOptions: [
+    async ({ launchOptions }, use) => use({ ...launchOptions, args: [...(launchOptions.args ?? []), "--disable-lcd-text"] }),
+    { scope: "worker" },
+  ],
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   // The page's own theme is the other one, so a colour of the theme's that
   // stayed would be at its worst on the forced background.
