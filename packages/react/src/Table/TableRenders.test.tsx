@@ -1,13 +1,14 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { act, render } from "@testing-library/react";
-import { Profiler, memo, useState } from "react";
-import type { ProfilerOnRenderCallback } from "react";
+import { Profiler, createRef, memo, useState } from "react";
+import type { ProfilerOnRenderCallback, ReactElement } from "react";
 import { Table } from "./Table.js";
 import type { TableSortState } from "./Table.js";
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
 import { TableRow } from "./TableRow.js";
 import { TableCell } from "./TableCell.js";
+import type { TableCellProps } from "./TableCell.js";
 import { TableHeaderCell } from "./TableHeaderCell.js";
 
 /** D172 — a row renders only when something about that row changed.
@@ -224,5 +225,34 @@ describe(`Table renders with rows that open (${N} memo rows, D200)`, () => {
     const { c } = mountOpen();
     step(() => c.setItems((items) => [{ id: "new", name: "New", value: 0 }, ...items]));
     expect([...rendered]).toEqual(["new"]);
+  });
+});
+
+/** D212 — what a plain cell hands to React. A text in a list of children costs a node
+ * of its own, and a ref is filled and emptied, for every cell of a large table. */
+describe("a cell's own work", () => {
+  let element: ReactElement<{ children?: unknown; ref?: unknown }>;
+  function Cell(props: TableCellProps) {
+    element = TableCell(props) as typeof element;
+    return element;
+  }
+  const show = (props: TableCellProps) =>
+    render(<Table aria-label="T"><TableBody><TableRow><Cell {...props} /></TableRow></TableBody></Table>);
+
+  it("text alone is the cell's only child, and no ref is filled", () => {
+    show({ children: "EUR" });
+    expect(element.props.children).toBe("EUR");
+    expect(element.props.ref).toBeUndefined();
+    show({ children: 12, numeric: true, tone: "up", bar: 0.5 });
+    expect(element.props.children).toBe(12);
+    expect(element.props.ref).toBeUndefined();
+  });
+
+  it("a cell with flash or a ref of the app's fills one", () => {
+    show({ children: 12, flash: 12 });
+    expect(element.props.ref).toBeTypeOf("function");
+    const ref = createRef<HTMLTableCellElement>();
+    show({ children: "EUR", ref });
+    expect(ref.current?.tagName).toBe("TD");
   });
 });

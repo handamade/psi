@@ -302,7 +302,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
       { keys: "Tab", behavior: "Not a tab stop. With tabIndex={-1} the consumer moves focus to it after a page change, and the shared ring is drawn inside the caption." },
     ],
     notes:
-      "Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` (\"Rows 51–100 of more than 100,000\") so that moving focus to the caption after a token-paged page change reads the new range (D85). sticky keeps both lines in view while the table scrolls sideways (D200). Remaining attributes land on the element. A count (D204) joins the name (\"Cards 238\").",
+      "Renders <caption>, which names the table for assistive tech and is visible, unlike an aria-label on Table. Put the range in `detail` (\"Rows 51–100 of more than 100,000\") so that moving focus to the caption after a token-paged page change reads the new range (D85). sticky keeps both lines in view while the table scrolls sideways (D200). Remaining attributes land on the element. The table's name is the whole caption: the name line, a count (D204) and the detail (\"Cards 238 Rows 1–50\").",
   },
   TableContainer: {
     keyboard: [

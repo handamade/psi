@@ -4,13 +4,16 @@ import styles from "./table.module.css";
 import { TableContainerContext, TableViewContext } from "./TableContext.js";
 
 export interface TableCaptionProps extends Omit<HTMLAttributes<HTMLTableCaptionElement>, "children"> {
-  /** The name line — what the table lists. Also the table's accessible name. */
+  /** The name line — what the table lists. The table's accessible name is the
+   * whole caption: this line, then `count`, then `detail` ("Devices 238 Rows
+   * 1-50"). */
   children: ReactNode;
   /** A `<Count>` after the name (D204): how many rows there are. Its text joins
    * the table's accessible name ("Cards 238"). */
   count?: ReactNode;
   /** An optional second line: the range shown, say — "Rows 51–100 of more
-   * than 100,000". */
+   * than 100,000". It is part of the table's accessible name. Its element carries
+   * `data-psi-table-caption-detail`, a stable hook for a test (D212). */
   detail?: ReactNode;
   /** Keeps the caption in view while a `TableContainer` scrolls sideways
    * (D200): it stays at the start of the visible part and wraps to its width. Up
@@ -30,7 +33,10 @@ export interface TableCaptionProps extends Omit<HTMLAttributes<HTMLTableCaptionE
  * `detail`, and call `focus()` on the ref. The ring is the shared one (D82),
  * drawn inside the caption's box. Remaining attributes land on the element.
  *
- * Inside a TableContainer it also names the scrolling region (D126). */
+ * The table is named by all of it: the name line, the count and the detail. So is
+ * the scrolling region of a TableContainer around it (D126). To find a table by its
+ * name in a test, match the start of the name, or pass the table an `aria-label`,
+ * which wins. */
 export function TableCaption({ children, count, detail, sticky = false, className, id, ref, ...rest }: TableCaptionProps) {
   const container = useContext(TableContainerContext);
   // An empty id names nothing: treat it as absent (D128), as the container
@@ -55,7 +61,12 @@ export function TableCaption({ children, count, detail, sticky = false, classNam
           {count}
         </>
       )}
-      {detail != null && <span className={styles.captionDetail}>{detail}</span>}
+      {detail != null && detail !== false && detail !== "" && (
+        <>
+          {" "}
+          <span className={styles.captionDetail} data-psi-table-caption-detail="">{detail}</span>
+        </>
+      )}
     </>
   );
   return (
