@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import type { HTMLAttributes, KeyboardEvent, Ref } from "react";
 import { shortDate } from "../Calendar/dateLocale.js";
 import { MonthView } from "../Calendar/MonthView.js";
@@ -7,13 +7,14 @@ import { FieldContext } from "../Field/Field.js";
 import { useGroupWiring } from "../Field/useGroupWiring.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
+import { useProblemReport } from "../internal/useProblemReport.js";
 import { useWords } from "../PsiProvider/words.js";
 import input from "../Input/input.module.css";
 import { DateBox, useCalendarOpen } from "./DateBox.js";
 import type { DateFieldSize } from "./DateBox.js";
 import { dayOf, timeOf } from "./fieldForm.js";
 import { dateProblem, defaultProblemMessage } from "./problems.js";
-import type { DateRangePickerProblem } from "./problems.js";
+import type { DatePickerProblemChangeReason, DateRangePickerProblem } from "./problems.js";
 import { TimePanel } from "./TimePanel.js";
 import { timeForm } from "./timeText.js";
 import type { TimePrecision } from "./timeText.js";
@@ -55,11 +56,20 @@ export interface DateRangePickerProps
   /** Called as either date changes, with both. `problem` says what is wrong, also
    * while the reader still types: with the start, else with the end, or
    * `"reversed"` when the end is before the start. The calendar reports a new
-   * range once, when its second day is chosen. */
-  onValueChange?: (value: DateRange, problem: DateRangePickerProblem | null) => void;
+   * range once, when its second day is chosen. `text` is what stands in the two
+   * fields, also when it cannot be read. It is not called when only unreadable
+   * text changes, from `2` to `24`: `onInput` is, at every edit, and its
+   * `event.target` is the field, with `data-psi-date-start` or
+   * `data-psi-date-end`.
+   * Changed in 0.49.0: `text` is new. A function passed by its name that has a
+   * third parameter of its own gets the text there, so wrap it. */
+  onValueChange?: (value: DateRange, problem: DateRangePickerProblem | null, text: { start: string; end: string }) => void;
   /** Called when a problem should show, once its field is left or Enter is
-   * pressed, with the field it is in, and with `null, null` when it is solved. */
-  onProblemChange?: (problem: DateRangePickerProblem | null, field: "start" | "end" | null) => void;
+   * pressed, with the field it is in, and with `null, null` when it is solved.
+   * `reason` says why, as on `DatePicker`.
+   * Changed in 0.49.0: `reason` is new. A function passed by its name that has a
+   * third parameter of its own gets the reason there, so wrap it. */
+  onProblemChange?: (problem: DateRangePickerProblem | null, field: "start" | "end" | null, reason: DatePickerProblemChangeReason) => void;
   /** A time beside each date (D210), as on `DatePicker`: every date is then
    * `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone. A date without a
    * time, in a prop, typed or chosen, starts at 00:00, or ends at 23:59, or
@@ -207,7 +217,7 @@ export function DateRangePicker({
   const report = () => {
     const [from, to] = [start.now(), end.now()];
     const { first, last } = problemsOf(from, to);
-    onValueChange?.({ start: from.value, end: to.value }, first ?? last);
+    onValueChange?.({ start: from.value, end: to.value }, first ?? last, { start: from.text, end: to.text });
   };
   const edited = (which: "start" | "end") => () => {
     forget();
@@ -247,13 +257,9 @@ export function DateRangePicker({
   const shownLast = end.entry.settled && (problems.last !== "reversed" || start.entry.settled) ? problems.last : null;
   const shownProblem = shownFirst ?? shownLast;
   const shownIn = shownFirst !== null ? "start" : shownLast !== null ? "end" : null;
-  const told = useRef("");
-  useEffect(() => {
-    const now = shownProblem === null ? "" : `${shownIn} ${shownProblem}`;
-    if (told.current === now) return;
-    told.current = now;
-    onProblemChange?.(shownProblem, shownIn);
-  }, [shownProblem, shownIn, onProblemChange]);
+  useProblemReport(shownProblem === null ? "" : `${shownIn} ${shownProblem}`, [start.entry.cause, end.entry.cause], (reason) =>
+    onProblemChange?.(shownProblem, shownIn, reason),
+  );
 
   const wordsOf = (problem: DateRangePickerProblem | null) =>
     problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
@@ -265,17 +271,17 @@ export function DateRangePicker({
     // `time` and `presets` give the fields another place, and so other elements.
   }, [firstValidity, lastValidity, time, withChoices]);
 
-  const put = (from: string | null, to: string | null) => {
+  const put = (from: string | null, to: string | null, reason: DatePickerProblemChangeReason) => {
     const [first, last] = [start.now(), end.now()];
-    start.put(from);
-    end.put(to);
+    start.put(from, reason);
+    end.put(to, reason);
     if (from !== first.value || to !== last.value || first.unreadable || last.unreadable) report();
   };
 
   useFormReset(startRef, () => {
-    if (!given) return put(initial.start, initial.end);
-    start.put(given.start);
-    end.put(given.end);
+    if (!given) return put(initial.start, initial.end, "set");
+    start.put(given.start, "set");
+    end.put(given.end, "set");
   });
 
   // ── The calendar: a first press waits for a second ──
@@ -297,7 +303,7 @@ export function DateRangePicker({
       return;
     }
     const [first, last] = sorted(anchor, date);
-    put(ownStart.on(first, timeOn(start.now().value, "start")), ownEnd.on(last, timeOn(end.now().value, "end")));
+    put(ownStart.on(first, timeOn(start.now().value, "start")), ownEnd.on(last, timeOn(end.now().value, "end")), "picked");
     if (!time) return changeOpen(false);
     forget();
     setWaiting({});
@@ -345,7 +351,7 @@ export function DateRangePicker({
       entry.handlers.onKeyDown(event);
       if (event.key !== "ArrowDown" || !event.altKey || off) return;
       event.preventDefault();
-      entry.settle();
+      entry.settle("left");
       // Open already: the day is there once what was typed is drawn.
       if (open) queueMicrotask(() => stopRef.current?.focus());
       else changeOpen(true);
@@ -378,7 +384,7 @@ export function DateRangePicker({
         const next = `${dayOf(current)}T${at}`;
         if (next === current) return;
         // The other field keeps its text, also one that cannot be read.
-        entry.put(next);
+        entry.put(next, "picked");
         (which === "start" ? end : start).awaitAnswer();
         report();
       },
@@ -396,7 +402,7 @@ export function DateRangePicker({
         onPress: () => {
           const next = read(typeof preset.value === "function" ? preset.value(...clock()) : preset.value);
           forget();
-          put(next.start, next.end);
+          put(next.start, next.end, "picked");
           return !time && next.start === next.end ? inOneLine(next.start, null, inWords) : inOneLine(next.start, next.end, inWords);
         },
       }))}
@@ -420,7 +426,7 @@ export function DateRangePicker({
               empty: start.entry.text === "" && end.entry.text === "",
               onClear: () => {
                 forget();
-                put(null, null);
+                put(null, null, "cleared");
               },
             }
           : undefined

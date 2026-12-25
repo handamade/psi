@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DateRangePicker } from "./DateRangePicker.js";
 import type { DateRange, DateRangePickerProps } from "./DateRangePicker.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 const TODAY = "2026-12-24";
 const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name, hidden: true });
@@ -16,7 +17,7 @@ const status = () => document.querySelector("[data-psi-date-status]")!;
 const setup = (props: DateRangePickerProps = {}) => {
   const onValueChange = vi.fn();
   const onProblemChange = vi.fn();
-  render(<DateRangePicker aria-label="Period" locale="en-GB" today={TODAY} onValueChange={onValueChange} onProblemChange={onProblemChange} {...props} />);
+  render(<DateRangePicker aria-label="Period" locale="en-GB" today={TODAY} onValueChange={firstArgs(2, onValueChange)} onProblemChange={firstArgs(2, onProblemChange)} {...props} />);
   return { user: userEvent.setup(), onValueChange, onProblemChange };
 };
 

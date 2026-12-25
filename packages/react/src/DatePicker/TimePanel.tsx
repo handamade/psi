@@ -67,12 +67,12 @@ function TimeField({ label, value, onTime, form, longest, onDone }: TimeFieldPro
           if (isComposing(event)) return;
           if (event.key === "Escape") {
             // The panel closes, and what is half typed is not finished by that.
-            put(value);
+            put(value, "set");
             setHeld({ from: value, text: value });
           }
           if (event.key !== "Enter") return;
           event.preventDefault();
-          settle();
+          settle("entered");
           if (!now().unreadable) onDone(event.currentTarget);
         }}
         data-psi-date-time=""

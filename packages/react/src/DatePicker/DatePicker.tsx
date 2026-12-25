@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import type { InputHTMLAttributes, Ref } from "react";
 import { fullDate } from "../Calendar/dateLocale.js";
 import { MonthView } from "../Calendar/MonthView.js";
@@ -7,6 +7,7 @@ import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
+import { useProblemReport } from "../internal/useProblemReport.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useWords } from "../PsiProvider/words.js";
 import input from "../Input/input.module.css";
@@ -14,7 +15,7 @@ import { DateBox, useCalendarOpen } from "./DateBox.js";
 import type { DateFieldSize } from "./DateBox.js";
 import { dayOf, timeOf } from "./fieldForm.js";
 import { dateProblem, defaultProblemMessage } from "./problems.js";
-import type { DatePickerProblem } from "./problems.js";
+import type { DatePickerProblem, DatePickerProblemChangeReason } from "./problems.js";
 import { TimePanel } from "./TimePanel.js";
 import { timeForm } from "./timeText.js";
 import type { TimePrecision } from "./timeText.js";
@@ -22,7 +23,7 @@ import { useDateEntry } from "./useDateEntry.js";
 import { DAY_START, usePickerSettings } from "./usePickerSettings.js";
 import styles from "./date-picker.module.css";
 
-export type { DatePickerProblem } from "./problems.js";
+export type { DatePickerProblem, DatePickerProblemChangeReason } from "./problems.js";
 export type { TimePrecision } from "./timeText.js";
 
 /** A quick choice of `DatePicker` (D210). */
@@ -56,11 +57,21 @@ export interface DatePickerProps
   /** Called as the date changes, with `YYYY-MM-DD`, or `null` when the field is
    * empty or its text is not a full date yet. `problem` says what is wrong, also
    * while the reader still types. With `time` the date has its time,
-   * `YYYY-MM-DDTHH:mm`. */
-  onValueChange?: (value: string | null, problem: DatePickerProblem | null) => void;
+   * `YYYY-MM-DDTHH:mm`. `text` is what stands in the field, also when it cannot be
+   * read. It is not called when only unreadable text changes, from `2` to `24`:
+   * `onChange` is, at every edit.
+   * Changed in 0.49.0: `text` is new. A function passed by its name that has a
+   * third parameter of its own gets the text there, so wrap it. */
+  onValueChange?: (value: string | null, problem: DatePickerProblem | null, text: string) => void;
   /** Called when a problem should show, once the field is left or Enter is
-   * pressed, and with `null` when it is solved. Write your message from it. */
-  onProblemChange?: (problem: DatePickerProblem | null) => void;
+   * pressed, and with `null` when it is solved. Write your message from it.
+   * `reason` says why: `"left"`, `"entered"`, `"typed"` for an edit that solves the
+   * problem or makes it another, `"picked"` for a day, a time or a quick choice,
+   * `"cleared"`, or `"set"` for a value or a limit from the app. Each problem is
+   * told once: leaving after Enter is no second call.
+   * Changed in 0.49.0: `reason` is new. A function passed by its name that has a
+   * second parameter of its own gets the reason there, so wrap it. */
+  onProblemChange?: (problem: DatePickerProblem | null, reason: DatePickerProblemChangeReason) => void;
   /** A time beside the date (D210), to the minute or to the second. Every value is
    * then `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone: it is what
    * the clock says, and your app knows whose clock. One that is longer is cut.
@@ -158,7 +169,7 @@ export function DatePicker({
   const relayFocus = useFocusRelay(inputRef);
   const stopRef = useRef<HTMLButtonElement | null>(null);
 
-  const report = (date: string | null, unreadable = false) => onValueChange?.(date, dateProblem(rules, date, unreadable));
+  const report = (date: string | null, unreadable = false) => onValueChange?.(date, dateProblem(rules, date, unreadable), now().text);
   const given = value === undefined ? undefined : own.read(value);
   const initial = own.read(defaultValue);
   const { entry, now, put, settle, handlers } = useDateEntry({
@@ -174,12 +185,7 @@ export function DatePicker({
 
   const problem = dateProblem(rules, entry.value, entry.unreadable);
   const shownProblem = entry.settled ? problem : null;
-  const told = useRef<DatePickerProblem | null>(null);
-  useEffect(() => {
-    if (told.current === shownProblem) return;
-    told.current = shownProblem;
-    onProblemChange?.(shownProblem);
-  }, [shownProblem, onProblemChange]);
+  useProblemReport(shownProblem ?? "", [entry.cause], (reason) => onProblemChange?.(shownProblem, reason));
 
   const validity = problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
   const withChoices = presets !== undefined;
@@ -194,14 +200,14 @@ export function DatePicker({
     setWaiting(null);
     setOpen(next);
   };
-  const choose = (date: string | null) => {
+  const choose = (date: string | null, reason: DatePickerProblemChangeReason) => {
     const before = now();
-    put(date);
+    put(date, reason);
     if (date !== before.value || before.unreadable) report(date);
   };
   const timeOn = (date: string | null) => (time && date !== null ? timeOf(date) : waiting);
 
-  useFormReset(inputRef, () => (given === undefined ? choose(initial) : put(given)));
+  useFormReset(inputRef, () => (given === undefined ? choose(initial, "set") : put(given, "set")));
 
   const marked = error || (showProblem && shownProblem !== null);
   const wiring = useFieldWiring("DatePicker", rest, { error: marked });
@@ -236,7 +242,7 @@ export function DatePicker({
         handlers.onKeyDown(event);
         if (event.key === "ArrowDown" && event.altKey && !off) {
           event.preventDefault();
-          settle();
+          settle("left");
           // Open already: the day is there once what was typed is drawn.
           if (open) queueMicrotask(() => stopRef.current?.focus());
           else changeOpen(true);
@@ -252,7 +258,7 @@ export function DatePicker({
         label: preset.label,
         onPress: () => {
           const date = own.read(typeof preset.value === "function" ? preset.value(...clock()) : preset.value);
-          choose(date);
+          choose(date, "picked");
           return date === null ? "" : inWords(date);
         },
       }))}
@@ -265,7 +271,7 @@ export function DatePicker({
       label={rest["aria-label"]}
       labelledBy={rest["aria-labelledby"]}
       chosen={entry.value === null ? null : inWords(entry.value, fullDate)}
-      clear={clearable ? { label: clearLabel ?? words.clearLabel ?? "Clear", empty: entry.text === "", onClear: () => choose(null) } : undefined}
+      clear={clearable ? { label: clearLabel ?? words.clearLabel ?? "Clear", empty: entry.text === "", onClear: () => choose(null, "cleared") } : undefined}
       open={open}
       onOpenChange={changeOpen}
       stopRef={stopRef}
@@ -280,7 +286,7 @@ export function DatePicker({
               open={day(entry.value)}
               stopRef={stopRef}
               onPick={(date) => {
-                choose(own.on(date, timeOn(now().value)));
+                choose(own.on(date, timeOn(now().value)), "picked");
                 setWaiting(null);
                 // The time is still to come.
                 if (!time) setOpen(false);
@@ -296,7 +302,7 @@ export function DatePicker({
                     onTime: (at) => {
                       const { value: current } = now();
                       if (current === null) setWaiting(at);
-                      else choose(`${dayOf(current)}T${at}`);
+                      else choose(`${dayOf(current)}T${at}`, "picked");
                     },
                   },
                 ]}

@@ -119,6 +119,33 @@ branch at spec time.
 - As `Input`'s: text or a node, in the same colour, with the same space. Text is part of the description, before the
   unit, and may be typed or pasted: `$1,250`, `-$5`, `$-5`.
 
+#### 10. The text beside the problem
+
+- `onValueChange(value, problem, text)` on `NumberInput` and `DatePicker`; on a range `text` is `{ start, end }`. It is
+  what stands in the field at that moment, typed or written out.
+- **It is not called more often.** It reports the value and the problem, so it stays silent from `1x` to `1xy`. A call at
+  each edit would run code in every app that saves or counts there, for one that wants the text.
+- The way round is in the forms guide: `onChange` runs at every edit. It does not run for a day picked in the calendar,
+  nor for text typed before React was there, and `onValueChange` has the text of both.
+- A range has no `onChange`. `onInput` on it hears every edit, and the two inputs have an attribute to tell them apart. A
+  test holds that, as the guide now promises it.
+- What was rejected: a callback for the text alone, a third one for each field; and the text in `onProblemChange`, which
+  would be out of date with the next letter.
+
+#### 11. Why a problem shows
+
+- `onProblemChange(problem, reason)`, and `(problem, field, reason)` on a range, where the second place was taken. The
+  name, the form and the words are those of `Combobox`'s `onInputChange` (D211) where they mean the same: `"typed"`,
+  `"picked"`, `"cleared"`, `"set"`. Two are new: `"left"` and `"entered"`.
+- `"typed"` is an edit that solves a problem or makes it another, and a field that a password manager fills in.
+  `"picked"` is a day, a time in the panel or a quick choice. `"set"` is all that the app does: a value, a limit, a
+  language, a form reset. `"left"` is also Alt and Down, which goes on to the calendar, and a field that is switched off.
+- The reason belongs to the text it came with, not to the last event. A `min` that changes after the field was left says
+  `"set"`, and not `"left"`. `internal/useProblemReport.ts` holds this for all three.
+- **Each problem is still told once,** so leaving after *Enter* is no second call. For a `NumberInput` the guide names the
+  way round: the last problem from `onValueChange`, read in `onBlur`. It is wrong for a date, where `24/12/26` is a full
+  date only once the field is left, and `onBlur` runs before that; the guide says so.
+
 ## Not in this decision
 
 - Hours that are switched off; a list of hours; arrows that step a time; `now` that follows the clock.
@@ -130,8 +157,9 @@ branch at spec time.
 
 - Turning `time` or `presets` on after the first render gives the field a new element: a focused one loses the focus. Its
   text, its value and its validity stay.
-
 - A form that stores unreadable text as `null` and sets `null` changes nothing. That cannot be seen.
 - An app that stores what it is given later than in the callback loses unreadable text when it does. It lost readable
   text before.
+- An app's own test that compares every argument of a call, `toHaveBeenCalledWith("12.50", null)`, fails until it names
+  the new one. The upgrade notes say so.
 - `onValueChange` on a range names one problem. The binding for a form library is in the forms guide.

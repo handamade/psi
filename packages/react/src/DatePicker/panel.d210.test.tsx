@@ -7,6 +7,7 @@ import { DatePicker } from "./DatePicker.js";
 import type { DatePickerProps } from "./DatePicker.js";
 import { DateRangePicker } from "./DateRangePicker.js";
 import type { DateRange, DateRangePickerProps } from "./DateRangePicker.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 /** How the field, the panel and the quick choices keep out of each other's way (D210). */
 const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name, hidden: true });
@@ -59,7 +60,7 @@ describe("a time that the reader did not give is inside the limits", () => {
 
   it("from a quick choice", async () => {
     const onValueChange = vi.fn();
-    render(range({ time: "minute", max: "2026-12-24T14:03", onValueChange, presets: [{ label: "Today", value: (today) => ({ start: today, end: today }) }] }));
+    render(range({ time: "minute", max: "2026-12-24T14:03", onValueChange: firstArgs(2, onValueChange), presets: [{ label: "Today", value: (today) => ({ start: today, end: today }) }] }));
     await userEvent.click(screen.getByRole("button", { name: "Today" }));
     expect(onValueChange).toHaveBeenLastCalledWith({ start: "2026-12-24T00:00", end: "2026-12-24T14:03" }, null);
   });
@@ -115,7 +116,7 @@ describe("the panel's time", () => {
   it("Escape does not finish it", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(single({ time: "second", defaultValue: "2026-12-24T10:00:00", onValueChange }));
+    render(single({ time: "second", defaultValue: "2026-12-24T10:00:00", onValueChange: firstArgs(2, onValueChange) }));
     await user.click(button());
     await retype(user, "Time", "14:03");
     await user.keyboard("{Escape}");
@@ -128,7 +129,7 @@ describe("the panel's time", () => {
   it("Enter closes at once after a problem that was on show", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(single({ time: "second", defaultValue: "2026-12-24T10:00:00", onValueChange }));
+    render(single({ time: "second", defaultValue: "2026-12-24T10:00:00", onValueChange: firstArgs(2, onValueChange) }));
     await user.click(button());
     await retype(user, "Time", "14:0");
     await user.tab();
@@ -142,7 +143,7 @@ describe("the panel's time", () => {
   it("is that of a date typed after it", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(single({ time: "minute", onValueChange }));
+    render(single({ time: "minute", onValueChange: firstArgs(2, onValueChange) }));
     await user.click(button());
     await retype(user, "Time", "09:30");
     await user.type(box("Date"), "24/12/2026");
@@ -153,7 +154,7 @@ describe("the panel's time", () => {
   it("and on a range, each end's own", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
-    render(range({ time: "minute", onValueChange }));
+    render(range({ time: "minute", onValueChange: firstArgs(2, onValueChange) }));
     await user.click(button());
     await retype(user, "End time", "18:30");
     await user.type(box("End date"), "24/12/2026");

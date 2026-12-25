@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent, FocusEvent, KeyboardEvent, RefObject } from "react";
 import { isComposing } from "../internal/isComposing.js";
+import type { Cause } from "../internal/useProblemReport.js";
 import type { FieldForm } from "./fieldForm.js";
+import type { DatePickerProblemChangeReason as Reason } from "./problems.js";
 
 /** Stands for the caller's `value` until it has answered an edit. */
 const PENDING = Symbol();
@@ -21,6 +23,8 @@ export interface DateEntry {
   /** The caller's `value` as it was given, when this text was last in step with
    * it. */
   given: unknown;
+  /** What made the text and its state what they are. */
+  cause: Cause<Reason>;
 }
 
 interface Options {
@@ -46,11 +50,11 @@ export interface DateEntryHandle {
   /** The entry as it is now, also between an event and its render. */
   now: () => DateEntry;
   /** Set the date without reporting it. */
-  put: (value: string | null) => void;
+  put: (value: string | null, reason: Reason) => void;
   /** The caller is told of an edit elsewhere: its next `given` is the answer. */
   awaitAnswer: () => void;
   /** Read the text as finished: a two-digit year counts, and a problem shows. */
-  settle: () => void;
+  settle: (reason: Reason) => void;
   handlers: {
     onChange: (event: ChangeEvent<HTMLInputElement>) => void;
     onBlur: (event: FocusEvent<HTMLInputElement>) => void;
@@ -62,8 +66,8 @@ export interface DateEntryHandle {
 export function useDateEntry(options: Options): DateEntryHandle {
   const { inputRef, value, given, defaultValue, form, disabled } = options;
   const written = form.key;
-  const entryOf = (date: string | null): DateEntry => ({
-    text: date === null ? "" : form.write(date), value: date, unreadable: false, settled: true, finished: true, written, given: PENDING,
+  const entryOf = (date: string | null, reason: Reason = "set"): DateEntry => ({
+    text: date === null ? "" : form.write(date), value: date, unreadable: false, settled: true, finished: true, written, given: PENDING, cause: { reason },
   });
 
   const [stored, setStored] = useState(() => entryOf(value !== undefined ? value : defaultValue));
@@ -91,14 +95,14 @@ export function useDateEntry(options: Options): DateEntryHandle {
     setStored(next);
   };
 
-  const read = (text: string, finished: boolean) => {
+  const read = (text: string, finished: boolean, reason: Reason) => {
     const before = current.current;
     const { problemOf, shownOf = problemOf, onEdit } = latest.current;
     const date = form.read(text, finished);
     const unreadable = date === undefined;
     const problem = problemOf(date ?? null, unreadable);
     const problemBefore = problemOf(before.value, before.unreadable);
-    if (finished && !unreadable) set(entryOf(date));
+    if (finished && !unreadable) set(entryOf(date, reason));
     else {
       set({
         text,
@@ -109,21 +113,22 @@ export function useDateEntry(options: Options): DateEntryHandle {
         finished,
         written,
         given: PENDING,
+        cause: { reason },
       });
     }
     if ((date ?? null) !== before.value || problem !== problemBefore) onEdit(date ?? null, unreadable);
   };
 
-  const settle = () => {
+  const settle = (reason: Reason) => {
     const input = inputRef.current;
-    if (input && !current.current.finished) read(input.value, true);
+    if (input && !current.current.finished) read(input.value, true, reason);
   };
 
   const readBeforeMount = useRef(read);
   useLayoutEffect(() => {
     // Typed into the server's HTML, or restored by the browser.
     const input = inputRef.current!;
-    if (input.value !== input.defaultValue) readBeforeMount.current(input.value, !input.matches(":focus"));
+    if (input.value !== input.defaultValue) readBeforeMount.current(input.value, !input.matches(":focus"), "typed");
   }, [inputRef]);
 
   const latestSettle = useRef(settle);
@@ -132,24 +137,24 @@ export function useDateEntry(options: Options): DateEntryHandle {
   });
   useLayoutEffect(() => {
     // Chromium fires no `blur` when a focused field is disabled.
-    if (disabled) latestSettle.current();
+    if (disabled) latestSettle.current("left");
   }, [disabled]);
 
   return {
     entry,
     now: () => current.current,
-    put: (date) => set(entryOf(date)),
+    put: (date, reason) => set(entryOf(date, reason)),
     awaitAnswer: () => set({ ...current.current, given: PENDING }),
     settle,
     handlers: {
       onChange: (event) => {
         const input = event.currentTarget;
         // Filled in from outside, as a password manager does: no blur follows.
-        read(input.value, !input.matches(":focus"));
+        read(input.value, !input.matches(":focus"), "typed");
       },
-      onBlur: settle,
+      onBlur: () => settle("left"),
       onKeyDown: (event) => {
-        if (event.key === "Enter" && !isComposing(event)) settle();
+        if (event.key === "Enter" && !isComposing(event)) settle("entered");
       },
     },
   };

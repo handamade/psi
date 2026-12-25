@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NumberInput } from "./NumberInput.js";
 import { notationOf, readNumber } from "./notation.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 const field = () => screen.getByRole<HTMLInputElement>("textbox");
 
@@ -28,7 +29,7 @@ describe("NumberInput prefix (D210)", () => {
 
   it("may be typed with the number", async () => {
     const onValueChange = vi.fn();
-    render(<NumberInput aria-label="Price" prefix="$" locale="en" onValueChange={onValueChange} />);
+    render(<NumberInput aria-label="Price" prefix="$" locale="en" onValueChange={firstArgs(2, onValueChange)} />);
     const user = userEvent.setup();
     await user.click(field());
     await user.paste("-$1,250.50");
@@ -97,7 +98,7 @@ describe("NumberInput: emptied from outside (D210)", () => {
 describe("NumberInput: an input method (D210)", () => {
   it("leaves Enter with key code 229 alone", async () => {
     const onProblemChange = vi.fn();
-    render(<NumberInput aria-label="Share" locale="en" onProblemChange={onProblemChange} />);
+    render(<NumberInput aria-label="Share" locale="en" onProblemChange={firstArgs(1, onProblemChange)} />);
     await userEvent.type(field(), "x");
     fireEvent.keyDown(field(), { key: "Enter", keyCode: 229 });
     expect(onProblemChange).not.toHaveBeenCalled();

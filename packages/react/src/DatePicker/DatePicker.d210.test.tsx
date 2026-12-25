@@ -6,6 +6,7 @@ import { Field } from "../Field/Field.js";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { DatePicker } from "./DatePicker.js";
 import type { DatePickerProps } from "./DatePicker.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 const TODAY = "2026-12-24";
 const field = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Trade date" });
@@ -17,7 +18,7 @@ const isOpen = () => button().getAttribute("aria-expanded") === "true";
 const setup = (props: DatePickerProps = {}) => {
   const onValueChange = vi.fn();
   const onProblemChange = vi.fn();
-  const all = { "aria-label": "Trade date", locale: "en-GB", today: TODAY, onValueChange, onProblemChange, ...props };
+  const all = { "aria-label": "Trade date", locale: "en-GB", today: TODAY, onValueChange: firstArgs(2, onValueChange), onProblemChange: firstArgs(1, onProblemChange), ...props };
   const view = render(<DatePicker {...all} />);
   return { user: userEvent.setup(), onValueChange, onProblemChange, rerender: (more: DatePickerProps) => view.rerender(<DatePicker {...all} {...more} />) };
 };
@@ -230,7 +231,7 @@ describe("DatePicker presets (D210)", () => {
       const onValueChange = vi.fn();
       render(
         <PsiProvider formats={{ locale: "en-GB", timeZone: "Asia/Tokyo" }}>
-          <DatePicker aria-label="Trade date" time="second" presets={presets} onValueChange={onValueChange} />
+          <DatePicker aria-label="Trade date" time="second" presets={presets} onValueChange={firstArgs(2, onValueChange)} />
         </PsiProvider>,
       );
       fireEvent.click(choice("Now"));

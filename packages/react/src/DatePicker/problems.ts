@@ -8,6 +8,12 @@ import type { Limits } from "./fieldForm.js";
  * `isDateUnavailable` switches it off. */
 export type DatePickerProblem = "unreadable" | "too-early" | "too-late" | "unavailable";
 
+/** Why a problem of a DatePicker or a DateRangePicker shows or goes (D210): the
+ * text was edited, the field was left, Enter was pressed, a day, a time or a
+ * quick choice was picked, the clear button was pressed, or the app set a value
+ * or a limit. */
+export type DatePickerProblemChangeReason = "typed" | "left" | "entered" | "picked" | "cleared" | "set";
+
 /** As a date's own, or the end is before the start (D203). */
 export type DateRangePickerProblem = DatePickerProblem | "reversed";
 

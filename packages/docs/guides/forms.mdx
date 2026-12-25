@@ -56,6 +56,49 @@ function ShareForm({ save }: { save: (share: string) => void }) {
 
 The second argument of `onValueChange` is the problem at that moment. Text the field cannot read gives the value `null`, as an empty field does, so look at both.
 
+## Act on the way a problem came up
+
+`onProblemChange` of `NumberInput`, `DatePicker` and `DateRangePicker` says when a problem should show, and why, as its last argument:
+
+| Reason | What happened |
+| --- | --- |
+| `"left"` | The field was left. |
+| `"entered"` | *Enter* was pressed. |
+| `"typed"` | An edit solved the problem, or made it another one. |
+| `"picked"` | A day, a time or a quick choice of a date picker was picked. |
+| `"cleared"` | The clear button of a date picker was pressed. |
+| `"set"` | Your app changed the value or a limit, or the form was reset. |
+
+```tsx
+<NumberInput
+  onProblemChange={(problem, reason) => {
+    setProblem(problem);
+    if (problem && reason === "left") speak(words[problem]);
+  }}
+/>
+<DateRangePicker onProblemChange={(problem, field, reason) => setProblem(problem && words[problem])} />
+```
+
+Each problem is told once. After *Enter* has shown one, leaving the field is no second call. When a `NumberInput` has to do something each time it is left, keep the problem from `onValueChange` and read it in `onBlur`. Do not do that with a date: `24/12/26` is a full date only once the field is left, and `onBlur` runs just before that.
+
+## Keep the text that cannot be read
+
+The third argument of `onValueChange` is the text in the field, as it stands there: `"1,5x"` in a `NumberInput`, `"24/13/2026"` in a `DatePicker`, and `{ start, end }` with both texts in a `DateRangePicker`. Keep it in a state of its own. It is not a `value`.
+
+`onValueChange` is called when the value or the problem changes, and not when one unreadable text becomes another, from `1x` to `1xy`. To have the text of every edit, listen to the edits too:
+
+```tsx
+<NumberInput
+  onChange={(event) => setText(event.target.value)}
+  onValueChange={(value, problem, text) => {
+    setShare(value);
+    setText(text);
+  }}
+/>
+```
+
+It is the same for `DatePicker`. `onValueChange` is still needed: `onChange` does not run for a day picked in the calendar, nor for what was typed before the page had loaded its scripts. A `DateRangePicker` has no `onChange`. Its `onInput` runs at every edit, and `event.target` is the field: it has `data-psi-date-start` or `data-psi-date-end`. Look for one of the two: beside quick choices, `onInput` also runs for a time typed in the panel, and that field has neither.
+
 ## An error without a visible label
 
 A filter in a toolbar often has no visible label: its name is an `aria-label`. When what is typed there can be wrong, such as a date or a number, it still needs a place for the error. Put it in a `Field` without a `label`. The message stands below the control and is connected to it, and the control keeps its `aria-label`:

@@ -6,6 +6,8 @@ import { useFormat } from "../PsiProvider/useFormat.js";
 import { isComposing } from "../internal/isComposing.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
+import { useProblemReport } from "../internal/useProblemReport.js";
+import type { Cause } from "../internal/useProblemReport.js";
 import { CaretKeeper } from "./CaretKeeper.js";
 import { addDecimal, compareDecimal, fractionLength, padFraction, toDecimal } from "./decimal.js";
 import { notationOf, readNumber, withoutGrouping, writeNumber } from "./notation.js";
@@ -17,6 +19,10 @@ type Size = 24 | 32 | 40 | 48;
  * locale, it has more decimal places than `fractionDigits` or
  * `maxFractionDigits`, or it is outside `min` or `max`. */
 export type NumberInputProblem = "unreadable" | "too-precise" | "too-low" | "too-high";
+
+/** Why a problem of a NumberInput shows or goes (D210): the text was edited, the
+ * field was left, Enter was pressed, or the app set a value or a limit. */
+export type NumberInputProblemChangeReason = "typed" | "left" | "entered" | "set";
 
 export interface NumberInputProps
   extends Omit<
@@ -39,13 +45,23 @@ export interface NumberInputProps
   /** Called as the number changes, with a plain decimal string, or `null` when
    * the field is empty or unreadable. `problem` tells those two apart, and says
    * what is wrong with the text at this moment, half typed or not; to show an
-   * error, use `onProblemChange`, and check it before you save. */
-  onValueChange?: (value: string | null, problem: NumberInputProblem | null) => void;
+   * error, use `onProblemChange`, and check it before you save. `text` is what
+   * stands in the field, also when it cannot be read. It is not called when only
+   * unreadable text changes, from `a` to `ab`: `onChange` is, at every edit.
+   * Changed in 0.49.0: `text` is new. A function passed by its name that has a
+   * third parameter of its own gets the text there, so wrap it. */
+  onValueChange?: (value: string | null, problem: NumberInputProblem | null, text: string) => void;
   /** Called when there is a problem to show: on leaving the field or pressing
    * Enter, never while a number is half typed, and with `null` once it is solved.
    * A `value` with a problem is reported when it arrives. Turn it into the
-   * Field's `error`. Not called when the field unmounts. */
-  onProblemChange?: (problem: NumberInputProblem | null) => void;
+   * Field's `error`. Not called when the field unmounts. `reason` says why:
+   * `"left"`, `"entered"`, `"typed"` for an edit that solves the problem or makes
+   * it another, or `"set"` for a value or a limit from the app. Each problem is
+   * told once: leaving after Enter is no second call. To act whenever the field is
+   * left, keep the problem from `onValueChange` and read it in `onBlur`.
+   * Changed in 0.49.0: `reason` is new. A function passed by its name that has a
+   * second parameter of its own gets the reason there, so wrap it. */
+  onProblemChange?: (problem: NumberInputProblem | null, reason: NumberInputProblemChangeReason) => void;
   /** Language tag, such as `"de"`, for the decimal mark, the grouping and the
    * digits. Unset: `PsiProvider formats.locale`, then the runtime's default
    * locale, so set one of them when you render on a server. */
@@ -145,6 +161,8 @@ interface Entry {
   /** The caller's `value` as it was given, when this text was last in step with
    * it. */
   given: unknown;
+  /** What made the text and its state what they are. */
+  cause: Cause<NumberInputProblemChangeReason>;
 }
 
 /** Stands for the caller's `value` until it has answered an edit. */
@@ -229,8 +247,8 @@ export function NumberInput({
     const decimal = input == null ? null : setting(input);
     return decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
   };
-  const entryOf = (decimal: string | null, editing: boolean): Entry => ({
-    text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written, given: PENDING,
+  const entryOf = (decimal: string | null, editing: boolean, reason: NumberInputProblemChangeReason = "set"): Entry => ({
+    text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written, given: PENDING, cause: { reason },
   });
 
   const controlled = value !== undefined;
@@ -256,12 +274,7 @@ export function NumberInput({
   const problem = problemOf(entry.value, entry.unreadable);
   const shownProblem = entry.settled ? problem : null;
 
-  const told = useRef<NumberInputProblem | null>(null);
-  useEffect(() => {
-    if (told.current === shownProblem) return;
-    told.current = shownProblem;
-    onProblemChange?.(shownProblem);
-  }, [shownProblem, onProblemChange]);
+  useProblemReport(shownProblem ?? "", [entry.cause], (reason) => onProblemChange?.(shownProblem, reason));
 
   const validity = problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
   useLayoutEffect(() => {
@@ -277,7 +290,7 @@ export function NumberInput({
     setEntry((e) =>
       !e.editing && e.settled
         ? e
-        : { ...e, text: e.unreadable ? e.text : write(e.value, false), editing: false, settled: true },
+        : { ...e, text: e.unreadable ? e.text : write(e.value, false), editing: false, settled: true, cause: { reason: "left" } },
     );
   const latestStartEditing = useRef(startEditing);
   useLayoutEffect(() => {
@@ -321,14 +334,16 @@ export function NumberInput({
     const next = decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
     const unreadable = text !== "" && next === null;
     const nextProblem = problemOf(next, unreadable);
-    if (input.matches(":focus")) {
-      // A problem on show stays until it is solved. A new one waits.
-      setEntry({ text, value: next, unreadable, editing: true, settled: shownProblem !== null && nextProblem !== null, written, given: PENDING });
-    } else {
-      // Filled in from outside, as a password manager does: no blur follows.
-      setEntry(unreadable ? { text, value: null, unreadable, editing: false, settled: true, written, given: PENDING } : entryOf(next, false));
-    }
-    if (next !== entry.value || nextProblem !== problem) onValueChange?.(next, nextProblem);
+    const typed = { text, value: next, unreadable, written, given: PENDING, cause: { reason: "typed" as const } };
+    const now: Entry = input.matches(":focus")
+      ? // A problem on show stays until it is solved. A new one waits.
+        { ...typed, editing: true, settled: shownProblem !== null && nextProblem !== null }
+      : // Filled in from outside, as a password manager does: no blur follows.
+        unreadable
+        ? { ...typed, editing: false, settled: true }
+        : entryOf(next, false, "typed");
+    setEntry(now);
+    if (next !== entry.value || nextProblem !== problem) onValueChange?.(next, nextProblem, now.text);
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -383,7 +398,7 @@ export function NumberInput({
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const input = event.currentTarget;
     if (event.key === "Enter") {
-      setEntry((e) => ({ ...e, settled: true }));
+      setEntry((e) => ({ ...e, settled: true, cause: { reason: "entered" } }));
     } else if (event.code === "NumpadDecimal" && /^[.,]$/.test(event.key) && event.key !== notation.decimal) {
       // Some layouts send a point where the locale writes a comma (French), and
       // the other way round. The key means the decimal mark on all of them.
@@ -403,7 +418,7 @@ export function NumberInput({
   useFormReset(inputRef, () => {
     const next = given(controlled ? value : defaultValue);
     setEntry((e) => entryOf(next, e.editing));
-    if (!controlled && (next !== entry.value || entry.unreadable)) onValueChange?.(next, problemOf(next, false));
+    if (!controlled && (next !== entry.value || entry.unreadable)) onValueChange?.(next, problemOf(next, false), write(next, entry.editing));
   });
 
   // ── Phone keyboards: the pads have no minus, and show the device's own
