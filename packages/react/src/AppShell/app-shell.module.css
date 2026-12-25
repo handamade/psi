@@ -12,6 +12,14 @@
   grid-template-rows: auto 1fr;
   grid-template-columns: var(--psi-app-shell-sidebar-width) minmax(0, 1fr);
   height: 100dvh;
+  /* D213: what is absolutely placed below the fold of main or the sidebar, such as
+     visually hidden text, belongs to the shell and is cut there. It belonged to
+     the page and stretched it. Not main's own box: main would then be painted over
+     a menu that hangs out of an app's header, which Safari does whatever the
+     order, and a z-index on the header would put it over an app's own overlays.
+     Down only: a header wider than the window must still scroll into view. */
+  position: relative;
+  overflow: visible clip;
   /* D110: shows only behind main's rounded corner. */
   background: var(--psi-app-shell-bg);
 }
@@ -25,16 +33,10 @@
   grid-row: 1;
   grid-column: 1 / -1;
   min-width: 0;
-  /* D213: painted after main, which is positioned now, so what hangs out of an
-     app's own header still lies over the page. A z-index would trap it. */
-  order: 1;
 }
 
 .sidebar {
   grid-row: 2;
-  /* D213: what is absolutely placed in a scroller, such as visually hidden
-     text, scrolls with it. It was placed against the page and stretched it. */
-  position: relative;
   min-height: 0;
   overflow: auto;
   /* The sidebar is a panel: its tree sits inset, so a current item's surface
@@ -57,7 +59,6 @@
 
 .main {
   grid-row: 2;
-  position: relative;
   min-width: 0;
   min-height: 0;
   overflow: auto;
@@ -255,7 +256,6 @@
    the instant sidebar's exactly (width - 2 x padding - line) with no calc(),
    and the clip above removes exactly that border's width. */
 .sidebarInner {
-  position: relative;
   box-sizing: border-box;
   inline-size: var(--psi-app-shell-sidebar-width);
   block-size: 100%;
@@ -507,6 +507,7 @@
 @media print {
   .appShell {
     block-size: auto !important;
+    overflow: visible;
   }
 
   .appShell .main,

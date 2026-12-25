@@ -21,6 +21,12 @@
   cursor: not-allowed;
 }
 
+/* The hidden input's containing block, as on Checkbox (D200): without one, focus
+   on a Switch below the fold of a scrolling box does not scroll to it (D213). */
+.label {
+  position: relative;
+}
+
 /* Hidden visually via the shared .psi-sr-only utility (D80), applied in
    Switch.tsx. This class carries no declarations of its own any more --
    it exists only as the sibling-selector anchor below (:checked,

@@ -203,12 +203,13 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * Changed in 0.48.0: it prints whole, over as many sheets as the page needs; it
  * printed the part of `main` in view (D200).
  *
- * Changed in 0.49.0: `main` and the sidebar are positioned, so an element with
- * `position: absolute` in them is placed against them and scrolls with them. It
- * was placed against the window, and visually hidden text far down a page made
- * the whole document scroll. For one that must stay in the window, use
- * `position: fixed`. They are the `offsetParent` of what is in them too, so
- * `offsetTop` is measured from them: do not subtract `main.offsetTop` from it.
+ * Changed in 0.49.0: the shell cuts what goes past its bottom edge. Visually
+ * hidden text far down a page made the whole document scroll. A menu of your own
+ * that hangs out of the header and goes past that edge needs its own scrolling
+ * now (`Menu` has it). What you place with `position: absolute` and no positioned
+ * parent is placed against the shell; it was placed against the window. Anything
+ * you hide with `.psi-sr-only` that takes focus, such as an input or a heading,
+ * needs a parent with `position: relative`, or focus does not scroll `main` to it.
  *
  * A page whose document must scroll as a whole does not use `AppShell`. Mount it
  * at the root of the page with no margin or padding around it: it is `100dvh`
