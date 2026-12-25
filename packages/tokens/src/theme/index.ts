@@ -9,7 +9,7 @@ import type { ThemeDef } from "../dsl/types.js";
 
 export { ThemeGateError } from "./gate.js";
 export { checkThemeCss } from "./check.js";
-export type { ThemeCheck } from "./check.js";
+export type { OutdatedValue, ThemeCheck } from "./check.js";
 export type { CustomerTheme, BrandFonts } from "../themes/customers/index.js";
 export type { ColorScheme, Palette, PaletteEntry, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
 export { token, set, scale, delta, cap, slot, ref } from "../dsl/builders.js";
