@@ -138,6 +138,13 @@
   transition: transform var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
 }
 
+/* A browser does not force the colour of an svg, so an app's token stayed. */
+@media (forced-colors: active) {
+  .chevron {
+    color: inherit;
+  }
+}
+
 .groupButton[aria-expanded="true"] .chevron {
   transform: rotate(180deg);
 }

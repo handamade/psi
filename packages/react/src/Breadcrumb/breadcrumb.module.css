@@ -62,6 +62,13 @@
   color: var(--psi-breadcrumb-separator-fg);
 }
 
+/* A browser does not force the colour of an svg, so the theme's stayed. */
+@media (forced-colors: active) {
+  .separator {
+    color: inherit;
+  }
+}
+
 .separator:dir(rtl) {
   scale: -1 1;
 }

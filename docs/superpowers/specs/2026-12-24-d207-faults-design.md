@@ -84,6 +84,14 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 15. **`Split` says what it uses instead of a `minSize` it cannot,** for `NaN`, a fraction, and a value outside 0 to 50.
 16. **`Split` can be a named group:** `groupLabel` puts `role="group"` and the name on the root. `label` still names the handle.
 
+#### Arrows in forced colours, added after the sixteen
+
+17. **The separators of a `Breadcrumb`, the arrow of a menu item that opens a submenu and the arrow of a `NavTree` group take
+    the text's colour in forced colours.** Browsers force `color` on text and not on an `svg`, so an icon with a colour of
+    its own kept the theme's: nearly gone with a light theme under a dark contrast theme. `NavTree`'s did so only where an
+    app sets `--psi-nav-tree-chevron-fg`; by default it already has the text's colour. A browser test now reads every
+    story for a visible icon in a colour that is neither the text's nor the system's, and found these three alone.
+
 ### Defaults chosen here
 
 - 12% and not a border, so a solid tag keeps its size and looks like the other solid tags.

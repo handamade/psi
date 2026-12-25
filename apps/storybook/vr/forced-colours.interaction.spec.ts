@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** D197 — marks that are a background, a gradient or a shadow, in forced
  * colours (a Windows contrast theme): the browser drops all three. Most of it is read from the
@@ -241,4 +243,63 @@ for (const colorScheme of ["light", "dark"] as const) {
     const [rest] = await pixels(page, { x: inside.x + 3, y: inside.y + inside.height / 2, width: 1, height: 1 });
     expect(String(rest)).toBe(String(await system(page, "Canvas")));
   });
+
+  for (const { what, story, arrow, count } of [
+    { what: "a Breadcrumb's separators", story: "breadcrumb--default", arrow: "nav li > svg", count: 5 },
+    { what: "the separator before a Breadcrumb's … button", story: "breadcrumb--narrow", arrow: "nav li:has([data-psi-icon=more-horizontal]) > svg", count: 3 },
+    { what: "the arrow of a menu item whose submenu is closed", story: "menu--submenu", arrow: '[role="menuitem"][aria-expanded="false"]:not([aria-disabled="true"]) > svg', count: 1 },
+    // The arrow has the text's colour until an app sets its token, as this story does.
+    { what: "the arrows of NavTree's groups", story: "navtree--menu-tokens", arrow: "nav button[aria-expanded] > svg", count: 2 },
+  ]) {
+    test(`${what} read as the text beside them in ${colorScheme} forced colours @interaction`, async ({ page }) => {
+      await open(page, story);
+      await page.mouse.move(990, 790);
+      const arrows = page.locator(arrow).filter({ visible: true });
+      await expect(arrows).toHaveCount(count);
+      for (const one of await arrows.all()) {
+        const [mark, text] = await one.evaluate((svg) => [svg, svg.parentElement!].map((el) => getComputedStyle(el).color));
+        expect(mark).toBe(text);
+        const px = await pixels(page, await box(one));
+        expect(px.filter((p) => contrast(p, px[0]!) > 4.5).length).toBeGreaterThan(5);
+      }
+    });
+  }
 }
+
+/** The class behind the arrows above: a browser does not force `color` on an
+ * svg, so an icon with a colour of its own keeps the theme's. It has to inherit,
+ * or name a system colour. This reads the svg's own colour and not its shapes':
+ * Chromium reports the theme's `fill` for a shape that it draws forced. */
+interface IndexEntry { id: string; type: string }
+const index = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../storybook-static/index.json"), "utf8"),
+) as { entries: Record<string, IndexEntry> };
+
+test.describe("every story", () => {
+  test.describe.configure({ mode: "parallel" });
+  for (const { id } of Object.values(index.entries).filter((e) => e.type === "story")) {
+    test(`${id} has no icon in a colour of the theme's in forced colours @interaction`, async ({ page }) => {
+      await page.emulateMedia({ forcedColors: "active", colorScheme: "dark", reducedMotion: "reduce" });
+      await page.goto(`/iframe.html?id=${id}&globals=theme:light;vr:true`, { waitUntil: "load" });
+      await page.waitForFunction(() =>
+        (window as unknown as { __STORYBOOK_PREVIEW__?: { currentRender?: { phase?: string } } })
+          .__STORYBOOK_PREVIEW__?.currentRender?.phase === "finished");
+      const kept = await page.evaluate(() => {
+        const probe = document.createElement("i");
+        probe.style.forcedColorAdjust = "none";
+        document.body.append(probe);
+        const system = ["Canvas", "CanvasText", "LinkText", "VisitedText", "ActiveText", "ButtonFace", "ButtonText", "ButtonBorder",
+          "Field", "FieldText", "Highlight", "HighlightText", "SelectedItem", "SelectedItemText", "Mark", "MarkText", "GrayText"].map((name) => {
+          probe.style.color = name;
+          return getComputedStyle(probe).color;
+        });
+        probe.remove();
+        return [...document.querySelectorAll("svg")]
+          .filter((svg) => svg.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && svg.getBoundingClientRect().width > 0)
+          .filter((svg) => !system.includes(getComputedStyle(svg).color))
+          .map((svg) => `${svg.getAttribute("class")} in ${getComputedStyle(svg).color}`);
+      });
+      expect(kept).toEqual([]);
+    });
+  }
+});
