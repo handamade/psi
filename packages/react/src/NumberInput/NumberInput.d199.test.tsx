@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Field } from "../Field/Field.js";
 import { NumberInput, type NumberInputProps } from "./NumberInput.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 const field = () => screen.getByRole<HTMLInputElement>("textbox");
 const box = () => field().parentElement!;
@@ -26,7 +27,7 @@ describe("NumberInput showProblem (D199)", () => {
   it("does not mark itself when false, and reports as before", async () => {
     const onValueChange = vi.fn();
     const onProblemChange = vi.fn();
-    setup({ max: 100, showProblem: false, onValueChange, onProblemChange });
+    setup({ max: 100, showProblem: false, onValueChange: firstArgs(2, onValueChange), onProblemChange: firstArgs(1, onProblemChange) });
     await type("101");
     expect(field()).not.toHaveAttribute("aria-invalid");
     expect(red()).toBe(false);
@@ -87,7 +88,7 @@ describe("NumberInput maxFractionDigits (D199)", () => {
   ])("takes %s as %s, with no zeros added", async (typed, value) => {
     const onValueChange = vi.fn();
     const onProblemChange = vi.fn();
-    setup({ maxFractionDigits: 2, onValueChange, onProblemChange });
+    setup({ maxFractionDigits: 2, onValueChange: firstArgs(2, onValueChange), onProblemChange: firstArgs(1, onProblemChange) });
     await type(typed);
     expect(onValueChange).toHaveBeenLastCalledWith(value, null);
     expect(field()).toHaveValue(value);
@@ -97,7 +98,7 @@ describe("NumberInput maxFractionDigits (D199)", () => {
   it("reports one place too many, and never rounds", async () => {
     const onValueChange = vi.fn();
     const onProblemChange = vi.fn();
-    setup({ maxFractionDigits: 2, onValueChange, onProblemChange });
+    setup({ maxFractionDigits: 2, onValueChange: firstArgs(2, onValueChange), onProblemChange: firstArgs(1, onProblemChange) });
     await type("5.123");
     expect(onValueChange).toHaveBeenLastCalledWith("5.123", "too-precise");
     expect(onProblemChange).toHaveBeenLastCalledWith("too-precise");
@@ -106,7 +107,7 @@ describe("NumberInput maxFractionDigits (D199)", () => {
 
   it("is a most beside fractionDigits, which is then a least", async () => {
     const onValueChange = vi.fn();
-    setup({ fractionDigits: 2, maxFractionDigits: 4, onValueChange });
+    setup({ fractionDigits: 2, maxFractionDigits: 4, onValueChange: firstArgs(2, onValueChange) });
     await type("1.5");
     expect(field()).toHaveValue("1.50");
     await userEvent.clear(field());
@@ -119,7 +120,7 @@ describe("NumberInput maxFractionDigits (D199)", () => {
 
   it("counts as fractionDigits when it is lower", async () => {
     const onProblemChange = vi.fn();
-    setup({ fractionDigits: 2, maxFractionDigits: 1, onProblemChange });
+    setup({ fractionDigits: 2, maxFractionDigits: 1, onProblemChange: firstArgs(1, onProblemChange) });
     await type("5");
     expect(field()).toHaveValue("5.00");
     expect(onProblemChange).not.toHaveBeenCalled();

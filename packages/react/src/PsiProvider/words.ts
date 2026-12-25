@@ -53,7 +53,7 @@ export interface PsiWords {
   };
   CopyButton?: { label?: string };
   CursorPagination?: { previousLabel?: string; nextLabel?: string; pageMessage?: (page: number) => string; "aria-label"?: string };
-  DatePicker?: { openLabel?: string; clearLabel?: string };
+  DatePicker?: { openLabel?: string; clearLabel?: string; timeLabel?: string; doneLabel?: string };
   DateRangePicker?: {
     openLabel?: string;
     clearLabel?: string;
@@ -61,6 +61,9 @@ export interface PsiWords {
     endLabel?: string;
     startHint?: string;
     endHint?: string;
+    startTimeLabel?: string;
+    endTimeLabel?: string;
+    doneLabel?: string;
   };
   Dialog?: { dismissLabel?: string };
   FileInput?: { chooseText?: string; changeText?: string; emptyText?: string };

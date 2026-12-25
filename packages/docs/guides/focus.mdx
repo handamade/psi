@@ -19,7 +19,7 @@ A container that is still in the page, such as a closing `Menu`, `Popover`, `Dia
 | `Dialog` | It closes, or is removed or hidden (Suspense, `<Activity>`) while open | The opener, restored by the platform | `"close"`, `"unmount"` |
 | `Menu` | It closes while focus is inside | The trigger | `"close"` |
 | `Popover` | It closes while focus is inside, but not after a press outside or Tab, which put focus somewhere else | The trigger | `"close"` |
-| `DatePicker` | Its calendar closes while focus is inside, also after a day is chosen. The range picker does the same. Neither takes `onFocusReturn` | The calendar button | – |
+| `DatePicker` | Its calendar closes while focus is inside, also after a day is chosen, or with `time` by its Done button or Enter in a time. The range picker does the same. Neither takes `onFocusReturn` | The calendar button | – |
 | `AppShell` | The sidebar closes while focus is inside; or it lay over the page and focus was on its scrim or nowhere; or it closes to a rail and focus was in a group's own entries | The toggle whose `aria-controls` names the sidebar, else `main` | `"sidebar-close"` |
 | `ToastRegion` | The toast that held focus is removed | The toast now at its position; after a pointer dismissal, or once the stack is empty, the element focused before the region; else the region | `"toast-removed"` |
 | `Tag` | The tag that held focus is removed | The dismiss button of the tag now in its place, in the same parent or list; else the element focused before the tag; else nowhere, so `onFocusReturn` gets `target: null` | `"tag-removed"` |

@@ -79,6 +79,8 @@ const formats = {
 
 A date is a plain `"2026-12-24"`, never a `Date`: that is a moment, and another day in another time zone. Store it, compare it and sort it as a string.
 
+With `time="minute"` or `time="second"` a field holds a time too, and its value is `"2026-12-24T14:03"` or `"2026-12-24T14:03:12"`. It has no zone either: it is what a clock shows, and the field cannot know which clock. Say it in the label, "Period (London time)", and turn it into a moment where you know the zone. `formatValue` writes such a value as it is, without moving it. The time is written as the locale writes it, with 12 or 24 hours; `format` changes the date alone.
+
 ## Rendering on a server
 
 A server does not know the reader's language. With no `locale`, it formats in its own, the browser formats in the reader's, and React reports a hydration mismatch. Pass the locale you used for the page:

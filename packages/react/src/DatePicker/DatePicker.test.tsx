@@ -8,6 +8,7 @@ import { Field } from "../Field/Field.js";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { DatePicker } from "./DatePicker.js";
 import type { DatePickerProps } from "./DatePicker.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 const TODAY = "2026-12-24";
 const field = () => screen.getByRole<HTMLInputElement>("textbox");
@@ -18,7 +19,7 @@ const task = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
 const setup = (props: DatePickerProps = {}) => {
   const onValueChange = vi.fn();
   const onProblemChange = vi.fn();
-  const all = { "aria-label": "Trade date", locale: "en-GB", today: TODAY, onValueChange, onProblemChange, ...props };
+  const all = { "aria-label": "Trade date", locale: "en-GB", today: TODAY, onValueChange: firstArgs(2, onValueChange), onProblemChange: firstArgs(1, onProblemChange), ...props };
   const view = render(<DatePicker {...all} />);
   return { user: userEvent.setup(), onValueChange, onProblemChange, rerender: (more: DatePickerProps) => view.rerender(<DatePicker {...all} {...more} />) };
 };
@@ -302,7 +303,7 @@ describe("DatePicker: in a form (D203)", () => {
 
   it("reads what was typed before the page was live", async () => {
     const onValueChange = vi.fn();
-    const app = <DatePicker aria-label="Trade date" locale="en-GB" today={TODAY} onValueChange={onValueChange} />;
+    const app = <DatePicker aria-label="Trade date" locale="en-GB" today={TODAY} onValueChange={firstArgs(2, onValueChange)} />;
     const host = document.createElement("div");
     document.body.append(host);
     host.innerHTML = renderToString(app);

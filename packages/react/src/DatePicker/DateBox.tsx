@@ -1,8 +1,10 @@
 import { useContext, useId, useRef, useState } from "react";
 import type { HTMLAttributes, MouseEvent, ReactNode, Ref, RefObject } from "react";
+import { Button } from "../Button/Button.js";
 import { FieldContext } from "../Field/Field.js";
 import { IconCalendar } from "../icons/IconCalendar.js";
 import { IconClose } from "../icons/IconClose.js";
+import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { usePopoverPanel } from "../Popover/usePopoverPanel.js";
 import input from "../Input/input.module.css";
@@ -29,8 +31,20 @@ export function useCalendarOpen(off: boolean) {
   };
 }
 
+/** A button that fills the field (D210). */
+export interface QuickChoice {
+  label: string;
+  /** Sets the dates, and gives them in words. */
+  onPress: () => string;
+}
+
 interface DateBoxProps extends HTMLAttributes<HTMLDivElement> {
+  /** The outermost element, as are `className` and the native attributes. */
   ref?: Ref<HTMLDivElement>;
+  range?: boolean;
+  /** A field in it holds a time. */
+  timed: boolean;
+  choices?: readonly QuickChoice[];
   size?: DateFieldSize;
   invalid: boolean;
   disabled?: boolean;
@@ -56,13 +70,13 @@ interface DateBoxProps extends HTMLAttributes<HTMLDivElement> {
 /** The box, its buttons and the panel of both date pickers (D203). The box is
  * Input's own, styles and tokens. */
 export function DateBox({
-  ref, size, invalid, disabled, off, inputRef, openLabel, label, labelledBy, chosen, clear,
-  open, onOpenChange, stopRef, calendar, className, children, onMouseDown, onKeyDown, onBlur, ...rest
+  ref, range = false, timed, choices, size, invalid, disabled, off, inputRef, openLabel, label, labelledBy, chosen, clear,
+  open, onOpenChange, stopRef, calendar, className, children, onMouseDown, onKeyDown, onBlur, ...others
 }: DateBoxProps) {
   const id = useId();
   const field = useContext(FieldContext);
   const boxRef = useRef<HTMLDivElement | null>(null);
-  const setRef = useMergedRef(boxRef, ref);
+  const setRef = useMergedRef(boxRef, choices ? undefined : ref);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const { anchorProps, panelProps, close } = usePopoverPanel({
@@ -85,30 +99,38 @@ export function DateBox({
 
   // A press on the box is a press on the field.
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>) => {
-    onMouseDown?.(event);
+    if (!choices) onMouseDown?.(event);
     const target = event.target as Element;
     if (event.defaultPrevented || event.button !== 0 || target.closest("input, button")) return;
     event.preventDefault();
     if (!disabled && !boxRef.current?.querySelector("input:focus")) inputRef.current?.focus();
   };
 
-  return (
+  const hooks = range ? { "data-psi-date-range-picker": "" } : { "data-psi-input-box": "", "data-psi-date-picker": "" };
+
+  // Beside quick choices the box is one part of two.
+  const box = (
     <>
       <div
-        {...rest}
+        {...(choices ? undefined : others)}
         ref={setRef}
-        className={[input.box, size === undefined ? input.sizeDefault : sizeClass[size], invalid && input.error, className]
+        className={[
+          input.box, size === undefined ? input.sizeDefault : sizeClass[size], invalid && input.error, timed && styles.timed,
+          !choices && className,
+        ]
           .filter(Boolean)
           .join(" ")}
         onMouseDown={handleMouseDown}
         onKeyDown={(event) => {
-          onKeyDown?.(event);
+          if (!choices) onKeyDown?.(event);
           anchorProps.onKeyDown(event);
         }}
         onBlur={(event) => {
-          onBlur?.(event);
+          if (!choices) onBlur?.(event);
           anchorProps.onBlur(event);
         }}
+        {...hooks}
+        data-timed={timed || undefined}
       >
         {children}
         <span className={input.actions}>
@@ -155,5 +177,49 @@ export function DateBox({
         {calendar}
       </div>
     </>
+  );
+
+  // What a choice set is said once, and again after focus has left the buttons.
+  const voice = useVoice(undefined);
+  const [status, setStatus] = useState("");
+  if (!choices) return box;
+  const press = ({ label: choice, onPress }: QuickChoice) => {
+    const line = [choice, onPress()].filter(Boolean).join(": ");
+    setStatus(line);
+    voice.say(line);
+  };
+  return (
+    <div
+      {...others}
+      ref={ref}
+      className={[styles.withChoices, className].filter(Boolean).join(" ")}
+      onMouseDown={onMouseDown}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+      data-psi-date-presets=""
+    >
+      {box}
+      {choices.length > 0 && (
+        <div
+          className={styles.choices}
+          // A range is a group already, which has the name.
+          role={range ? undefined : "group"}
+          aria-label={range || nameId ? undefined : label}
+          aria-labelledby={range ? undefined : nameId}
+          onBlur={() => setStatus("")}
+        >
+          {choices.map((choice) => (
+            <Button key={choice.label} type="button" variant="neutral-subtle" size={size} disabled={off} onClick={() => press(choice)}>
+              {choice.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {voice.ownRegion && (
+        <span className="psi-sr-only" aria-live="polite" aria-atomic="true" data-psi-date-status="">
+          {status}
+        </span>
+      )}
+    </div>
   );
 }
