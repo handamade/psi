@@ -154,7 +154,10 @@ export function useDateEntry(options: Options): DateEntryHandle {
       },
       onBlur: () => settle("left"),
       onKeyDown: (event) => {
-        if (event.key === "Enter" && !isComposing(event)) settle("entered");
+        if (event.key !== "Enter" || isComposing(event)) return;
+        settle("entered");
+        // The caller's own handler may have moved the focus, and so finished it.
+        if (current.current.cause.reason === "left") set({ ...current.current, cause: { reason: "entered" } });
       },
     },
   };

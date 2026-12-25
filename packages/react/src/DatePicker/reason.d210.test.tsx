@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DatePicker } from "./DatePicker.js";
 import type { DatePickerProps } from "./DatePicker.js";
@@ -88,6 +88,21 @@ describe("DatePicker onProblemChange: the reason", () => {
     expect(atBlur).toEqual(["unreadable"]);
     expect(problem).toBeNull();
     expect(onProblemChange).not.toHaveBeenCalled();
+  });
+
+  it("typed, for a field filled in without the focus, and left, for one that is disabled", async () => {
+    const { user, onProblemChange, again } = single();
+    fireEvent.change(box("Date"), { target: { value: "abc" } });
+    await user.clear(box("Date"));
+    await user.type(box("Date"), "x");
+    again({ disabled: true });
+    expect(onProblemChange.mock.calls).toEqual([["unreadable", "typed"], [null, "typed"], ["unreadable", "left"]]);
+  });
+
+  it("entered, also when the app moves the focus at Enter", async () => {
+    const { user, onProblemChange } = single({ onKeyDown: (event) => void (event.key === "Enter" && event.currentTarget.blur()) });
+    await user.type(box("Date"), "x{Enter}");
+    expect(onProblemChange.mock.calls).toEqual([["unreadable", "entered"]]);
   });
 
   it("cleared", async () => {
@@ -179,6 +194,13 @@ describe("DateRangePicker onProblemChange: the reason", () => {
       [null, null, "cleared"],
       ["reversed", "end", "set"],
     ]);
+  });
+
+  it("set, for a form reset", async () => {
+    const { user, onProblemChange } = range();
+    await user.type(box("Start date"), "x{Enter}");
+    act(() => document.querySelector("form")!.reset());
+    await vi.waitFor(() => expect(onProblemChange).toHaveBeenLastCalledWith(null, null, "set"));
   });
 
   it("is the reader's own in a controlled field", async () => {

@@ -17,7 +17,7 @@ Dates and times, quick choices, and fields your app can empty (D210).
 
 - `DateRangePicker`: closing the calendar after its second day no longer announces "Choose the start date".
 - `NumberInput`, `DatePicker`, `DateRangePicker`: a `value` that changes from `null` to `""`, or from `""` to `null`, replaces text the field could not read. It stayed before.
-- `NumberInput`, `DatePicker`, `DateRangePicker`: `onValueChange` and `onProblemChange` are called with one more argument. A function you pass by its name, such as one with an optional last parameter of its own, now gets the text or the reason there. A test of yours that compares all arguments, such as `toHaveBeenCalledWith("12.50", null)`, needs the new one. They are not called more often.
+- `NumberInput`, `DatePicker`, `DateRangePicker`: `onValueChange` and `onProblemChange` are called with one more argument. A function you pass by its name, such as one with an optional last parameter of its own, now gets the text or the reason there: with a type that does not fit it no longer compiles, so wrap it. A test of yours that compares all arguments, such as `toHaveBeenCalledWith("12.50", null)`, needs the new one. They are not called more often.
 - `NumberInput`: a `prefix` attribute, which did nothing visible, now shows before the number.
 - `DatePicker`, `DateRangePicker`: full-width digits and marks, as an Asian-language keyboard types them, are read. They were `"unreadable"`.
 - `Calendar`, `DatePicker`, `DateRangePicker`: `isDateUnavailable` may return a string, `null` or `undefined` beside a `boolean`. Only code that reads the function's type from these props, and expects a `boolean`, no longer compiles: wrap its result in `Boolean()`.

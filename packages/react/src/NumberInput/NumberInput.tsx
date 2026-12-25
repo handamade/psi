@@ -55,10 +55,10 @@ export interface NumberInputProps
    * Enter, never while a number is half typed, and with `null` once it is solved.
    * A `value` with a problem is reported when it arrives. Turn it into the
    * Field's `error`. Not called when the field unmounts. `reason` says why:
-   * `"left"`, `"entered"`, `"typed"` for an edit that solves the problem or makes
-   * it another, or `"set"` for a value or a limit from the app. Each problem is
-   * told once: leaving after Enter is no second call. To act whenever the field is
-   * left, keep the problem from `onValueChange` and read it in `onBlur`.
+   * `"left"`, also for a field that is disabled; `"entered"`; `"typed"` for an edit
+   * that solves the problem or makes it another, and for a field that is filled in
+   * without the focus; or `"set"` for a value or a limit from the app. Each problem
+   * is told once: leaving after Enter is no second call. See the Forms guide.
    * Changed in 0.49.0: `reason` is new. A function passed by its name that has a
    * second parameter of its own gets the reason there, so wrap it. */
   onProblemChange?: (problem: NumberInputProblem | null, reason: NumberInputProblemChangeReason) => void;

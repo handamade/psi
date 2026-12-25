@@ -17,7 +17,8 @@ export function useProblemReport<R extends string>(key: string, causes: readonly
     seen.current = causes;
     if (told.current === key) return;
     told.current = key;
-    // What the reader did comes before what the app answered.
+    // What the reader did comes before what the app answered: a limit that
+    // follows an edit counts as the edit.
     tell((fresh.find(({ reason }) => reason !== "set") ?? { reason: "set" as const }).reason);
   });
 }

@@ -1,11 +1,11 @@
 import { StrictMode, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NumberInput } from "./NumberInput.js";
-import type { NumberInputProps } from "./NumberInput.js";
+import type { NumberInputProblem, NumberInputProps } from "./NumberInput.js";
 
 /** The text beside the problem, and why a problem shows or goes (D210). */
 const field = () => screen.getByRole<HTMLInputElement>("textbox");
@@ -76,16 +76,82 @@ describe("NumberInput onProblemChange: the reason", () => {
     expect(onProblemChange.mock.calls).toEqual([["unreadable", "entered"]]);
   });
 
-  it("each leave can be acted on with onBlur and the last problem, as the Forms guide says", async () => {
-    let problem: string | null = null;
-    const spoken: Array<string | null> = [];
-    const { user } = setup({ onValueChange: (_, now) => void (problem = now), onBlur: () => spoken.push(problem) });
-    await user.type(field(), "a{Enter}");
-    await user.tab();
-    await user.clear(field());
-    await user.type(field(), "5");
-    await user.tab();
-    expect(spoken).toEqual(["unreadable", null]);
+  it("left, for a field that is disabled while a number is typed", async () => {
+    const { user, onProblemChange, again } = setup();
+    await user.type(field(), "x");
+    again({ disabled: true });
+    expect(onProblemChange.mock.calls).toEqual([["unreadable", "left"]]);
+  });
+
+  it("set, for a number of places that changes", () => {
+    const { onProblemChange, again } = setup({ defaultValue: "1.234", locale: "en" });
+    again({ maxFractionDigits: 2, locale: "de" });
+    expect(onProblemChange.mock.calls).toEqual([["too-precise", "set"]]);
+  });
+
+  describe("said each time the field is left and not at Enter, as in the Forms guide", () => {
+    const spoken = vi.fn();
+    function Said(props: NumberInputProps) {
+      const [problem, setProblem] = useState<NumberInputProblem | null>(null);
+      return (
+        <NumberInput
+          aria-label="Share"
+          locale="en"
+          {...props}
+          onProblemChange={(next, reason) => {
+            setProblem(next);
+            if (next && reason === "left") spoken(next);
+          }}
+          onBlur={() => {
+            if (problem) spoken(problem);
+          }}
+        />
+      );
+    }
+    const leave = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(field());
+      await user.tab();
+    };
+    beforeEach(() => spoken.mockClear());
+
+    it("after typing, after Enter, and again", async () => {
+      render(<Said />);
+      const user = userEvent.setup();
+      await user.type(field(), "x");
+      await user.tab();
+      expect(spoken.mock.calls).toEqual([["unreadable"]]);
+      await leave(user);
+      expect(spoken).toHaveBeenCalledTimes(2);
+      await user.clear(field());
+      await user.type(field(), "y{Enter}");
+      expect(spoken).toHaveBeenCalledTimes(2);
+      await user.tab();
+      expect(spoken).toHaveBeenCalledTimes(3);
+      await user.clear(field());
+      await user.type(field(), "5");
+      await user.tab();
+      expect(spoken).toHaveBeenCalledTimes(3);
+    });
+
+    it("for a problem that came from the app", async () => {
+      const { rerender } = render(<Said defaultValue="150" max={200} />);
+      const user = userEvent.setup();
+      await leave(user);
+      expect(spoken).not.toHaveBeenCalled();
+      rerender(<Said defaultValue="150" max={100} />);
+      await leave(user);
+      expect(spoken.mock.calls).toEqual([["too-high"]]);
+    });
+
+    it("and not for a field the app has emptied", async () => {
+      const { rerender } = render(<Said value="" />);
+      const user = userEvent.setup();
+      await user.type(field(), "x");
+      rerender(<Said value={null} />);
+      await user.tab();
+      expect(field()).toHaveValue("");
+      expect(spoken).not.toHaveBeenCalled();
+    });
   });
 
   it("typed, for an edit that solves the problem on show or makes it another", async () => {

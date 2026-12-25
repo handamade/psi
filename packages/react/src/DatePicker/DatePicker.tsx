@@ -65,10 +65,12 @@ export interface DatePickerProps
   onValueChange?: (value: string | null, problem: DatePickerProblem | null, text: string) => void;
   /** Called when a problem should show, once the field is left or Enter is
    * pressed, and with `null` when it is solved. Write your message from it.
-   * `reason` says why: `"left"`, `"entered"`, `"typed"` for an edit that solves the
-   * problem or makes it another, `"picked"` for a day, a time or a quick choice,
-   * `"cleared"`, or `"set"` for a value or a limit from the app. Each problem is
-   * told once: leaving after Enter is no second call.
+   * `reason` says why: `"left"`, also for a field that is disabled and for Alt and
+   * Down; `"entered"`; `"typed"` for an edit that solves the problem or makes it
+   * another, and for a field that is filled in without the focus; `"picked"` for a
+   * day, a time or a quick choice; `"cleared"`; or `"set"` for a value or a limit
+   * from the app. Each problem is told once: leaving after Enter is no second
+   * call. See the Forms guide.
    * Changed in 0.49.0: `reason` is new. A function passed by its name that has a
    * second parameter of its own gets the reason there, so wrap it. */
   onProblemChange?: (problem: DatePickerProblem | null, reason: DatePickerProblemChangeReason) => void;

@@ -62,28 +62,35 @@ The second argument of `onValueChange` is the problem at that moment. Text the f
 
 | Reason | What happened |
 | --- | --- |
-| `"left"` | The field was left. |
+| `"left"` | The field was left, or disabled. In a date field also Alt and Down, which goes to the calendar. |
 | `"entered"` | *Enter* was pressed. |
-| `"typed"` | An edit solved the problem, or made it another one. |
+| `"typed"` | An edit solved the problem, or made it another one. Also a field that was filled in without the focus, as a password manager does, or before the page had loaded its scripts. |
 | `"picked"` | A day, a time or a quick choice of a date picker was picked. |
 | `"cleared"` | The clear button of a date picker was pressed. |
-| `"set"` | Your app changed the value or a limit, or the form was reset. |
+| `"set"` | Your app changed the value or a limit, or the form was reset. A limit that you change in answer to an edit counts as the edit. |
+
+On a `DateRangePicker` the field comes between them: `(problem, field, reason)`.
+
+Each problem is told once. After *Enter* has shown one, leaving the field is no second call. This `NumberInput` says its problem each time it is left, and not at *Enter*:
 
 ```tsx
 <NumberInput
-  onProblemChange={(problem, reason) => {
-    setProblem(problem);
-    if (problem && reason === "left") speak(words[problem]);
+  onProblemChange={(next, reason) => {
+    setProblem(next);
+    if (next && reason === "left") speak(words[next]);
+  }}
+  onBlur={() => {
+    // On show already, so leaving tells nothing new.
+    if (problem) speak(words[problem]);
   }}
 />
-<DateRangePicker onProblemChange={(problem, field, reason) => setProblem(problem && words[problem])} />
 ```
 
-Each problem is told once. After *Enter* has shown one, leaving the field is no second call. When a `NumberInput` has to do something each time it is left, keep the problem from `onValueChange` and read it in `onBlur`. Do not do that with a date: `24/12/26` is a full date only once the field is left, and `onBlur` runs just before that.
+A date can differ in one case: `24/12/26` is a full date only once the field is left, and `onBlur` runs just before that. A problem that was on show there may be solved a moment later.
 
 ## Keep the text that cannot be read
 
-The third argument of `onValueChange` is the text in the field, as it stands there: `"1,5x"` in a `NumberInput`, `"24/13/2026"` in a `DatePicker`, and `{ start, end }` with both texts in a `DateRangePicker`. Keep it in a state of its own. It is not a `value`.
+The third argument of `onValueChange` is the text in the field, as it stands there: `"1,5x"` in a `NumberInput`, `"24/13/2026"` in a `DatePicker`, and `{ start, end }` with both texts in a `DateRangePicker`. Keep it in a state of its own. It is not a `value`. A text that can be read is written out when the field is left, `1250` as `1,250`, and that is no call: take what you save from the value.
 
 `onValueChange` is called when the value or the problem changes, and not when one unreadable text becomes another, from `1x` to `1xy`. To have the text of every edit, listen to the edits too:
 

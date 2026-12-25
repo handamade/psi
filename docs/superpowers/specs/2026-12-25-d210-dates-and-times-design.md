@@ -139,12 +139,13 @@ branch at spec time.
   `"picked"`, `"cleared"`, `"set"`. Two are new: `"left"` and `"entered"`.
 - `"typed"` is an edit that solves a problem or makes it another, and a field that a password manager fills in.
   `"picked"` is a day, a time in the panel or a quick choice. `"set"` is all that the app does: a value, a limit, a
-  language, a form reset. `"left"` is also Alt and Down, which goes on to the calendar, and a field that is switched off.
+  language, a form reset. A limit that the app changes in the same moment as an edit, in answer to it, counts as
+  the edit: on a range the two cannot be told apart. `"left"` is also Alt and Down, which goes on to the calendar, and a field that is switched off.
 - The reason belongs to the text it came with, not to the last event. A `min` that changes after the field was left says
   `"set"`, and not `"left"`. `internal/useProblemReport.ts` holds this for all three.
-- **Each problem is still told once,** so leaving after *Enter* is no second call. For a `NumberInput` the guide names the
-  way round: the last problem from `onValueChange`, read in `onBlur`. It is wrong for a date, where `24/12/26` is a full
-  date only once the field is left, and `onBlur` runs before that; the guide says so.
+- **Each problem is still told once,** so leaving after *Enter* is no second call. The guide names the way
+  round: the problem on show, kept from `onProblemChange` and read in `onBlur`. The last problem from `onValueChange` is
+  no way: it does not hear of a value or a limit from the app. For a date the guide names the one case that differs.
 
 ## Not in this decision
 
