@@ -16,6 +16,14 @@ export type ColumnKind = ValueKind;
 export interface Column extends ValueFormat {
   /** The cells' key in each row. */
   key: string;
+  /** For "time": the zone's short name after a time within a day, as in "2 Mar 2026, 14:05 GMT" (D214). It is in the tooltip, the spoken line and the table, not on the axis. The zone is the one that places the time: `timeZone`, then `PsiProvider`'s, then UTC. A clock time without an offset gets none. `useFormat` does not read this field. */
+  showTimeZone?: boolean;
+}
+
+/** Hours without rows that a chart cuts out, such as a night on an exchange (D214). Each end is written like a cell of the time column: an ISO date and time, or milliseconds since 1970. Without an offset it is read on that column's clock. */
+export interface TimeSpan {
+  from: string | number;
+  to: string | number;
 }
 
 /** null is a missing value: a gap in a line, and "—" in the table. One that is
@@ -27,7 +35,7 @@ export type Row = Record<string, Cell>;
 export interface TypedTable {
   /** What each key holds. */
   columns: Column[];
-  /** One object per category, in the order drawn, evenly spaced: each column's key with a `string`, a `number`, or `null` for a missing value. */
+  /** One object per category, in the order drawn, evenly spaced unless the chart has `spacing="time"`: each column's key with a `string`, a `number`, or `null` for a missing value. */
   rows: Row[];
   /** Incomplete time buckets: `rows` lists them all, `current` is the one cut off by today. */
   partial?: { rows: number[]; current?: number };
@@ -57,6 +65,10 @@ export interface ChartProps {
   labels?: Record<string, string>;
   /** A column drawn after the series in --psi-chart-muted, labelled "Other" unless `labels` names it. Psi never sums it for you. */
   other?: string;
+  /** How the rows stand along the axis (D214). `"even"`: side by side, so a night without rows takes no room. `"time"`: each at its own time, so hours without rows keep their real width and a line breaks there. For a column of times within a day (`hour`, `minute`, `second`), with the rows in order of time and at a steady pace: put single trades into buckets first. Not for a horizontal `BarChart`. @default "even" */
+  spacing?: "even" | "time";
+  /** With `spacing="time"`: hours to cut out, such as nights and weekends (D214). Each is drawn a little wider than one step, with two strokes on the axis. A span with a row inside it is not cut. Hours without rows that are not listed keep their real width. */
+  closed?: TimeSpan[];
   /** A comparison column, such as the previous period, drawn muted: dashed as a line, outlined as a bar. Only with one series, and not in a stacked chart. */
   compare?: string;
   /** The view shown, when controlled. */
@@ -79,7 +91,7 @@ export interface ChartProps {
   tableTabLabel?: string;
   /** Shown instead of the chart when there are no rows. @default "No data" */
   emptyLabel?: string;
-  /** Ends the plot's accessible name. @default "Use the arrow keys to read values." */
+  /** Ends the plot's accessible name. A chart of more than 100 rows adds ", with Shift for larger steps". @default "Use the arrow keys to read values." */
   keysLabel?: string;
   /** False: the plot has no live region, for an app with an announcer of its
    * own (D180). It wins over a `PsiProvider`, which otherwise speaks the

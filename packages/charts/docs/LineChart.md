@@ -14,6 +14,8 @@ Lines by category: series 1 to 6, each with its own marker shape and a direct la
 | `series` | `string[]` | — | yes | 1 to 6 value columns, drawn in order as series 1 to 6. A seventh warns in development and is drawn muted. |
 | `labels` | `Record<string, string>` | — | no | A display name per column key. Otherwise the key in sentence case. |
 | `other` | `string` | — | no | A column drawn after the series in --psi-chart-muted, labelled "Other" unless `labels` names it. Psi never sums it for you. |
+| `spacing` | `"even" \| "time"` | even | no | How the rows stand along the axis. `"even"`: side by side, so a night without rows takes no room. `"time"`: each at its own time, so hours without rows keep their real width and a line breaks there. For a column of times within a day (`hour`, `minute`, `second`), with the rows in order of time and at a steady pace: put single trades into buckets first. Not for a horizontal `BarChart`. |
+| `closed` | `TimeSpan[]` | — | no | With `spacing="time"`: hours to cut out, such as nights and weekends. Each is drawn a little wider than one step, with two strokes on the axis. A span with a row inside it is not cut. Hours without rows that are not listed keep their real width. |
 | `compare` | `string` | — | no | A comparison column, such as the previous period, drawn muted: dashed as a line, outlined as a bar. Only with one series, and not in a stacked chart. |
 | `view` | `"chart" \| "table"` | — | no | The view shown, when controlled. |
 | `defaultView` | `"chart" \| "table"` | chart | no | The view shown first, when uncontrolled. |
@@ -25,7 +27,7 @@ Lines by category: series 1 to 6, each with its own marker shape and a direct la
 | `chartTabLabel` | `string` | Chart | no | The switch's chart segment. |
 | `tableTabLabel` | `string` | Table | no | The switch's table segment. |
 | `emptyLabel` | `string` | No data | no | Shown instead of the chart when there are no rows. |
-| `keysLabel` | `string` | Use the arrow keys to read values. | no | Ends the plot's accessible name. |
+| `keysLabel` | `string` | Use the arrow keys to read values. | no | Ends the plot's accessible name. A chart of more than 100 rows adds ", with Shift for larger steps". |
 | `announce` | `boolean` | true, or what the PsiProvider says | no | False: the plot has no live region, for an app with an announcer of its own. It wins over a `PsiProvider`, which otherwise speaks the readout. |
 | `onAnnounce` | `((message: string) => void)` | — | no | Called with each readout as the arrow keys move, in the words the live region speaks. Pair it with `announce={false}`, or each line is said twice. |
 | `partialLabels` | `PartialLabels` | { current: "so far", other: "part" } | no | The words after an incomplete row's label. `PsiProvider words.charts` sets these words, and the two views', the empty state's and the keys', for every chart. |
@@ -43,7 +45,7 @@ The data every chart draws: typed columns, and rows by column key.
 | Field | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `columns` | `Column[]` | — | yes | What each key holds. |
-| `rows` | `Row[]` | — | yes | One object per category, in the order drawn, evenly spaced: each column's key with a `string`, a `number`, or `null` for a missing value. |
+| `rows` | `Row[]` | — | yes | One object per category, in the order drawn, evenly spaced unless the chart has `spacing="time"`: each column's key with a `string`, a `number`, or `null` for a missing value. |
 | `partial` | `{ rows: number[]; current?: number \| undefined; }` | — | no | Incomplete time buckets: `rows` lists them all, `current` is the one cut off by today. |
 
 ### Column
@@ -53,6 +55,7 @@ A column: its key, and how its cells are written. The rest of it is `psi-react`'
 | Field | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `key` | `string` | — | yes | The cells' key in each row. |
+| `showTimeZone` | `boolean` | — | no | For "time": the zone's short name after a time within a day, as in "2 Mar 2026, 14:05 GMT". It is in the tooltip, the spoken line and the table, not on the axis. The zone is the one that places the time: `timeZone`, then `PsiProvider`'s, then UTC. A clock time without an offset gets none. `useFormat` does not read this field. |
 | `kind` | `"label" \| "time" \| "money" \| "count" \| "rate" \| "percent"` | — | yes | `money` is in integer minor units, `percent` in points (12.5 is 12.5%). `rate` is a number with set places, such as an exchange rate. |
 | `currency` | `string` | — | no | ISO 4217 code. Required for "money": Psi does not guess a currency. |
 | `decimals` | `number \| readonly [number, number]` | — | no | Decimal places: a number, or `[least, most]`. Unset: money has its currency's, a count up to 3, a rate 4 and a percent 1. |

@@ -51,7 +51,7 @@ at spec time.
   know a market's hours, its holidays or its time zone rules. A span without rows that the app does not name stays at its
   real width: only the app can tell "closed" from "nothing arrived".
 - **A cut span is as wide as one step plus 16px,** and two short strokes on the axis mark the cut, the usual sign for a
-  broken axis. All cuts together take a third of the plot at most, so a month of nights does not squeeze out the days.
+  broken axis. The 16px shrink when there are many, to a third of the plot in all, so a month of nights does not squeeze out the days.
   The strokes are `--psi-chart-axis`, which clears 4.5:1, and `CanvasText` in forced colours.
 - **Marks closer than 8px to the one before are left out,** or a year of nights would be a bar along the axis.
 - **A span with a row inside is not cut.** The data wins, and a development build names the span. A row exactly at `from` or
@@ -100,4 +100,6 @@ at spec time.
   span, touching and overlapping spans; the labels; the zone's name by locale, season and kind of cell; the keys; each warning.
 - Every chart without the options draws the same markup as before, compared over all chart stories.
 - In a browser: the keys over 1,000 rows, the pointer in a gap, labels apart and inside the chart, and forced colours.
+- Cost of one arrow key at 1,000 rows, script and layout: 7.5 ms evenly spaced and 7.6 ms on a time axis (median of 100 presses, three runs,
+  Chromium, on a Mac busy with other work).
 - `vr`: new stories; no baseline of an existing one changes.

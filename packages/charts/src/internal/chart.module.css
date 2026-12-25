@@ -73,6 +73,8 @@
 .grid { stroke: var(--psi-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
 .baseline, .crosshair { stroke: var(--psi-chart-baseline); stroke-width: 1; shape-rendering: crispEdges; }
 .hit { fill: transparent; }
+/* Where closed hours are cut out of a time axis (D214). */
+.cut { fill: none; stroke: var(--psi-chart-axis); stroke-width: 1.5; }
 
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .dashed { stroke-dasharray: 4 4; }
@@ -136,6 +138,6 @@
   .hollow { fill: Canvas; }
   .marker { stroke: Canvas; }
   .tick, .directLabel { fill: CanvasText; }
-  .baseline, .crosshair { stroke: CanvasText; }
+  .baseline, .crosshair, .cut { stroke: CanvasText; }
   .grid { stroke: GrayText; }
 }

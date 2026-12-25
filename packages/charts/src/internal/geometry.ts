@@ -16,6 +16,11 @@ export function roundedBar(x: number, y: number, w: number, h: number, end: "top
   return `M${x + w},${y}V${y + h}H${x + r}Q${x},${y + h} ${x},${y + h - r}V${y + r}Q${x},${y} ${x + r},${y}Z`;
 }
 
+/** Two short strokes across the axis at `x`, the usual sign for a stretch that is cut out (D214). */
+export function cutMark(x: number, y: number): string {
+  return `M${x - 4},${y + 4}l4,-8M${x},${y + 4}l4,-8`;
+}
+
 /** Label every nth category so labels keep at least `minGap` px apart. */
 export function labelEvery(count: number, length: number, minGap = 48): number {
   if (!(count > 0) || !Number.isFinite(length)) return 1;

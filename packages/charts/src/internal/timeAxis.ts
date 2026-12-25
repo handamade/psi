@@ -1,9 +1,10 @@
-import { parseTime, type TimeGrain } from "@handamade/psi-react";
+import { parseTime } from "@handamade/psi-react";
 import type { Column, TypedTable } from "../types";
 import { cellAt } from "./columns";
-import { asFormats, dateText, formatAxisLabel, isSubDay, shortDate, type Formats } from "./format";
+import { asFormats, dateText, formatAxisLabel, isSubDay, shortDate, type Formats, type SubDay } from "./format";
 import { labelEvery } from "./geometry";
 import { textWidth } from "./textWidth";
+import type { TimeRows, TimeScale } from "./timeScale";
 
 export interface AxisLabel {
   i: number;
@@ -20,7 +21,7 @@ const STEPS = [
   ...[1, 2, 5, 10, 15, 30].map((n) => n * MINUTE),
   ...[1, 2, 3, 6, 12].map((n) => n * HOUR),
 ];
-const FINEST: Partial<Record<TimeGrain, number>> = { hour: HOUR, minute: MINUTE, second: SECOND };
+export const FINEST: Record<SubDay, number> = { hour: HOUR, minute: MINUTE, second: SECOND };
 const MIN_GAP = 48;
 const SPACE = 16;
 
@@ -28,9 +29,9 @@ const dayOf = (wall: number) => Math.floor(wall / DAY);
 const inDay = (wall: number) => wall - dayOf(wall) * DAY;
 
 /** Each row's clock when the column holds times within a day; otherwise null. */
-function clocks(data: TypedTable, x: string, column: Column, formats: Formats): { walls: (number | null)[]; grain: TimeGrain } | null {
+export function clocks(data: TypedTable, x: string, column: Column, formats: Formats): { walls: (number | null)[]; grain: SubDay } | null {
   if (column.kind !== "time") return null;
-  let grain: TimeGrain | null = null;
+  let grain = null as SubDay | null;
   const walls = data.rows.map((row) => {
     const time = parseTime(cellAt(row, x), column, asFormats(formats));
     if (time && isSubDay(time.grain) && grain !== "second") grain = time.grain;
@@ -102,7 +103,11 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
     const every = labelEvery(data.rows.length, length);
     return data.rows.flatMap((row, i) => (i % every === 0 ? [{ i, text: formatAxisLabel(cellAt(row, x), column, formats) }] : []));
   }
-  const { walls, grain } = times;
+  return pickLabels(times.walls, times.grain, formats, place);
+}
+
+/** Labels for the clock readings `walls`, each at its place, by D187's rules: `i` is an index into `walls`. */
+function pickLabels(walls: (number | null)[], grain: SubDay, formats: Formats, { at, length, right }: { at(i: number): number; length: number; right: number }): AxisLabel[] {
   // Every time counts as wide as the widest, so only the labels that are drawn are written.
   const clockWidths = clockOf(formats).widths;
   const written = new Map<number, { text: string; width: number }>();
@@ -123,7 +128,7 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
   const crowded = dates.some((i, k) => k > 0 && datesClash(dates[k - 1]!, i));
 
   for (const step of crowded ? [] : STEPS) {
-    if (step < FINEST[grain]!) continue;
+    if (step < FINEST[grain]) continue;
     const marked: number[] = [];
     let previous: number | null = null;
     walls.forEach((wall, i) => {
@@ -156,6 +161,32 @@ export function axisLabels(data: TypedTable, x: string, column: Column, formats:
   }
   const first = walls.findIndex((wall) => wall !== null);
   return first < 0 ? [] : [{ i: first, text: clockText(walls[first]!, false, formats) }];
+}
+
+/** The labels under a time axis (D214): round times at their own place, wherever the rows are, and the date at midnight, or where the day opens when its midnight is cut out. A cut has none. */
+export function timeLabels(times: TimeRows, scale: TimeScale, formats: Formats, place: { length: number; right: number }): { x: number; text: string }[] {
+  const { first, last, step, grain, toWall, toInstant } = times;
+  const perMs = scale.slot / step;
+  if (!(perMs > 0)) return [];
+  // The finest step with room for its labels, then the longest one that divides it and every step after it: pickLabels may need any of those.
+  const base = STEPS.find((s) => s >= FINEST[grain] && s * perMs >= MIN_GAP) ?? STEPS.at(-1)!;
+  let unit = Math.max(...STEPS.filter((s) => s <= base && STEPS.every((other) => other < base || other % s === 0)));
+  // Years on a phone: a date every few days is enough to pick from.
+  if (DAY * perMs < 4) unit = DAY * Math.ceil(4 / (DAY * perMs));
+  const points: { t: number; wall: number }[] = [];
+  const opens = [first, ...scale.cuts.map((cut) => cut.to)];
+  const shuts = [...scale.cuts.map((cut) => cut.from), last];
+  opens.forEach((open, k) => {
+    const wall = toWall(open);
+    const previous = points.at(-1);
+    if (!previous || dayOf(previous.wall) !== dayOf(wall)) points.push({ t: open, wall });
+    for (let round = Math.ceil(wall / unit) * unit; round <= toWall(shuts[k]!); round += unit) {
+      const t = toInstant(round);
+      if (t !== null && t > (points.at(-1)?.t ?? -Infinity) && t >= open && t <= shuts[k]!) points.push({ t, wall: round });
+    }
+  });
+  const labels = pickLabels(points.map((p) => p.wall), grain, formats, { ...place, at: (i) => scale.x(points[i]!.t) });
+  return labels.map(({ i, text }) => ({ x: scale.x(points[i]!.t), text }));
 }
 
 /** Labels for a chart that has room for every row (horizontal bars). Within a day the date is written once, on its first row. */

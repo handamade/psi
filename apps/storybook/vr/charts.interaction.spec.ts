@@ -156,3 +156,61 @@ test("a server-drawn chart that no React takes over shows by itself, where the l
   expect(clips[0]).toMatch(/^inset\(\d{4,}/);
   expect(clips[1]).toBe("none");
 });
+
+test("Shift with an arrow key crosses 1,000 rows in 20 presses, and Page Down is left to the page (D214) @interaction", async ({ page }) => {
+  await open(page, "linechart--thousand-rows");
+  await expect(plot(page)).toHaveAccessibleName(/with Shift for larger steps\.$/);
+  await plot(page).focus();
+  await page.keyboard.press("Home");
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 05:00: /);
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 05:50: /);
+  await page.keyboard.press("ArrowLeft");
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 05:49: /);
+  for (let i = 0; i < 20; i++) await page.keyboard.press("Shift+ArrowRight");
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 21:39: /);
+  await page.evaluate(() => (document.body.style.minHeight = "3000px"));
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026, 21:39: /);
+});
+
+test("a night on a time axis: the pointer finds the nearest row, and the tooltip says its time and zone (D214) @interaction", async ({ page }) => {
+  await open(page, "linechart--week-in-time");
+  // The first gap is the weekend: from Friday 16:00, hit area 9 of 44, to Monday 08:00.
+  const [friday, monday] = await plot(page).locator("rect").evaluateAll((all) =>
+    all.map((el) => el.getBoundingClientRect()).filter((r) => r.height > 100).slice(8, 10).map((r) => ({ left: r.left, right: r.right, y: r.top + r.height / 2 })),
+  );
+  expect(friday!.right - friday!.left).toBeGreaterThan(100);
+  await page.mouse.move(friday!.right - 2, friday!.y);
+  await expect(tip(page)).toContainText("6 Mar 2026, 16:00 GMT");
+  await page.mouse.move(monday!.left + 2, monday!.y);
+  await expect(tip(page)).toContainText("9 Mar 2026, 08:00 GMT");
+});
+
+for (const id of ["linechart--week-in-time", "linechart--week-closed-hours", "linechart--week-closed-hours-narrow", "barchart--closed-hours"]) {
+  test(`labels on a time axis stand apart, inside the chart and clear of the cuts, ${id} (D214) @interaction`, async ({ page }) => {
+    await open(page, id);
+    const { labels, cuts, end } = await plot(page).evaluate((el) => {
+      const box = (node: Element) => { const r = node.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      return { labels: [...el.querySelectorAll('text[text-anchor="middle"]')].map(box), cuts: [...el.querySelectorAll("[data-psi-chart-cut]")].map(box), end: box(el).r };
+    });
+    expect(labels.length).toBeGreaterThan(2);
+    for (let i = 1; i < labels.length; i++) expect(labels[i]!.l - labels[i - 1]!.r).toBeGreaterThanOrEqual(8);
+    expect(labels.at(-1)!.r).toBeLessThanOrEqual(end);
+    expect(cuts).toHaveLength(id.endsWith("in-time") ? 0 : 4);
+    for (const cut of cuts) for (const label of labels) expect(cut.b <= label.t || cut.r <= label.l || cut.l >= label.r).toBe(true);
+  });
+}
+
+test("forced colours keep the marks of closed hours (D214) @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "linechart--week-closed-hours");
+  const [mark, text] = await plot(page).evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.style.color = "CanvasText";
+    document.body.append(probe);
+    return [getComputedStyle(el.querySelector("[data-psi-chart-cut]")!).stroke, getComputedStyle(probe).color];
+  });
+  expect(mark).toBe(text);
+});

@@ -38,7 +38,7 @@ Every component takes one typed table. Each column says what it holds, so number
 - `percent` cells are percentage points: `12.5` reads "12.5%".
 - `rate` cells are numbers with set `decimals`, such as an exchange rate (4 unless you say).
 - `notation: "short"` writes `+5.00m` and `250k`; `"compact"` is the locale's own shorthand. `decimals` is a number or `[least, most]`.
-- `time` cells are ISO strings (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a date and time) or milliseconds since 1970. `grain` (`second`, `minute`, `hour`, `day`, `week`, `month` or `year`; a week is its first day) is optional and inferred from the cell when left out. A cell with `Z` or an offset is shown in the column's `timeZone`, then `PsiProvider formats.timeZone`, then UTC.
+- `time` cells are ISO strings (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a date and time) or milliseconds since 1970. `grain` (`second`, `minute`, `hour`, `day`, `week`, `month` or `year`; a week is its first day) is optional and inferred from the cell when left out. A cell with `Z` or an offset is shown in the column's `timeZone`, then `PsiProvider formats.timeZone`, then UTC. `showTimeZone: true` writes the zone after it: "2 Mar 2026, 14:05 GMT".
 - `signed: true` always shows + or − (U+2212); zero carries neither.
 - `null` is a missing value: "—" in a table, a gap in a line, no bar. A value that is not finite, or cannot be read, is a gap too and prints "–".
 - `locale` is a prop on every component. Unset, it is `PsiProvider formats.locale`, then the runtime's default. Set one of them when you render on a server.
@@ -49,12 +49,13 @@ Every component takes one typed table. Each column says what it holds, so number
 
 - `series` takes 1 to 6 columns, drawn in order as series 1 to 6. More than six warns in development; the extras are drawn muted, never in a reused colour.
 - A bar starts at zero. So does a line, except a rate's, whose axis fits its data; `valueRange="zero" | "data"` on `LineChart` decides.
+- Rows are evenly spaced. `spacing="time"` puts each at its own time, for a column of times within a day: a night without rows is then a gap. `closed={[{ from, to }]}` cuts out the hours you list and marks each cut.
 - Series on one axis share a kind and a currency; development builds warn when they do not.
 - `other` is a column drawn after the series in `--psi-chart-muted`, labelled "Other". Psi never sums it for you.
 - `compare` is a comparison column (such as the previous period), drawn muted and dashed or outlined, with one series only.
 - Series are told apart by order, legend, marker shapes and direct labels as well as colour. Muted marks are told apart by position and label, never by hue.
 - Up and down always carry a sign or an arrow, never colour alone.
-- `BarChart` and `LineChart` switch between chart and table views (`view`, `defaultView`, `onViewChange`) and read by arrow keys (Home, End and Escape too) through a polite live region. `Stat` is a figure, `ChartTable` is the table, and `Sparkline` is an image (`role="img"`) with a text name.
+- `BarChart` and `LineChart` switch between chart and table views (`view`, `defaultView`, `onViewChange`) and read by arrow keys (Home, End and Escape too, and Shift with an arrow for larger steps) through a polite live region. `Stat` is a figure, `ChartTable` is the table, and `Sparkline` is an image (`role="img"`) with a text name.
 
 ## Example
 
