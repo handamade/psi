@@ -227,9 +227,9 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
     case "motion":
       out.push(
         "Under `prefers-reduced-motion: reduce`, every `--psi-duration-*` token resolves to `0.01ms`, so anything driven by a duration token effectively stops animating. The presets alias the durations, so they stop too. Drive transitions and animations with a preset rather than hardcoded times.",
-        `## Presets\n\nA preset is a duration and an easing chosen together, named by what the motion is for. Pick by intent, not by speed.\n\n${Object.values(r.scales.motion.presets)
-          .map((p) => `- \`${p.durationToken}\` and \`${p.easeToken}\`: ${p.duration}ms, \`${p.ease}\`. ${p.intent}`)
-          .join("\n")}\n\n${g.motion.exceptions.note}\n\n${g.motion.exceptions.list
+        `## Presets\n\nA preset is a duration and an easing chosen together, named by what the motion is for. Each is two tokens, so a component's own motion tokens can point at either half. Every transition in Psi's components binds one. Pick by intent, not by speed.\n\n${Object.entries(r.scales.motion.presets)
+          .map(([name, p]) => `- **${name}**: \`${p.durationToken}\` and \`${p.easeToken}\`, aliasing \`--psi-duration-${p.duration}\` and \`--psi-ease-${p.ease}\`. ${p.intent}`)
+          .join("\n")}\n\nA theme's \`componentOverrides\` value for a \`*-duration\` token must be a duration token or a preset's duration, so no theme can opt out of reduced motion.\n\n${g.motion.exceptions.note}\n\n${g.motion.exceptions.list
           .map((e) => `- ${e.what}: ${e.motion}. ${e.why}`)
           .join("\n")}`,
         `## Durations\n\n${r.scales.motion.durations.map((d) => `\`--psi-duration-${d}\``).join(", ")}`,
@@ -314,6 +314,7 @@ export function overviewMd(input: DocsInput): string {
       `Psi ${input.version}: ${input.componentCount} React 19 components on OKLCH tokens, where every semantic colour is a formula rather than a swatch. Install it, theme it, and look up every component and token. Every page is also available as markdown at its URL plus \`.md\`.`,
       "- Get started: /docs/get-started/installation/",
       "- Components: /docs/components/button/",
+      "- Icons: /docs/icons/",
       "- Tokens: /docs/tokens/color/",
       "- Every page as markdown: /docs/llms.txt",
       "- MCP: https://psi.kurkin.de/mcp",

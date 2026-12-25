@@ -6,53 +6,20 @@ import TokenSwatch from "../../../components/TokenSwatch.astro";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@handamade/psi-react";
 import { tokenPages, type TokenPage } from "../../../content/token-pages";
 import { tokenPageMd } from "../../../lib/markdown";
-import { THEMES, colorTokens, guidance, kebab, resolved } from "../../../lib/tokens";
+import { mdToHtml, splitSections } from "../../../lib/render-md";
+import { THEMES, colorTokens, resolved } from "../../../lib/tokens";
 
 export function getStaticPaths() {
   return tokenPages.map((page) => ({ params: { group: page.slug }, props: { page } }));
 }
 
+// The page draws its markdown twin (D217), so its words are written once, in
+// @handamade/psi-docs. Two tables are drawn here instead, because they show
+// what markdown cannot: the swatches and the type samples.
 const { page } = Astro.props as { page: TokenPage };
-const r = resolved("light");
-const g = guidance();
-const sections: Record<TokenPage["slug"], { slug: string; text: string }[]> = {
-  color: [
-    { slug: "semantic-colours", text: "Semantic colours" },
-    { slug: "charts", text: "Charts" },
-  ],
-  typography: [{ slug: "text-styles", text: "Text styles" }],
-  display: [{ slug: "display-styles", text: "Display styles" }],
-  spacing: [
-    { slug: "space", text: "Space" },
-    { slug: "size", text: "Size" },
-    { slug: "radius", text: "Radius" },
-    { slug: "focus-ring", text: "Focus ring" },
-    { slug: "border-width", text: "Border width" },
-    { slug: "disabled-look", text: "Disabled look" },
-  ],
-  motion: [
-    { slug: "presets", text: "Presets" },
-    { slug: "durations", text: "Durations" },
-    { slug: "easings", text: "Easings" },
-  ],
-  layout: [
-    { slug: "breakpoints", text: "Breakpoints" },
-    { slug: "container", text: "Container" },
-    { slug: "z-index", text: "Z-index" },
-    { slug: "elevation", text: "Elevation" },
-  ],
-};
-const headings = sections[page.slug].map((s) => ({ depth: 2, ...s }));
-const scaleSections = [
-  ["space", "Space", r.scales.space, "--psi-space-"],
-  ["size", "Size", r.scales.size, "--psi-size-"],
-  ["radius", "Radius", r.scales.radius, "--psi-radius-"],
-] as const;
-const layoutSections = [
-  ["breakpoints", "Breakpoints", r.scales.layout.breakpoints],
-  ["container", "Container", r.scales.layout.container],
-  ["z-index", "Z-index", r.scales.layout.zIndex],
-] as const;
+const source = tokenPageMd(page);
+const sections = splitSections(source);
+const headings = sections.flatMap((s) => (s.depth === 0 ? [] : [{ depth: s.depth, slug: s.slug, text: s.text }]));
 ---
 
 <DocsLayout
@@ -60,353 +27,66 @@ const layoutSections = [
   description={`Psi's ${page.title.toLowerCase()} tokens, with their values in every theme.`}
   headings={headings}
   mdHref={`/docs/tokens/${page.slug}.md`}
-  mdSource={tokenPageMd(page)}
+  mdSource={source}
 >
   {
-    page.slug === "color" && (
+    sections.map((s) => (
       <>
-        <p>
-          Every semantic colour is an OKLCH formula over the theme's anchors, so a theme is a few inputs, not a
-          palette. Values below are each formula resolved in the four built-in themes.
-        </p>
-        <p>
-          <code>--psi-transparent</code> is no paint. Set a component's <code>-bg</code>, <code>-fg</code> or{" "}
-          <code>-border</code> token to it to turn that surface, mark or line off without a literal value.
-          Not for what must stay visible: a field's border, a menu's or a dialog's surface, a focus ring; the gates do
-          not catch those.
-        </p>
-        <HeadingAnchor level={2} id="semantic-colours">Semantic colours</HeadingAnchor>
-        <ScrollRegion label="Semantic colours by theme">
-          <Table size={48}>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Token</TableHeaderCell>
-                <TableHeaderCell>Formula</TableHeaderCell>
-                {THEMES.map((t) => <TableHeaderCell>{t}</TableHeaderCell>)}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {colorTokens().map((tok) => (
+        {s.depth !== 0 && <HeadingAnchor level={s.depth} id={s.slug}>{s.text}</HeadingAnchor>}
+        {s.slug === "semantic-colours" ? (
+          <ScrollRegion label="Semantic colours by theme">
+            <Table size={48}>
+              <TableHead>
                 <TableRow>
-                  <TableCell><code>{tok.cssVar}</code></TableCell>
-                  <TableCell><code>{tok.formula}</code></TableCell>
-                  {THEMES.map((t) => (
-                    <TableCell>
-                      <TokenSwatch cssVar={tok.cssVar} theme={t} />
-                      <code class="token-value">{tok.byTheme[t].hex}</code>
-                      <code class="token-value">{tok.byTheme[t].oklch}</code>
-                    </TableCell>
-                  ))}
+                  <TableHeaderCell>Token</TableHeaderCell>
+                  <TableHeaderCell>Formula</TableHeaderCell>
+                  {THEMES.map((t) => <TableHeaderCell>{t}</TableHeaderCell>)}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </ScrollRegion>
-        <HeadingAnchor level={2} id="charts">Charts</HeadingAnchor>
-        <p>
-          Six series, <code>--psi-chart-series-1</code> to <code>--psi-chart-series-6</code>, solved for each theme.
-          Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and
-          with protanopia, deuteranopia and tritanopia simulated. Psi's build fails any of its own themes that would break either
-          rule. A theme you build fails on the first; on the second it builds, with a warning naming the closest pair.
-        </p>
-        <ul>
-          <li>Use the series in order, 1 to 6.</li>
-          <li>
-            Never use a series to mean good, bad or warning. Use <code>--psi-chart-up</code>,{" "}
-            <code>--psi-chart-down</code> and <code>--psi-chart-warning</code>, each with a sign or an arrow beside the
-            colour.
-          </li>
-          <li>
-            Past six categories, group the rest as Other in <code>--psi-chart-muted</code>, or label marks directly. It clears 3:1 on the page and a Panel or Card, and is told apart from the series by
-            position and label, not hue.
-          </li>
-          <li>
-            <code>--psi-chart-axis</code>, <code>--psi-chart-grid</code>, <code>--psi-chart-baseline</code> and{" "}
-            <code>--psi-chart-surface</code> are for tick labels, gridlines, the zero line and the ring around a dot.
-          </li>
-          <li>The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check it yourself.</li>
-          <li>
-            Changed in 0.45.0: <code>--psi-chart-muted</code> aliases <code>--psi-border-control</code> (was
-            <code>--psi-fg-tertiary</code>, under 3:1 in light and acme).
-          </li>
-        </ul>
-        <HeadingAnchor level={2} id="up-down-buy-and-sell">Up, down, buy and sell</HeadingAnchor>
-        <p>
-          Three tokens for each meaning, here with <code>up</code>; <code>down</code>, <code>buy</code> and{" "}
-          <code>sell</code> are named the same way:
-        </p>
-        <ul>
-          <li><code>--psi-data-up</code>: a mark, or text on the page and a Panel or Card. The charts use it.</li>
-          <li>
-            <code>--psi-fg-up</code>: text anywhere, table rows and the tints below included. The utility is{" "}
-            <code>.psi-fg-up</code>.
-          </li>
-          <li><code>--psi-fill-tint-up</code>: a wash behind text.</li>
-        </ul>
-        <p>
-          Text clears 4.5:1 on the page, on a table row at rest, hovered and selected, and on every one of the tints. Up
-          and down, and buy and sell, stay ΔE 7 or more apart with normal vision and with three colour-vision
-          deficiencies simulated. The tints do not, so show a sign or an arrow as well.
-        </p>
-        <p>
-          <code>data-psi-direction</code> on any element picks other colours for up and down: <code>green-up</code> (the
-          default), <code>red-up</code> or <code>blue-up</code>, which is blue and orange. The values above are{" "}
-          <code>green-up</code>. Buy and sell do not change with it.
-        </p>
-        <p>
-          Changed in 0.47.0: <code>--psi-chart-up</code> and <code>--psi-chart-down</code> alias{" "}
-          <code>--psi-data-up</code> and <code>--psi-data-down</code> (were <code>--psi-fg-success</code> and{" "}
-          <code>--psi-fg-danger</code>). To recolour them, override the new ones.
-        </p>
-      </>
-    )
-  }
-
-  {
-    page.slug === "typography" && (
-      <>
-        <p>
-          Text styles are <code>--psi-text-&#123;size&#125;-&#123;lineHeight&#125;-&#123;weight&#125;</code>,
-          shorthand <code>font</code> values. Defaults by role:
-        </p>
-        <ul>
-          {Object.entries(g.typographyDefaults).map(([role, combo]) => (
-            <li><code>{role}</code>: <code>--psi-text-{combo}</code></li>
-          ))}
-        </ul>
-        <p>
-          Every style also has its parts, for a library that takes them apart: add <code>-size</code>,{" "}
-          <code>-line</code> or <code>-weight</code> to its name, as in <code>--psi-text-14-20-medium-size</code>.
-        </p>
-        <p>
-          A name that starts with <code>heading</code>, <code>display</code>, <code>serif</code> or <code>mono</code> is
-          in that font, and the rest are in the sans font. A page or a theme sets the fonts: see{" "}
-          <a class="psi-link" href="/docs/get-started/theming/#fonts">Fonts</a>.
-        </p>
-        <HeadingAnchor level={2} id="text-styles">Text styles</HeadingAnchor>
-        <ScrollRegion label="Text styles">
-          <Table size={48}>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Token</TableHeaderCell>
-                <TableHeaderCell>Size / line</TableHeaderCell>
-                <TableHeaderCell>Weight</TableHeaderCell>
-                <TableHeaderCell>Sample</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {r.typography.map((t) => (
+              </TableHead>
+              <TableBody>
+                {colorTokens().map((tok) => (
+                  <TableRow>
+                    <TableCell><code>{tok.cssVar}</code></TableCell>
+                    <TableCell><code>{tok.formula}</code></TableCell>
+                    {THEMES.map((t) => (
+                      <TableCell>
+                        <TokenSwatch cssVar={tok.cssVar} theme={t} />
+                        <code class="token-value">{tok.byTheme[t].hex}</code>
+                        <code class="token-value">{tok.byTheme[t].oklch}</code>
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ScrollRegion>
+        ) : s.slug === "text-styles" ? (
+          <ScrollRegion label="Text styles">
+            <Table size={48}>
+              <TableHead>
                 <TableRow>
-                  <TableCell><code>--psi-text-{t.name}</code></TableCell>
-                  <TableCell>{t.fontSize}/{t.lineHeight}</TableCell>
-                  <TableCell>{t.weight} ({t.cssWeight})</TableCell>
-                  <TableCell><span style={`font: var(--psi-text-${t.name})`}>Sphinx of black quartz</span></TableCell>
+                  <TableHeaderCell>Token</TableHeaderCell>
+                  <TableHeaderCell>Size / line</TableHeaderCell>
+                  <TableHeaderCell>Weight</TableHeaderCell>
+                  <TableHeaderCell>Sample</TableHeaderCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </ScrollRegion>
+              </TableHead>
+              <TableBody>
+                {resolved("light").typography.map((t) => (
+                  <TableRow>
+                    <TableCell><code>--psi-text-{t.name}</code></TableCell>
+                    <TableCell>{t.fontSize}/{t.lineHeight}</TableCell>
+                    <TableCell>{t.weight} ({t.cssWeight})</TableCell>
+                    <TableCell><span style={`font: var(--psi-text-${t.name})`}>Sphinx of black quartz</span></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ScrollRegion>
+        ) : (
+          <Fragment set:html={mdToHtml(s.md, s.text || page.title)} />
+        )}
       </>
-    )
-  }
-
-  {
-    page.slug === "display" && (
-      <>
-        <HeadingAnchor level={2} id="display-styles">Display styles</HeadingAnchor>
-        <ScrollRegion label="Display styles">
-          <Table size={48}>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Name</TableHeaderCell>
-                <TableHeaderCell>Min–max px</TableHeaderCell>
-                <TableHeaderCell>vw</TableHeaderCell>
-                <TableHeaderCell>Line height</TableHeaderCell>
-                <TableHeaderCell>Weight</TableHeaderCell>
-                <TableHeaderCell>Tracking</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {r.display.map((d) => (
-                <TableRow>
-                  <TableCell><code>{d.name}</code></TableCell>
-                  <TableCell>{d.min}–{d.max}</TableCell>
-                  <TableCell>{d.vw}</TableCell>
-                  <TableCell>{d.lineHeight}</TableCell>
-                  <TableCell>{d.weight} ({d.cssWeight})</TableCell>
-                  <TableCell>{d.tracking}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </ScrollRegion>
-      </>
-    )
-  }
-
-  {
-    page.slug === "spacing" && (
-      <>
-        <p>{g.geometry.note}</p>
-        <p>Control sizes: {g.geometry.sizes.map((s) => <code class="token-chip">{s}</code>)}</p>
-        <p>
-          Scale names are pixel-true: <code>--psi-space-8</code> is 8px. The space scale also feeds the{" "}
-          {Object.entries(r.scales.scopes).map(([scale, fams]) => `${scale} → ${fams.join(", ")}`).join("; ")} utility
-          families, for example <code>.psi-gap-8</code>.
-        </p>
-        {scaleSections.map(([id, label, values, prefix]) => (
-          <>
-            <HeadingAnchor level={2} id={id}>{label}</HeadingAnchor>
-            <p>{values.map((v) => <code class="token-chip">{prefix}{v}</code>)}</p>
-            {id === "radius" && (
-              <>
-                <p>{g.geometry.off}</p>
-                <HeadingAnchor level={3} id="nested-corners">Nested corners</HeadingAnchor>
-                <p>{g.geometry.nestedCorners.rule}</p>
-                <ScrollRegion label="Radius pairs for nested corners">
-                  <Table size={48}>
-                    <TableHead>
-                      <TableRow>
-                        <TableHeaderCell>Inner radius</TableHeaderCell>
-                        <TableHeaderCell>Padding</TableHeaderCell>
-                        <TableHeaderCell>Outer radius</TableHeaderCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {g.geometry.nestedCorners.pairs.map((p) => (
-                        <TableRow>
-                          <TableCell>{p.inner}px</TableCell>
-                          <TableCell>{p.padding}px</TableCell>
-                          <TableCell>{p.outer}px</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </ScrollRegion>
-              </>
-            )}
-          </>
-        ))}
-        <HeadingAnchor level={2} id="focus-ring">Focus ring</HeadingAnchor>
-        <ul>
-          {Object.entries(r.scales.focusRing).map(([k, v]) => (
-            <li><code>--psi-focus-ring-{kebab(k)}</code>: {v}px</li>
-          ))}
-        </ul>
-        <HeadingAnchor level={2} id="border-width">Border width</HeadingAnchor>
-        <ul>
-          <li><code>--psi-border-width</code>: {r.scales.borderWidth}px</li>
-        </ul>
-        <p>
-          The width of every border Psi draws. Use it for your own:{" "}
-          <code>border: var(--psi-border-width) solid var(--psi-border-faint)</code>. A theme may set it, at 1px or
-          more.
-        </p>
-        <HeadingAnchor level={2} id="disabled-look">Disabled look</HeadingAnchor>
-        <ul>
-          <li><code>--psi-disabled-opacity</code>: {r.scales.disabledOpacity}</li>
-        </ul>
-        <p>
-          How much of a disabled control shows. Every control Psi fades reads it, and so does{" "}
-          <code>.psi-control</code>; use it for your own: <code>opacity: var(--psi-disabled-opacity)</code>. A theme may
-          set it, above 0 and up to 1. A control that keeps focus while it is off shows at least 0.7 of itself while it
-          has the focus ring.
-        </p>
-      </>
-    )
-  }
-
-  {
-    page.slug === "motion" && (
-      <>
-        <p>
-          Under <code>prefers-reduced-motion: reduce</code>, every <code>--psi-duration-*</code> token resolves to{" "}
-          <code>0.01ms</code>, so anything driven by a duration token effectively stops animating. The presets alias
-          the durations, so they stop too. Drive transitions and animations with a preset rather than hardcoded
-          times.
-        </p>
-        <HeadingAnchor level={2} id="presets">Presets</HeadingAnchor>
-        <p>
-          A preset is a duration and an easing chosen together, named by what the motion is for (D141). Each is two
-          tokens, so a component's own motion tokens can point at either half. Every transition in Psi's components
-          binds one. Pick by intent, not by speed.
-        </p>
-        <ul>
-          {Object.entries(r.scales.motion.presets).map(([name, p]) => (
-            <li>
-              <strong>{name}</strong>: <code>{p.durationToken}</code> and <code>{p.easeToken}</code>, aliasing{" "}
-              <code>--psi-duration-{p.duration}</code> and <code>--psi-ease-{p.ease}</code>. {p.intent}
-            </li>
-          ))}
-        </ul>
-        <p>
-          A theme's <code>componentOverrides</code> value for a <code>*-duration</code> token must be a duration token or a
-          preset's duration, so no theme can opt out of reduced motion.
-        </p>
-        <p>{g.motion.exceptions.note}</p>
-        <ul>
-          {g.motion.exceptions.list.map((e) => (
-            <li>{e.what}: {e.motion}. {e.why}</li>
-          ))}
-        </ul>
-        <HeadingAnchor level={2} id="durations">Durations</HeadingAnchor>
-        <p>{r.scales.motion.durations.map((d) => <code class="token-chip">--psi-duration-{d}</code>)}</p>
-        <HeadingAnchor level={2} id="easings">Easings</HeadingAnchor>
-        <ul>
-          {Object.entries(r.scales.motion.easings).map(([k, v]) => (
-            <li><code>--psi-ease-{k}</code>: <code>{v}</code></li>
-          ))}
-        </ul>
-      </>
-    )
-  }
-
-  {
-    page.slug === "layout" && (
-      <>
-        <p>{g.layout.note}</p>
-        {layoutSections.map(([id, label, values]) => (
-          <>
-            <HeadingAnchor level={2} id={id}>{label}</HeadingAnchor>
-            {id === "container" && <p>{g.layout.container}</p>}
-            <ul>
-              {Object.entries(values).map(([k, v]) => (
-                <li><code>{k}</code>: {v}</li>
-              ))}
-            </ul>
-          </>
-        ))}
-        <HeadingAnchor level={2} id="elevation">Elevation</HeadingAnchor>
-        <p>
-          A level is a shadow on a surface and its border, never in place of the border: forced-colours mode drops
-          shadows, and a bordered surface keeps its layer visible through the border (Tooltip has no border and relies on
-          forced colours' own contrast). Bind a level through a component token, such as{" "}
-          <code>--psi-toast-shadow: var(--psi-shadow-overlay)</code>.
-        </p>
-        <ul>
-          <li><strong>flat</strong>: no shadow. The page, a Card at rest, a Table.</li>
-          <li><code>--psi-shadow-raised</code>: Panel, Switch's thumb, a Card with <code>hoverLift</code> while it is lifted.</li>
-          <li><code>--psi-shadow-overlay</code>: Menu, Popover, the Combobox popup, Toast, Tooltip, and anything that floats over content.</li>
-          <li><code>--psi-shadow-modal</code>: Dialog, over <code>--psi-scrim-heavy</code>.</li>
-        </ul>
-        <p>
-          Anything that floats over content is overlay, transient or not: a pinned view or an always-visible floating
-          control is overlay. A node on a canvas is raised. An empty placeholder is flat.
-        </p>
-        <p>
-          Elevation is how high a surface looks; <code>--psi-z-*</code> is what paints over what. Raised pairs with{" "}
-          <code>--psi-z-sticky</code> when it is sticky, overlay and modal with <code>--psi-z-overlay</code>, and a tooltip
-          of your own with <code>--psi-z-tooltip</code> (<code>Tooltip</code> is in the top layer and reads none). Neither
-          is derived from the other.
-        </p>
-        <p>
-          One light lights the page. <code>--psi-light-x</code> and <code>--psi-light-y</code> default to{" "}
-          {r.scales.elevation.light.x} and {r.scales.elevation.light.y}: shadows fall down and a little to the right,
-          and the top and left edges are lit. Set both on <code>:root</code> to move the light. A value set on an element
-          below it does not reach the levels unless that element carries <code>data-psi-theme</code>.{" "}
-          <code>--psi-shadow-highlight: transparent</code> on <code>:root</code> drops the lit edge.
-        </p>
-      </>
-    )
+    ))
   }
 </DocsLayout>

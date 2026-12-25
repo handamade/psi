@@ -2,9 +2,10 @@
 import { CanopyIsland } from "./CanopyIsland";
 import { canopy } from "../examples/canopy";
 import { highlight } from "../lib/highlight";
+import { componentLinks } from "../lib/link-components";
 import { componentCount } from "virtual:psi-facts";
 
-const sourceHtml = await highlight(canopy.source, "tsx");
+const sourceHtml = await highlight(canopy.source, "tsx", componentLinks(canopy.source));
 ---
 <section class="home-section" aria-labelledby="built-h">
   <h2 id="built-h">Built only from Psi</h2>

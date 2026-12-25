@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button, Dialog, IconButton, IconGitHub, IconMenu, IconMonitor, IconMoon, IconSearch, IconSun, Link, Menu, MenuRadioGroup, MenuRadioItem, SegmentedControl, Segment } from "@handamade/psi-react";
+import { Button, Dialog, IconButton, IconGitHub, IconMenu, IconMonitor, IconMoon, IconSearch, IconSun, Link, Menu, MenuRadioGroup, MenuRadioItem, NavBar, SegmentedControl, Segment } from "@handamade/psi-react";
 
 import { releaseVersion } from "virtual:psi-facts";
 
@@ -8,6 +8,7 @@ import { OPEN_SEARCH_EVENT } from "../lib/search";
 import { REPO_URL, STORYBOOK_BASE } from "../lib/storybook";
 import { PsiLogo } from "../PsiLogo";
 import { useModePref, type ModePref } from "../theme";
+import { useMatchMedia, WIDE } from "./useWide";
 
 const PAGES = [
   ["Docs", "/docs/"],
@@ -44,12 +45,18 @@ function sectionOf(path: string): string | undefined {
     .sort((a, b) => b.length - a.length)[0];
 }
 
-export function SiteChrome({ currentPath, sidebar }: {
-  /** This page's address, for the mark in the bottom bar. Left out where the page is in no section. */
+export function SiteChrome({ currentPath, surface = "scrolled", sidebar }: {
+  /** This page's address, for the mark in the header and the bottom bar. Left out where the page is in no section. */
   currentPath?: string;
+  /** NavBar's. The docs shell has a sidebar to part from, so it passes "always". */
+  surface?: "always" | "scrolled";
   sidebar?: { open: boolean; onToggle: () => void; id: string };
 } = {}) {
   const section = currentPath && sectionOf(currentPath);
+  const current = (href: string) => (href !== section ? undefined : href === currentPath ? "page" : "true");
+  // The bottom bar has the page links below 960px. Wide on the server, and
+  // chrome.css hides them there until this runs, so nothing flashes.
+  const wide = useMatchMedia(WIDE, true);
   // `shown`, not the stored preference: a derived brand can paint its own mode
   // over an explicit one, and the control must say what the page is.
   const [, , setPref, , shown] = useModePref();
@@ -58,15 +65,6 @@ export function SiteChrome({ currentPath, sidebar }: {
   const [searchOpen, setSearchOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
 
-  // The bar draws its surface only once the page has moved under it. The docs
-  // shell scrolls inside itself, so there the stylesheet draws it always.
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   const menuButton = useRef<HTMLButtonElement>(null);
 
   // Ctrl+K is kill-line in a macOS text field, so Apple platforms get Meta+K
@@ -114,16 +112,14 @@ export function SiteChrome({ currentPath, sidebar }: {
   return (
     <>
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <header className="site-header" data-scrolled={scrolled || undefined}>
-        <a className="wordmark" href="/" aria-label="Psi, home">
-          <PsiLogo height={16} />
-        </a>
-        <nav className="site-nav" aria-label="Site">
-          {PAGES.map(([label, href]) => (
-            <a key={href} href={href}>{label}</a>
-          ))}
-        </nav>
-        <div className="site-header-tools">
+      <NavBar
+        className="site-header"
+        fluid
+        linksAlign="center"
+        surface={surface}
+        navLabel="Site"
+        brand={<a className="wordmark" href="/" aria-label="Psi, home"><PsiLogo height={16} /></a>}
+        actions={<div className="site-header-tools">
           <IconButton size={32} variant="ghost" aria-label="Search" onClick={() => setSearchOpen(true)} aria-keyshortcuts={apple ? "Meta+K" : "Control+K"}>
             <IconSearch size={16} aria-hidden="true" />
           </IconButton>
@@ -138,12 +134,16 @@ export function SiteChrome({ currentPath, sidebar }: {
               <IconGitHub size={16} aria-hidden="true" />
             </IconButton>
           </span>
-        </div>
-      </header>
+        </div>}
+      >
+        {wide && PAGES.map(([label, href]) => (
+          <a key={href} className="site-page-link" href={href} aria-current={current(href)}>{label}</a>
+        ))}
+      </NavBar>
 
       <nav className="site-bottom-bar" aria-label="Site, bottom">
         {PAGES.map(([label, href]) => (
-          <a key={href} href={href} aria-current={href !== section ? undefined : href === currentPath ? "page" : "true"}>{label}</a>
+          <a key={href} href={href} aria-current={current(href)}>{label}</a>
         ))}
         <button ref={menuButton} type="button" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(true)}>
           <IconMenu size={16} aria-hidden="true" />

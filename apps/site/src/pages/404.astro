@@ -8,8 +8,7 @@ import { NotFoundActions } from "../home/NotFoundActions";
 import SiteFooter from "../home/SiteFooter.astro";
 import "../styles/home.css";
 ---
-<Base title="Page not found — Psi" description="There is no page at this address.">
-  <meta slot="head" name="robots" content="noindex" />
+<Base indexed={false} title="Page not found — Psi" description="There is no page at this address.">
   <div class="not-found">
     <SkipLink href="#main">Skip to content</SkipLink>
     <SiteChrome client:load />

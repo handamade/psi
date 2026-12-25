@@ -24,7 +24,7 @@ export function DocsShell({
       <AppShell
         className="docs-shell"
         skipLink={<SkipLink href="#main">Skip to content</SkipLink>}
-        header={<SiteChrome currentPath={currentPath} sidebar={nav && { open: expanded, onToggle: toggle, id: "docs-sidebar" }} />}
+        header={<SiteChrome currentPath={currentPath} surface="always" sidebar={nav && { open: expanded, onToggle: toggle, id: "docs-sidebar" }} />}
         sidebar={nav && <DocsNav nav={nav} currentPath={currentPath} />}
         sidebarId="docs-sidebar"
         sidebarOpen={sidebarOpen}

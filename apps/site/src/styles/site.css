@@ -2,13 +2,13 @@
  * Site styles (homepage). Everything colored derives from --psi-* tokens so
  * every built-in theme restyles the whole page. Site-scale primitives the token
  * package deliberately doesn't ship (containers, display type, shadows,
- * breakpoints, motion) are defined here as --promo-* on top of the system.
+ * breakpoints, motion) are defined here as --site-* on top of the system.
  */
 
 :root {
-  --promo-hairline: color-mix(in oklab, var(--psi-fg-primary) 12%, transparent);
-  --promo-hairline-faint: color-mix(in oklab, var(--psi-fg-primary) 6%, transparent);
-  --promo-shadow-1:
+  --site-hairline: color-mix(in oklab, var(--psi-fg-primary) 12%, transparent);
+  --site-hairline-faint: color-mix(in oklab, var(--psi-fg-primary) 6%, transparent);
+  --site-shadow-1:
     0 1px 2px color-mix(in oklab, var(--psi-fg-primary) 7%, transparent),
     0 12px 32px color-mix(in oklab, var(--psi-fg-primary) 7%, transparent);
 }

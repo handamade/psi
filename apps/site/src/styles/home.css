@@ -1,9 +1,9 @@
 /* Theme console (the hero's card) */
 .console-card {
-  border: 1px solid var(--promo-hairline);
+  border: 1px solid var(--site-hairline);
   border-radius: var(--psi-radius-12);
   background: var(--psi-bg-secondary);
-  box-shadow: var(--promo-shadow-1);
+  box-shadow: var(--site-shadow-1);
   overflow: hidden;
 }
 
@@ -12,14 +12,14 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--psi-space-12) var(--psi-space-20);
-  border-bottom: 1px solid var(--promo-hairline-faint);
+  border-bottom: 1px solid var(--site-hairline-faint);
 }
 
 .console-prompt {
   display: flex;
   gap: var(--psi-space-8);
   padding: var(--psi-space-16) var(--psi-space-20);
-  border-bottom: 1px dashed var(--promo-hairline-faint);
+  border-bottom: 1px dashed var(--site-hairline-faint);
 }
 
 .console-prompt input {
@@ -41,7 +41,7 @@
   justify-content: space-between;
   gap: var(--psi-space-12);
   padding: var(--psi-space-16) var(--psi-space-20);
-  border-top: 1px dashed var(--promo-hairline-faint);
+  border-top: 1px dashed var(--site-hairline-faint);
 }
 
 /* The vector name can run to 48 chars — long enough on its own to overflow
@@ -65,7 +65,7 @@
 
 .derive {
   padding: var(--psi-space-16) var(--psi-space-20) var(--psi-space-20);
-  border-top: 1px dashed var(--promo-hairline);
+  border-top: 1px dashed var(--site-hairline);
   display: grid;
   gap: var(--psi-space-12);
 }

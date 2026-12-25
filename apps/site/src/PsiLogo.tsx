@@ -1,5 +1,5 @@
-/** The Psi logo: mark and letters as one filled shape. Inline for the same
- * reasons as PsiMark: no extra request, and `currentColor` follows the theme. */
+/** The Psi logo: mark and letters as one filled shape. Inline, so it is
+ * no extra request and `currentColor` follows the theme. */
 export function PsiLogo({ height = 20 }: { height?: number }) {
   return (
     <svg height={height} viewBox="0 0 701 202" fill="currentColor" aria-hidden="true" focusable="false" style={{ display: "block", width: "auto" }}>
