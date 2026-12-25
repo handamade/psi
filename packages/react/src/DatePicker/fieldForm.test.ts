@@ -3,7 +3,7 @@ import { fieldForm, momentSetting, place } from "./fieldForm.js";
 import type { FormOptions } from "./fieldForm.js";
 
 const form = (options: Partial<FormOptions> = {}) =>
-  fieldForm({ locale: "en-GB", format: undefined, today: "2026-12-24", min: null, max: null, time: "minute", defaultTime: "00:00", ...options });
+  fieldForm({ locale: "en-GB", format: undefined, today: "2026-12-24", min: null, max: null, time: "minute", fallbackTime: "00:00", ...options });
 const LOCALES =
   "af am ar ar-EG ar-MA az bg bn bs ca cs cy da de de-AT el en-AU en-CA en-GB en-IN en-US en-US-u-hc-h23 en-ZA es es-MX es-US et eu fa fi fil fr fr-CA gl gu he hi hr hu hy id is it ja ka kk km kn ko ky lo lt lv mk ml mn mr ms my nb ne nl pa pl pt-BR pt-PT ro ru si sk sl sq sr sv sw ta te th tr uk ur uz vi zh-CN zh-HK zh-TW zu".split(" ");
 
@@ -67,7 +67,7 @@ describe("a date and a time in one field (D210)", () => {
   });
 
   it("fills in what is missing once the text is finished", () => {
-    const { read } = form({ time: "second", defaultTime: "23:59:59" });
+    const { read } = form({ time: "second", fallbackTime: "23:59:59" });
     for (const [text, value] of [["24/12/2026", "2026-12-24T23:59:59"], ["24/12/26", "2026-12-24T23:59:59"], ["24/12/2026 14:03", "2026-12-24T14:03:00"], ["24/12/26 14:03:12", "2026-12-24T14:03:12"]] as const) {
       expect(read(text, false)).toBeUndefined();
       expect(read(text, true)).toBe(value);

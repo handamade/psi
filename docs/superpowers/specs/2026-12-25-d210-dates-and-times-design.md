@@ -31,7 +31,7 @@ branch at spec time.
 - **A date without a time** is the start of its day, `00:00`, and at the end of a range the end of its day, `23:59` or
   `23:59:59`. One rule for a day pressed in the calendar, a day typed alone, a `value`, a quick choice, `min` (start) and
   `max` (end). So `{ start: today, end: today }` is all of today with and without a time.
-- `defaultTime="09:00"`, and `defaultTimes={{ start: "09:00", end: "17:00" }}` on a range, replace that time, but not for
+- `fallbackTime="09:00"`, and `fallbackTimes={{ start: "09:00", end: "17:00" }}` on a range, replace that time, but not for
   `min` and `max`. An app whose period ends *before* its end passes `end: "00:00"`.
 - A time that the reader did not give moves into `min` and `max` on that day, so a day that can be pressed is never a
   problem. A typed one never moves.

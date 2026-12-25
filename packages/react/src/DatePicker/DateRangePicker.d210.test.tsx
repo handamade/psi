@@ -38,7 +38,7 @@ describe("DateRangePicker time (D210)", () => {
   });
 
   it("two presses give two days, one report, and stay open for the times", async () => {
-    const { user, onValueChange } = setup({ time: "minute", defaultTimes: { end: "00:00" } });
+    const { user, onValueChange } = setup({ time: "minute", fallbackTimes: { end: "00:00" } });
     await user.click(button());
     await user.click(day("2026-12-28"));
     expect(onValueChange).not.toHaveBeenCalled();

@@ -64,14 +64,14 @@ export interface DatePickerProps
   /** A time beside the date (D210), to the minute or to the second. Every value is
    * then `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone: it is what
    * the clock says, and your app knows whose clock. One that is longer is cut.
-   * A date without a time, in a prop, typed or chosen, gets `defaultTime`. `min`
+   * A date without a time, in a prop, typed or chosen, gets `fallbackTime`. `min`
    * and `max` may have a time too: without one, `min` is the start of its day and
    * `max` the end. The clock of 12 or 24 hours is the locale's; `locale="en-US-u-hc-h23"`
    * sets another. Unset: a date alone. */
   time?: TimePrecision;
   /** The time of a date that has none, `HH:mm` or `HH:mm:ss`, with `time`. It
    * moves into `min` and `max` on their days. @default "00:00" */
-  defaultTime?: string;
+  fallbackTime?: string;
   /** Quick choices (D210): buttons beside the field, which keep the focus.
    * `[{ label: "Today", value: (today) => today }]`. A date outside `min` and
    * `max` is reported and not moved. With them `className` and `style` go to the
@@ -134,7 +134,7 @@ export interface DatePickerProps
 export function DatePicker({
   value, defaultValue = null, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,
-  time, defaultTime, presets, format, clearable = false, problemMessage = defaultProblemMessage,
+  time, fallbackTime, presets, format, clearable = false, problemMessage = defaultProblemMessage,
   size, error = false, showProblem = true, openLabel, clearLabel, timeLabel, doneLabel,
   className, style, name, form, disabled, readOnly, placeholder,
   onChange, onKeyDown, onBlur, ref, ...rest
@@ -150,7 +150,7 @@ export function DatePicker({
   const { locale } = settings;
   // Set in the panel before there is a day for it.
   const [waiting, setWaiting] = useState<string | null>(null);
-  const own = fieldOf(defaultTime, DAY_START, waiting);
+  const own = fieldOf(fallbackTime, DAY_START, waiting);
   const rules = { ...limits, isDateUnavailable };
 
   const inputRef = useRef<HTMLInputElement | null>(null);

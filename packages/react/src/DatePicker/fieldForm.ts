@@ -22,15 +22,15 @@ export function place(day: string, time: string | undefined, { min, max }: Limit
 }
 
 /** A date from a prop, or a date and a time; null without one. A date alone gets
- * `defaultTime`. */
+ * `fallbackTime`. */
 export function momentSetting(
   component: string,
   value: string | null | undefined,
   precision: TimePrecision | undefined,
-  defaultTime: string,
+  fallbackTime: string,
 ): string | null {
   if (precision === undefined || value === undefined || value === null || value === "") return dateSetting(component, value);
-  const time = value.length === 10 ? defaultTime : value[10] === "T" ? fitTime(timeOf(value), precision) : null;
+  const time = value.length === 10 ? fallbackTime : value[10] === "T" ? fitTime(timeOf(value), precision) : null;
   if (isIsoDate(dayOf(value)) && time !== null) return `${dayOf(value)}T${time}`;
   reportSetting(component, value, 'a date and time. Pass YYYY-MM-DDTHH:mm, such as "2026-12-31T14:30", with no zone, or null for none.');
   return null;
@@ -44,7 +44,7 @@ export interface FormOptions extends Limits {
   /** Undefined for a date alone. */
   time: TimePrecision | undefined;
   /** The time of a date typed alone. */
-  defaultTime: string;
+  fallbackTime: string;
 }
 
 /** How one field's text and value belong together. */
@@ -65,7 +65,7 @@ const PLAIN = /^(\d{4}-\d{2}-\d{2})([T ])(\d{2}:\d{2}(?::\d{2})?)$/;
 /** A date, then a time, which may have its word for the half of the day first. */
 const BOTH = /^(.+?)[\s,]+((?:[^\d\s.,/-]\D*)?\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?!\d)\D*)$/;
 
-export function fieldForm({ locale, format, today, min, max, time, defaultTime }: FormOptions): FieldForm {
+export function fieldForm({ locale, format, today, min, max, time, fallbackTime }: FormOptions): FieldForm {
   const date = patternOf(locale, format);
   const key = `${locale ?? ""}|${format ?? ""}|${time ?? ""}`;
   const dates = { today, min: min && dayOf(min), max: max && dayOf(max) };
@@ -88,7 +88,7 @@ export function fieldForm({ locale, format, today, min, max, time, defaultTime }
   return {
     key,
     placeholder: `${hint} ${timePlaceholder(clock, locale, time)}`,
-    fit: (value) => `${dayOf(value)}T${fitTime(timeOf(value), time) ?? defaultTime}`,
+    fit: (value) => `${dayOf(value)}T${fitTime(timeOf(value), time) ?? fallbackTime}`,
     write: (value) => `${writeDate(dayOf(value), date)} ${writeTime(timeOf(value), clock)}`,
     read: (text, settled) => {
       const plain = plainText(text, date.numerals).trim();
@@ -98,7 +98,7 @@ export function fieldForm({ locale, format, today, min, max, time, defaultTime }
         return readBoth(machine[1]!, machine[3]!, settled, true);
       }
       const alone = readDate(plain, date, { ...dates, settled });
-      if (alone) return settled ? place(alone, defaultTime, { min, max }) : undefined;
+      if (alone) return settled ? place(alone, fallbackTime, { min, max }) : undefined;
       const both = BOTH.exec(plain);
       return both ? readBoth(both[1]!, both[2]!, settled, false) : undefined;
     },

@@ -35,14 +35,14 @@ export function usePickerSettings({ component, settings: own, format: ownFormat,
   return {
     settings,
     limits,
-    /** One field: `defaultTime` is that of a date without one, `fallback` the
+    /** One field: `fallbackTime` is that of a date without one, `fallback` the
      * time when the app sets none, `waiting` one that was set in the panel for a
      * day still to come. */
-    fieldOf: (defaultTime: string | undefined, fallback: string, waiting?: string | null) => {
-      const given = defaultTime === undefined ? null : fitTime(defaultTime, time ?? "second");
-      if (defaultTime !== undefined && given === null) reportSetting(component, defaultTime, 'a time. Pass HH:mm, such as "09:00".');
+    fieldOf: (fallbackTime: string | undefined, fallback: string, waiting?: string | null) => {
+      const given = fallbackTime === undefined ? null : fitTime(fallbackTime, time ?? "second");
+      if (fallbackTime !== undefined && given === null) reportSetting(component, fallbackTime, 'a time. Pass HH:mm, such as "09:00".');
       const whole = given ?? fitTime(fallback, time ?? "second")!;
-      const form = fieldForm({ locale, format, today: settings.today, time, defaultTime: waiting ?? whole, ...limits });
+      const form = fieldForm({ locale, format, today: settings.today, time, fallbackTime: waiting ?? whole, ...limits });
       const samples = SAMPLES.map(form.fit);
       return {
         form,

@@ -5,7 +5,7 @@
 
 Dates and times, quick choices, and fields your app can empty (D210).
 
-- **`DatePicker` and `DateRangePicker` take a time.** `time="minute"` or `time="second"` puts it beside the date, typed or chosen in the calendar's panel. The value is then `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone. A day chosen without a time starts at 00:00 and, in a range, ends at 23:59; `defaultTime` and `defaultTimes` change that. Where a range does not fit on one line, its end goes under its start.
+- **`DatePicker` and `DateRangePicker` take a time.** `time="minute"` or `time="second"` puts it beside the date, typed or chosen in the calendar's panel. The value is then `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone. A day chosen without a time starts at 00:00 and, in a range, ends at 23:59; `fallbackTime` and `fallbackTimes` change that. Where a range does not fit on one line, its end goes under its start.
 - **Quick choices.** `presets={[{ label: "Last 7 days", value: (today) => … }]}` puts buttons beside the field. A press fills it, clears its error, keeps the focus and is said once.
 - **Why a day is off.** `isDateUnavailable` may return a reason, such as `"Bank holiday"`, in `Calendar` and both pickers. It shows under the days and is read with the day.
 - **Empty a field that holds unreadable text.** In `NumberInput` and both date pickers a change of `value` from `""` to `null`, or back, replaces the text. The Forms guide shows the bindings for React Hook Form, with which `reset()`, `resetField()` and `setValue(name, null)` work.

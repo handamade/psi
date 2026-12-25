@@ -69,9 +69,9 @@ describe("a time that the reader did not give is inside the limits", () => {
     expect(box("Date")).toHaveValue("24/12/2026 08:00");
   });
 
-  it("a `defaultTime` that is none has a message", () => {
+  it("a `fallbackTime` that is none has a message", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    render(single({ time: "minute", defaultTime: "9:00", defaultValue: "2026-12-24" }));
+    render(single({ time: "minute", fallbackTime: "9:00", defaultValue: "2026-12-24" }));
     expect(error).toHaveBeenCalledWith(expect.stringMatching(/DatePicker: "9:00" is not a time/));
   });
 });

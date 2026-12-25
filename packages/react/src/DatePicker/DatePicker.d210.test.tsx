@@ -51,8 +51,8 @@ describe("DatePicker time: the field (D210)", () => {
     expect(onProblemChange).not.toHaveBeenCalled();
   });
 
-  it("takes `defaultTime`, for a prop too, and holds it inside the limits", async () => {
-    const { user, onValueChange } = setup({ time: "minute", defaultTime: "09:00", defaultValue: "2026-12-24", min: "2026-12-10T10:30" });
+  it("takes `fallbackTime`, for a prop too, and holds it inside the limits", async () => {
+    const { user, onValueChange } = setup({ time: "minute", fallbackTime: "09:00", defaultValue: "2026-12-24", min: "2026-12-10T10:30" });
     expect(field()).toHaveValue("24/12/2026 09:00");
     await user.clear(field());
     await user.type(field(), "10/12/2026{Enter}");

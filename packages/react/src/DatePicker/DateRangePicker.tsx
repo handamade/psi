@@ -69,7 +69,7 @@ export interface DateRangePickerProps
   /** The times of dates that have none, with `time`: `{ start: "09:00", end:
    * "17:00" }`. A range that ends before its end, and not with it, takes `{ end:
    * "00:00" }`. @default { start: "00:00", end: "23:59" } */
-  defaultTimes?: { start?: string; end?: string };
+  fallbackTimes?: { start?: string; end?: string };
   /** Quick choices (D210): buttons beside the fields, which keep the focus.
    * `[{ label: "Today", value: (today) => ({ start: today, end: today }) }]`. A
    * press reports once and says the range once. A range outside `min` and `max`
@@ -149,7 +149,7 @@ const sorted = (a: string, b: string): [string, string] => (a <= b ? [a, b] : [b
 export function DateRangePicker({
   value, defaultValue = NONE, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,
-  time, defaultTimes, presets, format, clearable = false, problemMessage = defaultProblemMessage,
+  time, fallbackTimes, presets, format, clearable = false, problemMessage = defaultProblemMessage,
   size, error = false, showProblem = true, required = false, disabled = false, readOnly = false,
   startName, endName, form, startLabel, endLabel, startHint, endHint, openLabel, clearLabel,
   startTimeLabel, endTimeLabel, doneLabel,
@@ -166,8 +166,8 @@ export function DateRangePicker({
   const { locale } = settings;
   // Set in the panel before there is a day for them.
   const [waiting, setWaiting] = useState<{ start?: string; end?: string }>({});
-  const ownStart = fieldOf(defaultTimes?.start, DAY_START, waiting.start);
-  const ownEnd = fieldOf(defaultTimes?.end, DAY_END, waiting.end);
+  const ownStart = fieldOf(fallbackTimes?.start, DAY_START, waiting.start);
+  const ownEnd = fieldOf(fallbackTimes?.end, DAY_END, waiting.end);
   const rules = { ...limits, isDateUnavailable };
 
   const startRef = useRef<HTMLInputElement | null>(null);

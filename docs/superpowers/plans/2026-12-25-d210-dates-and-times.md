@@ -6,7 +6,7 @@ Spec: `docs/superpowers/specs/2026-12-25-d210-dates-and-times-design.md`. Each s
    and a time: fit, write, read, limits). Round trip in some fifty locales.
 2. **`useDateEntry`** takes a form in place of locale and format, sees a `value` changed from outside, and leaves the keys
    of an input method alone (`internal/isComposing.ts`).
-3. **`DatePicker`**: `time`, `defaultTime`, `TimePanel`, widths. Then **`DateRangePicker`**: `defaultTimes`, two lines.
+3. **`DatePicker`**: `time`, `fallbackTime`, `TimePanel`, widths. Then **`DateRangePicker`**: `fallbackTimes`, two lines.
 4. **`presets`**: `DateBox`, one live region, Toolbar and Field widths.
 5. **Reasons**: `isDateUnavailable`, `MonthView`.
 6. **`NumberInput`**: a changed `value`, 229, `prefix`.
