@@ -24,6 +24,9 @@ export interface ThemeCheck {
   /** The theme's `data-psi-theme` name, `:root` for one an app puts there, or
    * the selector of a theme that stands behind another one, such as `.dark`. */
   theme: string;
+  /** Where these rules apply, such as `@media (prefers-color-scheme: dark)`, when
+   * the CSS has this theme more than once: `:root` can be light, and dark there. */
+  condition?: string;
   /** The custom properties it lacks, in the order a new build writes them.
    * Empty when it has them all. */
   missing: string[];
@@ -130,7 +133,8 @@ function declaredThemes(css: string): DeclaredTheme[] {
     if (rules.length === 0) return;
     const name = written.startsWith("--") ? written : written.toLowerCase();
     const value = rawValue.replace(/!\s*important\s*$/i, "").trim();
-    // An app's own rule outside a layer beats the theme's, which is in one.
+    // An app's own rule outside a layer beats the theme's, which is in one. How
+    // specific a selector is does not count here: among equals the last one wins.
     const layered = open.some((prelude) => /^@layer\b/i.test(prelude));
     const strength = value !== rawValue.trim() ? 2 : layered ? 0 : 1;
     const condition = open.filter((prelude) => prelude.startsWith("@") && !/^@layer\b/i.test(prelude)).join(" ");
@@ -220,19 +224,40 @@ function outdatedValues(theme: DeclaredTheme): OutdatedValue[] {
  * series or a label on a tint, has no such list: build your themes again with
  * each upgrade whatever it says. `fonts` and `componentOverrides` are optional
  * and never missing. Changed in 0.49.0: a theme is found behind any selector,
- * such as `.dark` or `:where([data-psi-theme="x"])`, and `outdated` is new. It
- * throws when the CSS ends inside a block, since a theme after that point would
- * go unseen. */
+ * such as `.dark` or `:where([data-psi-theme="x"])`, and `outdated` is new; a rule
+ * that sets only a few colours of `light`, `dark` or `:root` is no longer taken
+ * for a theme. It throws when the CSS ends inside a block, since a theme after
+ * that point would go unseen. */
 export function checkThemeCss(css: string): ThemeCheck[] {
+  return inspectThemeCss(css).map((found) => {
+    const result: ThemeCheck & { named?: boolean } = { ...found };
+    delete result.named;
+    return result;
+  });
+}
+
+/** Where a rule with a few colours adjusts what a file of Psi's own sets. Under
+ * any other name it is all there is of that theme, as far as one file says. */
+const PSI_OWN = ["light", "dark", ":root"];
+
+/** `checkThemeCss`, and whether `theme` is a name or a selector: `body` is
+ * either. For the command's advice. */
+export function inspectThemeCss(css: string): (ThemeCheck & { named: boolean })[] {
   const required = [...currentValues("light").keys()];
-  // A rule under a selector of the app's own that sets a few colours adjusts a
-  // theme; 0.3.0, the first release, wrote 35 of today's 75 for a whole one.
-  const isTheme = ({ named, values }: DeclaredTheme) => THEME_MARKS.every((mark) => values.has(mark))
-    && (named || required.filter((name) => values.has(name)).length >= required.length / 3);
-  const themes = declaredThemes(css).filter(isTheme);
+  // 0.3.0, the first release, wrote 35 of today's 75 for a whole theme.
+  const isWhole = ({ values }: DeclaredTheme) => required.filter((name) => values.has(name)).length >= required.length / 3;
+  const themes = declaredThemes(css).filter((t) => THEME_MARKS.every((mark) => t.values.has(mark))
+    && ((t.named && !PSI_OWN.includes(t.theme)) || isWhole(t)));
   const always = new Set(themes.filter((t) => t.condition === "").map((t) => t.theme));
-  return themes
-    // Beside the theme itself, a conditional block only sets some of it again.
-    .filter((t) => t.condition === "" || !always.has(t.theme))
-    .map((t) => ({ theme: t.theme, missing: required.filter((name) => !t.values.has(name)), outdated: outdatedValues(t) }));
+  const found = themes
+    // Beside the theme itself, a conditional block only sets some of it again,
+    // as a minifier does for newer browsers. One for a dark page is a theme.
+    .filter((t) => t.condition === "" || !always.has(t.theme) || (/prefers-color-scheme/i.test(t.condition) && isWhole(t)));
+  return found.map((t) => ({
+    theme: t.theme,
+    named: t.named && t.theme !== ":root",
+    ...(t.condition !== "" && found.some((other) => other !== t && other.theme === t.theme) ? { condition: t.condition } : {}),
+    missing: required.filter((name) => !t.values.has(name)),
+    outdated: outdatedValues(t),
+  }));
 }

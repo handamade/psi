@@ -3,6 +3,9 @@ import { deriveTheme } from "../src/generate/derive.js";
 import { parsePrompt } from "../src/generate/prompt.js";
 import { serializeCustomerTheme } from "../src/generate/serialize.js";
 import { isBrandVector } from "../src/generate/types.js";
+import * as builders from "../src/dsl/builders.js";
+import { gateTheme } from "../src/theme/gate.js";
+import { assembleCustomerTheme, type CustomerTheme } from "../src/themes/customers/index.js";
 
 const pair = deriveTheme(parsePrompt("sunset over the atlantic"));
 const out = serializeCustomerTheme(pair);
@@ -29,6 +32,34 @@ function overrideLine(block: string, name: string): string {
   expect(m, `expected a line for ${name}`).toBeTruthy();
   return m![0];
 }
+
+/** The registered members, as the emitted text defines them. */
+function registered({ source, registration }: ReturnType<typeof serializeCustomerTheme>): Record<string, CustomerTheme> {
+  const js = source.replace(/^import .*$/gm, "").replace(/export const (\w+): [^=]+ =/g, "const $1 =");
+  const names = Object.keys(builders);
+  return new Function(...names, `${js}\nreturn {\n${registration}\n};`)(...Object.values(builders)) as Record<string, CustomerTheme>;
+}
+
+describe("a serialized theme in Psi's own build (D215)", () => {
+  it.each([0, 45, 120, 210, 300])("passes the gate and carries what the pair carries, hue %i", (hue) => {
+    for (const chroma of ["muted", "balanced", "electric"] as const) {
+      const made = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "made-up" });
+      const members = registered(serializeCustomerTheme(made));
+      for (const [name, member] of [["made-up", made.light], ["made-up-dark", made.dark]] as const) {
+        const theme = members[name];
+        expect(theme.componentOverrides).toEqual(member.customerTheme.componentOverrides);
+        expect(() => gateTheme(name, assembleCustomerTheme(theme), theme.palette, theme.slots, theme.componentOverrides), `${name} ${chroma}`).not.toThrow();
+      }
+    }
+  });
+
+  it("gives each member its own parts when they differ", () => {
+    const dark = { ...pair.dark, customerTheme: { ...pair.dark.customerTheme, componentOverrides: { "control-radius": "0px" } } };
+    const members = registered(serializeCustomerTheme({ ...pair, dark }));
+    expect(members["sunset-over-the-atlantic-dark"].componentOverrides).toEqual({ "control-radius": "0px" });
+    expect(members["sunset-over-the-atlantic"].componentOverrides).toEqual(pair.light.customerTheme.componentOverrides);
+  });
+});
 
 describe("serializeCustomerTheme", () => {
   it("names the file after the vector", () => {

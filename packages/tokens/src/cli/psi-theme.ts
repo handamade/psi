@@ -9,7 +9,8 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildThemeCss, checkThemeCss, type CustomerTheme, type ThemeCheck } from "../theme/index.js";
+import { inspectThemeCss } from "../theme/check.js";
+import { buildThemeCss, type CustomerTheme } from "../theme/index.js";
 
 const USAGE = `usage: psi-theme <definition-module> --name <theme-name> [--out <file.css>]
        psi-theme check <file.css>...`;
@@ -20,12 +21,17 @@ function installedVersion(): string {
   return (JSON.parse(readFileSync(url, "utf8")) as { version: string }).version;
 }
 
+type Inspected = ReturnType<typeof inspectThemeCss>[number];
+
+const inFile = (file: string, { theme, condition }: Inspected) => `${theme} (${file}${condition ? `, ${condition}` : ""})`;
+
 /** What one out-of-date theme lacks or still has, what that does, and how to fix it. */
-function report(file: string, { theme, missing, outdated }: ThemeCheck, version: string): string {
+function report(file: string, result: Inspected, version: string): string {
+  const { theme, named, missing, outdated } = result;
   // Private names, two presets of six: say what they are for, not what they are called.
   const presets = missing.filter((name) => name.startsWith("--_psi-"));
   const colors = missing.filter((name) => !name.startsWith("--_psi-"));
-  const lines = [`psi-theme: ${theme} (${file}) is out of date with @handamade/psi-tokens ${version}.`];
+  const lines = [`psi-theme: ${inFile(file, result)} is out of date with @handamade/psi-tokens ${version}.`];
   if (missing.length > 0) {
     lines.push(`It does not set ${missing.length === 1 ? "a color" : `${missing.length} colors`} that this version needs:`, ...colors.map((name) => `  ${name}`));
     if (presets.length > 0) lines.push(`  the up and down colors that data-psi-direction switches between (${presets.length} values)`);
@@ -37,7 +43,6 @@ function report(file: string, { theme, missing, outdated }: ThemeCheck, version:
       ...old.map((o) => `  ${o.name}: ${o.value}\n    now ${o.now}`));
   }
   const page = theme === ":root";
-  const named = !/[^\w-]/.test(theme);
   if (theme === "light" || theme === "dark") {
     lines.push(`This is a copy of Psi's own theme. Import @handamade/psi-tokens/${theme}.css instead.`);
   } else {
@@ -56,9 +61,9 @@ function check(files: readonly string[]): number {
   const version = installedVersion();
   let code = 0;
   for (const file of files) {
-    let themes: ThemeCheck[];
+    let themes: Inspected[];
     try {
-      themes = checkThemeCss(readFileSync(file, "utf8"));
+      themes = inspectThemeCss(readFileSync(file, "utf8"));
     } catch (e) {
       console.error(`psi-theme: cannot read ${file}: ${(e as Error).message}`);
       code = 2;
@@ -70,7 +75,7 @@ function check(files: readonly string[]): number {
     }
     for (const theme of themes) {
       if (theme.missing.length === 0 && theme.outdated.length === 0) {
-        console.log(`psi-theme: ${theme.theme} (${file}) is up to date with @handamade/psi-tokens ${version}.`);
+        console.log(`psi-theme: ${inFile(file, theme)} is up to date with @handamade/psi-tokens ${version}.`);
       } else {
         console.error(report(file, theme, version));
         code = Math.max(code, 1);

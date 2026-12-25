@@ -31,6 +31,7 @@ export const formerDefaults: readonly FormerDefaults[] = [
   },
 ];
 
-/** Written into every built theme: how many of the entries above its build
+/** Written into every theme file Psi builds (not into the CSS the MCP server
+ * prints, whose values are worked out and match nothing above): how many of the entries above its build
  * knew. What still stands from one of those is the definition's own choice. */
 export const DEFAULTS_MARK = "--_psi-defaults";

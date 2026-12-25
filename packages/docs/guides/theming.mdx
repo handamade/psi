@@ -171,7 +171,7 @@ It compares the file with the installed version of `@handamade/psi-tokens`, and 
 
 **A value you chose is not a fault.** A color that Psi never wrote is never listed. If you set a color to exactly the value Psi used to have, an old file looks the same either way, so the check names it and says only what it knows: Psi wrote that value until the release it names. Build the theme again. The new file records which of Psi's changes it was built with, so your value stays and is not listed again.
 
-**It finds a theme by what its rule sets, not only by its name.** `:where([data-psi-theme="acme-portal"])`, a nested rule and a theme behind a selector of your own, such as `.dark`, are read too. A rule that changes a few colors over a theme is not taken for one.
+**It finds a theme by what its rule sets, not only by its name.** `:where([data-psi-theme="acme-portal"])`, a nested rule and a theme behind a selector of your own, such as `.dark`, are read too. A rule that changes a few colors of Psi's own `light` or `dark`, or at `:root` or a selector of your own, is not taken for one. A rule for any other theme name is, and has to set every color: check the file that holds the whole theme.
 
 **What it cannot see:** a color that the build works out for each theme, such as a chart series or a label on a tint, when a release works it out in another way. Building again brings those too.
 

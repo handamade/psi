@@ -16,6 +16,7 @@ describe("psi/disabled-opacity (D215)", () => {
     ".x.disabled:focus-visible { opacity: 0.7; }",
     ".box:has(.native:disabled) { opacity: 40%; }",
     ".action:disabled, .actionOff { opacity: .5; }",
+    ".disabled { .icon { opacity: 0.4; } }",
     '.x[aria-disabled="true"] { opacity: calc(0.2 * 2); }',
   ])("errors on %s", async (code) => {
     const warnings = await lintCSS(code);

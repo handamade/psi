@@ -239,7 +239,9 @@ const disabledRule = (enabled) => (root, result) => {
   if (!/\.module\.css$/.test(root.source?.input.file ?? "")) return;
   root.walkDecls("opacity", (decl) => {
     if (decl.parent?.type !== "rule" || decl.value.includes("--psi-disabled-opacity")) return;
-    if (!decl.parent.selectors.some((s) => OFF_SELECTOR.test(s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "")))) return;
+    const selectors = [];
+    for (let rule = decl.parent; rule; rule = rule.parent) if (rule.type === "rule") selectors.push(...rule.selectors);
+    if (!selectors.some((s) => OFF_SELECTOR.test(s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "")))) return;
     if (/^(0|1|0%|100%)$/.test(decl.value.trim()) || !/\d/.test(decl.value)) return;
     stylelint.utils.report({
       ruleName: disabledRuleName, result, node: decl,

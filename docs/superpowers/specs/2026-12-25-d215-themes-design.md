@@ -36,22 +36,29 @@ eight in dark.
   sets to anything else is its own, and is never mentioned.
 - **A theme that keeps an old value on purpose is told apart once it is built again.** The build now writes a mark,
   `--_psi-defaults: 1`: how many of those changes it knew about. A change the build knew about is never reported, so what
-  still stands there is the definition's choice. A file with no mark was built by 0.48.0 or earlier.
+  still stands there is the definition's choice. A theme file with no mark was built
+  by 0.48.0 or earlier. The CSS the MCP server prints has none and needs none: its values are worked out, not formulas.
 - The function returns `outdated` beside `missing`: `{ name, value, changedIn, now }` for each. The command exits 1 for
   either, because both have the same answer: build the theme again.
-- **A test holds the list.** The formulas of both base themes are kept in a fixture. Changing one fails until the old one is
-  in the list.
+- **A test holds the list.** The formulas of both base themes are kept in a fixture. Changing one fails and says to
+  put the old one in the list first; nothing stops an edit that rewrites the fixture alone.
 
 **What it still cannot see:** a colour the build works out for each theme (a label on a tint, a chart series, a market
 colour), when the way it is worked out changes. Those differ per theme, so no list can hold them. A file without
-`color-scheme`, written before 0.30.0, is only told of a value that neither base theme writes today.
+`color-scheme`, written before 0.30.0, is only told of a value that neither base theme writes today. Between rules of one
+theme the last one wins, however specific each selector is. And since the palette's names are not compared, a formula with
+Psi's old numbers on another of the theme's own colours is listed too, until the theme is built again.
 
 #### 2. It finds themes behind other selectors
 
 - **The same theme, written another way:** `:where(…)` and `:is(…)` around the attribute, `body` or `*` before it, `:root`,
   `html` or `body` above it, any letter case, an `i` flag, and CSS nesting. It is reported under its own name.
 - **Any other selector counts when its rule sets at least a third of what a theme needs,** and is reported under that selector:
-  `.dark`, `.desk [data-psi-theme="dark"]`. A rule that sets a few colours over a theme still is not one.
+  `.dark`, `.desk [data-psi-theme="dark"]`.
+- **The same third holds for `light`, `dark` and `:root`,** where a few colours adjust what Psi's own file sets. Before, that
+  was reported as a theme with 73 colours missing. Under any other name a few colours are still a theme that lacks the rest.
+- **A whole theme under `prefers-color-scheme` beside another for the same selector is read by itself,** with its condition in
+  the result. Any other condition is taken to set some of the theme again, as a minifier's `@supports` does.
 
 #### 3. The label of a `danger-subtle` button reads in every theme
 
@@ -62,6 +69,8 @@ colour), when the way it is worked out changes. Those differ per theme, so no li
   they were. Hovered and pressed, the label goes on getting stronger as D207 made it.
 - **It holds for a theme generated from a brand and for one an app writes itself,** once it is built again. A theme that sets
   the button's label or its background keeps what it set.
+- **A theme saved as source carries it too.** `serializeCustomerTheme` wrote only the corner radius, whatever the theme held;
+  it now writes all of them, and a test puts the written themes through Psi's own gate.
 - **Psi's own themes do not change.** They pass, so nothing is written for them, and the token build now refuses one that
   would not.
 

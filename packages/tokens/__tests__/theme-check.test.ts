@@ -259,6 +259,27 @@ describe("checkThemeCss: a theme behind another selector (D215)", () => {
     expect(checkThemeCss(`.card { ${few} } .desk [data-psi-theme="acme"] { ${few} } ${acme}`).map((t) => t.theme)).toEqual(["acme"]);
   });
 
+  it.each(['body[data-psi-theme="light"]', ':where([data-psi-theme="dark"])', '[data-psi-theme="light"]', ":root"])(
+    "does not take a few colours at %s for a theme: Psi's own file sets the rest", (selector) => {
+      const css = `${selector} { --psi-bg-primary: #fff; --psi-fg-primary: #000; }`;
+      expect(checkThemeCss(css)).toEqual([]);
+      expect(checkThemeCss(`${css} ${old}`).map((t) => t.theme)).toEqual(["acme"]);
+    });
+
+  it("reads a whole dark theme for a dark page beside the light one, both on :root", () => {
+    const at = (css: string, name: string) => css.replaceAll(new RegExp(`(:root, )?\\[data-psi-theme="${name}"\\]`, "g"), ":root");
+    const condition = "@media (prefers-color-scheme: dark)";
+    const css = `${at(light, "light")} ${condition} { ${at(aged(without(dark, ON_TINT), "dark"), "dark")} }`;
+    const [first, second, ...rest] = checkThemeCss(css);
+    expect(rest).toEqual([]);
+    expect(first).toEqual({ theme: ":root", missing: [], outdated: [] });
+    expect(second).toMatchObject({ theme: ":root", condition });
+    expect(second.missing).toHaveLength(3);
+    expect(second.outdated.map((o) => o.name)).toEqual(DARK_NAMES);
+    // A few colours for a dark page adjust the theme there.
+    expect(checkThemeCss(`${at(light, "light")} ${condition} { :root { --psi-bg-primary: #000; --psi-fg-primary: #fff } }`)).toHaveLength(1);
+  });
+
   it("finds the one an older file has beside a theme that is up to date", () => {
     expect(checkThemeCss(`${ember} ${as(".dark")}`).map((t) => [t.theme, t.missing.length])).toEqual([["ember", 0], [".dark", 1]]);
   });
@@ -316,6 +337,16 @@ describe("psi-theme check (D202)", () => {
     expect(code).toBe(1);
     expect(text).toContain("--name <theme-name>");
     expect(text).toContain('write .dark where the new file has [data-psi-theme="<theme-name>"]');
+  });
+
+  it("tells a tag from a theme's name (D215)", async () => {
+    const at = (selector: string) => without(ember, ON_TINT).replaceAll('[data-psi-theme="ember"]', selector);
+    const tag = await check(file("tag.css", at("body")));
+    expect(tag.text).toContain("--name <theme-name>");
+    expect(tag.text).toContain("write body where the new file has");
+    const dotted = await check(file("dotted.css", at('[data-psi-theme="acme.v2"]')));
+    expect(dotted.text).toContain("--name acme.v2 --out");
+    expect(dotted.text).not.toContain("where the new file has");
   });
 
   it("does not offer a command that would overwrite the file it read, which can hold more than the theme", async () => {
