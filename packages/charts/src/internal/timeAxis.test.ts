@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Column, TypedTable } from "../types";
+import type { Column, TimeSpan, TypedTable } from "../types";
 import * as format from "./format";
-import { axisLabels, rowLabels } from "./timeAxis";
+import { axisLabels, rowLabels, timeLabels } from "./timeAxis";
+import { readTimes, timeScale } from "./timeScale";
 
 const L = "en-GB";
 const at = (day: number, hour: number, minute = 0, second = 0) => new Date(Date.UTC(2026, 2, day, hour, minute, second)).toISOString();
@@ -119,4 +120,83 @@ it("rowLabels names every row, and each day once", () => {
   expect(rowLabels(data, "t", col, L).map((l) => l.text)).toEqual(["2 Mar, 14:00", "15:00", "3 Mar, 09:00", "–"]);
   const [months, month] = table(["2026-01", "2026-02"]);
   expect(rowLabels(months, "t", month, L).map((l) => l.text)).toEqual(["Jan", "Feb"]);
+});
+
+describe("labels on a time axis (D214)", () => {
+  /** The labels of rows at their own time, `length` px wide, with their places. */
+  function onAxis(cells: (string | number)[], length: number, options: { closed?: TimeSpan[]; column?: Partial<Column>; formats?: Parameters<typeof axisLabels>[3] } = {}) {
+    const [data, col] = table(cells, { grain: "hour", ...options.column });
+    const { times, warnings } = readTimes(data, "t", col, options.formats ?? L, options.closed);
+    expect(warnings).toEqual([]);
+    const scale = timeScale(times!, length);
+    return { labels: timeLabels(times!, scale, options.formats ?? L, { length, right: 16 }), scale };
+  }
+  const text = (...args: Parameters<typeof onAxis>) => onAxis(...args).labels.map((l) => l.text);
+  const trading = [2, 3, 4].flatMap((day) => every(10, 60, [day, 8, 0]));
+  const nights = [2, 3].map((day) => ({ from: at(day, 18), to: at(day + 1, 8) }));
+
+  it("are the ones of evenly spaced rows when no time is missing", () => {
+    for (const cells of [every(48, 60, [2, 0, 0]), every(24, 60, [2, 0, 0])]) expect(text(cells, 600)).toEqual(labels(cells, 600, { grain: "hour" }));
+    expect(text(every(60, 1), 600, { column: { grain: "minute" } })).toEqual(labels(every(60, 1), 600, { grain: "minute" }));
+  });
+  it("stand on round times in a night without rows, with the date at midnight", () => {
+    expect(text(trading, 900)).toEqual(["2 Mar", "12:00", "18:00", "3 Mar", "06:00", "12:00", "18:00", "4 Mar", "06:00", "12:00"]);
+  });
+  it("say the date where the day opens when its midnight is cut out, and nothing in the cut", () => {
+    const { labels, scale } = onAxis(trading, 900, { closed: nights });
+    const dates = labels.filter((l) => l.text.includes("Mar"));
+    expect(dates.map((l) => l.text)).toEqual(["2 Mar", "3 Mar", "4 Mar"]);
+    expect(dates.map((l) => l.x)).toEqual([0, 10, 20].map((i) => expect.closeTo(scale.at(i))));
+    for (const { from, to } of scale.cuts) expect(labels.filter((l) => l.x > scale.x(from) + 0.1 && l.x < scale.x(to) - 0.1)).toEqual([]);
+  });
+  it("open a day at a time that is not round", () => {
+    const cells = [2, 3].flatMap((day) => every(13, 30, [day, 9, 30]));
+    const labels = text(cells, 700, { column: { grain: "minute" }, closed: [{ from: at(2, 16), to: at(3, 9, 30) }] });
+    expect(labels.filter((t) => t.includes("Mar"))).toEqual(["2 Mar", "3 Mar"]);
+    expect(labels).toContain("12:00");
+  });
+  it("are round on the reader's clock, also half an hour off and over a clock change", () => {
+    expect(text(every(12, 60, [2, 3, 0]), 600, { column: { timeZone: "Asia/Kolkata" } }).every((t) => /^\d\d:00$/.test(t))).toBe(true);
+    const autumn = Array.from({ length: 48 }, (_, i) => Date.UTC(2026, 9, 24, 11 + i));
+    const { labels, scale } = onAxis(autumn, 900, { column: { timeZone: "Europe/London" } });
+    // Midnight in summer time is 23:00 UTC, the twelfth row after 11:00; the next one is 25 hours later.
+    expect(labels.filter((l) => l.text.includes("Oct")).map((l) => [l.text, l.x])).toEqual([["24 Oct", expect.closeTo(scale.at(0))], ["25 Oct", expect.closeTo(scale.at(12))], ["26 Oct", expect.closeTo(scale.at(37))]]);
+  });
+  it("say the date at one o'clock on a day whose midnight a clock change skips", () => {
+    for (const [timeZone, midnight, date] of [["Africa/Cairo", Date.UTC(2026, 3, 23, 22), "24 Apr"], ["America/Santiago", Date.UTC(2026, 8, 6, 4), "6 Sept"]] as const) {
+      const cells = Array.from({ length: 48 }, (_, i) => midnight + (i - 24) * 3_600_000);
+      const { labels, scale } = onAxis(cells, 900, { column: { timeZone } });
+      expect(labels.find((l) => l.text === date)?.x, timeZone).toBeCloseTo(scale.at(24));
+    }
+  });
+  it("go through the hour that autumn repeats, with each reading at both its places", () => {
+    // 00:00 to 02:10 on the clock in London, with 01:00 to 02:00 twice.
+    const from = Date.UTC(2026, 9, 24, 23);
+    const { labels, scale } = onAxis(Array.from({ length: 191 }, (_, i) => from + i * 60_000), 640, { column: { grain: "minute", timeZone: "Europe/London" } });
+    expect(labels.map((l) => l.text)).toEqual(["00:00", "00:15", "00:30", "00:45", "01:00", "01:15", "01:30", "01:45", "01:00", "01:15", "01:30", "01:45", "02:00"]);
+    labels.forEach((l, k) => expect(l.x).toBeCloseTo(scale.at(k * 15)));
+    // An axis that starts and ends inside it.
+    const inside = Array.from({ length: 51 }, (_, i) => Date.UTC(2026, 9, 25, 0, 30 + i));
+    expect(text(inside, 640, { column: { grain: "minute", timeZone: "Europe/London" } })).toEqual(["01:30", "01:35", "01:40", "01:45", "01:50", "01:55", "01:00", "01:05", "01:10", "01:15", "01:20"]);
+  });
+  it("end, also over a clock change that is on no round time", () => {
+    const cells = Array.from({ length: 24 }, (_, i) => Date.UTC(1972, 0, 6, 12 + i));
+    expect(text(cells, 640, { column: { timeZone: "Africa/Monrovia" } })).toContain("7 Jan");
+  });
+  it("keep their step beside a short cut", () => {
+    // Hong Kong: 09:30 to 16:00 with lunch from 12:00 to 13:00, every five minutes.
+    const cells = [...every(31, 5, [2, 9, 30]), ...every(37, 5, [2, 13, 0])];
+    const { labels, scale } = onAxis(cells, 640, { column: { grain: "minute" }, closed: [{ from: at(2, 12), to: at(2, 13) }] });
+    expect(scale.cuts).toHaveLength(1);
+    expect(labels.map((l) => l.text)).toEqual(["09:30", "10:00", "10:30", "11:00", "11:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00"]);
+  });
+  it("never crowd, and do not take long, however much time there is", () => {
+    for (const span of [60, 3600, 86_400, 86_400 * 30, 86_400 * 365 * 56]) {
+      for (const width of [200, 333, 640, 1200]) {
+        const { labels } = onAxis([0, 1, 2].map((i) => Date.UTC(2026, 2, 2, 7, 45) + (i * span * 1000) / 2), width, { column: { grain: "second" } });
+        expect(labels.length, `${span}s at ${width}px`).toBeGreaterThan(0);
+        for (let k = 1; k < labels.length; k++) expect(labels[k]!.x - labels[k - 1]!.x).toBeGreaterThanOrEqual(48);
+      }
+    }
+  });
 });

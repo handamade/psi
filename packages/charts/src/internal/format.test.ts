@@ -62,3 +62,32 @@ it("takes the provider's settings in place of a locale (D187)", () => {
   expect(formatCell("2026-03-02T14:05Z", { key: "t", kind: "time" }, formats)).toBe("2 Mar 2026, 23:05");
   expect(formatCell(NaN, eur, formats)).toBe("–");
 });
+
+describe("showTimeZone (D214)", () => {
+  const at = (cell: string | number | null, column: Partial<Column> = {}, formats: Parameters<typeof formatCell>[2] = "en-GB") =>
+    formatCell(cell, { key: "t", kind: "time", grain: "minute", showTimeZone: true, ...column }, formats).replace(/\s/g, " ");
+  const winter = "2026-01-05T14:05Z";
+  const summer = "2026-07-06T14:05Z";
+  it("names the zone that places the time: the column's, then the provider's, then UTC", () => {
+    expect(at(winter, { timeZone: "Europe/London" }, { locale: "en-GB", timeZone: "Asia/Tokyo" })).toBe("5 Jan 2026, 14:05 GMT");
+    expect(at(winter, {}, { locale: "en-GB", timeZone: "Asia/Tokyo" })).toBe("5 Jan 2026, 23:05 GMT+9");
+    expect(at(winter)).toBe("5 Jan 2026, 14:05 UTC");
+  });
+  it("follows the clock, so the two hours of an autumn night differ", () => {
+    expect(at(summer, { timeZone: "Europe/London" })).toBe("6 Jul 2026, 15:05 BST");
+    expect([0, 1].map((h) => at(Date.UTC(2026, 9, 25, h, 30), { timeZone: "Europe/London" }))).toEqual(["25 Oct 2026, 01:30 BST", "25 Oct 2026, 01:30 GMT"]);
+  });
+  it("is in the reader's language, after the time, with a true minus", () => {
+    expect(at(winter, { timeZone: "Europe/Berlin" }, "de")).toBe("5. Jan. 2026, 15:05 MEZ");
+    expect(at(winter, { timeZone: "America/New_York" })).toBe("5 Jan 2026, 09:05 GMT\u22125");
+    expect(at(winter, { timeZone: "Asia/Shanghai" }, "zh-CN")).toMatch(/22:05 GMT\+8$/);
+  });
+  it("is left out where there is no zone to name, or nobody asked", () => {
+    expect(at("2026-01-05T14:05")).toBe("5 Jan 2026, 14:05");
+    expect(at(winter, { grain: "day" })).toBe("5 Jan 2026");
+    expect(at("2026-01-05", { grain: undefined })).toBe("5 Jan 2026");
+    expect(at(null)).toBe("—");
+    expect(at("soon")).toBe("–");
+    expect(at(winter, { showTimeZone: undefined })).toBe("5 Jan 2026, 14:05");
+  });
+});

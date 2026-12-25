@@ -105,7 +105,7 @@ function hookSummary(h: HookEntry): string {
 function typeSummary(name: string, types: DataTypeEntry[]): string {
   const column = types.find((t) => t.name === "Column")?.fields ?? [];
   const values = (field: string) => (column.find((f) => f.name === field)?.type ?? "").replaceAll('"', "").replaceAll(" | ", ", ");
-  return `The data of every chart: { columns, rows, partial? }. A column is { key, kind, currency?, decimals?, notation?, signed?, grain?, timeZone? }. Kinds: ${values("kind")}. Time grains: ${values("grain")}. Type ${name}, from @handamade/psi-charts.`;
+  return `The data of every chart: { columns, rows, partial? }. A column is { key, kind, currency?, decimals?, notation?, signed?, grain?, timeZone?, showTimeZone? }. Kinds: ${values("kind")}. Time grains: ${values("grain")}. Type ${name}, from @handamade/psi-charts.`;
 }
 
 /** D202: a question whose words are common ones, so that they match other

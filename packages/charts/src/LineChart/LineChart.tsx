@@ -7,6 +7,7 @@ import { checkData } from "../internal/checkData";
 import { cellAt, column, isMissing, isPartialRow, numberAt } from "../internal/columns";
 import { cx } from "../internal/cx";
 import { formatCell } from "../internal/format";
+import { cutMark } from "../internal/geometry";
 import { spreadLabels } from "../internal/labels";
 import { TipContent, type LegendItem } from "../internal/Legend";
 import { markerPath } from "../internal/markers";
@@ -14,7 +15,8 @@ import { Plot } from "../internal/Plot";
 import { buildSeries, readoutText, slotName, type SeriesSpec } from "../internal/series";
 import { TableView } from "../internal/TableView";
 import { textWidth } from "../internal/textWidth";
-import { axisLabels } from "../internal/timeAxis";
+import { axisLabels, timeLabels } from "../internal/timeAxis";
+import { askedTimes, timeScale } from "../internal/timeScale";
 import { useActivePoint } from "../internal/useActivePoint";
 import { useChartLayout } from "../internal/useChartLayout";
 import { useChartFormats, useChartWords } from "../internal/useChartSettings";
@@ -38,7 +40,9 @@ const MIN_PLOT = 160;
 
 /** Lines by category (D166): series 1 to 6, each with its own marker shape and a direct label at its end when there is room (otherwise a legend); Other muted; a comparison dashed. One tab stop: arrow keys read each category through PointTooltip's live region. Switches to a ChartTable.
  *
- * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the title is 12/16, the axes and gaps take less room and the table view has 24px rows. The chart's height is the one you give it. */
+ * Changed in 0.47.0: in compact density (`data-psi-density="compact"`) the title is 12/16, the axes and gaps take less room and the table view has 24px rows. The chart's height is the one you give it.
+ *
+ * Changed in 0.49.0: Shift with an arrow key moves a twentieth of the chart, five categories at least. It moved one, like the arrow alone. */
 export function LineChart(props: LineChartProps) {
   const {
     data, label, x, titleAs = "span",
@@ -47,7 +51,7 @@ export function LineChart(props: LineChartProps) {
   const words = useChartWords({
     chartTabLabel: props.chartTabLabel, tableTabLabel: props.tableTabLabel, emptyLabel: props.emptyLabel,
     keysLabel: props.keysLabel, partialLabels: props.partialLabels,
-  });
+  }, data.rows.length);
   const height = props.height ?? 240;
   const [measureRef, width] = useChartWidth(props.width);
   const [layoutRef, space] = useChartLayout();
@@ -59,7 +63,8 @@ export function LineChart(props: LineChartProps) {
     series: props.series, other: props.other, compare: props.compare, labels: props.labels, otherLabel: words.otherLabel,
     allowCompare: true, compareRule: "needs exactly one series",
   });
-  useDevWarnings([...warnings, ...checkData(data, [x])]);
+  const { times, warnings: timeWarnings } = askedTimes(data, x, xCol, formats, props);
+  useDevWarnings([...warnings, ...checkData(data, [x]), ...timeWarnings]);
   const valueCol = specs[0]!.column;
 
   const fitted = (props.valueRange ?? (valueCol.kind === "rate" ? "data" : "zero")) === "data";
@@ -70,8 +75,10 @@ export function LineChart(props: LineChartProps) {
   const axis = valueAxis(py, axisCol, formats, fitted, space.tickGap);
   const left = Math.max(space.axisWidth, axis.room);
 
+  /** Whether a row has a mark in a series: a value, and on a time axis a time (D214). */
+  const drawn = (i: number, key: string) => i >= 0 && i < rows.length && !isMissing(rows[i]!, key) && (!times || times.instants[i] !== null);
   const lastIndex = (s: SeriesSpec) => {
-    for (let i = rows.length - 1; i >= 0; i--) if (!isMissing(rows[i]!, s.key)) return i;
+    for (let i = rows.length - 1; i >= 0; i--) if (drawn(i, s.key)) return i;
     return -1;
   };
   const ends = specs.map((spec) => ({ spec, i: lastIndex(spec) })).filter((e) => e.i >= 0);
@@ -87,9 +94,16 @@ export function LineChart(props: LineChartProps) {
 
   const keys = rows.map((_, i) => String(i));
   const px = scalePoint<string>({ domain: keys, range: [0, plotW], padding: 0.5 });
-  const at = (i: number) => px(String(i)) ?? 0;
-  const step = px.step();
-  const categories = axisLabels(data, x, xCol, formats, { at, length: plotW, right: space.plotEnd });
+  const time = times && timeScale(times, plotW);
+  const at = time ? time.at : (i: number) => px(String(i)) ?? 0;
+  const step = time ? time.slot : px.step();
+  /** Whether a line may run from row i - 1 to row i. */
+  const joined = (i: number) => !time || time.joined(i);
+  const categories = time
+    ? timeLabels(times, time, formats, { length: plotW, right: space.plotEnd })
+    : axisLabels(data, x, xCol, formats, { at, length: plotW, right: space.plotEnd }).map(({ i, text }) => ({ x: at(i), text }));
+  // The rows a line runs through, with a break in it before each row that starts a new stretch.
+  const stops = rows.flatMap((_, i) => (i === 0 || joined(i) ? [i] : [null, i]));
 
   const titleAt = (i: number) => categoryTitle(data, x, xCol, i, formats, words.partialLabels);
   const present = (i: number) => specs.filter((s) => !isMissing(rows[i]!, s.key));
@@ -120,9 +134,9 @@ export function LineChart(props: LineChartProps) {
     const seen = new Set<string>();
     const out: ReactElement[] = [];
     for (const i of data.partial?.rows ?? []) {
-      if (i < 0 || i >= rows.length || isMissing(rows[i]!, spec.key)) continue;
+      if (!drawn(i, spec.key)) continue;
       for (const j of [i - 1, i + 1]) {
-        if (j < 0 || j >= rows.length || isMissing(rows[j]!, spec.key)) continue;
+        if (!drawn(j, spec.key) || !joined(Math.max(i, j))) continue;
         const id = `${Math.min(i, j)}-${Math.max(i, j)}`;
         if (seen.has(id)) continue;
         seen.add(id);
@@ -136,9 +150,9 @@ export function LineChart(props: LineChartProps) {
   /** A present point with no present neighbour draws no line, so it gets a marker of its own (hollow when partial). */
   const isolated = (spec: SeriesSpec, end: number) => {
     const out: ReactElement[] = [];
-    rows.forEach((r, i) => {
-      if (i === end || isMissing(r, spec.key)) return;
-      const lonely = (j: number) => j < 0 || j >= rows.length || isMissing(rows[j]!, spec.key);
+    rows.forEach((_, i) => {
+      if (i === end || !drawn(i, spec.key)) return;
+      const lonely = (j: number) => !drawn(j, spec.key) || !joined(Math.max(i, j));
       if (lonely(i - 1) && lonely(i + 1)) out.push(marker(spec, i, isPartialRow(data, i)));
     });
     return out;
@@ -163,29 +177,31 @@ export function LineChart(props: LineChartProps) {
                 </g>
               ))}
               {py(0) >= 0 && py(0) <= plotH ? <line className={styles.baseline} x1={0} x2={plotW} y1={py(0)} y2={py(0)} /> : null}
-              {categories.map(({ i, text }) => (
-                <text key={i} className={styles.tick} x={at(i)} y={plotH + space.tickOffset} textAnchor="middle">{text}</text>
+              {time?.marks.map((x, k) => <path key={k} className={styles.cut} data-psi-chart-cut="" d={cutMark(x, plotH)} />)}
+              {categories.map(({ x, text }, k) => (
+                <text key={k} className={styles.tick} x={x} y={plotH + space.tickOffset} textAnchor="middle">{text}</text>
               ))}
               {a !== null ? <line className={styles.crosshair} x1={at(a)} x2={at(a)} y1={0} y2={plotH} /> : null}
               {specs.map((spec) => (
                 <g key={spec.key}>
-                  <LinePath data={rows} x={(_, i) => at(i)} y={(r) => py(numberAt(r, spec.key))}
-                    defined={(r, i) => !isMissing(r, spec.key) && !isPartialRow(data, i)}
+                  <LinePath data={stops} x={(i) => at(i ?? 0)} y={(i) => py(numberAt(rows[i ?? 0]!, spec.key))}
+                    defined={(i) => i !== null && drawn(i, spec.key) && !isPartialRow(data, i)}
                     className={strokeClass(spec, spec.kind === "compare" && "dashed")} />
                   {partialSegments(spec)}
                 </g>
               ))}
               {a !== null
-                ? present(a).map((spec) => marker(spec, a, isPartialRow(data, a)))
+                ? present(a).filter((spec) => drawn(a, spec.key)).map((spec) => marker(spec, a, isPartialRow(data, a)))
                 : ends.flatMap(({ spec, i }) => [...isolated(spec, i), marker(spec, i, isPartialRow(data, i))])}
               {direct && spread
                 ? ends.map(({ spec, i }, k) => (
                     <text key={spec.key} className={styles.directLabel} x={at(i) + step / 2 + 8} y={spread[k]} dy="0.32em">{spec.label}</text>
                   ))
                 : null}
-              {rows.map((_, i) => (
-                <rect key={i} className={styles.hit} x={at(i) - step / 2} y={0} width={step} height={plotH} onPointerEnter={() => active.point(i)} />
-              ))}
+              {rows.map((_, i) => {
+                const [from, to] = time ? time.hit(i) : [at(i) - step / 2, null];
+                return <rect key={i} className={styles.hit} x={from} y={0} width={to === null ? step : to - from} height={plotH} onPointerEnter={() => active.point(i)} />;
+              })}
             </g>
           </svg>
         ) : null}
