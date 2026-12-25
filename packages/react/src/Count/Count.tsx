@@ -21,6 +21,9 @@ export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, "child
   ref?: Ref<HTMLSpanElement>;
 }
 
+/** The number as it is shown: *999+* above `max`. */
+export const countText = (value: number, max = 999) => (value > max ? `${max}+` : String(value));
+
 /** A count (D124): a number shown after a label, such as *Cards 238*, in a
  * `NavItem`'s `count`, or inline in a `Tab` or a `TableCaption` after a
  * space. Tabular numerals, capped at `max` (*999+*). Its text joins the name
@@ -31,7 +34,7 @@ export interface CountProps extends Omit<HTMLAttributes<HTMLSpanElement>, "child
  * too (D173). Before, the line stopped at the count. To leave one out, move it
  * outside the struck element. */
 export function Count({ value, max = 999, tone = "neutral", label, className, ref, ...rest }: CountProps) {
-  const text = value > max ? `${max}+` : String(value);
+  const text = countText(value, max);
   const cls = [styles.count, tone === "attention" ? styles.attention : styles.neutral, className]
     .filter(Boolean)
     .join(" ");

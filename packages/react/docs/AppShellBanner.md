@@ -17,7 +17,7 @@ Renders its content into the AppShell's banner slot, inside main and before the 
 
 ## Theming
 
-Its own token, `--psi-app-shell-banner-gap`, belongs to its family. Its styling binds the `--psi-app-shell-*` tokens; override those at any scope.
+Its own tokens, `--psi-app-shell-banner-gap` and `--psi-app-shell-banner-bg`, belong to its family. Its styling binds the `--psi-app-shell-*` tokens; override those at any scope.
 
 
 

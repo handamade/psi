@@ -9,6 +9,7 @@ One segment of a SegmentedControl: a `<button type="button">` that is `role="rad
 |---|---|---|---|---|
 | `value` | `string` | — | yes | The value this segment selects; inside `Tabs`, pairs it with the `TabPanel` of the same value. |
 | `children` | `ReactNode` | — | yes | Label: one or two words. It is the segment's accessible name, whole even when truncated. |
+| `count` | `ReactNode` | — | no | A `<Count>` after the label, as on a `Tab`. Its text joins the segment's name ("Blocked 4"), and it stays whole when the label is cut. |
 | `disabled` | `boolean` | false | no | Not selectable, but still announced. The arrow keys skip it in a radio group, and focus it without selecting it inside `Tabs`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLButtonElement>` | — | no | Forwarded ref to the underlying `<button>`. |

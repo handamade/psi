@@ -10,6 +10,9 @@ export interface SegmentProps {
   value: string;
   /** Label: one or two words. It is the segment's accessible name, whole even when truncated. */
   children: ReactNode;
+  /** A `<Count>` after the label (D213), as on a `Tab`. Its text joins the
+   * segment's name ("Blocked 4"), and it stays whole when the label is cut. */
+  count?: ReactNode;
   /** Not selectable, but still announced. The arrow keys skip it in a radio
    * group, and focus it without selecting it inside `Tabs` (D131). */
   disabled?: boolean;
@@ -26,7 +29,7 @@ export interface SegmentProps {
  * `Tab` and `MenuItem` do, so the segment stays discoverable and a click does
  * nothing. The arrow keys skip it in a radio group, as native radios do, and
  * focus it without selecting it in a tab list, as Tabs does (D131). */
-export function Segment({ value, children, disabled = false, className, ref }: SegmentProps) {
+export function Segment({ value, children, count, disabled = false, className, ref }: SegmentProps) {
   const ctx = useContext(SegmentedContext);
   const innerRef = useRef<HTMLButtonElement | null>(null);
   const setRef = useMergedRef(innerRef, ref);
@@ -55,6 +58,7 @@ export function Segment({ value, children, disabled = false, className, ref }: S
 
   const selected = ctx.value === value;
   const inTabs = ctx.mode === "tabs";
+  const counted = count !== undefined && count !== null && count !== false;
 
   return (
     <button
@@ -69,12 +73,20 @@ export function Segment({ value, children, disabled = false, className, ref }: S
       data-psi-segment
       data-value={value}
       tabIndex={ctx.tabStop === value ? 0 : -1}
-      className={[styles.segment, className].filter(Boolean).join(" ")}
+      className={[styles.segment, counted && styles.counted, className].filter(Boolean).join(" ")}
       onClick={() => {
         if (!disabled) ctx.onValueChange(value);
       }}
     >
-      <span className={styles.label}>{children}</span>
+      {counted ? (
+        <>
+          {/* The space is for the name, "Blocked 4": a grid does not draw it. */}
+          <span className={styles.label}>{children}</span>{" "}
+          <span className={styles.count}>{count}</span>
+        </>
+      ) : (
+        <span className={styles.label}>{children}</span>
+      )}
     </button>
   );
 }

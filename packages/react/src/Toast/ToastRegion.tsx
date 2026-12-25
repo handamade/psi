@@ -6,6 +6,7 @@ import type { ToastPoliteness, ToastVariant } from "./Toast.js";
 import { handBackFocus, isFocusLost, isNowhere, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { controlInPlace } from "../internal/focus/inPlace.js";
+import { firstTabStop } from "../internal/focus/tabStop.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { useFocusKey } from "./focusKey.js";
 import { useSpokenToasts } from "./useSpokenToasts.js";
@@ -65,8 +66,6 @@ function isAssertive(child: ReactNode): boolean {
 }
 
 const TOAST = "[data-psi-toast]";
-const FOCUSABLE =
-  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 function toastsIn(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(TOAST));
@@ -74,10 +73,7 @@ function toastsIn(root: HTMLElement): HTMLElement[] {
 
 /** A toast's dismiss button, else its first focusable control. */
 function controlIn(toast: HTMLElement): HTMLElement | null {
-  return (
-    toast.querySelector<HTMLElement>("[data-psi-toast-dismiss]:not(:disabled)") ??
-    toast.querySelector<HTMLElement>(FOCUSABLE)
-  );
+  return toast.querySelector<HTMLElement>("[data-psi-toast-dismiss]:not(:disabled)") ?? firstTabStop(toast);
 }
 
 /** The positioned live region that holds the toast stack (D64).

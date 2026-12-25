@@ -71,9 +71,35 @@ Use one or both. Each works at once or with `sidebarMotion="slide"`. Each needs 
 
 **Over the page** the sidebar holds the keyboard until it closes. Escape, a press beside it and following a link all close it, and focus goes back to your button. A link that opens a new tab leaves it open. So does one whose `onClick` calls `stopPropagation()`, for a link that opens a `Dialog` over the sidebar. The dimmed part is a button for people who use a screen reader on a touch screen. Translate its name with `words={{ AppShell: { closeSidebarLabel: "…" } }}` on `PsiProvider`.
 
+## A banner that stays
+
+A banner scrolls away with the page. `stickyBanner` keeps it, and any [AppShellBanner](/docs/components/app-shell-banner/) of a page, at the top of `main` while the page scrolls under it:
+
+```tsx
+<AppShell stickyBanner banner={<Banner variant="warning">You are working on a test copy.</Banner>}>
+```
+
+Use it for something that is true of everything on the page. A message about one moment can scroll away. Banners that would take more than half of `main`, on a phone or at a high zoom, scroll with the page.
+
+If a page in `main` has something sticky of its own, such as a [Table](/docs/components/table/) with `stickyHeader`, the banner covers it. Put the table in a `TableContainer`, which scrolls by itself.
+
+## A largest width for the page
+
+On a wide screen the page fills `main`. `pageMaxWidth` stops it at a width in px and centres it. The banners and the scrollbar stay at the edges.
+
+```tsx
+<AppShell pageMaxWidth={1200}>
+```
+
+If one page should use the whole width, such as a wide table, or fills `main`'s height, such as a [Split](/docs/components/split/), pass `Infinity` there. Adding or removing the prop mounts the page again and loses its state.
+
+## A header that is clear at the top
+
+In a header without a frame theme, `<NavBar surface="scrolled">` shows the bar's background and line only once `main` has scrolled, so the line appears when there is something above it. It does not follow panes that scroll inside `main`: leave the prop out over a `Split`.
+
 ## Move between the parts by keyboard
 
-F6 goes from the header to the sidebar to the page, and Shift+F6 goes back. A screen reader says "Header" and "Sidebar" there: `headerLabel` and `sidebarLabel` in `words.AppShell` replace them. F8 goes to the notifications. See [Two keys that move focus](/docs/get-started/focus/#two-keys-that-move-focus).
+F6 goes from the header to the sidebar to the page, and Shift+F6 goes back. A screen reader says "Header" and "Sidebar" there: `headerLabel` and `sidebarLabel` in `words.AppShell` replace them. F8 goes to the notifications. `focusKey` changes F6 or turns it off. See [Two keys that move focus](/docs/get-started/focus/#two-keys-that-move-focus).
 
 ## Timing
 

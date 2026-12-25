@@ -4,6 +4,7 @@ import { SegmentedControl } from "./SegmentedControl.js";
 import type { SegmentedControlSize } from "./SegmentedControl.js";
 import { Segment } from "./Segment.js";
 import { Button } from "../Button/Button.js";
+import { Count } from "../Count/Count.js";
 import { Field } from "../Field/Field.js";
 import { Tabs } from "../Tabs/Tabs.js";
 import { TabPanel } from "../Tabs/TabPanel.js";
@@ -215,4 +216,26 @@ export const InAField: Story = {
       </div>
     </div>
   ),
+};
+
+/** D213: a `Count` after a label, as on a Tab. The label is cut and the count is
+ * not, and a Select's options say it too. */
+export const WithCounts: Story = {
+  render: function WithCountsStory() {
+    const [status, setStatus] = useState("all");
+    const control = (label: string, overflow?: "select") => (
+      <SegmentedControl aria-label={label} value={status} onValueChange={setStatus} overflow={overflow}>
+        <Segment value="all" count={<Count value={1240} />}>All</Segment>
+        <Segment value="blocked" count={<Count value={4} tone="attention" />}>Blocked by review</Segment>
+        <Segment value="closed" count={<Count value={0} />} disabled>Closed</Segment>
+      </SegmentedControl>
+    );
+    return (
+      <div style={{ display: "grid", gap: "var(--psi-space-16)" }}>
+        {control("Status")}
+        <div style={{ inlineSize: 240 }}>{control("Status, narrow")}</div>
+        <div style={{ inlineSize: 200 }}>{control("Status, as a select", "select")}</div>
+      </div>
+    );
+  },
 };

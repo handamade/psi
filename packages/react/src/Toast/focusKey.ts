@@ -25,7 +25,7 @@ const NOT_TYPED = new Set(["button", "checkbox", "color", "file", "image", "radi
 const TYPED = 'textarea, select, [contenteditable]:not([contenteditable="false" i]), [role="textbox"], [role="searchbox"], [role="combobox"], [role="spinbutton"]';
 
 /** Whether the event comes from where someone types, inside a shadow root too. */
-function isTyping(event: KeyboardEvent): boolean {
+export function isTyping(event: KeyboardEvent): boolean {
   const el = event.composedPath()[0];
   if (!(el instanceof Element)) return false;
   return el.closest(TYPED) !== null || (el instanceof HTMLInputElement && !NOT_TYPED.has(el.type));
