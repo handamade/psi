@@ -123,11 +123,11 @@
    (D179). */
 .chip:disabled,
 .chip.disabled {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
   cursor: not-allowed;
 }
 .chip.disabled:focus-visible {
-  opacity: 0.7;
+  opacity: max(0.7, var(--psi-disabled-opacity));
 }
 
 /* Forced colours drop the tint. The mark stays; the system's selection colours

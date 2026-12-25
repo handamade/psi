@@ -59,7 +59,7 @@
 }
 
 .select:disabled {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
   cursor: not-allowed;
 }
 

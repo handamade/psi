@@ -359,6 +359,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     { what: "Combobox", story: "combobox--error-and-disabled", off: "[data-psi-combobox]:has(input:disabled)", count: 2 },
     { what: "DatePicker", story: "datepicker--states", off: "[data-psi-input-box]:has(input:disabled)", count: 1 },
     { what: "action of a Card", story: "card--pressable", off: "button:disabled", count: 1 },
+    { what: "control of an app's own", story: "field--file-input", off: ".psi-control:has(input:disabled)", count: 3, live: ".psi-control:has(input:enabled)" },
   ] as { what: string; story: string; off: string; count: number; live?: string; open?: boolean }[]) {
     test(`a disabled ${what} is grey with all it holds, and not faded, in ${colorScheme} forced colours @interaction`, async ({ page }) => {
       await open(page, story);
@@ -394,6 +395,32 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(focused, story).toHaveCount(1);
       expect(await focused.evaluate((el) => getComputedStyle(el).opacity), story).toBe("1");
     }
+  });
+
+  // The app's own colour is unlayered, so it beats a plain rule in Psi's layer.
+  test(`a control of an app's own that is off is grey with what the app coloured inside it, focused or not, in ${colorScheme} forced colours (D215) @interaction`, async ({ page }) => {
+    await open(page, "field--control-box");
+    await page.addStyleTag({ content: ".psi-control { color: teal } .psi-control span { color: teal }" });
+    await page.locator(".psi-control").evaluate((el) => {
+      const words = document.createElement("span");
+      words.textContent = "EUR";
+      el.append(words);
+      el.querySelector("input")!.setAttribute("aria-disabled", "true");
+    });
+    const read = () => page.locator(".psi-control").evaluate((el) => {
+      const probe = document.createElement("i");
+      probe.style.color = "GrayText";
+      document.body.append(probe);
+      const grey = getComputedStyle(probe).color;
+      probe.remove();
+      const s = getComputedStyle(el);
+      return { opacity: s.opacity, edge: s.borderTopColor === grey, text: s.color === grey, words: getComputedStyle(el.querySelector("span")!).color === grey };
+    });
+    const off = { opacity: "1", edge: true, text: true, words: true };
+    expect(await read()).toEqual(off);
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".psi-control input")).toBeFocused();
+    expect(await read()).toEqual(off);
   });
 
   test(`a selected segment that is disabled is told from the rest in ${colorScheme} forced colours @interaction`, async ({ page }) => {

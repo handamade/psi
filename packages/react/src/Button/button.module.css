@@ -25,7 +25,7 @@
 }
 
 .button:disabled {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -61,7 +61,7 @@
 /* The look of :disabled where the attribute cannot be: aria-disabled="true",
    which keeps focus and pointer events (D179), and a disabled anchor. */
 .button.disabled {
-  opacity: 0.4;
+  opacity: var(--psi-disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -69,7 +69,7 @@
    2:1. At 0.7 the ring clears 3:1 in every theme and the button still looks off
    (D179). */
 .button.disabled:focus-visible {
-  opacity: 0.7;
+  opacity: max(0.7, var(--psi-disabled-opacity));
 }
 
 /* In flight (D184): off to a press, but at full strength, because the loader

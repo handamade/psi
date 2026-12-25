@@ -54,6 +54,8 @@ export class ThemeGateError extends Error {
             ? `--psi-${v.component}-${v.key} is ${v.token}; a duration must be exactly ${v.scopes.join(" or ")}, so prefers-reduced-motion zeroes it (D141)`
             : v.group === "border-width"
               ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so every field keeps its edge (D157)`
+              : v.group === "disabled-opacity"
+              ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so a disabled control stays on the page (D215)`
               : describeBinding(v)).join("; "));
     }
     super(`${theme} theme failed its gates — ${parts.join(" · ")}`);

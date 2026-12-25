@@ -52,7 +52,7 @@ export const guidance = {
     "A title, a legend or actions in the same row as a Tabs set's tab list go in <TabsBar>, a part of Tabs: one TabList or SegmentedControl plus anything else. Never wrap the tab list in a div of your own: check refuses it.",
     "Panes the user resizes are Split with two SplitPanes: <Split orientation label defaultSize><SplitPane label minSize collapsible>…</SplitPane><SplitPane label>…</SplitPane></Split>. Nest a Split in an unnamed SplitPane for a third pane. The size is the first pane's whole percent; Psi stores nothing, so keep it with size/onSizeChange. Name every leaf pane: in an AppShell each is an F6 stop. For a split filling main, set --psi-app-shell-main-padding-inline and -block to 0.",
   ],
-  states: { hover: "L - 0.04", active: "L - 0.08", disabled: "element opacity 0.4 (keeps hue)", focus: "outline: var(--psi-focus-ring-width) solid var(--psi-{component}-focus-ring) on :focus-visible, at --psi-focus-ring-offset (outside) or --psi-focus-ring-offset-inset (inside); on an element Psi did not write, the colour is --psi-border-focus" },
+  states: { hover: "L - 0.04", active: "L - 0.08", disabled: "element opacity var(--psi-disabled-opacity), 0.4 unless a theme sets it (keeps hue)", focus: "outline: var(--psi-focus-ring-width) solid var(--psi-{component}-focus-ring) on :focus-visible, at --psi-focus-ring-offset (outside) or --psi-focus-ring-offset-inset (inside); on an element Psi did not write, the colour is --psi-border-focus" },
   typographyDefaults: { body: "16-24-regular", compactUI: "14-20-regular", heading: "heading-24-32-medium", pageHeading: "display-24-32-medium", caption: "12-16-regular" },
   fonts: {
     roles: ["sans", "serif", "mono", "display", "heading"],
@@ -74,6 +74,16 @@ export const guidance = {
       aliases: `--psi-duration-${p.duration} / --psi-ease-${p.ease}`,
       intent: p.intent,
     }])),
+    // D215: their times are in no preset, so moving them would change what
+    // every app sees.
+    exceptions: {
+      note: "Three motions of Psi's own use the scale and not a preset, so a theme that changes a preset does not change them:",
+      list: [
+        { what: "Skeleton's pulse", motion: "--psi-duration-600 with --psi-ease-in-out, back and forth", why: "It never ends, and a preset is for a change that does." },
+        { what: "The loader's turn (Spinner, and a busy Button or IconButton)", motion: "one and a half times --psi-duration-600, 900ms a turn, in eight steps", why: "It never ends." },
+        { what: ".psi-media-tint", motion: "--psi-duration-450 with --psi-ease-soft", why: "A photo's colours come back more slowly than a control answers; the slowest preset is 350ms." },
+      ],
+    },
     presetRule: "Bind a preset in every transition and animation: transition: color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease). Pick by intent, not by speed. A component's own motion tokens alias a preset's halves (--psi-app-shell-sidebar-duration: var(--psi-motion-move-duration)). The raw scale is for the exceptions: what never ends, Skeleton's pulse and the loader's turn, and .psi-media-tint.",
     reducedMotion: "Under prefers-reduced-motion every --psi-duration-* is 0.01ms, and so is every --psi-motion-* preset, which aliases the scale. That looks instant, and transitionend and animationend still fire, which they would not after 0ms. An endless animation must be turned off instead: at 0.01ms it flickers. Always drive transitions/animations with a preset or a duration token; never hardcode times. A theme's componentOverrides value for a *-duration key must be var(--psi-duration-*) or var(--psi-motion-*-duration), or the build refuses it.",
     liveContent: "A control whose colour follows live data, such as a price button, starts a transition on every update. Set --psi-motion-feedback-duration: 0s on it, or on the element around the live content; the hover fade inside goes with it.",
