@@ -81,7 +81,7 @@ ${DATA.replace(/^###/gm, "##")}
 );
 
 for (const c of components) {
-  const below = passThroughLine(c.forwardsRest, c.attributes, attributes.sets[attributes.components[c.name]] ?? []);
+  const below = passThroughLine(c.forwardsRest, c.attributes, (attributes.sets[attributes.components[c.name]] ?? []).filter((n: string) => !c.nativeProps.some((p: { name: string }) => p.name === n)));
   const props = [propsTable(c.props), nativeTable(c.nativeProps), below].filter(Boolean).join("\n\n");
   const keys = keysSection(a11yMeta[c.name], c.name);
 

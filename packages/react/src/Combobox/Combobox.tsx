@@ -98,7 +98,7 @@ interface ComboboxBaseProps extends InputAttributes {
    * speaks the lines that onAnnounce hands it, as with Field's announce. The
    * status lines still show and still describe the input (aria-describedby).
    * It wins over a `PsiProvider`, which otherwise speaks the line (D180).
-   * @default true (D134), or what the PsiProvider says */
+   * @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Called with each line the live region speaks: the result count, loading, no
    * match, no options (D159). It runs when the kind of line or the count changes,

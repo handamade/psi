@@ -165,7 +165,7 @@ export function createDocgen(tsconfig: string, keep: (prop: string, component: s
       name: p.name,
       type: typeToString(p.type),
       required: p.required,
-      default: normaliseDefault(p.defaultValue?.value),
+      default: normaliseDefault(typeof p.defaultValue?.value === "string" ? withoutTrace(p.defaultValue.value, `${doc.displayName}.${p.name}`) : p.defaultValue?.value),
       description: withoutTrace(once(p.description || PASSTHROUGH_DESCRIPTIONS[p.name] || "").replace(/^@deprecated /m, "Deprecated. "), `${doc.displayName}.${p.name}`),
     }));
 

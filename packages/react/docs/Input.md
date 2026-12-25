@@ -35,7 +35,7 @@ Native props to know:
 | `autoComplete` | `HTMLInputAutoCompleteAttribute` | What the browser may fill in, such as `"email"` or `"one-time-code"`. |
 | `inputMode` | `"text" \| "search" \| "email" \| "tel" \| "url" \| "none" \| "numeric" \| "decimal"` | Which keyboard a phone shows, such as `"numeric"`. |
 
-Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
 

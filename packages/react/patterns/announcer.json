@@ -1,6 +1,6 @@
 {
   "id": "announcer",
-  "intent": "Under a PsiProvider or a ToastProvider, do not render this: call useAnnouncer().announce() (D180) or useToast().announce() (D91). For an application with its own ToastRegion and no provider: one region holding visible toasts and speech-only Announcements, each routed by politeness rather than by tone. For a single confirmation toast, use action-feedback.",
+  "intent": "Under a PsiProvider or a ToastProvider, do not render this: call useAnnouncer().announce() or useToast().announce(). For an application with its own ToastRegion and no provider: one region holding visible toasts and speech-only Announcements, each routed by politeness rather than by tone. For a single confirmation toast, use action-feedback.",
   "match": ["announcer", "live region", "screen reader announcement", "aria-live", "status message", "announce without a toast", "polite and assertive"],
   "compose": {
     "component": "ToastRegion",

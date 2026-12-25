@@ -21,7 +21,7 @@ Native props to know:
 | `rel` | `string` | Its relation to the page, such as `"noreferrer"`. |
 | `onClick` | `MouseEventHandler<HTMLAnchorElement>` | Called when it is followed, before the browser goes there. `event.preventDefault()` stops it. |
 
-Every other `AnchorHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
+Every other `AnchorHTMLAttributes` prop reaches its element too, such as `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
 

@@ -103,18 +103,23 @@ Each was read or measured on `1259aedc` before anything changed.
 #### Tests and tools
 
 17. **Test files are type-checked** in `pnpm lint`, so in CI's `checks` job.
+    `tools/typecheck.mjs` runs the nine projects at the same time, in about 11 s,
+    and fails on a test file that none of them reads. 152 wrong lines were fixed.
+    No declaration of a test is in a published package.
 18. **`check-docs-drift` reads the decision range** in `CLAUDE.md` against the
     titles of the specs, both ways, from D75. Older specs do not name their numbers
     in one form.
 19. **`vr` fails a story whose play function throws**, with the error.
 20. **The slow browser tests run in parallel**, one test for each story. The count
     of stories, themes and assertions is unchanged; the plan has the numbers.
-21. **The `test:site` server** writes a log, and a failure caused by its death says
-    so. No retry.
+21. **The browser gates' server** says when it stopped, how, and what it printed
+    last. No retry. The cause of the one death seen was looked for and not found:
+    42,000 requests, one in three of them cut off, did not bring it down.
 22. **`tools/generation-eval/start.mjs`** starts the agent in an empty folder
     outside the repository, with the MCP server and nothing else.
-23. **`showPopups`**, a test helper: jsdom hides every `[popover]`, so a role query
-    or axe finds nothing in one.
+23. **An open popup is visible in every unit test.** jsdom hides every `[popover]`,
+    so a role query or axe found nothing in one. The shared setup shows any that
+    is open, so no test needs a helper of its own.
 
 ## Left out
 

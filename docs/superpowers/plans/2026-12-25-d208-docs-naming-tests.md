@@ -32,6 +32,6 @@ The split must not lose a test. Filled in when it is done:
 
 | File | Before | After |
 | --- | --- | --- |
-| `stories.spec.ts` | | |
-| `story-font.interaction.spec.ts` | | |
-| `table-live.interaction.spec.ts` | | |
+| `stories.spec.ts` | 1046 | 1046 |
+| `story-font.interaction.spec.ts` | 557 | 557, in parallel |
+| `table-live.interaction.spec.ts` | 10, one of which went through 44 stories | 54: the other 9, one for each story, one that counts them |

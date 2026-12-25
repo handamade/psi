@@ -37,7 +37,7 @@ Native props to know:
 | `readOnly` | `boolean` | It can be focused, read and copied, and not changed. It is still submitted. |
 | `required` | `boolean` | A form that is submitted with it unanswered is stopped by the browser. |
 
-Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `id` and `style`, and so does any `data-*` or `aria-*`.
+Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
 

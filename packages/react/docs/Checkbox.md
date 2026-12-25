@@ -26,7 +26,7 @@ Native props to know:
 | `name` | `string` | The name it is submitted under in a form. |
 | `required` | `boolean` | A form that is submitted while it is off is stopped by the browser. |
 
-Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
 

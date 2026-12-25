@@ -19,7 +19,7 @@ const { values } = parseArgs({
 });
 const brief = values.brief
   ? readFileSync(values.brief, "utf8")
-  : briefIn(readFileSync(new URL("./PROMPT.md", import.meta.url), "utf8"));
+  : briefIn(readFileSync(join(import.meta.dirname, "PROMPT.md"), "utf8"));
 
 const folder = mkdtempSync(join(tmpdir(), "psi-eval-"));
 const config = join(folder, "mcp.json");

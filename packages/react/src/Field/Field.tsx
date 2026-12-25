@@ -80,7 +80,7 @@ export interface FieldProps extends HTMLAttributes<HTMLElement> {
    * spoken, and now only it is; the description is a plain line. Leave it unset under a
    * `PsiProvider` (D180): the line follows the provider's `announce`, and the
    * provider's `onAnnounce` gets each new error.
-   * @default true (D81), or what the PsiProvider says */
+   * @default true, or what the PsiProvider says */
   announce?: boolean;
   /** Where the label sits (D115): `"top"`, above the control, or `"start"`,
    * beside it on the inline-start side with the message line under the

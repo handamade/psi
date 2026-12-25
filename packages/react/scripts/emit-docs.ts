@@ -117,7 +117,7 @@ ${ownGuidance.map((v) => withoutTrace(`- **${v.variant}** — ${v.intent}. ${v.t
 
 ${guidance.rules.map((r) => `- ${withoutTrace(r, "a rule in guidance.ts")}`).join("\n")}`;
 
-  const below = passThroughLine(c.forwardsRest, c.attributes, attributes.sets[attributes.components[c.name]] ?? []);
+  const below = passThroughLine(c.forwardsRest, c.attributes, (attributes.sets[attributes.components[c.name]] ?? []).filter((n: string) => !c.nativeProps.some((p: { name: string }) => p.name === n)));
 
   // What a table of props needs around it: the native ones to know, and what
   // happens to the rest.

@@ -29,7 +29,7 @@ Native props to know:
 | `onClick` | `MouseEventHandler<HTMLButtonElement>` | Called when it is pressed, by pointer, *Enter* or *Space*. |
 | `disabled` | `boolean` | Out of use and out of the tab order. `aria-disabled="true"` looks the same and keeps it focusable, so that a reader can learn why. |
 
-Every other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+Every other `ButtonHTMLAttributes` prop reaches its element too, such as `name`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
 

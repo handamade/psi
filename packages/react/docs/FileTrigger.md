@@ -27,7 +27,7 @@ Native props to know:
 |---|---|---|
 | `disabled` | `boolean` | Out of use and out of the tab order. `aria-disabled="true"` looks the same and keeps it focusable, so that a reader can learn why. |
 
-Every other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+Every other `ButtonHTMLAttributes` prop reaches its element too, such as `onClick`, `name`, `id` and `style`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
 

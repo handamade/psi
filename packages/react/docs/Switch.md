@@ -23,7 +23,7 @@ Native props to know:
 | `required` | `boolean` | A form that is submitted while it is off is stopped by the browser. |
 | `value` | `string \| number \| readonly string[]` | What is submitted under `name` while it is on. Without it, `"on"`. |
 
-Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `disabled`, `name` and `id`, and so does any `data-*` or `aria-*`.
+Every other `InputHTMLAttributes` prop reaches its element too, such as `onClick`, `id`, `style` and `title`, and so does any `data-*` or `aria-*`.
 
 ## Keyboard & assistive tech
 
