@@ -33,7 +33,7 @@ function overrideLine(block: string, name: string): string {
   return m![0];
 }
 
-/** The registered members, as the emitted text defines them. */
+/** Both members, as the emitted text defines them. */
 function registered({ source, registration }: ReturnType<typeof serializeCustomerTheme>): Record<string, CustomerTheme> {
   const js = source.replace(/^import .*$/gm, "").replace(/export const (\w+): [^=]+ =/g, "const $1 =");
   const names = Object.keys(builders);
