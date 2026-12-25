@@ -1,5 +1,7 @@
 import { Children, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
+import { Count, countText } from "../Count/Count.js";
+import type { CountProps } from "../Count/Count.js";
 import { Select } from "../Select/Select.js";
 import { segmentsFit } from "./fitSegments.js";
 import { TabsContext } from "../Tabs/Tabs.js";
@@ -60,7 +62,10 @@ export interface SegmentedControlProps
    * development builds warn. With `"select"` the control takes its
    * container's width and draws the pill at its start; `className`,
    * `style` and `hidden` go on that outer box, everything else (the ARIA props, `ref`) on
-   * the group. Segment labels must be text, since an `<option>` holds only text.
+   * the group. Segment labels must be text, since an `<option>` holds only text;
+   * a `count` that is a `Count`, a number or text joins it (D213). A count is
+   * never cut, so segments with counts need `"select"` in a container that can
+   * get very narrow; with `"truncate"` they run out of it.
    * @default "truncate" */
   overflow?: SegmentedControlOverflow;
   /** Accessible name for the group: the radio group, or the tab list inside
@@ -257,7 +262,7 @@ export function SegmentedControl({
             {!matched && <option value={ctx.value} disabled hidden />}
             {segments.map((s) => (
               <option key={s.value} value={s.value} disabled={s.disabled}>
-                {s.text || s.value}
+                {s.text}
               </option>
             ))}
           </Select>
@@ -269,9 +274,17 @@ export function SegmentedControl({
 
 interface SegmentInfo {
   value: string;
-  /** The label as text, for an `<option>` and the remeasure key. */
+  /** The label and the count as text, for an `<option>` and the remeasure key. */
   text: string;
   disabled: boolean;
+}
+
+/** A Segment's count as an `<option>` can say it (D213): nothing for what is
+ * neither a Count nor text. */
+function countWords(count: ReactNode): string {
+  if (typeof count === "string" || typeof count === "number") return String(count);
+  if (!isValidElement<CountProps>(count) || count.type !== Count) return "";
+  return count.props.label || countText(count.props.value, count.props.max);
 }
 
 /** The Segments among the children, in order (D170). The Select lists them by
@@ -280,12 +293,13 @@ interface SegmentInfo {
 function readSegments(children: ReactNode): SegmentInfo[] {
   const out: SegmentInfo[] = [];
   for (const child of Children.toArray(children)) {
-    if (!isValidElement<{ value?: unknown; children?: ReactNode; disabled?: boolean }>(child)) continue;
-    const { value, children: label, disabled } = child.props;
+    if (!isValidElement<{ value?: unknown; children?: ReactNode; count?: ReactNode; disabled?: boolean }>(child)) continue;
+    const { value, children: label, count, disabled } = child.props;
     if (typeof value !== "string") continue;
+    const text = typeof label === "string" || typeof label === "number" ? String(label) : "";
     out.push({
       value,
-      text: typeof label === "string" || typeof label === "number" ? String(label) : "",
+      text: [text || value, countWords(count)].filter(Boolean).join(" "),
       disabled: disabled === true,
     });
   }

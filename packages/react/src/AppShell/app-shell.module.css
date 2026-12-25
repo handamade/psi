@@ -25,10 +25,16 @@
   grid-row: 1;
   grid-column: 1 / -1;
   min-width: 0;
+  /* D213: painted after main, which is positioned now, so what hangs out of an
+     app's own header still lies over the page. A z-index would trap it. */
+  order: 1;
 }
 
 .sidebar {
   grid-row: 2;
+  /* D213: what is absolutely placed in a scroller, such as visually hidden
+     text, scrolls with it. It was placed against the page and stretched it. */
+  position: relative;
   min-height: 0;
   overflow: auto;
   /* The sidebar is a panel: its tree sits inset, so a current item's surface
@@ -51,6 +57,7 @@
 
 .main {
   grid-row: 2;
+  position: relative;
   min-width: 0;
   min-height: 0;
   overflow: auto;
@@ -92,6 +99,57 @@
    that from resting on the arithmetic. */
 .banner:empty {
   display: none !important;
+}
+
+/* D213: banners that stay in view. main's block padding goes, because a sticky
+   box stops at its scroller's padding, and the wrapper no longer cancels it: the
+   page stays where it was. A Banner's tint is translucent, so there is a surface
+   under it, not under the padding below, where the page shows and is pressed. */
+.main[data-psi-banner-sticky] {
+  padding-block-start: 0;
+  scroll-padding-block-start: calc(var(--_psi-app-shell-banner-height) + var(--psi-focus-ring-width) + var(--psi-focus-ring-offset));
+}
+
+.main[data-psi-banner-sticky] > .banner {
+  position: sticky;
+  inset-block-start: 0;
+  /* Under a NavBar the page may hold, over the page's own content. */
+  z-index: calc(var(--psi-z-nav) - 1);
+  margin-block-start: 0;
+  background: var(--psi-app-shell-banner-bg);
+  background-clip: content-box;
+  pointer-events: none;
+}
+
+.framed .main[data-psi-banner-sticky] > .banner {
+  background-color: var(--psi-app-shell-frame-main-bg);
+}
+
+.main[data-psi-banner-sticky] > .banner > * {
+  pointer-events: auto;
+}
+
+/* The banners cover main's own ring at the top, so it is drawn again over them,
+   without the edge that would cross the page below. */
+.main[data-psi-banner-sticky]:focus-visible > .banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: var(--psi-focus-ring-width) solid var(--psi-app-shell-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+  clip-path: inset(0 0 calc(100% - var(--_psi-app-shell-banner-height) + var(--psi-focus-ring-width)) 0);
+}
+
+/* D213: pageMaxWidth. */
+.page {
+  margin-inline: auto;
+}
+
+/* Infinity: the element stays for React, and the page is laid out as main's own
+   child, so one that fills main's height still does. */
+.pageWhole {
+  display: contents;
 }
 
 /* D185: where each AppShellBanner puts its content. No box of its own, so the
@@ -197,6 +255,7 @@
    the instant sidebar's exactly (width - 2 x padding - line) with no calc(),
    and the clip above removes exactly that border's width. */
 .sidebarInner {
+  position: relative;
   box-sizing: border-box;
   inline-size: var(--psi-app-shell-sidebar-width);
   block-size: 100%;
@@ -459,6 +518,10 @@
 
   .appShell.rail [data-psi-app-shell-sidebar-scroller] {
     overflow: clip visible;
+  }
+
+  .main[data-psi-banner-sticky] > .banner {
+    position: static;
   }
 
   /* Without the sidebar in the grid, main would take its empty column. */

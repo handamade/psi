@@ -24,7 +24,8 @@ const never = () => () => {};
  * It is in the slot before the browser paints, so nothing flashes or moves. A
  * server cannot fill an element it has already sent, so in server-rendered HTML
  * the banner stands where you render it: make it the first thing in the page
- * and it does not move when React takes over. State inside it starts again at
+ * and it does not move when React takes over. Under `pageMaxWidth` it is as wide
+ * as the page until then. State inside it starts again at
  * that moment, and focus inside it is lost, so keep state you need outside it.
  * State inside it also starts again when the page around it suspends.
  *

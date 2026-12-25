@@ -65,12 +65,16 @@ Tell your users about both, on a help page or in a list of shortcuts: nothing on
 <PsiProvider words={{ AppShell: { headerLabel: "Kopfzeile", sidebarLabel: "Seitenleiste" } }}>
 ```
 
-**F8 is yours to change.** It does nothing in a text field, in a `Select`, or while a modal dialog is open. If your app uses the key for something else, choose another, or none:
+**Both are yours to change.** If your app uses one for something else, choose another key, or none:
 
 ```tsx
+<AppShell focusKey="Alt+P">
+<AppShell focusKey={null}>
 <ToastProvider focusKey="Alt+T">
 <ToastProvider focusKey={null}>
 ```
+
+With Shift, `AppShell`'s key goes back. Neither key does anything while a modal dialog is open. F8 also does nothing in a text field or a `Select`, and so does an `AppShell` key that types a character. F6 works there.
 
 Write the key as the browser names it, with `Alt`, `Control`, `Meta` or `Shift` before it. A key you have handled and prevented is left alone.
 

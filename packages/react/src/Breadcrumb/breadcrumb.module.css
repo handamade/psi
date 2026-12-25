@@ -97,6 +97,29 @@
   overflow-wrap: anywhere;
 }
 
+/* D213: an icon before the name. The name is cut, never the icon. */
+.item:not(.more) .withIcon {
+  display: flex;
+  align-items: center;
+  gap: var(--psi-space-4);
+}
+
+.icon {
+  display: flex;
+  flex: none;
+}
+
+.icon > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .item:not(.more) a {
   border-radius: var(--psi-radius-4);
   color: inherit;

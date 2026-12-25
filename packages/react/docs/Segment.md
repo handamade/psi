@@ -9,6 +9,7 @@ One segment of a SegmentedControl: a `<button type="button">` that is `role="rad
 |---|---|---|---|---|
 | `value` | `string` | — | yes | The value this segment selects; inside `Tabs`, pairs it with the `TabPanel` of the same value. |
 | `children` | `ReactNode` | — | yes | Label: one or two words. It is the segment's accessible name, whole even when truncated. |
+| `count` | `ReactNode` | — | no | A `<Count>` after the label, as on a `Tab`. Its text joins the segment's name ("Blocked 4"), and it stays whole when the label is cut. |
 | `disabled` | `boolean` | false | no | Not selectable, but still announced. The arrow keys skip it in a radio group, and focus it without selecting it inside `Tabs`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLButtonElement>` | — | no | Forwarded ref to the underlying `<button>`. |
@@ -21,7 +22,7 @@ An attribute that is not in this table does not reach the page, `data-*` and `ar
 |---|---|
 | Enter / Space | Selects the segment (native button behavior); the arrow keys already select on focus. |
 
-A <button type="button">: role="radio" with aria-checked on its own, role="tab" with aria-selected and aria-controls (naming the TabPanel of the same value) inside Tabs. disabled sets aria-disabled, not the disabled attribute, so it stays discoverable and a click does nothing; the arrows skip it in a radio group and reach it, without selecting it, in a tab list. The label is the accessible name; it truncates visually when the control is narrower than its labels but stays whole in the DOM.
+A <button type="button">: role="radio" with aria-checked on its own, role="tab" with aria-selected and aria-controls (naming the TabPanel of the same value) inside Tabs. disabled sets aria-disabled, not the disabled attribute, so it stays discoverable and a click does nothing; the arrows skip it in a radio group and reach it, without selecting it, in a tab list. The label is the accessible name; it truncates visually when the control is narrower than its labels but stays whole in the DOM. count goes after it, joins the name ("Blocked 4", or the Count's label) and is never cut; it is not a live region. While overflow="select" shows a Select, the option says it too.
 
 ## Theming
 
