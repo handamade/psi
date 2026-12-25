@@ -76,9 +76,16 @@
 }
 
 /* Forced colours drop the surface, and the bar with it: only the weight was left.
-   Highlight can be translucent, and a guide line would show through: Canvas under it. */
+   Highlight can be translucent, and a guide line would show through: Canvas under it.
+   A 1px bar on a 1px line is not seen, so it is 3px at least. The token is raised on
+   the bar itself, by way of the link, and its place on the line follows. */
 @media (forced-colors: active) {
+  .item a[aria-current="page"] {
+    --_psi-nav-tree-indicator-width: var(--psi-nav-tree-indicator-width);
+  }
+
   .item a[aria-current="page"]::before {
+    --psi-nav-tree-indicator-width: max(3px, var(--_psi-nav-tree-indicator-width));
     forced-color-adjust: none;
     background: linear-gradient(Highlight, Highlight) Canvas;
   }

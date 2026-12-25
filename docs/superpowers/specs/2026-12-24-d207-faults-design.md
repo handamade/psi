@@ -97,10 +97,13 @@ of ten lines left a third of the last one on a 560px window with no way to scrol
 18. **A disabled menu item takes `GrayText`,** as a `Chip`, a `Button` and a day in a `Calendar` do, with its arrow and what
     it holds. Its colour was the theme's, which the browser drops, so it looked like an item that works. An icon with a
     colour of its own and the edge of a `Tag` are grey too: the browser forces neither.
-19. **The bar of the current page in a `NavTree` is drawn in `Highlight`,** at the same place and size. It is a background and
-    was dropped with the item's surface, which left the medium weight alone, and a gap in the guide line where a look has
-    one. The colour lies on an opaque `Canvas`: Chromium's emulated `Highlight` is translucent, and over the guide line it
-    came out as (4,0,58) on black. The surface stays dropped: the bar and the weight are the marks.
+19. **The bar of the current page in a `NavTree` is drawn in `Highlight`, 3px wide at least.** It is a background and was
+    dropped with the item's surface, which left the medium weight alone, and a gap in the guide line where a look has one.
+    A look may have a bar of 1px on a line of 1px. In the system's two colours that reads as an unbroken line, so a
+    thinner bar is raised to 3px, the default, still centred on the line; a wider one keeps its width. The colour lies on
+    an opaque `Canvas`: Chromium's emulated `Highlight` is translucent, and over the guide line it came out as (4,0,58) on
+    black. A group's bar in `AppShell`'s icon rail has the same least width. The surface stays dropped: the bar and the
+    weight are the marks.
 
 #### The other states in forced colours, added after those two
 

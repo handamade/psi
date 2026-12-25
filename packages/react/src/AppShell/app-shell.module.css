@@ -320,6 +320,11 @@
     forced-color-adjust: none;
     background: Highlight;
   }
+
+  /* 3px at least, as NavTree's own. */
+  .rail .sidebar nav li:has(> ul a:is([aria-current="page"], [aria-current="true"])) > button::before {
+    inline-size: max(3px, var(--psi-app-shell-rail-indicator-width));
+  }
 }
 
 /* From md up the content follows the column, where a sidebar that closes to
