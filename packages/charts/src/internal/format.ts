@@ -22,11 +22,36 @@ export function currencyOf(column: Column): string {
  * (U+2212). Compare numbers, not this text. */
 export function formatCell(value: Cell | undefined, column: Column, formats?: string | PsiFormats): string {
   if (column.kind === "money" && value !== null && value !== undefined) currencyOf(column);
-  return formatValue(value, column, formats);
+  const text = formatValue(value, column, formats);
+  const zone = column.kind === "time" && column.showTimeZone ? zoneName(value, column, asFormats(formats)) : null;
+  return zone ? `${text} ${zone}` : text;
 }
 
-const SUB_DAY: TimeGrain[] = ["second", "minute", "hour"];
-export const isSubDay = (grain: TimeGrain) => SUB_DAY.includes(grain);
+/** Whether a time cell is a moment, and not only a clock's reading: milliseconds, or text with `Z` or an offset. `parseTime` moves such a cell with the zone. */
+export function namesInstant(value: Cell | undefined): boolean {
+  const wall = (timeZone: string) => parseTime(value, { grain: "second", timeZone })?.wall;
+  return wall("UTC") !== wall("Etc/GMT-1");
+}
+
+const zones = new Map<string, Intl.DateTimeFormat>();
+
+/** "GMT", "BST" or "GMT+9": what the reader's language calls the zone at that moment, so it changes with the clock (D214). */
+function zoneName(value: Cell | undefined, column: Column, { locale, timeZone }: PsiFormats): string | null {
+  const time = parseTime(value, column, { timeZone });
+  if (!time || !isSubDay(time.grain) || !namesInstant(value)) return null;
+  const zone = column.timeZone ?? timeZone ?? "UTC";
+  const key = `${locale}|${zone}`;
+  let formatter = zones.get(key);
+  if (!formatter) {
+    if (zones.size >= 100) zones.clear();
+    zones.set(key, (formatter = new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: zone, timeZoneName: "short" })));
+  }
+  const instant = parseTime(value, { grain: "second", timeZone: "UTC" })!.wall;
+  return formatter.formatToParts(instant).find((part) => part.type === "timeZoneName")?.value.replace("-", "\u2212") ?? null;
+}
+
+export type SubDay = "second" | "minute" | "hour";
+export const isSubDay = (grain: TimeGrain): grain is SubDay => grain === "second" || grain === "minute" || grain === "hour";
 
 // As in psi-react's formatValue: a formatter is built once. A few forms by a few locales.
 const built = new Map<string, Intl.DateTimeFormat>();
