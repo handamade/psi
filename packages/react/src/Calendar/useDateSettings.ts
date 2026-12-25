@@ -22,9 +22,12 @@ export interface DateSettings {
   max?: string;
   /** Switches single days off: `(date, weekday) => weekday === 0 || weekday === 6`
    * for weekends. `date` is `YYYY-MM-DD` and `weekday` 0 for Sunday to 6 for
-   * Saturday. Called for each day on show, so keep it quick. The keyboard still
-   * reaches such a day, and a screen reader says it is unavailable. */
-  isDateUnavailable?: (date: string, weekday: Weekday) => boolean;
+   * Saturday. Return the reason in place of `true`, as in
+   * `(date) => holidays[date]`, and the day's name has it and a line under the
+   * days shows it (D210). `false`, `undefined`, `null` and `""` leave the day on.
+   * Called for each day on show, so keep it quick. The keyboard still reaches
+   * such a day, and a screen reader says it is unavailable. */
+  isDateUnavailable?: (date: string, weekday: Weekday) => boolean | string | null | undefined;
   /** Days the app worked out, such as `[{ date: "2026-12-28", label: "Settlement
    * date" }]`. Each has a dot and adds its label to the day's name, and a line
    * under the days says which day it is, also while another month is open. Each
@@ -45,14 +48,18 @@ export interface DateSettings {
 
 const reported = new Set<string>();
 
+/** Says once in development what a prop should have been. */
+export function reportSetting(component: string, value: string, wanted: string) {
+  if (process.env.NODE_ENV === "production" || reported.has(value)) return;
+  reported.add(value);
+  console.error(`${component}: "${value}" is not ${wanted}`);
+}
+
 /** A date from a prop, or null without one. */
 export function dateSetting(component: string, date: string | null | undefined): string | null {
   if (date === undefined || date === null || date === "") return null;
   if (isIsoDate(date)) return date;
-  if (process.env.NODE_ENV !== "production" && !reported.has(date)) {
-    reported.add(date);
-    console.error(`${component}: "${date}" is not a date. Pass YYYY-MM-DD, such as "2026-12-31", or null for none.`);
-  }
+  reportSetting(component, date, 'a date. Pass YYYY-MM-DD, such as "2026-12-31", or null for none.');
   return null;
 }
 

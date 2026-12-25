@@ -1,10 +1,13 @@
 import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import type { ChangeEvent, ClipboardEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from "react";
+import type { ChangeEvent, ClipboardEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
+import { isComposing } from "../internal/isComposing.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
+import { useProblemReport } from "../internal/useProblemReport.js";
+import type { Cause } from "../internal/useProblemReport.js";
 import { CaretKeeper } from "./CaretKeeper.js";
 import { addDecimal, compareDecimal, fractionLength, padFraction, toDecimal } from "./decimal.js";
 import { notationOf, readNumber, withoutGrouping, writeNumber } from "./notation.js";
@@ -17,29 +20,48 @@ type Size = 24 | 32 | 40 | 48;
  * `maxFractionDigits`, or it is outside `min` or `max`. */
 export type NumberInputProblem = "unreadable" | "too-precise" | "too-low" | "too-high";
 
+/** Why a problem of a NumberInput shows or goes (D210): the text was edited, the
+ * field was left, Enter was pressed, or the app set a value or a limit. */
+export type NumberInputProblemChangeReason = "typed" | "left" | "entered" | "set";
+
 export interface NumberInputProps
   extends Omit<
     InputHTMLAttributes<HTMLInputElement>,
-    "type" | "size" | "value" | "defaultValue" | "min" | "max" | "step" | "role" | "pattern" | "list"
+    "type" | "size" | "value" | "defaultValue" | "min" | "max" | "step" | "role" | "pattern" | "list" | "prefix"
   > {
   /** The number, for controlled use: a plain decimal string such as `"1234.50"`,
    * or `null` for an empty field. A string and not a number, so that no decimal
    * place is lost. Store every value `onValueChange` gives you, one with a
    * problem too: the field goes back to `value`, so an application that stores
-   * only good ones stops `30` at its `3` when `min` is 20. */
+   * only good ones stops `30` at its `3` when `min` is 20.
+   *
+   * Text that cannot be read is `null` already. To empty such a field from
+   * outside, set `""` (D210): `null` and `""` are both no number, and a change
+   * from one to the other replaces the text. See the Forms guide for React Hook
+   * Form. */
   value?: string | null;
   /** The number at first, for uncontrolled use, and after a form reset. @default null */
   defaultValue?: string | null;
   /** Called as the number changes, with a plain decimal string, or `null` when
    * the field is empty or unreadable. `problem` tells those two apart, and says
    * what is wrong with the text at this moment, half typed or not; to show an
-   * error, use `onProblemChange`, and check it before you save. */
-  onValueChange?: (value: string | null, problem: NumberInputProblem | null) => void;
+   * error, use `onProblemChange`, and check it before you save. `text` is what
+   * stands in the field, also when it cannot be read. It is not called when only
+   * unreadable text changes, from `a` to `ab`: `onChange` is, at every edit.
+   * Changed in 0.49.0: `text` is new. A function passed by its name that has a
+   * third parameter of its own gets the text there, so wrap it. */
+  onValueChange?: (value: string | null, problem: NumberInputProblem | null, text: string) => void;
   /** Called when there is a problem to show: on leaving the field or pressing
    * Enter, never while a number is half typed, and with `null` once it is solved.
    * A `value` with a problem is reported when it arrives. Turn it into the
-   * Field's `error`. Not called when the field unmounts. */
-  onProblemChange?: (problem: NumberInputProblem | null) => void;
+   * Field's `error`. Not called when the field unmounts. `reason` says why:
+   * `"left"`, also for a field that is disabled; `"entered"`; `"typed"` for an edit
+   * that solves the problem or makes it another, and for a field that is filled in
+   * without the focus; or `"set"` for a value or a limit from the app. Each problem
+   * is told once: leaving after Enter is no second call. See the Forms guide.
+   * Changed in 0.49.0: `reason` is new. A function passed by its name that has a
+   * second parameter of its own gets the reason there, so wrap it. */
+  onProblemChange?: (problem: NumberInputProblem | null, reason: NumberInputProblemChangeReason) => void;
   /** Language tag, such as `"de"`, for the decimal mark, the grouping and the
    * digits. Unset: `PsiProvider formats.locale`, then the runtime's default
    * locale, so set one of them when you render on a server. */
@@ -64,6 +86,10 @@ export interface NumberInputProps
    * point that groups is not read either: use it for a rate or a price, where
    * `1.085` pasted into a German field must not become 1085. @default true */
   grouping?: boolean;
+  /** Text or an icon before the number, such as `$` or `≈` (D210), as `Input`'s.
+   * Text is read once, in the description, before the unit, and may be typed or
+   * pasted with the number: `$1,250`, `-$5`. */
+  prefix?: ReactNode;
   /** A short unit after the number, such as `%` or `kg`. A screen reader hears it
    * once, in the description. */
   unit?: string;
@@ -132,7 +158,15 @@ interface Entry {
   settled: boolean;
   /** The notation the text was written in. */
   written: string;
+  /** The caller's `value` as it was given, when this text was last in step with
+   * it. */
+  given: unknown;
+  /** What made the text and its state what they are. */
+  cause: Cause<NumberInputProblemChangeReason>;
 }
+
+/** Stands for the caller's `value` until it has answered an edit. */
+const PENDING = Symbol();
 
 /** A number field for a form: a percentage, an amount, a rate (D178). It reads
  * the locale's own notation, groups digits once it is left, and reports an exact
@@ -156,6 +190,7 @@ export function NumberInput({
   max,
   step,
   grouping = true,
+  prefix,
   unit,
   unitLabel,
   problemMessage = defaultProblemMessage,
@@ -180,9 +215,12 @@ export function NumberInput({
 }: NumberInputProps) {
   const field = useContext(FieldContext);
   const unitId = useId();
+  const prefixId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inputRef.current!, []);
   const relayFocus = useFocusRelay(inputRef);
+
+  const prefixText = typeof prefix === "string" || typeof prefix === "number" || typeof prefix === "bigint" ? String(prefix) : "";
 
   const { formats } = useFormat();
   const locale = ownLocale ?? formats.locale;
@@ -209,8 +247,8 @@ export function NumberInput({
     const decimal = input == null ? null : setting(input);
     return decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
   };
-  const entryOf = (decimal: string | null, editing: boolean): Entry => ({
-    text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written,
+  const entryOf = (decimal: string | null, editing: boolean, reason: NumberInputProblemChangeReason = "set"): Entry => ({
+    text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written, given: PENDING, cause: { reason },
   });
 
   const controlled = value !== undefined;
@@ -224,20 +262,19 @@ export function NumberInput({
     incoming === entry.value ||
     (entry.editing && incoming !== null && entry.value !== null && compareDecimal(incoming, entry.value) === 0);
   if (!same) entry = entryOf(incoming, entry.editing);
+  // Text that cannot be read is null outside already. Another way to write that
+  // is the caller's own doing, unless it answers an edit (D210).
+  else if (entry.unreadable && entry.given !== PENDING && entry.given !== value) entry = entryOf(null, entry.editing);
   else if (entry.written !== written) {
     entry = entry.unreadable ? { ...entry, written } : entryOf(given(entry.value), entry.editing);
   }
+  if (entry.given !== value) entry = { ...entry, given: value };
   if (entry !== stored) setEntry(entry);
 
   const problem = problemOf(entry.value, entry.unreadable);
   const shownProblem = entry.settled ? problem : null;
 
-  const told = useRef<NumberInputProblem | null>(null);
-  useEffect(() => {
-    if (told.current === shownProblem) return;
-    told.current = shownProblem;
-    onProblemChange?.(shownProblem);
-  }, [shownProblem, onProblemChange]);
+  useProblemReport(shownProblem ?? "", [entry.cause], (reason) => onProblemChange?.(shownProblem, reason));
 
   const validity = problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
   useLayoutEffect(() => {
@@ -253,7 +290,7 @@ export function NumberInput({
     setEntry((e) =>
       !e.editing && e.settled
         ? e
-        : { ...e, text: e.unreadable ? e.text : write(e.value, false), editing: false, settled: true },
+        : { ...e, text: e.unreadable ? e.text : write(e.value, false), editing: false, settled: true, cause: { reason: "left" } },
     );
   const latestStartEditing = useRef(startEditing);
   useLayoutEffect(() => {
@@ -293,18 +330,20 @@ export function NumberInput({
   // ── Typing ──
   const read = (input: HTMLInputElement) => {
     const text = input.value.trim() === "" ? "" : input.value;
-    const decimal = readNumber(text, notation, { grouping, unit });
+    const decimal = readNumber(text, notation, { grouping, prefix: prefixText, unit });
     const next = decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
     const unreadable = text !== "" && next === null;
     const nextProblem = problemOf(next, unreadable);
-    if (input.matches(":focus")) {
-      // A problem on show stays until it is solved. A new one waits.
-      setEntry({ text, value: next, unreadable, editing: true, settled: shownProblem !== null && nextProblem !== null, written });
-    } else {
-      // Filled in from outside, as a password manager does: no blur follows.
-      setEntry(unreadable ? { text, value: null, unreadable, editing: false, settled: true, written } : entryOf(next, false));
-    }
-    if (next !== entry.value || nextProblem !== problem) onValueChange?.(next, nextProblem);
+    const typed = { text, value: next, unreadable, written, given: PENDING, cause: { reason: "typed" as const } };
+    const now: Entry = input.matches(":focus")
+      ? // A problem on show stays until it is solved. A new one waits.
+        { ...typed, editing: true, settled: shownProblem !== null && nextProblem !== null }
+      : // Filled in from outside, as a password manager does: no blur follows.
+        unreadable
+        ? { ...typed, editing: false, settled: true }
+        : entryOf(next, false, "typed");
+    setEntry(now);
+    if (next !== entry.value || nextProblem !== problem) onValueChange?.(next, nextProblem, now.text);
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -355,11 +394,11 @@ export function NumberInput({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
     endPress.current?.();
-    if (event.defaultPrevented || event.nativeEvent.isComposing || readOnly) return;
+    if (event.defaultPrevented || isComposing(event) || readOnly) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const input = event.currentTarget;
     if (event.key === "Enter") {
-      setEntry((e) => ({ ...e, settled: true }));
+      setEntry((e) => ({ ...e, settled: true, cause: { reason: "entered" } }));
     } else if (event.code === "NumpadDecimal" && /^[.,]$/.test(event.key) && event.key !== notation.decimal) {
       // Some layouts send a point where the locale writes a comma (French), and
       // the other way round. The key means the decimal mark on all of them.
@@ -379,7 +418,7 @@ export function NumberInput({
   useFormReset(inputRef, () => {
     const next = given(controlled ? value : defaultValue);
     setEntry((e) => entryOf(next, e.editing));
-    if (!controlled && (next !== entry.value || entry.unreadable)) onValueChange?.(next, problemOf(next, false));
+    if (!controlled && (next !== entry.value || entry.unreadable)) onValueChange?.(next, problemOf(next, false), write(next, entry.editing));
   });
 
   // ── Phone keyboards: the pads have no minus, and show the device's own
@@ -392,7 +431,7 @@ export function NumberInput({
 
   const marked = error || (showProblem && shownProblem !== null);
   const wiring = useFieldWiring("NumberInput", rest, { error: marked });
-  const describedBy = [unit ? unitId : undefined, wiring["aria-describedby"]].filter(Boolean).join(" ") || undefined;
+  const describedBy = [prefixText ? prefixId : undefined, unit ? unitId : undefined, wiring["aria-describedby"]].filter(Boolean).join(" ") || undefined;
   const invalid = marked || (field?.invalid ?? false);
 
   // aria-valuetext always: browsers keep aria-valuenow as a float (Chromium has
@@ -408,7 +447,7 @@ export function NumberInput({
           "aria-valuemax": highest === null ? undefined : attribute(highest),
         };
 
-  // Pressing the unit, or the box's padding, is pressing the field.
+  // Pressing the prefix, the unit, or the box's padding, is pressing the field.
   const handleBoxMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     const input = inputRef.current;
     if (!input || event.target === input || event.button !== 0) return;
@@ -424,6 +463,14 @@ export function NumberInput({
 
   return (
     <div className={cls} style={style} onMouseDown={handleBoxMouseDown} data-psi-number-input="">
+      {prefixText && (
+        <span id={prefixId} className={styles.unit} aria-hidden="true">
+          {prefix}
+        </span>
+      )}
+      {!prefixText && prefix != null && prefix !== "" && typeof prefix !== "boolean" && (
+        <span className={`${styles.unit} ${styles.node}`}>{prefix}</span>
+      )}
       <CaretKeeper inputRef={inputRef} text={entry.text} editing={entry.editing} strip={(text) => withoutGrouping(text, notation)} />
       <input
         {...rest}

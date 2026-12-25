@@ -5,6 +5,7 @@ import { Field } from "../Field/Field.js";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { DateRangePicker } from "./DateRangePicker.js";
 import type { DateRangePickerProps } from "./DateRangePicker.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 
 const TODAY = "2026-12-24";
 const first = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Start date" });
@@ -17,7 +18,7 @@ const task = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
 const setup = (props: DateRangePickerProps = {}) => {
   const onValueChange = vi.fn();
   const onProblemChange = vi.fn();
-  const all = { "aria-label": "Period", locale: "en-GB", today: TODAY, onValueChange, onProblemChange, ...props };
+  const all = { "aria-label": "Period", locale: "en-GB", today: TODAY, onValueChange: firstArgs(2, onValueChange), onProblemChange: firstArgs(2, onProblemChange), ...props };
   const view = render(<DateRangePicker {...all} />);
   return { user: userEvent.setup(), onValueChange, onProblemChange, rerender: (more: DateRangePickerProps) => view.rerender(<DateRangePicker {...all} {...more} />) };
 };
@@ -139,7 +140,7 @@ describe("DateRangePicker (D203)", () => {
     const onValueChange = vi.fn();
     const { container } = render(
       <form>
-        <DateRangePicker aria-label="Period" locale="en-GB" today={TODAY} startName="from" endName="to" onValueChange={onValueChange} defaultValue={{ start: "2026-12-01", end: "2026-12-03" }} />
+        <DateRangePicker aria-label="Period" locale="en-GB" today={TODAY} startName="from" endName="to" onValueChange={firstArgs(2, onValueChange)} defaultValue={{ start: "2026-12-01", end: "2026-12-03" }} />
       </form>,
     );
     const form = container.querySelector("form")!;

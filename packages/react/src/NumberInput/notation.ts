@@ -113,13 +113,24 @@ function readInteger(text: string, notation: Notation, grouping: boolean): strin
 export function readNumber(
   text: string,
   notation: Notation,
-  { grouping, unit }: { grouping: boolean; unit?: string },
+  { grouping, prefix, unit }: { grouping: boolean; prefix?: string; unit?: string },
 ): string | null {
   let body = normalise(text, notation);
   const suffix = unit ? normalise(unit) : "";
   if (suffix && body.endsWith(suffix)) body = body.slice(0, -suffix.length).trimEnd();
-  const sign = /^[+-]/.exec(body)?.[0] ?? "";
-  body = body.slice(sign.length);
+  // "-$5", "$-5" and "$5": the sign on either side of what stands before.
+  const before = prefix ? normalise(prefix) : "";
+  let sign = "";
+  const takeSign = () => {
+    if (sign !== "" || !/^[+-]/.test(body)) return;
+    sign = body[0]!;
+    body = body.slice(1);
+  };
+  takeSign();
+  if (before && body.trimStart().startsWith(before)) {
+    body = body.trimStart().slice(before.length).trimStart();
+    takeSign();
+  }
   const [whole, fraction, ...more] = body.split(normalise(notation.decimal));
   if (more.length > 0 || !/^\d*$/.test(fraction ?? "")) return null;
   const integer = readInteger(whole!, notation, grouping);
