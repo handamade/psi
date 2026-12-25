@@ -297,7 +297,7 @@ describe("the manifest describes children (D72)", () => {
   it("gives filter-toolbar's controls accessible names (D73)", () => {
     const preset = renderPreset(patterns.find((p) => p.id === "filter-toolbar")!, manifest.components)!;
     expect(preset).toContain('<Input aria-label=');
-    expect(preset).toContain('<Select aria-label=');
+    expect(preset).toMatch(/<Select\s+aria-label=/);
   });
 });
 

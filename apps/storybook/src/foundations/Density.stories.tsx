@@ -66,8 +66,8 @@ function Sample() {
   const [type, setType] = useState("ioc");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   return (
-    <div className="psi-stack psi-gap-12">
-      <div className="psi-cluster psi-gap-8">
+    <Stack gap={12}>
+      <Stack direction="row" gap={8}>
         <Button data-testid="button">Place bid</Button>
         <Button data-testid="button-32" size={32}>Size 32</Button>
         <IconButton data-testid="icon-button" aria-label="Search"><IconSearch /></IconButton>
@@ -75,7 +75,7 @@ function Sample() {
           <Segment value="ioc">IOC</Segment>
           <Segment value="gtc">GTC</Segment>
         </SegmentedControl>
-      </div>
+      </Stack>
       <FieldStack>
         <Field label="Amount"><Input data-testid="input" defaultValue="5m" /></Field>
         <Field label="Pair"><Select data-testid="select"><option>EUR/USD</option></Select></Field>
@@ -106,7 +106,7 @@ function Sample() {
       </Table>
       <Skeleton data-testid="skeleton" variant="block" />
       <Card data-testid="card">Card</Card>
-    </div>
+    </Stack>
   );
 }
 
@@ -138,19 +138,23 @@ function SizedTable() {
 
 export const Gallery: Story = {
   render: () => (
-    <div className="psi-cluster psi-gap-24" style={{ alignItems: "start", padding: 24 }}>
+    <Stack direction="row" align="start" gap={24} style={{ padding: 24 }}>
       <section aria-label="Default density" data-testid="default">
-        <Sample />
-        <SizedTable />
+        <Stack gap={12}>
+          <Sample />
+          <SizedTable />
+        </Stack>
       </section>
       <section aria-label="Compact density" data-psi-density="compact" data-testid="compact">
-        <Sample />
-        <SizedTable />
-        <div data-psi-density="default" data-testid="nested-default">
-          <Button data-testid="nested-button">Default inside compact</Button>
-        </div>
+        <Stack gap={12}>
+          <Sample />
+          <SizedTable />
+          <div data-psi-density="default" data-testid="nested-default">
+            <Button data-testid="nested-button">Default inside compact</Button>
+          </div>
+        </Stack>
       </section>
-    </div>
+    </Stack>
   ),
 };
 
@@ -172,7 +176,7 @@ function DenseScreenDemo() {
           </NavTree>
         }
       >
-        <div className="psi-stack psi-gap-8">
+        <Stack gap={8}>
           <Tabs value={tab} onValueChange={setTab}>
             <TabList aria-label="Book">
               <Tab
@@ -190,7 +194,7 @@ function DenseScreenDemo() {
             <Sample />
             <Card data-testid="dense-card">Settled today</Card>
           </Panel>
-        </div>
+        </Stack>
       </AppShell>
     </div>
   );

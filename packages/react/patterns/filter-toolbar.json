@@ -1,6 +1,6 @@
 {
   "id": "filter-toolbar",
-  "intent": "Toolbar of filter controls that apply as they change: search, category select, active-filter tags — controls are named by aria-label/placeholder, not a visible label, so no Field (contrast table-pagination). For filters with visible labels, submitted together with a Find button, use filter-form. To list the filters in force above a table, each removable, use active-filters. With no room for the fields, put them behind a button: filter-popover",
+  "intent": "Toolbar of filter controls that apply as they change: search, category select, active-filter tags — controls are named by aria-label/placeholder, not a visible label, so no Field (contrast table-pagination). One that can be wrong, such as a date or a number, goes in a Field without a label, which keeps its aria-label and hangs the error below it; give that Toolbar style={{ alignItems: \"flex-start\" }}, or the other controls move when the error comes. For filters with visible labels, submitted together with a Find button, use filter-form. To list the filters in force above a table, each removable, use active-filters. With no room for the fields, put them behind a button: filter-popover",
   "match": [
     "filter toolbar",
     "filter bar",
@@ -23,6 +23,12 @@
           "component": "Select",
           "props": {
             "aria-label": "{content:select-label}"
+          },
+          "slots": {
+            "body": [
+              { "component": "option", "props": { "value": "" }, "slots": { "body": ["{content:all-option}"] } },
+              { "component": "option", "slots": { "body": ["{content:option}"] } }
+            ]
           }
         },
         {
@@ -37,6 +43,8 @@
     "search-label": "Search transactions",
     "search-placeholder": "Search transactions",
     "select-label": "Category",
+    "all-option": "All categories",
+    "option": "[a category]",
     "example-filter": "[active filter]"
   },
   "gaps": []

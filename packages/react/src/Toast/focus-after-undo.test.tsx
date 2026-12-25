@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../Button/Button.js";
 import { Menu } from "../Menu/Menu.js";
@@ -11,6 +13,8 @@ import { useToast } from "./useToast.js";
 
 /** D208: the code of the Focus guide's "When your action removes what held
  * focus", so the guide says only what happens. */
+
+const guide = readFileSync(join(__dirname, "../../../docs/guides/focus.mdx"), "utf8");
 
 const all = ["Fern", "Hill", "Lake"];
 
@@ -98,6 +102,12 @@ const archive = async (name: string) => {
 };
 
 describe("focus after an action removes its row (D208)", () => {
+  it("is the guide's code", () => {
+    const source = readFileSync(__filename, "utf8").replace(/\s+/g, " ");
+    const block = [...guide.matchAll(/```tsx\n([\s\S]*?)```/g)].map((m) => m[1]!).find((code) => code.includes("focusNext"))!;
+    for (const line of block.split("\n").map((l) => l.trim()).filter((l) => l.length > 3)) expect(source, line).toContain(line.replace(/\s+/g, " "));
+  });
+
   it("goes to the next row, then the previous one, then the caption", async () => {
     render(<App />);
     await archive("Hill");

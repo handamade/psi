@@ -88,8 +88,9 @@ Each was read or measured on `1259aedc` before anything changed.
     A toast's `onFocusReturn` runs after its action, so an Undo that brings the row
     back can take focus there.
 13. **The Forms guide** and the `filter-toolbar` pattern say where the error of a
-    control with no visible label goes: a `Field` with a hidden label, which hangs
-    it below the control.
+    control with no visible label goes: a `Field` without a `label`, which hangs it
+    below the control. The control keeps its `aria-label`. A hidden label would
+    leave its 20px of room empty.
 14. **`init`'s `AGENTS.md`** names the utilities topic.
 15. **Presets**: `date-range-filter` aligns to the start, so an error under one
     date does not move the other; the two filter presets' `Select`s have options;

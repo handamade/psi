@@ -199,4 +199,18 @@ describe("renderPreset", () => {
     };
     expect(renderPreset(pattern, components)).toContain('<option value="10">10</option>');
   });
+
+  it("prints an object prop as an object, a quoted key only where it needs one (D208)", () => {
+    const pattern: Pattern = {
+      id: "o", intent: "i", match: ["m"], parameters: [], content: {}, gaps: [], requires: [],
+      compose: {
+        component: "Dialog",
+        slots: {
+          body: [{ component: "span", props: { style: { maxInlineSize: 160, marginBlock: "auto", "--x-y": 1 } }, slots: { body: ["Name"] } }],
+          footer: [{ component: "Button" }],
+        },
+      },
+    };
+    expect(renderPreset(pattern, components)).toContain('<span style={{ maxInlineSize: 160, marginBlock: "auto", "--x-y": 1 }}>Name</span>');
+  });
 });

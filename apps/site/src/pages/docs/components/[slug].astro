@@ -30,7 +30,7 @@ const keyboard = page.members
   .map((m) => ({ name: m, md: docSection(readGeneratedDoc(m), "Keyboard & assistive tech") }))
   .filter((k): k is { name: string; md: string } => k.md !== null && k.md.length > 0);
 // D205: the line under the props table in the generated doc, on attributes the table does not list.
-const passThrough = (name: string) => (docSection(readGeneratedDoc(name), "Props") ?? "").replace(/^\|.*\n?/gm, "").trim();
+const passThrough = (name: string) => (docSection(readGeneratedDoc(name), "Props") ?? "").replace(/^(\|.*\n?)+/, "").trim();
 // D187: the shape of the data every chart takes.
 const data = docSection(readGeneratedDoc(page.members[0]), "Data");
 const theming = docSection(readGeneratedDoc(page.members[0]), "Theming");

@@ -1,10 +1,10 @@
 {
   "id": "date-range-filter",
-  "intent": "From/to date pair for narrowing a dated list — native date inputs, no calendar widget",
+  "intent": "From/to date pair for narrowing a dated list — native date inputs, no calendar widget. The row is aligned to the start, so a Field's error hangs below its own date and the other one stays where it is",
   "match": ["date range filter", "from to date", "date filter", "period filter", "filter by date"],
   "compose": {
     "component": "Toolbar",
-    "props": { "gap": 12 },
+    "props": { "align": "start", "gap": 12 },
     "slots": {
       "body": [
         {

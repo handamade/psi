@@ -79,19 +79,19 @@ const RESPONSE_BUDGET = 6000;
  * component briefs fill whatever budget remains after them. */
 
 const TOPIC_SUMMARIES: Record<string, string> = {
-  variants: "When to use each variant",
+  variants: "When to use each",
   statusVariants: "Success, warning, danger",
   rules: "Accent budget, sizing, color binding",
-  states: "Hover, active, focus formulas",
+  states: "Hover, active, focus",
   typographyDefaults: "Default type per role",
   fonts: "Font roles, stacks",
   motion: "Durations, easings",
   layout: "Breakpoints, container, z-index",
   recipes: "mediaTint, sectionHeader",
-  tags: "Tag, StatusTag and badge rules",
+  tags: "Tag, StatusTag, badges",
   "getting-started": "Install, CSS imports",
-  themes: "light|dark|acme|ember, customer themes",
-  scales: "Space, size, radius, layout in px",
+  themes: "light|dark|acme|ember, your own",
+  scales: "Space, size, radius in px",
   charts: "Chart colours. Data: type:TypedTable",
   market: "Up, down, buy, sell",
   // D205: these three said "Guidance topic", and the overview has no character to spare.

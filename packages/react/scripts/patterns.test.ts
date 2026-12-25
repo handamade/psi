@@ -350,6 +350,10 @@ describe("intrinsic option nodes (D127)", () => {
     expect(() => ok(options())).not.toThrow();
   });
 
+  it("accepts a span, for a label that is capped (D208)", () => {
+    expect(() => ok(options({ component: "span", props: { style: { maxInlineSize: 160 } } }))).not.toThrow();
+  });
+
   it("still rejects any other lowercase name", () => {
     expect(() => ok(base({ compose: { component: "div" } }))).toThrow(/unknown component "div"/);
   });
