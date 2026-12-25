@@ -1,8 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent, FocusEvent, KeyboardEvent, RefObject } from "react";
-import { patternOf, readDate, writeDate } from "./dateText.js";
+import { isComposing } from "../internal/isComposing.js";
+import type { FieldForm } from "./fieldForm.js";
 
-/** One text field that holds a date (D203). */
+/** Stands for the caller's `value` until it has answered an edit. */
+const PENDING = Symbol();
+
+/** One text field that holds a date (D203), and maybe its time (D210). */
 export interface DateEntry {
   text: string;
   /** What the text says; null when it is empty or unreadable. */
@@ -14,18 +18,21 @@ export interface DateEntry {
   finished: boolean;
   /** The form the text was written in. */
   written: string;
+  /** The caller's `value` as it was given, when this text was last in step with
+   * it. */
+  given: unknown;
 }
 
 interface Options {
   inputRef: RefObject<HTMLInputElement | null>;
   /** The date from outside, for controlled use; undefined without one. */
   value: string | null | undefined;
+  /** The same as the caller wrote it: `null` and `""` are both no date, and a
+   * change from one to the other empties a field that cannot be read (D210).
+   * Compared with `===`. */
+  given?: unknown;
   defaultValue: string | null;
-  locale: string | undefined;
-  format: string | undefined;
-  today: string;
-  min: string | null;
-  max: string | null;
+  form: FieldForm;
   disabled: boolean | undefined;
   problemOf: (value: string | null, unreadable: boolean) => string | null;
   /** The problems that show in this field, where another shows some of them. */
@@ -40,6 +47,8 @@ export interface DateEntryHandle {
   now: () => DateEntry;
   /** Set the date without reporting it. */
   put: (value: string | null) => void;
+  /** The caller is told of an edit elsewhere: its next `given` is the answer. */
+  awaitAnswer: () => void;
   /** Read the text as finished: a two-digit year counts, and a problem shows. */
   settle: () => void;
   handlers: {
@@ -51,11 +60,10 @@ export interface DateEntryHandle {
 
 /** The text and the date of one input, as NumberInput keeps its own (D178). */
 export function useDateEntry(options: Options): DateEntryHandle {
-  const { inputRef, value, defaultValue, locale, format, today, min, max, disabled } = options;
-  const pattern = patternOf(locale, format);
-  const written = `${locale ?? ""}|${format ?? ""}`;
+  const { inputRef, value, given, defaultValue, form, disabled } = options;
+  const written = form.key;
   const entryOf = (date: string | null): DateEntry => ({
-    text: date === null ? "" : writeDate(date, pattern), value: date, unreadable: false, settled: true, finished: true, written,
+    text: date === null ? "" : form.write(date), value: date, unreadable: false, settled: true, finished: true, written, given: PENDING,
   });
 
   const [stored, setStored] = useState(() => entryOf(value !== undefined ? value : defaultValue));
@@ -63,7 +71,11 @@ export function useDateEntry(options: Options): DateEntryHandle {
   // the same date stays while it is typed.
   let entry = stored;
   if (value !== undefined && value !== entry.value) entry = entryOf(value);
-  else if (entry.written !== written) entry = entry.unreadable ? { ...entry, written } : entryOf(entry.value);
+  // Text that cannot be read is null outside already. Another way to write that
+  // is the caller's own doing, unless it answers an edit.
+  else if (entry.unreadable && entry.given !== PENDING && entry.given !== given) entry = entryOf(null);
+  else if (entry.written !== written) entry = entry.unreadable ? { ...entry, written } : entryOf(entry.value && form.fit(entry.value));
+  if (entry.given !== given) entry = { ...entry, given };
   if (entry !== stored) setStored(entry);
 
   // A caller may move the focus from inside its own handler, before the entry
@@ -82,7 +94,7 @@ export function useDateEntry(options: Options): DateEntryHandle {
   const read = (text: string, finished: boolean) => {
     const before = current.current;
     const { problemOf, shownOf = problemOf, onEdit } = latest.current;
-    const date = readDate(text, pattern, { settled: finished, today, min, max });
+    const date = form.read(text, finished);
     const unreadable = date === undefined;
     const problem = problemOf(date ?? null, unreadable);
     const problemBefore = problemOf(before.value, before.unreadable);
@@ -96,6 +108,7 @@ export function useDateEntry(options: Options): DateEntryHandle {
         settled: finished || (before.settled && shownOf(before.value, before.unreadable) !== null && shownOf(date ?? null, unreadable) !== null),
         finished,
         written,
+        given: PENDING,
       });
     }
     if ((date ?? null) !== before.value || problem !== problemBefore) onEdit(date ?? null, unreadable);
@@ -126,6 +139,7 @@ export function useDateEntry(options: Options): DateEntryHandle {
     entry,
     now: () => current.current,
     put: (date) => set(entryOf(date)),
+    awaitAnswer: () => set({ ...current.current, given: PENDING }),
     settle,
     handlers: {
       onChange: (event) => {
@@ -135,7 +149,7 @@ export function useDateEntry(options: Options): DateEntryHandle {
       },
       onBlur: settle,
       onKeyDown: (event) => {
-        if (event.key === "Enter" && !event.nativeEvent.isComposing) settle();
+        if (event.key === "Enter" && !isComposing(event)) settle();
       },
     },
   };

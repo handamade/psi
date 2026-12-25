@@ -1,0 +1,112 @@
+import { useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { Button } from "../Button/Button.js";
+import { Field, FieldContext } from "../Field/Field.js";
+import { Input } from "../Input/Input.js";
+import { isComposing } from "../internal/isComposing.js";
+import type { FieldForm } from "./fieldForm.js";
+import { useDateEntry } from "./useDateEntry.js";
+import styles from "./date-picker.module.css";
+
+interface TimeFieldProps {
+  label: string;
+  /** `14:03`: always a time, also before there is a date for it. */
+  value: string;
+  onTime: (time: string) => void;
+  form: FieldForm;
+  /** The longest texts: the field is wide enough for them. */
+  longest: readonly string[];
+  onDone: () => void;
+}
+
+/** The time of one date, in the panel (D210). It writes and reads as the field
+ * outside does, and hands on a time as soon as it is whole. */
+function TimeField({ label, value, onTime, form, longest, onDone }: TimeFieldProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  // `text` is what stands here, which is no time while it is typed. A time that
+  // comes from elsewhere replaces it.
+  const [stored, setHeld] = useState<{ from: string; text: string | null }>({ from: value, text: value });
+  let held = stored;
+  if (value !== held.from) {
+    held = { from: value, text: value };
+    setHeld(held);
+  }
+  const { entry, now, settle, handlers } = useDateEntry({
+    inputRef,
+    value: held.text,
+    defaultValue: null,
+    form,
+    disabled: false,
+    problemOf: (_, unreadable) => (unreadable ? "unreadable" : null),
+    onEdit: (time) => {
+      setHeld({ from: time ?? value, text: time });
+      if (time !== null) onTime(time);
+    },
+  });
+
+  const field = (
+    <Field label={label} labelPosition="top">
+      <Input
+        ref={inputRef}
+        // In no form: it submits nothing, resets with nothing, and Enter sends nothing.
+        form=""
+        autoComplete="off"
+        className={styles.date}
+        value={entry.text}
+        placeholder={form.placeholder}
+        error={entry.settled && entry.unreadable}
+        onChange={handlers.onChange}
+        onBlur={(event) => {
+          handlers.onBlur(event);
+          // Emptied: the date keeps the time it has.
+          if (now().value === null && !now().unreadable) setHeld({ from: value, text: value });
+        }}
+        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+          handlers.onKeyDown(event);
+          if (event.key !== "Enter" || isComposing(event)) return;
+          event.preventDefault();
+          settle();
+          if (!now().unreadable) onDone();
+        }}
+        data-psi-date-time=""
+      />
+    </Field>
+  );
+  return (
+    <div className={styles.time} data-room={longest.join("\n")}>
+      {field}
+    </div>
+  );
+}
+
+interface TimePanelProps {
+  fields: readonly Pick<TimeFieldProps, "label" | "value" | "onTime">[];
+  form: FieldForm;
+  doneLabel: string;
+  onDone: () => void;
+}
+
+/** What stands under the days when a date has a time (D210). */
+export function TimePanel({ fields, form, doneLabel, onDone }: TimePanelProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const longest = [form.placeholder, ...["10:58:58", "22:58:58"].map((time) => form.write(form.fit(time)))];
+  const done = () => {
+    // What cannot be read would be lost with the panel.
+    const wrong = ref.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    if (wrong) wrong.focus();
+    else onDone();
+  };
+  return (
+    // The Field around the picker is not theirs.
+    <FieldContext value={null}>
+      <div ref={ref} className={styles.times}>
+        {fields.map((field) => (
+          <TimeField key={field.label} {...field} form={form} longest={longest} onDone={done} />
+        ))}
+        <Button type="button" variant="neutral" className={styles.done} onClick={done} data-psi-date-done="">
+          {doneLabel}
+        </Button>
+      </div>
+    </FieldContext>
+  );
+}

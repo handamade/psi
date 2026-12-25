@@ -48,3 +48,31 @@
 .toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > :is(input, select, [data-psi-input-box], [data-psi-combobox], [data-psi-number-input], :global(.psi-control)) {
   width: var(--psi-toolbar-control-width);
 }
+
+/* D210: with a time, both dates on one line when the toolbar has the room. */
+.toolbar > [data-psi-date-range-picker][data-timed],
+.toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > [data-psi-date-range-picker][data-timed] {
+  width: max-content;
+  max-width: 100%;
+}
+
+/* D210: a date picker's quick choices stand on its line. Its box is as wide as
+   without them. */
+.toolbar > [data-psi-date-presets],
+.toolbar > [data-psi-field]:not([data-control-width]):not([data-label-position]) > [data-psi-date-presets] {
+  flex-flow: wrap;
+  align-items: center;
+}
+
+.toolbar [data-psi-date-presets] > [data-psi-date-picker] {
+  width: var(--psi-toolbar-control-width);
+}
+
+.toolbar [data-psi-date-presets] > [data-psi-date-range-picker] {
+  width: calc(1.5 * var(--psi-toolbar-control-width));
+}
+
+.toolbar [data-psi-date-presets] > [data-psi-date-range-picker][data-timed] {
+  width: max-content;
+  max-width: 100%;
+}

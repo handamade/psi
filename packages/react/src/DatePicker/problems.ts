@@ -1,9 +1,11 @@
 import { weekdayOf } from "../Calendar/isoDate.js";
-import type { ResolvedDateSettings, Weekday } from "../Calendar/useDateSettings.js";
+import type { DateSettings, Weekday } from "../Calendar/useDateSettings.js";
+import { dayOf } from "./fieldForm.js";
+import type { Limits } from "./fieldForm.js";
 
 /** What is wrong with a date in the field (D203): it is no full date in this
- * form, it is before `min` or after `max`, or `isDateUnavailable` switches it
- * off. */
+ * form, or its time is none (D210), it is before `min` or after `max`, or
+ * `isDateUnavailable` switches it off. */
 export type DatePickerProblem = "unreadable" | "too-early" | "too-late" | "unavailable";
 
 /** As a date's own, or the end is before the start (D203). */
@@ -19,7 +21,7 @@ const MESSAGES: Record<DateRangePickerProblem, string> = {
 export const defaultProblemMessage = (problem: DateRangePickerProblem) => MESSAGES[problem];
 
 export function dateProblem(
-  { min, max, isDateUnavailable }: ResolvedDateSettings,
+  { min, max, isDateUnavailable }: Limits & Pick<DateSettings, "isDateUnavailable">,
   date: string | null,
   unreadable: boolean,
 ): DatePickerProblem | null {
@@ -27,5 +29,6 @@ export function dateProblem(
   if (date === null) return null;
   if (min !== null && date < min) return "too-early";
   if (max !== null && date > max) return "too-late";
-  return isDateUnavailable?.(date, weekdayOf(date) as Weekday) ? "unavailable" : null;
+  const day = dayOf(date);
+  return isDateUnavailable?.(day, weekdayOf(day) as Weekday) ? "unavailable" : null;
 }

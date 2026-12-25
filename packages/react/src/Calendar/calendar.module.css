@@ -164,6 +164,11 @@
   color: var(--psi-calendar-mark-fg);
 }
 
+/* One line high while the day has no reason, so nothing moves (D210). */
+.reason {
+  min-block-size: 1lh;
+}
+
 /* ── Forced colours ───────────────────────────────────────────── */
 
 @media (forced-colors: active) {

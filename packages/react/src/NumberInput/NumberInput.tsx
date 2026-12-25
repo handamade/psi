@@ -1,8 +1,9 @@
 import { useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import type { ChangeEvent, ClipboardEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, Ref } from "react";
+import type { ChangeEvent, ClipboardEvent, FocusEvent, InputHTMLAttributes, KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
+import { isComposing } from "../internal/isComposing.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
 import { CaretKeeper } from "./CaretKeeper.js";
@@ -20,13 +21,18 @@ export type NumberInputProblem = "unreadable" | "too-precise" | "too-low" | "too
 export interface NumberInputProps
   extends Omit<
     InputHTMLAttributes<HTMLInputElement>,
-    "type" | "size" | "value" | "defaultValue" | "min" | "max" | "step" | "role" | "pattern" | "list"
+    "type" | "size" | "value" | "defaultValue" | "min" | "max" | "step" | "role" | "pattern" | "list" | "prefix"
   > {
   /** The number, for controlled use: a plain decimal string such as `"1234.50"`,
    * or `null` for an empty field. A string and not a number, so that no decimal
    * place is lost. Store every value `onValueChange` gives you, one with a
    * problem too: the field goes back to `value`, so an application that stores
-   * only good ones stops `30` at its `3` when `min` is 20. */
+   * only good ones stops `30` at its `3` when `min` is 20.
+   *
+   * Text that cannot be read is `null` already. To empty such a field from
+   * outside, set `""` (D210): `null` and `""` are both no number, and a change
+   * from one to the other replaces the text. See the Forms guide for React Hook
+   * Form. */
   value?: string | null;
   /** The number at first, for uncontrolled use, and after a form reset. @default null */
   defaultValue?: string | null;
@@ -64,6 +70,10 @@ export interface NumberInputProps
    * point that groups is not read either: use it for a rate or a price, where
    * `1.085` pasted into a German field must not become 1085. @default true */
   grouping?: boolean;
+  /** Text or an icon before the number, such as `$` or `≈` (D210), as `Input`'s.
+   * Text is read once, in the description, before the unit, and may be typed or
+   * pasted with the number: `$1,250`, `-$5`. */
+  prefix?: ReactNode;
   /** A short unit after the number, such as `%` or `kg`. A screen reader hears it
    * once, in the description. */
   unit?: string;
@@ -132,7 +142,13 @@ interface Entry {
   settled: boolean;
   /** The notation the text was written in. */
   written: string;
+  /** The caller's `value` as it was given, when this text was last in step with
+   * it. */
+  given: unknown;
 }
+
+/** Stands for the caller's `value` until it has answered an edit. */
+const PENDING = Symbol();
 
 /** A number field for a form: a percentage, an amount, a rate (D178). It reads
  * the locale's own notation, groups digits once it is left, and reports an exact
@@ -156,6 +172,7 @@ export function NumberInput({
   max,
   step,
   grouping = true,
+  prefix,
   unit,
   unitLabel,
   problemMessage = defaultProblemMessage,
@@ -180,9 +197,12 @@ export function NumberInput({
 }: NumberInputProps) {
   const field = useContext(FieldContext);
   const unitId = useId();
+  const prefixId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inputRef.current!, []);
   const relayFocus = useFocusRelay(inputRef);
+
+  const prefixText = typeof prefix === "string" || typeof prefix === "number" || typeof prefix === "bigint" ? String(prefix) : "";
 
   const { formats } = useFormat();
   const locale = ownLocale ?? formats.locale;
@@ -210,7 +230,7 @@ export function NumberInput({
     return decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
   };
   const entryOf = (decimal: string | null, editing: boolean): Entry => ({
-    text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written,
+    text: write(decimal, editing), value: decimal, unreadable: false, editing, settled: true, written, given: PENDING,
   });
 
   const controlled = value !== undefined;
@@ -224,9 +244,13 @@ export function NumberInput({
     incoming === entry.value ||
     (entry.editing && incoming !== null && entry.value !== null && compareDecimal(incoming, entry.value) === 0);
   if (!same) entry = entryOf(incoming, entry.editing);
+  // Text that cannot be read is null outside already. Another way to write that
+  // is the caller's own doing, unless it answers an edit (D210).
+  else if (entry.unreadable && entry.given !== PENDING && entry.given !== value) entry = entryOf(null, entry.editing);
   else if (entry.written !== written) {
     entry = entry.unreadable ? { ...entry, written } : entryOf(given(entry.value), entry.editing);
   }
+  if (entry.given !== value) entry = { ...entry, given: value };
   if (entry !== stored) setEntry(entry);
 
   const problem = problemOf(entry.value, entry.unreadable);
@@ -293,16 +317,16 @@ export function NumberInput({
   // ── Typing ──
   const read = (input: HTMLInputElement) => {
     const text = input.value.trim() === "" ? "" : input.value;
-    const decimal = readNumber(text, notation, { grouping, unit });
+    const decimal = readNumber(text, notation, { grouping, prefix: prefixText, unit });
     const next = decimal === null ? null : padFraction(decimal, fractionDigits, mostDigits);
     const unreadable = text !== "" && next === null;
     const nextProblem = problemOf(next, unreadable);
     if (input.matches(":focus")) {
       // A problem on show stays until it is solved. A new one waits.
-      setEntry({ text, value: next, unreadable, editing: true, settled: shownProblem !== null && nextProblem !== null, written });
+      setEntry({ text, value: next, unreadable, editing: true, settled: shownProblem !== null && nextProblem !== null, written, given: PENDING });
     } else {
       // Filled in from outside, as a password manager does: no blur follows.
-      setEntry(unreadable ? { text, value: null, unreadable, editing: false, settled: true, written } : entryOf(next, false));
+      setEntry(unreadable ? { text, value: null, unreadable, editing: false, settled: true, written, given: PENDING } : entryOf(next, false));
     }
     if (next !== entry.value || nextProblem !== problem) onValueChange?.(next, nextProblem);
   };
@@ -355,7 +379,7 @@ export function NumberInput({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
     endPress.current?.();
-    if (event.defaultPrevented || event.nativeEvent.isComposing || readOnly) return;
+    if (event.defaultPrevented || isComposing(event) || readOnly) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const input = event.currentTarget;
     if (event.key === "Enter") {
@@ -392,7 +416,7 @@ export function NumberInput({
 
   const marked = error || (showProblem && shownProblem !== null);
   const wiring = useFieldWiring("NumberInput", rest, { error: marked });
-  const describedBy = [unit ? unitId : undefined, wiring["aria-describedby"]].filter(Boolean).join(" ") || undefined;
+  const describedBy = [prefixText ? prefixId : undefined, unit ? unitId : undefined, wiring["aria-describedby"]].filter(Boolean).join(" ") || undefined;
   const invalid = marked || (field?.invalid ?? false);
 
   // aria-valuetext always: browsers keep aria-valuenow as a float (Chromium has
@@ -408,7 +432,7 @@ export function NumberInput({
           "aria-valuemax": highest === null ? undefined : attribute(highest),
         };
 
-  // Pressing the unit, or the box's padding, is pressing the field.
+  // Pressing the prefix, the unit, or the box's padding, is pressing the field.
   const handleBoxMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     const input = inputRef.current;
     if (!input || event.target === input || event.button !== 0) return;
@@ -424,6 +448,14 @@ export function NumberInput({
 
   return (
     <div className={cls} style={style} onMouseDown={handleBoxMouseDown} data-psi-number-input="">
+      {prefixText && (
+        <span id={prefixId} className={styles.unit} aria-hidden="true">
+          {prefix}
+        </span>
+      )}
+      {!prefixText && prefix != null && prefix !== "" && typeof prefix !== "boolean" && (
+        <span className={`${styles.unit} ${styles.node}`}>{prefix}</span>
+      )}
       <CaretKeeper inputRef={inputRef} text={entry.text} editing={entry.editing} strip={(text) => withoutGrouping(text, notation)} />
       <input
         {...rest}
