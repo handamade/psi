@@ -133,6 +133,18 @@ describe("Card selected (D206)", () => {
     expect(container.querySelector("[data-psi-card-mark]")).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("draws no mark and keeps no room with selectedMark={false}, and still says it is chosen (D223)", () => {
+    const card = (selected: boolean) => <Card selected={selected} selectedMark={false}><CardAction onClick={() => {}}>Pro</CardAction></Card>;
+    const { container, rerender } = render(card(false));
+    expect(root(container).className).not.toMatch(/markRoom|unmarked/);
+    expect(root(container)).not.toHaveAttribute("selectedmark");
+    rerender(card(true));
+    expect(container.querySelector("[data-psi-card-mark]")).toBeNull();
+    expect(root(container).className).toMatch(/unmarked/);
+    expect(root(container).className).not.toMatch(/markRoom/);
+    expect(screen.getByRole("button", { name: "Pro" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("keeps the mark's room as soon as selected is a boolean, where the mark meets the body", () => {
     const { container, rerender } = render(<Card selected={false}><p>x</p></Card>);
     expect(root(container).className).toMatch(/markRoom/);

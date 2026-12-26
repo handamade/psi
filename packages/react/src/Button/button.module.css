@@ -58,6 +58,53 @@
   min-inline-size: 0;
 }
 
+/* A price is never cut (D223), nor is what is in the same span. */
+.button > [data-psi-price],
+.button > span:has([data-psi-price]) {
+  max-inline-size: none;
+  overflow: visible;
+  flex: none;
+}
+.button.fill:has(> [data-psi-price], > span [data-psi-price]) {
+  min-inline-size: min-content;
+}
+
+/* ── Two lines (D223) ─────────────────────────────────────────── */
+
+/* The label under a caption is never cut, so the button is never narrower than
+   it. The caption gives way. */
+.button.captioned {
+  box-sizing: border-box;
+  block-size: auto;
+  min-block-size: var(--_psi-button-height);
+  padding-block: var(--psi-button-caption-padding-block);
+}
+.button.captioned.fill {
+  min-inline-size: min-content;
+}
+.button.captioned > .lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-inline-size: none;
+  overflow: visible;
+  flex: 0 1 auto;
+  min-inline-size: min-content;
+}
+/* One line that ends in an ellipsis, as `nowrap` would, but it asks for one
+   letter of room and not for all of itself, so it does not hold the button wide. */
+.caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+  max-inline-size: var(--psi-button-label-max-width);
+  font: var(--psi-button-caption-font);
+}
+
 /* The look of :disabled where the attribute cannot be: aria-disabled="true",
    which keeps focus and pointer events (D179), and a disabled anchor. */
 .button.disabled {
@@ -103,7 +150,8 @@
    inset. flex: none keeps it whole when a long label squeezes the row. */
 
 .size24 {
-  height: var(--psi-button-24-height);
+  --_psi-button-height: var(--psi-button-24-height);
+  height: var(--_psi-button-height);
   --_psi-button-start: var(--psi-button-24-padding-inline);
   --_psi-button-end: var(--psi-button-24-padding-inline);
   gap: var(--psi-button-24-gap);
@@ -123,7 +171,8 @@
 }
 
 .size32 {
-  height: var(--psi-button-32-height);
+  --_psi-button-height: var(--psi-button-32-height);
+  height: var(--_psi-button-height);
   --_psi-button-start: var(--psi-button-32-padding-inline);
   --_psi-button-end: var(--psi-button-32-padding-inline);
   gap: var(--psi-button-32-gap);
@@ -145,7 +194,8 @@
 /* D174: no size prop. The default-* tokens alias the 32 row, or the 24 row
    under data-psi-density="compact". */
 .sizeDefault {
-  height: var(--psi-button-default-height);
+  --_psi-button-height: var(--psi-button-default-height);
+  height: var(--_psi-button-height);
   --_psi-button-start: var(--psi-button-default-padding-inline);
   --_psi-button-end: var(--psi-button-default-padding-inline);
   gap: var(--psi-button-default-gap);
@@ -165,7 +215,8 @@
 }
 
 .size40 {
-  height: var(--psi-button-40-height);
+  --_psi-button-height: var(--psi-button-40-height);
+  height: var(--_psi-button-height);
   --_psi-button-start: var(--psi-button-40-padding-inline);
   --_psi-button-end: var(--psi-button-40-padding-inline);
   gap: var(--psi-button-40-gap);
@@ -185,7 +236,8 @@
 }
 
 .size48 {
-  height: var(--psi-button-48-height);
+  --_psi-button-height: var(--psi-button-48-height);
+  height: var(--_psi-button-height);
   --_psi-button-start: var(--psi-button-48-padding-inline);
   --_psi-button-end: var(--psi-button-48-padding-inline);
   gap: var(--psi-button-48-gap);
@@ -367,6 +419,47 @@
 }
 .outline:active:not(:disabled):not(.disabled, .busy) {
   background: var(--psi-button-outline-bg-active);
+}
+
+/* Buy (D223) */
+.buy {
+  background: var(--psi-button-buy-bg);
+  color: var(--psi-button-buy-fg);
+}
+.buy:hover:not(:disabled):not(.disabled, .busy) {
+  background: var(--psi-button-buy-bg-hover);
+  color: var(--psi-button-buy-fg-hover);
+}
+.buy:active:not(:disabled):not(.disabled, .busy) {
+  background: var(--psi-button-buy-bg-active);
+  color: var(--psi-button-buy-fg-active);
+}
+
+/* Sell (D223) */
+.sell {
+  background: var(--psi-button-sell-bg);
+  color: var(--psi-button-sell-fg);
+}
+.sell:hover:not(:disabled):not(.disabled, .busy) {
+  background: var(--psi-button-sell-bg-hover);
+  color: var(--psi-button-sell-fg-hover);
+}
+.sell:active:not(:disabled):not(.disabled, .busy) {
+  background: var(--psi-button-sell-bg-active);
+  color: var(--psi-button-sell-fg-active);
+}
+
+/* A Price in a button (D223): figures in the label's colour, and its triangle
+   too on a fill the market's colours are not held on. */
+.button {
+  --_psi-price-ink: currentColor;
+}
+.accent,
+.accentSubtle,
+.danger,
+.dangerSubtle,
+.outline {
+  --_psi-price-mark: currentColor;
 }
 
 /* The browser greys a native disabled button in forced colours; do the same

@@ -153,6 +153,8 @@ export const COMPACT_TOKENS = [
   // D204
   "breadcrumb-font",
   "breadcrumb-gap",
+  // D223
+  "button-caption-padding-block",
 ] as const;
 
 /** Values stated, not derived, each pinned by a test: a label's height is the

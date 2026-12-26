@@ -81,6 +81,10 @@ export interface PsiWords {
     goToSubmitLabel?: string;
     "aria-label"?: string;
   };
+  /** What a screen reader hears after a price, and instead of a missing one
+   * (D223). They have no props.
+   * @default "up", "down", "out of date", "No price" */
+  Price?: { upLabel?: string; downLabel?: string; staleLabel?: string; missingLabel?: string };
   Select?: { loadingMessage?: string; loadedMessage?: string };
   /** `valueText`: the divider's value, as the prop (D192). `collapsedText`: the
    * word while a pane is collapsed, which comes before `valueText`. It has no

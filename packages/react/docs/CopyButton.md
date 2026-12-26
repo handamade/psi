@@ -11,7 +11,7 @@ Copies `value` to the clipboard when pressed. A `Button` with a leading `IconCop
 | `label` | `string` | Copy | no | Visible text of the button. |
 | `aria-label` | `string` | — | no | Accessible name, for a button whose visible label does not say what it copies: in a table every row's button would be named "Copy". It must begin with `label`, as "Copy invoice number INV-204" begins with "Copy", so that a person who says the word on the screen reaches the button. Translate it with `label`. Development builds warn when it does not begin so. |
 | `size` | `24 \| 32 \| 40 \| 48` | 32 | no | Button height in px. Without it, 32, or 24 under data-psi-density="compact". |
-| `variant` | `"accent" \| "accent-subtle" \| "neutral" \| "neutral-subtle" \| "ghost" \| "danger" \| "danger-subtle" \| "outline"` | ghost | no | Button variant. |
+| `variant` | `"accent" \| "accent-subtle" \| "neutral" \| "neutral-subtle" \| "ghost" \| "danger" \| "danger-subtle" \| "outline" \| "buy" \| "sell"` | ghost | no | Button variant. |
 | `onCopy` | `((result: "copied" \| "failed") => void)` | — | no | Called with the outcome once the clipboard write settles. `"failed"` covers a rejected write and an environment with no clipboard API. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLButtonElement>` | — | no | Forwarded ref to the `<button>`. |
@@ -40,6 +40,8 @@ This component has no `--psi-copy-button-*` tokens — its styling binds scale t
 - **outline** — Bordered ghost — visible structure, no fill until hover. Marketing CTA, download button; hover fills accent.
 - **danger** — Destructive action. Delete, remove, disconnect.
 - **danger-subtle** — Destructive context, low urgency. A destructive action among others of equal weight.
+- **buy** — The buy side of a market, tinted blue (Button only). A price to buy at. Its text says Buy.
+- **sell** — The sell side of a market, tinted red (Button only). A price to sell at. Its text says Sell.
 
 ## Rules
 
@@ -71,6 +73,7 @@ This component has no `--psi-copy-button-*` tokens — its styling binds scale t
 - A tooltip at a data point or a crosshair is PointTooltip, not Tooltip: <PointTooltip open x y announce onDismiss> inside the positioned plot. The bubble is aria-hidden; announce speaks through its own polite live region. Keep it mounted and switch open; set announce on keyboard moves, not pointer moves, and pass onDismiss so Escape closes it.
 - Quick filters that act at once, one or several or none on, are <ChipGroup aria-label multiple> of <Chip value>: toggle buttons with a check mark when on. One of 2-4 views, always one chosen: SegmentedControl. Answers in a form: CheckboxGroup or RadioGroup. A long list: Combobox multiple. A label nobody presses: Tag. Never mark a pressed Button as chosen by its variant alone.
 - A card that is pressed as a whole has one <CardAction href> or <CardAction onClick> around its title, or around your router's link; the card's other controls still work. Do not wrap a Card in a link or put onClick on it. For a card that can be chosen pass selected={true|false} on Card; CardAction announces it.
+- A price whose last digits matter is <Price value decimals>: it draws the two pip digits large and the last one raised, and says one plain number. Never cut a price into spans yourself. A price to press is <Button variant="sell" caption="Sell EUR"><Price … /></Button>: caption is a small line over the label, and the label under it is never cut.
 - Buttons that act on one thing and belong together, such as a split button, go in <ButtonGroup aria-label>; actions that only stand near each other go in a Toolbar or a Stack. A line between two groups of content is <Divider>, spaced by the parent's gap; in a Menu, MenuSeparator.
 - A title, a legend or actions in the same row as a Tabs set's tab list go in <TabsBar>, a part of Tabs: one TabList or SegmentedControl plus anything else. Never wrap the tab list in a div of your own: check refuses it.
 - Panes the user resizes are Split with two SplitPanes: <Split orientation label defaultSize><SplitPane label minSize collapsible>…</SplitPane><SplitPane label>…</SplitPane></Split>. Nest a Split in an unnamed SplitPane for a third pane. The size is the first pane's whole percent; Psi stores nothing, so keep it with size/onSizeChange. Name every leaf pane: in an AppShell each is an F6 stop. For a split filling main, set --psi-app-shell-main-padding-inline and -block to 0.

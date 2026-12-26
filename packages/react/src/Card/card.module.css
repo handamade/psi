@@ -160,6 +160,15 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
   --_psi-card-ring: 0 0 0 calc(var(--psi-border-width) * 2) var(--psi-card-selected-border);
 }
 
+/* D223: with no check mark, the thickness is what does not depend on colour:
+   3px, and 4 under the pointer. */
+.unmarked {
+  --_psi-card-ring: 0 0 0 calc(var(--psi-border-width) * 2) var(--psi-card-selected-border);
+}
+.unmarked:has(.action:hover:not(:active, :disabled, .actionOff)) {
+  --_psi-card-ring: 0 0 0 calc(var(--psi-border-width) * 3) var(--psi-card-selected-border);
+}
+
 /* The part that does not depend on colour. */
 .mark {
   position: absolute;
@@ -199,6 +208,15 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
   }
   .selected {
     border-color: Highlight;
+  }
+  /* No shadow is drawn here, so the ring is a line inside the border. */
+  .unmarked::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--psi-z-sticky) + 1);
+    border: calc(var(--psi-border-width) * 2) solid Highlight;
+    pointer-events: none;
   }
   .mark {
     forced-color-adjust: none;

@@ -1,0 +1,115 @@
+/* packages/react/src/Price/price.module.css — D223. Text styles and colours come
+   from packages/tokens/src/components/price.ts. */
+
+.price {
+  /* The hidden text is placed against this, not the page. */
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.figure {
+  /* A price reads left to right in a right-to-left page too: the parts are cut
+     by place, and the raised digit is the last one. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  /* Its own box, so that the line under a stale price is as wide as it. */
+  display: inline-block;
+  position: relative;
+  font: var(--_psi-price-pip-font);
+  font-variant-numeric: var(--psi-font-variant-numeric);
+}
+
+.small {
+  font: var(--_psi-price-font);
+  font-variant-numeric: var(--psi-font-variant-numeric);
+}
+
+/* Its top is at the large digits' top, whatever the two styles are: up by a
+   capital of the large one, and back down by one of its own. Relative, so the
+   line is no taller for it. */
+.raised {
+  position: relative;
+  inset-block-start: -1cap;
+}
+.raised > .small {
+  position: relative;
+  inset-block-start: 1cap;
+}
+
+.move {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: var(--psi-space-4);
+  /* Between the feet and the tops of the large digits. */
+  vertical-align: calc(0.5cap - 4px);
+}
+
+/* Copied text is the figures, not the figures twice. */
+.said {
+  user-select: none;
+}
+
+/* ── Sizes ────────────────────────────────────────────────────── */
+
+.size18 {
+  --_psi-price-font: var(--psi-price-18-font);
+  --_psi-price-pip-font: var(--psi-price-18-pip-font);
+}
+.size24 {
+  --_psi-price-font: var(--psi-price-24-font);
+  --_psi-price-pip-font: var(--psi-price-24-pip-font);
+}
+.size30 {
+  --_psi-price-font: var(--psi-price-30-font);
+  --_psi-price-pip-font: var(--psi-price-30-pip-font);
+}
+.sizeDefault {
+  --_psi-price-font: var(--psi-price-default-font);
+  --_psi-price-pip-font: var(--psi-price-default-pip-font);
+}
+
+/* ── The last move, and a price out of date ───────────────────── */
+
+/* A Button sets the two private names: its figures are in its label's colour,
+   the only one held on its hover and pressed fills, and on a strong fill the
+   triangle is too. */
+.up .figure {
+  color: var(--_psi-price-ink, var(--psi-price-up-fg));
+}
+.up .move {
+  color: var(--_psi-price-mark, var(--psi-price-up-fg));
+}
+.down .figure {
+  color: var(--_psi-price-ink, var(--psi-price-down-fg));
+}
+.down .move {
+  color: var(--_psi-price-mark, var(--psi-price-down-fg));
+}
+
+/* A line of dashes for something unsettled, as a dashed Card has. */
+.stale .figure {
+  color: var(--_psi-price-ink, var(--psi-price-stale-fg));
+}
+.stale .figure::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-block-end: var(--psi-border-width) dashed currentColor;
+  pointer-events: none;
+}
+
+/* Under the digits alone, not the triangle's room. */
+.stale .figure:has(> .move)::after {
+  inset-inline-start: calc(8px + var(--psi-space-4));
+}
+
+/* A line does not enter an inline-block: as Count (D173). */
+:global(.psi-struck) .price:not(:where(button) *) .figure {
+  text-decoration-line: line-through;
+  text-decoration-thickness: from-font;
+  text-decoration-color: currentColor;
+}

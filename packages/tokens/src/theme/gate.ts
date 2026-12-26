@@ -67,7 +67,10 @@ export class ThemeGateError extends Error {
 const FORMER_TAG_BG = { "tag-neutral-bg": "var(--psi-fill-neutral3)", "status-tag-neutral-bg": "var(--psi-fill-neutral3)" };
 const NEUTRAL_TAG_INKS: readonly string[] = ["--psi-tag-neutral-fg", "--psi-status-tag-neutral-fg"];
 
-const MARKET_INKS: readonly string[] = ["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`);
+const MARKET_INKS: readonly string[] = [
+  ...["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`),
+  "--psi-price-up-fg", "--psi-price-down-fg", "--psi-button-buy-fg", "--psi-button-sell-fg",
+];
 
 export interface GatedTheme {
   resolved: ResolvedTheme;

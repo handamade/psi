@@ -94,6 +94,7 @@ const COMPONENTS = [
   "DateRangePicker",
   "FileTrigger",
   "Count",
+  "Price",
   "Meter",
   "Tabs",
   "TabList",

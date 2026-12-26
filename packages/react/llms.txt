@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-93 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop. Charts are not here: BarChart, LineChart, Sparkline, Stat and ChartTable come from @handamade/psi-charts (see packages/charts/llms.txt).
+94 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop. Charts are not here: BarChart, LineChart, Sparkline, Stat and ChartTable come from @handamade/psi-charts (see packages/charts/llms.txt).
 
 ## Machine-readable artifacts
 - dist/manifest.json: full component/prop inventory with types and defaults
@@ -12,7 +12,7 @@
 - Also import from @handamade/psi-tokens: base.css, a theme css, components.css, utilities.css.
 - size is a px number (24|32|40|48), never "sm"/"md"/"lg".
 - Dense screens (D174): put `data-psi-density="compact"` on the root or a region instead of `size={24}` on each control. Without a `size` prop, controls inside take the 24 row (`Combobox`, also with `multiple`, and both pagers too), `Tag` and `StatusTag` are 20px, Field labels drop to 12/16, and the spacing of Field, FieldStack, Grid, NavTree, AppShell, Card, Panel, Dialog, Menu, Popover, Breadcrumb, Banner, InlineAlert, Toast and the charts tightens (D196); `Textarea` takes the 24 row's text and padding (D199); `Tooltip`, `Checkbox`, `Radio` and `Switch` stay as they are; an explicit `size` or `gap` always wins, and `data-psi-density="default"` inside restores default. Psi stores neither the theme nor the density: the guide `remember-choices` has the head script (no flash), the module that follows the app's other windows, and the control.
-- variant vocabulary: accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline.
+- variant vocabulary: accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline | buy | sell. `buy` and `sell` (Button, D223) are the two sides of a market, not a purchase, and the text says Buy or Sell.
 - One accent per visual group. danger on an action only for a destructive one; on a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking (D173).
 - Every focusable part Psi renders draws one focus ring on `:focus-visible` (D82). For your own focusable element, bind the same tokens rather than writing a literal: `outline: var(--psi-focus-ring-width) solid var(--psi-border-focus); outline-offset: var(--psi-focus-ring-offset)` (or `--psi-focus-ring-offset-inset` to draw it inside), or put `.psi-focus-ring` / `.psi-focus-ring-inset` on it, which do exactly that (D179). Never `outline: none`. `--psi-{component}-focus-ring` belongs to that Psi component: override it to change that component. For any element Psi did not write, in an app or in a UI kit, use `--psi-border-focus` (D155).
 - To style a part from your own CSS, select its hook, never a class name, which is private (D181). A root carries `data-psi-{component}` (`data-psi-input`, `data-psi-select`), a part `data-psi-{component}-{part}` (`data-psi-table-cell`, `data-psi-table-header-cell`; the text and the action of an `InlineAlert` or `Banner` are `data-psi-message-body` and `data-psi-message-action`, a toast's `data-psi-toast-body` and `data-psi-toast-action`, D202), and state is a plain attribute beside it (`data-size`, `data-numeric`). Write `[data-psi-input]`, never `[data-psi-input=""]`. Not every part has one yet.
@@ -32,6 +32,7 @@
 - A label wrapped in a direct `<span>` can be capped (D98): set `--psi-button-label-max-width` on your own class (default `none`) and the label ends in an ellipsis past it: `<Button className="account"><IconUser aria-hidden="true" /><span>{name}</span></Button>` with `.account { --psi-button-label-max-width: 12rem; }`. A bare text label is not capped. The full text stays the accessible name; Psi adds no `title`.
 
 - **Icons by side and full width** (D206): `<Button iconStart={<IconPlus />}>Add</Button>`, `iconEnd` for one after the label, such as a chevron. Button wraps the label, sizes the icon and sets the inset; `children` is the label alone. An icon as a child still works. `fill` makes the button as wide as its container, and a long label ends in an ellipsis.
+- **Two lines** (D223): `<Button variant="sell" caption="Sell EUR"><Price value={bid} decimals={5} /></Button>`. `caption` is a small line over the label, and the button is as tall as both. The label under a caption is never cut; a caption that does not fit ends in an ellipsis. For a price that changes often, add `aria-label="Sell EUR"` and the Price's `id` as `aria-describedby`, so the name stays still.
 
 ## ButtonGroup (D206)
 - `<ButtonGroup aria-label="Invoice"><Button>Send</Button><Menu open={open} onClose={close} trigger={<IconButton aria-label="More ways to send" onClick={toggle}><IconChevronDown size={16} aria-hidden="true" /></IconButton>}>…</Menu></ButtonGroup>`: buttons on one thing, joined. Takes Button, IconButton, CopyButton, FileTrigger, and a Menu, Popover or Tooltip around one; give them one `size`. It needs a name. `fill` shares the container's width between the Buttons. It does not wrap. For actions, never for a choice (SegmentedControl, ChipGroup).
@@ -47,6 +48,7 @@
 - `hoverLift` lifts a Card with a link or a button in it, or a link around it, under the pointer and while the keyboard focus is on that link or button (D193; a `disabled` button does not count): translateY(-6px) over the emphasis motion preset (--psi-motion-emphasis-duration, 350ms; D141). A card with nothing to press stays still.
 - **A card pressed as a whole** (D206): one `<CardAction>` around its title, `<Card><Text as="h3"><CardAction href="/plans/pro">Pro</CardAction></Text>…</Card>`. With `href` a link, with `onClick` a button, or your router's link as its only child. Its name is the title, and buttons, links and fields in the card still work. Do not wrap a Card in a link and do not put `onClick` on it.
 - **A card that can be chosen** (D206): `selected={true|false}` on Card draws an accent edge, a tint and a check mark; `CardAction onClick` announces it (`aria-pressed`). Pass `false`, not nothing, when it is not chosen.
+- `selectedMark={false}` on Card (D223) leaves out the check mark and its room, and makes the chosen edge thicker instead: for a small tile, or when the corner holds a control. Use it on every card of the set or on none.
 - `edge="dashed"` marks something planned, missing or empty (D193). A screen reader is not told, so say the state in words too, in a `Tag` for one. Do not write a border style of your own.
 - Cards in a row go in a `Grid`, never in your own `display: grid`.
 
@@ -175,6 +177,11 @@
 - `<Count value={238} />` is a number after a label (D124): tabular numerals, 12/16 regular in fg-secondary, capped at `max` (default 999, so 1000 shows `999+`). It is a `<span>` with no role and no aria-live: a changing count announces nothing on its own.
 - `tone="attention"` is a pill in the warning tint and medium weight (never colour alone). The tone is visual, so give it a `label`: `<Count value={4} tone="attention" label="4 stuck" />`. `label` replaces the number for a screen reader. Start it with the number shown.
 - Its text joins the name of the link or button it sits in ("Cards 238"). Put it in the `count` of a `NavItem`, `NavGroup`, `Tab` or `TableCaption` (D204): `<Tab value="blocked" count={<Count value={4} />}>Blocked</Tab>`.
+
+## Price (D223)
+- `<Price value="1.08512" decimals={5} />` draws a market price: the two pip digits large, the last one raised, the rest small. A screen reader hears one plain number. Never cut a price into spans yourself. In a table's column use `useFormat` and `TableCell`.
+- It never rounds: zeros are added up to `decimals`, and extra decimals are shown and warn in development, so round first. A string keeps every digit. `pipDecimals` moves the large digits; by default they end at the last even place (5 and 4 decimals: 4; 3 and 2: 2). The locale is `PsiProvider formats`.
+- `move="up" | "down"` adds a triangle and the market's colour; `null` keeps its room, so pass `null`, not nothing, before the first move. `stale` is for a price out of date. `null` as the value shows "—" and says "No price". `size={18|24|30}` is the large digits' px. It is never a live region.
 
 ## Meter
 - `<Meter label="Groceries" value={340} max={500} valueText="€340 of €500" />` is a value against a limit (D165). `kind="goal"` for something to reach. A limit is neutral below `warnAt` (default 0.9), warning from there to `max` inclusive, and danger past `max`. A goal fills in the accent and turns success at `max`.

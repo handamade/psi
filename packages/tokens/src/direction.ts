@@ -6,6 +6,7 @@
  * an app picks with `data-psi-direction`. Buy and sell have one pair.
  * See docs/superpowers/specs/2026-12-23-d194-market-colours-live-cells-design.md. */
 import { checkContrast, describeBackground, type ContrastPair, type ContrastResult } from "./contrast-matrix.js";
+import { SIDE_BUTTON_STATES } from "./components/button.js";
 import { cap, ref, set, slot, token } from "./dsl/builders.js";
 import { resolve, type ResolvedTheme } from "./dsl/resolver.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "./dsl/types.js";
@@ -114,6 +115,22 @@ export const directionPairs: readonly ContrastPair[] = [
   // A bar without a tone. Body text on it is in wcagAAPairs.
   ...INKS.map((fg) => ({ fg, bg: "fillNeutral6", minRatio: AA })),
 ];
+
+/** What a `buy` or `sell` Button draws under the pointer and pressed (D223): its
+ * label, and the triangle of a Price in it, a mark that needs 3:1. At rest it is
+ * an ink on its own tint, held above. Not in directionPairs, which the solver
+ * fits colours to: every theme Psi derives passes these as it is. */
+export const sideButtonPairs: readonly ContrastPair[] = (["Buy", "Sell"] as const).flatMap((side) =>
+  Object.values(SIDE_BUTTON_STATES).flatMap(({ tint, ink }) =>
+    ROWS.flatMap((over) => {
+      const on = { bg: `fillTint${side}`, over, strength: tint };
+      return [
+        { ...on, fg: `fg${side}`, mixed: { share: ink, with: "fgPrimary" }, minRatio: AA },
+        ...["fgUp", "fgDown"].map((fg) => ({ ...on, fg, minRatio: 3 })),
+      ];
+    }),
+  ),
+);
 
 const pairsOf = (fg: string) => directionPairs.filter((p) => p.fg === fg);
 
@@ -298,7 +315,7 @@ export function checkDirection(theme: ThemeDef, palette: Palette, slots: SlotMap
         return { a: a!, b: b!, view, deltaE };
       },
     );
-    return { preset, resolved, failures: checkContrast(resolved, [...directionPairs]).filter((r) => !r.pass), distances };
+    return { preset, resolved, failures: checkContrast(resolved, [...directionPairs, ...sideButtonPairs]).filter((r) => !r.pass), distances };
   });
 }
 
