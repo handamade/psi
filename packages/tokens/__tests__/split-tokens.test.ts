@@ -18,7 +18,7 @@ import { SHARED_COLOURS } from "./fixtures/shared-colours.js";
 
 const packages = join(import.meta.dirname, "..", "..");
 const scopes = classifyComponentTokens(componentVars, Object.keys(lightTheme));
-const registry = new Map(Object.entries(componentVars).flatMap(([component, vars]) =>
+const registry = new Map<string, string>(Object.entries(componentVars).flatMap(([component, vars]) =>
   Object.entries(vars).map(([key, value]) => [`--psi-${component}-${key}`, value] as const)));
 const stylesheets = globSync("{react,charts}/src/**/*.css", { cwd: packages }).map((f) => ({ f, css: readFileSync(join(packages, f), "utf8") }));
 
