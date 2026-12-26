@@ -50,4 +50,5 @@ test("what Firefox does after the last stop @interaction", async ({ page, baseUR
     console.log(`EDGE window failed: ${(e as Error).message.slice(0, 400)}`);
   }
   x.kill();
+  throw new Error("the probe is done: red on purpose");
 });
