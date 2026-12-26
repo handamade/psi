@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button, Checkbox, Dialog, IconArrowDown, IconArrowUp, IconButton, IconColumns, Stack, Text, Toolbar } from "@handamade/psi-react";
+import { Button, Checkbox, Dialog, IconArrowDown, IconArrowUp, IconButton, IconColumns, Stack, Text, Toolbar, type TableColumn } from "@handamade/psi-react";
 
 export interface Column {
   id: string;
@@ -7,14 +7,9 @@ export interface Column {
   label: string;
 }
 
-/** One column of a person's layout, in display order. Show, hide and move keep
- * a `width` or `pinned` your table set; Default clears them. */
-export interface ColumnLayout {
-  id: string;
-  visible: boolean;
-  width?: number;
-  pinned?: "start" | "end";
-}
+/** One column of a person's layout, in display order: what `<Table columns>` takes
+ * (D220). Show, hide and move keep its `width` and `pinned`; Default clears them. */
+export type ColumnLayout = TableColumn;
 
 export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
   /** Every column the screen has, in its default order. */

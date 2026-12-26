@@ -21,9 +21,12 @@ Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `i
 
 | Keys | Behavior |
 |---|---|
-| Tab | Skipped — Grid itself is not focusable; focus moves through its items in source order. |
+| Tab | Skipped — Grid itself is not focusable; focus moves through its items in source order. With useGridKeys: one stop, at the button or link used last; fields keep a stop of their own. |
+| With useGridKeys: arrow keys | To the next button or link that way, as they are seen on the screen. Up and down keep to their column through a short row. |
+| With useGridKeys: Home / End, Ctrl+Home / Ctrl+End | The ends of the row; the first and the last of all. |
+| With useGridKeys: Page Up / Page Down | As many rows as fit in the view. |
 
-A plain <div> with no role, or with as="ul" / "ol" a list that says role="list", because Safari drops the role from a list without markers. It is not role="grid": the arrow keys do nothing. The items fill the rows in source order, so reading and focus order match what is seen.
+A plain <div> with no role, or with as="ul" / "ol" a list that says role="list", because Safari drops the role from a list without markers. It is not role="grid": the arrow keys do nothing unless useGridKeys adds them, which sets no role either, so give the wall role="group" and a name. When the tile with the focus goes away, the wall itself takes the focus and the next arrow goes on from the same place. The items fill the rows in source order, so reading and focus order match what is seen.
 
 ## Theming
 

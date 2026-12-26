@@ -115,6 +115,14 @@ The two tints look almost the same to a colour-blind reader. The flash says that
 
 Keep the text in its usual colour or a `tone`. `--psi-fg-secondary` is too faint on a coloured bar: as low as 4.1:1.
 
+## Work in it with the keyboard
+
+A blotter or a watch list is a place to work, not only to read. [`<Table grid>`](/docs/components/table/) gives it one Tab stop and the arrow keys between its cells. The focus stays on its cell while the numbers change and when the rows get a new order. When the focused row is removed, the focus goes to the cell now in its place and not to the button in it, so a key pressed a moment too late does nothing to another order.
+
+For a wall of price tiles, spread [`useGridKeys()`](/docs/components/grid/) on the `Grid` around them. The keys go from button to button, and an amount field keeps its own Tab stop. Keep the tiles in one place: a tile that moves while someone reaches for it is a wrong order.
+
+Keep the columns that name a row in sight with `columns` and `pinned: "start"`. Colour a row with `--psi-table-row-bg`; a `background` on the row does not reach its pinned cells.
+
 ## Keep up with the data
 
 - **Publish at most once a frame.** Collect the updates that arrive and set state once, in `requestAnimationFrame`. Nobody reads a number that changes 60 times a second, so four times a second is often better for the reader as well.

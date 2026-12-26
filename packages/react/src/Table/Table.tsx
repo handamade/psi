@@ -5,6 +5,7 @@ import styles from "./table.module.css";
 import {
   EMPTY_SELECTION,
   NO_SORTS,
+  TableColgroupContext,
   TableContext,
   TableRowContext,
   TableRowsContext,
@@ -15,6 +16,10 @@ import {
 import type { TableStore } from "./TableContext.js";
 import { TableBody } from "./TableBody.js";
 import { hasDetail } from "./TableDetail.js";
+import { colgroupOf, pinnedColumns, startsWithCaption, useColumnWarnings } from "./tableColumns.js";
+import type { TableColumn } from "./tableColumns.js";
+import { TablePins } from "./TablePins.js";
+import { useTableGrid } from "./useTableGrid.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
 export type TableSize = 24 | 32 | 40 | 48;
@@ -92,6 +97,29 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * `scroll-padding-block-start: var(--psi-table-default-row-height)`, more for a
    * taller header (D181). */
   stickyHeader?: boolean;
+  /** Makes the table a grid to work in with the keyboard (D220): one Tab stop,
+   * arrow keys from cell to cell, Home and End, Page Up and Page Down. It takes
+   * `role="grid"`. For a table that is only read leave it off: a screen reader has
+   * keys of its own there, and a grid takes them away. Your own `onKeyDown` runs
+   * first; `preventDefault()` in it keeps a key from the grid. @default false */
+  grid?: boolean;
+  /** The columns, `{ id, visible, width?, pinned? }` each, in the order they are
+   * shown (D220). It does not draw them: you render the cells and leave out those of
+   * a hidden column. The visible entries are matched to the cells by their place. The
+   * checkbox and the open button are not listed.
+   *
+   * The entries at the start with `pinned: "start"`, six at most, stay in place
+   * while the others scroll sideways, and the checkbox and the open button with them.
+   * Together they take at most 60% of the visible width: on a narrow screen the last
+   * ones scroll with the rest. Colour a row with `--psi-table-row-bg` on it; a
+   * `background` on a row does not reach a pinned cell. Their ground is
+   * `--psi-table-bg`, so keep that opaque.
+   *
+   * `width` sets a column's width in px. With `layout="fixed"` it is the least a
+   * column gets: when all of them have one and there is room left, they share it. A
+   * column without one gets only what is left, which can be nothing, so in a table
+   * that scrolls give each a width. Do not write a `<colgroup>` of your own then. */
+  columns?: readonly TableColumn[];
   /** Enables the sort affordance on header cells that declare a `sortKey`. */
   sortable?: boolean;
   /** Controlled sort state; `null` when nothing is sorted. For several columns
@@ -193,11 +221,16 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
  * It renders every row you give it. With numbers changing 500 times a second it
  * was measured above 60 frames a second at 1,000 rows on an Apple M1 Pro, and at
  * 200 rows with the processor slowed four times. Past that, page or filter the
- * rows. The Live data guide has the conditions and how to keep up (D181). */
+ * rows. The Live data guide has the conditions and how to keep up (D181).
+ *
+ * `grid` adds the arrow keys and `columns` pinned columns (D220). Without them the
+ * table is as it was. */
 export function Table({
   size,
   layout = "auto",
   stickyHeader,
+  grid = false,
+  columns,
   sortable = false,
   sort = null,
   onSortChange,
@@ -283,9 +316,17 @@ export function Table({
     [rowSize, stickyHeader, sortable, sortList, multiSort, sortClears, sortOrderLabel, selectable, selectAllLabel, expandable, expandAll, expandAllLabel],
   );
   const rows = useMemo(
-    () => ({ selectable, selectRowLabel, expandable, expandRowLabel }),
-    [selectable, selectRowLabel, expandable, expandRowLabel],
+    () => ({ selectable, selectRowLabel, expandable, expandRowLabel, grid }),
+    [selectable, selectRowLabel, expandable, expandRowLabel, grid],
   );
+  const { before, after, handlers } = useTableGrid(grid, node, store, rest) ?? {};
+
+  const leads = Number(selectable) + Number(expandable);
+  const shown = useMemo(() => columns?.filter((c) => c.visible), [columns]);
+  const pinned = shown ? pinnedColumns(shown) : 0;
+  const colgroup = useMemo(() => (shown ? colgroupOf(shown, leads) : null), [shown, leads]);
+  const inCaption = colgroup !== null && startsWithCaption(children);
+  useColumnWarnings(node, shown, leads);
 
   return (
     <TableStoreContext.Provider value={store}>
@@ -294,10 +335,25 @@ export function Table({
           {/* A table nested in a cell starts afresh: its row headers are not
               the outer row's (D194). */}
           <TableRowContext.Provider value={undefined}>
-            <table {...rest} ref={setRef} className={cls} data-size={rowSize}>
-              {children}
+            {before}
+            <table
+              {...(grid && { role: "grid", "aria-multiselectable": selectable || undefined })}
+              {...rest}
+              {...handlers}
+              ref={setRef}
+              className={cls}
+              data-size={rowSize}
+            >
+              {/* The children keep their place, so a list or a width that comes
+                  later does not make the rows afresh. */}
+              {inCaption ? null : colgroup}
+              <TableColgroupContext.Provider value={inCaption ? colgroup : null}>{children}</TableColgroupContext.Provider>
             </table>
+            {after}
           </TableRowContext.Provider>
+          {shown && pinned > 0 && (
+            <TablePins table={node} count={pinned + leads} leads={leads} columns={shown.map((c) => c.id).join("\n")} />
+          )}
           <TableStoreSync store={store} />
         </TableRowsContext.Provider>
       </TableContext.Provider>

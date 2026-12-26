@@ -257,3 +257,24 @@ describe("table.module.css rows that open, nesting and paper (D200)", () => {
     expect(print).toMatch(/\.sticky > \.head,\s*\.captionSticky,\s*\.detail\s*\{\s*position:\s*static/);
   });
 });
+
+describe("table.module.css pinned columns and grid keys (D220)", () => {
+  it("has a rule for each of the eight cells that can be held", () => {
+    for (let n = 1; n <= 8; n++) {
+      expect(css).toContain(`.table[data-psi-table-pinned="${n}"] > .body > .row:not(.detailRow) > :nth-child(-n + ${n})`);
+      expect(rule(`.table[data-psi-table-pinned] > .body > .row > :nth-child(${n}), .table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="${n}"]`)).toContain(
+        `inset-inline-start: var(--_psi-table-pin-${n})`,
+      );
+    }
+  });
+
+  it("hands neither the width nor a cell's tint down, as with the header's height (D212)", () => {
+    expect(rule("@property --_psi-table-pin-size")).toMatch(/inherits:\s*false/);
+    expect(rule("@property --_psi-table-tint")).toMatch(/inherits:\s*false/);
+    expect(rule(".container")).toMatch(/scroll-padding-inline-start:\s*var\(--_psi-table-pin-size,\s*0px\)/);
+  });
+
+  it("counts the container's border in its height", () => {
+    expect(rule(".container")).toMatch(/box-sizing:\s*border-box/);
+  });
+});

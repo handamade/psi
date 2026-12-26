@@ -8,6 +8,18 @@
   inherits: false;
 }
 
+/* D220: as above, and a colour, which a flash fades from. */
+@property --_psi-table-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --_psi-table-pin-size {
+  syntax: "*";
+  inherits: false;
+}
+
 /* D126: the separate model, not collapse. A collapsed table does not round
    its border: the background takes the curve and the border meets in a
    square corner outside it. --_psi-table-corner is the border's inner radius,
@@ -745,6 +757,143 @@
   background: var(--psi-table-bg);
 }
 
+/* ── Pinned columns (D220) ────────────────────────────────────────
+   TablePins says on the table how many cells of a row are held, and keeps the
+   distance of each from the edge in --_psi-table-pin-1 to -8. A body cell takes
+   its own by its place in the row, so no cell renders for it; a header cell by
+   an attribute, because a grouped header has fewer cells than columns.
+   A pinned cell needs an opaque ground, and a row's hover and selection are
+   part transparent: they are drawn on it as a layer, --_psi-table-tint. */
+
+.table[data-psi-table-pinned] {
+  isolation: isolate;
+}
+
+.table[data-psi-table-pinned].sticky > .head {
+  z-index: calc(var(--psi-z-sticky) + 1);
+}
+
+:where(.table[data-psi-table-pinned] > .body) > .row {
+  --_psi-table-row-tint: var(--psi-table-row-bg);
+}
+
+:where(.table[data-psi-table-pinned] > .body) > .row:hover {
+  --_psi-table-row-tint: var(--psi-table-row-bg-hover);
+}
+
+:where(.table[data-psi-table-pinned] > .body) > .row[data-selected] {
+  --_psi-table-row-tint: var(--psi-table-row-bg-selected);
+}
+
+:is(
+  .table[data-psi-table-pinned="1"] > .body > .row:not(.detailRow) > :nth-child(-n + 1),
+  .table[data-psi-table-pinned="2"] > .body > .row:not(.detailRow) > :nth-child(-n + 2),
+  .table[data-psi-table-pinned="3"] > .body > .row:not(.detailRow) > :nth-child(-n + 3),
+  .table[data-psi-table-pinned="4"] > .body > .row:not(.detailRow) > :nth-child(-n + 4),
+  .table[data-psi-table-pinned="5"] > .body > .row:not(.detailRow) > :nth-child(-n + 5),
+  .table[data-psi-table-pinned="6"] > .body > .row:not(.detailRow) > :nth-child(-n + 6),
+  .table[data-psi-table-pinned="7"] > .body > .row:not(.detailRow) > :nth-child(-n + 7),
+  .table[data-psi-table-pinned="8"] > .body > .row:not(.detailRow) > :nth-child(-n + 8)
+):not([colspan]:not([colspan="1"]), [colspan]:not([colspan="1"]) ~ *),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned] {
+  position: sticky;
+  z-index: var(--psi-z-sticky);
+  --_psi-table-tint: var(--_psi-table-row-tint, transparent);
+  background: linear-gradient(var(--_psi-table-tint), var(--_psi-table-tint)), var(--psi-table-bg);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(1),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="1"] {
+  inset-inline-start: var(--_psi-table-pin-1);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(2),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="2"] {
+  inset-inline-start: var(--_psi-table-pin-2);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(3),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="3"] {
+  inset-inline-start: var(--_psi-table-pin-3);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(4),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="4"] {
+  inset-inline-start: var(--_psi-table-pin-4);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(5),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="5"] {
+  inset-inline-start: var(--_psi-table-pin-5);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(6),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="6"] {
+  inset-inline-start: var(--_psi-table-pin-6);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(7),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="7"] {
+  inset-inline-start: var(--_psi-table-pin-7);
+}
+
+.table[data-psi-table-pinned] > .body > .row > :nth-child(8),
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="8"] {
+  inset-inline-start: var(--_psi-table-pin-8);
+}
+
+:is(
+  .table[data-psi-table-pinned="1"] > .body > .row:not(.detailRow) > :nth-child(1),
+  .table[data-psi-table-pinned="2"] > .body > .row:not(.detailRow) > :nth-child(2),
+  .table[data-psi-table-pinned="3"] > .body > .row:not(.detailRow) > :nth-child(3),
+  .table[data-psi-table-pinned="4"] > .body > .row:not(.detailRow) > :nth-child(4),
+  .table[data-psi-table-pinned="5"] > .body > .row:not(.detailRow) > :nth-child(5),
+  .table[data-psi-table-pinned="6"] > .body > .row:not(.detailRow) > :nth-child(6),
+  .table[data-psi-table-pinned="7"] > .body > .row:not(.detailRow) > :nth-child(7),
+  .table[data-psi-table-pinned="8"] > .body > .row:not(.detailRow) > :nth-child(8)
+):not([colspan]:not([colspan="1"]), [colspan]:not([colspan="1"]) ~ *)::after,
+.table[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="last"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  border-inline-end: var(--psi-border-width) solid var(--psi-table-border);
+}
+
+.table[data-psi-table-pinned] > .body > .row > .cell[data-psi-table-flash]:not([data-psi-table-flash-fade]) {
+  --_psi-table-tint: var(--_psi-table-flash) !important;
+}
+
+.table[data-psi-table-pinned] > .body > .row > .cell[data-psi-table-flash-fade] {
+  animation-name: tablePinnedFlash;
+}
+
+@keyframes tablePinnedFlash {
+  from {
+    background-color: var(--_psi-table-flash);
+    --_psi-table-tint: var(--_psi-table-flash);
+  }
+}
+
+/* ── Grid keys (D220) ───────────────────────────────────────────── */
+
+.gridEdge {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  /* It passes the focus on at once, so its ring is never one to see. */
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Of a grid only: a table that is none stays as it was. */
+.gridEdge + .table > * > .row > :is(.cell, .headerCell, .detailCell):focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-table-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
 /* ── TableContainer (D126) ────────────────────────────────────────
    The scroller in both axes, so a sticky header sticks to its top. It draws
    the frame and clips the content to the rounded inner edge; the table inside
@@ -760,6 +909,8 @@
   position: relative;
   overflow: auto;
   scroll-padding-block-start: var(--_psi-table-head-size, 0px);
+  scroll-padding-inline-start: var(--_psi-table-pin-size, 0px);
+  box-sizing: border-box;
   background: var(--psi-table-bg);
   border: var(--psi-border-width) solid var(--psi-table-border);
   border-radius: var(--psi-table-radius);
@@ -798,5 +949,10 @@
   .captionSticky,
   .detail {
     position: static;
+  }
+
+  /* D220: on paper every column is at its own place. */
+  .table[data-psi-table-pinned] > * > .row > * {
+    inset-inline-start: auto !important;
   }
 }
