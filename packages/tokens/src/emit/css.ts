@@ -13,6 +13,7 @@ import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESET
 import { lightTheme } from "../themes/light.js";
 import { DEFAULTS_MARK, formerDefaults } from "../theme/former-defaults.js";
 import { DANGER_LABEL_INK, dangerLabelOverride } from "./danger-label.js";
+import { withOlderToken } from "./split-tokens.js";
 import { classifyComponentTokens, directionDependents, directionOverrideVar, overrideDependents } from "./component-scope.js";
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -237,7 +238,7 @@ export function emitThemeCSS(
     lines.push("@layer psi.components {");
     lines.push(`  [data-psi-theme="${themeName}"] {`);
     for (const [name, value] of Object.entries(componentOverrides)) {
-      lines.push(`    --psi-${name}: ${value};`);
+      lines.push(`    --psi-${name}: ${withOlderToken(value)};`);
     }
     // D194: components.css declares these again on every data-psi-direction
     // element, where the override would be lost; it reads this name first.

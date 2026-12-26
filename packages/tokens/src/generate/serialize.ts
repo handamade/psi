@@ -1,5 +1,5 @@
 import type { BrandFonts } from "../themes/customers/index.js";
-import type { ChannelOp, PaletteEntry, SlotMap, ThemeDef } from "../dsl/types.js";
+import type { ChannelOp, PaletteEntry, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
 import type { DerivedPair } from "./derive.js";
 
 /**
@@ -63,18 +63,19 @@ function usedBuilders(overridesBody: string): string[] {
  */
 function overridesLiteral(overrides: ThemeDef): string {
   return Object.entries(overrides)
-    .map(([name, def]) => {
-      const parts: string[] = [];
-      if (def.from.type === "slot") parts.push(`from: slot.${def.from.name}`);
-      else parts.push(`from: ref.${def.from.name}`);
-      if (def.l) parts.push(`l: ${opLiteral(def.l)}`);
-      if (def.c) parts.push(`c: ${opLiteral(def.c)}`);
-      if (def.h) parts.push(`h: ${opLiteral(def.h)}`);
-      if (def.alpha !== undefined) parts.push(`alpha: ${def.alpha}`);
-      if (def.scopes) parts.push(`scopes: ${JSON.stringify(def.scopes)}`);
-      return `  ${name}: token({ ${parts.join(", ")} }),`;
-    })
+    .map(([name, def]) => `  ${name}: ${tokenLiteral(def)},`)
     .join("\n");
+}
+
+/** One token's formula as an app writes it. */
+export function tokenLiteral(def: TokenDef): string {
+  const parts = [`from: ${def.from.type}.${def.from.name}`];
+  if (def.l) parts.push(`l: ${opLiteral(def.l)}`);
+  if (def.c) parts.push(`c: ${opLiteral(def.c)}`);
+  if (def.h) parts.push(`h: ${opLiteral(def.h)}`);
+  if (def.alpha !== undefined) parts.push(`alpha: ${def.alpha}`);
+  if (def.scopes) parts.push(`scopes: ${JSON.stringify(def.scopes)}`);
+  return `token({ ${parts.join(", ")} })`;
 }
 
 function componentLines(overrides: Record<string, string> = {}): string {

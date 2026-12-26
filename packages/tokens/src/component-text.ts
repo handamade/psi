@@ -4,7 +4,8 @@
 // the surface that text sits on.
 import { rgb, formatHex, wcagContrast } from "culori";
 import type { ResolvedTheme } from "./dsl/resolver.js";
-import { compositeHex, type ContrastResult } from "./contrast-matrix.js";
+import { belowLimit, compositeHex, type ContrastResult } from "./contrast-matrix.js";
+import { SPLIT_TOKENS } from "./emit/split-tokens.js";
 import { transparentPaint } from "./scales/paint.js";
 
 type ComponentVars = Record<string, Record<string, string>>;
@@ -145,15 +146,28 @@ interface Colour {
 const kebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 const ALIAS = /^var\(--psi-([a-z0-9-]+)\)$/;
 
-/** Hold every component text token to 4.5:1 on its surfaces (a mark to 3:1), with a theme's
- * componentOverrides applied. `unchecked` names each override whose value has
- * no colour to compute here (`color-mix()`, a `var()` outside the theme); Psi's
- * own such values are mixes of two gated colours and are not named. */
-export function checkComponentText(
+/** Where a component token's colour comes from: the last token its aliases
+ * lead to, a semantic one by its own name (`fgAccent`), and the first on the way
+ * that the theme's componentOverrides set (D219). */
+export interface ColourSource {
+  token: string;
+  semantic: boolean;
+  own?: string;
+}
+
+interface ComponentColours {
+  own: Readonly<Record<string, string>>;
+  unchecked: ReadonlySet<string>;
+  colourOf: (name: string) => Colour | undefined;
+  sourceOf: (name: string) => ColourSource;
+}
+
+/** What each component token's value is in a theme, its overrides applied. */
+export function componentColours(
   resolved: ResolvedTheme,
   vars: ComponentVars,
   overrides: Record<string, string> = {},
-): { failures: ContrastResult[]; unchecked: string[] } {
+): ComponentColours {
   const semantic = new Map<string, Colour>(
     Object.entries(resolved).map(([name, t]) => [kebab(name), { hex: t.hex, alpha: t.oklch.alpha ?? 1 }]),
   );
@@ -162,7 +176,10 @@ export function checkComponentText(
   for (const [component, tokens] of Object.entries(vars)) {
     for (const [key, value] of Object.entries(tokens)) values.set(`${component}-${key}`, value);
   }
-  for (const [name, value] of Object.entries(overrides)) values.set(name, value.trim());
+  // D219: `initial` on a token that split off another is that other, as unset.
+  const own = Object.fromEntries(Object.entries(overrides)
+    .filter(([name, value]) => !(value.trim() === "initial" && `--psi-${name}` in SPLIT_TOKENS)));
+  for (const [name, value] of Object.entries(own)) values.set(name, value.trim());
 
   const unchecked = new Set<string>();
   const colourOf = (name: string, seen: ReadonlySet<string> = new Set()): Colour | undefined => {
@@ -175,9 +192,38 @@ export function checkComponentText(
     const literal = alias === undefined ? rgb(value) : undefined;
     const hex = literal && formatHex({ mode: "rgb", r: literal.r, g: literal.g, b: literal.b });
     if (hex) return { hex, alpha: literal!.alpha ?? 1 };
-    if (name in overrides) unchecked.add(`--psi-${name}`);
+    if (name in own) unchecked.add(`--psi-${name}`);
     return undefined;
   };
+  const sourceOf = (name: string): ColourSource => {
+    const seen = new Set<string>();
+    let at = name;
+    let set: string | undefined;
+    for (;;) {
+      seen.add(at);
+      if (at in own) set ??= at;
+      const value = values.get(at);
+      if (value === undefined) break;
+      const alias = ALIAS.exec(value)?.[1];
+      if (alias === undefined || seen.has(alias)) return { token: at, semantic: false, own: set };
+      at = alias;
+    }
+    const camel = Object.keys(resolved).find((key) => kebab(key) === at);
+    return { token: camel ?? at, semantic: camel !== undefined, own: set };
+  };
+  return { own, unchecked, colourOf, sourceOf };
+}
+
+/** Hold every component text token to 4.5:1 on its surfaces (a mark to 3:1), with a theme's
+ * componentOverrides applied. `unchecked` names each override whose value has
+ * no colour to compute here (`color-mix()`, a `var()` outside the theme); Psi's
+ * own such values are mixes of two gated colours and are not named. */
+export function checkComponentText(
+  resolved: ResolvedTheme,
+  vars: ComponentVars,
+  overrides: Record<string, string> = {},
+): { failures: ContrastResult[]; unchecked: string[] } {
+  const { own, unchecked, colourOf } = componentColours(resolved, vars, overrides);
 
   const page = resolved.bgPrimary;
   if (!page) throw new Error("Theme must include bgPrimary for contrast checking");
@@ -186,8 +232,8 @@ export function checkComponentText(
   const failures: ContrastResult[] = [];
   const pairs = [
     ...componentTextPairs(vars),
-    ...FRAME_PAIRS.filter((p) => p.surface in overrides),
-    ...OPT_IN_PAIRS.filter((p) => p.when in overrides),
+    ...FRAME_PAIRS.filter((p) => p.surface in own),
+    ...OPT_IN_PAIRS.filter((p) => p.when in own),
   ];
   for (const { token, surface, minRatio = MIN_RATIO } of pairs) {
     const text = colourOf(token);
@@ -200,7 +246,7 @@ export function checkComponentText(
       fg: `--psi-${token}`,
       bg: `--psi-${surface}`,
       minRatio,
-      ratio: Math.round(ratio * 100) / 100,
+      ratio: belowLimit(ratio, minRatio, 2),
       pass: false,
     });
   }

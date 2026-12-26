@@ -92,7 +92,7 @@ there is the theme's colour, whatever the app sets further in.
   `var(--psi-nav-tree-item-fg-parent, var(--psi-nav-tree-item-fg-current))`. A theme's or an app's own value still wins.
   `initial`, and not nothing: a theme inside another must not take the outer one's value.
 - **The registry still says what it follows,** so the docs, the scope gate and the contrast gate read the older token when the new one is not set.
-  A theme that writes `initial` for it means the same. The gate also reads a value with a fallback, `var(--psi-a, var(--psi-b))`.
+  A theme that writes `initial` for it means the same. A theme's own value that names a split token is written with the older one after it.
 - **What an app loses:** `var(--psi-nav-tree-item-fg-parent)` in a rule of its own, without a fallback, has no value.
 - **The rule for the next one** is `SPLIT_TOKENS` in `src/emit/split-tokens.ts`. A test fails when a colour of a component starts to read
   another component token and nobody has said which of the two it is, and when a part reads a split token without its fallback.

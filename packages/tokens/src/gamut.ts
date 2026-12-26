@@ -1,6 +1,7 @@
 import { differenceCiede2000 } from "culori";
 import type { Palette, SlotMap, ThemeDef } from "./dsl/types.js";
 import { applyOp, type ResolvedTheme } from "./dsl/resolver.js";
+import type { ThemeWarning } from "./theme/warnings.js";
 
 const dE = differenceCiede2000();
 
@@ -11,7 +12,17 @@ export function gamutWarnings(
   palette: Palette,
   slots: SlotMap,
 ): string[] {
-  const warnings: string[] = [];
+  return gamutDetails(resolved, theme, palette, slots).map((d) => d.message);
+}
+
+/** The same with its parts (D219). */
+export function gamutDetails(
+  resolved: ResolvedTheme,
+  theme: ThemeDef,
+  palette: Palette,
+  slots: SlotMap,
+): Extract<ThemeWarning, { code: "gamut" }>[] {
+  const warnings: Extract<ThemeWarning, { code: "gamut" }>[] = [];
   const raw = new Map<string, { l: number; c: number; h: number }>();
 
   // Recomputes pre-clamp OKLCH values by replaying token operations WITHOUT sRGB clamping.
@@ -40,9 +51,13 @@ export function gamutWarnings(
     const post = { mode: "oklch" as const, ...resolved[name]!.oklch };
     const d = dE(pre, post);
     if (d > 2)
-      warnings.push(
-        `${name}: clamped ΔE ${d.toFixed(1)} (${JSON.stringify(rawOf(name))} → hex ${resolved[name]!.hex}) — adjust the palette anchor`,
-      );
+      warnings.push({
+        code: "gamut",
+        token: name,
+        deltaE: Number(d.toFixed(1)),
+        hex: resolved[name]!.hex,
+        message: `${name}: clamped ΔE ${d.toFixed(1)} (${JSON.stringify(rawOf(name))} → hex ${resolved[name]!.hex}) — adjust the palette anchor`,
+      });
   }
   return warnings;
 }

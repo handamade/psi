@@ -1,5 +1,6 @@
 import { classifyComponentTokens, directionDependents, directionOverrideVar, type ComponentTokenScope } from "../src/emit/component-scope.js";
 import { withFallbacks } from "../src/emit/fallbacks.js";
+import { SPLIT_TOKENS, withOlderToken } from "../src/emit/split-tokens.js";
 import { componentVars } from "../src/components/registry.js";
 import { compactVars } from "../src/components/density.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -28,8 +29,9 @@ export function emitComponentVarsCSS(
   const theme: string[] = [];
   const direction: string[] = [];
   for (const [k, defined] of Object.entries(vars)) {
-    const v = withFallbacks(defined);
     const name = `--psi-${component}-${k}`;
+    // D219: the part reads the older token where this one has no value.
+    const v = name in SPLIT_TOKENS ? "initial" : withOlderToken(withFallbacks(defined));
     const scope = scopes.get(name);
     if (scope === undefined) throw new Error(`${name} has no scope; classify the whole registry first`);
     (scope === "page" ? page : theme).push(`    ${name}: ${v};`);
