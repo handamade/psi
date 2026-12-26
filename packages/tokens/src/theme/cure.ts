@@ -5,7 +5,6 @@ import { componentColours } from "../component-text.js";
 import { componentVars } from "../components/registry.js";
 import { compositeHex, type ContrastResult } from "../contrast-matrix.js";
 import { DIRECTION_TOKENS, other } from "../direction.js";
-import { set } from "../dsl/builders.js";
 import type { ThemeDef } from "../dsl/types.js";
 import { solveInk } from "../generate/on-tint.js";
 import { contrastOf, hexFor, parseColor } from "../generate/solve.js";
