@@ -49,14 +49,15 @@ export function Price({ value, decimals, pipDecimals, size, move, stale = false,
   const missing = value === null || value === undefined || value === "";
   const price = missing ? null : writePrice(value, { decimals, pipDecimals, locale });
 
-  const tooLong = price?.tooLong ? String(value) : null;
+  const tooLong = price?.tooLong ?? false;
   useEffect(() => {
-    if (tooLong === null || process.env.NODE_ENV === "production") return;
+    if (!tooLong || process.env.NODE_ENV === "production") return;
     console.warn(
-      `Price: ${tooLong} has more decimals than \`decimals\` (${decimals}), and all of them are shown. ` +
+      `Price: ${value} has more decimals than \`decimals\` (${decimals}), and all of them are shown. ` +
         "Round it as your market does before you pass it.",
     );
-  }, [tooLong, decimals]);
+    // Once per price, not on every update of a feed.
+  }, [tooLong]);
 
   const turn = price && !stale ? move : undefined;
   const cls = [

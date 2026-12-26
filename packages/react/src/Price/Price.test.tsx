@@ -80,6 +80,13 @@ describe("Price (D223)", () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it("warns once, not on every update of a feed", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(<Price value="1.085129" decimals={5} />);
+    rerender(<Price value="1.085131" decimals={5} />);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it("takes its words from PsiProvider", () => {
     const words = { Price: { upLabel: "steigt", staleLabel: "veraltet", missingLabel: "Kein Kurs" } };
     const { container } = render(

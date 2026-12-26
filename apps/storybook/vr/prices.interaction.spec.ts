@@ -55,7 +55,26 @@ test("a price reads left to right in a right-to-left page, and is struck whole @
   const [lead, raised] = [await box(rtl.locator("[class*='_small_']").first()), await box(rtl.locator("[class*='_raised_']"))];
   expect(lead.x + lead.width).toBeLessThan(raised.x);
   expect((await box(rtl.locator("svg"))).x).toBeLessThan(lead.x);
-  expect(await css(page.getByTestId("struck").locator("[class*='_figure_']"), "text-decoration-line")).toBe("line-through");
+  // One line, across the large digits, the small ones and the raised one.
+  const across = await page.getByTestId("struck").locator("[class*='_figure_']").evaluate((figure) => {
+    const line = getComputedStyle(figure, "::before");
+    const cap = (el: Element) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      const s = getComputedStyle(el);
+      ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      return ctx.measureText("8").actualBoundingBoxAscent;
+    };
+    // A mark on the baseline, for the time of the reading.
+    const foot = Object.assign(document.createElement("i"), { style: "display:inline-block" });
+    figure.append(foot);
+    const above = foot.getBoundingClientRect().bottom - figure.getBoundingClientRect().top - parseFloat(line.top);
+    foot.remove();
+    const small = cap(figure.querySelector("[class*='_small_']")!);
+    return { style: line.borderTopStyle, above, small, raisedFoot: cap(figure) - small };
+  });
+  expect(across.style).toBe("solid");
+  expect(across.above).toBeLessThan(across.small);
+  expect(across.above).toBeGreaterThan(across.raisedFoot);
 });
 
 test("a button never cuts its price: it is as wide as the price, and the caption gives way @interaction", async ({ page }) => {
@@ -193,9 +212,11 @@ test("in forced colours the chosen card, a stale price and the triangle are stil
   await open(page, "card--selected-without-mark");
   const line = await root(page).locator("[class*='_unmarked_']").evaluate((e) => {
     const s = getComputedStyle(e, "::after");
-    return [s.content, s.borderTopWidth, s.borderTopStyle];
+    return [s.content, s.outlineWidth, s.outlineStyle];
   });
   expect(line).toEqual(['""', "2px", "solid"]);
   await open(page, "price--states");
   expect(await root(page).locator("[class*='_stale_'] [class*='_figure_']").evaluate((e) => getComputedStyle(e, "::after").borderBottomStyle)).toBe("dashed");
+  const up = root(page).locator("[data-psi-price]").first();
+  expect(await css(up.locator("svg"), "color")).toBe(await css(up.locator("[class*='_figure_']"), "color"));
 });

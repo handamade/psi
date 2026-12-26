@@ -102,14 +102,31 @@
   pointer-events: none;
 }
 
-/* Under the digits alone, not the triangle's room. */
-.stale .figure:has(> .move)::after {
+
+/* A line does not enter an inline-block (as Count, D173), and one of the
+   figure's own would run under the small digits: they stand on the same line and
+   are lower. So it is drawn, at half the height of the large ones. A price in a
+   button or a link that works as one stays: the action still works. */
+:global(.psi-struck) .price:not(:where(button, a[data-variant]) *) .figure::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-block-start: var(--psi-border-width) solid currentColor;
+  pointer-events: none;
+}
+
+/* Both lines are on the digits alone, not the triangle's room. */
+.figure:has(> .move)::before,
+.figure:has(> .move)::after {
   inset-inline-start: calc(8px + var(--psi-space-4));
 }
 
-/* A line does not enter an inline-block: as Count (D173). */
-:global(.psi-struck) .price:not(:where(button) *) .figure {
-  text-decoration-line: line-through;
-  text-decoration-thickness: from-font;
-  text-decoration-color: currentColor;
+@media (forced-colors: active) {
+  /* A browser keeps an svg's own colour here, and may draw a dark green on
+     black. The figure's is a system colour. */
+  .up .move,
+  .down .move {
+    color: inherit;
+  }
 }

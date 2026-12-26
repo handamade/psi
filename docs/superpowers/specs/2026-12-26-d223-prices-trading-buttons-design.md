@@ -57,6 +57,8 @@ D223 was checked free on `main` and every remote branch at spec time.
 - **`stale`**: the secondary ink and a dashed line under the figures (dashes are
   what D193 marks an unsettled thing with), and no direction colour. The line
   takes no room.
+- **Struck** content (D173) strikes the figures with one drawn line: a text line
+  would run under the small digits, which stand lower.
 - **`size`** 18, 24 or 30, the large digits' px. 24 by default, 18 in compact
   density. The others take 12, 14 and 16. Figures have equal widths, and the
   drawing runs left to right in a right-to-left page.
@@ -79,7 +81,7 @@ A small line over the label: `<Button caption="Sell EUR"><Price … /></Button>`
 - A `Price` in a one-line button is not cut either.
 - The name is both lines, "Sell EUR 1.08512". When the price changes often, the
   docs give the button a steady `aria-label` with the caption's words in it and
-  the price as its description, and turn its fade off (D179).
+  the price as its description.
 
 #### 3. `Button`: `buy` and `sell`
 
@@ -124,7 +126,8 @@ ones, white, cream, grey, black and navy.
 A `ContrastPair` can now say that its background is drawn at a multiple of its
 alpha and its text mixed with another ink, and `checkDirection` holds the table's
 passing rows under every preset. Psi's own and generated themes fail on a miss; a
-consumer's is warned, as with every market colour (D194). The solver does not
+consumer's is warned, as with every market colour (D194), and the message names
+the mix. The solver does not
 fit colours to them: every theme it was run on passes.
 
 ## Left out

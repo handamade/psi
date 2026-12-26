@@ -43,7 +43,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * under a caption is never cut: where the button is narrower than both, the
    * caption ends in an ellipsis. Both lines are the button's name. When the
    * label changes often, as a live price does, give the button an `aria-label`
-   * that starts with the caption, and the label's `id` as `aria-describedby`. */
+   * that starts with the caption, and the label's `id` as `aria-describedby`.
+   * An icon goes in `iconStart` or `iconEnd`: one inside the label is not sized
+   * here. In a `ButtonGroup`, give every button a caption or none. */
   caption?: ReactNode;
   /** As wide as its container (D206), for a narrow form, a dialog on a phone or
    * a card. A label that does not fit ends in an ellipsis; with an icon as a

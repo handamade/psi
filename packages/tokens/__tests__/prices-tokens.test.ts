@@ -1,4 +1,4 @@
-import { interpolate, wcagContrast } from "culori";
+import { formatHex, interpolate, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 import { buttonVars, SIDE_BUTTON_STATES } from "../src/components/button.js";
 import { compactVars } from "../src/components/density.js";
@@ -39,7 +39,7 @@ describe("a contrast pair with a strength and a mix (D223)", () => {
 
   it("mixes the text as color-mix does, and names an ink it does not know", () => {
     const pair = { fg: "fgBuy", bg: "bgPrimary", minRatio: 4.5, mixed: { share: 0.55, with: "fgPrimary" } };
-    const ink = interpolate([light.fgPrimary!.hex, light.fgBuy!.hex], "oklab")(0.55);
+    const ink = formatHex(interpolate([light.fgPrimary!.hex, light.fgBuy!.hex], "oklab")(0.55))!;
     expect(checkContrast(light, [pair])[0]!.ratio).toBeCloseTo(wcagContrast(ink, light.bgPrimary!.hex), 1);
     expect(() => checkContrast(light, [{ ...pair, mixed: { share: 0.5, with: "nope" } }])).toThrow(/nope/);
   });
@@ -81,20 +81,18 @@ describe("buy and sell buttons (D223)", () => {
     }
   });
 
-  it("passes in themes generated from a brand", () => {
+  it.each(CHROMA_WORDS)("passes in themes generated from a brand, chroma %s", (chroma) => {
     const missed: string[] = [];
-    for (const chroma of CHROMA_WORDS) {
-      for (let hue = 0; hue < 360; hue += 60) {
-        const pair = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "b" });
-        for (const { mode, customerTheme: theme } of [pair.light, pair.dark]) {
-          for (const report of checkDirection(assembleCustomerTheme(theme), theme.palette, theme.slots)) {
-            missed.push(...describeDirection(report).map((line) => `${mode} ${chroma} ${hue}: ${line}`));
-          }
+    for (let hue = 0; hue < 360; hue += 60) {
+      const pair = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "b" });
+      for (const { mode, customerTheme: theme } of [pair.light, pair.dark]) {
+        for (const report of checkDirection(assembleCustomerTheme(theme), theme.palette, theme.slots)) {
+          missed.push(...describeDirection(report).map((line) => `${mode} ${hue}: ${line}`));
         }
       }
     }
     expect(missed).toEqual([]);
-  });
+  }, 30_000);
 
   /** A theme whose own buy ink is too light. */
   const faint: CustomerTheme = {
@@ -108,6 +106,23 @@ describe("buy and sell buttons (D223)", () => {
     expect(failures.length).toBeGreaterThan(0);
     expect(() => gateTheme("t", theme, faint.palette, faint.slots)).toThrow(ThemeGateError);
     expect(buildThemeCss("t", faint).warnings.some((w) => /market colours in "t": fgBuy on fillTint/.test(w))).toBe(true);
+  });
+
+  it("says when the ink it measured is a mix, and keeps a 3:1 mark apart from text", () => {
+    const at = { bg: "fillTintBuy", over: ["bgPrimary"], pass: false };
+    const lines = describeDirection({
+      preset: "green-up", resolved: light, distances: [],
+      failures: [
+        { ...at, fg: "fgBuy", minRatio: 4.5, ratio: 3.8, strength: 2, mixed: { share: 0.55, with: "fgPrimary" } },
+        { ...at, fg: "fgUp", minRatio: 4.5, ratio: 2.26 },
+        { ...at, fg: "fgUp", minRatio: 3, ratio: 1.84, strength: 2 },
+      ],
+    });
+    expect(lines).toEqual([
+      "fgBuy (55%, the rest fgPrimary) on fillTintBuy at 2 times its strength over bgPrimary is 3.8 in green-up (need 4.5)",
+      "fgUp on fillTintBuy over bgPrimary is 2.26 in green-up (need 4.5)",
+      "fgUp on fillTintBuy at 2 times its strength over bgPrimary is 1.84 in green-up (need 3)",
+    ]);
   });
 
   it("keeps a label a theme sets itself in every state", () => {

@@ -14,4 +14,4 @@ Prices and trading buttons (D223).
 **Upgrade notes:**
 
 - `Button`: the type of `variant` has two more names, `buy` and `sell`, for `CopyButton` and `FileTrigger` too. A `Record` of your own with a key for every variant needs them to compile.
-- `psi-theme`: a theme that sets its own `fgBuy`, `fgSell`, `fgUp` or `fgDown` can get a new warning, when that ink does not read on a buy or sell button. The theme still builds.
+- `psi-theme`: a theme that sets its own market colours, or the surfaces they lie on, can get a new warning, when a buy or sell button would not read under the pointer or pressed. The theme still builds.

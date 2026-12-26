@@ -1,6 +1,6 @@
 import { Button, Price, Stack } from "@handamade/psi-react";
 
-export default function ButtonTwoLines() {
+export default function ButtonWithCaption() {
   return (
     <Stack direction="row" gap={8} align="start">
       <Button variant="sell" caption="Sell EUR">

@@ -92,7 +92,9 @@
   min-inline-size: min-content;
 }
 /* One line that ends in an ellipsis, as `nowrap` would, but it asks for one
-   letter of room and not for all of itself, so it does not hold the button wide. */
+   letter of room and not for all of itself, so it does not hold the button wide.
+   Its box is centred. A cut line starts at the edge, because a browser centres it
+   first and adds the ellipsis after. */
 .caption {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -100,7 +102,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   white-space: normal;
-  text-align: center;
+  text-align: start;
   max-inline-size: var(--psi-button-label-max-width);
   font: var(--psi-button-caption-font);
 }

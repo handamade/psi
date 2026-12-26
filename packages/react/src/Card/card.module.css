@@ -214,8 +214,10 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: calc(var(--psi-card-radius) - var(--psi-border-width));
     z-index: calc(var(--psi-z-sticky) + 1);
-    border: calc(var(--psi-border-width) * 2) solid Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
     pointer-events: none;
   }
   .mark {

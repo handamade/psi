@@ -319,15 +319,21 @@ export function checkDirection(theme: ThemeDef, palette: Palette, slots: SlotMap
   });
 }
 
-/** What a report found wrong, one line for each colour with its worst pair. */
+/** An ink in words: a hovered label is a mix, and its own colour measures otherwise. */
+const describeText = ({ fg, mixed }: ContrastResult): string =>
+  mixed ? `${fg} (${Math.round(mixed.share * 100)}%, the rest ${mixed.with})` : fg;
+
+/** What a report found wrong, one line for each colour with its
+ * worst pair, and one more where a mark that needs 3:1 misses as well. */
 export function describeDirection({ preset, failures, distances }: DirectionReport): string[] {
   const worst = new Map<string, ContrastResult>();
   for (const f of failures) {
-    const seen = worst.get(f.fg);
-    if (!seen || f.ratio < seen.ratio) worst.set(f.fg, f);
+    const key = `${f.fg} ${f.minRatio}`;
+    const seen = worst.get(key);
+    if (!seen || f.ratio < seen.ratio) worst.set(key, f);
   }
   return [
-    ...[...worst.values()].map((f) => `${f.fg} on ${describeBackground(f)} is ${f.ratio} in ${preset} (need ${f.minRatio})`),
+    ...[...worst.values()].map((f) => `${describeText(f)} on ${describeBackground(f)} is ${f.ratio} in ${preset} (need ${f.minRatio})`),
     ...distances
       .filter((d) => d.deltaE < DIRECTION_DELTA_E_FLOOR)
       .map((d) => `${d.a} and ${d.b} are ΔE ${d.deltaE.toFixed(1)} apart under ${d.view} in ${preset} (need ${DIRECTION_DELTA_E_FLOOR})`),
