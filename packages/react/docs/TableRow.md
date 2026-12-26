@@ -7,7 +7,8 @@
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `rowId` | `string` | — | no | Stable identity for selection and for open rows. Required in a `selectable` or `expandable` table. |
+| `rowId` | `string` | — | no | Stable identity for selection and for open rows. Required in a `selectable` or `expandable` table. In a table with `rows` it is the id the row was drawn by, without being passed. |
+| `level` | `number` | — | no | How deep the row is among rows in groups, from 1: a row of a group is at 2. It indents the row's first cell, and in a `grid` a screen reader hears it. In a table with `rows` it is worked out from the list. |
 | `selectLabel` | `string` | — | no | Accessible name for this row's selection checkbox; wins over the default, `Table`'s `selectRowLabel` followed by the row header or the row's position. |
 | `detail` | `ReactNode` | — | no | What the row opens to, in an `expandable` table: a `DescriptionList`, a list, a `TableContainer` with a table of its own. It takes a line across every column under the row, and is rendered only while the row is open, so keep what it must not forget in your own state. Without it the row has no button. It does not widen the columns: what may be wider than the table goes in a `TableContainer`. A cell with a `rowSpan` over several body rows does not work with it: the detail comes between those rows. |
 | `children` | `ReactNode` | — | yes | The row's cells. |

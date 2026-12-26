@@ -1,14 +1,19 @@
 import { useCallback, useContext, useId, useMemo, useState, useSyncExternalStore } from "react";
-import type { HTMLAttributes, ReactNode, Ref } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
-import { ROW_EXPANDED, ROW_SELECTED, TableRowContext, TableRowsContext, TableStoreContext } from "./TableContext.js";
+import { ROW_EXPANDED, ROW_SELECTED, TableListedRowContext, TableRowContext, TableRowsContext, TableStoreContext } from "./TableContext.js";
 import { TableDetailRow, TableRowExpandCell, hasDetail } from "./TableDetail.js";
 import { TableRowSelectionCell } from "./TableSelectionCell.js";
 
 export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>, "children"> {
   /** Stable identity for selection and for open rows. Required in a
-   * `selectable` or `expandable` table (D62). */
+   * `selectable` or `expandable` table (D62). In a table with `rows` it is the id the
+   * row was drawn by, without being passed (D221). */
   rowId?: string;
+  /** How deep the row is among rows in groups, from 1: a row of a group is at 2
+   * (D221). It indents the row's first cell, and in a `grid` a screen reader hears
+   * it. In a table with `rows` it is worked out from the list. */
+  level?: number;
   /** Accessible name for this row's selection checkbox; wins over the
    * default, `Table`'s `selectRowLabel` followed by the row header or the
    * row's position (D128). */
@@ -37,8 +42,12 @@ export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>,
  *
  * An open row is two `<tr>`s (D200): its own, with `data-expanded`, and one after
  * it with `data-psi-table-detail`. The other props land on the first. */
-export function TableRow({ rowId, selectLabel, detail, children, className, ref, ...rest }: TableRowProps) {
-  const { selectable, expandable, grid } = useContext(TableRowsContext);
+export function TableRow({ rowId: ownId, level: ownLevel, selectLabel, detail, children, className, style, ref, ...rest }: TableRowProps) {
+  const { selectable, expandable, grid, tree } = useContext(TableRowsContext);
+  const listed = useContext(TableListedRowContext);
+  const rowId = ownId ?? listed?.id;
+  const level = ownLevel ?? listed?.level;
+  const deep = level !== undefined && level > 1;
   const store = useContext(TableStoreContext);
   // Subscribes to one number, this row's own state (D172, D200).
   const readState = useCallback(() => (rowId === undefined ? 0 : store.rowState(rowId)), [store, rowId]);
@@ -56,9 +65,12 @@ export function TableRow({ rowId, selectLabel, detail, children, className, ref,
   const row = (
     <tr
       {...(grid && selectable && rowId !== undefined && { "aria-selected": isSelected })}
+      {...(tree && level !== undefined && { "aria-level": level })}
       {...rest}
+      {...(listed && { "aria-rowindex": listed.place, "aria-posinset": listed.position, "aria-setsize": listed.setSize })}
       ref={ref}
-      className={[styles.row, isOpen && styles.rowOpen, className].filter(Boolean).join(" ")}
+      className={[styles.row, isOpen && styles.rowOpen, deep && styles.deep, className].filter(Boolean).join(" ")}
+      style={deep ? ({ "--_psi-table-level": level, ...style } as CSSProperties) : style}
       data-row-id={rowId}
       data-selected={isSelected || undefined}
       {...(isOpen && { "data-expanded": "" })}

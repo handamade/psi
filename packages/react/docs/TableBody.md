@@ -7,7 +7,7 @@
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `children` | `ReactNode` | — | yes | The body TableRows. |
+| `children` | `ReactNode \| ((id: string, index: number) => ReactNode)` | — | yes | The body TableRows. In a `Table` with `rows` a function that draws one row by its id: `(id) => <OrderRow id={id} />`. It is called for the rows in view, so read what the row needs in it, by the id. Its `key`, and the `rowId` of its `TableRow`, are set for you. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableSectionElement>` | — | no | Forwarded ref to the `<tbody>`. |
 

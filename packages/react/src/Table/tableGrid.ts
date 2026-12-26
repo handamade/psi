@@ -17,13 +17,32 @@ export interface GridRows {
   /** -1 when it is not one of them. */
   indexOf: (row: HTMLTableRowElement) => number;
   at: (index: number) => HTMLTableRowElement | null;
+  /** The row of an id, drawn for it when it was not; null when it is gone. */
+  withId: (id: string) => HTMLTableRowElement | null;
+  /** Every one of them is on the page. */
+  drawn: boolean;
+  /** The group that a row is in, or -1. */
+  parentOf: (index: number) => number;
 }
+
+const levelOf = (row: Element | undefined): number => Number(row?.getAttribute("aria-level") ?? 0);
 
 /** `table.rows` leaves out the rows of a table in a cell. */
 const drawnRows = (table: () => HTMLTableElement | null): GridRows => ({
   count: () => table()?.rows.length ?? 0,
   indexOf: (row) => (row.closest("table") === table() ? row.rowIndex : -1),
   at: (index) => table()?.rows[index] ?? null,
+  withId: (id) => [...(table()?.rows ?? [])].find((row) => row.dataset.rowId === id) ?? null,
+  parentOf(index) {
+    const { rows } = table()!;
+    const level = levelOf(rows[index]);
+    // 0 is a row that says nothing of its depth.
+    if (level < 2) return -1;
+    let i = index - 1;
+    while (i >= 0 && !(levelOf(rows[i]) > 0 && levelOf(rows[i]) < level)) i--;
+    return i;
+  },
+  drawn: true,
 });
 
 interface Place {
@@ -198,14 +217,21 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
     return true;
   };
 
+  /** Where the last row was. One that a list has moved since it had the focus says so
+   * itself, also after it has left the page. */
+  const lastIndex = (): number => {
+    const now = rows.indexOf(last!.row);
+    return Math.min(now === -1 ? last!.index : now, rows.count() - 1);
+  };
+
   /** Comes back to the cell that had the focus last, or starts at the first one of
    * the body. */
   const enter = () => {
     if (last) {
       if (last.cell.isConnected && ownCell(last.cell) === last.cell) return void land(last.cell, last.column);
       const id = last.row.dataset.rowId;
-      const again = last.row.isConnected ? last.row : id !== undefined ? [...table()!.rows].find((r) => r.dataset.rowId === id) : undefined;
-      if (landInRow(again ?? rowFrom(Math.min(last.index, rows.count() - 1), -1), last.column)) return;
+      const again = last.row.isConnected ? last.row : id !== undefined ? rows.withId(id) : null;
+      if (landInRow(again ?? rowFrom(lastIndex(), -1), last.column)) return;
     }
     landInRow(firstBodyRow(), 0);
   };
@@ -260,7 +286,9 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
     const across = (place: Place | undefined) => place && land(place.cell, place.column);
     switch (move) {
       case "left":
-        return across(places[at - 1]);
+        if (at > 0) return across(places[at - 1]);
+        // Rows in groups: from the start of a row to the name of its group.
+        return void (levelOf(row) > 1 && landInRow(rows.at(rows.parentOf(index)), 0));
       case "right":
         return across(places[at + 1]);
       case "rowStart":
@@ -308,8 +336,9 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
     };
     if (last.cell.isConnected) return focusOn(last.cell, column);
     if (last.row.isConnected && take(last.row)) return;
-    const near = heir instanceof HTMLTableRowElement ? heir : null;
-    take(canStop(near) ? near : rowFrom(Math.min(last.index, rows.count() - 1), -1));
+    // Beside a row that stayed out of view for the focus is no row that follows it.
+    const near = rows.drawn && heir instanceof HTMLTableRowElement ? heir : null;
+    take(canStop(near) ? near : rowFrom(lastIndex(), -1));
   };
   const observer = typeof MutationObserver === "undefined" ? null : new MutationObserver(rescue);
   const watch = (on: boolean) => {
@@ -425,9 +454,13 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
           return;
         } else if ((event.key === "Enter" || event.key === "F2") && !event.shiftKey) {
           const first = controlsIn(cell)[0];
-          if (!first) return;
-          event.preventDefault();
-          first.focus();
+          if (first) {
+            event.preventDefault();
+            first.focus();
+          } else if (event.key === "Enter") {
+            // A subtotal has nothing of its own to open: the group opens or closes.
+            row.querySelector<HTMLElement>(":scope > th > [data-psi-table-group]")?.click();
+          }
         }
       } else if (event.key === "Escape" || event.key === "F2") {
         event.preventDefault();

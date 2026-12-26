@@ -19,6 +19,9 @@ export const tableVars: Record<string, string> = {
   "row-bg": "var(--psi-transparent)",
   "row-bg-hover": "var(--psi-fill-neutral3)",
   "row-bg-selected": "var(--psi-fill-tint-accent)",
+  // D221: a group's row. The fill of a row under the pointer, on which every colour a
+  // cell can have is already held to its contrast.
+  "group-bg": "var(--psi-fill-neutral3)",
   "sort-indicator-fg": "var(--psi-fg-accent)",
   "focus-ring": "var(--psi-border-focus)",
   "24-row-height": "var(--psi-control-24-height)",
