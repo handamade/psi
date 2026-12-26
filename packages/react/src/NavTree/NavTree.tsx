@@ -38,11 +38,12 @@ export interface NavTreeProps extends Omit<HTMLAttributes<HTMLElement>, "aria-la
  * `--psi-nav-tree-gap` between top-level rows, and `--psi-nav-tree-chevron-fg`. Turn the current surface off with
  * `--psi-nav-tree-item-bg-current: var(--psi-transparent)`.
  *
- * Changed in 0.47.0: `--psi-nav-tree-item-fg-current` set in CSS on an element
- * with no `data-psi-theme` no longer reaches the `aria-current="true"` entry,
- * nor `--psi-nav-tree-item-bg-current` the current entry on hover. Set
- * `--psi-nav-tree-item-fg-parent` and `--psi-nav-tree-item-bg-current-hover`
- * beside them. In a theme or at `:root` nothing changes.
+ * Changed in 0.50.0: `--psi-nav-tree-item-fg-current` set in CSS on any element
+ * reaches the `aria-current="true"` entry again, and
+ * `--psi-nav-tree-item-bg-current` the current entry on hover, as before 0.47.0.
+ * `--psi-nav-tree-item-fg-parent` and `--psi-nav-tree-item-bg-current-hover` win
+ * where you set them, and have no value until you do: a rule of your own that
+ * reads one needs the older token as its fallback.
  *
  * Changed in 0.47.0: under `data-psi-density="compact"` an entry's inline padding
  * is 8px, not 12, as its height and icon gap already followed; an `AppShell` rail
