@@ -3,6 +3,7 @@ import type { ChangeEvent, InputHTMLAttributes, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useRedrawOnReset } from "../internal/useRedrawOnReset.js";
 import { CheckboxGroupContext } from "./CheckboxGroupContext.js";
 import styles from "./checkbox.module.css";
 
@@ -40,6 +41,9 @@ export interface CheckboxProps
  * and its own. In a group Field it takes aria-invalid only (D108). An
  * unchecked box marked aria-invalid outlines in the error colour (D108).
  * For a list of them with one value, use CheckboxGroup.
+ *
+ * Changed in 0.50.0: a form's reset leaves a box with `checked` as your app has it.
+ * The browser put it back and your app was not told.
  *
  * Changed in 0.48.0: with no visible label the box answers to a press in 24 by
  * 24px, 3px above and below it and 6px before it, not in 18 by 18. It looks the same and takes the same room.
@@ -95,6 +99,7 @@ export function Checkbox({
 
   const innerRef = useRef<HTMLInputElement | null>(null);
   const setRef = useMergedRef(innerRef, ref);
+  useRedrawOnReset(innerRef);
 
   const join = option && !disabled ? group?.join : undefined;
   useLayoutEffect(() => (innerRef.current ? join?.(innerRef.current) : undefined), [join]);

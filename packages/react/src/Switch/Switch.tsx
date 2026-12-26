@@ -1,7 +1,9 @@
-import { useContext, useId } from "react";
+import { useContext, useId, useRef } from "react";
 import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
+import { useRedrawOnReset } from "../internal/useRedrawOnReset.js";
 import styles from "./switch.module.css";
 
 export interface SwitchProps
@@ -21,6 +23,11 @@ export interface SwitchProps
  * Field the Field's id, message, aria-invalid and required, winning over the
  * caller's; in a group Field aria-invalid only. Marked aria-invalid, by a
  * Field or by you, it takes an outline in the error colour, on or off (D191).
+ *
+ * Changed in 0.50.0: with no visible label it answers to a press in 36 by 24px, 2px
+ * above and below its track, not in 36 by 20. It looks the same and takes the same
+ * room. A form's reset leaves one with `checked` as your app has it; the browser
+ * put it back and your app was not told.
  *
  * Changed in 0.47.0: while on, the thumb is `--psi-switch-thumb-fg-checked`,
  * the colour that reads on the accent. A theme that sets
@@ -48,14 +55,18 @@ export function Switch({
   const name = named
     ? { "aria-labelledby": [field?.group ? undefined : field?.labelId, textId].filter(Boolean).join(" ") }
     : undefined;
-  const cls = [styles.label, disabled && styles.disabled, className]
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const setRef = useMergedRef(inputRef, ref);
+  useRedrawOnReset(inputRef);
+
+  const cls = [styles.label, disabled && styles.disabled, !children && !described && styles.bare, className]
     .filter(Boolean)
     .join(" ");
 
   return (
     <label className={cls}>
       <input
-        ref={ref}
+        ref={setRef}
         type="checkbox"
         role="switch"
         className={`psi-sr-only ${styles.input}`}

@@ -6,6 +6,7 @@ import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useLabelWarning } from "../internal/announcer/useLabelWarning.js";
 import { offersChoice, useLoadingOption } from "./useLoadingOption.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useRedrawOnReset } from "../internal/useRedrawOnReset.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./select.module.css";
 
@@ -78,7 +79,10 @@ const sizeClass: Record<Size, string> = {
  * automatically (D49), and the Field's win over the caller's (D135): set a
  * known id with the Field's `htmlFor`.
  * While its options load, pass `loading` (D156). The `<select>` carries
- * `data-psi-select`, a stable hook for a test or a style of your own (D181). */
+ * `data-psi-select`, a stable hook for a test or a style of your own (D181).
+ *
+ * Changed in 0.50.0: a form's reset leaves a Select with `value` as your app has
+ * it. The browser put it back and your app was not told. */
 export function Select({
   size,
   error = false,
@@ -103,6 +107,7 @@ export function Select({
   const { selectRef, optionRef, held, handlePick } = useLoadingOption(busy, rest.value, rest.defaultValue);
 
   const setRef = useMergedRef(selectRef, ref);
+  useRedrawOnReset(selectRef);
 
   // D156: said only to a user who is on the select when loading starts or
   // ends. Anyone arriving later hears its value, "Loading…" or the real one.

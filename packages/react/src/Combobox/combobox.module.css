@@ -324,6 +324,17 @@
   min-inline-size: 0;
 }
 
+/* What the app draws (D226): the mark is in the middle of it, whatever its
+   height. */
+.drawn {
+  align-items: center;
+}
+
+.drawing {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
 .description {
   color: var(--psi-combobox-option-description-fg);
   font: var(--psi-text-12-16-regular);

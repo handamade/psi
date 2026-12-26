@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Combobox } from "./Combobox.js";
+import { firstArgs } from "../../test-helpers/firstArgs.js";
 import type { ComboboxProps } from "./Combobox.js";
 
 const cities = ["Amsterdam", "Berlin", "Bern", "Vienna"].map((label) => ({ value: label, label }));
@@ -91,7 +92,7 @@ describe("D159 · the status line", () => {
 describe("D159 · onAnnounce", () => {
   it("hands over each count under announce={false}, and nothing when a keystroke leaves it alone", async () => {
     const onAnnounce = vi.fn();
-    render(combobox({ announce: false, onAnnounce }));
+    render(combobox({ announce: false, onAnnounce: firstArgs(1, onAnnounce) }));
     expect(onAnnounce).not.toHaveBeenCalled();
     await userEvent.type(input(), "ber");
     // "b" 2 (Berlin, Bern), "be" 2, "ber" 2.
@@ -106,11 +107,12 @@ describe("D159 · onAnnounce", () => {
 
   it("speaks the same count again after a read, and after the list reopens", () => {
     const onAnnounce = vi.fn();
-    const { rerender } = render(combobox({ filter: false, onAnnounce }));
+    const said = firstArgs(1, onAnnounce);
+    const { rerender } = render(combobox({ filter: false, onAnnounce: said }));
     down();
-    rerender(combobox({ filter: false, onAnnounce, loading: true }));
+    rerender(combobox({ filter: false, onAnnounce: said, loading: true }));
     expect(onAnnounce).toHaveBeenCalledTimes(1);
-    rerender(combobox({ filter: false, onAnnounce }));
+    rerender(combobox({ filter: false, onAnnounce: said }));
     expect(onAnnounce).toHaveBeenCalledTimes(2);
     fireEvent.keyDown(input(), { key: "Escape" });
     down();
@@ -126,13 +128,13 @@ describe("D159 · onAnnounce", () => {
     expect(first).toHaveBeenCalledOnce();
     expect(first.mock.calls[0]?.[0]).toEqual(<b>None</b>);
     expect(second).not.toHaveBeenCalled();
-    rerender(combobox({ options: [], loading: true, onAnnounce: second }));
+    rerender(combobox({ options: [], loading: true, onAnnounce: firstArgs(1, second) }));
     expect(second).toHaveBeenCalledExactlyOnceWith("Loading…");
   });
 
   it("hands over the default No options line", () => {
     const onAnnounce = vi.fn();
-    render(combobox({ options: [], onAnnounce }));
+    render(combobox({ options: [], onAnnounce: firstArgs(1, onAnnounce) }));
     down();
     expect(onAnnounce).toHaveBeenCalledExactlyOnceWith("No options");
   });
