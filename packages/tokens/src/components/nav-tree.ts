@@ -25,12 +25,14 @@ export const navTreeVars: Record<string, string> = {
   "item-fg-current": "var(--psi-fg-primary)",
   // D189: the entry the current screen sits under (aria-current="true"). Its
   // own key, because in a look with no current surface the two share a colour
-  // and a weight, and only the bar tells them apart.
+  // and a weight, and only the bar tells them apart. D219: split off
+  // item-fg-current, so components.css gives it no value (emit/split-tokens.ts).
   "item-fg-parent": "var(--psi-nav-tree-item-fg-current)",
   "item-bg-hover": "var(--psi-fill-neutral3)",
   "item-bg-current": "var(--psi-fill-neutral4)",
   // D189: the current entry under the pointer. No change by default; a look
-  // that turns item-bg-current off sets it to show a hover there too.
+  // that turns item-bg-current off sets it to show a hover there too. D219: split
+  // off item-bg-current, the same way.
   "item-bg-current-hover": "var(--psi-nav-tree-item-bg-current)",
   // The inline-start bar on the current item: weight and surface carry the
   // state too, so colour is never the only signal.

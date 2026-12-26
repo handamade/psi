@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { ReactNode } from "react";
 import type { TableSize, TableSortState } from "./Table.js";
 
 /** Shared empty-selection sentinel — the one place an unselected `selected`
@@ -65,6 +66,8 @@ export interface TableRowsContextValue {
   expandable: boolean;
   /** The start of the name of every row's open button (D200). */
   expandRowLabel: string;
+  /** The table is an ARIA grid, where a row can say that it is selected (D220). */
+  grid: boolean;
 }
 
 export const TableRowsContext = createContext<TableRowsContextValue>({
@@ -72,6 +75,7 @@ export const TableRowsContext = createContext<TableRowsContextValue>({
   selectRowLabel: "Select row",
   expandable: false,
   expandRowLabel: "Details of row",
+  grid: false,
 });
 
 /** A row's own state, as one number: a row has one subscription, whatever it
@@ -317,6 +321,11 @@ export interface TableContainerContextValue {
    * sticking or unmounts), which the container keeps clear of focus with
    * scroll-padding (D128). */
   setHeadSize: (px: number | undefined) => void;
+  /** The width of the pinned columns, kept clear in the same way (D220). */
+  setPinSize: (px: number | undefined) => void;
+  /** A `grid` in it has the Tab stop, so the container gives up its own, until the
+   * returned function is called (D220). */
+  holdsGrid: () => () => void;
 }
 
 export const TableContainerContext = createContext<TableContainerContextValue | undefined>(undefined);
@@ -338,3 +347,7 @@ export interface TableRowContextValue {
 }
 
 export const TableRowContext = createContext<TableRowContextValue | undefined>(undefined);
+
+/** The `<colgroup>` of the column widths, for the table's caption to draw after
+ * itself, where HTML has it (D220). */
+export const TableColgroupContext = createContext<ReactNode>(null);

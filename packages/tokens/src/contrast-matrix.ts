@@ -1,4 +1,4 @@
-import { wcagContrast, formatHex, rgb } from "culori";
+import { wcagContrast, formatHex, interpolate, rgb } from "culori";
 import type { ResolvedToken } from "./dsl/types.js";
 import type { ResolvedTheme } from "./dsl/resolver.js";
 
@@ -12,6 +12,12 @@ export interface ContrastPair {
    * on a selected table row is over `["fillTintAccent", "bgSecondary"]`.
    * @default ["bgPrimary"] */
   over?: readonly string[];
+  /** `bg` drawn at this many times its own alpha, up to solid: a hovered or
+   * pressed tint (D223). @default 1 */
+  strength?: number;
+  /** `fg` mixed in oklab with another ink, of which it keeps this share (D223).
+   * @default the token alone */
+  mixed?: { share: number; with: string };
 }
 
 export interface ContrastResult extends ContrastPair {
@@ -49,8 +55,17 @@ function drawnOver(token: ResolvedToken, bgHex: string): string {
 }
 
 /** A pair's background in words, with the surfaces it names under it. */
-export function describeBackground(pair: Pick<ContrastPair, "bg" | "over">): string {
-  return [pair.bg, ...(pair.over ?? [])].join(" over ");
+export function describeBackground(pair: Pick<ContrastPair, "bg" | "over" | "strength">): string {
+  const bg = pair.strength === undefined ? pair.bg : `${pair.bg} at ${pair.strength} times its strength`;
+  return [bg, ...(pair.over ?? [])].join(" over ");
+}
+
+/** A measured value for a reader, rounded: down where rounding would reach the
+ * limit it is under (D219). The limit has at most `decimals` places. A ratio of 4.497 read "4.5 (need 4.5)". */
+export function belowLimit(value: number, limit: number, decimals: number): number {
+  const scale = 10 ** decimals;
+  const rounded = Math.round(value * scale) / scale;
+  return value < limit && rounded >= limit ? (Math.round(limit * scale) - 1) / scale : rounded;
 }
 
 // ── Contrast checker ──────────────────────────────────────────────
@@ -92,18 +107,27 @@ export function checkContrast(
       if (!surface) throw new Error(`Unknown surface token: "${name}"`);
       return surface;
     });
-    const effectiveBgHex = [bgToken, ...stack].reduceRight(
+    const { strength, mixed } = pair;
+    const ground = strength === undefined
+      ? bgToken
+      : { ...bgToken, oklch: { ...bgToken.oklch, alpha: Math.min(1, (bgToken.oklch.alpha ?? 1) * strength) } };
+    const effectiveBgHex = [ground, ...stack].reduceRight(
       (below, layer) => drawnOver(layer, below),
       bgPrimary.hex,
     );
 
-    const effectiveFgHex = drawnOver(fgToken, effectiveBgHex);
+    let effectiveFgHex = drawnOver(fgToken, effectiveBgHex);
+    if (mixed) {
+      const other = resolved[mixed.with];
+      if (!other) throw new Error(`Unknown foreground token: "${mixed.with}"`);
+      effectiveFgHex = formatHex(interpolate([drawnOver(other, effectiveBgHex), effectiveFgHex], "oklab")(mixed.share))!;
+    }
 
     const ratio = wcagContrast(effectiveFgHex, effectiveBgHex);
 
     return {
       ...pair,
-      ratio: Math.round(ratio * 100) / 100,
+      ratio: belowLimit(ratio, pair.minRatio, 2),
       pass: ratio >= pair.minRatio,
     };
   });

@@ -69,10 +69,11 @@ function useFilters(initial: ActiveFilter[]) {
 }
 
 function Payments({ layout, rows = ROWS, containerRef }: { layout?: ColumnLayout[] | null; rows?: typeof ROWS; containerRef?: Ref<HTMLDivElement> }) {
-  const shown = (layout ?? COLUMNS.map((c) => ({ id: c.id, visible: true }))).filter((c) => c.visible);
+  const columns: ColumnLayout[] = layout ?? COLUMNS.map((c) => ({ id: c.id, visible: true }));
+  const shown = columns.filter((c) => c.visible);
   return (
     <TableContainer ref={containerRef}>
-      <Table>
+      <Table columns={columns}>
         <TableCaption>Payments</TableCaption>
         <TableHead>
           <TableRow>

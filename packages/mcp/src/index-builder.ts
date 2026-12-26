@@ -37,7 +37,7 @@ export const GETTING_STARTED = {
   themeAttribute: 'Set data-psi-theme="light|dark|acme|ember" on <html> or a subtree root.',
   rules:
     "Sizes are px numbers (24 | 32 | 40 | 48), never S/M/L. Variants are flat " +
-    "(accent, accent-subtle, neutral, neutral-subtle, ghost, danger, danger-subtle, outline); " +
+    "(accent, accent-subtle, neutral, neutral-subtle, ghost, danger, danger-subtle, outline; on Button also buy, sell); " +
     "one accent per visual group (Tags exempt, D40); danger on an action only for a destructive one; " +
     "on a status (StatusTag, Tag, Banner, InlineAlert, Toast) it means failed, contradictory or blocking (D173). " +
     "Never hardcode colors — bind var(--psi-*).",

@@ -8,9 +8,32 @@ export const BUTTON_VARIANTS = [
   "danger",
   "danger-subtle",
   "outline",
+  "buy",
+  "sell",
 ] as const;
 
 export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
+
+/** D223: how a buy or sell button answers the pointer. `tint` multiplies the
+ * strength of its fill, `ink` is the share of its own ink in the label, the rest
+ * being fg-primary. The gate measures these numbers (direction.ts). A multiple,
+ * so a theme's solid fill stays solid where a fixed alpha would thin it. At 70%
+ * the pressed label read 4.45 on a selected row in dark. */
+export const SIDE_BUTTON_STATES = {
+  hover: { tint: 1.5, ink: 0.85 },
+  active: { tint: 2, ink: 0.55 },
+} as const;
+
+const sideVars = (side: "buy" | "sell"): Record<string, string> => ({
+  [`${side}-bg`]: `var(--psi-fill-tint-${side})`,
+  [`${side}-fg`]: `var(--psi-fg-${side})`,
+  ...Object.fromEntries(
+    Object.entries(SIDE_BUTTON_STATES).flatMap(([state, { tint, ink }]) => [
+      [`${side}-bg-${state}`, `oklch(from var(--psi-button-${side}-bg) l c h / calc(alpha * ${tint}))`],
+      [`${side}-fg-${state}`, `color-mix(in oklab, var(--psi-button-${side}-fg) ${Math.round(ink * 100)}%, var(--psi-fg-primary))`],
+    ]),
+  ),
+});
 
 /** Button component tokens (--psi-button-*). Values may reference semantic
  * tokens and the component's own tokens; hover/active derive from the
@@ -72,6 +95,10 @@ export const buttonVars: Record<string, string> = {
   "outline-fg-hover": "var(--psi-button-accent-fg)",
   "outline-border": "var(--psi-border-strong)",
 
+  // ── Buy and sell (D223), in D194's colours ──
+  ...sideVars("buy"),
+  ...sideVars("sell"),
+
   "focus-ring": "var(--psi-border-focus)",
 
   // ── Shape (D56) — size-invariant; IconButton binds this too ──
@@ -116,4 +143,9 @@ export const buttonVars: Record<string, string> = {
   // it caps a label wrapped in a direct <span> and ends it in an ellipsis.
   // Size-invariant: the surrounding layout sets the cap, not the button.
   "label-max-width": "none",
+
+  // ── Caption (D223): the small line over a label, and the room above and
+  // below the two lines. Size-invariant: they set the height themselves.
+  "caption-font": "var(--psi-text-12-16-regular)",
+  "caption-padding-block": "var(--psi-space-4)",
 };

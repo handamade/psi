@@ -13,6 +13,7 @@ import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESET
 import { lightTheme } from "../themes/light.js";
 import { DEFAULTS_MARK, formerDefaults } from "../theme/former-defaults.js";
 import { DANGER_LABEL_INK, dangerLabelOverride } from "./danger-label.js";
+import { withOlderToken } from "./split-tokens.js";
 import { classifyComponentTokens, directionDependents, directionOverrideVar, overrideDependents } from "./component-scope.js";
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -119,7 +120,7 @@ function directionSources(theme: ThemeDef, palette: Palette, slots: SlotMap): st
   );
 }
 
-const SUBTLE_LABELS = ["button-accent-subtle-fg", "button-danger-subtle-fg"];
+const SUBTLE_LABELS = ["button-accent-subtle-fg", "button-danger-subtle-fg", "button-buy-fg", "button-sell-fg"];
 
 /** D207: a subtle button's label grows stronger under the pointer by a mix with
  * the text colour, which is right for Psi's label on Psi's tint. One a theme
@@ -237,13 +238,13 @@ export function emitThemeCSS(
     lines.push("@layer psi.components {");
     lines.push(`  [data-psi-theme="${themeName}"] {`);
     for (const [name, value] of Object.entries(componentOverrides)) {
-      lines.push(`    --psi-${name}: ${value};`);
+      lines.push(`    --psi-${name}: ${withOlderToken(value, componentOverrides)};`);
     }
     // D194: components.css declares these again on every data-psi-direction
     // element, where the override would be lost; it reads this name first.
     const directional = directionDependents(componentVars);
     for (const [name, value] of Object.entries(componentOverrides)) {
-      if (directional.has(`--psi-${name}`)) lines.push(`    ${directionOverrideVar(`--psi-${name}`)}: ${value};`);
+      if (directional.has(`--psi-${name}`)) lines.push(`    ${directionOverrideVar(`--psi-${name}`)}: ${withOlderToken(value, componentOverrides)};`);
     }
     // D139: a page-scoped alias of an overridden token resolves once, at
     // :root. Declared again here, it follows this theme's value wherever the

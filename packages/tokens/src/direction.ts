@@ -5,12 +5,14 @@
  * `fillTint*`, a wash of the mark. Up and down also have named presets, which
  * an app picks with `data-psi-direction`. Buy and sell have one pair.
  * See docs/superpowers/specs/2026-12-23-d194-market-colours-live-cells-design.md. */
-import { checkContrast, describeBackground, type ContrastPair, type ContrastResult } from "./contrast-matrix.js";
+import { belowLimit, checkContrast, describeBackground, type ContrastPair, type ContrastResult } from "./contrast-matrix.js";
+import { SIDE_BUTTON_STATES } from "./components/button.js";
 import { cap, ref, set, slot, token } from "./dsl/builders.js";
 import { resolve, type ResolvedTheme } from "./dsl/resolver.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "./dsl/types.js";
 import { closestPair, type View } from "./generate/chart-series.js";
 import { solveInk } from "./generate/on-tint.js";
+import type { ThemeWarning } from "./theme/warnings.js";
 
 type Scheme = "light" | "dark";
 
@@ -115,6 +117,22 @@ export const directionPairs: readonly ContrastPair[] = [
   ...INKS.map((fg) => ({ fg, bg: "fillNeutral6", minRatio: AA })),
 ];
 
+/** What a `buy` or `sell` Button draws under the pointer and pressed (D223): its
+ * label, and the triangle of a Price in it, a mark that needs 3:1. At rest it is
+ * an ink on its own tint, held above. Not in directionPairs, which the solver
+ * fits colours to: every theme Psi derives passes these as it is. */
+export const sideButtonPairs: readonly ContrastPair[] = (["Buy", "Sell"] as const).flatMap((side) =>
+  Object.values(SIDE_BUTTON_STATES).flatMap(({ tint, ink }) =>
+    ROWS.flatMap((over) => {
+      const on = { bg: `fillTint${side}`, over, strength: tint };
+      return [
+        { ...on, fg: `fg${side}`, mixed: { share: ink, with: "fgPrimary" }, minRatio: AA },
+        ...["fgUp", "fgDown"].map((fg) => ({ ...on, fg, minRatio: 3 })),
+      ];
+    }),
+  ),
+);
+
 const pairsOf = (fg: string) => directionPairs.filter((p) => p.fg === fg);
 
 /** Two colours that must not be mistaken for each other, at their closest. */
@@ -140,8 +158,9 @@ function schemeOf(theme: ThemeDef, palette: Palette, slots: SlotMap): Scheme {
   return fgPrimary!.oklch.l > bgPrimary!.oklch.l ? "dark" : "light";
 }
 
-/** `dataUp` for `dataDown` and back; any other name as it is. */
-const other = (name: string): string => {
+/** `dataUp` for `dataDown` and back; any other name as it is. What `red-up` is
+ * to `green-up`. */
+export const other = (name: string): string => {
   if (!(DIRECTION_TOKENS as readonly string[]).includes(name)) return name;
   return name.endsWith("Up") ? name.replace(/Up$/, "Down") : name.replace(/Down$/, "Up");
 };
@@ -298,21 +317,43 @@ export function checkDirection(theme: ThemeDef, palette: Palette, slots: SlotMap
         return { a: a!, b: b!, view, deltaE };
       },
     );
-    return { preset, resolved, failures: checkContrast(resolved, [...directionPairs]).filter((r) => !r.pass), distances };
+    return { preset, resolved, failures: checkContrast(resolved, [...directionPairs, ...sideButtonPairs]).filter((r) => !r.pass), distances };
   });
 }
 
-/** What a report found wrong, one line for each colour with its worst pair. */
-export function describeDirection({ preset, failures, distances }: DirectionReport): string[] {
+/** An ink in words: a hovered label is a mix, and its own colour measures otherwise. */
+const describeText = ({ fg, mixed }: ContrastResult): string =>
+  mixed ? `${fg} (${Math.round(mixed.share * 100)}%, the rest ${mixed.with})` : fg;
+
+/** What a report found wrong, one line for each colour with its
+ * worst pair, and one more where a mark that needs 3:1 misses as well. */
+export function describeDirection(report: DirectionReport): string[] {
+  return directionDetails(report).map((d) => d.message);
+}
+
+/** The same with its parts (D219). */
+export function directionDetails(
+  { preset, failures, distances }: DirectionReport,
+): Extract<ThemeWarning, { code: "contrast" | "market-distance" }>[] {
   const worst = new Map<string, ContrastResult>();
   for (const f of failures) {
-    const seen = worst.get(f.fg);
-    if (!seen || f.ratio < seen.ratio) worst.set(f.fg, f);
+    const key = `${f.fg} ${f.minRatio}`;
+    const seen = worst.get(key);
+    if (!seen || f.ratio < seen.ratio) worst.set(key, f);
   }
   return [
-    ...[...worst.values()].map((f) => `${f.fg} on ${describeBackground(f)} is ${f.ratio} in ${preset} (need ${f.minRatio})`),
+    ...[...worst.values()].map((f) => ({
+      code: "contrast" as const, group: "market" as const, fg: f.fg, bg: f.bg, ...(f.over && { over: f.over }), ratio: f.ratio, minRatio: f.minRatio, preset,
+      message: `${describeText(f)} on ${describeBackground(f)} is ${f.ratio} in ${preset} (need ${f.minRatio})`,
+    })),
     ...distances
       .filter((d) => d.deltaE < DIRECTION_DELTA_E_FLOOR)
-      .map((d) => `${d.a} and ${d.b} are ΔE ${d.deltaE.toFixed(1)} apart under ${d.view} in ${preset} (need ${DIRECTION_DELTA_E_FLOOR})`),
+      .map(({ a, b, view, deltaE }) => {
+        const shown = belowLimit(deltaE, DIRECTION_DELTA_E_FLOOR, 1);
+        return {
+          code: "market-distance" as const, a, b, view, deltaE: shown, minDeltaE: DIRECTION_DELTA_E_FLOOR, preset,
+          message: `${a} and ${b} are ΔE ${shown.toFixed(1)} apart under ${view} in ${preset} (need ${DIRECTION_DELTA_E_FLOOR})`,
+        };
+      }),
   ];
 }

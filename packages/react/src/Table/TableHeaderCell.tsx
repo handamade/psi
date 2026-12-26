@@ -6,7 +6,10 @@ import { TableSortMark } from "./TableSortMark.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
 
 export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "children"> {
-  /** Sort key this column emits. Enables the sort control when the table is `sortable`. */
+  /** Sort key this column emits. Enables the sort control when the table is `sortable`.
+   * Any string is a key, an empty one too: leave it out for a column that does not
+   * sort. Changed in 0.48.0: a press on a header with an empty `sortKey` is reported;
+   * it did nothing before. */
   sortKey?: string;
   /** The directions this column can be sorted in, in the order presses ask for
    * them (D200): `["asc"]` for a column your data sorts one way only,

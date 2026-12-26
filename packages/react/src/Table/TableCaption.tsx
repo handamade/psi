@@ -1,7 +1,7 @@
 import { useContext, useLayoutEffect } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./table.module.css";
-import { TableContainerContext, TableViewContext } from "./TableContext.js";
+import { TableColgroupContext, TableContainerContext, TableViewContext } from "./TableContext.js";
 
 export interface TableCaptionProps extends Omit<HTMLAttributes<HTMLTableCaptionElement>, "children"> {
   /** The name line — what the table lists. The table's accessible name is the
@@ -13,7 +13,8 @@ export interface TableCaptionProps extends Omit<HTMLAttributes<HTMLTableCaptionE
   count?: ReactNode;
   /** An optional second line: the range shown, say — "Rows 51–100 of more
    * than 100,000". It is part of the table's accessible name. Its element carries
-   * `data-psi-table-caption-detail`, a stable hook for a test (D212). */
+   * `data-psi-table-caption-detail`, a stable hook for a test (D212). Changed in
+   * 0.49.0: an empty string or `false` renders no element; it rendered an empty one. */
   detail?: ReactNode;
   /** Keeps the caption in view while a `TableContainer` scrolls sideways
    * (D200): it stays at the start of the visible part and wraps to its width. Up
@@ -49,6 +50,7 @@ export function TableCaption({ children, count, detail, sticky = false, classNam
     return () => container.register(undefined);
   }, [container, finalId]);
 
+  const colgroup = useContext(TableColgroupContext);
   const watchView = useContext(TableViewContext);
   useLayoutEffect(() => (sticky ? watchView?.() : undefined), [sticky, watchView]);
 
@@ -69,7 +71,7 @@ export function TableCaption({ children, count, detail, sticky = false, classNam
       )}
     </>
   );
-  return (
+  const caption = (
     <caption
       {...rest}
       id={finalId}
@@ -79,5 +81,11 @@ export function TableCaption({ children, count, detail, sticky = false, classNam
       {/* The caption is as wide as the table, so what stays is inside it. */}
       {sticky ? <div className={styles.captionSticky}>{lines}</div> : lines}
     </caption>
+  );
+  return (
+    <>
+      {caption}
+      {colgroup}
+    </>
   );
 }

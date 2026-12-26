@@ -214,6 +214,42 @@ test("set, they tell the parent from the page, show a hover on it, and keep its 
   expect(chevron.chevron).not.toBe(chevron.label);
 });
 
+/** D219 — the parent's colour and the current entry's hover surface follow the
+ * older tokens where an app sets those: on the tree, not only at the theme. */
+const OWN = { text: "rgb(124, 45, 146)", surface: "rgb(243, 232, 247)" };
+const ownLook = (selector: string, more = "") =>
+  `${selector} { --psi-nav-tree-item-fg-current: ${OWN.text}; --psi-nav-tree-item-bg-current: ${OWN.surface}; ${more} }`;
+const looks = async (page: Page) => {
+  await page.getByRole("link", { name: "Active", exact: true }).hover();
+  return { parent: (await linkLook(page, "Archived")).color, hovered: (await linkLook(page, "Active")).background };
+};
+
+test("an app's colours on the tree reach the parent and the current entry's hover @interaction", async ({ page }) => {
+  await page.goto(story("components-navtree--with-icons"), { waitUntil: "networkidle" });
+  await page.addStyleTag({ content: ownLook("nav") });
+  expect(await looks(page)).toEqual({ parent: OWN.text, hovered: OWN.surface });
+});
+
+test("a value of its own still wins, from an app and from a theme @interaction", async ({ page }) => {
+  await page.goto(story("components-navtree--with-icons"), { waitUntil: "networkidle" });
+  const own = "--psi-nav-tree-item-fg-parent: rgb(1, 2, 3); --psi-nav-tree-item-bg-current-hover: rgb(4, 5, 6);";
+  const set = { parent: "rgb(1, 2, 3)", hovered: "rgb(4, 5, 6)" };
+  // As a theme file writes it, on <html>, with the app's older pair on the tree.
+  const theme = await page.addStyleTag({ content: `@layer psi.components { :root { ${own} } } ${ownLook("nav")}` });
+  expect(await looks(page)).toEqual(set);
+  await theme.evaluate((el) => (el as Element).remove());
+  await page.addStyleTag({ content: ownLook("nav", own) });
+  expect(await looks(page)).toEqual(set);
+});
+
+test("a theme inside another does not take the outer one's parent colour @interaction", async ({ page }) => {
+  await page.goto(story("components-navtree--with-icons"), { waitUntil: "networkidle" });
+  await page.addStyleTag({ content: "@layer psi.components { :root { --psi-nav-tree-item-fg-parent: rgb(1, 2, 3); --psi-nav-tree-item-bg-current-hover: rgb(4, 5, 6); } }" });
+  await page.getByRole("navigation", { name: "Main" }).evaluate((nav) => nav.parentElement!.setAttribute("data-psi-theme", "dark"));
+  const current = await linkLook(page, "Active");
+  expect(await looks(page)).toEqual({ parent: current.color, hovered: current.background });
+});
+
 test("the guide line, its bar and both labels follow the entry's padding, in both directions @interaction", async ({ page }) => {
   await page.goto(story("components-navtree--menu-tokens"), { waitUntil: "networkidle" });
   const starts = () =>

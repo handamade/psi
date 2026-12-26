@@ -75,6 +75,8 @@ Colour alone is not enough: about one man in twelve has trouble telling red from
 
 `tone` takes `"up"`, `"down"`, `"buy"` and `"sell"`. In markets where red means up, or for a reader who cannot tell the two apart, set [`data-psi-direction`](/docs/get-started/theming/#up-and-down-in-other-colours) once for the page.
 
+A price on its own, on a tile or in a button, is a [`Price`](/docs/components/price/): `move` draws the arrow and the colour, and `stale` marks one that is out of date.
+
 ## Flash a cell that changed
 
 Pass the number to `flash` as well. When it rises or falls, the cell is tinted for half a second and the tint fades:
@@ -114,6 +116,14 @@ The two tints look almost the same to a colour-blind reader. The flash says that
 ```
 
 Keep the text in its usual colour or a `tone`. `--psi-fg-secondary` is too faint on a coloured bar: as low as 4.1:1.
+
+## Work in it with the keyboard
+
+A blotter or a watch list is a place to work, not only to read. [`<Table grid>`](/docs/components/table/) gives it one Tab stop and the arrow keys between its cells. The focus stays on its cell while the numbers change and when the rows get a new order. When the focused row is removed, the focus goes to the cell now in its place and not to the button in it, so a key pressed a moment too late does nothing to another order.
+
+For a wall of price tiles, spread [`useGridKeys()`](/docs/components/grid/) on the `Grid` around them. The keys go from button to button, and an amount field keeps its own Tab stop. Keep the tiles in one place: a tile that moves while someone reaches for it is a wrong order.
+
+Keep the columns that name a row in sight with `columns` and `pinned: "start"`. Colour a row with `--psi-table-row-bg`; a `background` on the row does not reach its pinned cells.
 
 ## Keep up with the data
 

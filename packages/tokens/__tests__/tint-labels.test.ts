@@ -164,7 +164,7 @@ describe("a custom theme (D197)", () => {
   it("still builds, with a warning, when its own danger label is under 4.5:1 on a hovered menu row", () => {
     const c: CustomerTheme = { ...psi, overrides: { fgDangerOnTint: danger(0.55, 0.2), fillTintDanger: danger(0.97, 0.01) } };
     expect(buildThemeCss("own-danger", c).warnings.filter((w) => w.includes("--psi-menu-item-fg-danger on --psi-menu-item-bg-hover")))
-      .toEqual([expect.stringMatching(/^tints in "own-danger": .* is 4\.\d+ \(need 4\.5\)$/)]);
+      .toEqual([expect.stringMatching(/^tints in "own-danger": .* is 4\.\d+ \(need 4\.5\); to cure it, set overrides\.fgDangerOnTint to token\(.+\)$/)]);
   });
 
   it("thins the neutral tint for the page and a Panel when no tint passes on a row", () => {

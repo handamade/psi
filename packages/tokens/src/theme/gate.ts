@@ -5,13 +5,15 @@ import type { Palette, SlotMap, ThemeDef } from "../dsl/types.js";
 import { DANGER_LABEL } from "../emit/danger-label.js";
 import { validate } from "../dsl/validator.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
-import { gamutWarnings } from "../gamut.js";
+import { gamutDetails } from "../gamut.js";
 import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, tintSeparationPairs, solidNeutralPairs, alertTextPairs, dangerButtonPairs, type ContrastResult } from "../contrast-matrix.js";
 import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
-import { chartFloorWarning, closestPair, describeClosestPair, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
+import { chartFloorWarning, closestPair, describeClosestPair, shownDeltaE, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
-import { checkDirection, describeDirection, type DirectionReport } from "../direction.js";
+import { checkDirection, directionDetails, type DirectionReport } from "../direction.js";
+import type { ThemeCure, ThemeWarning } from "./warnings.js";
+import { describeCure } from "./cure-text.js";
 
 /** D185 — what to bind in place of a palette colour, by the key's group. */
 const PALETTE_ADVICE: Record<string, string> = {
@@ -36,6 +38,11 @@ export class ThemeGateError extends Error {
     readonly scopeViolations: readonly ScopeViolation[],
     readonly chartFailures: readonly string[] = [],
     readonly directionFailures: readonly string[] = [],
+    /** D219: what to set so that the colours that failed read. Set together
+     * they pass every contrast check, unless `partial`. */
+    readonly cures: readonly ThemeCure[] = [],
+    /** Some colour has no cure: change what it sits on. */
+    readonly partial: boolean = false,
   ) {
     const parts: string[] = [];
     if (directionFailures.length > 0) {
@@ -58,6 +65,7 @@ export class ThemeGateError extends Error {
               ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so a disabled control stays on the page (D215)`
               : describeBinding(v)).join("; "));
     }
+    if (cures.length > 0) parts.push(`to cure${partial ? " some of these" : ""}: ${cures.map(describeCure).join("; ")}`);
     super(`${theme} theme failed its gates — ${parts.join(" · ")}`);
     this.name = "ThemeGateError";
   }
@@ -67,13 +75,21 @@ export class ThemeGateError extends Error {
 const FORMER_TAG_BG = { "tag-neutral-bg": "var(--psi-fill-neutral3)", "status-tag-neutral-bg": "var(--psi-fill-neutral3)" };
 const NEUTRAL_TAG_INKS: readonly string[] = ["--psi-tag-neutral-fg", "--psi-status-tag-neutral-fg"];
 
-const MARKET_INKS: readonly string[] = ["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`);
+/** The backgrounds held apart from what they sit on (D197, D207). */
+const SEPARATION: readonly string[] = ["fillTintNeutral", "fillTintNeutralStrong"];
+
+const MARKET_INKS: readonly string[] = [
+  ...["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`),
+  "--psi-price-up-fg", "--psi-price-down-fg", "--psi-button-buy-fg", "--psi-button-sell-fg",
+];
 
 export interface GatedTheme {
   resolved: ResolvedTheme;
   /** Non-fatal warnings: gamut, and for a consumer theme the chart ΔE floor,
    * the market colours (D194) and text on a tint (D197). */
   warnings: string[];
+  /** D219: the same warnings with their codes and parts. */
+  details: ThemeWarning[];
   /** D194: the theme under each direction preset. */
   direction: DirectionReport[];
 }
@@ -99,6 +115,24 @@ export interface GateOptions {
   chartFailures?: readonly string[];
 }
 
+/** What a theme's gates found: `details` warn, and any failure refuses it. */
+export interface ThemeFindings {
+  resolved: ResolvedTheme;
+  details: ThemeWarning[];
+  direction: DirectionReport[];
+  contrastFailures: ContrastResult[];
+  scopeViolations: ScopeViolation[];
+  chartFailures: string[];
+  directionFailures: string[];
+}
+
+/** The error a theme with these findings gives, or undefined when it builds. */
+export function gateError(name: string, found: ThemeFindings, cures: readonly ThemeCure[] = [], partial = false): ThemeGateError | undefined {
+  const { contrastFailures, scopeViolations, chartFailures, directionFailures } = found;
+  if ([contrastFailures, scopeViolations, chartFailures, directionFailures].every((list) => list.length === 0)) return undefined;
+  return new ThemeGateError(name, contrastFailures, scopeViolations, chartFailures, directionFailures, cures, partial);
+}
+
 /** Validate, resolve and gate one theme. Throws ValidationError on a malformed
  * definition and ThemeGateError on any contrast, scope or chart failure. */
 export function gateTheme(
@@ -109,9 +143,34 @@ export function gateTheme(
   componentOverrides: Record<string, string> = {},
   options: GateOptions = {},
 ): GatedTheme {
+  const found = inspectTheme(name, theme, palette, slots, componentOverrides, options);
+  const error = gateError(name, found);
+  if (error) throw error;
+  const { resolved, details, direction } = found;
+  return { resolved, details, warnings: details.map((d) => d.message), direction };
+}
+
+/** Everything the gates find in a theme, warnings and failures, without
+ * refusing it. Throws ValidationError on a malformed definition. */
+export function inspectTheme(
+  name: string,
+  theme: ThemeDef,
+  palette: Palette,
+  slots: SlotMap,
+  componentOverrides: Record<string, string> = {},
+  options: GateOptions = {},
+): ThemeFindings {
   validate(theme, slots);
   const resolved = resolve(theme, palette, slots);
-  const warnings = gamutWarnings(resolved, theme, palette, slots);
+  const details: ThemeWarning[] = gamutDetails(resolved, theme, palette, slots);
+  const warnOf = (group: "tints" | "alerts" | "market", missed: readonly ContrastResult[]) => {
+    for (const r of missed) {
+      const { fg, bg, over, ratio, minRatio } = r;
+      const parts = { fg, bg, ...(over && { over }), ratio, minRatio };
+      const message = `${group === "market" ? "market colours" : group} in "${name}": ${fg} on ${describeBackground(r)} is ${ratio} (need ${minRatio})`;
+      details.push(SEPARATION.includes(fg) ? { code: "tint-separation", ...parts, message } : { code: "contrast", group, ...parts, message });
+    }
+  };
 
   const unsolved = (options.chartFailures ?? []).length > 0;
   const seriesNames = new Set<string>(CHART_SERIES_NAMES);
@@ -119,16 +178,14 @@ export function gateTheme(
     .filter((r) => !r.pass && !(unsolved && seriesNames.has(r.fg)));
   if (options.tints === "warn") {
     const onTint = (r: ContrastResult) => (r.fg === "fgSecondary" && r.bg.startsWith("fillTint")) || r.fg === "fgAccentOnTint" || r.fg === "fillTintNeutral";
-    for (const r of contrastFailures.filter(onTint)) {
-      warnings.push(`tints in "${name}": ${r.fg} on ${describeBackground(r)} is ${r.ratio} (need ${r.minRatio})`);
-    }
+    warnOf("tints", contrastFailures.filter(onTint));
     contrastFailures.splice(0, contrastFailures.length, ...contrastFailures.filter((r) => !onTint(r)));
   }
   // D207: held for Psi's themes, said of a consumer's, which built before.
   for (const [what, pairs] of [["tints", solidNeutralPairs], ["alerts", alertTextPairs]] as const) {
     const missed = checkContrast(resolved, pairs).filter((r) => !r.pass);
     if (options.tints !== "warn") contrastFailures.push(...missed);
-    else warnings.push(...missed.map((r) => `${what} in "${name}": ${r.fg} on ${describeBackground(r)} is ${r.ratio} (need ${r.minRatio})`));
+    else warnOf(what, missed);
   }
   // D215: a theme that misses this is written with another ink there
   // (emit/danger-label.ts), so a consumer hears nothing. Psi's own must not.
@@ -148,14 +205,11 @@ export function gateTheme(
   const formerly = new Set(checkComponentText(resolved, componentVars, { ...FORMER_TAG_BG, ...componentOverrides }).failures.map((r) => r.fg));
   const neutralTag = (r: ContrastResult) => options.tints === "warn" && NEUTRAL_TAG_INKS.includes(r.fg) && !formerly.has(r.fg);
   contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r) && !neutralTag(r)));
-  for (const r of componentText.failures.filter((r) => menuDanger(r) || neutralTag(r))) {
-    warnings.push(`tints in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
-  }
-  for (const r of componentText.failures.filter(marketInk)) {
-    warnings.push(`market colours in "${name}": ${r.fg} on ${r.bg} is ${r.ratio} (need ${r.minRatio})`);
-  }
+  warnOf("tints", componentText.failures.filter((r) => menuDanger(r) || neutralTag(r)));
+  warnOf("market", componentText.failures.filter(marketInk));
   for (const token of componentText.unchecked) {
-    warnings.push(`${name}: ${token} has a value the contrast gate cannot compute, so its contrast is not checked; use a --psi- colour token or a literal colour`);
+    const message = `${name}: ${token} has a value the contrast gate cannot compute, so its contrast is not checked; use a --psi- colour token or a literal colour`;
+    details.push({ code: "unchecked", token, message });
   }
   const scopeViolations = [
     ...checkScopes(componentVars, theme),
@@ -171,8 +225,13 @@ export function gateTheme(
   } else if (series.every((hex): hex is string => hex !== undefined)) {
     const worst = closestPair(series);
     if (options.chartDeltaE === "warn") {
-      const warning = chartFloorWarning(name, worst);
-      if (warning) warnings.push(warning);
+      const message = chartFloorWarning(name, worst);
+      if (message) {
+        details.push({
+          code: "chart-distance", a: `dataSeries${worst.a}`, b: `dataSeries${worst.b}`,
+          view: worst.view, deltaE: shownDeltaE(worst), minDeltaE: CHART_DELTA_E_FLOOR, message,
+        });
+      }
     } else if (worst.deltaE < CHART_DELTA_E_FLOOR) {
       chartFailures.push(`${describeClosestPair(worst)} (need ${CHART_DELTA_E_FLOOR})`);
     }
@@ -182,14 +241,9 @@ export function gateTheme(
 
   // D194: the market's colours, under every direction preset.
   const direction = checkDirection(theme, palette, slots);
-  const directionFailures = direction.flatMap(describeDirection);
-  if (options.direction === "warn") {
-    warnings.push(...directionFailures.map((f) => `market colours in "${name}": ${f}`));
-    directionFailures.length = 0;
-  }
+  const market = direction.flatMap(directionDetails);
+  if (options.direction === "warn") details.push(...market.map((d) => ({ ...d, message: `market colours in "${name}": ${d.message}` })));
+  const directionFailures = options.direction === "warn" ? [] : market.map((d) => d.message);
 
-  if (contrastFailures.length > 0 || scopeViolations.length > 0 || chartFailures.length > 0 || directionFailures.length > 0) {
-    throw new ThemeGateError(name, contrastFailures, scopeViolations, chartFailures, directionFailures);
-  }
-  return { resolved, warnings, direction };
+  return { resolved, details, direction, contrastFailures, scopeViolations, chartFailures, directionFailures };
 }
