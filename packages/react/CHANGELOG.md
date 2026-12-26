@@ -117,6 +117,7 @@
   - `Tag`, `StatusTag`, `Count`: as wide as the label in a flex column and in a grid. They were as wide as the column. The same holds for one you give `display: flex` or `grid`. To stretch one, set `inline-size: 100%`. `align-self: stretch` and `justify-self: stretch` no longer do it.
   - `Tag`, `Count`: a `width` or a `max-width` of your own now includes the padding, as on `StatusTag`.
   - `Tag`, `StatusTag`, `Count`: a label longer than its column stays in the tag, and the tag is wider than the column. The text ran out of the tag before.
+  - `TableCaption`: a `detail` that is an empty string or `false` renders no element. It rendered an empty `span`.
   - `TableCaption`: the caption's text content has a space before the detail, "Devices Rows 1-2" and not "DevicesRows 1-2". The accessible name in a browser is the same. A test that compares the whole text changes.
   - `CardAction`: a `ref` on it now holds the element when its child is a link that takes a `ref`. It was always empty.
   - `Pagination`, `CursorPagination`: in forced colours the buttons that wait for a page keep the text colour.
@@ -227,6 +228,7 @@
   - `TableContainer`: it is `position: relative`, so an absolutely positioned element in a cell is placed from it and scrolls with it.
   - `TableContainer`, `AppShell`: on paper they are as tall as their content, and a sticky table header prints above the rows of each sheet, not over them.
   - `Table`: a table inside a cell of another keeps its own row height, padding, fonts and edges, starts aligned to the start, and is sticky only when it says so.
+  - `TableHeaderCell`: in a `sortable` table, a press on a header whose `sortKey` is an empty string calls `onSortChange` with `key: ""`. It called nothing. An empty string is a key like any other: leave `sortKey` out for a column that does not sort.
 
 - 597d104: Dialogs whose title and actions stay in place, two more widths, and a closing animation (D201).
 

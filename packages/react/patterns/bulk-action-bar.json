@@ -1,6 +1,6 @@
 {
   "id": "bulk-action-bar",
-  "intent": "Bar that appears when table rows are selected: selection count, bulk actions, and a clear-selection control",
+  "intent": "Bar that appears when table rows are selected: selection count, bulk actions, and a clear-selection control. The bar goes when nothing is selected any more, and the button that had the focus with it: move the focus to the table's caption, only when it was still in the bar (guide:focus)",
   "match": ["bulk actions", "selection bar", "batch actions", "selected rows toolbar"],
   "compose": {
     "component": "Toolbar",
