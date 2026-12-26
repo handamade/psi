@@ -11,7 +11,9 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
   /** Trailing actions slot (theme switch, CTA). */
   actions?: ReactNode;
   /** Nav links. The `<nav>` renders only when there are children, so a bar with
-   * a brand and actions and no links has no empty landmark (D88). */
+   * a brand and actions and no links has no empty landmark (D88). Give the link
+   * of the section the reader is in `aria-current="page"`, or `"true"` on a page
+   * inside it: it takes the text's full colour and a line under it (D225). */
   children?: ReactNode;
   /** Accessible name of the links' `<nav>` (its `aria-label`). Rest props land
    * on the `<header>`, so this is the only way to label the `<nav>` (D88). */
@@ -38,6 +40,13 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
    * the axis and never lie over it. A long brand takes more lines only in a bar
    * under 560px wide. @default "end" */
   linksAlign?: "end" | "center";
+  /** Leaves the links out in a window narrower than this, in px: Psi's `sm` (560)
+   * or `md` (960) (D225). They are then out of the tab order and the
+   * accessibility tree too, so **show them somewhere else in that window**: in
+   * a `Menu` in `actions`, in an `AppShell`'s sidebar, or in a bar of your own.
+   * CSS decides it, so a phone's first paint is right. On paper the links stay. Left out, the links stay
+   * at every width. */
+  hideLinksBelow?: 560 | 960;
   /** When the bar has its background, blur and line (D213). `"scrolled"` shows
    * them only once content has scrolled under the bar, and leaves it clear at
    * the top of the page. It follows what the bar stands in: the window, a box
@@ -57,8 +66,19 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
  *
  * Changed in 0.49.0: a bar under 320px wide pads its sides by 16px at most, so a
  * brand and a button fit in a narrower one. It kept the wide window's 40px. With
- * `brandAlign` it is as it was. */
-export function NavBar({ brand, actions, children, navLabel, fluid = false, brandAlign, linksAlign = "end", surface = "always", className, ref, ...rest }: NavBarProps) {
+ * `brandAlign` it is as it was.
+ *
+ * Its row is `--psi-navbar-height`: 64px, or 48px under
+ * `data-psi-density="compact"` (D225). A height you set on the element with the
+ * density, on the bar or in that element's theme is kept.
+ *
+ * Changed in 0.50.0: the row is 48px in compact density. It was 64px. To keep
+ * that, set `--psi-navbar-height: 4rem` on the bar.
+ *
+ * Changed in 0.50.0: a link with `aria-current` has the text's full colour and a
+ * line under it. It looked like the others. A rule of your own for it,
+ * outside `@layer`, still wins; `text-decoration: none` there takes the line off. */
+export function NavBar({ brand, actions, children, navLabel, fluid = false, brandAlign, linksAlign = "end", hideLinksBelow, surface = "always", className, ref, ...rest }: NavBarProps) {
   const barRef = useRef<HTMLElement | null>(null);
   const setRef = useMergedRef(barRef, ref);
   useOwnWidth(barRef);
@@ -74,13 +94,20 @@ export function NavBar({ brand, actions, children, navLabel, fluid = false, bran
   ]
     .filter(Boolean)
     .join(" ");
+  const linksCls = [
+    styles.links,
+    hideLinksBelow === 560 && styles.hiddenBelow560,
+    hideLinksBelow === 960 && styles.hiddenBelow960,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const hasLinks = Children.toArray(children).length > 0;
   return (
     <header ref={setRef} className={cls} {...rest}>
       <div className={`${fluid || alignSidebar ? styles.fluid : "psi-container"} ${styles.inner}`}>
         {brand != null && <div className={styles.brand}>{brand}</div>}
         {hasLinks && (
-          <nav className={styles.links} aria-label={navLabel}>
+          <nav className={linksCls} aria-label={navLabel}>
             {children}
           </nav>
         )}

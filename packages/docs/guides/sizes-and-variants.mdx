@@ -24,13 +24,35 @@ Scale names follow the same rule: they are pixel-true. `psi-gap-8` is 8px, and `
 
 ## Dense screens
 
-Do not pass `size={24}` to every control. Put `data-psi-density="compact"` on `<html>`, or on one region, and the buttons, fields, tables, tabs and pagers in it that have no `size` take their 24px row. Tags go to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller.
+Do not pass `size={24}` to every control. Put `data-psi-density="compact"` on `<html>`, or on one region, and the buttons, fields, tables, tabs and pagers in it that have no `size` take their 24px row. Tags go to 20px, and the space inside cards, forms, dialogs, menus, messages and charts gets smaller. A `NavBar` goes from 64px to 48px, and the space between tabs and their panel from 16px to 12px.
 
 ```html
 <html data-psi-theme="light" data-psi-density="compact">
 ```
 
 A `size` or a `gap` you pass wins over the density. Everything a person presses still answers to 24 by 24 pixels. [Remember theme and density](/docs/get-started/remember-choices/) shows how to let a person choose.
+
+**A header of your own height stays.** Set `--psi-navbar-height` on the element that has `data-psi-density`, on the bar, or in the theme that element has. In compact mode a value set above that element, such as on `:root` when the attribute is on a region, does not reach the bar.
+
+**To move a panel closer to its tabs**, or further away, set `--psi-tabs-panel-gap`. The tabs themselves do not move.
+
+### Column widths that fit both densities
+
+In a compact table the text goes from 14px to 12px, and the space at each side of a cell from 16px to 8px. A column width in px fits one of the two. Write it as the longest value plus the cell's own space, and it fits both:
+
+```tsx
+<Table layout="fixed" aria-label="Orders">
+  <TableHead>
+    <TableRow>
+      <TableHeaderCell>Client</TableHeaderCell>
+      <TableHeaderCell numeric width="calc(8ch + 2 * var(--psi-table-default-cell-padding-x))">
+        Amount
+      </TableHeaderCell>
+    </TableRow>
+  </TableHead>
+```
+
+`8ch` is the width of eight digits in the header's font. If your theme has a narrow `heading` font, add one or two. Count the digits, points and minus sign of your longest value, and the header's word if that is longer. Leave the width out of one column, and that one takes what is left. If the table has a `size`, write that size in place of `default`: `--psi-table-32-cell-padding-x`.
 
 ## Variants are a flat list
 

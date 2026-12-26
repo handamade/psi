@@ -11,9 +11,13 @@ import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 const Header = () => <header>Brand</header>;
 const Nav = () => <nav aria-label="Workspace"><a href="#a">Overview</a></nav>;
 
-function Desk({ sidebarOpen = true, collapse = false }: { sidebarOpen?: boolean; collapse?: boolean }) {
+function Desk({
+  sidebarOpen = true,
+  collapse = false,
+  ...names
+}: { sidebarOpen?: boolean; collapse?: boolean; headerLabel?: string; sidebarLabel?: string }) {
   return (
-    <AppShell header={<Header />} sidebar={<Nav />} sidebarOpen={sidebarOpen}>
+    <AppShell header={<Header />} sidebar={<Nav />} sidebarOpen={sidebarOpen} {...names}>
       <Split orientation="horizontal" label="Resize" size={collapse ? 0 : 50} onSizeChange={() => {}}>
         <SplitPane label="Positions" collapsible>p</SplitPane>
         <SplitPane>
@@ -225,6 +229,23 @@ describe("AppShell's own F6 stops have a name (D207)", () => {
     );
     await userEvent.keyboard("{F6}");
     expect(header()).toHaveAccessibleName("Kopfzeile");
+    await userEvent.keyboard("{F6}");
+    expect(sidebar()).toHaveAccessibleName("Seitenleiste");
+  });
+
+  it("props name them with no provider, and win over one (D225)", async () => {
+    const { rerender } = render(<Desk headerLabel="Desk header" sidebarLabel="Desks" />);
+    await userEvent.keyboard("{F6}");
+    expect(header()).toHaveAccessibleName("Desk header");
+    await userEvent.keyboard("{F6}");
+    expect(sidebar()).toHaveAccessibleName("Desks");
+    rerender(
+      <PsiProvider words={{ AppShell: { headerLabel: "Kopfzeile", sidebarLabel: "Seitenleiste" } }}>
+        <Desk headerLabel="Desk header" />
+      </PsiProvider>,
+    );
+    await userEvent.keyboard("{F6}");
+    expect(header()).toHaveAccessibleName("Desk header");
     await userEvent.keyboard("{F6}");
     expect(sidebar()).toHaveAccessibleName("Seitenleiste");
   });
