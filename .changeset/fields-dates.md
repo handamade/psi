@@ -23,4 +23,5 @@ Fields that keep what you hold, options you draw, and office hours for dates (D2
 - `Switch`: one with neither `children` nor `description` answers to a press 2px above and below its track. Its size on the page is the same.
 - `DatePicker`, `DateRangePicker`: the quick choice whose dates the field holds has an accent tint, an edge and `aria-current="true"`. Its width is the same.
 - `DatePicker`, `DateRangePicker`: a `value` function in `presets` also runs while the field is drawn. It ran at a press only.
+- `DateRangePicker`: with `time`, a day whose time is before `min` or after `max` stays marked in the calendar as that end, and the next press starts a new range. It lost its mark, and the press joined the other end.
 - `DatePicker`, `DateRangePicker`: Arrow Up and Down in a time field of the panel change the time. They moved the caret to the start or the end.

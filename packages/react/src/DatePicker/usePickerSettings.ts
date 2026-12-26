@@ -46,12 +46,24 @@ export function usePickerSettings({ component, settings: own, format: ownFormat,
      * time when the app sets none, `waiting` one that was set in the panel for a
      * day still to come, `end` which end of a range it is. */
     fieldOf: (fallbackTime: string | undefined, fallback: string, waiting?: string | null, end: "start" | "end" = "start") => {
-      const given = fallbackTime === undefined ? null : fitTime(fallbackTime, time ?? "second");
-      if (fallbackTime !== undefined && given === null) reportSetting(component, fallbackTime, 'a time. Pass HH:mm, such as "09:00".');
-      const whole = given ?? fitTime(fallback, time ?? "second")!;
-      const off = time && isTimeUnavailable && ((at: string, day: string) => isTimeUnavailable(at, day, end));
+      const wanted = fallbackTime === undefined ? null : fitTime(fallbackTime, time ?? "second");
+      if (fallbackTime !== undefined && wanted === null) reportSetting(component, fallbackTime, 'a time. Pass HH:mm, such as "09:00".');
+      const whole = wanted ?? fitTime(fallback, time ?? "second")!;
+      // One drawing asks about a time once: a closed day is looked through for each value.
+      const answers = new Map<string, TimeAnswer>();
+      const off =
+        time &&
+        isTimeUnavailable &&
+        ((at: string, day: string) => {
+          const key = `${day}T${at}`;
+          if (!answers.has(key)) answers.set(key, isTimeUnavailable(at, day, end));
+          return answers.get(key);
+        });
       const field: FieldLimits = { ...limits, isTimeOff: off && ((at, day) => Boolean(off(at, day))), latest: end === "end" };
-      const form = fieldForm({ locale, format, today: settings.today, time, fallbackTime: waiting ?? whole, ...field });
+      // A time that the reader gave stays, and its problem shows. `min` and `max`
+      // still hold it, as they did (D210).
+      const given: FieldLimits = { ...field, isTimeOff: undefined };
+      const form = fieldForm({ locale, format, today: settings.today, time, fallbackTime: waiting ?? whole, ...(waiting ? given : field) });
       const samples = SAMPLES.map(form.fit);
       return {
         form,
@@ -71,8 +83,12 @@ export function usePickerSettings({ component, settings: own, format: ownFormat,
         },
         /** Whether `read` takes it, or it is none. Says nothing, so it can be asked while drawing. */
         takes: (value: string | null | undefined) => !value || readMoment(value, time, whole) !== null,
-        /** A day that was pressed, with the time that is there. */
-        on: (day: string, at: string | null) => place(day, time && (at ?? whole), field),
+        /** A day that was pressed, with the time that is there, `was` the day it is
+         * on now. One that Psi put there is looked for again (D226). */
+        on: (day: string, at: string | null, was: string | null) => {
+          if (at !== null && off && was !== null && place(was, whole, field) === `${was}T${at}`) return place(day, whole, field);
+          return place(day, time && (at ?? whole), at === null ? field : given);
+        },
       };
     },
     /** The day alone, for the calendar. */

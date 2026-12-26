@@ -71,7 +71,7 @@ The last one is React's: it remembers the last `checked` it saw, and the browser
   - A time that is off is the problem `"unavailable"`, the word a day has. A new word would break each app that has a message for every problem.
     The browser's own message is "Choose another time.".
   - **A time nobody gave moves to the nearest one that is on**, as it moves into `min` and `max` (D210): forward first for a date and a start, back first for
-    an end. With office hours from 9 to 17, a pressed day starts at 09:00 and ends at 16:59 without a `fallbackTime`. A typed one is never moved.
+    an end. With office hours from 9 to 17, a pressed day starts at 09:00 and ends at 16:59 without a `fallbackTime`. One that the reader gave is never moved: it stays when another day is pressed, and its problem shows. In the range's calendar a day whose time is off is still that end.
   - In the panel the time's field is marked, and the reason stands under the times.
 - **Arrow Up and Down step the time** in the panel's time fields: the hour, the minute, the second or the half of the day that the caret is in, which is
   then selected. They carry, 09:59 to 10:00, stop at the day's ends and at `min` and `max`, and pass over what is off. Not in the field outside,

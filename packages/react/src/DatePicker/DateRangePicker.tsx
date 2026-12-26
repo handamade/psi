@@ -90,7 +90,8 @@ export interface DateRangePickerProps
    * reason in place of `true`, and it stands under the times in the panel. Such a
    * time is the problem `"unavailable"`, as a day that is off. A time that nobody
    * gave, as that of a day pressed in the calendar, moves to the nearest one that
-   * is on, so keep it quick: it may be asked for each minute of a day. */
+   * is on, so keep it quick: it may be asked for each minute of a day, and by an
+   * arrow key for each second. */
   isTimeUnavailable?: (time: string, date: string, end: "start" | "end") => boolean | string | null | undefined;
   /** Quick choices (D210): buttons beside the fields, which keep the focus.
    * `[{ label: "Today", value: (today) => ({ start: today, end: today }) }]`. A
@@ -300,9 +301,11 @@ export function DateRangePicker({
   });
 
   // ── The calendar: a first press waits for a second ──
-  const usable = (date: string | null, problem: DateRangePickerProblem | null) => (problem === null ? day(date) : null);
-  const from = usable(start.entry.value, problems.first);
-  const to = usable(end.entry.value, problems.last === "reversed" ? null : problems.last);
+  // By the day alone: one whose time is off, or outside the limits, is chosen all the same (D226).
+  const dayRules = { min: settings.min ?? null, max: settings.max ?? null, isDateUnavailable };
+  const usable = ({ value: date, unreadable }: DateEntryHandle["entry"]) => (dateProblem(dayRules, day(date), unreadable) === null ? day(date) : null);
+  const from = usable(start.entry);
+  const to = usable(end.entry);
   // With one end typed, a press chooses the other.
   const anchor = pressed ?? (from !== null && to !== null ? null : (from ?? to));
   const choosesStart = pressed === null && from === null;
@@ -318,7 +321,8 @@ export function DateRangePicker({
       return;
     }
     const [first, last] = sorted(anchor, date);
-    put(ownStart.on(first, timeOn(start.now().value, "start")), ownEnd.on(last, timeOn(end.now().value, "end")), "picked");
+    const [was, until] = [start.now().value, end.now().value];
+    put(ownStart.on(first, timeOn(was, "start"), day(was)), ownEnd.on(last, timeOn(until, "end"), day(until)), "picked");
     if (!time) return changeOpen(false);
     forget();
     setWaiting({});
@@ -487,6 +491,8 @@ export function DateRangePicker({
             {time && (
               <TimePanel
                 key={`times-${times}`}
+                explains={isTimeUnavailable !== undefined}
+                quiet={!open}
                 fields={[timeField("start"), timeField("end")]}
                 form={timeForm(locale, time)}
                 doneLabel={doneLabel ?? words.doneLabel ?? "Done"}

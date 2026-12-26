@@ -106,6 +106,7 @@ export const InFormReset: Story = {
     const [on, setOn] = useState(false);
     const [ticked, setTicked] = useState(false);
     const [city, setCity] = useState("a");
+    const [said, setSaid] = useState("");
     return (
       <form style={{ display: "grid", gap: "var(--psi-space-12)", inlineSize: 240 }}>
         <Switch checked={on} onChange={(e) => setOn(e.target.checked)}>Held switch</Switch>
@@ -114,7 +115,8 @@ export const InFormReset: Story = {
           <option value="a">A</option>
           <option value="b">B</option>
         </Select>
-        <Switch>Own switch</Switch>
+        <Switch onChange={(e) => setSaid(e.target.checked ? "on" : "off")}>Own switch</Switch>
+        <output>{said}</output>
         <button type="reset">Reset</button>
       </form>
     );

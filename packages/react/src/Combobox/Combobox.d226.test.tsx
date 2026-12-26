@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Field } from "../Field/Field.js";
 import { Combobox } from "./Combobox.js";
@@ -91,6 +91,43 @@ describe("Combobox: an app that empties the value while the text is edited (D226
 });
 
 describe("Combobox: clearOnEdit (D226)", () => {
+  it("comes back in an app that answers late", async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: (string | null)[] = [];
+      function Late() {
+        const [value, setValue] = useState<string | null>("ams");
+        return (
+          <Combobox
+            aria-label="City" options={cities} value={value} clearOnEdit
+            onValueChange={(next) => {
+              calls.push(next);
+              setTimeout(() => setValue(next), 30);
+            }}
+          />
+        );
+      }
+      render(<Late />);
+      act(() => input().focus());
+      fireEvent.change(input(), { target: { value: "Amst" } });
+      fireEvent.keyDown(input(), { key: "Escape" });
+      fireEvent.keyDown(input(), { key: "Escape" });
+      act(() => vi.advanceTimersByTime(100));
+      expect(calls).toEqual([null, "ams"]);
+      expect(input()).toHaveValue("Amsterdam");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the value is back before the app's `onBlur`", async () => {
+    const order: string[] = [];
+    const { user } = setup({ clearOnEdit: true, onValueChange: (next) => order.push(String(next)), onBlur: () => order.push("blur") });
+    await user.type(input(), "x");
+    await user.tab();
+    expect(order).toEqual(["null", "ams", "blur"]);
+  });
+
   it("drops the value at the first edit, once", async () => {
     const { user, log } = setup({ clearOnEdit: true });
     expect(submitted()).toBe("ams");

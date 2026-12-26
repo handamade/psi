@@ -95,7 +95,7 @@ export interface DatePickerProps
    * the time in the panel. Such a time is the problem `"unavailable"`, as a day
    * that is off. A time that nobody gave, as that of a day pressed in the
    * calendar, moves to the nearest one that is on, so keep it quick: it may be
-   * asked for each minute of a day. */
+   * asked for each minute of a day, and by an arrow key for each second. */
   isTimeUnavailable?: (time: string, date: string) => boolean | string | null | undefined;
   /** Quick choices (D210): buttons beside the field, which keep the focus.
    * `[{ label: "Today", value: (today) => today }]`. A date outside `min` and
@@ -317,7 +317,7 @@ export function DatePicker({
               open={day(entry.value)}
               stopRef={stopRef}
               onPick={(date) => {
-                choose(own.on(date, timeOn(now().value)), "picked");
+                choose(own.on(date, timeOn(now().value), day(now().value)), "picked");
                 setWaiting(null);
                 // The time is still to come.
                 if (!time) setOpen(false);
@@ -326,6 +326,8 @@ export function DatePicker({
             {time && (
               <TimePanel
                 key={`times-${times}`}
+                explains={isTimeUnavailable !== undefined}
+                quiet={!open}
                 fields={[
                   {
                     label: timeLabel ?? words.timeLabel ?? "Time",

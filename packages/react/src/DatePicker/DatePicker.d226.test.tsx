@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
+import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { DatePicker } from "./DatePicker.js";
 import type { DatePickerProps } from "./DatePicker.js";
 import { DateRangePicker } from "./DateRangePicker.js";
@@ -104,6 +105,71 @@ describe("a time that is off", () => {
     await open();
     expect(document.querySelector("[data-psi-date-time]")).toHaveAttribute("aria-invalid", "true");
     expect(document.querySelector("[data-psi-date-time-reason]")).toBeNull();
+  });
+});
+
+describe("a time that the reader gave", () => {
+  const time = () => document.querySelector<HTMLInputElement>("[data-psi-date-time]")!;
+
+  it("before the day stays, and its problem shows", async () => {
+    const onValueChange = vi.fn();
+    render(single({ time: "minute", isTimeUnavailable: office, onValueChange }));
+    await open();
+    await userEvent.clear(time());
+    await userEvent.type(time(), "18:00");
+    await userEvent.click(day("2026-12-22"));
+    expect(onValueChange.mock.lastCall!.slice(0, 2)).toEqual(["2026-12-22T18:00", "unavailable"]);
+  });
+
+  it("stays when another day is pressed; one that Psi put there is looked for again", async () => {
+    const onValueChange = vi.fn();
+    const early = (t: string, date: string) => t < "09:00" || t >= (date === "2026-12-23" ? "15:00" : "17:00");
+    render(range({ time: "minute", isTimeUnavailable: early, onValueChange }));
+    const pick = async (first: string, last: string) => {
+      await userEvent.click(day(first));
+      await userEvent.click(day(last));
+      return onValueChange.mock.lastCall![0];
+    };
+    await open();
+    expect(await pick("2026-12-21", "2026-12-22")).toEqual({ start: "2026-12-21T09:00", end: "2026-12-22T16:59" });
+    expect(await pick("2026-12-21", "2026-12-23")).toEqual({ start: "2026-12-21T09:00", end: "2026-12-23T14:59" });
+    const last = document.querySelectorAll<HTMLInputElement>("[data-psi-date-time]")[1]!;
+    await userEvent.clear(last);
+    await userEvent.type(last, "18:00");
+    expect(await pick("2026-12-21", "2026-12-22")).toEqual({ start: "2026-12-21T09:00", end: "2026-12-22T18:00" });
+  });
+
+  it("leaves its day chosen in a range's calendar, so the next press starts anew", async () => {
+    const onValueChange = vi.fn();
+    render(range({ time: "minute", isTimeUnavailable: office, onValueChange, defaultValue: { start: "2026-12-21T08:00", end: "2026-12-23T18:00" } }));
+    await open();
+    expect(day("2026-12-21").closest("[aria-selected]")).toHaveAttribute("aria-selected", "true");
+    expect(day("2026-12-23").closest("[aria-selected]")).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(day("2026-12-28"));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("is asked about once in a drawing", () => {
+    const isTimeUnavailable = vi.fn(() => true);
+    const today = { label: "Today", value: "2026-12-24" };
+    render(single({ time: "minute", isTimeUnavailable, presets: [today, { ...today, label: "Again" }, { ...today, label: "Third" }] }));
+    expect(isTimeUnavailable.mock.calls.length).toBeLessThanOrEqual(2 * 24 * 60);
+  });
+
+  it("has its reason said in the open panel, and not once it is closed", async () => {
+    const onAnnounce = vi.fn();
+    render(<PsiProvider onAnnounce={onAnnounce}>{single({ time: "minute", isTimeUnavailable: closed, defaultValue: "2026-12-22T10:00" })}</PsiProvider>);
+    const reasons = () => onAnnounce.mock.calls.filter(([text]) => String(text).includes("Open from")).length;
+    await open();
+    await userEvent.clear(time());
+    await userEvent.type(time(), "18:00");
+    expect(reasons()).toBe(1);
+    await userEvent.clear(time());
+    await userEvent.type(time(), "10:00");
+    await userEvent.click(document.querySelector("[data-psi-date-done]")!);
+    await userEvent.clear(box("Date"));
+    await userEvent.type(box("Date"), "22/12/2026 18:00");
+    expect(reasons()).toBe(1);
   });
 });
 

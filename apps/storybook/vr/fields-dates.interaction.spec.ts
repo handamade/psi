@@ -75,6 +75,13 @@ test("a reset leaves what the app holds, and the next press is reported @interac
   await expect(select).toHaveValue("b");
   await held.press("Space");
   await expect(held).not.toBeChecked();
+  // The app heard "on" before the reset, so it turns it on and off again.
+  await own.press("Space");
+  await own.press("Space");
+  await expect(page.locator("output")).toHaveText("off");
+  await page.getByRole("button", { name: "Reset" }).click();
+  await own.press("Space");
+  await expect(page.locator("output")).toHaveText("on");
 });
 
 test("a press on the text opens the list, and one on the label does not; the first edit drops the value @interaction", async ({ page }) => {

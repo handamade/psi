@@ -453,7 +453,9 @@ export function Combobox(props: ComboboxProps) {
   const revert = () => {
     const [label, value] = [restLabel(), held.current];
     endEdit();
-    if (value !== null && value !== values[0]) commit([value]);
+    // Also when the value still stands: an app that answers late has not drawn the
+    // `null` yet.
+    if (value !== null) commit([value]);
     writeText(label, "reverted");
   };
 
@@ -727,10 +729,15 @@ export function Combobox(props: ComboboxProps) {
   };
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+    const leave = () => {
+      close();
+      if (!multiple && !readOnly) settle();
+    };
+    // A value that comes back is there for a handler that saves or checks (D226).
+    const first = held.current !== null;
+    if (first) leave();
     onBlurProp?.(event);
-    close();
-    if (multiple || readOnly) return;
-    settle();
+    if (!first) leave();
   };
 
   // A pointerdown anywhere on the control that isn't the input keeps focus

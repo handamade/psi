@@ -127,10 +127,14 @@ interface TimePanelProps {
   form: FieldForm;
   doneLabel: string;
   onDone: () => void;
+  /** A time can be off, with a reason (D226). */
+  explains: boolean;
+  /** It is closed: a new reason is not said. */
+  quiet: boolean;
 }
 
 /** What stands under the days when a date has a time (D210). */
-export function TimePanel({ fields, form, doneLabel, onDone }: TimePanelProps) {
+export function TimePanel({ fields, form, doneLabel, onDone, explains, quiet }: TimePanelProps) {
   const ref = useRef<HTMLDivElement>(null);
   const longest = [form.placeholder, ...["10:58:58", "22:58:58"].map((time) => form.write(form.fit(time)))];
   const done = (own?: HTMLInputElement) => {
@@ -147,9 +151,12 @@ export function TimePanel({ fields, form, doneLabel, onDone }: TimePanelProps) {
   useLayoutEffect(() => {
     latestVoice.current = voice;
   });
+  const heard = useRef(reason);
   useEffect(() => {
-    if (reason) latestVoice.current.say(reason);
-  }, [reason]);
+    if (heard.current === reason) return;
+    heard.current = reason;
+    if (reason && !quiet) latestVoice.current.say(reason);
+  }, [reason, quiet]);
   return (
     // The Field around the picker is not theirs.
     <FieldContext value={null}>
@@ -160,14 +167,15 @@ export function TimePanel({ fields, form, doneLabel, onDone }: TimePanelProps) {
         <Button type="button" variant="neutral" className={styles.done} onClick={() => done()} data-psi-date-done="">
           {doneLabel}
         </Button>
+        {/* Read by the times it describes, and said once. */}
         {reason && (
           <div className={`${fieldStyles.invalid} ${styles.why}`}>
-            <div id={id} className={fieldStyles.message} data-psi-date-time-reason="">
+            <div id={id} className={fieldStyles.message} aria-hidden="true" data-psi-date-time-reason="">
               {reason}
             </div>
           </div>
         )}
-        {voice.ownRegion && (
+        {explains && voice.ownRegion && (
           <span className="psi-sr-only" aria-live="polite" aria-atomic="true">
             {reason}
           </span>
