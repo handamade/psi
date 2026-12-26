@@ -32,8 +32,9 @@ test("the raised digit is at the top of the pips, at every size, and makes no li
     const cap = (el: Element) => {
       const ctx = document.createElement("canvas").getContext("2d")!;
       const s = getComputedStyle(el);
-      ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-      return ctx.measureText("H").actualBoundingBoxAscent;
+      // Firefox on Linux gives whole pixels, so it is measured large.
+      ctx.font = `${s.fontWeight} 1000px ${s.fontFamily}`;
+      return (ctx.measureText("H").actualBoundingBoxAscent * parseFloat(s.fontSize)) / 1000;
     };
     return {
       up: -(parseFloat(getComputedStyle(raised).top) + parseFloat(getComputedStyle(small).top)),
@@ -61,8 +62,9 @@ test("a price reads left to right in a right-to-left page, and is struck whole @
     const cap = (el: Element) => {
       const ctx = document.createElement("canvas").getContext("2d")!;
       const s = getComputedStyle(el);
-      ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-      return ctx.measureText("8").actualBoundingBoxAscent;
+      // Firefox on Linux gives whole pixels, so it is measured large.
+      ctx.font = `${s.fontWeight} 1000px ${s.fontFamily}`;
+      return (ctx.measureText("8").actualBoundingBoxAscent * parseFloat(s.fontSize)) / 1000;
     };
     // A mark on the baseline, for the time of the reading.
     const foot = Object.assign(document.createElement("i"), { style: "display:inline-block" });
