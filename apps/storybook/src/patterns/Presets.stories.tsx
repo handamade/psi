@@ -73,7 +73,7 @@ export const DataTable: Story = {
 };
 
 export const DateRangeFilter: Story = {
-  render: preset("date-range-filter"),
+  render: () => <demos.DateRangeFilter />,
 };
 
 export const DestructiveConfirm: Story = {

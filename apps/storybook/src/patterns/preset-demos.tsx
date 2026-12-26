@@ -11,9 +11,11 @@ import {
   TableHeaderCell,
   TableRow,
   ToastProvider,
+  type DateRange,
 } from "../../../../packages/react/src/index.js";
 import { ActiveFiltersPattern, type ActiveFilter } from "../../../../packages/react/patterns/presets/active-filters.js";
 import { ColumnSettingsPattern, type ColumnLayout } from "../../../../packages/react/patterns/presets/column-settings.js";
+import { DateRangeFilterPattern } from "../../../../packages/react/patterns/presets/date-range-filter.js";
 import { ExportMenuPattern } from "../../../../packages/react/patterns/presets/export-menu.js";
 import { FilterPopoverPattern } from "../../../../packages/react/patterns/presets/filter-popover.js";
 import { TableToolbarPattern } from "../../../../packages/react/patterns/presets/table-toolbar.js";
@@ -66,7 +68,7 @@ function useFilters(initial: ActiveFilter[]) {
   };
 }
 
-function Payments({ layout, containerRef }: { layout?: ColumnLayout[] | null; containerRef?: Ref<HTMLDivElement> }) {
+function Payments({ layout, rows = ROWS, containerRef }: { layout?: ColumnLayout[] | null; rows?: typeof ROWS; containerRef?: Ref<HTMLDivElement> }) {
   const columns: ColumnLayout[] = layout ?? COLUMNS.map((c) => ({ id: c.id, visible: true }));
   const shown = columns.filter((c) => c.visible);
   return (
@@ -83,7 +85,7 @@ function Payments({ layout, containerRef }: { layout?: ColumnLayout[] | null; co
           </TableRow>
         </TableHead>
         <TableBody>
-          {ROWS.map((row) => (
+          {rows.map((row) => (
             <TableRow key={row.id}>
               {shown.map(({ id }) => (
                 <TableCell key={id} numeric={id === "amount"}>
@@ -132,6 +134,25 @@ export function ColumnSettings() {
         <ColumnSettingsPattern columns={COLUMNS} layout={layout} onLayoutChange={setLayout} />
       </div>
       <Payments layout={layout} />
+    </Screen>
+  );
+}
+
+export function DateRangeFilter() {
+  const [period, setPeriod] = useState<DateRange>({ start: "2026-11-06", end: null });
+  // The period in force: what the field holds, but for one with a problem.
+  const [applied, setApplied] = useState(period);
+  const rows = ROWS.filter(({ date }) => (!applied.start || date >= applied.start) && (!applied.end || date <= applied.end));
+  return (
+    <Screen>
+      <DateRangeFilterPattern
+        period={period}
+        onPeriodChange={(next, problem) => {
+          setPeriod(next);
+          if (problem === null) setApplied(next);
+        }}
+      />
+      <Payments rows={rows} />
     </Screen>
   );
 }

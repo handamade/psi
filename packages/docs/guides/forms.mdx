@@ -1,10 +1,10 @@
 ---
 title: Forms
-description: When a form shows its errors, how it moves the focus to the first wrong field, and how to bind NumberInput, DatePicker, Combobox and CheckboxGroup to a form library.
+description: When a form shows its errors, how it moves the focus to the first wrong field, how to show a field that depends on another, and how to bind NumberInput, DatePicker, Combobox and CheckboxGroup to a form library.
 order: 14
 ---
 
-Psi has no form library and needs none. Every control works with a native form, with state of your own, or with a library. This page covers the three places where they meet.
+Psi has no form library and needs none. Every control works with a native form, with state of your own, or with a library. This page covers the places where they meet.
 
 ## When to show an error
 
@@ -132,6 +132,54 @@ A filter in a toolbar often has no visible label: its name is an `aria-label`. W
 
 A `Toolbar` centres its controls, so without `alignItems` the others would move down when the error comes. A row of fields that all have visible labels uses `align="start"` instead.
 
+## A field that depends on another
+
+Some fields apply only to some values of another one: an ID only to the two kinds that have one. Render the field while it applies, and nothing in its place while it does not:
+
+```tsx
+const [kind, setKind] = useState("");
+const [actorId, setActorId] = useState("");
+…
+// The one rule: it decides what is shown and what is sent.
+const hasId = kind === "user" || kind === "client";
+…
+<Toolbar
+  as="form"
+  align="start"
+  gap={12}
+  aria-label="Audit entries"
+  onSubmit={(event) => {
+    event.preventDefault();
+    const query = { kind, ...(hasId && { actorId: actorId.trim() }) };
+    …
+  }}
+>
+  <Field label="Done by">
+    <Select value={kind} onChange={(event) => setKind(event.target.value)}>
+      …
+    </Select>
+  </Field>
+  {hasId && (
+    <Field label="ID">
+      <Input value={actorId} onChange={(event) => setActorId(event.target.value)} />
+    </Field>
+  )}
+  <Button type="submit" variant="accent">
+    <IconSearch />
+    Find
+  </Button>
+</Toolbar>
+```
+
+The whole of it runs on the [Toolbar](/docs/components/toolbar/) page, as `dependent-field`.
+
+- **It stands right after the field it depends on.** Tab and a screen reader come to it next.
+- **The focus stays where it is,** on the field that was changed. Do not move it to the new one: arrow keys can pass several values on the way to the one the reader wants.
+- **The button beside it moves,** along the row or to the next line, and back when the field goes. That is safe because the reader is in the other field at that moment. It is safe only when the field comes at once, so do not wait for an answer from your server before you show it. If its choices still have to load, show a `Select` with `loading`.
+- **Its text stays in your state** while it is hidden, so a reader who passes another value finds it again. Where the text for one value would be wrong for another, keep a text for each. What a `NumberInput` or a date field cannot read is not in its value, so that text is gone.
+- **Its value is not sent.** Your state still holds it, so leave it out by the same rule that hides it. A form that you read with `FormData` does this by itself: the field is not on the page.
+- **Its error does not count while it is hidden.** Check it by the same rule too, or something that nobody can see stops the form. A `NumberInput` or a date field does not call `onProblemChange` when it goes, so set the problem you keep to `null` where you hide it. Otherwise the old message comes back on an empty field.
+
 ## Bind a control to a form library
 
 A library that binds a plain field by its `name` reads the text of an `<input>`. That is right for `Input` and `Textarea`. It is wrong for `NumberInput`, the date pickers and `Combobox`: their text is what the reader sees, such as `1,234.50` or `24/12/2026`, and their value is something else, such as `"1234.50"` or `"2026-12-24"`. **Give these their value and take it from their callback.**
@@ -198,6 +246,34 @@ const [share, setShare] = useState<string | null>(null);
 It is the same for `DatePicker`, and for `DateRangePicker`, where a change of either end replaces the unreadable text of both. In your own checks and before you save, treat `""` as no value.
 
 With the bindings above, `reset()`, `resetField("share")` and `setValue("share", null)` of React Hook Form all empty the field, or put its default back. Bound with `field.onChange(value)` alone, none of them does when the default is `null`, because the library sees no change. Give such a field `null` as its default, not `""`: going back to `""` is no change either. A new `key` on the field also empties it, and moves the focus out of it if it was there.
+
+**A "Clear filters" button** does the same for several fields. Set each one to its empty value: `null` for a `NumberInput` and a `DatePicker`, `{ start: null, end: null }` for a `DateRangePicker`, `""` for an `Input`:
+
+```tsx
+const NONE = { search: "", amount: null as string | null, due: null as string | null };
+…
+const [filters, setFilters] = useState(NONE);
+const [amountProblem, setAmountProblem] = useState(false);
+…
+<Field error={amountProblem && "Enter a number, 0 or more."}>
+  <NumberInput
+    aria-label="Smallest amount"
+    placeholder="Smallest amount"
+    min={0}
+    value={filters.amount}
+    onValueChange={(amount, problem) => setFilters((now) => ({ ...now, amount: problem === "unreadable" ? "" : amount }))}
+    onProblemChange={(problem) => setAmountProblem(problem !== null)}
+  />
+</Field>
+…
+<Button variant="ghost" onClick={() => setFilters(NONE)}>
+  Clear filters
+</Button>
+```
+
+Write `(now) => ({ ...now, … })` and not `{ ...filters, … }`: text typed before the page's scripts have loaded is reported by all the fields at once, and the last one would undo the others.
+
+The field takes its red border away, and `onProblemChange` tells you `null`, so the message in your `Field` goes too. Keep the button in the row when there is nothing to clear, and do not disable it: it has the focus after the press. The [Toolbar](/docs/components/toolbar/) page has it with a date as well, as `clear-filters`.
 
 A field without `value` needs none of this: `form.reset()` puts its `defaultValue` back, whatever its text was.
 
