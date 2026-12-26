@@ -232,9 +232,9 @@ test("a candle is read by key and by pointer, 60 of them in a tile (D224) @inter
   await open(page, "candlestickchart--tile");
   await plot(page).focus();
   await page.keyboard.press("Home");
-  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 08:00 GMT: (Up|Down|Unchanged), Open 1\.\d{5}, High 1\.\d{5}, Low 1\.\d{5}, Close 1\.\d{5}$/);
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 08:00 GMT(\+0)?: (Up|Down|Unchanged), Open 1\.\d{5}, High 1\.\d{5}, Low 1\.\d{5}, Close 1\.\d{5}$/);
   await page.keyboard.press("End");
-  await expect(spoken(page)).toHaveText(/ 12:55 GMT \(so far\): /);
+  await expect(spoken(page)).toHaveText(/ 12:55 GMT(\+0)? \(so far\): /);
   await page.keyboard.press("Escape");
   // Over the wick of every candle the tooltip is that candle's, and the next is another.
   const middles = await plot(page).locator("path[data-move]").evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; }));
@@ -251,7 +251,8 @@ test("a new price under a chosen candle is shown and not spoken, and a new step 
   await plot(page).focus();
   await page.keyboard.press("End");
   const line = (await spoken(page).textContent())!;
-  expect(line).toContain("12:55 GMT (so far)");
+  // WebKit writes GMT+0.
+  expect(line).toMatch(/12:55 GMT(\+0)? \(so far\)/);
   const tick = (times: number) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.dispatchEvent(new Event("psi-tick")); }, times);
   const before = await tip(page).textContent();
   await tick(1);

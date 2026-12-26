@@ -160,7 +160,6 @@ it("a clock's reading and its instant lead to each other, over a clock change", 
 });
 
 describe("days (D224)", () => {
-  const DAY = 24 * HOUR;
   const date = (t: number) => new Date(t).toISOString().slice(0, 10);
   /** Weekdays from Monday 2 March 2026, `weeks` of them. */
   const weekdays = (weeks: number, without: string[] = []) =>
