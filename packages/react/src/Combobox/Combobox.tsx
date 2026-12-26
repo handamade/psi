@@ -63,8 +63,9 @@ interface ComboboxBaseProps extends InputAttributes {
    * flag, a name and a code. The check mark, the highlight and the row stay
    * Psi's. The words stay the option's own: `label` is typed, filtered and shown
    * in the field, and `label` and `description` are read aloud, so put there what
-   * must be heard. Return `null` for an option that needs no drawing. Nothing in
-   * it can be pressed by itself. For data the option does not hold, look it up by
+   * must be heard. Return `null` for an option that needs no drawing. A colour of
+   * your own stays when the option is switched off, so set it only without
+   * `disabled`. Nothing in it can be pressed by itself. For data the option does not hold, look it up by
    * `option.value`. */
   renderOption?: (option: ComboboxOption, state: ComboboxOptionState) => ReactNode;
   /** The text in the input, controlled. Pair with onInputChange. */

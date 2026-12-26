@@ -103,7 +103,7 @@ test("an option that is drawn is named by its words, and keeps its row and mark 
   await page.keyboard.press("ArrowDown");
   const option = page.getByRole("option", { name: "Hungarian forint HUF" });
   await expect(option).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("option", { name: "Euro EUR" }).getByText("EUR").click();
+  await page.getByRole("option", { name: "Euro EUR" }).getByText("EUR", { exact: true }).click();
   await expect(page.getByRole("combobox")).toHaveValue("Euro");
 });
 

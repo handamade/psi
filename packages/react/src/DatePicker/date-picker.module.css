@@ -183,11 +183,9 @@ div.time {
   margin-inline-start: auto;
 }
 
-/* Why a time is off (D226), in Field's own error look. */
+/* Why a time is off (D226): a line of its own, in the look of Field's error. */
 .why {
   flex: 1 0 100%;
-  color: var(--psi-field-error-fg);
-  font: var(--psi-text-12-16-regular);
 }
 
 /* ── Quick choices (D210) ─────────────────────────────────────── */

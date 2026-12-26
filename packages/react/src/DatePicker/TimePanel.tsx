@@ -3,6 +3,7 @@ import type { KeyboardEvent } from "react";
 import { Button } from "../Button/Button.js";
 import { Field, FieldContext } from "../Field/Field.js";
 import { Input } from "../Input/Input.js";
+import fieldStyles from "../Field/field.module.css";
 import input from "../Input/input.module.css";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { isComposing } from "../internal/isComposing.js";
@@ -160,8 +161,10 @@ export function TimePanel({ fields, form, doneLabel, onDone }: TimePanelProps) {
           {doneLabel}
         </Button>
         {reason && (
-          <div id={id} className={styles.why} data-psi-date-time-reason="">
-            {reason}
+          <div className={`${fieldStyles.invalid} ${styles.why}`}>
+            <div id={id} className={fieldStyles.message} data-psi-date-time-reason="">
+              {reason}
+            </div>
           </div>
         )}
         {voice.ownRegion && (

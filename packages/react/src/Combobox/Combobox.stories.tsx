@@ -475,11 +475,11 @@ export const OpenDrawnOptions: Story = {
         options={currencies}
         aria-label="Currency"
         defaultValue="HUF"
-        renderOption={({ value, label, description }) => (
+        renderOption={({ value, label, description }, { disabled }) => (
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {flags[value]}
             <span style={{ flex: 1 }}>{label}</span>
-            <span className="psi-fg-secondary">{description}</span>
+            <span className={disabled ? undefined : "psi-fg-secondary"}>{description}</span>
           </span>
         )}
       />,
