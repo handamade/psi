@@ -48,7 +48,7 @@ describe("D194 the emitted presets", () => {
 
   it("component tokens that follow a direction are declared again where it is set", () => {
     expect([...directionDependents(componentVars)].sort()).toEqual([
-      "--psi-chart-down", "--psi-chart-up",
+      "--psi-chart-down", "--psi-chart-up", "--psi-price-down-fg", "--psi-price-up-fg",
       "--psi-table-bar-down-bg", "--psi-table-bar-up-bg", "--psi-table-down-fg",
       "--psi-table-flash-down-bg", "--psi-table-flash-up-bg", "--psi-table-up-fg",
     ]);

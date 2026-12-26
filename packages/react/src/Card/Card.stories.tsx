@@ -245,3 +245,20 @@ export const SelectedWithMedia: Story = {
     </Stack>
   ),
 };
+
+/** D223: chosen without the check mark. The corner is the app's, and the edge is
+ * thicker instead. */
+export const SelectedWithoutMark: Story = {
+  render: () => (
+    <Grid minColumnWidth={200} role="group" aria-label="Pair" style={{ inlineSize: 640 }}>
+      {["EUR/USD", "USD/JPY", "EUR/GBP"].map((pair, i) => (
+        <Card key={pair} selected={i === 0} selectedMark={false}>
+          <Stack direction="row" gap={8}>
+            <Text weight="medium" style={{ flex: 1 }}><CardAction onClick={() => {}}>{pair}</CardAction></Text>
+            <Button size={24} variant="ghost">Remove</Button>
+          </Stack>
+        </Card>
+      ))}
+    </Grid>
+  ),
+};

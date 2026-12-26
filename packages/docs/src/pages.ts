@@ -47,6 +47,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "pagination", title: "Pagination", members: ["Pagination"] },
   { slug: "panel", title: "Panel", members: ["Panel"] },
   { slug: "popover", title: "Popover", members: ["Popover"] },
+  { slug: "price", title: "Price", members: ["Price"] },
   { slug: "psi-provider", title: "PsiProvider", members: ["PsiProvider"], hooks: ["useAnnouncer", "useFormat", "usePsiWords"] },
   { slug: "radio-group", title: "RadioGroup", members: ["RadioGroup", "Radio"] },
   { slug: "scroll-region", title: "ScrollRegion", members: ["ScrollRegion"] },

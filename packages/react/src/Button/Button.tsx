@@ -19,7 +19,9 @@ type Variant =
   | "ghost"
   | "danger"
   | "danger-subtle"
-  | "outline";
+  | "outline"
+  | "buy"
+  | "sell";
 
 type Size = 24 | 32 | 40 | 48;
 
@@ -36,12 +38,23 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   iconStart?: ReactNode;
   /** An icon after the label (D206), such as a chevron. As `iconStart`. */
   iconEnd?: ReactNode;
+  /** A small line over the label (D223): `caption="Sell EUR"` over a `Price`. The
+   * button is then as tall as its two lines, and at least its `size`. The label
+   * under a caption is never cut: where the button is narrower than both, the
+   * caption ends in an ellipsis. Both lines are the button's name. When the
+   * label changes often, as a live price does, give the button an `aria-label`
+   * that starts with the caption, and the label's `id` as `aria-describedby`.
+   * An icon goes in `iconStart` or `iconEnd`: one inside the label is not sized
+   * here. In a `ButtonGroup`, give every button a caption or none. */
+  caption?: ReactNode;
   /** As wide as its container (D206), for a narrow form, a dialog on a phone or
    * a card. A label that does not fit ends in an ellipsis; with an icon as a
    * child, wrap the label in a `<span>` for that, or use `iconStart`.
    * @default false */
   fill?: boolean;
-  /** Visual variant. The background and text colour fade over the feedback
+  /** Visual variant. `buy` and `sell` (D223) are the two sides of a market, in
+   *  its blue and red, tinted: say Buy or Sell in the button's text, and use
+   *  `accent` for a purchase. The background and text colour fade over the feedback
    *  motion preset on every change, not only on hover and press. When they
    *  follow live data, such as a price, set `--psi-motion-feedback-duration: 0s`
    *  on the button or on the element around the live content: each update
@@ -98,6 +111,8 @@ const variantClass: Record<Variant, string> = {
   danger: styles.danger,
   "danger-subtle": styles.dangerSubtle,
   outline: styles.outline,
+  buy: styles.buy,
+  sell: styles.sell,
 };
 
 const sizeClass: Record<Size, string> = {
@@ -125,6 +140,7 @@ export function Button({
   "aria-describedby": ariaDescribedBy,
   iconStart,
   iconEnd,
+  caption,
   fill = false,
   children,
   className,
@@ -142,6 +158,7 @@ export function Button({
     (blocked && !busy) || (href !== undefined && disabled) ? styles.disabled : undefined,
     busy ? styles.busy : undefined,
     fill ? styles.fill : undefined,
+    present(caption) ? styles.captioned : undefined,
     href !== undefined && disabled ? styles.inert : undefined,
     className,
   ]
@@ -155,7 +172,16 @@ export function Button({
     <>
       {loader}
       {iconStart}
-      {wrapped ? <span>{children}</span> : children}
+      {present(caption) ? (
+        <span className={styles.lines}>
+          <span className={styles.caption}>{caption}</span>{" "}
+          <span>{children}</span>
+        </span>
+      ) : wrapped ? (
+        <span>{children}</span>
+      ) : (
+        children
+      )}
       {iconEnd}
     </>
   );

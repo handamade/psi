@@ -41,6 +41,7 @@ import { menuVars } from "./menu.js";
 import { popoverVars } from "./popover.js";
 import { meterVars } from "./meter.js";
 import { popupVars } from "./popup.js";
+import { priceVars } from "./price.js";
 import { toastVars } from "./toast.js";
 import { tabsVars } from "./tabs.js";
 import { fieldVars } from "./field.js";
@@ -87,6 +88,7 @@ export const componentVars: Record<string, Record<string, string>> = {
   panel: panelVars,
   popover: popoverVars,
   popup: popupVars,
+  price: priceVars,
   "radio-group": radioGroupVars,
   "scroll-region": scrollRegionVars,
   "long-list": longListVars,

@@ -78,7 +78,10 @@ const NEUTRAL_TAG_INKS: readonly string[] = ["--psi-tag-neutral-fg", "--psi-stat
 /** The backgrounds held apart from what they sit on (D197, D207). */
 const SEPARATION: readonly string[] = ["fillTintNeutral", "fillTintNeutralStrong"];
 
-const MARKET_INKS: readonly string[] = ["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`);
+const MARKET_INKS: readonly string[] = [
+  ...["up", "down", "buy", "sell"].map((tone) => `--psi-table-${tone}-fg`),
+  "--psi-price-up-fg", "--psi-price-down-fg", "--psi-button-buy-fg", "--psi-button-sell-fg",
+];
 
 export interface GatedTheme {
   resolved: ResolvedTheme;

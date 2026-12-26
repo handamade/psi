@@ -13,9 +13,9 @@ describe("guidance", () => {
     expect(guidance.motion.reducedMotion).toContain("--psi-motion-");
   });
 
-  it("lists the eight action variants, and no status among them (D173)", () => {
+  it("lists the ten action variants, and no status among them (D173, D223)", () => {
     expect(guidance.variants.map((v) => v.variant)).toEqual([
-      "accent", "accent-subtle", "neutral", "neutral-subtle", "ghost", "outline", "danger", "danger-subtle",
+      "accent", "accent-subtle", "neutral", "neutral-subtle", "ghost", "outline", "danger", "danger-subtle", "buy", "sell",
     ]);
     const danger = guidance.variants.find((v) => v.variant === "danger-subtle")!;
     expect(danger.typicalUse).not.toMatch(/badge|warning/i);

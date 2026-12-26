@@ -75,6 +75,8 @@ Colour alone is not enough: about one man in twelve has trouble telling red from
 
 `tone` takes `"up"`, `"down"`, `"buy"` and `"sell"`. In markets where red means up, or for a reader who cannot tell the two apart, set [`data-psi-direction`](/docs/get-started/theming/#up-and-down-in-other-colours) once for the page.
 
+A price on its own, on a tile or in a button, is a [`Price`](/docs/components/price/): `move` draws the arrow and the colour, and `stale` marks one that is out of date.
+
 ## Flash a cell that changed
 
 Pass the number to `flash` as well. When it rises or falls, the cell is tinted for half a second and the tint fades:

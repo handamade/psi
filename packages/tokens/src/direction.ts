@@ -6,6 +6,7 @@
  * an app picks with `data-psi-direction`. Buy and sell have one pair.
  * See docs/superpowers/specs/2026-12-23-d194-market-colours-live-cells-design.md. */
 import { belowLimit, checkContrast, describeBackground, type ContrastPair, type ContrastResult } from "./contrast-matrix.js";
+import { SIDE_BUTTON_STATES } from "./components/button.js";
 import { cap, ref, set, slot, token } from "./dsl/builders.js";
 import { resolve, type ResolvedTheme } from "./dsl/resolver.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "./dsl/types.js";
@@ -115,6 +116,22 @@ export const directionPairs: readonly ContrastPair[] = [
   // A bar without a tone. Body text on it is in wcagAAPairs.
   ...INKS.map((fg) => ({ fg, bg: "fillNeutral6", minRatio: AA })),
 ];
+
+/** What a `buy` or `sell` Button draws under the pointer and pressed (D223): its
+ * label, and the triangle of a Price in it, a mark that needs 3:1. At rest it is
+ * an ink on its own tint, held above. Not in directionPairs, which the solver
+ * fits colours to: every theme Psi derives passes these as it is. */
+export const sideButtonPairs: readonly ContrastPair[] = (["Buy", "Sell"] as const).flatMap((side) =>
+  Object.values(SIDE_BUTTON_STATES).flatMap(({ tint, ink }) =>
+    ROWS.flatMap((over) => {
+      const on = { bg: `fillTint${side}`, over, strength: tint };
+      return [
+        { ...on, fg: `fg${side}`, mixed: { share: ink, with: "fgPrimary" }, minRatio: AA },
+        ...["fgUp", "fgDown"].map((fg) => ({ ...on, fg, minRatio: 3 })),
+      ];
+    }),
+  ),
+);
 
 const pairsOf = (fg: string) => directionPairs.filter((p) => p.fg === fg);
 
@@ -300,11 +317,16 @@ export function checkDirection(theme: ThemeDef, palette: Palette, slots: SlotMap
         return { a: a!, b: b!, view, deltaE };
       },
     );
-    return { preset, resolved, failures: checkContrast(resolved, [...directionPairs]).filter((r) => !r.pass), distances };
+    return { preset, resolved, failures: checkContrast(resolved, [...directionPairs, ...sideButtonPairs]).filter((r) => !r.pass), distances };
   });
 }
 
-/** What a report found wrong, one line for each colour with its worst pair. */
+/** An ink in words: a hovered label is a mix, and its own colour measures otherwise. */
+const describeText = ({ fg, mixed }: ContrastResult): string =>
+  mixed ? `${fg} (${Math.round(mixed.share * 100)}%, the rest ${mixed.with})` : fg;
+
+/** What a report found wrong, one line for each colour with its
+ * worst pair, and one more where a mark that needs 3:1 misses as well. */
 export function describeDirection(report: DirectionReport): string[] {
   return directionDetails(report).map((d) => d.message);
 }
@@ -315,13 +337,14 @@ export function directionDetails(
 ): Extract<ThemeWarning, { code: "contrast" | "market-distance" }>[] {
   const worst = new Map<string, ContrastResult>();
   for (const f of failures) {
-    const seen = worst.get(f.fg);
-    if (!seen || f.ratio < seen.ratio) worst.set(f.fg, f);
+    const key = `${f.fg} ${f.minRatio}`;
+    const seen = worst.get(key);
+    if (!seen || f.ratio < seen.ratio) worst.set(key, f);
   }
   return [
-    ...[...worst.values()].map(({ fg, bg, over, ratio, minRatio }) => ({
-      code: "contrast" as const, group: "market" as const, fg, bg, ...(over && { over }), ratio, minRatio, preset,
-      message: `${fg} on ${describeBackground({ bg, over })} is ${ratio} in ${preset} (need ${minRatio})`,
+    ...[...worst.values()].map((f) => ({
+      code: "contrast" as const, group: "market" as const, fg: f.fg, bg: f.bg, ...(f.over && { over: f.over }), ratio: f.ratio, minRatio: f.minRatio, preset,
+      message: `${describeText(f)} on ${describeBackground(f)} is ${f.ratio} in ${preset} (need ${f.minRatio})`,
     })),
     ...distances
       .filter((d) => d.deltaE < DIRECTION_DELTA_E_FLOOR)

@@ -120,7 +120,7 @@ function directionSources(theme: ThemeDef, palette: Palette, slots: SlotMap): st
   );
 }
 
-const SUBTLE_LABELS = ["button-accent-subtle-fg", "button-danger-subtle-fg"];
+const SUBTLE_LABELS = ["button-accent-subtle-fg", "button-danger-subtle-fg", "button-buy-fg", "button-sell-fg"];
 
 /** D207: a subtle button's label grows stronger under the pointer by a mix with
  * the text colour, which is right for Psi's label on Psi's tint. One a theme

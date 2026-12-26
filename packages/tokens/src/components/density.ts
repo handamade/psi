@@ -159,6 +159,8 @@ export const COMPACT_TOKENS = [
   // D204
   "breadcrumb-font",
   "breadcrumb-gap",
+  // D223
+  "button-caption-padding-block",
   // D225
   "navbar-height",
   "tabs-panel-gap",
