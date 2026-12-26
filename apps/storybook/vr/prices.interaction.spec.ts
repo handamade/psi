@@ -50,6 +50,20 @@ test("the raised digit is at the top of the pips, at every size, and makes no li
   }
 });
 
+test("the triangle is at the middle of the large digits @interaction", async ({ page }) => {
+  await open(page, "price--states");
+  const off = await root(page).locator("[class*='_move_']").evaluateAll((all) => all.map((move) => {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    const s = getComputedStyle(move.parentElement!);
+    ctx.font = `${s.fontWeight} 1000px ${s.fontFamily}`;
+    const cap = (ctx.measureText("H").actualBoundingBoxAscent * parseFloat(s.fontSize)) / 1000;
+    const { verticalAlign, height } = getComputedStyle(move);
+    return parseFloat(verticalAlign) + parseFloat(height) / 2 - cap / 2;
+  }));
+  expect(off.length).toBeGreaterThan(1);
+  for (const by of off) expect(Math.abs(by)).toBeLessThan(1);
+});
+
 test("a price reads left to right in a right-to-left page, and is struck whole @interaction", async ({ page }) => {
   await open(page, "price--in-place");
   const rtl = page.getByTestId("rtl");

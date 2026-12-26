@@ -28,14 +28,16 @@
 
 /* Its top is at the large digits' top, whatever the two styles are: up by a
    capital of the large one, and back down by one of its own. Relative, so the
-   line is no taller for it. */
+   line is no taller for it. For a font that does not state the height of its
+   capitals, Firefox on Linux takes the whole ascent as 1cap, and the digit was
+   3px too high: 0.75em is more than a capital's height and less than that. */
 .raised {
   position: relative;
-  inset-block-start: -1cap;
+  inset-block-start: calc(-1 * min(1cap, 0.75em));
 }
 .raised > .small {
   position: relative;
-  inset-block-start: 1cap;
+  inset-block-start: min(1cap, 0.75em);
 }
 
 .move {
@@ -44,7 +46,7 @@
   block-size: 8px;
   margin-inline-end: var(--psi-space-4);
   /* Between the feet and the tops of the large digits. */
-  vertical-align: calc(0.5cap - 4px);
+  vertical-align: calc(min(1cap, 0.75em) / 2 - 4px);
 }
 
 /* Copied text is the figures, not the figures twice. */
