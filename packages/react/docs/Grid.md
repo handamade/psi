@@ -26,7 +26,7 @@ Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `i
 | With useGridKeys: Home / End, Ctrl+Home / Ctrl+End | The ends of the row; the first and the last of all. |
 | With useGridKeys: Page Up / Page Down | As many rows as fit in the view. |
 
-A plain <div> with no role, or with as="ul" / "ol" a list that says role="list", because Safari drops the role from a list without markers. It is not role="grid": the arrow keys do nothing unless useGridKeys adds them, which sets no role either, so give the wall role="group" and a name. When the tile with the focus goes away, the wall itself takes the focus and the next arrow goes on from the same place. The items fill the rows in source order, so reading and focus order match what is seen.
+A plain <div> with no role, or with as="ul" / "ol" a list that says role="list", because Safari drops the role from a list without markers. It is not role="grid": the arrow keys do nothing unless useGridKeys adds them, which sets no role either, so give the wall role="group" and a name. When the tile with the focus goes away or its button is disabled, the wall itself takes the focus and the next arrow goes on from the same place. The items fill the rows in source order, so reading and focus order match what is seen.
 
 ## Theming
 

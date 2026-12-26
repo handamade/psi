@@ -7,7 +7,7 @@ A scrolling region for a wide or long `Table`: scrolls both ways, keeps a `stick
 
 | Prop | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `maxBlockSize` | `string \| number` | — | no | Caps the height, so the table scrolls inside and a `stickyHeader` stays at the top. A number is px; a string is any CSS length (`"60vh"`, or `"100%"` of a pane that has a height). Changed in 0.50.0: the border is part of it, so `"100%"` fits its pane. A number gives a box 2px less high than before; add 2 to keep the old height. |
+| `maxBlockSize` | `string \| number` | — | no | Caps the height, so the table scrolls inside and a `stickyHeader` stays at the top. A number is px; a string is any CSS length (`"60vh"`, or `"100%"` of a pane that has a height). Changed in 0.50.0: the border is part of it, so `"100%"` fits its pane. A number gives a box 2px less high than before; add 2 to keep the old height. So does a size set through `style` or a class. |
 | `children` | `ReactNode` | — | yes | One `Table`. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLDivElement>` | — | no | Forwarded ref to the `<div>`. |

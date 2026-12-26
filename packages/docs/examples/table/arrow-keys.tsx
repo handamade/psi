@@ -5,7 +5,6 @@ import {
   TableBody,
   TableCaption,
   TableCell,
-  TableContainer,
   TableHead,
   TableHeaderCell,
   TableRow,
@@ -27,48 +26,45 @@ export default function TableArrowKeys() {
   const [open, setOpen] = useState(orders);
   const rows = [...open].sort((a, b) => (sort.direction === "asc" ? a.amount - b.amount : b.amount - a.amount));
   return (
-    <TableContainer maxBlockSize={280}>
-      <Table
-        grid
-        stickyHeader
-        selectable
-        selected={selected}
-        onSelectionChange={setSelected}
-        sortable
-        sort={sort}
-        onSortChange={setSort}
-      >
-        <TableCaption>Open orders</TableCaption>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Order</TableHeaderCell>
-            <TableHeaderCell>Client</TableHeaderCell>
-            <TableHeaderCell sortKey="amount" numeric>
-              Amount
-            </TableHeaderCell>
-            <TableHeaderCell>Action</TableHeaderCell>
+    <Table
+      grid
+      selectable
+      selected={selected}
+      onSelectionChange={setSelected}
+      sortable
+      sort={sort}
+      onSortChange={setSort}
+    >
+      <TableCaption>Open orders</TableCaption>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Order</TableHeaderCell>
+          <TableHeaderCell>Client</TableHeaderCell>
+          <TableHeaderCell sortKey="amount" numeric>
+            Amount
+          </TableHeaderCell>
+          <TableHeaderCell>Action</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((order) => (
+          <TableRow key={order.id} rowId={order.id}>
+            <TableCell rowHeader>{order.id}</TableCell>
+            <TableCell>{order.client}</TableCell>
+            <TableCell numeric>{format(order.amount, { kind: "count" })}</TableCell>
+            <TableCell>
+              <Button
+                size={24}
+                variant="neutral"
+                aria-label={`Fill ${order.id}`}
+                onClick={() => setOpen((all) => all.filter((o) => o.id !== order.id))}
+              >
+                Fill
+              </Button>
+            </TableCell>
           </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((order) => (
-            <TableRow key={order.id} rowId={order.id}>
-              <TableCell rowHeader>{order.id}</TableCell>
-              <TableCell>{order.client}</TableCell>
-              <TableCell numeric>{format(order.amount, { kind: "count" })}</TableCell>
-              <TableCell>
-                <Button
-                  size={24}
-                  variant="neutral"
-                  aria-label={`Fill ${order.id}`}
-                  onClick={() => setOpen((all) => all.filter((o) => o.id !== order.id))}
-                >
-                  Fill
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

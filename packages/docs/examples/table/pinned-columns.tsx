@@ -39,7 +39,7 @@ const rows: Record<string, string>[] = [
 export default function TablePinnedColumns() {
   const shown = columns.filter((c) => c.visible);
   return (
-    <TableContainer>
+    <TableContainer aria-label="Accounts">
       <Table columns={columns} layout="fixed">
         <TableCaption>Accounts</TableCaption>
         <TableHead>

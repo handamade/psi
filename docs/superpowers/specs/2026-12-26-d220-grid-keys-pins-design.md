@@ -120,11 +120,13 @@ interface TableColumn {
   token that names another is worked out at the theme, so a colour set on one table would not have reached its pinned cells.
 - **An app that colours a row** sets `--psi-table-row-bg` on it. A `background` on the row does not reach a pinned cell.
 - **They never take over a narrow screen.** Together at most 60% of what is visible of the scroller, a `TableContainer` or the
-  app's own: from the last on, columns that do not
-  fit scroll with the rest. If only the checkbox would be left, nothing is pinned.
+  app's own: from the last on, columns that do not fit scroll with the rest. If only the checkbox would be left, nothing
+  is pinned.
 - **A focused cell is never behind one**: the grid's keys scroll clear of them, and the container has scroll padding for a
   control reached any other way. WebKit does not use that padding when Tab reaches a control, so the table scrolls for it
   there. That also covers a scroller of the app's own, which has no such padding.
+  A sticky header or column stops at its scroller's padding, which is where an `AppShell` keeps its sticky banners (D225):
+  the keys count that padding too, up and down and for Page Down.
 - Grouped headers work: a group's cell stays when all of its columns do. Printed, nothing is pinned. A body cell over
   several rows in a pinned column is not supported.
 
@@ -133,13 +135,16 @@ interface TableColumn {
 - **`box-sizing: border-box`.** `maxBlockSize` is now the height of the whole box, border included, as it is for
   `ScrollRegion`. `"100%"` fits.
 - **What changes for a px value**: the box is 2px less high than before, so 2px less of the rows shows. `maxBlockSize={480}`
-  was 482px and is 480px. A size set through `style` or a class shrinks the same way. An app whose reset sets `border-box` on everything already had this and sees no change. Noted as
-  "Changed in 0.50.0".
+  was 482px and is 480px. A size set through `style` or a class shrinks the same way. An app whose reset sets `border-box`
+  on everything already had this and sees no change. Noted as "Changed in 0.50.0".
 
 ## Left out
 
 Drawing only the rows in view, rows that group, resizing and moving columns, editing in a cell, columns pinned at the end.
 Sorting, grouping and saving the list stay with the app.
+
+Follow-up: a `TableContainer` named by its caption has no name in server-rendered HTML until the page hydrates, as before.
+Two on one page that have not hydrated yet are two regions without a name.
 
 ## Measured
 

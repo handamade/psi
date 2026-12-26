@@ -7,8 +7,8 @@ export interface Column {
   label: string;
 }
 
-/** One column of a person's layout, in display order: what `<Table columns>` takes
- * (D220). Show, hide and move keep its `width` and `pinned`; Default clears them. */
+/** One column of a person's layout, in display order: what `<Table columns>`
+ * takes. Show, hide and move keep its `width` and `pinned`; Default clears them. */
 export type ColumnLayout = TableColumn;
 
 export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
