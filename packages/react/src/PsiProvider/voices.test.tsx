@@ -195,7 +195,7 @@ describe("Combobox's onAnnounce (D180)", () => {
     render(<PsiProvider><Combobox aria-label="City" options={[]} onAnnounce={onAnnounce} /></PsiProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Show options" }));
     await wait();
-    expect(onAnnounce).toHaveBeenCalledExactlyOnceWith("No options");
+    expect(onAnnounce).toHaveBeenCalledExactlyOnceWith("No options", "no-options");
     expect(said()).toEqual(["No options"]);
   });
 

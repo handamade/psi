@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Switch } from "./Switch.js";
+import { Button } from "../Button/Button.js";
 import { Checkbox } from "../Checkbox/Checkbox.js";
 import { Select } from "../Select/Select.js";
 import { Field } from "../Field/Field.js";
@@ -117,7 +118,7 @@ export const InFormReset: Story = {
         </Select>
         <Switch onChange={(e) => setSaid(e.target.checked ? "on" : "off")}>Own switch</Switch>
         <output>{said}</output>
-        <button type="reset">Reset</button>
+        <Button type="reset" variant="neutral">Reset</Button>
       </form>
     );
   },
