@@ -10,11 +10,13 @@ const press = async (page: Page, ...keys: string[]) => {
   for (const key of keys) await page.keyboard.press(key);
 };
 
+const twoFrames = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
 /** What the table shows: how many rows are drawn, and whether every one is where its
  * number says, with no gap anywhere in the view. */
 const shown = (page: Page) =>
   page.evaluate(() => {
-    const table = document.querySelector("#storybook-root table")!;
+    const table = document.querySelector<HTMLTableElement>("#storybook-root table")!;
     const body = table.tBodies[0];
     const rows = [...body.rows].filter((row) => row.getAttribute("aria-hidden") !== "true");
     const box = table.parentElement!;
@@ -51,7 +53,7 @@ const focused = (page: Page) =>
 
 const scrollTo = (page: Page, top: number) =>
   page.evaluate(async (top) => {
-    document.querySelector("#storybook-root table")!.parentElement!.scrollTop = top;
+    document.querySelector<HTMLTableElement>("#storybook-root table")!.parentElement!.scrollTop = top;
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   }, top);
 
@@ -68,8 +70,8 @@ for (const [story, height] of [["middle", 40], ["compact-end", 25]] as const) {
 test("no part of the view is without rows on any frame of a scroll @interaction", async ({ page }) => {
   await open(page, "keys");
   const empty = await page.evaluate(async () => {
-    const box = document.querySelector("#storybook-root table")!.parentElement!;
-    const body = document.querySelector("#storybook-root table")!.tBodies[0];
+    const box = document.querySelector<HTMLTableElement>("#storybook-root table")!.parentElement!;
+    const body = document.querySelector<HTMLTableElement>("#storybook-root table")!.tBodies[0];
     let empty = 0;
     // In the frame that follows a scroll, after its events: what is painted then.
     for (const step of [30, 90, 400, 3000, -170, -9000, 60_000, 200_000, -100_000]) {
@@ -95,7 +97,9 @@ test("the wheel moves the list by what it says, and nothing pulls it back @inter
   await open(page, "keys");
   await page.locator("#storybook-root table").hover({ position: { x: 200, y: 200 } });
   for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 500);
-  await expect.poll(() => page.evaluate(() => document.querySelector("#storybook-root table")!.parentElement!.scrollTop)).toBe(10_000);
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLTableElement>("#storybook-root table")!.parentElement!.scrollTop)).toBe(10_000);
+  // Safari has moved the page before it says so.
+  await twoFrames(page);
   expect(await shown(page)).toMatchObject({ misplaced: 0, empty: 0 });
 });
 
@@ -156,7 +160,7 @@ test("rows that turn out higher further on: one height, and the place is kept @i
   expect(await shown(page)).toMatchObject({ height: 24, misplaced: 0 });
   // Where 24px a row shows the first high rows, and 25px does not.
   const heights = await page.evaluate(async () => {
-    const table = document.querySelector("#storybook-root table")!;
+    const table = document.querySelector<HTMLTableElement>("#storybook-root table")!;
     table.parentElement!.scrollTop = 48_700 - 900;
     const seen: number[] = [];
     for (let i = 0; i < 40; i++) {
@@ -168,7 +172,7 @@ test("rows that turn out higher further on: one height, and the place is kept @i
   expect(heights.filter((height, i) => i > 0 && height !== heights[i - 1]).length).toBeLessThan(2);
   expect(await shown(page)).toMatchObject({ height: 25, misplaced: 0, empty: 0, total: 5000 });
   // The row that was at the top still is.
-  const top = await page.evaluate(() => document.querySelector("#storybook-root table")!.parentElement!.scrollTop);
+  const top = await page.evaluate(() => document.querySelector<HTMLTableElement>("#storybook-root table")!.parentElement!.scrollTop);
   expect(Math.round(top / 25)).toBe(Math.round((48_700 - 900) / 24));
 
   await open(page, "higher-further-on");
@@ -188,12 +192,12 @@ test("the header and the pinned column lie over the rows @interaction", async ({
   await open(page, "groups-pinned");
   expect(await shown(page)).toMatchObject({ misplaced: 0, empty: 0, height: 25 });
   const over = await page.evaluate(() => {
-    const table = document.querySelector("#storybook-root table")!;
+    const table = document.querySelector<HTMLTableElement>("#storybook-root table")!;
     const view = table.parentElement!.getBoundingClientRect();
     const head = table.tHead!.getBoundingClientRect();
     const y = head.bottom + 60;
     const pinned = document.elementFromPoint(view.left + 60, y)!.closest("td, th")!;
-    const names = [...table.querySelectorAll<HTMLElement>("[data-psi-table-group-row]")].map((row) => Math.round(row.cells[0].getBoundingClientRect().left - view.left));
+    const names = [...table.querySelectorAll<HTMLTableRowElement>("[data-psi-table-group-row]")].map((row) => Math.round(row.cells[0].getBoundingClientRect().left - view.left));
     return {
       head: document.elementFromPoint(view.left + 60, head.top + 10)!.closest("thead") !== null,
       pinned: (pinned as HTMLTableCellElement).cellIndex <= 1,
@@ -208,8 +212,8 @@ test("the header and the pinned column lie over the rows @interaction", async ({
 test("a page that scrolls shows its rows under the header that sticks to it @interaction", async ({ page }) => {
   await open(page, "page");
   expect((await shown(page)).drawn).toBeLessThan(40);
-  await page.evaluate(() => scrollTo(0, 100_000));
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.evaluate(() => window.scrollTo(0, 100_000));
+  await twoFrames(page);
   expect(await shown(page)).toMatchObject({ misplaced: 0, empty: 0, total: 5000 });
 });
 
@@ -221,7 +225,7 @@ test("a list that gets a new order all the time stays where it was scrolled to @
     await page.waitForTimeout(150);
     expect(await shown(page)).toMatchObject({ misplaced: 0, empty: 0 });
   }
-  expect(await page.evaluate(() => document.querySelector("#storybook-root table")!.parentElement!.scrollTop)).toBe(40_000);
+  expect(await page.evaluate(() => document.querySelector<HTMLTableElement>("#storybook-root table")!.parentElement!.scrollTop)).toBe(40_000);
 });
 
 test("a dialog gives the focus back to a row that a new order has moved away @interaction", async ({ page }) => {

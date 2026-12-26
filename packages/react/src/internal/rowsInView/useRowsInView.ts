@@ -112,7 +112,10 @@ export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, 
     if (!el) return false;
     const now = latest.current;
     const { known } = now;
-    const evened = el.hasAttribute(evenBy);
+    const rule = now.ruleIn(el);
+    const same = known?.rule === rule;
+    // Under the same rule a row that is higher than the rest still shows.
+    const evened = !same && el.hasAttribute(evenBy);
     if (evened) el.removeAttribute(evenBy);
     // A closed tab has rows of no height.
     const heights = now.drawnIn(el).map((row) => Number.parseFloat(getComputedStyle(row).height)).filter((height) => height > 0);
@@ -120,8 +123,6 @@ export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, 
     if (heights.length === 0) return false;
     // It only grows under one rule: a high row that has been scrolled away comes back,
     // and a size that followed what is in view would change what is in view.
-    const rule = now.ruleIn(el);
-    const same = known?.rule === rule;
     const most = Math.max(...heights, same ? known.size : 0);
     const low = Math.min(...heights, same ? known.low : Infinity);
     if (same && Math.abs(most - known.size) < 0.01 && Math.abs(low - known.low) < 0.01) return false;
