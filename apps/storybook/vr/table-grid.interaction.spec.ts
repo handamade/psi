@@ -27,7 +27,10 @@ const focused = (page: Page) =>
       column: cell.cellIndex,
       inside: el !== cell,
       // By measure at the far edges: a scrollbar that WebKit draws over the last row or column answers there.
-      clear: [[box.left + 2, y], [x, box.top + 2]].every(seen) && box.bottom <= view.bottom && box.right <= view.right,
+      // Half a pixel is let pass: columns are fractions of one wide, and a scroller may stop only at whole ones.
+      clear: [[box.left + 2, y], [x, box.top + 2]].every(seen) && box.bottom <= view.bottom + 0.5 && box.right <= view.right + 0.5,
+      // For the message of a check that fails.
+      past: [box.right - view.right, box.bottom - view.bottom],
       label: el.getAttribute("aria-label"),
     };
   });
@@ -57,7 +60,7 @@ test("a cell with the focus is never behind the header or a pinned column @inter
   ];
   for (const key of walk) {
     await press(page, key);
-    expect((await focused(page)).clear, `after ${key}`).toBe(true);
+    expect(await focused(page), `after ${key}`).toMatchObject({ clear: true });
   }
 });
 
@@ -81,7 +84,7 @@ test("the keys work in a scroller of the app's own, which does not know of the p
   await page.evaluate(() => document.querySelector<HTMLElement>("[data-psi-table-grid-edge]")!.focus());
   for (const key of ["End", "ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft", "PageDown", "PageDown", "PageUp", "ArrowUp", "ArrowUp"]) {
     await press(page, key);
-    expect((await focused(page)).clear, `after ${key}`).toBe(true);
+    expect(await focused(page), `after ${key}`).toMatchObject({ clear: true });
   }
 });
 
