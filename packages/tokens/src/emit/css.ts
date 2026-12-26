@@ -7,7 +7,7 @@ import type {
   TokenDef,
 } from "../dsl/types.js";
 import type { BrandFonts } from "../themes/customers/index.js";
-import { compactVars } from "../components/density.js";
+import { compactVars, THEME_WINS } from "../components/density.js";
 import { componentVars } from "../components/registry.js";
 import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionPreset } from "../direction.js";
 import { lightTheme } from "../themes/light.js";
@@ -262,9 +262,10 @@ export function emitThemeCSS(
     // it declares that density manages is declared again under compact, with
     // compact's value, at the same specificity and after it, whatever order
     // the stylesheets load in. A theme that declares none emits nothing here.
+    // A theme's own bar height is left to win (D225).
     const managed = compactVars(componentVars);
     const compact = Object.keys({ ...componentOverrides, ...dependents })
-      .filter((name) => `--psi-${name}` in managed);
+      .filter((name) => `--psi-${name}` in managed && !THEME_WINS.has(name));
     if (compact.length > 0) {
       lines.push(`  [data-psi-theme="${themeName}"]:where([data-psi-density="compact"]) {`);
       for (const name of compact) {

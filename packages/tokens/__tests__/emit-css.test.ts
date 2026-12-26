@@ -142,6 +142,13 @@ describe("emitThemeCSS", () => {
       expect(compact).not.toContain("--psi-border-width:");
     });
 
+    it("keeps a theme's own bar height under compact (D225)", () => {
+      expect(emit({ "navbar-height": "var(--psi-navbar-56-height)" })).not.toContain("data-psi-density");
+      const both = body(emit({ "navbar-height": "40px", "card-gap": "20px" }), COMPACT);
+      expect(both).toContain("--psi-card-gap: var(--psi-space-12);");
+      expect(both).not.toContain("--psi-navbar-height");
+    });
+
     it("emits no compact block for a theme whose overrides reach no density-managed token", () => {
       const css = emit({ "card-radius": "0", "button-font": "var(--psi-text-mono-15-24-regular)" });
       expect(css).not.toContain("data-psi-density");

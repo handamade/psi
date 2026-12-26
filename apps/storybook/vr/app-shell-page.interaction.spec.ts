@@ -217,3 +217,89 @@ test("on paper sticky banners stand where the page starts @interaction", async (
   expect(position).toBe("static");
   expect(over).toBeLessThanOrEqual(0);
 });
+
+/** The table's header, the banners and the page, from main's top. */
+const table = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.getElementById("main")!;
+    const from = (el: Element) => el.getBoundingClientRect().top - main.getBoundingClientRect().top;
+    const wrap = main.querySelector("[data-psi-app-shell-banner]")!;
+    const cell = main.querySelector("thead th")!;
+    const at = cell.getBoundingClientRect();
+    return {
+      banners: from(wrap) + wrap.getBoundingClientRect().height - parseFloat(getComputedStyle(wrap).paddingBottom),
+      header: from(cell),
+      // What a pointer meets at the header's top and just under the banners.
+      hit: cell.contains(document.elementFromPoint(at.left + 20, at.top + 2)),
+      heading: from(main.querySelector("h1")!) + main.scrollTop,
+      high: main.scrollHeight,
+      max: main.scrollHeight - main.clientHeight,
+    };
+  });
+
+test("a table's sticky header stops against the sticky banners, to the end of the page (D225) @interaction", async ({ page }) => {
+  await open(page, "sticky-banner-over-table");
+  const main = page.locator("#main");
+  const { max, banners } = await table(page);
+  expect(banners).toBeGreaterThan(20);
+  for (const top of [300, 900, max - 60]) {
+    await main.evaluate((el, y) => { el.scrollTop = y; }, top);
+    const t = await table(page);
+    expect(t.banners, `${top}: the banners stay`).toBeCloseTo(banners, 0);
+    expect(Math.abs(t.header - t.banners), `${top}: header against them`).toBeLessThanOrEqual(0.5);
+    expect(t.hit, `${top}: header in view`).toBe(true);
+  }
+  await main.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  expect((await table(page)).banners, "the banners at the very end").toBeCloseTo(banners, 0);
+});
+
+test("the page under sticky banners is as long, and starts where, it does under plain ones (D225) @interaction", async ({ page }) => {
+  await open(page, "sticky-banner-over-table");
+  const main = page.locator("#main");
+  await main.evaluate((el) => { el.scrollTop = 0; });
+  const sticky = await table(page);
+  await main.evaluate((el) => el.removeAttribute("data-psi-banner-sticky"));
+  const plain = await table(page);
+  expect(sticky.heading).toBeCloseTo(plain.heading, 0);
+  expect(Math.abs(sticky.high - plain.high)).toBeLessThanOrEqual(1);
+});
+
+test("on paper the page stands under the banners with no gap for sticky ones (D225) @interaction", async ({ page }) => {
+  await open(page, "sticky-banner-over-table");
+  await page.emulateMedia({ media: "print" });
+  await frames(page);
+  const read = () => page.evaluate(() => {
+    const at = document.querySelector("[data-psi-app-shell-banner]")!.getBoundingClientRect();
+    return [at.top - document.getElementById("main")!.getBoundingClientRect().top,
+      document.querySelector("main h1")!.getBoundingClientRect().top - at.bottom];
+  });
+  // The wrapper's own padding is the space over the page.
+  const [above, below] = await read();
+  expect(above).toBeCloseTo(0, 0);
+  expect(below).toBeGreaterThanOrEqual(0);
+  expect(below).toBeLessThanOrEqual(1);
+});
+
+test("a padding of the app's own on main leaves the sticky banners in view (D225) @interaction", async ({ page }) => {
+  await open(page, "sticky-banner-over-table");
+  for (const padding of ["0", "16px"]) {
+    await page.addStyleTag({ content: `#main { padding-block: ${padding}; }` });
+    for (const y of [0, 600]) {
+      await page.locator("#main").evaluate((el, at) => { el.scrollTop = at; }, y);
+      expect((await banner(page)).top, `${padding}, at ${y}`).toBeCloseTo(0, 0);
+    }
+  }
+});
+
+test("the banners' height is taken to the fraction (D225) @interaction", async ({ page }) => {
+  await open(page, "sticky-banner-over-table");
+  await page.addStyleTag({ content: "[data-psi-app-shell-banner] > * { box-sizing: border-box; block-size: 70.4px !important; }" });
+  await frames(page);
+  const [told, drawn] = await page.evaluate(() => {
+    const wrap = document.querySelector("[data-psi-app-shell-banner]")!;
+    return [parseFloat(getComputedStyle(document.getElementById("main")!).getPropertyValue("--_psi-app-shell-banner-height")),
+      wrap.getBoundingClientRect().height - parseFloat(getComputedStyle(wrap).paddingBottom)];
+  });
+  expect(drawn! % 1).toBeGreaterThan(0.2);
+  expect(Math.abs(told! - drawn!)).toBeLessThan(0.05);
+});

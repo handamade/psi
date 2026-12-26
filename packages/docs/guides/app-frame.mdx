@@ -1,6 +1,6 @@
 ---
 title: App frame
-description: How an AppShell's sidebar closes, what it does on a phone, how to find its parts in a test, and how to make the back button keep its place.
+description: How an AppShell's sidebar closes, what it and the header's links do on a phone, how to find its parts in a test, and how to make the back button keep its place.
 order: 12
 ---
 
@@ -52,6 +52,39 @@ You can keep the state yourself with `sidebarOpen`. `true` and `false` hold at e
 
 The sidebar shows the sections. For a page inside one, such as a record in a list, put a [Breadcrumb](/docs/components/breadcrumb/) over its heading. Give it every level: it shortens itself on a phone. The sidebar's entry for the section takes `aria-current="true"`.
 
+If the sections are links in the header, mark the current one there in the same way: `aria-current="page"` on the section's own page, `"true"` on a page inside it. The bar gives it the text's full color and a line under it.
+
+```tsx
+<NavBar fluid navLabel="Main" brand={<Logo />}>
+  <a href="/orders" aria-current="page">Orders</a>
+  <a href="/reports">Reports</a>
+</NavBar>
+```
+
+Many routers set `aria-current` on their links by themselves. For another look, write a rule of your own for `[aria-current]` in that bar, outside `@layer`: it wins.
+
+## The header's links on a phone
+
+A few links beside a brand and a button do not fit on a phone. `hideLinksBelow` leaves them out in a window narrower than `560` or `960`, in px:
+
+```tsx
+<NavBar fluid navLabel="Main" brand={<Logo />} hideLinksBelow={960} actions={<SectionsMenu />}>
+```
+
+**Show the same links somewhere else in that window.** They are gone for everyone there, also for the keyboard and a screen reader, and Psi cannot tell whether they are elsewhere. Three places work:
+
+- a [Menu](/docs/components/menu/) in `actions`, with a button that says what it opens
+- the shell's sidebar, behind its menu button
+- a bar of your own at the bottom of the screen
+
+Take the other place out of a wide window with a media query at the same width, or people meet the links twice:
+
+```css
+@media (width >= 960px) {
+  .sections-menu-button { display: none; }
+}
+```
+
 ## The first paint on a phone
 
 A server does not know how wide the window is. When `sidebarOpen` is left out, as the hook does until someone presses the button, the shell's CSS leaves the sidebar out of a window narrower than 960px. A phone gets the page alone from the first paint, and nothing moves when React takes over.
@@ -81,7 +114,9 @@ A banner scrolls away with the page. `stickyBanner` keeps it, and any [AppShellB
 
 Use it for something that is true of everything on the page. A message about one moment can scroll away. Banners that would take more than half of `main`, on a phone or at a high zoom, scroll with the page.
 
-If a page in `main` has something sticky of its own, such as a [Table](/docs/components/table/) with `stickyHeader`, the banner covers it. Put the table in a `TableContainer`, which scrolls by itself.
+Something sticky in the page itself, such as the header of a [Table](/docs/components/table/) with `stickyHeader`, stops right under the banners. Changed in 0.50.0: it went under them. If you moved it down with a `top` of your own, take that out.
+
+The rows then scroll under the table's header, and so can a link in a row when it takes focus. If rows hold links or buttons, put the table in a `TableContainer`, which scrolls by itself and keeps the focused row in view.
 
 ## A largest width for the page
 
@@ -91,15 +126,28 @@ On a wide screen the page fills `main`. `pageMaxWidth` stops it at a width in px
 <AppShell pageMaxWidth={1200}>
 ```
 
-If one page should use the whole width, such as a wide table, or fills `main`'s height, such as a [Split](/docs/components/split/), pass `Infinity` there. Adding or removing the prop mounts the page again and loses its state.
+The page is then in a box of its own that is as tall as its content. Two kinds of page need `pageMaxWidth={Infinity}`, which takes the box away:
+
+- one that uses the whole width, such as a wide table
+- one that fills `main`'s height, such as a [Split](/docs/components/split/) or anything with `height: 100%`, which would have no height
+
+Pass `Infinity` and do not leave the prop out: adding or removing it mounts the page again and loses its state.
+
+```tsx
+<AppShell pageMaxWidth={page.fillsMain ? Infinity : 1200}>
+```
 
 ## A header that is clear at the top
 
-In a header without a frame theme, `<NavBar surface="scrolled">` shows the bar's background and line only once `main` has scrolled, so the line appears when there is something above it. It does not follow panes that scroll inside `main`: leave the prop out over a `Split`.
+In a header without a frame theme, `<NavBar surface="scrolled">` shows the bar's background and line only once `main` has scrolled, so the line appears when there is something above it. It does not follow panes that scroll inside `main`. On a page with a `Split`, or with a list that scrolls by itself, pass `"always"`:
+
+```tsx
+<NavBar fluid surface={page.hasPanes ? "always" : "scrolled"} />
+```
 
 ## Move between the parts by keyboard
 
-F6 goes from the header to the sidebar to the page, and Shift+F6 goes back. A screen reader says "Header" and "Sidebar" there: `headerLabel` and `sidebarLabel` in `words.AppShell` replace them. F8 goes to the notifications. `focusKey` changes F6 or turns it off. See [Two keys that move focus](/docs/get-started/focus/#two-keys-that-move-focus).
+F6 goes from the header to the sidebar to the page, and Shift+F6 goes back. A screen reader says "Header" and "Sidebar" there. Name them for one shell with `headerLabel` and `sidebarLabel`, or for the whole app with `words.AppShell` on `PsiProvider`; the prop wins. F8 goes to the notifications. `focusKey` changes F6 or turns it off. See [Two keys that move focus](/docs/get-started/focus/#two-keys-that-move-focus).
 
 ## Timing
 

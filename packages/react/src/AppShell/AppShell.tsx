@@ -46,9 +46,15 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * `frameTheme` it is `--psi-app-shell-frame-main-bg`. Focus
    * and an anchor's target stop below them. Banners taller than half of `main`,
    * as in a low or much zoomed window, scroll with the page. A `position:
-   * sticky` element of the page's own, such as a `Table`'s `stickyHeader`, goes
-   * under them. So does a menu that hangs out of a header of your own, unless its
-   * `z-index` is `var(--psi-z-nav)` or more; a `NavBar`'s does not.
+   * sticky` element of the page's own, such as a `Table`'s `stickyHeader`, stops
+   * against them (D225). A menu that hangs out of a header of your own goes
+   * under them, unless its `z-index` is `var(--psi-z-nav)` or more; a `NavBar`'s
+   * does not.
+   *
+   * Changed in 0.50.0: what is sticky in the page stops below the banners. It
+   * went under them, so take out an offset you added for that. A page with
+   * `height: 100%`, such as a `Split`, is as tall as what the banners leave; it was
+   * taller by their height.
    * @default false */
   stickyBanner?: boolean;
   /** The largest width of the page inside `main`, in px (D213). A wider `main`
@@ -157,6 +163,12 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * a digit does nothing where someone types. `null` turns both off,
    * for an app that needs the key or moves focus itself. @default "F6" */
   focusKey?: string | null;
+  /** What a screen reader says when F6 lands on the header (D225). Left out, it
+   * is `words.AppShell.headerLabel` of a `PsiProvider`, or `"Header"`. */
+  headerLabel?: string;
+  /** What a screen reader says when F6 lands on the sidebar (D225). Left out, it
+   * is `words.AppShell.sidebarLabel` of a `PsiProvider`, or `"Sidebar"`. */
+  sidebarLabel?: string;
   /** `id` of `<main>`, which a `SkipLink`'s `href` names (D88). @default "main" */
   mainId?: string;
   className?: string;
@@ -267,6 +279,8 @@ export function AppShell({
   sidebarTheme,
   sidebarId = "sidebar",
   focusKey = "F6",
+  headerLabel,
+  sidebarLabel,
   mainId = "main",
   onFocusReturn,
   className,
@@ -310,7 +324,13 @@ export function AppShell({
   const scrimRef = useRef<HTMLButtonElement>(null);
   const words = useWords("AppShell");
   // D171, D188: under a sidebar that lies over the page, F6 has nowhere to go.
-  const paneRef = useLatestRef({ showSidebar, overlaid, words, focusKey });
+  const paneRef = useLatestRef({
+    showSidebar,
+    overlaid,
+    focusKey,
+    headerLabel: headerLabel ?? words.headerLabel ?? "Header",
+    sidebarLabel: sidebarLabel ?? words.sidebarLabel ?? "Sidebar",
+  });
   const onFocusReturnRef = useLatestRef(onFocusReturn);
 
   useSidebarOverlay({ active: overlaid, sidebarRef, scrimRef, onClose: () => onSidebarOpenChange?.(false) });
@@ -389,9 +409,8 @@ export function AppShell({
       if (!target) return;
       e.preventDefault();
       // D207: the two stops with no name of their own say where focus is.
-      const { headerLabel = "Header", sidebarLabel = "Sidebar" } = paneRef.current.words;
-      if (target === headerRef.current) focusNamed(target, headerLabel);
-      else if (target === sidebarRef.current) focusNamed(target, sidebarLabel);
+      if (target === headerRef.current) focusNamed(target, paneRef.current.headerLabel);
+      else if (target === sidebarRef.current) focusNamed(target, paneRef.current.sidebarLabel);
       else target.focus();
     };
     doc.addEventListener("keydown", onKeyDown);

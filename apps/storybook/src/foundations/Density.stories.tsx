@@ -29,6 +29,7 @@ import { MenuRadioGroup } from "../../../../packages/react/src/Menu/MenuRadioGro
 import { MenuRadioItem } from "../../../../packages/react/src/Menu/MenuRadioItem.js";
 import { MenuSeparator } from "../../../../packages/react/src/Menu/MenuSeparator.js";
 import { MenuText } from "../../../../packages/react/src/Menu/MenuText.js";
+import { NavBar } from "../../../../packages/react/src/NavBar/NavBar.js";
 import { NavGroup } from "../../../../packages/react/src/NavTree/NavGroup.js";
 import { NavItem } from "../../../../packages/react/src/NavTree/NavItem.js";
 import { NavTree } from "../../../../packages/react/src/NavTree/NavTree.js";
@@ -199,6 +200,55 @@ function DenseScreenDemo() {
     </div>
   );
 }
+
+function FrameDemo() {
+  const [tab, setTab] = useState("deals");
+  return (
+    <AppShell
+      stickyBanner
+      banner={<Banner variant="neutral">Prices are delayed by 15 minutes.</Banner>}
+      header={
+        <NavBar
+          fluid
+          navLabel="Main"
+          brand={<a href="#top">Desk</a>}
+          actions={<Button variant="neutral">Account</Button>}
+        >
+          <a href="#dealing" aria-current="page">Dealing</a>
+          <a href="#orders">Orders</a>
+        </NavBar>
+      }
+      sidebar={
+        <NavTree aria-label="Desk">
+          <NavItem href="#prices" icon={<IconChartColumnBig />} current>Prices</NavItem>
+          <NavItem href="#blotter" icon={<IconScrollText />}>Blotter</NavItem>
+        </NavTree>
+      }
+    >
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabList aria-label="Book">
+          <Tab value="deals">Deals</Tab>
+          <Tab value="positions">Positions</Tab>
+        </TabList>
+        <TabPanel value="deals"><SizedTable /></TabPanel>
+        <TabPanel value="positions">Open positions.</TabPanel>
+      </Tabs>
+    </AppShell>
+  );
+}
+
+/** D225 — an app frame under compact: the header is 48px, and 12px stand
+ * between the tabs and their panel. */
+export const CompactFrame: Story = {
+  render: () => (
+    <div data-psi-density="compact">
+      <FrameDemo />
+    </div>
+  ),
+};
+
+/** D225 — the same frame at the default density: 64px, and 16px. */
+export const DefaultFrame: Story = { render: () => <FrameDemo /> };
 
 /** A trading-desk screen under compact: sidebar (entries and a group, with
  * icons), tabs, a panel with a form and a table. */
