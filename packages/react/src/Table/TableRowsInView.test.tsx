@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { memo, useState } from "react";
+import { StrictMode, memo, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Table } from "./Table.js";
@@ -219,6 +219,14 @@ describe("Table rows in a grid", () => {
     expect(document.activeElement!.closest("thead")).not.toBeNull();
     press("ArrowDown");
     expect(focused()).toBe("r0");
+  });
+
+  it("goes on where React runs its effects twice", () => {
+    render(<StrictMode><Many grid /></StrictMode>);
+    expect([...document.querySelectorAll("tr[data-row-id]")].slice(0, 3).map((row) => row.getAttribute("aria-rowindex"))).toEqual(["2", "3", "4"]);
+    enter();
+    press("ArrowDown");
+    expect(focused()).toBe("r1");
   });
 
   it("goes on from the row with the focus when that is out of view", () => {

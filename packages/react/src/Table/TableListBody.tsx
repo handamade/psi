@@ -187,6 +187,7 @@ export function useOuterRows(table: RefObject<HTMLTableElement | null>, body: Ta
   const on = list !== undefined;
   const warned = useRef(false);
   const listed = list?.rows.length ?? 0;
+  const numbered = useRef(new Set<Element>());
   const number = () => {
     if (!on) return;
     // An empty list may have a body that says so in its place.
@@ -206,6 +207,7 @@ export function useOuterRows(table: RefObject<HTMLTableElement | null>, body: Ta
       if (!past) before++;
       const place = String(count + (past ? listed : 0));
       if (row.getAttribute("aria-rowindex") !== place) row.setAttribute("aria-rowindex", place);
+      numbered.current.add(row);
     }
     if (outer.before !== before || outer.count !== count) setOuter({ before, count });
   };
@@ -234,10 +236,12 @@ export function useOuterRows(table: RefObject<HTMLTableElement | null>, body: Ta
   }, [on, table, body]);
   useLayoutEffect(() => {
     if (!on) return;
-    const el = table.current!;
+    // Those of the list are React's, which would not write them again.
+    const rows = numbered.current;
     return () => {
-      for (const row of el.rows) row.removeAttribute("aria-rowindex");
+      for (const row of rows) row.removeAttribute("aria-rowindex");
+      rows.clear();
     };
-  }, [on, table]);
+  }, [on]);
   return outer;
 }

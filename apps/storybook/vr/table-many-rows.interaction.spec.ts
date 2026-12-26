@@ -182,6 +182,37 @@ test("rows that turn out higher further on: one height, and the place is kept @i
   expect(await shown(page)).toMatchObject({ height: 25, misplaced: 0, empty: 0 });
 });
 
+test("a list that is filtered and scrolled to its start stays there, whatever height its rows turn out to have @interaction", async ({ page }) => {
+  await open(page, "higher-further-on");
+  await scrollTo(page, 40_000);
+  await page.getByRole("button", { name: "Leave out the first 1,990" }).click();
+  await twoFrames(page);
+  expect(await page.evaluate(() => document.querySelector("#storybook-root table")!.parentElement!.scrollTop)).toBe(0);
+  expect(await shown(page)).toMatchObject({ height: 25, misplaced: 0, empty: 0, total: 3010 });
+});
+
+test("another density moves no page that has scrolled past the table @interaction", async ({ page }) => {
+  await open(page, "higher-further-on");
+  const after = await page.evaluate(async () => {
+    const box = document.querySelector("#storybook-root table")!.parentElement!;
+    const room = document.createElement("div");
+    room.style.blockSize = "4000px";
+    document.body.append(room);
+    window.scrollTo(0, 1500);
+    const settle = () => new Promise((done) => setTimeout(done, 150));
+    await settle();
+    const seen: number[] = [];
+    for (const density of [null, "compact"]) {
+      if (density) box.setAttribute("data-psi-density", density);
+      else box.removeAttribute("data-psi-density");
+      await settle();
+      seen.push(Math.round(window.scrollY), box.scrollTop);
+    }
+    return seen;
+  });
+  expect(after).toEqual([1500, 0, 1500, 0]);
+});
+
 test("rows are drawn when something above the table goes away @interaction", async ({ page }) => {
   await open(page, "page");
   await page.getByRole("button", { name: "Close the filters" }).click();

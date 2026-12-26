@@ -126,6 +126,8 @@ export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, 
     const most = Math.max(...heights, same ? known.size : 0);
     const low = Math.min(...heights, same ? known.low : Infinity);
     if (same && Math.abs(most - known.size) < 0.01 && Math.abs(low - known.low) < 0.01) return false;
+    // An app may have scrolled in the same moment. The places are still the old ones.
+    if (same) seen.current = viewOf(el, clips.current);
     setMeasured({ size: most, low, rule, estimate: now.estimate });
     return Math.abs(most - now.size) >= 0.01;
   }, [root, evenBy]);
@@ -134,9 +136,14 @@ export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, 
     const el = root.current;
     if (!el) return;
     const now = latest.current;
+    let view = seen.current;
     // In a closed tab nothing has a height, and it opens where it was.
-    if (el.getBoundingClientRect().height > 0) seen.current = viewOf(el, clips.current);
-    const next = rangeInView({ ...seen.current, size: now.size, count: now.count }, now.range);
+    if (el.getBoundingClientRect().height > 0) {
+      view = viewOf(el, clips.current);
+      // Not while the rows have a new height and their places the old one.
+      if (now.known === null || now.known.rule === now.ruleIn(el)) seen.current = view;
+    }
+    const next = rangeInView({ ...view, size: now.size, count: now.count }, now.range);
     if (next === now.range) return;
     if (sync) flushSync(() => setRange(next));
     else setRange(next);
@@ -196,24 +203,27 @@ export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, 
   }, [root, look, measure]);
 
   // Another height for every row moves them all. The row that was at the top stays there,
-  // or the one with the focus where it was.
+  // or the one with the focus where it was. Only what scrolls the list is moved: a page
+  // around it was not moved by the rows either.
   const placedBy = useRef(size);
   useLayoutEffect(() => {
     const was = placedBy.current;
     placedBy.current = size;
     if (was === size) return;
     const { top, height } = seen.current;
+    const scroller = scrollers.current.find((box) => box.scrollHeight > box.clientHeight);
+    if (!scroller || (height <= 0 && scroller !== scroller.ownerDocument.scrollingElement)) return;
+    const now = viewOf(root.current!, clips.current).top;
+    // Someone has gone back to its start meanwhile.
+    if (top > 0 && now <= 0) return;
     const held = kept >= 0 && kept * was >= top - 1 && (kept + 1) * was <= top + height + 1;
     if (!held && top <= 0) return;
-    // By its lower edge in the lower half, so that it does not grow out of view.
-    const place = !held ? top / was : (kept + 0.5) * was > top + height / 2 ? kept + 1 : kept;
-    const wanted = top + place * (size - was);
-    for (const box of scrollers.current) {
-      const rest = wanted - viewOf(root.current!, clips.current).top;
-      if (Math.abs(rest) < 0.5) break;
-      box.scrollTo({ top: box.scrollTop + rest, behavior: "instant" });
-    }
-  }, [root, size, kept]);
+    // By its lower edge in the lower half, so that it does not grow out of view. A view
+    // past the end of the list stays as far past it.
+    const place = !held ? Math.min(top / was, count) : (kept + 0.5) * was > top + height / 2 ? kept + 1 : kept;
+    const rest = top + place * (size - was) - now;
+    if (Math.abs(rest) >= 0.5) scroller.scrollTo({ top: scroller.scrollTop + rest, behavior: "instant" });
+  }, [root, size, kept, count]);
 
   // Before the first paint, and when other rows are drawn. Not after every render: a
   // list that is sorted 60 times a second is not measured for it.

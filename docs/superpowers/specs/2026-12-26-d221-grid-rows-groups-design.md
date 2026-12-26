@@ -41,7 +41,7 @@ scope; the defaults below are this spec's. D221 was free on `main` and every rem
 - **Row height**: one for every row, that of the highest one drawn. In compact density a row with a 24px button is 25px high and
   one without is 24, and 5,000 of those would be 5,000px out: the lower rows are given the pixel. It only grows, until the density or the size changes: a height that followed
   what is in view would change what is in view, and flip between the two.
-- **The place is kept** when the height changes: the row at the top stays there, or the one with the focus where it was.
+- **The place is kept** when the height changes: the row at the top stays there, or the one with the focus where it was. Only the first scroller around the list is moved for it.
   `rowHeight`, in px, sets it instead, for rows taller than the size's own.
 - **A cell's text stays on one line**, and with `layout="fixed"` it ends in an ellipsis, because a cell that wraps would make its row
   higher than the others.

@@ -265,23 +265,31 @@ export const Page: Story = {
 export const HigherFurtherOn: Story = {
   tags: ["no-vr"],
   render: function Render() {
-    const ids = React.useMemo(() => DEALS.map((d) => d.id), []);
+    const [ids, setIds] = React.useState(() => DEALS.map((d) => d.id));
+    const box = React.useRef<HTMLDivElement>(null);
+    const filter = () => {
+      box.current!.scrollTop = 0;
+      setIds((all) => all.slice(1990));
+    };
     return (
-      <TableContainer maxBlockSize={400} style={{ inlineSize: 720 }} data-psi-density="compact">
-        <Table aria-label="Deals" grid rows={ids} layout="fixed" stickyHeader>
-          <TableHead>
-            <TableRow><TableHeaderCell>Deal</TableHeaderCell><TableHeaderCell>Action</TableHeaderCell></TableRow>
-          </TableHead>
-          <TableBody>
-            {(id, index) => (
-              <TableRow>
-                <TableCell rowHeader>{id}</TableCell>
-                <TableCell>{index >= 2000 && <Button>Close</Button>}</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <Stack gap={16} align="start">
+        <Button onClick={filter}>Leave out the first 1,990</Button>
+        <TableContainer ref={box} maxBlockSize={400} style={{ inlineSize: 720 }} data-psi-density="compact">
+          <Table aria-label="Deals" grid rows={ids} layout="fixed" stickyHeader>
+            <TableHead>
+              <TableRow><TableHeaderCell>Deal</TableHeaderCell><TableHeaderCell>Action</TableHeaderCell></TableRow>
+            </TableHead>
+            <TableBody>
+              {(id) => (
+                <TableRow>
+                  <TableCell rowHeader>{id}</TableCell>
+                  <TableCell>{Number(id.slice(2)) > 3000 && <Button>Close</Button>}</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Stack>
     );
   },
 };
