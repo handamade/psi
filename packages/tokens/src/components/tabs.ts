@@ -12,6 +12,10 @@
  * arrow-width (D182) is the arrow over a list that scrolls, and what the list
  * keeps clear for it. 24px, the smallest target WCAG 2.5.8 allows.
  *
+ * panel-gap (D225) is the space between a horizontal list and its panel, and
+ * nothing else's: it was `gap` on the root, which an app could not lower without
+ * the tabs. Compact density lowers it.
+ *
  * fg-disabled is deliberately NOT contrast-gated. Disabled text is exempt from
  * WCAG 1.4.3, and gating it would force a contrast that defeats the
  * affordance — the same reasoning behind Menu's item-fg-disabled, which binds
@@ -25,6 +29,7 @@ export const tabsVars: Record<string, string> = {
   "list-border": "var(--psi-border-faint)",
   "bar-gap": "var(--psi-space-12)",
   "arrow-width": "var(--psi-space-24)",
+  "panel-gap": "var(--psi-space-16)",
   "focus-ring": "var(--psi-border-focus)",
   "24-height": "var(--psi-control-24-height)",
   "24-padding-x": "var(--psi-control-24-padding-inline)",

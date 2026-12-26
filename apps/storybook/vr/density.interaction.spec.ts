@@ -297,7 +297,7 @@ const restOf = (page: Page, scope: string) =>
 
 test("the rest of compact: tags, gaps, Combobox, messages and charts @interaction", async ({ page }) => {
   await page.goto(REST, { waitUntil: "networkidle" });
-  // Six rows of bars, whose number sets this chart's height, the same in both.
+  // Six rows of bars, whose number sets the drawing's height, the same in both.
   const { across } = await restOf(page, "default");
   expect(across).toBeGreaterThan(200);
   expect(await restOf(page, "default")).toEqual({
@@ -312,8 +312,9 @@ test("the rest of compact: tags, gaps, Combobox, messages and charts @interactio
     fieldGap: "16px", fieldGap24: "24px", gridGap: "12px", gridGap16: "16px",
     combobox: 24, combobox32: 32, multiple: 24, arrow: 24, arrowHeight: 24, slotWidths: [24], ellipsis: "12px", cursorPager: 24,
     banner: "8px 12px", alert: "8px 12px", toast: "8px 12px", message: "14px",
-    // The chart keeps the height it is given; its axes take less of it.
-    chart: 280, across, barPlot: "translate(40,6)", linePlot: "translate(40,6)", chartRow: 24, chartTable: "default",
+    // The drawing keeps the height it is given; its axes take less of it, and it
+    // stands 4px closer to the title's bar (D225).
+    chart: 276, across: across - 4, barPlot: "translate(40,6)", linePlot: "translate(40,6)", chartRow: 24, chartTable: "default",
   });
 });
 
@@ -389,4 +390,97 @@ test("a dialog and a menu take less room in compact @interaction", async ({ page
   await page.goto("/iframe.html?id=foundations-density--compact-menu&globals=theme:light", { waitUntil: "networkidle" });
   const items = await page.locator("[role=menu] [role^=menuitem]").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
   expect(new Set(items)).toEqual(new Set([28]));
+});
+
+/** D225 — the app frame: the header's row, what starts under it, and the space
+ * between the tabs and their panel. */
+const frame = (page: Page) =>
+  page.evaluate(() => {
+    const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
+    const bar = document.querySelector("header")!.getBoundingClientRect();
+    const list = document.querySelector("[role=tablist]")!;
+    const tabs = [...list.querySelectorAll("[role=tab]")].map((t) => t.getBoundingClientRect());
+    return {
+      row: document.querySelector("header > div")!.getBoundingClientRect().height,
+      main: top("#main") - bar.bottom,
+      sidebar: top("#sidebar") - bar.bottom,
+      banner: top("[data-psi-app-shell-banner]") - bar.bottom,
+      panel: top("[role=tabpanel]:not([hidden])") - list.getBoundingClientRect().bottom,
+      between: tabs[1]!.left - tabs[0]!.right,
+    };
+  });
+
+const FRAME = (id: string, theme = "light") => `/iframe.html?id=foundations-density--${id}&globals=theme:${theme}`;
+
+test("compact lowers a NavBar to 48px, and the frame starts under it (D225) @interaction", async ({ page }) => {
+  for (const [id, row] of [["default-frame", 64], ["compact-frame", 48]] as const) {
+    await page.goto(FRAME(id), { waitUntil: "networkidle" });
+    const f = await frame(page);
+    expect(f.row, id).toBe(row);
+    expect([f.main, f.sidebar, f.banner], id).toEqual([0, 0, 0]);
+  }
+});
+
+test("a bar's height an app sets wins in compact: on the density's element and on the bar (D225) @interaction", async ({ page }) => {
+  await page.goto(FRAME("compact-frame"), { waitUntil: "networkidle" });
+  for (const sel of ["[data-psi-density]", "header"]) {
+    const rule = await page.addStyleTag({ content: `${sel} { --psi-navbar-height: 72px; }` });
+    const f = await frame(page);
+    expect(f.row, sel).toBe(72);
+    expect([f.main, f.sidebar], sel).toEqual([0, 0]);
+    await rule.evaluate((el) => el.parentNode?.removeChild(el));
+  }
+  expect((await frame(page)).row).toBe(48);
+  // data-psi-density="default" undoes compact, and not a height set above it.
+  const [html, inner] = await page.evaluate(() => {
+    const row = () => document.querySelector("header > div")!.getBoundingClientRect().height;
+    const cell = document.querySelector("header")!.parentElement!;
+    cell.dataset.psiDensity = "default";
+    const inner = row();
+    document.querySelector<HTMLElement>("[data-psi-density=compact]")!.removeAttribute("data-psi-density");
+    document.documentElement.style.setProperty("--psi-navbar-height", "56px");
+    return [row(), inner];
+  });
+  expect(inner).toBe(64);
+  expect(html).toBe(56);
+});
+
+test("compact puts 12px under a tab list, and --psi-tabs-panel-gap moves the panel alone (D225) @interaction", async ({ page }) => {
+  await page.goto(FRAME("default-frame"), { waitUntil: "networkidle" });
+  const plain = await frame(page);
+  expect(plain.panel).toBe(16);
+  await page.addStyleTag({ content: "#main { --psi-tabs-panel-gap: 4px; }" });
+  expect(await frame(page)).toEqual({ ...plain, panel: 4 });
+  await page.goto(FRAME("compact-frame"), { waitUntil: "networkidle" });
+  expect((await frame(page)).panel).toBe(12);
+});
+
+test("the density guide's column width holds eight digits and the padding in both densities (D225) @interaction", async ({ page }) => {
+  await page.goto(GALLERY, { waitUntil: "networkidle" });
+  const read = (id: string) =>
+    page.locator(`[data-testid="${id}"] [data-testid="table"]`).evaluate((table) => {
+      const td = table.querySelector("tbody td[data-numeric]")!;
+      const css = getComputedStyle(td);
+      const wide = (parent: Element, style: string, words = "") => {
+        const probe = document.createElement("span");
+        probe.style.cssText = `position:absolute;white-space:nowrap;${style}`;
+        probe.textContent = words;
+        parent.append(probe);
+        const { width } = probe.getBoundingClientRect();
+        probe.remove();
+        return width;
+      };
+      return {
+        // The `width` of a TableHeaderCell is worked out in the header's own font.
+        column: wide(table.querySelector("thead th[data-numeric]")!, "inline-size:calc(8ch + 2 * var(--psi-table-default-cell-padding-x))"),
+        cell: wide(td, "", "12345678") + parseFloat(css.paddingInlineStart) + parseFloat(css.paddingInlineEnd),
+      };
+    });
+  const [plain, compact] = [await read("default"), await read("compact")];
+  for (const { column, cell } of [plain, compact]) {
+    expect(column + 0.5).toBeGreaterThanOrEqual(cell);
+    // And no more than a digit's width to spare.
+    expect(column - cell).toBeLessThan(10);
+  }
+  expect(compact.column).toBeLessThan(plain.column - 15);
 });
