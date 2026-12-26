@@ -55,7 +55,7 @@ const MAX_STOPS = 40;
 test.describe.configure({ mode: "parallel" });
 
 for (const s of stories) {
-  test(`${s.id} draws the shared ring on every tab stop @interaction`, SWEEP, async ({ page }) => {
+  test(`${s.id} draws the shared ring on every tab stop @interaction`, s.id.startsWith("data-table-grid--") ? {} : SWEEP, async ({ page }) => {
     // Input and Select transition their outline; reduced motion zeroes the
     // duration tokens (D30), so the computed value is the settled one.
     await page.emulateMedia({ reducedMotion: "reduce" });
