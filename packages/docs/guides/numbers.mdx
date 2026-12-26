@@ -119,13 +119,13 @@ The axis then marks round times, and the date where the day changes. A line of a
 const closed = [
   { from: "16:30", to: "08:00" }, // every night
   { days: [6, 0] }, // Saturday and Sunday
-  { from: "2026-04-03T08:00+01:00", to: "2026-04-03T16:30+01:00" }, // Good Friday
+  { from: "2026-04-03", to: "2026-04-04" }, // Good Friday
 ];
 
 <LineChart data={data} label="Share price" x="at" series={["price"]} spacing="time" closed={closed} />;
 ```
 
-An entry with clock times holds every week, on the time column's own clock, and follows it when the clocks change. `days` counts from 0 for Sunday, and names the day a span begins on. Spans that touch become one, so a foreign-exchange weekend is `[{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }]` with a `timeZone` of `America/New_York`.
+`to` is when the market opens again, so a day off ends on the day after it. An entry with clock times holds every week, on the time column's own clock, and follows it when the clocks change. `days` counts from 0 for Sunday, and names the day a span begins on. Spans that touch become one, so a foreign-exchange weekend is `[{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }]` with a `timeZone` of `America/New_York`.
 
 A chart by the day takes the same `closed`. There, `{ days: [6, 0] }` puts Friday beside Monday with no mark, and the axis names weeks, months or years.
 

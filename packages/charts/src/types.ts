@@ -18,7 +18,7 @@ export interface Column extends ValueFormat {
   key: string;
 }
 
-/** Hours without rows that a chart cuts out, such as a night on an exchange (D214). Each end is written like a cell of the time column: an ISO date and time, or milliseconds since 1970. Without an offset it is read on that column's clock. */
+/** Time without rows that a chart leaves out, such as a night on an exchange or a public holiday (D214). Each end is written like a cell of the time column: an ISO date, a date and time, or milliseconds since 1970. Without an offset it is read on that column's clock. `to` is when it opens again, so a day off is `{ from: "2026-12-25", to: "2026-12-26" }`. */
 export interface TimeSpan {
   from: string | number;
   to: string | number;
@@ -27,7 +27,7 @@ export interface TimeSpan {
 /** Hours that are closed every week, on the time column's clock (D224): `{ from: "17:00", to: "08:00" }` is every night, `{ days: [6, 0] }` every weekend, and `[{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }]` from Friday 17:00 to Sunday 17:00. They follow the clock when it changes. Spans that touch are one. */
 export interface WeeklyHours {
   /** The days it starts on, 0 for Sunday to 6 for Saturday. Unset: every day. */
-  days?: readonly (0 | 1 | 2 | 3 | 4 | 5 | 6)[];
+  days?: readonly number[];
   /** When it closes, as "17:00". Unset: where the day begins. */
   from?: string;
   /** When it opens again, as "08:00": on the next day when it is not after `from`. Unset: where the day ends. */
@@ -88,7 +88,9 @@ export interface ChartProps {
   spacing?: "even" | "time";
   /** With `spacing="time"`: time to leave out, such as nights and weekends (D214). Each entry is one span of time, or hours of every week (`WeeklyHours`), which holds for as long as the chart runs. A span with a row inside it is not cut, and time without rows that is not listed keeps its real width.
    *
-   * Between hours, each cut is drawn a little wider than one step, with two strokes on the axis; where strokes would be closer than 8px, some are left out. One that is no wider than its cut would be keeps its width and has no strokes, and the line still breaks there. Between days, a closed day takes no room at all: Friday stands beside Monday and the line runs on. Only whole days count there. */
+   * Between hours, each cut is drawn a little wider than one step, with two strokes on the axis; where strokes would be closer than 8px, some are left out. One that is no wider than its cut would be keeps its width and has no strokes, and the line still breaks there. Between days, a closed day takes no room at all: Friday stands beside Monday and the line runs on. Only whole days count there.
+   *
+   * Changed in 0.50.0: the list also takes `WeeklyHours`, whose `from` and `to` are optional. Code that reads them out of this prop's type checks for `undefined`. */
   closed?: (TimeSpan | WeeklyHours)[];
   /** A comparison column, such as the previous period, drawn muted: dashed as a line, outlined as a bar. Only with one series, and not in a stacked chart. */
   compare?: string;

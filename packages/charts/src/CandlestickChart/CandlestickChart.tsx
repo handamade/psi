@@ -1,6 +1,6 @@
 import { scaleLinear, scalePoint } from "@visx/scale";
 import type { ReactElement } from "react";
-import { candleForm, candlePath, crisp, moveOf, type Move, type Prices } from "../internal/candle";
+import { candleForm, candlePath, candleRoom, crisp, moveOf, type Move, type Prices } from "../internal/candle";
 import { ChartFrame } from "../internal/ChartFrame";
 import { categoryTitle } from "../internal/chartData";
 import { checkData } from "../internal/checkData";
@@ -62,7 +62,7 @@ function checkPrices(data: TypedTable, keys: Record<(typeof PARTS)[number], stri
   return row < 0 ? [] : [{ once: "prices", text: `Psi charts: row ${row} opens or closes outside its own low and high. Its candle covers all four prices.` }];
 }
 
-/** A price by steps of time (D224): each candle's body runs from the open to the close and its wick from the low to the high. A body that rose is hollow and one that fell is filled, in the market's colours for up and down, which `data-psi-direction` sets; an unchanged price is a dash across the wick. The value axis fits the prices and never starts at zero for its own sake. A row without all four prices draws nothing. With less than about 4px for each row, a candle is a line, thicker where the price fell, and under 2px a line in one colour from low to high: longer steps, a week instead of a day, show more. One tab stop: arrow keys read each candle through PointTooltip's live region. Switches to a ChartTable. */
+/** A price by steps of time (D224): each candle's body runs from the open to the close and its wick from the low to the high. A body that rose is hollow and one that fell is filled, in the market's colours for up and down, which `data-psi-direction` sets; an unchanged price is a dash across the wick. The value axis fits the prices and never starts at zero for its own sake. A row without all four prices draws nothing. With less than 4px for each row, a candle is a line, thicker where the price fell, and under 2px a line in one colour from low to high: longer steps, a week instead of a day, show more. One tab stop: arrow keys read each candle through PointTooltip's live region. Switches to a ChartTable. */
 export function CandlestickChart(props: CandlestickChartProps) {
   const { data, label, x, titleAs = "span" } = props;
   const keys = { open: props.open ?? "open", high: props.high ?? "high", low: props.low ?? "low", close: props.close ?? "close" };
@@ -76,7 +76,6 @@ export function CandlestickChart(props: CandlestickChartProps) {
   const [measureRef, width] = useChartWidth(props.width);
   const [layoutRef, space] = useChartLayout();
   const top = space.plotPadding;
-  const right = space.plotPadding;
   const rows = data.rows;
   const active = useActivePoint(rows.length);
   const xCol = column(data, x);
@@ -94,6 +93,7 @@ export function CandlestickChart(props: CandlestickChartProps) {
   const py = scaleLinear<number>({ domain: valueDomain(values, valueCol, formats, true), range: [plotH, 0], nice: true });
   const axis = valueAxis(py, valueCol, formats, true, space.tickGap);
   const left = Math.max(space.axisWidth, axis.room);
+  const right = space.plotPadding - candleRoom(rows.length, width - left - space.plotPadding, space.plotPadding);
   const plotW = Math.max(0, width - left - right);
 
   const px = scalePoint<string>({ domain: rows.map((_, i) => String(i)), range: [0, plotW], padding: 0.5 });

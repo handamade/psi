@@ -209,7 +209,7 @@ describe("days (D224)", () => {
     const say = (closed: (TimeSpan | WeeklyHours)[]) => texts(read(weekdays(2), { closed }).warnings);
     expect(say([{ days: [1, 2] }])).toEqual([expect.stringContaining("a row on every one of their days")]);
     expect(say([{ from: "2026-03-10", to: "2026-03-11" }])).toEqual([expect.stringContaining("row 6 is inside")]);
-    expect(say([{ days: [7 as 6] }])).toEqual([expect.stringContaining("cannot be read")]);
+    expect(say([{ days: [7] }])).toEqual([expect.stringContaining("cannot be read")]);
     expect(say([weekend, { from: "2026-12-25", to: "2026-12-26" }])).toEqual([]);
   });
 });
@@ -257,4 +257,36 @@ describe("hours closed every week (D224)", () => {
   it("that no clock shows are named", () => {
     for (const bad of [{ from: "25:00" }, { days: [] }, { from: "9:75", to: "10:00" }, { from: "24:00" }]) expect(texts(read(day(2), { closed: [bad] }).warnings)).toEqual([expect.stringContaining("cannot be read")]);
   });
+});
+
+describe("a first row that is no real time (D224)", () => {
+  const weekly: WeeklyHours[] = [{ from: "17:00", to: "08:00" }, { days: [6, 0] }];
+  it("draws the rows without the timetable, at once, and says why", () => {
+    const start = performance.now();
+    for (const [cells, column] of [
+      [["0001-01-01", "2026-03-02", "2026-03-03"], { grain: "day" }],
+      [[0, Date.UTC(2026, 2, 2, 9), Date.UTC(2026, 2, 2, 10)], { grain: "hour", timeZone: "Europe/London" }],
+      [["0001-01-01T00:00Z", "2026-03-02T09:00Z"], { grain: "hour" }],
+    ] as [(string | number)[], Partial<Column>][]) {
+      const { times, warnings } = read(cells, { column, closed: weekly });
+      expect(times!.closed).toEqual([]);
+      expect(texts(warnings)).toEqual(Array(2).fill(expect.stringContaining("Is the first row's time a real one?")));
+      expect(timeScale(times!, 400).at(cells.length - 1)).toBeLessThanOrEqual(400);
+    }
+    // It took seconds, or threw, when each night of 2,000 years was a span.
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+  it("leaves room for eighty years of days", () => {
+    const cells = Array.from({ length: 29_000 }, (_, d) => Date.UTC(1946, 0, 7 + d)).filter((t) => ![0, 6].includes(new Date(t).getUTCDay())).map((t) => new Date(t).toISOString().slice(0, 10));
+    const { times, warnings } = read(cells, { column: { grain: "day" }, closed: [{ days: [6, 0] }] });
+    expect(warnings).toEqual([]);
+    const scale = timeScale(times!, cells.length);
+    expect(scale.at(20_000) - scale.at(19_999)).toBeCloseTo(1);
+  });
+});
+
+it("a span that ends where it starts is told how to write a day (D224)", () => {
+  const cells = ["2026-12-23", "2026-12-24", "2026-12-28"];
+  expect(texts(read(cells, { column: { grain: "day" }, closed: [{ from: "2026-12-25", to: "2026-12-25" }] }).warnings)).toEqual([expect.stringContaining("the day after, for a whole day")]);
+  expect(read(cells, { column: { grain: "day" }, closed: [{ from: "2026-12-25", to: "2026-12-26" }] }).times!.closed).toHaveLength(1);
 });

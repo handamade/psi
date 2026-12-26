@@ -25,8 +25,14 @@ export const TileCompact: Story = {
   decorators: [(Story) => <div data-psi-density="compact" style={{ width: 300 }}><Story /></div>],
 };
 
-/** A year of days. The weekends are left out, and Christmas Day, which has no row, stays a gap. */
-export const YearOfDays: Story = { args: { data: yearOfDays, label: "Share price", spacing: "time", closed: weekends, width: 1120, height: 400 } };
+/** Forty weeks of days, large. The weekends are left out. */
+export const ManyDays: Story = { args: { data: { ...yearOfDays, rows: yearOfDays.rows.slice(0, 200) }, label: "Share price", spacing: "time", closed: weekends, width: 960, height: 400 } };
+
+/** A year of days. The weekends are left out, and Christmas Day, which has no row, stays a gap. `no-vr`: it is wider than the page those pictures are taken of, and `ManyDays` looks like it. */
+export const YearOfDays: Story = {
+  tags: ["no-vr"],
+  args: { data: yearOfDays, label: "Share price", spacing: "time", closed: weekends, width: 1120, height: 400 },
+};
 
 /** The same year with about 2px for each day: a line for each candle, thicker where the price fell. */
 export const YearNarrow: Story = { args: { data: yearOfDays, label: "Share price", spacing: "time", closed: weekends } };

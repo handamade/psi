@@ -50,6 +50,7 @@ test("the arrow keys read a chart by the minute @interaction", async ({ page }) 
 
 for (const id of ["linechart--intraday", "linechart--several-days", "linechart--days-without-weekends", "candlestickchart--intraday", "candlestickchart--tile-compact", "candlestickchart--year-of-days", "candlestickchart--year-tile"]) {
   test(`the time labels stand apart and inside the chart, ${id} @interaction`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
     await open(page, id);
     const { labels, end } = await plot(page).evaluate((el) => ({
       labels: [...el.querySelectorAll('text[text-anchor="middle"]')].map((t) => ({ text: t.textContent, l: t.getBoundingClientRect().left, r: t.getBoundingClientRect().right })),
@@ -281,9 +282,9 @@ test("forced colours keep a rise hollow and a fall filled (D224) @interaction", 
 test("candles do not touch, and a hollow one is open inside, at every pixel of a tile (D224) @interaction", async ({ page }) => {
   await open(page, "candlestickchart--tile");
   const boxes = await plot(page).locator("path[data-move]").evaluateAll((all) =>
-    all.map((el) => { const b = (el as SVGPathElement).getBBox(); return { move: (el as SVGPathElement).dataset.move, l: b.x - 0.5, r: b.x + b.width + 0.5 }; }),
+    all.map((el) => { const b = (el as SVGPathElement).getBBox(); const move = (el as SVGPathElement).dataset.move; const stroke = move === "same" ? 0 : 0.5; return { move, l: b.x - stroke, r: b.x + b.width + stroke }; }),
   );
-  // An unchanged price's dash ends where a body's stroke does.
-  for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.l - boxes[i - 1]!.r).toBeGreaterThanOrEqual(boxes[i]!.move === "same" || boxes[i - 1]!.move === "same" ? 0 : 1);
+  // The box is without the stroke, which widens a body by half a pixel each side and leaves a dash as long as it is.
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.l - boxes[i - 1]!.r).toBeGreaterThanOrEqual(1);
   for (const box of boxes.filter((b) => b.move === "up")) expect(box.r - box.l).toBeGreaterThanOrEqual(3);
 });

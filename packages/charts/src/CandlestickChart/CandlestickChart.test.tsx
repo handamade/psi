@@ -43,9 +43,15 @@ describe("the candles (D224)", () => {
   });
   it("stand side by side, 60 of them in a tile 300px wide", () => {
     render(<CandlestickChart {...five} />);
-    const boxes = candles().map((c) => [...c.getAttribute("d")!.matchAll(/[MH]([\d.]+)/g)].map((m) => Number(m[1])));
+    // The stroke adds half a pixel on each side of a body; a dash is as long as it is written.
+    const boxes = candles().map((c) => {
+      const stroke = c.getAttribute("data-move") === "same" ? 0 : 0.5;
+      const { left, right } = pathBox(c);
+      return { left: left - stroke, right: right + stroke };
+    });
     expect(boxes).toHaveLength(60);
-    for (let i = 1; i < boxes.length; i++) expect(Math.min(...boxes[i]!)).toBeGreaterThan(Math.max(...boxes[i - 1]!));
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.left - boxes[i - 1]!.right).toBeGreaterThanOrEqual(1);
+    expect(boxes.at(-1)!.right).toBeLessThanOrEqual(300 - 56);
   });
   it("become lines, then one range in one colour with a warning, as they run out of room", () => {
     const warn = warned();

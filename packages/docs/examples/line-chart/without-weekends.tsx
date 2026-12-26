@@ -15,7 +15,7 @@ const prices: TypedTable = {
   })).filter(({ date }, day) => day % 7 < 5 && date !== "2026-04-03" && date !== "2026-04-06"),
 };
 
-/** Friday stands beside Monday. The two holidays are not listed, so they stay a gap in the line. */
+/** Friday stands beside Monday. The two holidays are not listed, so they stay a gap; { from: "2026-04-03", to: "2026-04-04" } would leave out the first. */
 const closed: WeeklyHours[] = [{ days: [6, 0] }];
 
 export default function LineChartWithoutWeekends() {

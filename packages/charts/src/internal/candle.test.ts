@@ -1,24 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { bodyWidth, candleForm, candlePath, crisp, moveOf, type Prices } from "./candle";
+import { bodyWidth, candleForm, candlePath, candleRoom, crisp, moveOf, type Prices } from "./candle";
 
 /** Places on the value axis, which grow downwards: this one rose. */
 const rise: Prices = { high: 10, close: 20, open: 60, low: 80 };
 const fall: Prices = { ...rise, open: 20, close: 60 };
 
 describe("the form of a candle (D224)", () => {
-  it("is whole from 3.75px, then a line, then its range", () => {
-    expect([20, 3.75, 3.7, 2, 1.99, 0].map(candleForm)).toEqual(["candle", "candle", "line", "line", "range", "range"]);
+  it("is whole from 4px, then a line, then its range", () => {
+    expect([20, 3.9999999, 3.9, 2, 1.99, 0].map(candleForm)).toEqual(["candle", "candle", "line", "line", "range", "range"]);
   });
-  it("has a body of odd width, from 3 to 17px, that never touches the next", () => {
-    for (let slot = 3.75; slot < 60; slot += 0.25) {
+  it("has a body of odd width, from 3 to 17px, with a pixel free before the next", () => {
+    for (let slot = 4; slot < 60; slot += 0.25) {
       const width = bodyWidth(slot);
       expect(width % 2).toBe(1);
       expect(width).toBeGreaterThanOrEqual(3);
       expect(width).toBeLessThanOrEqual(17);
-      // Crisp places are whole pixels apart, so the closest two are the slot rounded down.
-      expect(width).toBeLessThanOrEqual(Math.floor(slot));
+      const middles = Array.from({ length: 50 }, (_, i) => crisp(slot * (i + 0.5)));
+      for (let i = 1; i < middles.length; i++) expect(middles[i]! - middles[i - 1]! - width).toBeGreaterThanOrEqual(1);
     }
   });
+});
+
+it("takes from the padding only what gives every candle its least room (D224)", () => {
+  expect(candleRoom(60, 236, 8)).toBe(4);
+  expect(candleRoom(59, 236, 8)).toBe(0);
+  expect(candleRoom(70, 236, 8)).toBe(0);
 });
 
 describe("the path of a candle (D224)", () => {

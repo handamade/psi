@@ -31,9 +31,10 @@ the defaults below are this spec's. D224 was checked free on `main` and every re
 - **A body is at least 3px tall,** or hollow and filled look the same when the price has hardly moved.
 - **A row that lacks one of the four prices draws nothing.** Its place stays free. The tooltip, the spoken line and the table say
   what is there. Nothing is made up from the neighbours.
-- **More candles than room: the candle gets simpler, and rows are never joined.** With 3.75px or more for each it is whole. From
+- **More candles than room: the candle gets simpler, and rows are never joined.** With 4px or more for each it is whole, with a free pixel beside it. From
   2px it is a line from high to low, 2px wide where the price fell. Under 2px it is that line in one neutral colour, and a
   development build says to pass longer steps. Joining days into weeks is a sum over the data, and Psi draws what it is given.
+- **The end of the plot gives up its padding, 8px, when that gives every candle its 4px.** 60 candles in a chart 300px wide need 4px more than the plot has, and that is the size this chart is for.
 - **A candle is drawn on whole pixels,** 1px lines and a body of odd width, so the wick is in its middle and nothing blurs.
 - **The value axis always fits the prices.** There is no `valueRange`: from zero, every candle would be a dot.
 - **The step that is still running looks like the others.** Its time says "(so far)" in the tooltip, the spoken line and the table. A dashed
@@ -51,6 +52,7 @@ the defaults below are this spec's. D224 was checked free on `main` and every re
   and a mark for each would be a pattern along the axis. Between hours a cut keeps its 16px and its marks.
 - **Only whole days count.** A closed night does nothing on a chart by the day; hours that add up to a whole day leave it out.
 - **A day without a row that nobody called closed stays a gap,** and the line breaks there. A public holiday is an entry of its own.
+- **`to` is when it opens again,** as with hours, so a day off is `{ from: "2026-12-25", to: "2026-12-26" }`. One that ends where it starts is told so in a development build.
 - **A closed day with a row is drawn.** The data wins, as in D214.
 - **Labels are the finest of days, weeks from Monday, fortnights, months, quarters and years that fits.** Each stands at the first open day of its stretch and names that day; January says the year.
 - **Days stay equally wide over a clock change:** a date has no hours.
@@ -65,6 +67,8 @@ the defaults below are this spec's. D224 was checked free on `main` and every re
 - **The times are on the column's clock** and follow it. In spring a time that the clock skips is the moment of the change; in autumn a time that comes twice
   is the first of the two.
 - **A night with a row in it is not cut, without a warning,** since late trading happens. When every one has a row inside, a development build says so and names the time zone as the likely cause.
+- **A timetable is worked out for 10 years of hours or 100 years of days at most.** A first row with a time that is not real, the year 1 or 1970, made thousands of
+  closed spans and took seconds. The chart now draws without the timetable, and a development build asks about that row.
 - Rejected: a calendar of exchanges and their holidays. It would be data that ages inside a design system.
 
 #### 4. `showTimeZone` in `formatValue` and `useFormat`
@@ -86,7 +90,7 @@ By a script over the four themes and the three directions, on the page and on a 
 
 The last is why the dash is a shape of its own and not a grey candle.
 
-COST
+One new price under a chosen candle, 60 candles, script, style and layout: 1.6 ms (median of 100, three runs, Chromium). One arrow key over a year of days, 260 candles: 2.2 ms.
 
 ## Out of scope
 

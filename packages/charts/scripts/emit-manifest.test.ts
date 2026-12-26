@@ -56,6 +56,7 @@ describe("charts manifest", () => {
     expect(types.map((t) => t.name)).toEqual(["TypedTable", "Column", "WeeklyHours"]);
     const fields = Object.fromEntries(types.flatMap((t) => t.fields.map((f) => [`${t.name}.${f.name}`, f])));
     expect(fields["TypedTable.rows"]!.type).toBe("Row[]");
+    expect(fields["WeeklyHours.days"]!.type).toBe("readonly number[]");
     expect(fields["Column.kind"]).toMatchObject({ type: '"label" | "time" | "money" | "count" | "rate" | "percent"', required: true });
     expect(fields["Column.grain"]!.type).toBe('"second" | "minute" | "hour" | "day" | "week" | "month" | "year"');
     expect(fields["Column.notation"]).toMatchObject({ type: '"standard" | "compact" | "short"', required: false, default: "standard" });

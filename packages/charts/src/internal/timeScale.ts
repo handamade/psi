@@ -55,6 +55,9 @@ const MARK_GAP = 8;
 /** Of the usual step. One missing row is a gap, and one that is late is not. */
 const GAP = 1.5;
 
+/** The longest stretch a timetable is worked out for, in days. A first row of the year 1, or of 1970 for a time that is missing, would make thousands of closed spans of nothing. */
+const LONGEST = { days: 36_600, hours: 3_660 };
+
 const UTC = { grain: "second", timeZone: "UTC" } as const;
 const quoted = (cell: Cell) => `"${String(cell)}"`;
 
@@ -157,19 +160,23 @@ export function readTimes(data: TypedTable, x: string, column: Column, formats: 
         say(WEEKLY_HELP);
         continue;
       }
+      if (last - first > LONGEST.hours * DAY) {
+        say(tooLong("10"));
+        continue;
+      }
       const all = weeklySpans(hours, dayOf(toWall(first)), dayOf(toWall(last)))
         .map((span) => ({ from: reached(span.from), to: reached(span.to) }))
         .filter((span) => span.to > span.from && within(span));
       const free = all.filter((span) => !occupied(span));
       if (all.length > 0 && free.length === 0) say("have a row inside every time, so nothing is cut. Is the column's time zone the right one?");
-      spans.push(...free);
+      for (const span of free) spans.push(span);
       continue;
     }
     const [from, to] = [read(entry.from), read(entry.to)];
     if (from === null || to === null) {
       say(`cannot be read, and is not cut. Write its ends as the cells of "${x}".`);
     } else if (to <= from) {
-      say("ends before it starts, and is not cut.");
+      say(from === to ? EMPTY : BACKWARDS);
     } else if (occupied({ from, to })) {
       warnings.push({ once: `closed ${entry.from} ${entry.to}`, text: `Psi charts: row ${instants.findIndex((t) => t !== null && t > from && t < to)} is inside ${spanName(entry)}, so the span is drawn at its real width.` });
     } else if (within({ from, to })) {
@@ -182,6 +189,10 @@ export function readTimes(data: TypedTable, x: string, column: Column, formats: 
 }
 
 const WEEKLY_HELP = 'cannot be read, and are not cut. Write them as { days: [6, 0] }, with 0 for Sunday, or { from: "17:00", to: "08:00" }.';
+
+const EMPTY = "ends where it starts, and is not cut. `to` is when it opens again: the day after, for a whole day.";
+const BACKWARDS = "ends before it starts, and is not cut.";
+const tooLong = (years: string) => `are not cut: the rows run over more than ${years} years. Is the first row's time a real one?`;
 
 const sayer = (warnings: DevWarning[], entry: TimeSpan | WeeklyHours) => (text: string) =>
   warnings.push({ once: `closed ${isWeekly(entry) ? JSON.stringify(entry) : `${entry.from} ${entry.to}`}`, text: `Psi charts: ${spanName(entry)} ${text}` });
@@ -208,11 +219,15 @@ function readDays(days: (number | null)[], x: string, column: Column, formats: F
         say(WEEKLY_HELP);
         continue;
       }
+      if (last - first > LONGEST.days * DAY) {
+        say(tooLong("100"));
+        continue;
+      }
       // From a week before, so that a label knows whether a month opens with the first row.
       const all = weeklySpans(hours, dayOf(first) - 7, dayOf(last));
       const shut = all.flatMap((span) => daysOf(whole(span)));
       if (shut.length > 0 && shut.every(stands)) say("have a row on every one of their days, so nothing is left out.");
-      spans.push(...all);
+      for (const span of all) spans.push(span);
       continue;
     }
     const [from, to] = [read(entry.from), read(entry.to)];
@@ -221,7 +236,7 @@ function readDays(days: (number | null)[], x: string, column: Column, formats: F
       continue;
     }
     if (to <= from) {
-      say("ends before it starts, and is not cut.");
+      say(from === to ? EMPTY : BACKWARDS);
       continue;
     }
     const row = daysOf(whole({ from, to })).find(stands);
@@ -280,14 +295,16 @@ export function timeScale(times: TimeRows, length: number): TimeScale {
   }
   const slot = step * perMs;
   const cutWidth = kept * perMs + own;
+  /** What all the cuts before each one take away. */
+  const starts = cuts.map((cut) => cut.from);
+  let sum = 0;
+  const gone = cuts.map((cut) => (sum += lengthOf(cut) * perMs - cutWidth) - (lengthOf(cut) * perMs - cutWidth));
   const x = (t: number) => {
-    let px = (t - first + step / 2) * perMs;
-    for (const cut of cuts) {
-      if (t <= cut.from) break;
-      const part = Math.min(1, (t - cut.from) / lengthOf(cut));
-      px -= part * (lengthOf(cut) * perMs - cutWidth);
-    }
-    return px;
+    const px = (t - first + step / 2) * perMs;
+    const k = firstFrom(starts, t) - 1;
+    if (k < 0) return px;
+    const long = lengthOf(cuts[k]!);
+    return px - gone[k]! - Math.min(1, (t - starts[k]!) / long) * (long * perMs - cutWidth);
   };
 
   const places = instants.map((t) => (t === null ? null : x(t)));
