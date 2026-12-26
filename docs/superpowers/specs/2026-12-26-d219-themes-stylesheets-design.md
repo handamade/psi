@@ -56,9 +56,12 @@ The charts' own rules are a file of their own already.
 - **The message says what cures it:** `… is 4.49 (need 4.5); to cure it, set overrides.fgAccent to token({ from: slot.accent,
   l: set(0.47), c: set(0.1298) })`. The value is the nearest that works, in steps of 0.01 of lightness, or of alpha for a colour
   that has one. It is tried before it is printed: the theme is put together with it and goes through the gate, and it counts
-  only if its own warning is gone and no other appeared. Where no such value is found, the message has no cure.
-- **For a component's own text** the cure is an entry in `componentOverrides`.
-- **`ThemeGateError` lists cures too**, once for each colour, at the end.
+  only if its own warning is gone, no other appeared, and no other colour that misses lost more than 0.1. Where no such value is
+  found, the message has no cure. Nor on a page no chart series can be solved for: there the page is what to change.
+- **For a component's own text** the cure is an entry in `componentOverrides`: the first one on the way to the colour that the theme set.
+  Where the theme set the text or its background and not the other, only that component's text moves.
+- **A neutral tint too thin to see** because the build thinned it under the theme's own pale `fgSecondary`: the cure is `fgSecondary`.
+- **`ThemeGateError` lists cures too**, once for each colour, at the end, and holds them in `cures`.
 - **`fgAccent` is solved for the backgrounds of an alert, in an app's theme that leaves it to Psi.** Darker on a light base, by
   hundredths, until every pair it is held to passes, as the label of a tag is. A theme that passes keeps its colour to the digit. Psi's
   own four do, so their files do not change. A theme that sets `fgAccent` keeps its own and gets the message.
@@ -125,6 +128,10 @@ A site of a dozen parts would save 25 kB gzip. If such an app asks, that is the 
 | One code for text on tints, in alerts and in the market | One, `contrast`, with `group`: a tool that lets contrast pass has one name to write |
 | Steps of a cure | 0.01, the step of every other solve |
 | Which token to suggest | The text's, never the background's: a background carries other text |
+
+**How often a cure is found:** 192 themes (8 accents, 8 pages, light and dark, the accent as Psi has it or 0.02 and 0.05 too pale). 63
+are refused and each names a cure. The others have 22 contrast warnings and each has a cure. The slowest took under half a
+second, and a theme with no miss takes about 10 ms.
 
 ## Out of scope
 

@@ -108,7 +108,7 @@ export function cureFinder(theme: CustomerTheme, built: Built, build: (theme: Cu
      * lets a hair through that the build then refuses. */
     const clear = (hex: string, alpha: number) => mine.every((m, i) => {
       const ground = grounds[i]!;
-      return contrastOf(alpha < 1 ? compositeHex(hex, alpha, ground) : hex, ground) >= m.minRatio - 0.25;
+      return contrastOf(alpha < 1 ? compositeHex(hex, alpha, ground) : hex, ground) >= m.minRatio * 0.95;
     });
 
     if (target.semantic) {
