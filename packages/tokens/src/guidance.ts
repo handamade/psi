@@ -128,7 +128,7 @@ export const guidance = {
     presets: "data-psi-direction on <html> or any element, beside data-psi-theme: green-up (default), red-up for markets where red means up, blue-up (blue and orange) for readers who cannot tell green from red. Tables and charts follow. Buy (blue) and sell (red) do not change with it.",
     meaning: "Colour is never the only sign: write +, − or an arrow, and the word Buy or Sell.",
     buttons: "Button variant=\"buy\" and variant=\"sell\" take these colours, tinted. They are for the two sides of a market, not for a purchase: Buy now in a shop is accent. The text says Buy or Sell.",
-    table: "TableCell takes tone, flash (pass the number: the cell flashes when it rises or falls) and bar (a share from 0 to 1 behind the text). Text over a bar takes the row's own colour or a tone, not --psi-fg-secondary.",
+    table: "TableCell takes tone, flash (pass the number: the cell flashes when it rises or falls) and bar (a share from 0 to 1 behind the text). Text over a bar takes the row's own colour or a tone, not --psi-fg-secondary. A blotter or a watch list that people work in is <Table grid>, with arrow keys between its cells; a wall of tiles takes useGridKeys().",
   },
   recipes: {
     mediaTint: "Apply .psi-media-tint to media elements; the brand defines --psi-media-tint. Hover/focus reveals true color over --psi-duration-450 --psi-ease-soft.",

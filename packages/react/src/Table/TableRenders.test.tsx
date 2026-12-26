@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { Profiler, createRef, memo, useState } from "react";
 import type { ProfilerOnRenderCallback, ReactElement } from "react";
 import { Table } from "./Table.js";
@@ -254,5 +254,43 @@ describe("a cell's own work", () => {
     const ref = createRef<HTMLTableCellElement>();
     show({ children: "EUR", ref });
     expect(ref.current?.tagName).toBe("TD");
+  });
+});
+
+/** D220: the keys work on the page, and a pinned cell gets its place from the
+ * table's own custom properties. */
+describe(`Table renders with grid and pinned columns (${N} memo rows, D220)`, () => {
+  const columns = [{ id: "name", visible: true, pinned: "start" as const }, { id: "value", visible: true, width: 90 }];
+  const controls: { set?: (fn: (items: Item[]) => Item[]) => void; tick?: () => void } = {};
+  function Harness() {
+    const [items, setItems] = useState(ITEMS);
+    const [, setTick] = useState(0);
+    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+    controls.set = setItems;
+    controls.tick = () => setTick((t) => t + 1);
+    return (
+      <Table grid columns={columns} selectable selected={selected} onSelectionChange={setSelected}>
+        <TableHead>
+          <TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Value</TableHeaderCell></TableRow>
+        </TableHead>
+        <TableBody>{items.map((item) => <Row key={item.id} rowId={item.id} item={item} rowHeader />)}</TableBody>
+      </Table>
+    );
+  }
+  const press = (key: string, init = {}) => fireEvent.keyDown(document.activeElement!, { key, ...init });
+
+  it("a move renders no row; a change, a new order and a selection render what they did", () => {
+    const { container } = render(<Harness />);
+    act(() => container.querySelector<HTMLElement>("[data-psi-table-grid-edge]")!.focus());
+    expect(step(() => ["ArrowDown", "ArrowRight", "ArrowDown", "End", "Home"].forEach((k) => press(k)))).toBe(0);
+    expect(step(() => controls.tick!())).toBe(0);
+    press("ArrowRight");
+    const cell = document.activeElement;
+    expect(cell!.closest("tr")!.dataset.rowId).toBe("r2");
+    expect(step(() => controls.set!((items) => items.map((it) => (it.id === "r2" ? { ...it, value: -1 } : it))))).toBe(1);
+    expect(step(() => controls.set!((items) => [...items].reverse()))).toBe(0);
+    expect(document.activeElement).toBe(cell);
+    expect(step(() => press(" ", { shiftKey: true }))).toBe(1);
+    expect([...rendered]).toEqual(["r2"]);
   });
 });

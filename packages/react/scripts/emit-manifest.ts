@@ -163,6 +163,7 @@ const HOOKS = [
   { name: "useFormat", file: "PsiProvider/useFormat.ts" },
   { name: "usePsiWords", file: "PsiProvider/words.ts" },
   { name: "useFieldControl", file: "Field/useFieldControl.ts" },
+  { name: "useGridKeys", file: "Grid/useGridKeys.ts" },
 ];
 
 interface HookMember {

@@ -38,7 +38,7 @@ export interface TableRowProps extends Omit<HTMLAttributes<HTMLTableRowElement>,
  * An open row is two `<tr>`s (D200): its own, with `data-expanded`, and one after
  * it with `data-psi-table-detail`. The other props land on the first. */
 export function TableRow({ rowId, selectLabel, detail, children, className, ref, ...rest }: TableRowProps) {
-  const { selectable, expandable } = useContext(TableRowsContext);
+  const { selectable, expandable, grid } = useContext(TableRowsContext);
   const store = useContext(TableStoreContext);
   // Subscribes to one number, this row's own state (D172, D200).
   const readState = useCallback(() => (rowId === undefined ? 0 : store.rowState(rowId)), [store, rowId]);
@@ -55,6 +55,7 @@ export function TableRow({ rowId, selectLabel, detail, children, className, ref,
   const detailId = `${offeredHeaderId}-detail`;
   const row = (
     <tr
+      {...(grid && selectable && rowId !== undefined && { "aria-selected": isSelected })}
       {...rest}
       ref={ref}
       className={[styles.row, isOpen && styles.rowOpen, className].filter(Boolean).join(" ")}

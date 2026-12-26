@@ -171,10 +171,13 @@ export const a11yMeta: Record<string, A11yEntry> = {
   },
   Grid: {
     keyboard: [
-      { keys: "Tab", behavior: "Skipped — Grid itself is not focusable; focus moves through its items in source order." },
+      { keys: "Tab", behavior: "Skipped — Grid itself is not focusable; focus moves through its items in source order. With useGridKeys (D220): one stop, at the button or link used last; fields keep a stop of their own." },
+      { keys: "With useGridKeys: arrow keys", behavior: "To the next button or link that way, as they are seen on the screen. Up and down keep to their column through a short row." },
+      { keys: "With useGridKeys: Home / End, Ctrl+Home / Ctrl+End", behavior: "The ends of the row; the first and the last of all." },
+      { keys: "With useGridKeys: Page Up / Page Down", behavior: "As many rows as fit in the view." },
     ],
     notes:
-      "A plain <div> with no role, or with as=\"ul\" / \"ol\" a list that says role=\"list\", because Safari drops the role from a list without markers (D193). It is not role=\"grid\": the arrow keys do nothing. The items fill the rows in source order, so reading and focus order match what is seen.",
+      "A plain <div> with no role, or with as=\"ul\" / \"ol\" a list that says role=\"list\", because Safari drops the role from a list without markers (D193). It is not role=\"grid\": the arrow keys do nothing unless useGridKeys adds them (D220), which sets no role either, so give the wall role=\"group\" and a name. When the tile with the focus goes away or its button is disabled, the wall itself takes the focus and the next arrow goes on from the same place. The items fill the rows in source order, so reading and focus order match what is seen.",
   },
   CardAction: {
     keyboard: [
@@ -293,9 +296,15 @@ export const a11yMeta: Record<string, A11yEntry> = {
     keyboard: [
       { keys: "Tab", behavior: "Reaches the header's buttons (select all, open all, one per sortable column), then each row's checkbox and open button, then the controls in its cells and in an open detail." },
       { keys: "Enter / Space", behavior: "On a row's open button: opens or closes the row's detail, focus stays (D200). On a header: asks for the next direction of that column." },
+      { keys: "With grid: Tab / Shift+Tab", behavior: "One stop: into the table at the cell used last, or the first cell of the first row, and out of it. Inside a cell that was entered: its next control, and from the last one out of the table." },
+      { keys: "With grid: arrow keys", behavior: "The next cell that way, header row included; they stop at the edges. Right to left, left and right follow what is seen." },
+      { keys: "With grid: Home / End, Ctrl+Home / Ctrl+End", behavior: "The first and last cell of the row; the first cell of the first row and the last cell of the last one." },
+      { keys: "With grid: Page Up / Page Down", behavior: "As many rows as fit in the view, less the sticky header." },
+      { keys: "With grid: Enter or F2, Escape or F2", behavior: "Into a cell with several controls, a field, or a control beside text; and back out to the cell. While inside, the arrow keys belong to the control." },
+      { keys: "With grid: Space, Shift+Space", behavior: "Space presses or ticks the control that has the focus. Shift+Space ticks the row from any of its cells, when the table is selectable." },
     ],
     notes:
-      "Native <table> markup, so a screen reader's table commands work. With expandable, a row with a detail gets a button named \"Details of row Acme\" (expandRowLabel, then the row header or the row's position); its name never changes and aria-expanded says the state. aria-controls is set only while the detail is in the page. The detail is a second <tr> after the row, with one cell across every column, so it is the next thing read. aria-sort is on the first sorted column only, as ARIA asks: with sorts, a column sorted second or later has none, and the button of every sorted column is described \"Sorted 2 of 3, descending\" (sortOrderLabel). A header that sorts one way and has nothing left to ask for is aria-disabled and stays a tab stop.",
+      "Native <table> markup, so a screen reader's table commands work. With expandable, a row with a detail gets a button named \"Details of row Acme\" (expandRowLabel, then the row header or the row's position); its name never changes and aria-expanded says the state. aria-controls is set only while the detail is in the page. The detail is a second <tr> after the row, with one cell across every column, so it is the next thing read. aria-sort is on the first sorted column only, as ARIA asks: with sorts, a column sorted second or later has none, and the button of every sorted column is described \"Sorted 2 of 3, descending\" (sortOrderLabel). A header that sorts one way and has nothing left to ask for is aria-disabled and stays a tab stop. With grid (D220) it is role=\"grid\", with aria-multiselectable when selectable and aria-selected on the rows. A cell with one button, link or checkbox and nothing else gives that control the focus, so Enter and Space work at once; any other cell takes the focus itself and is read whole. A menu's button opens with Enter, since Arrow Down goes to the next row. The focus stays on its cell while values change and when the rows get a new order. When its row is removed, also by a Dialog the row opened, the focus goes to the same column of the row now in its place, and when its button is disabled, to that button's cell: to the cell, not to a button, so that a key on its way does not press the button of another row. An open detail is one cell of its own row. Leave grid off a table that is only read: a grid takes over the table commands of a screen reader. Pinned columns change nothing in the markup or the reading order, and never cover the focused cell.",
   },
   TableCaption: {
     keyboard: [
@@ -306,7 +315,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   },
   TableContainer: {
     keyboard: [
-      { keys: "Tab", behavior: "A tab stop, so the region can be scrolled from the keyboard in every browser; draws the shared focus ring outside its frame." },
+      { keys: "Tab", behavior: "A tab stop, so the region can be scrolled from the keyboard in every browser; draws the shared focus ring outside its frame. Around a Table with grid it is none: the grid's keys scroll it (D220)." },
       { keys: "Arrow keys / Page Up / Page Down / Home / End", behavior: "Scroll the region while it has focus (native)." },
     ],
     notes:

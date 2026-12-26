@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | `children` | `ReactNode` | — | yes | The name line — what the table lists. The table's accessible name is the whole caption: this line, then `count`, then `detail` ("Devices 238 Rows 1-50"). |
 | `count` | `ReactNode` | — | no | A `<Count>` after the name: how many rows there are. Its text joins the table's accessible name ("Cards 238"). |
-| `detail` | `ReactNode` | — | no | An optional second line: the range shown, say — "Rows 51–100 of more than 100,000". It is part of the table's accessible name. Its element carries `data-psi-table-caption-detail`, a stable hook for a test. |
+| `detail` | `ReactNode` | — | no | An optional second line: the range shown, say — "Rows 51–100 of more than 100,000". It is part of the table's accessible name. Its element carries `data-psi-table-caption-detail`, a stable hook for a test. Changed in 0.49.0: an empty string or `false` renders no element; it rendered an empty one. |
 | `sticky` | `boolean` | false | no | Keeps the caption in view while a `TableContainer` scrolls sideways: it stays at the start of the visible part and wraps to its width. Up and down it scrolls away with the rows. |
 | `className` | `string` | — | no | Additional CSS class name(s) merged onto the component's root element. |
 | `ref` | `Ref<HTMLTableCaptionElement>` | — | no | Forwarded ref to the `<caption>`, so focus can be moved to it. |

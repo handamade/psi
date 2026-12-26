@@ -6,7 +6,12 @@ import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface TableContainerProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Caps the height, so the table scrolls inside and a `stickyHeader` stays
-   * at the top. A number is px; a string is any CSS length (`"60vh"`). */
+   * at the top. A number is px; a string is any CSS length (`"60vh"`, or `"100%"`
+   * of a pane that has a height).
+   *
+   * Changed in 0.50.0: the border is part of it, so `"100%"` fits its pane. A number
+   * gives a box 2px less high than before; add 2 to keep the old height. So does a size
+   * set through `style` or a class (D220). */
   maxBlockSize?: number | string;
   /** One `Table`. */
   children: ReactNode;
@@ -21,7 +26,7 @@ const NO_NAME_WARNING =
 /** A scrolling region for a wide or long `Table` (D126): scrolls both ways,
  * keeps a `stickyHeader` at its top, and draws the table's frame and corner
  * itself. A tab stop (`role="region"`, `tabIndex={0}`) so the keyboard can
- * scroll it, named by the table's `TableCaption` unless you pass
+ * scroll it, except around a `Table` with `grid`, whose own keys do. Named by the table's `TableCaption` unless you pass
  * `aria-label` or `aria-labelledby`. Remaining attributes land on the `<div>`.
  *
  * Changed in 0.48.0: it is `position: relative`, so hidden text in its cells no
@@ -42,6 +47,8 @@ export function TableContainer({
   const node = useRef<HTMLDivElement | null>(null);
   const [captionId, setCaptionId] = useState<string | undefined>(undefined);
   const [headSize, setHeadSize] = useState<number | undefined>(undefined);
+  const [pinSize, setPinSize] = useState<number | undefined>(undefined);
+  const [grids, setGrids] = useState(0);
   const warned = useRef(false);
   // An empty string names nothing: treat it as absent.
   const ownLabel = ariaLabel || undefined;
@@ -53,7 +60,19 @@ export function TableContainer({
   // The caption registers its id (and withdraws it on unmount), so a caption
   // that arrives with data, changes its id or goes away is followed without
   // this component re-rendering first. Stable, so captions don't re-run.
-  const context = useMemo(() => ({ offeredId, register: setCaptionId, setHeadSize }), [offeredId]);
+  const context = useMemo(
+    () => ({
+      offeredId,
+      register: setCaptionId,
+      setHeadSize,
+      setPinSize,
+      holdsGrid: () => {
+        setGrids((n) => n + 1);
+        return () => setGrids((n) => n - 1);
+      },
+    }),
+    [offeredId],
+  );
 
   // The width of the visible part, measured only while a sticky caption or an
   // open row's detail asks for it (D200).
@@ -91,6 +110,7 @@ export function TableContainer({
   // scrolls clear of the header instead of under it.
   const sized = {
     ...(headSize === undefined ? undefined : { "--_psi-table-head-size": `${headSize}px` }),
+    ...(pinSize === undefined ? undefined : { "--_psi-table-pin-size": `${pinSize}px` }),
     ...(viewSize === undefined ? undefined : { "--_psi-table-view-size": `${viewSize}px` }),
     ...style,
     ...(maxBlockSize === undefined
@@ -104,7 +124,7 @@ export function TableContainer({
         {...rest}
         ref={setRef}
         role="region"
-        tabIndex={0}
+        tabIndex={grids > 0 ? -1 : 0}
         aria-label={ownLabel}
         aria-labelledby={ownLabelledBy ?? (ownLabel !== undefined ? undefined : captionId || undefined)}
         className={[styles.container, className].filter(Boolean).join(" ")}

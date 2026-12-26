@@ -312,11 +312,11 @@
     },
     {
       "key": "layout",
-      "type": "{ id: string; visible: boolean; width?: number; pinned?: \"start\" | \"end\" }[] | null"
+      "type": "{ id: string; visible: boolean; width?: number; pinned?: \"start\" }[] | null"
     },
     {
       "key": "onLayoutChange",
-      "type": "(layout: { id: string; visible: boolean; width?: number; pinned?: \"start\" | \"end\" }[] | null) => void"
+      "type": "(layout: { id: string; visible: boolean; width?: number; pinned?: \"start\" }[] | null) => void"
     }
   ],
   "gaps": [],

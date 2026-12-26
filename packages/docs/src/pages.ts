@@ -33,7 +33,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "field-stack", title: "FieldStack", members: ["FieldStack"] },
   { slug: "file-input", title: "FileInput", members: ["FileInput"] },
   { slug: "file-trigger", title: "FileTrigger", members: ["FileTrigger"] },
-  { slug: "grid", title: "Grid", members: ["Grid"] },
+  { slug: "grid", title: "Grid", members: ["Grid"], hooks: ["useGridKeys"] },
   { slug: "icon-button", title: "IconButton", members: ["IconButton"] },
   { slug: "inline-alert", title: "InlineAlert", members: ["InlineAlert"] },
   { slug: "input", title: "Input", members: ["Input"] },
