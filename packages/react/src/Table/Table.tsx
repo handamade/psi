@@ -95,7 +95,8 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * one the header sticks to whatever scrolls, the page or `AppShell`'s `main`.
    * Psi does not set that element's scroll padding, so set it yourself:
    * `scroll-padding-block-start: var(--psi-table-default-row-height)`, more for a
-   * taller header (D181). */
+   * taller header (D181). Under `AppShell`'s `stickyBanner`, use a `TableContainer`:
+   * the shell sets that padding itself, and yours would replace it. */
   stickyHeader?: boolean;
   /** Makes the table a grid to work in with the keyboard (D220): one Tab stop,
    * arrow keys from cell to cell, Home and End, Page Up and Page Down. It takes
