@@ -216,8 +216,10 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
     inset: 0;
     border-radius: calc(var(--psi-card-radius) - var(--psi-border-width));
     z-index: calc(var(--psi-z-sticky) + 1);
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
+    /* stylelint-disable psi/focus-ring -- the edge of a chosen card, not a focus ring */
+    outline: calc(var(--psi-border-width) * 2) solid Highlight;
+    outline-offset: calc(var(--psi-border-width) * -2);
+    /* stylelint-enable psi/focus-ring */
     pointer-events: none;
   }
   .mark {
