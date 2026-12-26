@@ -44,7 +44,7 @@ const NOT_PSI: { story: RegExp; selector: string; reason: string }[] = [
   {
     story: /^data-table-grid--/,
     selector: "[data-psi-table-grid-edge]",
-    reason: "Tab leaves a grid from this unseen element. With no stop after it Firefox goes to its toolbar, and activeElement stays here.",
+    reason: "Tab goes through this unseen element on its way out of a grid, in one press. In a Firefox that Playwright drives a key cannot leave the page, so with no stop after the grid it stays here; a person's goes on to the toolbar.",
   },
 ];
 
@@ -55,7 +55,7 @@ const MAX_STOPS = 40;
 test.describe.configure({ mode: "parallel" });
 
 for (const s of stories) {
-  test(`${s.id} draws the shared ring on every tab stop @interaction`, s.id.startsWith("data-table-grid--") ? {} : SWEEP, async ({ page }) => {
+  test(`${s.id} draws the shared ring on every tab stop @interaction`, SWEEP, async ({ page }) => {
     // Input and Select transition their outline; reduced motion zeroes the
     // duration tokens (D30), so the computed value is the settled one.
     await page.emulateMedia({ reducedMotion: "reduce" });
