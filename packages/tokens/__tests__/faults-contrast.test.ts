@@ -136,7 +136,7 @@ describe("links and errors in an alert (D207)", () => {
     while (clears(l + 0.005)) l += 0.005;
     expect(() => gateTheme("pale-link", { ...lightTheme, fgAccent: link(l) }, defaultPalette, defaultSlots)).toThrow(/fgAccent on fillTintDanger over bgPrimary 4\.\d+ \(need 4\.5\)/);
     const { warnings } = buildThemeCss("pale-link", { ...psi, overrides: { fgAccent: link(l) } });
-    expect(warnings.some((w) => /^alerts in "pale-link": fgAccent on fillTintDanger over bgPrimary is 4\.\d+ \(need 4\.5\)$/.test(w))).toBe(true);
+    expect(warnings.some((w) => /^alerts in "pale-link": fgAccent on fillTintDanger over bgPrimary is 4\.\d+ \(need 4\.5\); to cure it, set overrides\.fgAccent to token\(.+\)$/.test(w))).toBe(true);
   });
 });
 

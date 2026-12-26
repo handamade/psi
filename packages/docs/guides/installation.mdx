@@ -38,6 +38,8 @@ Do not skip the last one. Without `@handamade/psi-react/styles` every component 
 
 `utilities.css` is required too. The `.psi-container` class and the reduced-motion handling live there, so leaving it out gives a build that works and looks subtly wrong.
 
+There is no stylesheet for one component, on purpose. All five together are 37.6 kB with gzip, or 30.7 kB with Brotli, once, in a file the browser keeps. Without the date pickers, `Combobox` and charts they would be 34.4 kB with gzip. For those 3 kB an app would have a list of files to keep, and a component whose file is missing would have no style, with a green build. These are measured on 0.49.0.
+
 ## Pick a theme
 
 `light.css` applies at the document root, so a light page needs no attribute. To use another theme, import its stylesheet and set `data-psi-theme` on `<html>`, or on any element to theme only that subtree:

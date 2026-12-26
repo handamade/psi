@@ -306,8 +306,8 @@ describe("NavItem parent of the current screen (D96)", () => {
   };
   it("marks a link with aria-current=true by the parent's colour and medium weight", () => {
     const body = rule('.item a[aria-current="true"]');
-    // D189: a token of its own, the current colour by default.
-    expect(body).toMatch(/color:\s*var\(--psi-nav-tree-item-fg-parent\);/);
+    // D189: a token of its own. D219: the current colour, read here, until one is set.
+    expect(body).toMatch(/color:\s*var\(--psi-nav-tree-item-fg-parent, var\(--psi-nav-tree-item-fg-current\)\);/);
     expect(body).toMatch(/font:\s*var\(--psi-text-14-20-medium\);/);
   });
   it("gives the parent no surface and no bar: those stay the marks of the page itself", () => {
@@ -685,7 +685,7 @@ describe("the menu's own tokens (D189)", () => {
   };
 
   it("the current entry has a hover surface, in a rule that beats its rest surface", () => {
-    expect(body('.item a[aria-current="page"]:hover')).toMatch(/background:\s*var\(--psi-nav-tree-item-bg-current-hover\);/);
+    expect(body('.item a[aria-current="page"]:hover')).toMatch(/background:\s*var\(--psi-nav-tree-item-bg-current-hover, var\(--psi-nav-tree-item-bg-current\)\);/);
   });
 
   it("the entry, the group's button, the line and the bar on it read one padding", () => {
