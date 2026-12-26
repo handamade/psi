@@ -86,6 +86,25 @@ describe("the contrast gate reads a split token as the part does (D219)", () => 
     expect(css).toContain("--psi-nav-tree-item-bg-current-hover: initial;");
   });
 
+  it("a theme's older token may take its own split token's value, with no cycle", () => {
+    const css = emitThemeCSS("own", lightTheme, defaultPalette, defaultSlots, "light", {
+      componentOverrides: {
+        "nav-tree-item-fg-parent": "var(--psi-fg-accent)",
+        "nav-tree-chevron-fg": "var(--psi-nav-tree-item-fg-parent)",
+        "nav-tree-item-fg-current": "var(--psi-nav-tree-chevron-fg)",
+      },
+    });
+    expect(css).toContain("--psi-nav-tree-chevron-fg: var(--psi-nav-tree-item-fg-parent);");
+    expect(css).toContain("--psi-nav-tree-item-fg-current: var(--psi-nav-tree-chevron-fg);");
+  });
+
+  it("the copy a direction preset reads has the fallback too", () => {
+    const css = emitThemeCSS("own", lightTheme, defaultPalette, defaultSlots, "light", {
+      componentOverrides: { "table-up-fg": "var(--psi-nav-tree-item-fg-parent)" },
+    });
+    expect(css.match(/table-up-fg: var\(--psi-nav-tree-item-fg-parent, var\(--psi-nav-tree-item-fg-current\)\);/g)).toHaveLength(2);
+  });
+
   it("initial binds nothing the scope gate refuses", () => {
     expect(checkOverrideScopes({ "nav-tree-item-fg-parent": "initial" }, componentVars, lightTheme)).toEqual([]);
   });

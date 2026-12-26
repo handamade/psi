@@ -5,7 +5,7 @@ import { componentColours } from "../component-text.js";
 import { componentVars } from "../components/registry.js";
 import { compositeHex, type ContrastResult } from "../contrast-matrix.js";
 import { DIRECTION_TOKENS, other } from "../direction.js";
-import type { ThemeDef } from "../dsl/types.js";
+import type { ThemeDef, TokenDef } from "../dsl/types.js";
 import { solveInk } from "../generate/on-tint.js";
 import { contrastOf, hexFor, parseColor } from "../generate/solve.js";
 import type { CustomerTheme } from "../themes/customers/index.js";
@@ -81,6 +81,8 @@ export function cureFinder(theme: CustomerTheme, built: Built, build: (theme: Cu
       return { name: label && !(name in (theme.overrides ?? {})) && label in (theme.overrides ?? {}) ? label : name, semantic: true };
     }
     const text = sourceOf(fg.slice("--psi-".length));
+    // The page's own colours on an AppShell's frame, under their CSS names.
+    if (text.semantic && cssName(text.token) === fg) return { name: text.token, semantic: true };
     if (text.own) return { name: text.own, semantic: false };
     if (text.semantic && !sourceOf(bg.slice("--psi-".length)).own) return { name: text.token, semantic: true };
     return { name: text.semantic ? fg.slice("--psi-".length) : text.token, semantic: false };
@@ -115,7 +117,8 @@ export function cureFinder(theme: CustomerTheme, built: Built, build: (theme: Cu
       const def = built.def[name];
       // A static colour is the same in every theme, and a chart's is solved.
       if (!def || /Static|^dataSeries/.test(name)) return undefined;
-      const from = { ...def, scopes: undefined };
+      const from: TokenDef = { ...def };
+      delete (from as { scopes?: unknown }).scopes;
       const own = resolved[name]!;
       const alpha = own.oklch.alpha ?? 1;
       for (let a = Math.floor(alpha * 100) + 1; a <= 100; a++) {
@@ -139,7 +142,14 @@ export function cureFinder(theme: CustomerTheme, built: Built, build: (theme: Cu
 
     const colour = colourOf(target.name);
     const parsed = parseColor(theme.componentOverrides?.[target.name] ?? "") ?? (colour && parseColor(colour.hex));
-    if (!parsed) return undefined;
+    if (!parsed || !colour) return undefined;
+    const hue = Math.round((parsed.h ?? 0) * 100) / 100;
+    for (let a = Math.floor(colour.alpha * 100) + 1; a <= 100; a++) {
+      const value = `oklch(${round4(parsed.l)} ${round4(parsed.c)} ${hue}${a < 100 ? ` / ${a / 100}` : ""})`;
+      const cure = { componentOverrides: { [target.name]: value } };
+      if (clear(colour.hex, a / 100) && holds(cure)) return cure;
+    }
+    left = ATTEMPTS;
     for (const scheme of directions(grounds[0]!)) {
       const step = scheme === "dark" ? 1 : -1;
       for (let l = startOf(parsed.l, scheme); l >= 0 && l <= 100; l += step) {
@@ -177,6 +187,32 @@ export function cureFinder(theme: CustomerTheme, built: Built, build: (theme: Cu
     return cures.get(key);
   };
 }
+
+/** Cures for the colours that refuse a theme, found one after another, each on
+ * the theme with those before it: set together they pass, and one that others
+ * are made from is listed alone. `partial` when some colour has none. */
+export function curesTogether(theme: CustomerTheme, built: Built, build: (theme: CustomerTheme) => Built): { cures: ThemeCure[]; partial: boolean } {
+  const cures: ThemeCure[] = [];
+  let at = { theme, built };
+  for (;;) {
+    const cureOf = cureFinder(at.theme, at.built, build);
+    const misses = at.built.found.contrastFailures;
+    // The colours that tints are made of go first: every other text sits on them.
+    const cure = [...misses.filter((m) => TINT_INK.has(m.fg)), ...misses.filter((m) => !TINT_INK.has(m.fg))]
+      .reduce<ThemeCure | undefined>((found, miss) => found ?? cureOf(miss), undefined);
+    if (!cure) return { cures, partial: at.built.found.contrastFailures.length > 0 };
+    cures.push(cure);
+    const next = mergeCure(at.theme, cure);
+    at = { theme: next, built: build(next) };
+  }
+}
+
+const TINT_INK: ReadonlySet<string> = new Set(["fgAccent", "fgSuccess", "fgWarning", "fgDanger"]);
+
+const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
+
+/** The custom property of a semantic colour. */
+const cssName = (name: string) => `--psi-${name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}`;
 
 /** The first whole hundredth of lightness past a colour's own. */
 const startOf = (l: number, scheme: "light" | "dark") =>

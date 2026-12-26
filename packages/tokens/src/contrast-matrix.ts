@@ -54,11 +54,11 @@ export function describeBackground(pair: Pick<ContrastPair, "bg" | "over">): str
 }
 
 /** A measured value for a reader, rounded: down where rounding would reach the
- * limit it is under (D219). A ratio of 4.497 read "4.5 (need 4.5)". */
+ * limit it is under (D219). The limit has at most `decimals` places. A ratio of 4.497 read "4.5 (need 4.5)". */
 export function belowLimit(value: number, limit: number, decimals: number): number {
   const scale = 10 ** decimals;
   const rounded = Math.round(value * scale) / scale;
-  return value < limit && rounded >= limit ? (Math.ceil(limit * scale) - 1) / scale : rounded;
+  return value < limit && rounded >= limit ? (Math.round(limit * scale) - 1) / scale : rounded;
 }
 
 // ── Contrast checker ──────────────────────────────────────────────

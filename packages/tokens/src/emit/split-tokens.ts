@@ -22,7 +22,11 @@ export const SPLIT_TOKENS: Readonly<Record<string, string>> = {
 };
 
 /** A value that names a split token, with the older one after it: the name
- * alone has no value until a theme or an app sets it. */
-export const withOlderToken = (value: string): string =>
-  value.replace(/var\((--psi-[a-z0-9-]+)\)/g, (whole, name: string) =>
-    name in SPLIT_TOKENS ? `var(${name}, var(${SPLIT_TOKENS[name]}))` : whole);
+ * alone has no value until a theme or an app sets it. One the same theme sets,
+ * in `overrides`, stays as written: it has a value, and an older token that
+ * follows it would be named in its own fallback, which CSS drops as a cycle. */
+export const withOlderToken = (value: string, overrides: Readonly<Record<string, string>> = {}): string =>
+  value.replace(/var\((--psi-[a-z0-9-]+)\)/g, (whole, name: string) => {
+    const set = overrides[name.slice("--psi-".length)];
+    return name in SPLIT_TOKENS && (set === undefined || set.trim() === "initial") ? `var(${name}, var(${SPLIT_TOKENS[name]}))` : whole;
+  });

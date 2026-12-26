@@ -2,7 +2,7 @@
 
 Spec: `docs/superpowers/specs/2026-12-26-d219-themes-stylesheets-design.md`. Each step starts with a failing test.
 
-1. **Ratios.** `shownRatio()` in `contrast-matrix.ts`; `component-text.ts` uses it.
+1. **Ratios.** `belowLimit()` in `contrast-matrix.ts`; `component-text.ts` uses it.
 2. **`fgAccent`.** `withAccentInk()` in `generate/on-tint.ts`, before the label inks, called from `mergeStatusInks`. Psi's built theme files compared with `main`'s.
 3. **Codes.** `theme/warnings.ts`: the types, `THEME_WARNING_CODES`, one function for each text. `gamut.ts`, `direction.ts` and `chart-series.ts` give parts. `gateTheme` returns `details`, and `warnings` from it.
 4. **Cures.** `theme/cure.ts`, called by `buildThemeCss` for warnings and for a `ThemeGateError`. The generator's `token({…})` writer is shared.

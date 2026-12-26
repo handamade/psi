@@ -157,7 +157,9 @@ A theme with a warning still builds. The text says what is wrong, and for a cont
 alerts in "acme-portal": fgAccent on fillTintDanger over bgPrimary is 4.49 (need 4.5); to cure it, set overrides.fgAccent to token({ from: slot.accent, l: set(0.47), c: set(0.1298) })
 ```
 
-Psi builds the theme with that value first, so it passes and brings no new warning. A number under its limit always reads under it. A `ThemeGateError` ends with the same help, one entry for each color that failed, and holds them in `cures`. There is no help where no lightness is enough, or where the page itself is a grey that nothing reads on.
+Psi builds the theme with that value first, so it passes and brings no new warning. Each value is tried by itself: build again after each one. A number under its limit always reads under it.
+
+A `ThemeGateError` ends with the same help and holds it in `cures`. Those are tried together, so set all of them. It says "to cure some of these", and `partial` is true, when a color has no such value: change what that color sits on. There is no help at all where the page itself is a grey that nothing reads on.
 
 For a tool, such as a check in your build, `details` has the same warnings as objects. `message` is the text, `code` says what kind it is, and the rest are its parts:
 

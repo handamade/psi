@@ -61,7 +61,8 @@ The charts' own rules are a file of their own already.
 - **For a component's own text** the cure is an entry in `componentOverrides`: the first one on the way to the colour that the theme set.
   Where the theme set the text or its background and not the other, only that component's text moves.
 - **A neutral tint too thin to see** because the build thinned it under the theme's own pale `fgSecondary`: the cure is `fgSecondary`.
-- **`ThemeGateError` lists cures too**, once for each colour, at the end, and holds them in `cures`.
+- **`ThemeGateError` lists cures too**, at the end, and holds them in `cures`. They are found one after another, each on the theme with
+  those before it, so together they pass, and a colour that others are made from is listed alone. `partial` says that some colour has none.
 - **`fgAccent` is solved for the backgrounds of an alert, in an app's theme that leaves it to Psi.** Darker on a light base, by
   hundredths, until every pair it is held to passes, as the label of a tag is. A theme that passes keeps its colour to the digit. Psi's
   own four do, so their files do not change. A theme that sets `fgAccent` keeps its own and gets the message.
@@ -95,7 +96,8 @@ there is the theme's colour, whatever the app sets further in.
   `var(--psi-nav-tree-item-fg-parent, var(--psi-nav-tree-item-fg-current))`. A theme's or an app's own value still wins.
   `initial`, and not nothing: a theme inside another must not take the outer one's value.
 - **The registry still says what it follows,** so the docs, the scope gate and the contrast gate read the older token when the new one is not set.
-  A theme that writes `initial` for it means the same. A theme's own value that names a split token is written with the older one after it.
+  A theme that writes `initial` for it means the same. A theme's own value that names a split token is written with the older one after it, unless the theme sets the split token too:
+  then it has a value, and the fallback could close a circle.
 - **What an app loses:** `var(--psi-nav-tree-item-fg-parent)` in a rule of its own, without a fallback, has no value.
 - **The rule for the next one** is `SPLIT_TOKENS` in `src/emit/split-tokens.ts`. A test fails when a colour of a component starts to read
   another component token and nobody has said which of the two it is, and when a part reads a split token without its fallback.
@@ -130,7 +132,7 @@ A site of a dozen parts would save 25 kB gzip. If such an app asks, that is the 
 | Which token to suggest | The text's, never the background's: a background carries other text |
 
 **How often a cure is found:** 192 themes (8 accents, 8 pages, light and dark, the accent as Psi has it or 0.02 and 0.05 too pale). 63
-are refused and each names a cure. The others have 22 contrast warnings and each has a cure. The slowest took under half a
+are refused and each names a cure. The others have 22 contrast warnings and each has a cure. The slowest took about half a
 second, and a theme with no miss takes about 10 ms.
 
 ## Out of scope

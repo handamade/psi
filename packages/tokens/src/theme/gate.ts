@@ -38,8 +38,11 @@ export class ThemeGateError extends Error {
     readonly scopeViolations: readonly ScopeViolation[],
     readonly chartFailures: readonly string[] = [],
     readonly directionFailures: readonly string[] = [],
-    /** D219: what makes a colour that failed read, one for each. */
+    /** D219: what to set so that the colours that failed read. Set together
+     * they pass every contrast check, unless `partial`. */
     readonly cures: readonly ThemeCure[] = [],
+    /** Some colour has no cure: change what it sits on. */
+    readonly partial: boolean = false,
   ) {
     const parts: string[] = [];
     if (directionFailures.length > 0) {
@@ -62,7 +65,7 @@ export class ThemeGateError extends Error {
               ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so a disabled control stays on the page (D215)`
               : describeBinding(v)).join("; "));
     }
-    if (cures.length > 0) parts.push(`to cure: ${cures.map(describeCure).join("; ")}`);
+    if (cures.length > 0) parts.push(`to cure${partial ? " some of these" : ""}: ${cures.map(describeCure).join("; ")}`);
     super(`${theme} theme failed its gates — ${parts.join(" · ")}`);
     this.name = "ThemeGateError";
   }
@@ -121,10 +124,10 @@ export interface ThemeFindings {
 }
 
 /** The error a theme with these findings gives, or undefined when it builds. */
-export function gateError(name: string, found: ThemeFindings, cures: readonly ThemeCure[] = []): ThemeGateError | undefined {
+export function gateError(name: string, found: ThemeFindings, cures: readonly ThemeCure[] = [], partial = false): ThemeGateError | undefined {
   const { contrastFailures, scopeViolations, chartFailures, directionFailures } = found;
   if ([contrastFailures, scopeViolations, chartFailures, directionFailures].every((list) => list.length === 0)) return undefined;
-  return new ThemeGateError(name, contrastFailures, scopeViolations, chartFailures, directionFailures, cures);
+  return new ThemeGateError(name, contrastFailures, scopeViolations, chartFailures, directionFailures, cures, partial);
 }
 
 /** Validate, resolve and gate one theme. Throws ValidationError on a malformed

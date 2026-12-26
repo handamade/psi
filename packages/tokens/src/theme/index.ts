@@ -5,7 +5,7 @@ import { customerColorScheme, mergeCustomerTheme, type CustomerTheme } from "../
 import { ChartSeriesError, withChartSeries } from "../generate/chart-series.js";
 import { emitThemeCSS } from "../emit/css.js";
 import { gateError, inspectTheme } from "./gate.js";
-import { cureFinder, type Built } from "./cure.js";
+import { cureFinder, curesTogether, type Built } from "./cure.js";
 import { describeCure } from "./cure-text.js";
 import type { ThemeWarning } from "./warnings.js";
 import type { ThemeDef } from "../dsl/types.js";
@@ -57,12 +57,11 @@ export function buildThemeCss(name: string, theme: CustomerTheme): ThemeBuild {
   }
   const build = (definition: CustomerTheme) => inspect(name, definition);
   const built = build(theme);
-  const cureOf = cureFinder(theme, built, build);
   if (gateError(name, built.found)) {
-    // One for each colour, however many of its pairs failed.
-    const cures = new Set(built.found.contrastFailures.map(cureOf).filter((cure) => cure !== undefined));
-    throw gateError(name, built.found, [...cures]);
+    const { cures, partial } = curesTogether(theme, built, build);
+    throw gateError(name, built.found, cures, partial);
   }
+  const cureOf = cureFinder(theme, built, build);
   const details = built.found.details.map((d): ThemeWarning => {
     if (d.code !== "contrast" && d.code !== "tint-separation") return d;
     const cure = cureOf(d);

@@ -2,6 +2,11 @@
 // and never painted with it before they had a name: a new part, new paint, a
 // state worked out from its base, or a family's shared surface. A new colour
 // goes here or in SPLIT_TOKENS; split-tokens.test.ts says which.
+//
+// Six do not fit that yet. The labels button-{accent,danger}-subtle-fg-hover
+// and -active split off the label at rest in 0.48.0, and app-shell-rail-
+// current-bg and -indicator do not follow the tree. They belong in SPLIT_TOKENS
+// once their parts read the older token; the D219 spec lists them.
 export const SHARED_COLOURS: ReadonlySet<string> = new Set([
   "--psi-app-shell-overlay-shadow",
   "--psi-app-shell-rail-current-bg",

@@ -44,6 +44,9 @@ describe("a number that misses its limit reads below it (D219)", () => {
     expect(belowLimit(5.996, 4.5, 2)).toBe(6);
     expect(belowLimit(2.996, 3, 2)).toBe(2.99);
     expect(belowLimit(6.98, 7, 1)).toBe(6.9);
+    // 1.1 * 100 is 110.00000000000001 in floating point.
+    expect(belowLimit(1.0977, 1.1, 2)).toBe(1.09);
+    expect(belowLimit(1.1976, 1.2, 2)).toBe(1.19);
   });
 
   it("no pair that fails is ever shown at its limit", () => {
@@ -153,6 +156,43 @@ describe("a warning says what cures it (D219)", () => {
     try { buildThemeCss("own", own); } catch (e) { error = e as ThemeGateError; }
     expect(error!.cures.map((c) => Object.keys(c.componentOverrides ?? {}))).toEqual([["button-accent-fg"]]);
     expect(() => buildThemeCss("own", merged(own, error!.cures[0]!))).not.toThrow();
+  });
+
+  it("colours made from one another: the first alone, and what is listed builds together", () => {
+    const pale: CustomerTheme = {
+      ...brand(260, 0.15, 0.2), base: "dark",
+      palette: { ...brand(260, 0.15).palette, ink: { l: 0.93, c: 0.02, h: 260 }, page: { l: 0.2, c: 0.01, h: 260 } },
+      overrides: { fgPrimary: token({ from: slot.ink, l: set(0.56), c: cap(0.05) }) },
+    };
+    let error: ThemeGateError | undefined;
+    try { buildThemeCss("pale", pale); } catch (e) { error = e as ThemeGateError; }
+    expect(Object.keys(error!.cures[0]!.overrides!)).toEqual(["fgPrimary"]);
+    expect(error!.partial).toBe(false);
+    expect(() => buildThemeCss("pale", error!.cures.reduce(merged, pale))).not.toThrow();
+  });
+
+  it("the page's own text on an AppShell's frame: its formula, not a component's entry", () => {
+    const framed = brand(260, 0.15, 1, { componentOverrides: { "app-shell-frame-main-bg": "oklch(0.85 0.05 260)" } });
+    let error: ThemeGateError | undefined;
+    try { buildThemeCss("framed", framed); } catch (e) { error = e as ThemeGateError; }
+    expect(error!.cures.length).toBeGreaterThan(0);
+    for (const cure of error!.cures) expect(cure.componentOverrides).toBeUndefined();
+    expect(() => buildThemeCss("framed", error!.cures.reduce(merged, framed))).not.toThrow();
+  });
+
+  it("a component's colour with an alpha: more of it", () => {
+    const thin = brand(150, 0.2, 1, { componentOverrides: { "menu-item-fg": "rgb(0 0 0 / 0.5)" } });
+    let error: ThemeGateError | undefined;
+    try { buildThemeCss("thin", thin); } catch (e) { error = e as ThemeGateError; }
+    expect(error!.cures[0]!.componentOverrides!["menu-item-fg"]).toMatch(/^oklch\(0 0 0 \/ 0\.[5-7]\d*\)$/);
+    expect(() => buildThemeCss("thin", error!.cures.reduce(merged, thin))).not.toThrow();
+  });
+
+  it("says so when a colour has no cure", () => {
+    let error: ThemeGateError | undefined;
+    try { buildThemeCss("menu", brand(150, 0.2, 1, { componentOverrides: { "menu-bg": "#222" } })); } catch (e) { error = e as ThemeGateError; }
+    expect(error!.partial).toBe(true);
+    expect(error!.message).toContain(" · to cure some of these: set ");
   });
 
   it("a page nothing reads on is refused as before, with no cure", () => {
