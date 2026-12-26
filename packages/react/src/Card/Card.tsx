@@ -32,6 +32,13 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
    * your own that is ticked with it. Development builds warn when nothing in the
    * card is pressed, ticked or current. */
   selected?: boolean;
+  /** Whether a chosen card has its check mark, and room is kept for it (D223).
+   * `false` gives the corner back, for a small tile or a card that holds
+   * something else there: the accent edge is then 3px thick instead of 2, so it
+   * is still told from the others by more than its colour, and a screen reader
+   * hears the same as before. Leave it out on every card of the set, or on none.
+   * @default true */
+  selectedMark?: boolean;
   /** Forwarded ref to the root element. */
   ref?: Ref<HTMLDivElement>;
 }
@@ -54,6 +61,7 @@ export function Card({
   edge = "solid",
   hoverLift = false,
   selected,
+  selectedMark = true,
   className,
   children,
   ref,
@@ -73,13 +81,14 @@ export function Card({
   }, [selected]);
 
   // Where the check mark would lie on the body's first line.
-  const markRoom = selected !== undefined && (media == null || variant === "featured");
+  const markRoom = selectedMark && selected !== undefined && (media == null || variant === "featured");
   const cls = [
     styles.card,
     variant === "featured" ? styles.featured : styles.stacked,
     edge === "dashed" ? styles.dashed : undefined,
     hoverLift ? styles.hoverLift : undefined,
     selected ? styles.selected : undefined,
+    selected && !selectedMark ? styles.unmarked : undefined,
     markRoom ? styles.markRoom : undefined,
     className,
   ]
@@ -99,7 +108,7 @@ export function Card({
         {/* A container query cannot style the element it measures. */}
         {variant === "featured" ? <div className={styles.layout}>{parts}</div> : parts}
       </CardContext.Provider>
-      {selected && (
+      {selected && selectedMark && (
         <span className={styles.mark} data-psi-card-mark="" aria-hidden="true">
           <IconCheck />
         </span>

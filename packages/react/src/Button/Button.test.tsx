@@ -403,3 +403,38 @@ describe("Button busy (D184)", () => {
     expect(button()).toHaveAttribute("aria-disabled", "true");
   });
 });
+
+describe("Button caption, buy and sell (D223)", () => {
+  it("draws the caption over the label, and both are its name", () => {
+    render(<Button caption="Sell EUR">1.0851</Button>);
+    const el = screen.getByRole("button", { name: "Sell EUR 1.0851" });
+    expect(el.className).toMatch(/captioned/);
+    expect(el.children).toHaveLength(1);
+    expect([...el.firstElementChild!.children].map((n) => n.textContent)).toEqual(["Sell EUR", "1.0851"]);
+  });
+
+  it("is the button it was without one", () => {
+    for (const caption of [undefined, null, false]) {
+      const { container, unmount } = render(<Button caption={caption}>Save</Button>);
+      expect(container.firstElementChild!.className).not.toMatch(/captioned/);
+      expect(container.firstElementChild!.innerHTML).toBe("Save");
+      unmount();
+    }
+  });
+
+  it("keeps icons and the loader outside the two lines", () => {
+    const { container } = render(<Button caption="Sell" iconStart={<svg data-testid="i" />} busy>1.0851</Button>);
+    expect([...container.firstElementChild!.children].map((n) => n.tagName)).toEqual(["svg", "svg", "SPAN"]);
+  });
+
+  it("takes a caption as a link too", () => {
+    render(<Button caption="Open" href="/x">Report</Button>);
+    expect(screen.getByRole("link", { name: "Open Report" }).className).toMatch(/captioned/);
+  });
+
+  it.each(["buy", "sell"] as const)("has a %s variant", (variant) => {
+    render(<Button variant={variant}>Go</Button>);
+    expect(screen.getByRole("button")).toHaveAttribute("data-variant", variant);
+    expect(screen.getByRole("button").className).toContain(variant);
+  });
+});

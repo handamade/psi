@@ -180,6 +180,8 @@ export { SplitPane } from "./Split/SplitPane.js";
 export type { SplitPaneProps } from "./Split/SplitPane.js";
 export { CopyButton } from "./CopyButton/CopyButton.js";
 export type { CopyButtonProps } from "./CopyButton/CopyButton.js";
+export { Price } from "./Price/Price.js";
+export type { PriceProps } from "./Price/Price.js";
 export { Count } from "./Count/Count.js";
 export type { CountProps } from "./Count/Count.js";
 export { Meter } from "./Meter/Meter.js";

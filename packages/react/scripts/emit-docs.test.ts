@@ -29,8 +29,8 @@ describe("variant guidance is the component's own (D145)", () => {
     expect(guided("Stack")).toBeNull();
   });
 
-  it("keeps all eight for Button and four for IconButton", () => {
-    expect(guided("Button")).toHaveLength(8);
+  it("keeps all ten for Button and four for IconButton", () => {
+    expect(guided("Button")).toHaveLength(10);
     expect(guided("IconButton")).toEqual(["accent", "neutral", "ghost", "danger"]);
   });
 

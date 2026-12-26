@@ -9,6 +9,8 @@ import { IconChevronRight } from "../icons/IconChevronRight.js";
 import { IconUser } from "../icons/IconUser.js";
 import { IconButton } from "../IconButton/IconButton.js";
 import { InlineAlert } from "../InlineAlert/InlineAlert.js";
+import { Price } from "../Price/Price.js";
+import { Stack } from "../Stack/Stack.js";
 import { Toast } from "../Toast/Toast.js";
 
 const meta: Meta<typeof Button> = {
@@ -26,6 +28,8 @@ const meta: Meta<typeof Button> = {
         "danger",
         "danger-subtle",
         "outline",
+        "buy",
+        "sell",
       ],
     },
     size: {
@@ -315,5 +319,51 @@ export const FillAndIcons: Story = {
       <Button fill href="#next" variant="outline">Read the whole agreement before you sign</Button>
       <div><Button iconStart={<IconPlus />} iconEnd={<IconChevronDown />}>Add</Button></div>
     </div>
+  ),
+};
+
+const SIDES = [["sell", "Sell EUR", "1.08512"], ["buy", "Buy EUR", "1.08523"]] as const;
+
+/** D223: the two sides of a market, with one line and with two. */
+export const BuyAndSell: Story = {
+  render: () => (
+    <Stack gap={16} align="start">
+      {([24, 32, 40, 48] as const).map((size) => (
+        <Stack key={size} direction="row" gap={12}>
+          <Button size={size} variant="sell">Sell</Button>
+          <Button size={size} variant="buy">Buy</Button>
+          <Button size={size} variant="sell" iconStart={<IconPlus />}>Sell</Button>
+          <Button size={size} variant="buy" disabled>Buy</Button>
+          <Button size={size} variant="sell" busy>Sell</Button>
+        </Stack>
+      ))}
+      <Stack direction="row" gap={12}>
+        {SIDES.map(([side, caption, price]) => <Button key={side} variant={side} caption={caption}><Price value={price} decimals={5} move={side === "buy" ? "up" : "down"} /></Button>)}
+        {SIDES.map(([side, caption, price]) => <Button key={side} variant={side} caption={caption} disabled><Price value={price} decimals={5} /></Button>)}
+        {SIDES.map(([side, caption, price]) => <Button key={side} variant={side} caption={caption} busy><Price value={price} decimals={5} /></Button>)}
+      </Stack>
+    </Stack>
+  ),
+};
+
+/** D223: a small line over the label. The label is never cut, a Price in one line
+ * neither; in a narrow button the caption gives way. */
+export const Caption: Story = {
+  render: () => (
+    <Stack gap={16} align="start">
+      <Stack direction="row" gap={12}>
+        {([24, 32, 40, 48] as const).map((size) => <Button key={size} size={size} caption="From">Berlin</Button>)}
+        <Button variant="accent" caption="Pay by card" iconStart={<IconPlus />}><Price value="154.32" decimals={2} move="up" /></Button>
+        <Button variant="outline" caption="Last" href="#last"><Price value="154.32" decimals={2} move="down" /></Button>
+        <Button><Price value="1.08512" decimals={5} size={18} /></Button>
+      </Stack>
+      <div data-testid="narrow" style={{ inlineSize: 72, display: "grid", gap: "var(--psi-space-12)" }}>
+        <Button fill variant="sell" caption="Sell EUR against US dollars"><Price value="1.08512" decimals={5} /></Button>
+        <Button fill variant="buy"><Price value="1.08523" decimals={5} /></Button>
+      </div>
+      <div data-testid="wide" style={{ inlineSize: 320 }}>
+        <Button fill variant="sell" caption="Sell EUR against US dollars"><Price value="1.08512" decimals={5} /></Button>
+      </div>
+    </Stack>
   ),
 };
