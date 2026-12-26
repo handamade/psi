@@ -20,8 +20,8 @@ describe("charts manifest", () => {
   });
   const manifest = JSON.parse(readFileSync(path, "utf8")) as { components: Entry[] };
 
-  it("lists the five components in order, as leaves", () => {
-    expect(manifest.components.map((c) => c.name)).toEqual(["BarChart", "LineChart", "Sparkline", "Stat", "ChartTable"]);
+  it("lists the six components in order, as leaves", () => {
+    expect(manifest.components.map((c) => c.name)).toEqual(["BarChart", "LineChart", "CandlestickChart", "Sparkline", "Stat", "ChartTable"]);
     for (const c of manifest.components) expect(c.slots).toEqual([]);
   });
 
@@ -53,7 +53,7 @@ describe("charts manifest", () => {
 
   it("spells out the data's types, a column's inherited fields included (D187)", () => {
     const { types } = JSON.parse(readFileSync(path, "utf8")) as { types: Array<{ name: string; description: string; fields: Entry["props"] }> };
-    expect(types.map((t) => t.name)).toEqual(["TypedTable", "Column"]);
+    expect(types.map((t) => t.name)).toEqual(["TypedTable", "Column", "WeeklyHours"]);
     const fields = Object.fromEntries(types.flatMap((t) => t.fields.map((f) => [`${t.name}.${f.name}`, f])));
     expect(fields["TypedTable.rows"]!.type).toBe("Row[]");
     expect(fields["Column.kind"]).toMatchObject({ type: '"label" | "time" | "money" | "count" | "rate" | "percent"', required: true });

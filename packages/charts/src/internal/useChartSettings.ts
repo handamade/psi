@@ -19,6 +19,7 @@ const ENGLISH: ChartWords = {
   totalLabel: "total",
   compareLabel: "vs previous period",
   otherLabel: "Other",
+  candleLabels: { open: "Open", high: "High", low: "Low", close: "Close", up: "Up", down: "Down", same: "Unchanged" },
   viewLabel: (label) => `${label}: view`,
   trendLabel: ({ label, from, fromTime, to, toTime }) => `${label}, from ${from} in ${fromTime} to ${to} in ${toTime}`,
   noTrendLabel: (label) => `${label}, no data`,

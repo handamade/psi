@@ -1,4 +1,4 @@
-import type { TimeSpan, TypedTable } from "./types";
+import type { TimeSpan, TypedTable, WeeklyHours } from "./types";
 
 const months = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"];
 
@@ -149,4 +149,64 @@ export const tradingWeekClosed: TimeSpan[] = [[6, 9], [9, 10], [10, 11], [11, 12
 export const thousandRates: TypedTable = {
   columns: intradayRate.columns,
   rows: Array.from({ length: 1000 }, (_, i) => ({ at: Date.UTC(2026, 2, 2, 5) + (i * HOUR) / 60, eurusd: Number((1.0842 + 0.0011 * wave(i / 7)).toFixed(5)) })),
+};
+
+/** Candles that wander like a price and are the same in every render: a small seeded generator, never Math.random. */
+function candles(at: (string | number)[], from: number, move: number, decimals: number, seed = 7) {
+  let state = seed;
+  const next = () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
+  };
+  const written = (n: number) => Number(n.toFixed(decimals));
+  let last = from;
+  return at.map((t) => {
+    const open = last;
+    const close = open + (next() + next() - 0.98) * move;
+    const high = Math.max(open, close) + next() * move * 0.55;
+    const low = Math.min(open, close) - next() * move * 0.55;
+    last = close;
+    return { at: t, open: written(open), high: written(high), low: written(low), close: written(close) };
+  });
+}
+const priceColumns = (time: Partial<TypedTable["columns"][number]>, decimals: number): TypedTable["columns"] => [
+  { key: "at", kind: "time", ...time },
+  ...["open", "high", "low", "close"].map((key) => ({ key, kind: "rate" as const, decimals })),
+];
+
+/** EUR/USD in 60 steps of five minutes; the last is still running. */
+export const fiveMinutes: TypedTable = {
+  columns: priceColumns({ grain: "minute", timeZone: "Europe/London", showTimeZone: true }, 5),
+  rows: candles(Array.from({ length: 60 }, (_, i) => Date.UTC(2026, 2, 2, 8, i * 5)), 1.0842, 0.00042, 5),
+  partial: { rows: [59], current: 59 },
+};
+
+/** Weekends, for a column of days. */
+export const weekends: WeeklyHours[] = [{ days: [6, 0] }];
+
+/** A share price for every weekday of 2026, but for the exchange's holiday on 25 December, which has no row. */
+export const yearOfDays: TypedTable = {
+  columns: priceColumns({ grain: "day" }, 2),
+  rows: candles(
+    Array.from({ length: 365 }, (_, d) => new Date(Date.UTC(2026, 0, 1 + d))).filter((d) => ![0, 6].includes(d.getUTCDay()) && !(d.getUTCMonth() === 11 && d.getUTCDate() === 25)).map((d) => d.toISOString().slice(0, 10)),
+    184.2, 4.4, 2, 11,
+  ),
+};
+
+/** A week by the hour, 08:00 to 16:00 in London, over the weekend on which its clocks go forward. */
+export const tradingHours: TypedTable = {
+  columns: priceColumns({ grain: "hour", timeZone: "Europe/London", showTimeZone: true }, 2),
+  rows: candles([[26, 0], [27, 0], [30, 1], [31, 1]].flatMap(([day, ahead]) => Array.from({ length: 9 }, (_, h) => Date.UTC(2026, 2, day!, 8 + h - ahead!))), 24.1, 0.22, 2, 5),
+};
+
+/** Every night from 17:00, and the weekends. */
+export const nightsAndWeekends: WeeklyHours[] = [{ from: "17:00", to: "08:00" }, { days: [6, 0] }];
+
+/** Each shape a candle takes: a rise, a fall, hardly a move, none at all, one price only, and a step without prices. */
+export const candleShapes: TypedTable = {
+  columns: priceColumns({ grain: "day" }, 2),
+  rows: [
+    ["2026-03-02", 100, 106, 98, 104], ["2026-03-03", 104, 105, 97, 99], ["2026-03-04", 99, 102, 96, 99.1], ["2026-03-05", 99.1, 101, 97, 99],
+    ["2026-03-06", 99, 103, 95, 99], ["2026-03-09", 99, 99, 99, 99], ["2026-03-10", null, null, null, null], ["2026-03-11", 100, 107, 100, 107], ["2026-03-12", 107, 107, 101, 101],
+  ].map(([at, open, high, low, close]) => ({ at: at!, open: open!, high: high!, low: low!, close: close! })),
 };

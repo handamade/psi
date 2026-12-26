@@ -48,7 +48,7 @@ test("the arrow keys read a chart by the minute @interaction", async ({ page }) 
   await expect(plot(page)).toBeFocused();
 });
 
-for (const id of ["linechart--intraday", "linechart--several-days"]) {
+for (const id of ["linechart--intraday", "linechart--several-days", "linechart--days-without-weekends", "candlestickchart--intraday", "candlestickchart--tile-compact", "candlestickchart--year-of-days", "candlestickchart--year-tile"]) {
   test(`the time labels stand apart and inside the chart, ${id} @interaction`, async ({ page }) => {
     await open(page, id);
     const { labels, end } = await plot(page).evaluate((el) => ({
@@ -225,4 +225,65 @@ test("forced colours keep the marks of closed hours (D214) @interaction", async 
     return [getComputedStyle(el.querySelector("[data-psi-chart-cut]")!).stroke, getComputedStyle(probe).color];
   });
   expect(mark).toBe(text);
+});
+
+test("a candle is read by key and by pointer, 60 of them in a tile (D224) @interaction", async ({ page }) => {
+  await open(page, "candlestickchart--tile");
+  await plot(page).focus();
+  await page.keyboard.press("Home");
+  await expect(spoken(page)).toHaveText(/^2 Mar 2026(,| at) 08:00 GMT: (Up|Down|Unchanged), Open 1\.\d{5}, High 1\.\d{5}, Low 1\.\d{5}, Close 1\.\d{5}$/);
+  await page.keyboard.press("End");
+  await expect(spoken(page)).toHaveText(/ 12:55 GMT \(so far\): /);
+  await page.keyboard.press("Escape");
+  // Over the wick of every candle the tooltip is that candle's, and the next is another.
+  const middles = await plot(page).locator("path[data-move]").evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; }));
+  expect(middles).toHaveLength(60);
+  const y = (await plot(page).locator("svg").first().boundingBox())!.y + 60;
+  for (const [i, time] of [[0, "08:00"], [1, "08:05"], [30, "10:30"], [58, "12:50"], [59, "12:55"]] as const) {
+    await page.mouse.move(middles[i]!, y);
+    await expect(tip(page)).toContainText(time);
+  }
+});
+
+test("a new price under a chosen candle is shown and not spoken, and a new step moves the chart (D224) @interaction", async ({ page }) => {
+  await open(page, "candlestickchart-live--live");
+  await plot(page).focus();
+  await page.keyboard.press("End");
+  const line = (await spoken(page).textContent())!;
+  expect(line).toContain("12:55 GMT (so far)");
+  const tick = (times: number) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.dispatchEvent(new Event("psi-tick")); }, times);
+  const before = await tip(page).textContent();
+  await tick(1);
+  await expect(tip(page)).not.toHaveText(before!);
+  await expect(tip(page)).toContainText("12:55");
+  await tick(9);
+  await expect(tip(page)).toContainText("13:00");
+  await expect(plot(page).locator("path[data-move]")).toHaveCount(60);
+  await expect(spoken(page)).toHaveText(line);
+});
+
+test("forced colours keep a rise hollow and a fall filled (D224) @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page, "candlestickchart--shapes");
+  const seen = await plot(page).evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.style.color = "CanvasText";
+    document.body.append(probe);
+    const ink = getComputedStyle(probe).color;
+    return ["up", "down", "same"].map((move) => {
+      const { fill, stroke } = getComputedStyle(el.querySelector(`path[data-move="${move}"]`)!);
+      return [fill === ink ? "filled" : fill, stroke === ink];
+    });
+  });
+  expect(seen).toEqual([["none", true], ["filled", true], ["none", true]]);
+});
+
+test("candles do not touch, and a hollow one is open inside, at every pixel of a tile (D224) @interaction", async ({ page }) => {
+  await open(page, "candlestickchart--tile");
+  const boxes = await plot(page).locator("path[data-move]").evaluateAll((all) =>
+    all.map((el) => { const b = (el as SVGPathElement).getBBox(); return { move: (el as SVGPathElement).dataset.move, l: b.x - 0.5, r: b.x + b.width + 0.5 }; }),
+  );
+  // An unchanged price's dash ends where a body's stroke does.
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.l - boxes[i - 1]!.r).toBeGreaterThanOrEqual(boxes[i]!.move === "same" || boxes[i - 1]!.move === "same" ? 0 : 1);
+  for (const box of boxes.filter((b) => b.move === "up")) expect(box.r - box.l).toBeGreaterThanOrEqual(3);
 });

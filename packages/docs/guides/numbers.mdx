@@ -61,7 +61,7 @@ A time can be written to the year, month, day, minute or second. Without a `grai
 
 A value that names an instant moves with `timeZone`: one with `Z` or an offset, or milliseconds since 1970. With no `timeZone` set it is shown in UTC, never in the reader's own zone. A value without an offset, such as `"2026-03-02T09:30"`, is a time on a clock somewhere. It is shown as written.
 
-Say which zone a screen uses where the reader could be wrong about it, in the title or the column's heading: "Time (London)". A chart can write it after each time: set `showTimeZone` on its time column.
+Say which zone a screen uses where the reader could be wrong about it, in the title or the column's heading: "Time (London)". `showTimeZone: true` writes it after the time, as in "2 Mar 2026, 14:05 GMT", in `useFormat` and on a chart's time column. The name follows the season, so a summer time says BST. A date, and a time without an offset, gets none.
 
 ## A date in a field
 
@@ -113,17 +113,32 @@ The axis then marks round times, and the date where the day changes. A line of a
 
 ### Nights and weekends
 
-`spacing="time"` puts each row at its own time. Hours without rows keep their real width, and a line breaks there. List the hours that are closed, and the chart cuts them out and marks each cut on the axis:
+`spacing="time"` puts each row at its own time. Hours without rows keep their real width, and a line breaks there. Say when the market is closed, and the chart cuts those hours out and marks each cut on the axis:
 
 ```tsx
-const nights = [
-  { from: "2026-03-02T16:30Z", to: "2026-03-03T08:00Z" },
-  { from: "2026-03-03T16:30Z", to: "2026-03-04T08:00Z" },
+const closed = [
+  { from: "16:30", to: "08:00" }, // every night
+  { days: [6, 0] }, // Saturday and Sunday
+  { from: "2026-04-03T08:00+01:00", to: "2026-04-03T16:30+01:00" }, // Good Friday
 ];
 
-<LineChart data={data} label="EUR/USD" x="at" series={["eurusd"]} spacing="time" closed={nights} />;
+<LineChart data={data} label="Share price" x="at" series={["price"]} spacing="time" closed={closed} />;
 ```
 
-A gap you did not list stays as wide as it lasted, so a feed that stopped for an hour is seen. The rows need to be in order of time and at a steady pace. A chart by the day or longer is always evenly spaced.
+An entry with clock times holds every week, on the time column's own clock, and follows it when the clocks change. `days` counts from 0 for Sunday, and names the day a span begins on. Spans that touch become one, so a foreign-exchange weekend is `[{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }]` with a `timeZone` of `America/New_York`.
 
-See [LineChart](/docs/components/line-chart/).
+A chart by the day takes the same `closed`. There, `{ days: [6, 0] }` puts Friday beside Monday with no mark, and the axis names weeks, months or years.
+
+A gap you did not list stays as wide as it lasted, so a feed that stopped for an hour, or a day without a price, is seen. The rows need to be in order of time and at a steady pace. A chart by the week or longer is always evenly spaced.
+
+### Open, high, low and close
+
+`CandlestickChart` draws four prices for each step of time. It finds the columns `open`, `high`, `low` and `close`, or the ones you name:
+
+```tsx
+<CandlestickChart data={candles} label="EUR/USD" x="at" />
+```
+
+A candle is hollow where the price rose and filled where it fell, so the two are told apart without colour. The colours follow `data-psi-direction`. Give each candle 4px or more: 60 of them fit a tile 300px wide. For a longer time, pass longer steps, such as weeks for days.
+
+See [LineChart](/docs/components/line-chart/) and [CandlestickChart](/docs/components/candlestick-chart/).

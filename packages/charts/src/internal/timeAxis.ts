@@ -14,7 +14,7 @@ export interface AxisLabel {
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export const DAY = 24 * HOUR;
 /** Steps that land on round times, within a day. */
 const STEPS = [
   ...[1, 2, 5, 10, 15, 30].map((n) => n * SECOND),
@@ -25,7 +25,7 @@ export const FINEST: Record<SubDay, number> = { hour: HOUR, minute: MINUTE, seco
 const MIN_GAP = 48;
 const SPACE = 16;
 
-const dayOf = (wall: number) => Math.floor(wall / DAY);
+export const dayOf = (wall: number) => Math.floor(wall / DAY);
 const inDay = (wall: number) => wall - dayOf(wall) * DAY;
 
 /** Each row's clock when the column holds times within a day; otherwise null. */
@@ -182,6 +182,7 @@ export function timeLabels(times: TimeRows, scale: TimeScale, formats: Formats, 
   const { first, last, step, grain, toWall } = times;
   const perMs = scale.slot / step;
   if (!(perMs > 0)) return [];
+  if (grain === "day") return dayLabels(times, scale, formats, { length, right });
   // The finest step with room for its labels, then the longest one that divides it and every step after it: pickLabels may need any of those.
   const base = STEPS.find((s) => s >= FINEST[grain] && s * perMs >= MIN_GAP) ?? STEPS.at(-1)!;
   let unit = Math.max(...STEPS.filter((s) => s <= base && STEPS.every((other) => other < base || other % s === 0)));
@@ -222,8 +223,59 @@ export function timeLabels(times: TimeRows, scale: TimeScale, formats: Formats, 
   return pickLabels(points.map((p) => p.wall), grain, formats, place).map(({ i, text }) => ({ x: place.at(i), text }));
 }
 
+/** Where a stretch of the calendar begins: the `nth` one, in days since 1970, and what a day in it is called on the axis. */
+interface CalendarStep {
+  days: number;
+  nth(day: number): number;
+  start(n: number): number;
+  grain: "day" | "month" | "year";
+}
+const monthOf = (day: number) => {
+  const date = new Date(day * DAY);
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+};
+/** Weeks begin on Monday, the fourth day before the first of January 1970 and the one trading days start from. */
+const daysStep = (n: number): CalendarStep => ({ days: n, nth: (day) => Math.floor((day + 3) / n), start: (k) => k * n - 3, grain: "day" });
+const monthsStep = (n: number): CalendarStep => ({
+  days: 30.4 * n, nth: (day) => Math.floor(monthOf(day) / n), start: (k) => new Date(0).setUTCFullYear(Math.floor((k * n) / 12), (k * n) % 12, 1) / DAY, grain: n < 12 ? "month" : "year",
+});
+const CALENDAR: CalendarStep[] = [...[1, 7, 14].map(daysStep), ...[1, 2, 3, 6, 12, 24, 60, 120, 240, 600].map(monthsStep)];
+
+/** The labels under an axis of days (D224): the finest step of the calendar whose labels fit. Days and weeks say their date, months their name, and January the year. Each stands at the first open day of its stretch, and says that day. */
+function dayLabels(times: TimeRows, scale: TimeScale, formats: Formats, { length, right }: { length: number; right: number }): { x: number; text: string }[] {
+  const { first, last, step, instants, shut } = times;
+  const perDay = (scale.slot / step) * DAY;
+  const label = (day: number, grain: CalendarStep["grain"]) => {
+    const text = shortDate(day * DAY, grain === "month" && monthOf(day) % 12 === 0 ? "year" : grain, formats);
+    return { x: scale.x(day * DAY), text, width: textWidth(text) };
+  };
+  type Label = ReturnType<typeof label>;
+  const fits = (l: Label) => l.x + l.width / 2 <= length + right;
+  const clash = (a: Label, b: Label) => b.x - a.x < Math.max(MIN_GAP, (a.width + b.width) / 2 + SPACE);
+  for (const unit of CALENDAR) {
+    if (unit.days * perDay < MIN_GAP) continue;
+    const labels: Label[] = [];
+    for (let n = unit.nth(first / DAY); unit.start(n) * DAY <= last; n++) {
+      const end = unit.start(n + 1);
+      let day = unit.start(n);
+      while (day < end && shut(day * DAY)) day++;
+      if (day < end && day * DAY >= first && day * DAY <= last) labels.push(label(day, unit.grain));
+    }
+    const shown = labels.filter(fits);
+    if (shown.length > 1 && shown.every((l, k) => k === 0 || !clash(shown[k - 1]!, l))) return shown.map(({ x, text }) => ({ x, text }));
+  }
+  // Too short a chart for two of any: as many rows as fit, from the first.
+  const some: Label[] = [];
+  for (const t of instants) {
+    if (t === null) continue;
+    const next = label(t / DAY, "day");
+    if (fits(next) && (some.length === 0 || !clash(some.at(-1)!, next))) some.push(next);
+  }
+  return some.map(({ x, text }) => ({ x, text }));
+}
+
 /** The first instant after `from` and up to `to` at which the clock is no longer `ahead` of UTC, or null. */
-function clockChange(from: number, to: number, ahead: number, toWall: (instant: number) => number): number | null {
+export function clockChange(from: number, to: number, ahead: number, toWall: (instant: number) => number): number | null {
   if (toWall(to) - to === ahead) return null;
   let [low, high] = [from, to];
   while (high - low > 1) {

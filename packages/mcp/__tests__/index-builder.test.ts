@@ -101,7 +101,7 @@ describe("buildIndex", () => {
     expect(line).toMatchObject({ package: "@handamade/psi-charts" });
     expect(line!.doc).toContain("LineChart");
     expect(index.components.find((c) => c.name === "Button")!.package).toBe("@handamade/psi-react");
-    for (const name of ["BarChart", "LineChart", "Sparkline", "Stat", "ChartTable"]) {
+    for (const name of ["BarChart", "LineChart", "CandlestickChart", "Sparkline", "Stat", "ChartTable"]) {
       expect(index.components.find((c) => c.name === name)?.package, name).toBe("@handamade/psi-charts");
     }
   });

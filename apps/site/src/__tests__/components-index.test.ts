@@ -31,6 +31,6 @@ describe("componentsIndexMd", () => {
     const entries = componentEntries();
     const firstChart = entries.findIndex((e) => e.package);
     expect(entries.slice(firstChart).every((e) => e.package === "@handamade/psi-charts")).toBe(true);
-    expect(entries.filter((e) => e.package).map((e) => e.slug)).toEqual(["bar-chart", "chart-table", "line-chart", "sparkline", "stat"]);
+    expect(entries.filter((e) => e.package).map((e) => e.slug)).toEqual(["bar-chart", "candlestick-chart", "chart-table", "line-chart", "sparkline", "stat"]);
   });
 });
