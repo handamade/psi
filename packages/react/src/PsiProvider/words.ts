@@ -34,8 +34,8 @@ export interface PsiWords {
     noValueLabel?: (time: string) => string;
   };
   /** `closeSidebarLabel`: the scrim beside a sidebar that lies over the page
-   * (D188), which is a button. `headerLabel`, `sidebarLabel`: what F6 says at
-   * those two stops (D207). They have no props.
+   * (D188), which is a button; it has no prop. `headerLabel`, `sidebarLabel`:
+   * what F6 says at those two stops (D207).
    * @default "Close sidebar", "Header", "Sidebar" */
   AppShell?: { closeSidebarLabel?: string; headerLabel?: string; sidebarLabel?: string };
   Banner?: { dismissLabel?: string };

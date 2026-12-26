@@ -85,6 +85,27 @@ test("the keys work in a scroller of the app's own, which does not know of the p
   }
 });
 
+test("a cell with the focus is clear of the header and of a sticky banner above it @interaction", async ({ page }) => {
+  await open(page, "under-a-banner");
+  await page.evaluate(() => document.querySelector<HTMLElement>("[data-psi-table-grid-edge]")!.focus());
+  const seen = () =>
+    page.evaluate(() => {
+      const cell = document.activeElement!.closest<HTMLElement>("td, th")!;
+      const box = cell.getBoundingClientRect();
+      const head = cell.closest("table")!.tHead!;
+      const main = document.getElementById("main")!.getBoundingClientRect();
+      return { inHead: head.contains(cell), above: box.top - head.getBoundingClientRect().bottom, below: main.bottom - box.bottom };
+    });
+  await press(page, "ArrowRight");
+  for (const key of ["PageDown", "PageDown", "PageDown", "PageUp", "ArrowUp", "ArrowUp", "PageUp", "Control+End", "PageUp", "ArrowUp"]) {
+    await press(page, key);
+    const at = await seen();
+    expect(at.inHead, `after ${key}`).toBe(false);
+    expect(at.above, `after ${key}`).toBeGreaterThanOrEqual(-0.5);
+    expect(at.below, `after ${key}`).toBeGreaterThanOrEqual(-0.5);
+  }
+});
+
 test("the focus stays on its cell through live changes and a new order, and the row's removal moves it to the next @interaction", async ({ page }) => {
   await open(page, "keys");
   await page.getByLabel("Before").focus();

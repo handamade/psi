@@ -121,6 +121,10 @@ export interface InView {
   start?: number;
 }
 
+/** What a sticky element of this size covers at a scroller's edge: it stops at the
+ * scroller's padding, which an `AppShell` uses for its sticky banners (D225). */
+const held = (size: number, padding: string, isPage: boolean): number => (size === 0 || isPage ? size : size + px(padding));
+
 /** Scrolls everything around `el` as little as will show it, clear of the
  * scrollers' scroll padding. Not `scrollIntoView`: that would also scroll for what
  * is held in place. */
@@ -143,11 +147,11 @@ export function showInView(el: HTMLElement, { block = false, inline = false, top
     const height = isPage ? doc.documentElement.clientHeight : box.clientHeight;
     const need = (from: number, to: number, min: number, max: number) =>
       from < min || to - from > max - min ? from - min : to > max ? to - max : 0;
-    const fromLeft = Math.max(px(style.scrollPaddingLeft), mirrored ? 0 : start);
-    const fromRight = Math.max(px(style.scrollPaddingRight), mirrored ? start : 0);
+    const fromLeft = Math.max(px(style.scrollPaddingLeft), mirrored ? 0 : held(start, style.paddingLeft, isPage));
+    const fromRight = Math.max(px(style.scrollPaddingRight), mirrored ? held(start, style.paddingRight, isPage) : 0);
     const x = !across ? 0 : inline ? need(at.left, at.right, left, left + width) : need(at.left, at.right, left + fromLeft, left + width - fromRight);
-    const fromTop = Math.max(px(style.scrollPaddingTop), over);
-    const y = !down ? 0 : block ? need(at.top, at.bottom, top, top + height) : need(at.top, at.bottom, top + fromTop, top + height - px(style.scrollPaddingBottom));
+    const fromTop = Math.max(px(style.scrollPaddingTop), held(over, style.paddingTop, isPage));
+    const y = !down ? 0 : block ? need(at.top, at.bottom, top + (isPage ? 0 : px(style.paddingTop)), top + height) : need(at.top, at.bottom, top + fromTop, top + height - px(style.scrollPaddingBottom));
     if (x !== 0 || y !== 0) box.scrollBy({ left: x, top: y, behavior: "instant" });
     // Held in the first scroller around it only: the next one moves the lot.
     if (down) {
@@ -170,7 +174,7 @@ export function viewHeight(el: Element, over = 0): number {
     const style = getComputedStyle(box);
     if (box === doc.scrollingElement) break;
     if ((style.overflowY === "auto" || style.overflowY === "scroll") && box.scrollHeight > box.clientHeight) {
-      return box.clientHeight - Math.max(px(style.scrollPaddingTop), over) - px(style.scrollPaddingBottom);
+      return box.clientHeight - Math.max(px(style.scrollPaddingTop), held(over, style.paddingTop, false)) - px(style.scrollPaddingBottom);
     }
   }
   const page = getComputedStyle(doc.documentElement);

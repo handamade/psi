@@ -85,7 +85,13 @@ export interface TabsProps {
  * Activation is automatic: arrow keys move focus and selection together. That
  * is the APG default where panel content is already available, and manual
  * activation is deliberately not offered as a mode — a consumer for whom
- * activating a panel is expensive already controls what the panel renders. */
+ * activating a panel is expensive already controls what the panel renders.
+ *
+ * `--psi-tabs-panel-gap` is the space from a horizontal list to its panel: 16px,
+ * or 12px under `data-psi-density="compact"` (D225). It moves nothing else.
+ *
+ * Changed in 0.50.0: that space is 12px in compact density. It was 16px. To keep
+ * it, set `--psi-tabs-panel-gap: 1rem` on the `Tabs`. */
 export function Tabs({
   value,
   onValueChange,

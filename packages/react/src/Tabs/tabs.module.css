@@ -8,7 +8,7 @@
 .tabs {
   display: flex;
   flex-direction: column;
-  gap: var(--psi-space-16);
+  gap: var(--psi-tabs-panel-gap);
 }
 
 /* As a flex or grid item, Tabs would otherwise be as wide as its whole row of

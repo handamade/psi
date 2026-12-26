@@ -152,3 +152,22 @@ describe("NavBar in a window under 320px (D189)", () => {
     expect(css.slice(0, at)).toContain("height: var(--psi-navbar-height);");
   });
 });
+
+describe("NavBar hideLinksBelow (D225)", () => {
+  const nav = () => screen.getByRole("navigation");
+  const bar = (hideLinksBelow?: 560 | 960) => (
+    <NavBar hideLinksBelow={hideLinksBelow}>
+      <a href="#work">Work</a>
+    </NavBar>
+  );
+
+  it("marks the links for the window it is given, and nothing without it", () => {
+    const { rerender } = render(bar());
+    expect(nav().className).not.toMatch(/hiddenBelow/);
+    rerender(bar(560));
+    expect(nav().className).toMatch(/hiddenBelow560/);
+    rerender(bar(960));
+    expect(nav().className).toMatch(/hiddenBelow960/);
+    expect(screen.getByRole("banner")).not.toHaveAttribute("hideLinksBelow");
+  });
+});

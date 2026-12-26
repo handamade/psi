@@ -102,21 +102,25 @@
   display: none !important;
 }
 
-/* D213: banners that stay in view. main's block padding goes, because a sticky
-   box stops at its scroller's padding, and the wrapper no longer cancels it: the
-   page stays where it was. A Banner's tint is translucent, so there is a surface
-   under it, not under the padding below, where the page shows and is pressed. */
+/* D213: banners that stay in view. A sticky box stops at its scroller's padding, so
+   while they stay main's padding is their height, and they are pulled up over it
+   (D225): what is sticky in the page itself, such as a Table's header, stops
+   against them and not under them. The page stays where it was. A Banner's tint is
+   translucent, so there is a surface under it, not under the padding below, where
+   the page shows and is pressed. */
 .main[data-psi-banner-sticky] {
-  padding-block-start: 0;
+  /* Important: with a padding of the app's own the banners would be pulled up out
+     of view, and no scroll reaches them. */
+  padding-block-start: var(--_psi-app-shell-banner-height) !important;
   scroll-padding-block-start: calc(var(--_psi-app-shell-banner-height) + var(--psi-focus-ring-width) + var(--psi-focus-ring-offset));
 }
 
 .main[data-psi-banner-sticky] > .banner {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: calc(var(--_psi-app-shell-banner-height) * -1);
   /* Under a NavBar the page may hold, over the page's own content. */
   z-index: calc(var(--psi-z-nav) - 1);
-  margin-block-start: 0;
+  margin-block-start: calc(var(--_psi-app-shell-banner-height) * -1);
   background: var(--psi-app-shell-banner-bg);
   background-clip: content-box;
   pointer-events: none;

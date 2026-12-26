@@ -59,7 +59,7 @@ A message has nothing to go back to when the page opened with it, or when the co
 
 Tell your users about both, on a help page or in a list of shortcuts: nothing on the screen shows them. On a Mac keyboard they may need Fn.
 
-**F6 says where it landed.** The header and the sidebar are named "Header" and "Sidebar", and a pane has its `label`. Translate the first two on `PsiProvider`:
+**F6 says where it landed.** The header and the sidebar are named "Header" and "Sidebar", and a pane has its `label`. Translate the first two on `PsiProvider`, or pass `headerLabel` and `sidebarLabel` to one `AppShell`, which win:
 
 ```tsx
 <PsiProvider words={{ AppShell: { headerLabel: "Kopfzeile", sidebarLabel: "Seitenleiste" } }}>

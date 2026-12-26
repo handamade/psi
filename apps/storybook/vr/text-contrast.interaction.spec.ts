@@ -10,6 +10,15 @@ const PAGES = ["color-tokens--all-color-tokens", "display--specimens", "layout--
   "spacing--scale", "typography--specimens"].map((id) => `tokens-and-assets-${id}`)
   .concat("components-statustag--in-table", "feedback-inlinealert--with-field");
 
+test("a NavBar's links, the current one too, clear 4.5:1 in all four themes (D225) @interaction", async ({ page }) => {
+  for (const theme of ["light", "dark", "acme", "ember"]) {
+    await page.goto(`/iframe.html?id=components-navbar--current-section&globals=theme:${theme}`, { waitUntil: "networkidle" });
+    const { read, faint } = await readText(page, "header nav");
+    expect(read, theme).toBe(3);
+    expect(faint, theme).toEqual([]);
+  }
+});
+
 /** How many texts are in `root`, and those under 4.5:1. */
 const readText = (page: Page, root: string) =>
   page.evaluate((within) => {

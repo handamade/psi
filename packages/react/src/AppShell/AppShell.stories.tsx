@@ -18,6 +18,12 @@ import { NavTree } from "../NavTree/NavTree.js";
 import { NavGroup } from "../NavTree/NavGroup.js";
 import { NavItem } from "../NavTree/NavItem.js";
 import { PageHeading } from "../PageHeading/PageHeading.js";
+import { Table } from "../Table/Table.js";
+import { TableBody } from "../Table/TableBody.js";
+import { TableCell } from "../Table/TableCell.js";
+import { TableHead } from "../Table/TableHead.js";
+import { TableHeaderCell } from "../Table/TableHeaderCell.js";
+import { TableRow } from "../Table/TableRow.js";
 import "./AppShell.stories.css";
 
 /** D88 — the frame of an application: a header row over a sidebar and a
@@ -351,6 +357,39 @@ export const StickyBanner: Story = {
           </AppShellBanner>
         }
       />
+    );
+  },
+};
+
+/** D225 — a `Table` with `stickyHeader` that scrolls with `main`: its header
+ * stops under the sticky banners. */
+export const StickyBannerOverTable: Story = {
+  render: function StickyBannerOverTableStory() {
+    useEffect(() => {
+      document.getElementById("main")!.scrollTop = 300;
+    }, []);
+    return (
+      <AppShell stickyBanner banner={stale} header={<NavBar fluid brand={<a href="#top">Acme</a>} />}>
+        <PageHeading>Orders</PageHeading>
+        <Table aria-label="Orders" size={32} stickyHeader>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Order</TableHeaderCell>
+              <TableHeaderCell numeric>Amount</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {Array.from({ length: 60 }, (_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <a href={`#order-${i + 1}`}>Order {i + 1}</a>
+                </TableCell>
+                <TableCell numeric>{(i + 1) * 100}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </AppShell>
     );
   },
 };

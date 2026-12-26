@@ -690,3 +690,10 @@ test.describe("every story", SWEEP, () => {
     });
   }
 });
+
+test("a NavBar's current link keeps its line in forced colours (D225) @interaction", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/iframe.html?id=components-navbar--current-section&globals=theme:light", { waitUntil: "networkidle" });
+  const lines = await page.locator("header nav a").evaluateAll((links) => links.map((a) => getComputedStyle(a).textDecorationLine));
+  expect(lines).toEqual(["underline", "none", "none"]);
+});

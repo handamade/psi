@@ -8,7 +8,7 @@ export default function NavBarBasic() {
       navLabel="Main"
       actions={<Button variant="accent" size={32}>Sign up</Button>}
     >
-      <a href="#">Product</a>
+      <a href="#" aria-current="page">Product</a>
       <a href="#">Pricing</a>
       <a href="#">Docs</a>
     </NavBar>

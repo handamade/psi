@@ -1,5 +1,7 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AppShell } from "../AppShell/AppShell.js";
+import { Banner } from "../Banner/Banner.js";
 import { Button } from "../Button/Button.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { IconButton } from "../IconButton/IconButton.js";
@@ -198,6 +200,19 @@ export const OwnScroller: Story = {
         <TableBody>{make(24).map((t) => <Row key={t.id} t={t} />)}</TableBody>
       </Table>
     </div>
+  ),
+};
+
+/** Straight in an AppShell's main, whose sticky banner the header stops under (D225). */
+export const UnderABanner: Story = {
+  tags: ["no-vr"],
+  render: () => (
+    <AppShell stickyBanner banner={<Banner>Prices are delayed.</Banner>}>
+      <Table grid stickyHeader aria-label="Trades">
+        <Head />
+        <TableBody>{make(60).map((t) => <Row key={t.id} t={t} />)}</TableBody>
+      </Table>
+    </AppShell>
   ),
 };
 
