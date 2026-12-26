@@ -108,6 +108,17 @@ describe("buy and sell buttons (D223)", () => {
     expect(buildThemeCss("t", faint).warnings.some((w) => /market colours in "t": fgBuy on fillTint/.test(w))).toBe(true);
   });
 
+  it("says what cures a theme's buy ink or move, in every state of the button", () => {
+    for (const name of ["fgBuy", "fgUp"] as const) {
+      const theme: CustomerTheme = { palette: defaultPalette, slots: defaultSlots, overrides: { [name]: { ...lightTheme[name]!, l: set(0.6) } } };
+      const missed = buildThemeCss("t", theme).details.filter((d) => d.code === "contrast");
+      expect(missed.some((d) => d.bg.includes("fillTint")), name).toBe(true);
+      for (const d of missed) expect(d.cure?.overrides?.[name], d.message).toBeDefined();
+      const cured = { ...theme, overrides: { ...theme.overrides, ...missed[0]!.cure!.overrides } };
+      expect(buildThemeCss("t", cured).details.filter((d) => d.code === "contrast"), name).toEqual([]);
+    }
+  });
+
   it("says when the ink it measured is a mix, and keeps a 3:1 mark apart from text", () => {
     const at = { bg: "fillTintBuy", over: ["bgPrimary"], pass: false };
     const lines = describeDirection({

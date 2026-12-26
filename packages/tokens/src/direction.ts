@@ -5,13 +5,14 @@
  * `fillTint*`, a wash of the mark. Up and down also have named presets, which
  * an app picks with `data-psi-direction`. Buy and sell have one pair.
  * See docs/superpowers/specs/2026-12-23-d194-market-colours-live-cells-design.md. */
-import { checkContrast, describeBackground, type ContrastPair, type ContrastResult } from "./contrast-matrix.js";
+import { belowLimit, checkContrast, describeBackground, type ContrastPair, type ContrastResult } from "./contrast-matrix.js";
 import { SIDE_BUTTON_STATES } from "./components/button.js";
 import { cap, ref, set, slot, token } from "./dsl/builders.js";
 import { resolve, type ResolvedTheme } from "./dsl/resolver.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "./dsl/types.js";
 import { closestPair, type View } from "./generate/chart-series.js";
 import { solveInk } from "./generate/on-tint.js";
+import type { ThemeWarning } from "./theme/warnings.js";
 
 type Scheme = "light" | "dark";
 
@@ -157,8 +158,9 @@ function schemeOf(theme: ThemeDef, palette: Palette, slots: SlotMap): Scheme {
   return fgPrimary!.oklch.l > bgPrimary!.oklch.l ? "dark" : "light";
 }
 
-/** `dataUp` for `dataDown` and back; any other name as it is. */
-const other = (name: string): string => {
+/** `dataUp` for `dataDown` and back; any other name as it is. What `red-up` is
+ * to `green-up`. */
+export const other = (name: string): string => {
   if (!(DIRECTION_TOKENS as readonly string[]).includes(name)) return name;
   return name.endsWith("Up") ? name.replace(/Up$/, "Down") : name.replace(/Down$/, "Up");
 };
@@ -325,7 +327,14 @@ const describeText = ({ fg, mixed }: ContrastResult): string =>
 
 /** What a report found wrong, one line for each colour with its
  * worst pair, and one more where a mark that needs 3:1 misses as well. */
-export function describeDirection({ preset, failures, distances }: DirectionReport): string[] {
+export function describeDirection(report: DirectionReport): string[] {
+  return directionDetails(report).map((d) => d.message);
+}
+
+/** The same with its parts (D219). */
+export function directionDetails(
+  { preset, failures, distances }: DirectionReport,
+): Extract<ThemeWarning, { code: "contrast" | "market-distance" }>[] {
   const worst = new Map<string, ContrastResult>();
   for (const f of failures) {
     const key = `${f.fg} ${f.minRatio}`;
@@ -333,9 +342,18 @@ export function describeDirection({ preset, failures, distances }: DirectionRepo
     if (!seen || f.ratio < seen.ratio) worst.set(key, f);
   }
   return [
-    ...[...worst.values()].map((f) => `${describeText(f)} on ${describeBackground(f)} is ${f.ratio} in ${preset} (need ${f.minRatio})`),
+    ...[...worst.values()].map((f) => ({
+      code: "contrast" as const, group: "market" as const, fg: f.fg, bg: f.bg, ...(f.over && { over: f.over }), ratio: f.ratio, minRatio: f.minRatio, preset,
+      message: `${describeText(f)} on ${describeBackground(f)} is ${f.ratio} in ${preset} (need ${f.minRatio})`,
+    })),
     ...distances
       .filter((d) => d.deltaE < DIRECTION_DELTA_E_FLOOR)
-      .map((d) => `${d.a} and ${d.b} are ΔE ${d.deltaE.toFixed(1)} apart under ${d.view} in ${preset} (need ${DIRECTION_DELTA_E_FLOOR})`),
+      .map(({ a, b, view, deltaE }) => {
+        const shown = belowLimit(deltaE, DIRECTION_DELTA_E_FLOOR, 1);
+        return {
+          code: "market-distance" as const, a, b, view, deltaE: shown, minDeltaE: DIRECTION_DELTA_E_FLOOR, preset,
+          message: `${a} and ${b} are ΔE ${shown.toFixed(1)} apart under ${view} in ${preset} (need ${DIRECTION_DELTA_E_FLOOR})`,
+        };
+      }),
   ];
 }

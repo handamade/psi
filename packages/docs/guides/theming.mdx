@@ -113,7 +113,7 @@ Do not rely on colour alone in any preset. Show a sign or an arrow as well.
 
 ## Build a theme of your own
 
-`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them. It also throws when a chart series cannot reach 3:1 on the page and on a Panel or Card; when two chart series land closer than ΔE 7 on your canvas, it still builds and adds a warning naming the pair, the colour-vision view and the value. The colours for up, down, buy and sell are fitted to your canvas, and a warning names any that cannot reach 4.5:1 or stay ΔE 7 apart. The labels of tags are fitted too, and so is the label of a `danger-subtle` button: where your `fgDanger` would miss 4.5:1 on a hovered or selected row, the theme gives that button `--psi-fg-danger-on-tint`. Set `button-danger-subtle-fg` or `button-danger-subtle-bg` in `componentOverrides` and your value stays. A warning names secondary text or a label that stays under 4.5:1 on a tint, a danger label that stays under it on a menu row, a link or an error that stays under it in an alert, and a neutral tag that cannot be told from its surface. If your theme sets `fgSecondary` paler than 72% of the primary text on a light base, neutral tags get a fainter background so that their label still reads: a stronger `fgSecondary` brings it back.
+`@handamade/psi-tokens/theme` builds a theme from a definition that lives in your repository. It runs the same contrast and token-scope gates as Psi's own themes and throws a `ThemeGateError` instead of returning a theme that fails them. It also throws when a chart series cannot reach 3:1 on the page and on a Panel or Card; when two chart series land closer than ΔE 7 on your canvas, it still builds and adds a warning naming the pair, the colour-vision view and the value. The colours for up, down, buy and sell are fitted to your canvas, and a warning names any that cannot reach 4.5:1 or stay ΔE 7 apart. The labels of tags are fitted too, and so is the label of a `danger-subtle` button: where your `fgDanger` would miss 4.5:1 on a hovered or selected row, the theme gives that button `--psi-fg-danger-on-tint`. Set `button-danger-subtle-fg` or `button-danger-subtle-bg` in `componentOverrides` and your value stays. The accent text (`fgAccent`) is made darker, or lighter on a dark base, where a link would not read in an alert; set it in `overrides` and yours stays. A warning names secondary text or a label that stays under 4.5:1 on a tint, a danger label that stays under it on a menu row, a link or an error that stays under it in an alert, and a neutral tag that cannot be told from its surface. If your theme sets `fgSecondary` paler than 72% of the primary text on a light base, neutral tags get a fainter background so that their label still reads: a stronger `fgSecondary` brings it back.
 
 ```ts
 import { buildThemeCss } from "@handamade/psi-tokens/theme";
@@ -149,6 +149,43 @@ npx psi-theme ./theme.mjs --name acme-portal --out acme-portal.css
 
 The module default-exports the definition. It exits 0 when built, 1 when a gate refuses the theme, and 2 on a usage error.
 
+### Warnings
+
+A theme with a warning still builds. The text says what is wrong, and for a contrast warning which entry to set and to what:
+
+```
+alerts in "acme-portal": fgAccent on fillTintDanger over bgPrimary is 4.49 (need 4.5); to cure it, set overrides.fgAccent to token({ from: slot.accent, l: set(0.47), c: set(0.1298) })
+```
+
+Psi builds the theme with that value first, so it passes and brings no new warning. Each value is tried by itself: build again after each one. A number under its limit always reads under it.
+
+A `ThemeGateError` ends with the same help and holds it in `cures`. Those are tried together, so set all of them. It says "to cure some of these", and `partial` is true, when a color has no such value: change what that color sits on. There is no help at all where the page itself is a grey that nothing reads on.
+
+For a tool, such as a check in your build, `details` has the same warnings as objects. `message` is the text, `code` says what kind it is, and the rest are its parts:
+
+```ts
+const { css, details } = buildThemeCss("acme-portal", definition);
+
+for (const d of details) {
+  if (d.code === "contrast") throw new Error(`${d.fg} on ${d.bg}: ${d.ratio}, not ${d.minRatio}`);
+}
+```
+
+| `code` | What it says | Parts |
+| --- | --- | --- |
+| `gamut` | A screen cannot show the color, so it was moved | `token`, `deltaE`, `hex` |
+| `contrast` | Text is under its limit | `group` (`tints`, `alerts` or `market`), `fg`, `bg`, `over`, `ratio`, `minRatio`, `cure`, and `preset` for a market color |
+| `tint-separation` | A neutral tag cannot be told from what it sits on | `fg`, `bg`, `over`, `ratio`, `minRatio`, `cure` |
+| `chart-distance` | Two chart series look alike | `a`, `b`, `view`, `deltaE`, `minDeltaE` |
+| `market-distance` | Up and down, or buy and sell, look alike | The same, and `preset` |
+| `unchecked` | A value the contrast check cannot compute | `token` |
+
+`over` lists the surfaces under a translucent background. `cure` is `{ overrides }` or `{ componentOverrides }`, to merge into your definition as it is.
+
+A code never changes its meaning. `THEME_WARNING_CODES` lists all of them. A release that adds one names it in its notes, so decide what your tool does with a code it does not know: let it pass, or stop.
+
+Changed in 0.50.0: contrast warnings end with what cures them. If you compare a warning's whole text, compare its `code` and parts instead.
+
 ### Check that a theme is up to date
 
 A theme file is finished CSS: it has the colors that Psi had when you built it. A later release can add one or change one, and an older file still loads. The part that reads a new color then shows another theme's, which in a dark theme can be too dark to read, and a changed color stays as it was. No build or type check notices.
@@ -173,7 +210,7 @@ It compares the file with the installed version of `@handamade/psi-tokens`, and 
 
 **It finds a theme by what its rule sets, not only by its name.** `:where([data-psi-theme="acme-portal"])`, a nested rule and a theme behind a selector of your own, such as `.dark`, are read too. A rule that changes a few colors of Psi's own `light` or `dark`, or at `:root` or a selector of your own, is not taken for one. A rule for any other theme name is, and has to set every color: check the file that holds the whole theme.
 
-**What it cannot see:** a color that the build works out for each theme, such as a chart series or a label on a tint, when a release works it out in another way. Building again brings those too.
+**What it cannot see:** a color that the build works out for each theme, such as a chart series, a label on a tint or the accent text, when a release works it out in another way. Building again brings those too.
 
 Changed in 0.49.0: the check fails for a changed value and finds themes behind other selectors, so a file that passed can fail. Build the theme again.
 
