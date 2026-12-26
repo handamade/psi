@@ -2,7 +2,7 @@ import { classifyComponentTokens, directionDependents, directionOverrideVar, typ
 import { withFallbacks } from "../src/emit/fallbacks.js";
 import { SPLIT_TOKENS, withOlderToken } from "../src/emit/split-tokens.js";
 import { componentVars } from "../src/components/registry.js";
-import { compactVars } from "../src/components/density.js";
+import { compactVars, THEME_WINS } from "../src/components/density.js";
 import { lightTheme } from "../src/themes/light.js";
 
 let registryScopes: Map<string, ComponentTokenScope> | undefined;
@@ -55,10 +55,19 @@ export function emitComponentVarsCSS(
  * blocks are zero-specificity and come after every :root block, so they win
  * on the element that carries the attribute. A theme's component overrides
  * outrank them; emitThemeCSS declares the ones density manages again under
- * `[data-psi-theme="x"]:where([data-psi-density="compact"])`. */
+ * `[data-psi-theme="x"]:where([data-psi-density="compact"])`.
+ *
+ * D225: a token whose own value holds in compact goes back to the default only
+ * inside a compact subtree. Elsewhere `data-psi-density="default"` on an inner
+ * element would undo a bar's height that a theme or an app set above it. */
 export function emitDensityCSS(): string {
   const entries = Object.entries(compactVars(componentVars));
-  const block = (selector: string, pick: "compact" | "default") =>
-    `  :where(${selector}) {\n${entries.map(([name, v]) => `    ${name}: ${v[pick]};`).join("\n")}\n  }`;
-  return `@layer psi.components {\n${block('[data-psi-density="compact"]', "compact")}\n${block('[data-psi-density="default"]', "default")}\n}\n`;
+  const own = entries.filter(([name]) => THEME_WINS.has(name.replace("--psi-", "")));
+  const block = (selector: string, pick: "compact" | "default", of: typeof entries) =>
+    `  :where(${selector}) {\n${of.map(([name, v]) => `    ${name}: ${v[pick]};`).join("\n")}\n  }`;
+  return `@layer psi.components {\n${[
+    block('[data-psi-density="compact"]', "compact", entries),
+    block('[data-psi-density="default"]', "default", entries.filter((entry) => !own.includes(entry))),
+    block('[data-psi-density="compact"] [data-psi-density="default"]', "default", own),
+  ].join("\n")}\n}\n`;
 }

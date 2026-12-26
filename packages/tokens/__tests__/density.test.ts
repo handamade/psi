@@ -114,6 +114,12 @@ describe("D174 derivation", () => {
     expect(deriveCompact("24px")).toBe("16px");
     expect(deriveCompact("8px")).toBe("6px");
   });
+  it("D225: rule 2 reads a rem length as px, and keeps it in rem", () => {
+    expect(deriveCompact("4rem")).toBe("3rem");
+    expect(deriveCompact("1.5rem")).toBe("1rem");
+    // Off the end of the spacing scale it is no space or height of a part.
+    expect(() => deriveCompact("9.5rem")).toThrow();
+  });
   it("D196: rule 3 scales a text style on its face's sizes, never under 12, and keeps weight and face", () => {
     expect(deriveCompact("var(--psi-text-14-20-regular)")).toBe("var(--psi-text-12-16-regular)");
     expect(deriveCompact("var(--psi-text-24-32-medium)")).toBe("var(--psi-text-18-28-medium)");
@@ -199,6 +205,10 @@ describe("D174 derivation", () => {
       expect(c[`--psi-${name}`], name).toEqual({ default: normal, compact });
     }
   });
+  it("lowers the header, and the space over a tab panel (D225)", () => {
+    expect(c["--psi-navbar-height"]).toEqual({ default: "4rem", compact: "3rem" });
+    expect(c["--psi-tabs-panel-gap"]).toEqual({ default: "var(--psi-space-16)", compact: "var(--psi-space-12)" });
+  });
   it("Tag's compact height is StatusTag's small row (D196)", () => {
     expect(c["--psi-tag-height"].compact).toBe(componentVars["status-tag"]["20-height"]);
     expect(c["--psi-tag-padding-inline"].compact).toBe(componentVars["status-tag"]["20-padding-inline"]);
@@ -253,5 +263,11 @@ describe("D174 density CSS", () => {
     expect(css.slice(compactAt, defaultAt)).toContain("--psi-panel-padding: var(--psi-surface-padding);");
     expect(css.slice(defaultAt)).toContain("--psi-panel-padding: var(--psi-surface-padding);");
     expect(css.startsWith("@layer psi.components {")).toBe(true);
+  });
+  it("puts a bar's height back only inside a compact subtree, so one set above stays (D225)", () => {
+    const at = (selector: string) => css.split("}").find((block) => block.includes(`:where(${selector}) {`))!;
+    expect(at('[data-psi-density="compact"]')).toContain("--psi-navbar-height: 3rem;");
+    expect(at('[data-psi-density="default"]')).not.toContain("--psi-navbar-height");
+    expect(at('[data-psi-density="compact"] [data-psi-density="default"]')).toMatch(/\{\s*--psi-navbar-height: 4rem;\s*$/);
   });
 });
