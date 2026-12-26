@@ -183,6 +183,48 @@ onClick={(event) => {
 
 While `restored` is `null` nothing takes the focus here, and Psi moves it as usual.
 
+## When a busy button leaves with its bar
+
+"Approve selected" stands in a bar that shows only while rows are selected. A busy `Button` keeps the focus while it waits. When the work is done, the rows are no longer selected, the bar goes, and the button with it. Move the focus to the table's caption then, and **only if it was still in the bar**: the wait gave the reader time to go somewhere else.
+
+```tsx
+const barRef = useRef<HTMLDivElement>(null);
+const captionRef = useRef<HTMLTableCaptionElement>(null);
+const focusWasInBar = useRef(false);
+
+const approve = async () => {
+  const ids = [...selected];
+  setApproving(true);
+  try {
+    await send(ids);
+  } catch {
+    // Say what failed here. The rows stay selected, for another try.
+    setApproving(false);
+    return;
+  }
+  // Asked now and not at the press: the reader may have moved on.
+  focusWasInBar.current = barRef.current?.contains(document.activeElement) ?? false;
+  setApproving(false);
+  setPayouts((now) => now.filter((p) => !ids.includes(p.id)));
+  setSelected((now) => new Set([...now].filter((id) => !ids.includes(id))));
+};
+
+useEffect(() => {
+  if (!focusWasInBar.current) return;
+  focusWasInBar.current = false;
+  // A row chosen in the meantime keeps the bar, and the focus in it.
+  if (!barRef.current) captionRef.current?.focus();
+}, [selected]);
+```
+
+`barRef` is on the `Toolbar`, and the caption is a `TableCaption` with `tabIndex={-1}`. There is no next row to go to: several left at once, and none of them held the focus.
+
+- **If the work fails,** end `busy` and leave the rows selected. The bar stays, and the button keeps the focus for another try.
+- **After a mouse press in Safari** the focus was never on the button, so nothing moves.
+- **Say what happened** with a `Toast`, as for one row.
+
+The whole of it runs on the [Table](/docs/components/table/) page, as `approve-selected`.
+
 ## A mouse press in Safari
 
 Safari does not focus a button, a link, a checkbox or a radio that is pressed with the mouse. Focus goes to the nearest element around it that can take focus, or to the page when there is none. In an open `Dialog` that is the dialog itself. Chrome focuses the button.

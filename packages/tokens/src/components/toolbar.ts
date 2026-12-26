@@ -5,7 +5,7 @@
  * without it, their own width:100% resolves as their flex-basis and the
  * row stacks vertically instead of reading as a toolbar. Since D135 it also
  * reaches the control of a top-labelled Field that is a direct child (the
- * filter-form and date-range-filter presets), so a labelled filter row is as
+ * filter-form preset), so a labelled filter row is as
  * even as an unlabelled one; a Field's controlWidth (D125) replaces it, and a
  * side-labelled Field without a controlWidth keeps its content width.
  * 200px is a standalone literal, matching

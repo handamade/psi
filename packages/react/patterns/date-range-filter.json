@@ -1,30 +1,57 @@
 {
   "id": "date-range-filter",
-  "intent": "From/to date pair for narrowing a dated list — native date inputs, no calendar widget. The row is aligned to the start, so a Field's error hangs below its own date and the other one stays where it is",
-  "match": ["date range filter", "from to date", "date filter", "period filter", "filter by date"],
+  "intent": "A period that narrows a dated list: a DateRangePicker under a visible label, with quick choices beside it. It applies as it changes: keep every period onPeriodChange gives you, and narrow the list only when its problem is null. An empty end is no limit, and { start: null, end: null } empties both, also a date that cannot be read. Change the quick choices to yours; add max or min for a list that ends, isDateUnavailable for days that are off, and time=\"minute\" for a log. Two native fields, an Input type=\"date\" in a Field each, in a Toolbar with align=\"start\", are still the better choice on a page that must work before its scripts load, or one used mostly on phones, where the system's own date wheel opens: they have no quick choices, cannot switch a day off, follow the browser's language and not your app's, and report a half-typed date as empty",
+  "match": [
+    "date range filter",
+    "from to date",
+    "date filter",
+    "period filter",
+    "filter by date",
+    "last 7 days"
+  ],
+  "module": "date-range-filter.tsx",
   "compose": {
     "component": "Toolbar",
-    "props": { "align": "start", "gap": 12 },
+    "props": {
+      "align": "start",
+      "gap": 12
+    },
     "slots": {
       "body": [
         {
           "component": "Field",
           "slots": {
-            "label": ["{content:from-label}"],
-            "body": [{ "component": "Input", "props": { "type": "date", "size": 32 } }]
-          }
-        },
-        {
-          "component": "Field",
-          "slots": {
-            "label": ["{content:to-label}"],
-            "body": [{ "component": "Input", "props": { "type": "date", "size": 32 } }]
+            "label": [
+              "{content:period-label}"
+            ],
+            "body": [
+              {
+                "component": "DateRangePicker",
+                "props": {
+                  "clearable": true,
+                  "value": "{input:period}",
+                  "onValueChange": "{input:onPeriodChange}"
+                }
+              }
+            ]
           }
         }
       ]
     }
   },
   "parameters": [],
-  "content": { "from-label": "From", "to-label": "To" },
+  "content": {
+    "period-label": "Period"
+  },
+  "inputs": [
+    {
+      "key": "period",
+      "type": "{ start: string | null; end: string | null }"
+    },
+    {
+      "key": "onPeriodChange",
+      "type": "(period: { start: string | null; end: string | null }, problem: DateRangePickerProblem | null) => void"
+    }
+  ],
   "gaps": []
 }

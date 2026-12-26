@@ -198,8 +198,8 @@ describe("an authored preset matches its recipe (D169)", () => {
   const authored = patterns.filter((p) => p.module !== undefined);
   const toolbar = authored.find((p) => p.id === "table-toolbar")!;
 
-  it("covers the table toolbar's four and the filter popover", () => {
-    expect(authored.map((p) => p.id)).toEqual(["active-filters", "column-settings", "export-menu", "filter-popover", "table-toolbar"]);
+  it("covers the table toolbar's four, the filter popover and the date range filter", () => {
+    expect(authored.map((p) => p.id)).toEqual(["active-filters", "column-settings", "date-range-filter", "export-menu", "filter-popover", "table-toolbar"]);
   });
 
   it.each(authored.map((p) => [p.id, p] as const))("%s: same components, props, icons and words", (_id, pattern) => {

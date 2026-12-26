@@ -48,6 +48,7 @@ describe("emitPatterns (real-dist posture)", () => {
     expect(output.patterns.filter((p: { authored?: boolean }) => p.authored).map((p: { id: string }) => p.id)).toEqual([
       "active-filters",
       "column-settings",
+      "date-range-filter",
       "export-menu",
       "filter-popover",
       "table-toolbar",
