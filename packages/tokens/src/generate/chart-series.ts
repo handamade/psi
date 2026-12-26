@@ -18,6 +18,7 @@ import {
   type Oklch,
   type Rgb,
 } from "culori";
+import { belowLimit } from "../contrast-matrix.js";
 import { contrastOf, solveL } from "./solve.js";
 import { resolve } from "../dsl/resolver.js";
 import { ref, set, token } from "../dsl/builders.js";
@@ -64,9 +65,12 @@ export function deltaE(a: Colour, b: Colour): number {
   return 100 * Math.hypot(A.l - B.l, A.a - B.a, A.b - B.b);
 }
 
+/** The pair's distance as it is shown: under the floor when it is (D219). */
+export const shownDeltaE = (worst: ClosestPair): number => belowLimit(worst.deltaE, CHART_DELTA_E_FLOOR, 1);
+
 /** The closest pair in the words the gate's failure and the warnings share. */
 export function describeClosestPair(worst: ClosestPair): string {
-  return `dataSeries${worst.a} and dataSeries${worst.b} are ΔE ${worst.deltaE.toFixed(1)} apart under ${worst.view}`;
+  return `dataSeries${worst.a} and dataSeries${worst.b} are ΔE ${shownDeltaE(worst).toFixed(1)} apart under ${worst.view}`;
 }
 
 /** The warning a consumer or generated theme carries when its best solve is

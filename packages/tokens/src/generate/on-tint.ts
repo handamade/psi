@@ -1,4 +1,4 @@
-import { checkContrast, solidNeutralPairs, wcagAAPairs, type ContrastPair } from "../contrast-matrix.js";
+import { alertTextPairs, checkContrast, solidNeutralPairs, wcagAAPairs, type ContrastPair } from "../contrast-matrix.js";
 import { set } from "../dsl/builders.js";
 import { applyOp, resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import type { Palette, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
@@ -63,6 +63,22 @@ export function withOnTintInks(
   }
   const read = clears(resolved, SECONDARY_ON_TINT) ? out : withSecondary(out, own, palette, slots);
   return "fillTintNeutralStrong" in own || clears(resolved, SOLID_LABEL) ? read : withSolidLabel(read, palette, slots);
+}
+
+const ACCENT_TEXT = [...wcagAAPairs, ...alertTextPairs].filter((p) => p.fg === "fgAccent");
+const ACCENT_TEXT_START = { light: 48, dark: 75 } as const;
+
+/** The accent's text made to clear 4.5 on the page, a Panel, its own tint and
+ * the backgrounds of an alert (D219), when the theme leaves it to its base. At
+ * the base's fixed 0.48 a green link in an alert read 4.37 on a page a little
+ * darker than Psi's. A theme that passes keeps its formula. */
+export function withAccentInk(theme: ThemeDef, own: ThemeDef, palette: Palette, slots: SlotMap, scheme: "light" | "dark"): ThemeDef {
+  if ("fgAccent" in own || clears(resolve(theme, palette, slots), ACCENT_TEXT)) return theme;
+  const fgAccent = solveInk(theme.fgAccent!, ACCENT_TEXT_START[scheme], scheme, {
+    chroma: (def) => resolve({ ...theme, ink: def }, palette, slots).ink!.oklch.c,
+    passes: (def) => clears(resolve({ ...theme, fgAccent: def }, palette, slots), ACCENT_TEXT),
+  });
+  return fgAccent ? { ...theme, fgAccent } : theme;
 }
 
 /** The label of a solid neutral tag (D207). */
