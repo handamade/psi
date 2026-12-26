@@ -198,8 +198,10 @@
   .surfaces-grid { padding-block-start: calc(var(--psi-size-32) + var(--psi-space-16)); }
   .surfaces-grid > .trace { display: none; }
 }
-.trace-rows td:first-child,
-.trace-rows td:last-child { white-space: nowrap; }
+.trace-rows td:first-child { white-space: nowrap; }
+/* A default can be as long as a function, so it wraps. The width keeps a short one whole beside a long type. */
+.trace-rows td:nth-child(3) { inline-size: 25%; }
+.surfaces-narrow .trace-rows td { padding-inline: var(--psi-space-4); }
 
 /* Built only from Psi: Canopy runs in its own frame, so it brings its own landmarks. */
 .canopy { border: var(--psi-border-width) solid var(--psi-border-faint); border-radius: var(--psi-radius-12); overflow: hidden; background: var(--psi-bg-primary); }

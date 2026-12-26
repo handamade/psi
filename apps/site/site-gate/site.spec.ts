@@ -395,6 +395,41 @@ test("every trace Storybook link names a story Storybook built", async ({ page }
   expect(checked).toBeGreaterThanOrEqual(4);
 });
 
+// A 110-character default that could not wrap once left the types a column one letter wide.
+for (const width of [320, 375, 800, 1440]) {
+  test(`the trace's property rows fit and keep short words whole at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    const section = page.locator("section[aria-labelledby=surfaces-h]");
+    await section.scrollIntoViewIfNeeded();
+    if (width < 960) await page.getByRole("tab", { name: "Trace" }).click();
+    for (const target of ["Button", "Field", "Table", "Token"]) {
+      const radio = section.getByRole("radio", { name: target });
+      await radio.click();
+      await expect(radio).toHaveAttribute("aria-checked", "true");
+      const m = await section.locator(".trace [role=tabpanel]:not([hidden])").evaluate((panel) => {
+        const range = document.createRange();
+        let words = 0;
+        const broken: string[] = [];
+        for (const code of panel.querySelectorAll(".trace-rows code")) {
+          const text = code.firstChild!;
+          for (const word of text.textContent!.matchAll(/(?<!\S)\S{2,7}(?!\S)/g)) {
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            words++;
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(word[0]);
+          }
+        }
+        const table = panel.querySelector(".trace-rows")!.getBoundingClientRect();
+        return { words, broken, past: table.right - panel.getBoundingClientRect().right };
+      });
+      expect(m.words, target).toBeGreaterThan(3);
+      expect(m.broken, `${target}: words of up to 7 characters on two lines`).toEqual([]);
+      expect(m.past, `${target}: past the panel's edge`).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
 /** A brand as the homepage stored it before D209: one mode's colours. The cache is
  * a stand-in whose one value is a light background, as if the homepage had been
  * painted light. */
