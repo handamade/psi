@@ -197,3 +197,74 @@ test("in an AppShell the surface follows main (D213) @interaction", async ({ pag
   await expect(page.locator("header[data-psi-scrolled]")).toBeVisible();
   expect((await surface(page)).shown).toBe(true);
 });
+
+test("hideLinksBelow leaves the links out under its width and keeps the actions at the end (D225) @interaction", async ({ page }) => {
+  await open(page, "navbar--links-hidden");
+  for (const [width, shown] of [[960, [true, true, true]], [959, [true, false, false]], [560, [true, false, false]], [559, [false, false, false]]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const bars = await page.locator("header").evaluateAll((all) =>
+      all.map((bar) => {
+        const inner = bar.firstElementChild!;
+        const edge = inner.getBoundingClientRect().right - parseFloat(getComputedStyle(inner).paddingRight);
+        return {
+          links: bar.querySelector("nav")!.getClientRects().length > 0,
+          off: Math.abs(edge - inner.lastElementChild!.getBoundingClientRect().right),
+        };
+      }));
+    expect(bars.map((b) => b.links), `${width}`).toEqual(shown);
+    for (const { off } of bars) expect(off, `${width}: the actions' end`).toBeLessThanOrEqual(1);
+  }
+  // On paper, which is narrow and has no menu to open, they stay.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("header nav:visible")).toHaveCount(3);
+});
+
+test("links left out are out of the tab order and the accessibility tree, and a menu holds them (D225) @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  await open(page, "navbar--links-in-a-menu");
+  const button = page.getByRole("button", { name: "Sections" });
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByRole("button", { name: "Theme" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Work" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await expect(button).toBeHidden();
+});
+
+test("the current link has the text's full colour and a line, and nothing moves (D225) @interaction", async ({ page }) => {
+  for (const theme of ["light", "dark", "acme", "ember"]) {
+    await page.goto(`/iframe.html?id=components-navbar--current-section&globals=theme:${theme}`, { waitUntil: "networkidle" });
+    const read = () =>
+      page.locator("header nav a").evaluateAll((links) =>
+        links.map((a) => {
+          const css = getComputedStyle(a);
+          const box = a.getBoundingClientRect();
+          return { color: css.color, line: css.textDecorationLine, thick: css.textDecorationThickness, box: [box.x, box.y, box.width, box.height] };
+        }));
+    await page.addStyleTag({ content: "* { transition: none !important; }" });
+    const [current, other] = await read();
+    expect([current!.line, current!.thick, other!.line], theme).toEqual(["underline", "2px", "none"]);
+    expect(current!.color, theme).not.toBe(other!.color);
+    // "false" is not current, and "true" is. The mark moves no link.
+    const first = page.locator("header nav a").first();
+    await first.evaluate((a) => a.setAttribute("aria-current", "false"));
+    const off = (await read())[0]!;
+    expect(off, theme).toEqual({ ...other, box: current!.box });
+    await first.evaluate((a) => a.setAttribute("aria-current", "true"));
+    expect((await read())[0], theme).toEqual(current);
+    // In a menu that hangs from the slot a link keeps the menu's look.
+    const inMenu = await first.evaluate((a) => {
+      const menu = document.createElement("div");
+      menu.popover = "auto";
+      a.replaceWith(menu);
+      menu.append(a);
+      menu.showPopover();
+      return getComputedStyle(a).textDecorationLine;
+    });
+    expect(inMenu, theme).toBe("none");
+  }
+});

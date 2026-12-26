@@ -7,10 +7,13 @@ import { defineSpecimen } from "../src/specimen";
 export default defineSpecimen<NavBarProps>({
   frame: true,
   extras: { "linksAlign center": { linksAlign: "center" } },
-  skip: [{ prop: "surface", reason: "The difference shows only once a page has scrolled under the bar." }],
+  skip: [
+    { prop: "surface", reason: "The difference shows only once a page has scrolled under the bar." },
+    { prop: "hideLinksBelow", reason: "It follows the window's width, not the frame's: both would look the same here." },
+  ],
   render: (props) => (
     <NavBar {...props} brand={<strong>Acme</strong>} navLabel="Example" actions={<Button>Sign up</Button>}>
-      <a href="#">Product</a>
+      <a href="#" aria-current="page">Product</a>
       <a href="#">Pricing</a>
     </NavBar>
   ),

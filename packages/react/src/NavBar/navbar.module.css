@@ -64,12 +64,42 @@
   outline: var(--psi-focus-ring-width) solid var(--psi-navbar-focus-ring);
   outline-offset: var(--psi-focus-ring-offset);
 }
+
+/* D225: the section the reader is in. The colour is the one a theme with a bar of
+ * its own has set and the gate checks; the line is what is not colour, and as a
+ * text decoration it moves nothing and shows in forced colours. Not in a menu that
+ * hangs from the slot. */
+.links a[aria-current]:not([aria-current="false"]):not(:where(.links [popover] *)) {
+  color: var(--psi-navbar-link-fg-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 .actions { display: flex; align-items: center; gap: var(--psi-space-8); }
 /* D88: .links carries the auto margin that pushes actions to the trailing
  * edge. With no <nav> (no children), actions take it themselves — measured:
  * without it they jump from the trailing edge to sit against the brand. */
 .brand + .actions,
 .actions:first-child { margin-inline-start: auto; }
+
+/* D225: hideLinksBelow, at Psi's two breakpoints. Important, as wherever a part is
+ * hidden (D192). Only on a screen: a sheet of paper is narrow and has no menu to open. The actions take over the links' auto margin. */
+@media screen and (width < 560px) {
+  .hiddenBelow560 {
+    display: none !important;
+  }
+
+  .hiddenBelow560 + .actions { margin-inline-start: auto; }
+}
+
+@media screen and (width < 960px) {
+  .hiddenBelow960 {
+    display: none !important;
+  }
+
+  .hiddenBelow960 + .actions { margin-inline-start: auto; }
+}
 
 /* D213: two side columns of one width put the links on the bar's axis. Neither is
  * ever narrower than what it holds, so a long brand moves the links and does not

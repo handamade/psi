@@ -1,6 +1,8 @@
 /** NavBar component tokens (--psi-navbar-*). bg defaults to the heavy scrim
  * (page canvas @ 0.82) — the blur-backed sticky-header treatment. */
 export const navbarVars: Record<string, string> = {
+  // D225 — 3rem under compact density, by D174's rule 2. A theme's own height
+  // stays (THEME_WINS in density.ts).
   height: "4rem",
   // D185 — a named 56px for a lower bar. No shared scale reaches it, so a theme
   // sets `"navbar-height": "var(--psi-navbar-56-height)"` with no calc().

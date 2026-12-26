@@ -207,7 +207,7 @@ Changed in 0.47.0: the greys of a `base: "dark"` theme take their tint from the 
 
 ### Navigation bar height
 
-A `NavBar` row is 64px tall. For a 56px one, set the named height:
+A `NavBar` row is 64px tall, or 48px in [compact density](/docs/get-started/sizes-and-variants/#dense-screens). For a 56px one, set the named height:
 
 ```ts
 componentOverrides: { "navbar-height": "var(--psi-navbar-56-height)" },
@@ -298,6 +298,18 @@ A class can hold a whole set of these, and a part inside it may have a theme of 
 In the second rule `var(--psi-fg-accent)` is the dark theme's accent, because the rule applies where that theme does.
 
 A token that takes its value from another does not follow a class. It was worked out where the theme is set, on `<html>`. The width of an `AppShell`'s icon rail comes from the sidebar's padding: change `--psi-app-shell-sidebar-padding` in a class, and set `--psi-app-shell-rail-width` there too. In a theme's `componentOverrides`, or at `:root`, it follows by itself.
+
+### A token that compact density changes
+
+`data-psi-density="compact"` sets many sizes and spaces again on the element that carries it. A value you set above that element does not reach what is inside. Set it on that element or further in:
+
+```css
+[data-psi-density="compact"] {
+  --psi-dialog-padding: var(--psi-space-16);
+}
+```
+
+A theme's `componentOverrides` for these tokens do not apply on an element that is compact itself. The height of a `NavBar` is the one exception: a theme's `navbar-height` holds in compact too, when the theme and the density are on the same element. The bar is otherwise 48px.
 
 Keep the rules outside `@layer`, or in a layer after Psi's.
 

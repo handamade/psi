@@ -42,6 +42,7 @@ const RAMP = /^var\(--psi-([a-z0-9-]+?)-(32|40|48)-([a-z0-9-]+)\)$/;
 const STATUS_TAG = /^var\(--psi-status-tag-24-([a-z0-9-]+)\)$/;
 const SCALE = /^var\(--psi-(space|size)-(\d+)\)$/;
 const PX = /^(\d+)px$/;
+const REM = /^(\d+(?:\.\d+)?)rem$/;
 const TEXT = /^var\(--psi-text-((?:[a-z]+-)?)(\d+)-\d+-([a-z]+)\)$/;
 
 /** Rule 3 (D196): a text style's size x 0.75, on the sizes its face has. The
@@ -72,6 +73,11 @@ export function deriveCompact(value: string): string {
   }
   const px = PX.exec(value);
   if (px) return `${snap(Number(px[1]) * COMPACT_RATIO, SPACE_SCALE)}px`;
+  // D225: a height in rem (NavBar's) stays in rem, for larger browser text.
+  const rem = REM.exec(value);
+  if (rem && Number(rem[1]) * 16 <= SPACE_SCALE[SPACE_SCALE.length - 1]) {
+    return `${snap(Number(rem[1]) * 16 * COMPACT_RATIO, SPACE_SCALE) / 16}rem`;
+  }
   throw new Error(`D174: no compact rule for ${value}`);
 }
 
@@ -155,7 +161,14 @@ export const COMPACT_TOKENS = [
   "breadcrumb-gap",
   // D223
   "button-caption-padding-block",
+  // D225
+  "navbar-height",
+  "tabs-panel-gap",
 ] as const;
+
+/** Tokens a theme's own value keeps under compact (D225). A theme that states
+ * the bar's height means that bar; everywhere else compact's value wins. */
+export const THEME_WINS: ReadonlySet<string> = new Set(["navbar-height"]);
 
 /** Values stated, not derived, each pinned by a test: a label's height is the
  * line height of its compact font (text-12-16); Tag's is StatusTag's small row
