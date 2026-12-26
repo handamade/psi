@@ -28,7 +28,7 @@ export interface PsiWords {
     totalLabel?: string;
     compareLabel?: string;
     otherLabel?: string;
-    /** What a `CandlestickChart` calls its four prices, a rise, a fall and neither (D224). */
+    /** What a `CandlestickChart` calls its four prices, a rise, a fall and neither. */
     candleLabels?: { open: string; high: string; low: string; close: string; up: string; down: string; same: string };
     viewLabel?: (label: string) => string;
     trendLabel?: (trend: { label: string; from: string; fromTime: string; to: string; toTime: string }) => string;
