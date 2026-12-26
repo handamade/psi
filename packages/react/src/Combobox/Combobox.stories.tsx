@@ -446,3 +446,55 @@ export const OpenNoAutoHighlight: Story = {
   render: () => column(320, <Combobox autoHighlight={false} options={plain} aria-label="City" />),
   play: openList("b"),
 };
+
+const stripes = (...colors: string[]) => (
+  <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" style={{ flex: "none" }}>
+    {colors.map((fill, i) => <rect key={i} y={(12 / colors.length) * i} width="18" height={12 / colors.length} fill={fill} />)}
+  </svg>
+);
+const flags: Record<string, React.ReactNode> = {
+  EUR: stripes("#003399"),
+  HUF: stripes("#ce2939", "#ffffff", "#477050"),
+  PLN: stripes("#ffffff", "#dc143c"),
+  UAH: stripes("#0057b7", "#ffd700"),
+};
+const currencies: ComboboxOption[] = [
+  { value: "EUR", label: "Euro", description: "EUR" },
+  { value: "HUF", label: "Hungarian forint", description: "HUF" },
+  { value: "PLN", label: "Polish zloty", description: "PLN", disabled: true },
+  { value: "UAH", label: "Ukrainian hryvnia", description: "UAH" },
+];
+
+/** `renderOption` (D226) draws an option. Its `label` and `description` are still
+ * what is typed, shown in the field and read out. */
+export const OpenDrawnOptions: Story = {
+  render: () =>
+    column(
+      320,
+      <Combobox
+        options={currencies}
+        aria-label="Currency"
+        defaultValue="HUF"
+        renderOption={({ value, label, description }) => (
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {flags[value]}
+            <span style={{ flex: 1 }}>{label}</span>
+            <span className="psi-fg-secondary">{description}</span>
+          </span>
+        )}
+      />,
+    ),
+  play: openList(),
+};
+
+/** Driven by the browser tests: a press on the text opens the list, one on the label does not (D226). */
+export const PressToOpen: Story = {
+  tags: ["no-vr"],
+  render: () =>
+    column(
+      320,
+      <Field label="City">
+        <Combobox openOnPress clearOnEdit options={plain} defaultValue="ber" name="city" />
+      </Field>,
+    ),
+};

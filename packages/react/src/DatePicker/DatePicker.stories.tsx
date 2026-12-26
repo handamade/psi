@@ -121,6 +121,23 @@ export const OpenWithTimeCompact: Story = {
   play: opened,
 };
 
+/** A time that is off, and why (D226). */
+export const OpenTimeOff: Story = {
+  render: (args) => (
+    <div style={{ ...narrow, minHeight: 480 }}>
+      <Field label="Pickup" error="Choose a time when pickup is open.">
+        <DatePicker
+          {...args}
+          time="minute"
+          defaultValue="2026-12-22T18:30"
+          isTimeUnavailable={(time) => (time < "09:00" || time >= "17:00") && "Pickup is from 09:00 to 17:00."}
+        />
+      </Field>
+    </div>
+  ),
+  play: opened,
+};
+
 /** Quick choices, and the reason a day is off (D210). */
 export const Presets: Story = {
   render: (args) => (

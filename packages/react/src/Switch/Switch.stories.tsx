@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Switch } from "./Switch.js";
+import { Checkbox } from "../Checkbox/Checkbox.js";
+import { Select } from "../Select/Select.js";
 import { Field } from "../Field/Field.js";
 
 const meta: Meta<typeof Switch> = {
@@ -84,4 +86,37 @@ export const WithDescription: Story = {
       <Switch disabled description="Ask an administrator to turn this on.">Exports</Switch>
     </div>
   ),
+};
+
+/** D226: with no visible label it still answers to a press in 36 by 24px, and takes the room of its track. */
+export const WithoutLabel: Story = {
+  render: () => (
+    <div style={{ display: "flex", gap: "var(--psi-space-12)" }}>
+      <Switch aria-label="Email" />
+      <Switch aria-label="SMS" defaultChecked />
+      <Switch aria-label="Post" disabled />
+    </div>
+  ),
+};
+
+/** Driven by the browser tests: what the app holds stays through a form's reset (D226). */
+export const InFormReset: Story = {
+  tags: ["no-vr"],
+  render: function Render() {
+    const [on, setOn] = useState(false);
+    const [ticked, setTicked] = useState(false);
+    const [city, setCity] = useState("a");
+    return (
+      <form style={{ display: "grid", gap: "var(--psi-space-12)", inlineSize: 240 }}>
+        <Switch checked={on} onChange={(e) => setOn(e.target.checked)}>Held switch</Switch>
+        <Checkbox checked={ticked} onChange={(e) => setTicked(e.target.checked)}>Held box</Checkbox>
+        <Select aria-label="Held select" value={city} onChange={(e) => setCity(e.target.value)}>
+          <option value="a">A</option>
+          <option value="b">B</option>
+        </Select>
+        <Switch>Own switch</Switch>
+        <button type="reset">Reset</button>
+      </form>
+    );
+  },
 };

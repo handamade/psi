@@ -36,6 +36,8 @@ export interface QuickChoice {
   label: string;
   /** Sets the dates, and gives them in words. */
   onPress: () => string;
+  /** The field holds what it sets (D226). */
+  chosen: boolean;
 }
 
 interface DateBoxProps extends HTMLAttributes<HTMLDivElement> {
@@ -209,7 +211,17 @@ export function DateBox({
           onBlur={() => setStatus("")}
         >
           {choices.map((choice) => (
-            <Button key={choice.label} type="button" variant="neutral-subtle" size={size} disabled={off} onClick={() => press(choice)}>
+            <Button
+              key={choice.label}
+              type="button"
+              variant={choice.chosen ? "accent-subtle" : "neutral-subtle"}
+              size={size}
+              disabled={off}
+              // Not `aria-pressed`: a second press does not undo it.
+              aria-current={choice.chosen || undefined}
+              className={choice.chosen ? styles.chosen : undefined}
+              onClick={() => press(choice)}
+            >
               {choice.label}
             </Button>
           ))}

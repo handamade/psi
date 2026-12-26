@@ -76,7 +76,7 @@ The last one is React's: it remembers the last `checked` it saw, and the browser
 - **Arrow Up and Down step the time** in the panel's time fields: the hour, the minute, the second or the half of the day that the caret is in, which is
   then selected. They carry, 09:59 to 10:00, stop at the day's ends and at `min` and `max`, and pass over what is off. Not in the field outside,
   where Down with Alt opens the panel and most of the text is a date.
-- **The quick choice in force is marked**: `aria-pressed`, an accent tint and an edge, with no change of width. In force is the one whose value the field
+- **The quick choice in force is marked**: `aria-current`, not `aria-pressed`, because a second press does not undo it; an accent tint and an edge, with no change of width. In force is the one whose value the field
   holds. A choice is worked out for that when the field is drawn, against the day the calendar marks. One made from `now`, as "Last hour" is, never
   has that value again, so the one pressed last stays marked until the value or the day changes. One is marked at most: the one pressed last, else
   the first.

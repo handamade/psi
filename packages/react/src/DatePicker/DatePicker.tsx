@@ -14,12 +14,13 @@ import input from "../Input/input.module.css";
 import { DateBox, useCalendarOpen } from "./DateBox.js";
 import type { DateFieldSize } from "./DateBox.js";
 import { dayOf, timeOf } from "./fieldForm.js";
-import { dateProblem, defaultProblemMessage } from "./problems.js";
+import { dateProblem, problemWords } from "./problems.js";
 import type { DatePickerProblem, DatePickerProblemChangeReason } from "./problems.js";
 import { TimePanel } from "./TimePanel.js";
 import { timeForm } from "./timeText.js";
 import type { TimePrecision } from "./timeText.js";
 import { useDateEntry } from "./useDateEntry.js";
+import { useQuickChoice } from "./useQuickChoice.js";
 import { DAY_START, usePickerSettings } from "./usePickerSettings.js";
 import styles from "./date-picker.module.css";
 
@@ -33,7 +34,9 @@ export interface DatePreset {
   /** The date it sets, or how to work it out when it is pressed: `(today) => …`.
    * `today` is the day the calendar marks and `now` the time there,
    * `YYYY-MM-DDTHH:mm:ss`, both in `PsiProvider formats.timeZone` or on the
-   * reader's clock. */
+   * reader's clock.
+   * Changed in 0.50.0: it is also worked out when the field is drawn, to mark the
+   * choice in force, so let it only return the date. */
   value: string | null | ((today: string, now: string) => string | null);
 }
 
@@ -80,16 +83,27 @@ export interface DatePickerProps
    * A date without a time, in a prop, typed or chosen, gets `fallbackTime`. `min`
    * and `max` may have a time too: without one, `min` is the start of its day and
    * `max` the end. The clock of 12 or 24 hours is the locale's; `locale="en-US-u-hc-h23"`
-   * sets another. Unset: a date alone. */
+   * sets another. In the panel Arrow Up and Down step the hour, the minute, the
+   * second or AM and PM, where the caret is (D226). Unset: a date alone. */
   time?: TimePrecision;
   /** The time of a date that has none, `HH:mm` or `HH:mm:ss`, with `time`. It
    * moves into `min` and `max` on their days. @default "00:00" */
   fallbackTime?: string;
+  /** Switches times off (D226), with `time`: `(time) => time < "09:00" || time >=
+   * "17:00"`. `time` is `HH:mm`, or `HH:mm:ss` with `time="second"`, and `date` its
+   * day, `YYYY-MM-DD`. Return the reason in place of `true`, and it stands under
+   * the time in the panel. Such a time is the problem `"unavailable"`, as a day
+   * that is off. A time that nobody gave, as that of a day pressed in the
+   * calendar, moves to the nearest one that is on, so keep it quick: it may be
+   * asked for each minute of a day. */
+  isTimeUnavailable?: (time: string, date: string) => boolean | string | null | undefined;
   /** Quick choices (D210): buttons beside the field, which keep the focus.
    * `[{ label: "Today", value: (today) => today }]`. A date outside `min` and
    * `max` is reported and not moved. With them `className` and `style` go to the
    * element around the field and its buttons. Choices that load later start as
-   * `[]`, or the field loses the focus when they come. */
+   * `[]`, or the field loses the focus when they come.
+   * Changed in 0.50.0: the one whose date the field holds is marked, with
+   * `aria-current`. */
   presets?: readonly DatePreset[];
   /** How the date is typed and shown, in place of the locale's form: `dd`, `MM`
    * and `yyyy` with one of `. , / -` or a space between them, such as
@@ -147,24 +161,25 @@ export interface DatePickerProps
 export function DatePicker({
   value, defaultValue = null, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,
-  time, fallbackTime, presets, format, clearable = false, problemMessage = defaultProblemMessage,
+  time, fallbackTime, isTimeUnavailable, presets, format, clearable = false, problemMessage,
   size, error = false, showProblem = true, openLabel, clearLabel, timeLabel, doneLabel,
   className, style, name, form, disabled, readOnly, placeholder,
   onChange, onKeyDown, onBlur, ref, ...rest
 }: DatePickerProps) {
   const field = useContext(FieldContext);
   const words = useWords("DatePicker");
-  const { settings, limits, fieldOf, day, words: inWords, clock } = usePickerSettings({
+  const { settings, fieldOf, day, words: inWords, clock, drawnAt } = usePickerSettings({
     component: "DatePicker",
     settings: { min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today },
     format,
     time,
+    isTimeUnavailable,
   });
   const { locale } = settings;
   // Set in the panel before there is a day for it.
   const [waiting, setWaiting] = useState<string | null>(null);
   const own = fieldOf(fallbackTime, DAY_START, waiting);
-  const rules = { ...limits, isDateUnavailable };
+  const { rules } = own;
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const setRef = useMergedRef(inputRef, ref);
@@ -189,7 +204,8 @@ export function DatePicker({
   const shownProblem = entry.settled ? problem : null;
   useProblemReport(shownProblem ?? "", [entry.cause], (reason) => onProblemChange?.(shownProblem, reason));
 
-  const validity = problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
+  // The type of its problems is narrower than a range's.
+  const validity = problemWords(problem, entry.value, rules, problemMessage && (() => problemMessage(problem!)));
   const withChoices = presets !== undefined;
   useLayoutEffect(() => {
     inputRef.current?.setCustomValidity(validity);
@@ -210,6 +226,17 @@ export function DatePicker({
   const timeOn = (date: string | null) => (time && date !== null ? timeOf(date) : waiting);
 
   useFormReset(inputRef, () => (given === undefined ? choose(initial, "set") : put(given, "set")));
+
+  const made = ({ value }: DatePreset, at: [string, string]) => (typeof value === "function" ? value(...at) : value);
+  const quick = useQuickChoice({
+    labels: presets?.map(({ label }) => label) ?? [],
+    held: entry.unreadable ? null : (entry.value ?? ""),
+    today: settings.today,
+    valueOf: (index) => {
+      const date = made(presets![index]!, drawnAt());
+      return own.takes(date) ? (own.read(date) ?? "") : null;
+    },
+  });
 
   const marked = error || (showProblem && shownProblem !== null);
   const wiring = useFieldWiring("DatePicker", rest, { error: marked });
@@ -256,11 +283,13 @@ export function DatePicker({
   return (
     <DateBox
       timed={time !== undefined}
-      choices={presets?.map((preset) => ({
+      choices={presets?.map((preset, index) => ({
         label: preset.label,
+        chosen: quick.chosen === index,
         onPress: () => {
-          const date = own.read(typeof preset.value === "function" ? preset.value(...clock()) : preset.value);
+          const date = own.read(made(preset, clock()));
           choose(date, "picked");
+          quick.press(index, date ?? "");
           return date === null ? "" : inWords(date);
         },
       }))}
@@ -301,6 +330,8 @@ export function DatePicker({
                   {
                     label: timeLabel ?? words.timeLabel ?? "Time",
                     value: timeOn(entry.value) ?? own.time,
+                    off: own.timeOff(entry.value),
+                    allows: (at) => own.allows(day(now().value), at),
                     onTime: (at) => {
                       const { value: current } = now();
                       if (current === null) setWaiting(at);

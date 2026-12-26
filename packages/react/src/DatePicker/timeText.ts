@@ -95,6 +95,44 @@ export function readTime(text: string, { periods, numerals }: TimePattern, { pre
   return fitTime(`${String(hour).padStart(2, "0")}:${found[3]}:${second ?? "00"}`, precision) ?? undefined;
 }
 
+export type TimeUnit = "hour" | "minute" | "second" | "period";
+
+/** Where each part of a written time stands (D226). Letters are the half of the
+ * day: nothing else has them. */
+export function timeParts(text: string): { unit: TimeUnit; start: number; end: number }[] {
+  const digits = [...text.matchAll(/\p{Nd}+/gu)].slice(0, 3);
+  const parts: { unit: TimeUnit; start: number; end: number }[] = digits.map((found, i) => ({
+    unit: (["hour", "minute", "second"] as const)[i]!,
+    start: found.index,
+    end: found.index + found[0].length,
+  }));
+  const word = /\p{L}(?:[\p{L}\p{M}.\s]*[\p{L}\p{M}.])?/u.exec(text);
+  if (word) parts.push({ unit: "period", start: word.index, end: word.index + word[0].length });
+  return parts.sort((a, b) => a.start - b.start);
+}
+
+/** The part the caret is in or behind; the hour when all of it is selected, as
+ * after Tab. */
+export function unitAt(text: string, from: number, to: number): TimeUnit {
+  if (from === 0 && to === text.length) return "hour";
+  const parts = timeParts(text);
+  return (parts.filter(({ start }) => start <= from).at(-1) ?? parts[0])?.unit ?? "hour";
+}
+
+const SECONDS: Record<TimeUnit, number> = { hour: 3600, minute: 60, second: 1, period: 43_200 };
+
+/** The next time that `allows` takes, one unit after another, or null when there
+ * is none left that day (D226). It carries: 09:59 and a minute is 10:00. */
+export function stepTime(time: string, unit: TimeUnit, by: 1 | -1, allows: (time: string) => boolean): string | null {
+  const [hour, minute, second = 0] = time.split(":").map(Number) as [number, number, number?];
+  const step = by * SECONDS[unit];
+  for (let at = hour * 3600 + minute * 60 + second + step; at >= 0 && at < 86_400; at += step) {
+    const next = [Math.floor(at / 3600), Math.floor(at / 60) % 60, at % 60].map((n) => String(n).padStart(2, "0")).join(":").slice(0, time.length);
+    if (allows(next)) return next;
+  }
+  return null;
+}
+
 /** `HH:MM:SS` in the locale's own letters, as the date's placeholder. */
 export function timePlaceholder(pattern: TimePattern, locale: string | undefined, precision: TimePrecision): string {
   const names = new Intl.DisplayNames(locale ?? new Intl.DateTimeFormat().resolvedOptions().locale, { type: "dateTimeField" });
