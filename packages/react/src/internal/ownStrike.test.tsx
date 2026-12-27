@@ -58,11 +58,27 @@ describe.each([["TableCell", cell], ["DescriptionItem", value]] as const)("the l
 it("a cell's own style stays and wins (D227)", () => {
   expect(cell(status, { style: { color: "red" } }).style).toMatchObject({ color: "red", textDecorationLine: "none" });
   expect(cell(status, { style: { textDecorationLine: "underline" } }).style.textDecorationLine).toBe("underline");
+  expect(cell(status, { style: { textDecoration: "underline" } }).style.textDecorationLine).not.toBe("none");
   expect(cell(status, { bar: 0.5 }).style.getPropertyValue("--_psi-table-bar")).toBe("0.5");
 });
 
+it("a cell's own text-decoration stays while it is struck and after, and React has nothing to say (D227)", () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const draw = (struck: boolean) => (
+    <Table><TableBody><TableRow><TableCell struck={struck} style={{ textDecoration: "underline" }}>{status}</TableCell></TableRow></TableBody></Table>
+  );
+  const { container, rerender } = render(draw(false));
+  const before = container.querySelector("td")!.getAttribute("style");
+  for (const struck of [true, false]) {
+    rerender(draw(struck));
+    expect(container.querySelector("td")).toHaveAttribute("style", before);
+  }
+  expect(error).not.toHaveBeenCalled();
+  error.mockRestore();
+});
+
 it("a cell that is not struck does not look at its content (D227)", () => {
-  const look = vi.spyOn(strike, "drawsOwnStrike");
+  const look = vi.spyOn(strike, "struckStyle");
   expect(cell(status, { struck: false })).not.toHaveAttribute("style");
   expect(look).not.toHaveBeenCalled();
   look.mockRestore();

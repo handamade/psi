@@ -1,6 +1,6 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { useStruckWord } from "../PsiProvider/words.js";
-import { drawsOwnStrike, NO_LINE } from "../internal/ownStrike.js";
+import { struckStyle } from "../internal/ownStrike.js";
 import styles from "./description-list.module.css";
 
 export interface DescriptionItemProps extends HTMLAttributes<HTMLDivElement> {
@@ -45,7 +45,7 @@ export function DescriptionItem({
       <dt className={styles.term}>{term}</dt>
       <dd
         className={[styles.value, struck && "psi-struck"].filter(Boolean).join(" ")}
-        style={struck && drawsOwnStrike(children) ? NO_LINE : undefined}
+        style={struck ? struckStyle(children) : undefined}
       >
         {struck && struckWord != null && <span className="psi-sr-only">{struckWord}</span>}
         {children}

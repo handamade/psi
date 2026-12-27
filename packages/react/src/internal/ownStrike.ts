@@ -1,5 +1,5 @@
 import { Fragment, isValidElement } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Count } from "../Count/Count.js";
 import { StatusTag } from "../StatusTag/StatusTag.js";
 import { Tag } from "../Tag/Tag.js";
@@ -23,8 +23,12 @@ function read(node: ReactNode): number {
  * `Count`s. The line of the box itself then only crosses the spaces between
  * them. An app's own component may render anything, a wrapped `Tag` included, so
  * it is not one of them, and the box keeps its line. */
-export const drawsOwnStrike = (children: ReactNode): boolean => read(children) === PARTS;
+const drawsOwnStrike = (children: ReactNode): boolean => read(children) === PARTS;
 
-/** On the box, beside `.psi-struck`: the class strikes the parts, and a utility
- * wins over every rule of a component's stylesheet. */
-export const NO_LINE = { textDecorationLine: "none" } as const;
+/** A struck box's `style`, without the box's line where only its parts need one.
+ * A `style`, because `.psi-struck` is a utility and wins over every rule of a
+ * component's stylesheet. A decoration of the app's own stays as it is. */
+export function struckStyle(children: ReactNode, style?: CSSProperties): CSSProperties | undefined {
+  if (style?.textDecoration !== undefined || style?.textDecorationLine !== undefined) return style;
+  return drawsOwnStrike(children) ? { ...style, textDecorationLine: "none" } : style;
+}

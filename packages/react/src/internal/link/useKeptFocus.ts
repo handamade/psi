@@ -2,6 +2,10 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import type { Ref, RefCallback } from "react";
 import { useMergedRef } from "../useMergedRef.js";
 
+/** By its method, not its class: an element of another window has a class of its
+ * own there, and a link that is a class component gives its instance. */
+const isElement = (node: HTMLElement | null): node is HTMLElement => typeof node?.matches === "function";
+
 /** For a part whose disabled router's link is another element than the live one:
  * the focus, and the tab stop the keyboard gave it, are handed from the old
  * element to the new (D211 in `Tab`, D227 in `MenuItem`). Give the ref it returns
@@ -17,8 +21,7 @@ export function useKeptFocus<T extends HTMLElement>(ref: Ref<T> | undefined, own
     (el: T | null) => {
       const leave = () => {
         const old = node.current;
-        // A link that is a class component gives its instance.
-        left.current = old instanceof Element && old.matches(":focus") ? { tabIndex: old.tabIndex } : null;
+        left.current = isElement(old) && old.matches(":focus") ? { tabIndex: old.tabIndex } : null;
       };
       // A link that merges refs of its own may drop the cleanup, as React
       // Router's does, and call with null.
@@ -39,7 +42,7 @@ export function useKeptFocus<T extends HTMLElement>(ref: Ref<T> | undefined, own
     const lost = left.current;
     left.current = null;
     const el = node.current;
-    if (!lost || !(el instanceof Element) || el.ownerDocument.activeElement !== el.ownerDocument.body) return;
+    if (!lost || !isElement(el) || el.ownerDocument.activeElement !== el.ownerDocument.body) return;
     el.tabIndex = lost.tabIndex;
     el.focus({ preventScroll: true });
   });

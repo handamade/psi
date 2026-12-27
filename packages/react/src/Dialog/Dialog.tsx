@@ -199,15 +199,18 @@ function closeAndReport(
 function leaveToPopover(el: HTMLDialogElement, mark: RefObject<boolean>): boolean {
   if (!hasOpenLightDismissPopover(el)) return hasOpenPsiPopover(el);
   const win = el.ownerDocument.defaultView;
-  const ends = ["toggle", "keydown", "pointerdown"];
   const end = (event: Event) => {
-    const closed = (event as ToggleEvent).newState === "closed" && el.contains(event.target as Node);
-    if (event.type === "toggle" && !closed) return;
+    if (event.type === "toggle" && (event as ToggleEvent).newState !== "closed") return;
     mark.current = false;
-    for (const type of ends) win?.removeEventListener(type, end, true);
+    el.removeEventListener("toggle", end, true);
+    win?.removeEventListener("keydown", end, true);
+    win?.removeEventListener("pointerdown", end, true);
   };
   mark.current = true;
-  for (const type of ends) win?.addEventListener(type, end, true);
+  // On the dialog: a `toggle` does not leave a shadow root.
+  el.addEventListener("toggle", end, true);
+  win?.addEventListener("keydown", end, true);
+  win?.addEventListener("pointerdown", end, true);
   return true;
 }
 

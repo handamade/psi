@@ -2,6 +2,7 @@
 // D152: Dialog edge cases found by D149's reviews.
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { Activity, Suspense, createRef, use, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Dialog } from "./Dialog.js";
 import { Menu } from "../Menu/Menu.js";
@@ -234,6 +235,23 @@ describe("Dialog: an open native popover inside takes Escape (D152)", () => {
     then(pop);
     cancel();
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("hears that the popover closed in a shadow root too (D227)", () => {
+    fakeOpenPopover();
+    const onClose = vi.fn();
+    const root = document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
+    const { unmount } = render(createPortal(
+      <Dialog open onClose={onClose} title="T"><div popover="auto"><button>In popover</button></div></Dialog>,
+      root,
+    ));
+    const pop = root.querySelector("[popover]")!;
+    fireEvent.keyDown(pop, { key: "Escape" });
+    fireEvent(pop, Object.assign(new Event("toggle"), { newState: "closed" }));
+    fireEvent(root.querySelector("dialog")!, new Event("cancel", { cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+    root.host.remove();
   });
 
   it("a manual popover leaves Escape with the dialog", () => {

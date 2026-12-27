@@ -169,7 +169,7 @@ test("with focus on the body, an open popover still takes Escape first @interact
 });
 
 // WebKit on Linux asked the dialog to close only after the key had come up. A page
-// that is busy while the key is down made it so nearly every time.
+// that is busy while the key is down made it so about every second time.
 test("on a page that is busy while the key is down, Escape still closes the popover alone (D227) @interaction", async ({ page }) => {
   await open(page);
   await showPopover(page, { focusInside: false });

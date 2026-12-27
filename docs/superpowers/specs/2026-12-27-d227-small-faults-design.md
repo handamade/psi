@@ -39,7 +39,8 @@ With 4 workers after it, none of 300 failed either. No retry and no longer wait 
 
 - A router's link that turns disabled is replaced by another element. `Menu` already gave the focus to the item in the same place (D131), so the plain case held.
 - It went to the **next** item when an item above left in the same update. The focus is now handed from the old element to the new one.
-- `Tab` did that already (D204). Both use one hook, `useKeptFocus`.
+- `Tab` did that already (D211). Both use one hook, `useKeptFocus`.
+- `Tab` also gets the tab stop back with the focus. After an arrow key to a disabled link that then came back to life, no tab of the list had one.
 
 #### 3. Keys of an input method
 
@@ -67,7 +68,7 @@ key of its own: *Escape* to drop a Japanese word closed the dialog around the fi
 - **Everything else keeps its line**: text, a `span`, text beside tags, and an app's own component, one that renders a `Tag` included. Psi cannot know what it draws.
 - CSS cannot do it: it cannot tell a blank between two tags from words between them. So the component compares its children. A cell that is not struck does not.
 - It is a `style` on the cell, because `.psi-struck` is a utility and wins over a component's stylesheet. The class stays, since the tags are struck by it, and
-  a `style` of the app's own wins.
+  a `text-decoration` in the app's own `style` stays as it is.
 
 #### 6. `position-visibility` in `Tooltip`
 
