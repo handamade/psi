@@ -718,6 +718,13 @@
   transition: rotate var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
 }
 
+/* A browser keeps an svg's own colour here. */
+@media (forced-colors: active) {
+  .groupButton > svg {
+    color: inherit;
+  }
+}
+
 .groupButton:hover > svg {
   background: var(--psi-table-expand-bg-hover);
 }

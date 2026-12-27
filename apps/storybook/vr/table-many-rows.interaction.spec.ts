@@ -96,8 +96,9 @@ test("no part of the view is without rows on any frame of a scroll @interaction"
 test("the wheel moves the list by what it says, and nothing pulls it back @interaction", async ({ page }) => {
   await open(page, "keys");
   await page.locator("#storybook-root table").hover({ position: { x: 200, y: 200 } });
-  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 500);
-  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLTableElement>("#storybook-root table")!.parentElement!.scrollTop)).toBe(10_000);
+  // Less than the view: Firefox takes no more than that from one turn.
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 250);
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLTableElement>("#storybook-root table")!.parentElement!.scrollTop)).toBe(5000);
   // Safari has moved the page before it says so.
   await twoFrames(page);
   expect(await shown(page)).toMatchObject({ misplaced: 0, empty: 0 });
