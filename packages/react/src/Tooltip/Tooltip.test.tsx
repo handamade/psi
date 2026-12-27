@@ -435,6 +435,15 @@ describe("Tooltip", () => {
     }
   });
 
+  // Chromium warns on every page whose stylesheet has the old word, also inside a
+  // false @supports. A custom property is not read as a value.
+  it("asks for the new word of position-visibility, and for the old one without writing it as a value (D227)", () => {
+    const css = readFileSync(join(__dirname, "tooltip.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).toMatch(/position-visibility:\s*anchor-visible;/);
+    expect(css).not.toMatch(/position-visibility:\s*anchors-visible/);
+    expect(css).toMatch(/--_psi-tooltip-visibility:\s*anchors-visible;\s*position-visibility:\s*var\(--_psi-tooltip-visibility\)/);
+  });
+
   it.each(["Height", "Width"])("is focusable only when it scrolls (%s), so a click on it does not move focus into it (D186)", async (axis) => {
     const user = userEvent.setup();
     render(<Tooltip content="tip"><button>t</button></Tooltip>);

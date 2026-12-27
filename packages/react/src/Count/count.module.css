@@ -31,6 +31,10 @@
    backdrop of its own (bg-primary). The pill is then always the composite
    the contrast gate measures, whatever surface the entry paints. */
 .attention {
+  /* A flex row or a grid that stretches its items would make the pill as tall as
+     itself (D227). A neutral count has no box to see, and its number stays in
+     the middle of the row. */
+  block-size: fit-content;
   padding-inline: var(--psi-count-attention-padding-x);
   border-radius: var(--psi-radius-full);
   background:
