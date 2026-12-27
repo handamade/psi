@@ -170,12 +170,6 @@ export const ManyRows: Story = {
   render: () => <Blotter grid stickyHeader listed n={5000} height={320} start={PINNED} />,
 };
 
-/** For measuring only: a thousand rows, all drawn. */
-export const AThousandRows: Story = {
-  tags: ["no-vr", "!autodocs"],
-  render: () => <Blotter stickyHeader n={1000} height={600} size={32} inline="100%" />,
-};
-
 export const RightToLeft: Story = {
   render: () => (
     <div dir="rtl">

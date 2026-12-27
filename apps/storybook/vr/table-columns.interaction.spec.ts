@@ -214,8 +214,12 @@ test("what does not fit ends in an ellipsis inside its cell @interaction", async
     ["tbody td[data-numeric]", "thead th > span:first-child"].map((of) => {
       const el = root.querySelector(of)!;
       const inner = el.querySelector("button > span") ?? el;
-      const { overflowX, textOverflow } = getComputedStyle(inner);
-      return [inner.scrollWidth > inner.clientWidth, overflowX !== "visible", textOverflow];
+      const { overflowX, textOverflow, paddingInlineStart, paddingInlineEnd } = getComputedStyle(inner);
+      // The text itself: scrollWidth has the padding at the end in one browser and not in another.
+      const text = document.createRange();
+      text.selectNodeContents(inner);
+      const room = inner.clientWidth - parseFloat(paddingInlineStart) - parseFloat(paddingInlineEnd);
+      return [text.getBoundingClientRect().width > room, overflowX !== "visible", textOverflow];
     }),
   );
   expect(cut).toEqual([[true, true, "ellipsis"], [true, true, "ellipsis"]]);
