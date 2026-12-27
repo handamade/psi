@@ -65,6 +65,8 @@ export const TableContext = createContext<TableContextValue>({
 export interface TableColumnToolsContextValue {
   tools: ColumnTools;
   resizable: boolean;
+  /** The last column takes the room that is left, so it has no handle (D239). */
+  lastFills: boolean;
   movable: boolean;
   grid: boolean;
   /** Of every handle, before its column's header. */

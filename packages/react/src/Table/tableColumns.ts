@@ -33,20 +33,23 @@ export function startsWithCaption(children: ReactNode): boolean {
   return isValidElement(first) && first.type === TableCaption;
 }
 
-/** The widths as a `<colgroup>`, or null without any, unless they can come. */
-export function colgroupOf(shown: readonly TableColumn[], leads: number, always = false): ReactNode {
+/** The widths as a `<colgroup>`, or null without any, unless they can come. The last
+ * column has none when it `fills` the room that is left. */
+export function colgroupOf(shown: readonly TableColumn[], leads: number, always = false, fills = false): ReactNode {
   if (!always && !shown.some((c) => c.width !== undefined)) return null;
   return createElement(
     "colgroup",
     null,
     // The checkbox and the open button have their own width.
     ...Array.from({ length: leads }, () => createElement("col")),
-    ...shown.map((c) => createElement("col", { style: c.width === undefined ? undefined : { width: c.width } })),
+    ...shown.map((c, i) =>
+      createElement("col", { style: c.width === undefined || (fills && i === shown.length - 1) ? undefined : { width: c.width } }),
+    ),
   );
 }
 
 /** Development only: a list that does not say what the table shows. */
-export function useColumnWarnings(table: RefObject<HTMLTableElement | null>, shown: readonly TableColumn[] | undefined, leads: number, resizable: boolean) {
+export function useColumnWarnings(table: RefObject<HTMLTableElement | null>, shown: readonly TableColumn[] | undefined, leads: number, resizable: boolean, fills: boolean) {
   const warned = useRef(new Set<string>());
   useEffect(() => {
     if (process.env.NODE_ENV === "production" || !shown) return;
@@ -61,7 +64,7 @@ export function useColumnWarnings(table: RefObject<HTMLTableElement | null>, sho
     else if (late) warn("late", `the pinned columns are the first ones of \`columns\`; "${late.id}" comes after one that is not pinned, and scrolls with the rest.`);
     const row = table.current?.tHead?.rows[0];
     if (!row) return;
-    const bare = shown.find((c) => c.width === undefined);
+    const bare = shown.slice(0, fills ? -1 : undefined).find((c) => c.width === undefined);
     if (resizable && bare && [...row.cells].some((cell) => cell.colSpan > 1)) {
       warn("width", `with \`resizableColumns\` and a grouped header every entry of \`columns\` needs a \`width\`; "${bare.id}" has none, and the room that is left goes to it.`);
     }

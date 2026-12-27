@@ -120,7 +120,7 @@ export function TableHeaderCell({
   const resizable = columnTools !== undefined && columnTools.resizable && colSpan === 1;
   const limits = limitsOf(minWidth, maxWidth, place?.first ?? (typeof width === "number" ? width : undefined));
   // Null: it heads no column, as the header of a group of which one column is left.
-  const hasHandle = resizable && place !== null && limits.min < limits.max;
+  const hasHandle = resizable && place !== null && limits.min < limits.max && !(columnTools.lastFills && place?.isLast);
   // Its own label alone names the cell: a screen reader says the name with every cell
   // of the column, and the handle's is not part of it.
   const isNamed = ownLabel !== undefined || ownLabelledBy !== undefined;

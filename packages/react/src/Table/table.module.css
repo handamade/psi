@@ -15,6 +15,19 @@
   initial-value: transparent;
 }
 
+/* D239: a colour a transition can fade. It is inherited: it is set on a row, or the
+   table, and the cells read it. */
+@property --psi-table-row-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --_psi-table-least {
+  syntax: "*";
+  inherits: false;
+}
+
 @property --_psi-table-pin-size {
   syntax: "*";
   inherits: false;
@@ -1138,6 +1151,20 @@
 
 .resizable > .body:last-of-type > .row:last-child::after {
   border-end-end-radius: var(--_psi-table-corner);
+}
+
+/* D239: the last column in the place of the spare one. Its header's own width is only the
+   least it gets, which TableLastColumn adds to the others'. */
+.lastFills {
+  min-inline-size: var(--_psi-table-least, 0);
+}
+
+.lastFills > * > .row::after {
+  content: none;
+}
+
+.lastFills > .head > .row > .headerCell:last-child {
+  inline-size: auto !important;
 }
 
 /* An amount never runs over the next cell. The far side only: a control's focus ring

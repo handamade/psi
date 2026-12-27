@@ -27,6 +27,7 @@ import { readList } from "./tableList.js";
 import type { TableListRow } from "./tableList.js";
 import { TableColumnSync } from "./TableColumnSync.js";
 import { createColumnTools } from "./tableColumnTools.js";
+import { TableLastColumn } from "./TableLastColumn.js";
 import { TablePins } from "./TablePins.js";
 import { useTableGrid } from "./useTableGrid.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -144,11 +145,19 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * are its limits.
    *
    * It takes the fixed layout, whatever `layout` says, and no other column changes with
-   * the one: room that is left stays empty at the end. A column without a width gets
-   * 160px. A header's label stays on one line, and what does not fit in a cell ends in
+   * the one: room that is left stays empty at the end, unless `lastColumnFills`. A column
+   * without a width gets 160px. A width a person chose is in px, whatever the density. For
+   * a width of your own that follows it, leave `width` out of `columns` and give the
+   * `TableHeaderCell` a length: `calc(8ch + 2 * var(--psi-table-default-cell-padding-x))`. A header's label stays on one line, and what does not fit in a cell ends in
    * an ellipsis. Cells keep 12px at each side, also in a row of 24. Put the table in a `TableContainer`, so that it can scroll.
    * @default false */
   resizableColumns?: boolean;
+  /** With `resizableColumns`: the last column takes the width that is left, where it
+   * would stay empty at the end (D239). That column has no handle, since its end is the
+   * table's. Its `width`, in `columns` or on its `TableHeaderCell`, or else 160px, is the
+   * least it gets: past that the table scrolls. When another column is moved to the end,
+   * that one takes the width. @default false */
+  lastColumnFills?: boolean;
   /** Lets a person put the columns in another order (D222): a header cell is dragged
    * with the mouse, or Alt with Left or Right moves the column that has the
    * focus. Each move is said to a screen reader. It needs `columns` and
@@ -293,6 +302,7 @@ export function Table({
   grid = false,
   columns,
   resizableColumns = false,
+  lastColumnFills = false,
   movableColumns = false,
   onColumnsChange,
   rows: listRows,
@@ -330,7 +340,8 @@ export function Table({
   // Without a list there is nothing to report.
   const resizable = resizableColumns && columns !== undefined;
   const movable = movableColumns && columns !== undefined;
-  const cls = [styles.table, (layout === "fixed" || resizable) && styles.fixed, resizable && styles.resizable, movable && styles.movable, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
+  const fills = resizable && lastColumnFills;
+  const cls = [styles.table, (layout === "fixed" || resizable) && styles.fixed, resizable && styles.resizable, fills && styles.lastFills, movable && styles.movable, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
   // No size: the default row, which follows data-psi-density (D174).
   const rowSize: TableSize | "default" = size ?? "default";
   if (process.env.NODE_ENV !== "production") {
@@ -343,6 +354,7 @@ export function Table({
       if (!columns) console.warn(`Psi Table: \`${name}\` is set without \`columns\`, the list it changes; it does nothing.`);
       else if (!onColumnsChange) console.warn(`Psi Table: \`${name}\` is set without \`onColumnsChange\`; the columns will not change.`);
     }
+    if (lastColumnFills && !resizableColumns) console.warn("Psi Table: `lastColumnFills` is set without `resizableColumns`; it does nothing. The columns share the room already.");
     if (listRows && expandable) console.warn("Psi Table: `rows` and `expandable` do not work together. A row with its detail open is higher than the others, and `rows` places them by one height.");
   }
 
@@ -415,16 +427,16 @@ export function Table({
   const leads = Number(selectable) + Number(expandable);
   const shown = useMemo(() => columns?.filter((c) => c.visible), [columns]);
   const pinned = shown ? pinnedColumns(shown) : 0;
-  const colgroup = useMemo(() => (shown ? colgroupOf(shown, leads, resizable) : null), [shown, leads, resizable]);
+  const colgroup = useMemo(() => (shown ? colgroupOf(shown, leads, resizable, fills) : null), [shown, leads, resizable, fills]);
   const inCaption = colgroup !== null && startsWithCaption(children);
-  useColumnWarnings(node, shown, leads, resizable);
+  useColumnWarnings(node, shown, leads, resizable, fills);
   const getTable = useCallback(() => node.current, []);
   const [tools] = useState(() => createColumnTools(getTable));
   const resizeLabel = words.resizeLabel ?? "Resize";
   const widthText = words.columnWidthLabel ?? defaultColumnWidthLabel;
   const columnTools = useMemo(
-    () => (resizable || movable ? { tools, resizable, movable, grid, resizeLabel, widthText } : undefined),
-    [tools, resizable, movable, grid, resizeLabel, widthText],
+    () => (resizable || movable ? { tools, resizable, lastFills: fills, movable, grid, resizeLabel, widthText } : undefined),
+    [tools, resizable, fills, movable, grid, resizeLabel, widthText],
   );
   const [pins, setPins] = useState<TablePinsContextValue | null>(null);
 
@@ -463,6 +475,7 @@ export function Table({
           {shown && pinned > 0 && (
             <TablePins table={node} count={pinned + leads} leads={leads} columns={shown.map((c) => c.id).join("\n")} onChange={setPins} />
           )}
+          {shown && fills && <TableLastColumn table={getTable} shown={shown} />}
           {/* After TablePins: a column's most width goes by what is pinned. */}
           {columns && shown && columnTools && (
             <TableColumnSync

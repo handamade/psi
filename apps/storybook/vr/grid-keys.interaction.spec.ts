@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { notIn } from "./engines.ts";
 
 /** D220 — the keys of a wall of tiles: by where the buttons are on the screen, which
  * jsdom does not know. */
@@ -43,9 +44,8 @@ test("Tab stops once for all the prices, and once at each amount @interaction", 
   expect((await stops()).filter((s) => !s!.startsWith("Amount"))).toEqual(["Sell USD/JPY"]);
 });
 
-test("Tab goes from an amount to a price of the same tile, and back @interaction", async ({ page, browserName }) => {
-  // WebKit's Tab passes buttons by, as Safari's does on a Mac.
-  test.skip(browserName === "webkit");
+test("Tab goes from an amount to a price of the same tile, and back @interaction", async ({ page }) => {
+  notIn(["webkit"], "Tab passes buttons by in Safari, until a person turns it on");
   await open(page);
   await page.getByLabel("Amount in GBP/USD").click();
   await press(page, "Tab");
