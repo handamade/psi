@@ -73,13 +73,17 @@ test("an attention Count keeps its height in a row that stretches its items (D22
     expect(r.pillTop).toBe(r.tagTop);
     expect(r.bare).toBe(r.row);
   }
-  // A height of the app's own still wins.
+  // An app's own height still wins, and `auto` is the old look.
   const own = await page.locator('[data-align="stretch"] > *').nth(2).evaluate((el) => {
     const style = document.createElement("style");
-    style.textContent = ".tall { block-size: 40px }";
+    style.textContent = ".tall { block-size: 40px } .old { block-size: auto }";
     document.head.append(style);
-    el.classList.add("tall");
-    return el.getBoundingClientRect().height;
+    return ["tall", "old"].map((name) => {
+      el.classList.add(name);
+      const { height } = el.getBoundingClientRect();
+      el.classList.remove(name);
+      return height;
+    });
   });
-  expect(own).toBe(40);
+  expect(own).toEqual([40, 32]);
 });

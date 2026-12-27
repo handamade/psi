@@ -7,7 +7,7 @@ import { knownFault } from "./engines";
  * view, the lines at the edges and the keyboard are here. No screenshots, so
  * this passes on macOS as well as CI. */
 
-const FIELD_CUT = "WebKit on Linux leaves 4px of a long body's focused field under its edge";
+const FIELD_CUT = "WebKit on Linux scrolls to the letters of a focused text field, not to its edge, on a page without Psi too: 4px stay hidden";
 
 const box = async (l: Locator) => (await l.boundingBox())!;
 const scrollTo = (body: Locator, top: number | "end") =>

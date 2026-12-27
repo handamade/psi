@@ -168,6 +168,27 @@ test("with focus on the body, an open popover still takes Escape first @interact
   expect(await dialogOpen(page)).toBe(true);
 });
 
+// WebKit on Linux asked the dialog to close only after the key had come up. A page
+// that is busy while the key is down made it so nearly every time.
+test("on a page that is busy while the key is down, Escape still closes the popover alone (D227) @interaction", async ({ page }) => {
+  await open(page);
+  await showPopover(page, { focusInside: false });
+  await blurToBody(page);
+  await page.evaluate(() =>
+    window.addEventListener("keydown", () => {
+      const end = performance.now() + 200;
+      while (performance.now() < end);
+    }, { once: true }),
+  );
+  await Promise.all([page.keyboard.down("Escape"), page.keyboard.up("Escape")]);
+  await expect.poll(() => popoverOpen(page)).toBe(false);
+  await settle(page);
+  await expect(reasons(page)).toHaveText("");
+  expect(await dialogOpen(page)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(reasons(page)).toHaveText("esc");
+});
+
 test("a body Escape right after the top dialog is closed from code goes to the one below @interaction", async ({
   page,
 }) => {

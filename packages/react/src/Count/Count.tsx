@@ -40,7 +40,7 @@ export const countText = (value: number, max = 999) => (value > max ? `${max}+` 
  *
  * Changed in 0.50.0: an `attention` count in a flex row or a grid that stretches its
  * items keeps its 16px, at the start of the row as a `Tag` is. Before, the pill was as
- * tall as the row. If you relied on that, set `block-size: 100%` on it (D227). */
+ * tall as the row. If you relied on that, set `block-size: auto` on it (D227). */
 export function Count({ value, max = 999, tone = "neutral", label, className, ref, ...rest }: CountProps) {
   const text = countText(value, max);
   const cls = [styles.count, tone === "attention" ? styles.attention : styles.neutral, className]
