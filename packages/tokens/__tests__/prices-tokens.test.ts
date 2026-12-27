@@ -164,7 +164,7 @@ describe("price tokens (D223)", () => {
   });
 
   it("holds the pips' own colour on every ground of a buy and a sell button (D239)", () => {
-    const pairs = sideButtonPairs.filter((p) => p.mixed).map(({ mixed, ...p }) => ({ ...p, fg: "fgPrimary" }));
+    const pairs = sideButtonPairs.filter((p) => p.mixed).map((p) => ({ ...p, fg: "fgPrimary", mixed: undefined }));
     expect(pairs.length).toBeGreaterThan(0);
     for (const theme of [lightTheme, darkTheme]) {
       for (const { preset, resolved } of checkDirection(theme, defaultPalette, defaultSlots)) {

@@ -117,7 +117,7 @@ describe("what a candle says (D224)", () => {
     expect(spoken()).toContain("Plus, Eröffnung");
   });
   it("names its columns from `labels`, which wins over `candleLabels` for a price (D239)", async () => {
-    render(<CandlestickChart {...shapes} labels={{ at: "Time", close: "Last" }} candleLabels={{ close: "Slot", open: "Open bid" }} />);
+    render(<CandlestickChart {...shapes} labels={{ at: "Time", close: "Last" }} candleLabels={{ open: "Open bid", high: "High", low: "Low", close: "Slot", up: "Up", down: "Down", same: "Unchanged" }} />);
     await read("{Home}");
     expect(spoken()).toMatch(/Open bid 10.*Last 10/);
     expect(tip()).toHaveTextContent("Last");

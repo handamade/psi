@@ -16,10 +16,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function Wall({ ids, tile, ...options }: { ids: number[]; tile?: (n: number) => ReactNode } & UseGridKeysOptions) {
+function Wall({ ids, draw, ...options }: { ids: number[]; draw?: (n: number) => ReactNode } & UseGridKeysOptions) {
   return (
     <Grid {...useGridKeys(options)} role="group" aria-label="Prices">
-      {ids.map((n, i) => <div key={n}>{tile ? tile(n) : <button data-n={i}>{n}</button>}</div>)}
+      {ids.map((n, i) => <div key={n}>{draw ? draw(n) : <button data-n={i}>{n}</button>}</div>)}
     </Grid>
   );
 }
@@ -68,9 +68,9 @@ describe("useGridKeys", () => {
     const { rerender } = render(<Wall ids={[0, 1]} />);
     await act(async () => rerender(<Wall ids={[0, 1, 2]} />));
     expect(stops()).toEqual(["0"]);
-    await act(async () => rerender(<Wall ids={[0, 1, 2]} tile={(n) => <button data-n={n} disabled={n === 0}>{n}</button>} />));
+    await act(async () => rerender(<Wall ids={[0, 1, 2]} draw={(n) => <button data-n={n} disabled={n === 0}>{n}</button>} />));
     expect(stops()).toEqual(["1"]);
-    await act(async () => rerender(<Wall ids={[0, 1, 2]} tile={(n) => <button data-n={n}>{n}</button>} />));
+    await act(async () => rerender(<Wall ids={[0, 1, 2]} draw={(n) => <button data-n={n}>{n}</button>} />));
     expect(stops()).toEqual(["1"]);
   });
 
@@ -85,7 +85,7 @@ describe("useGridKeys", () => {
 
   it("does the same when the button is turned off, or a dialog it opened removed the tile", async () => {
     const page = (ids: number[], off = false) => (
-      <><Wall ids={ids} tile={(n) => <button data-n={n} disabled={off && n === 1}>{n}</button>} /><dialog open><button>Yes</button></dialog></>
+      <><Wall ids={ids} draw={(n) => <button data-n={n} disabled={off && n === 1}>{n}</button>} /><dialog open><button>Yes</button></dialog></>
     );
     const { rerender } = render(page([0, 1, 2]));
     start("1");
@@ -126,7 +126,7 @@ describe("useGridKeys", () => {
     const focus = (el: HTMLElement) => act(() => el.focus());
 
     it("not without it: the stop stays at the button used last", () => {
-      render(<Wall ids={[0, 1, 2]} tile={fielded} />);
+      render(<Wall ids={[0, 1, 2]} draw={fielded} />);
       focus(field(1));
       expect(buttons()).toEqual(["help 0"]);
     });
@@ -187,7 +187,7 @@ describe("useGridKeys", () => {
   });
 
   it("leaves a field its own Tab stop and its own keys", () => {
-    render(<Wall ids={[0, 1]} tile={(n) => <><input aria-label={`Amount ${n}`} /><button data-n={n}>{n}</button></>} />);
+    render(<Wall ids={[0, 1]} draw={(n) => <><input aria-label={`Amount ${n}`} /><button data-n={n}>{n}</button></>} />);
     expect(stops()).toEqual(["", "0", ""]);
     act(() => screen.getByLabelText("Amount 0").focus());
     expect(press("ArrowRight")).toBe(true);
@@ -195,7 +195,7 @@ describe("useGridKeys", () => {
   });
 
   it("goes only to what `items` names", () => {
-    render(<Wall ids={[0, 1]} items="[data-n]" tile={(n) => <><button>i{n}</button><button data-n={n}>{n}</button></>} />);
+    render(<Wall ids={[0, 1]} items="[data-n]" draw={(n) => <><button>i{n}</button><button data-n={n}>{n}</button></>} />);
     expect(stops()).toEqual(["i0", "0", "i1"]);
     start("0");
     press("ArrowRight");
@@ -204,7 +204,7 @@ describe("useGridKeys", () => {
 
   it("passes a menu's button before it opens", () => {
     const open = vi.fn();
-    render(<Wall ids={seven} tile={(n) => <button data-n={n} aria-haspopup="menu" onKeyDown={open}>{n}</button>} />);
+    render(<Wall ids={seven} draw={(n) => <button data-n={n} aria-haspopup="menu" onKeyDown={open}>{n}</button>} />);
     start("0");
     press("ArrowDown");
     expect(now()).toBe("3");
