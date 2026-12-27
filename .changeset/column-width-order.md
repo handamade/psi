@@ -8,7 +8,7 @@ Table columns that people make wider or narrower, and put in another order (D222
 
 - `<Table columns={columns} onColumnsChange={setColumns} resizableColumns>` gives each header a handle at its end. Drag it, or use
   Left and Right, with Shift for larger steps; Home and End go to the least and the greatest width, Enter or a double click
-  back to the first one. No other column changes with it, and no row renders for it.
+  back to the first one. No other column changes with it, and no row renders while it is dragged.
 - `movableColumns` lets a person drag a header to another place, or press Alt with Left or Right. Each move is said to a
   screen reader: "Amount, column 3 of 9". A pinned column stays among the pinned ones, and a column under a grouped header in
   its group.

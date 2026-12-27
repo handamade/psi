@@ -453,6 +453,32 @@
   padding-inline: var(--psi-table-default-cell-padding-x);
 }
 
+/* D222: half a width handle lies on either side of a column's edge, so the insets are
+   its 12px at least: it covers no label. The last one lies inside, whole. Before the
+   checkbox column and the levels of a group, which have insets of their own. */
+.resizable[data-size="24"] {
+  --_psi-table-cell-x: max(var(--psi-table-24-cell-padding-x), 12px);
+}
+
+.resizable[data-size="default"] {
+  --_psi-table-cell-x: max(var(--psi-table-default-cell-padding-x), 12px);
+}
+
+.resizable[data-size] > * > * > .cell,
+.resizable[data-size] > * > * > .headerCell {
+  padding-inline: var(--_psi-table-cell-x);
+}
+
+.resizable[data-size] > .caption {
+  padding-inline: var(--_psi-table-cell-x);
+}
+
+.resizable[data-size] > .body > .row:not(.detailRow) > .cell:last-child,
+.resizable[data-size] > .head > .row:only-child > .headerCell:last-child,
+.resizable[data-size] > .head > .row > .lastHeader {
+  padding-inline-end: max(var(--_psi-table-cell-x), 24px);
+}
+
 /* The weight of a row header, in the table's own face, for the subtotals too. Of the
    specificity of the numeric rule, which comes after these. */
 .table[data-size="24"] > :where(.body > .groupRow) > * {
@@ -531,6 +557,10 @@
 
 .fixed[data-size="default"] > * > * > .selectCell {
   width: calc(var(--psi-table-default-cell-padding-x) + 18px);
+}
+
+.resizable[data-size] > * > * > .selectCell {
+  width: calc(var(--_psi-table-cell-x) + 18px);
 }
 
 /* D174: the checkbox's 18px box is under the 24 × 24 target minimum, which a

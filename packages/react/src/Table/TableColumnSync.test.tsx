@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Table } from "./Table.js";
 import type { TableProps, TableSortState } from "./Table.js";
 import { TableBody } from "./TableBody.js";
 import { TableCell } from "./TableCell.js";
+import { TableGroupRow } from "./TableGroupRow.js";
 import { TableHead } from "./TableHead.js";
 import { TableHeaderCell } from "./TableHeaderCell.js";
 import type { TableHeaderCellProps } from "./TableHeaderCell.js";
@@ -253,7 +254,8 @@ describe("Dragging a width", () => {
     );
     pointer(handle("Pair"), "pointerdown", { clientX: 100 });
     pointer(window, "pointermove", { clientX: 130 });
-    press("Escape");
+    // A native dialog closes unless the default is prevented.
+    expect(press("Escape")).toBe(false);
     expect(col().style.width).toBe("100px");
     pointer(window, "pointerup");
     expect(reports).toHaveLength(0);
@@ -547,6 +549,165 @@ describe("In a grid", () => {
     press("ArrowDown");
     expect(document.activeElement).toHaveTextContent("pair");
     expect((document.activeElement as HTMLTableCellElement).cellIndex).toBe(1);
+  });
+});
+
+describe("Headers that come, go and change", () => {
+  const TWO: TableColumn[] = START.slice(0, 2);
+  const head = (key: string) => (
+    <TableHead key={key}>
+      <TableRow>
+        {TWO.map((c) => (
+          <TableHeaderCell key={c.id}>{c.id}</TableHeaderCell>
+        ))}
+      </TableRow>
+    </TableHead>
+  );
+  const Late = ({ children }: { children?: React.ReactNode }) => (
+    <Table columns={TWO} onColumnsChange={(next) => void reports.push(next)} resizableColumns movableColumns>
+      {children}
+    </Table>
+  );
+  const handles = () => screen.queryAllByRole("separator");
+
+  it("a head that comes later, or is another one, has handles that work", async () => {
+    const { rerender } = render(<Late />);
+    await act(async () => rerender(<Late>{head("1")}</Late>));
+    expect(handles()).toHaveLength(2);
+    await act(async () => rerender(<Late>{head("2")}</Late>));
+    expect(handles()).toHaveLength(2);
+    act(() => handles()[0].focus());
+    press("ArrowRight");
+    expect(widthOf("pair")).toBe(108);
+  });
+
+  it("also in StrictMode", () => {
+    render(
+      <StrictMode>
+        <Late>{head("1")}</Late>
+      </StrictMode>,
+    );
+    expect(handles()).toHaveLength(2);
+  });
+
+  it("the header of a group with one column left has no handle", () => {
+    render(
+      <Late>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell rowSpan={2}>Pair</TableHeaderCell>
+            <TableHeaderCell colSpan={1}>Deal</TableHeaderCell>
+          </TableRow>
+          <TableRow>
+            <TableHeaderCell>Amount</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+      </Late>,
+    );
+    expect(handles()).toHaveLength(2);
+    expect(document.querySelectorAll("[data-psi-table-column-handle]")).toHaveLength(2);
+  });
+
+  it("Alt with an arrow on the header of a group goes no page back, and moves nothing", () => {
+    render(
+      <Late>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell colSpan={2} tabIndex={0}>
+              Deal
+            </TableHeaderCell>
+          </TableRow>
+        </TableHead>
+      </Late>,
+    );
+    act(() => header("Deal").focus());
+    expect(press("ArrowLeft", { altKey: true })).toBe(false);
+    expect(press("ArrowLeft")).toBe(true);
+    expect(reports).toHaveLength(0);
+  });
+
+  it("a column without a width starts within its limits", () => {
+    render(<Orders cells={{ note: { minWidth: 200 } }} />);
+    expect(header("Note").style.width).toBe("200px");
+    expect(header("Pair").style.width).toBe("");
+  });
+
+  it("a width that the app sets under a drag stays when the drag is taken back", () => {
+    let set!: (columns: TableColumn[]) => void;
+    const Synced = () => {
+      const [columns, setColumns] = useState(TWO);
+      set = setColumns;
+      return (
+        <Table columns={columns} onColumnsChange={setColumns} resizableColumns>
+          {head("1")}
+        </Table>
+      );
+    };
+    render(<Synced />);
+    pointer(handles()[0], "pointerdown", { clientX: 0 });
+    pointer(window, "pointermove", { clientX: 30 });
+    act(() => set([{ ...TWO[0], width: 200 }, TWO[1]]));
+    press("Escape");
+    expect(document.querySelector("col")!.style.width).toBe("200px");
+    expect(handles()[0]).toHaveAttribute("aria-valuenow", "200");
+  });
+
+  it("a drag ends with the pointer's cancel and with the table", () => {
+    const { unmount } = render(<Orders />);
+    pointer(handle("Pair"), "pointerdown", { clientX: 100 });
+    pointer(window, "pointermove", { clientX: 130 });
+    pointer(window, "pointercancel", { clientX: 130 });
+    expect(document.querySelector("col")!.style.width).toBe("100px");
+    pointer(handle("Pair"), "pointerdown", { clientX: 100 });
+    pointer(window, "pointermove", { clientX: 130 });
+    unmount();
+    pointer(window, "pointerup", { clientX: 140 });
+    expect(reports).toHaveLength(0);
+  });
+
+  it("a move the app refused takes no focus when the order changes later", () => {
+    let set!: (columns: TableColumn[]) => void;
+    const Refuses = () => {
+      const [columns, setColumns] = useState(TWO);
+      set = setColumns;
+      return (
+        <Table columns={columns} onColumnsChange={() => {}} movableColumns>
+          <TableHead>
+            <TableRow>
+              {columns.map((c) => (
+                <TableHeaderCell key={c.id}>{c.id}</TableHeaderCell>
+              ))}
+            </TableRow>
+          </TableHead>
+        </Table>
+      );
+    };
+    render(<Refuses />);
+    act(() => header("pair").focus());
+    press("ArrowRight", { altKey: true });
+    act(() => (document.activeElement as HTMLElement).blur());
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 5000);
+    act(() => set([TWO[1], TWO[0]]));
+    expect(document.body).toHaveFocus();
+  });
+});
+
+describe("A grid without either", () => {
+  it("keeps the column across a row that is short", () => {
+    const three = ["0", "1", "2"];
+    render(
+      <Table grid>
+        <TableBody>
+          <TableRow>{three.map((i) => <TableCell key={i}>{`x${i}`}</TableCell>)}</TableRow>
+          <TableGroupRow label="G" open onOpenChange={() => {}} />
+          <TableRow level={2}>{three.map((i) => <TableCell key={i}>{`y${i}`}</TableCell>)}</TableRow>
+        </TableBody>
+      </Table>,
+    );
+    act(() => document.querySelector<HTMLElement>("[data-psi-table-grid-edge]")!.focus());
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowDown", "ArrowDown"]) press(key);
+    expect(document.activeElement).toHaveTextContent("y2");
   });
 });
 

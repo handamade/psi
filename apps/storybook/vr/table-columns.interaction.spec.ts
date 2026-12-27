@@ -79,6 +79,26 @@ test("the handle is 24px wide and is what a press meets on either side of the ed
   }
 });
 
+test("no handle lies on a label or a sort button, at any size @interaction", async ({ page }) => {
+  for (const story of ["widths-and-order", "room-left", "ends-with-a-number", "small"]) {
+    await open(page, story);
+    const over = await page.locator("#storybook-root thead").evaluate((head) => {
+      const handles = [...head.querySelectorAll("[role=separator]")].map((el) => el.getBoundingClientRect());
+      const labels = [...head.querySelectorAll("th")].flatMap((th) => {
+        const button = th.querySelector("button");
+        if (button) return [button.getBoundingClientRect()];
+        const range = document.createRange();
+        const label = th.querySelector("span");
+        if (!label) return [];
+        range.selectNodeContents(label);
+        return [range.getBoundingClientRect()];
+      });
+      return labels.filter((l) => handles.some((h) => l.left < h.right - 0.5 && l.right > h.left + 0.5)).length;
+    });
+    expect(over, story).toBe(0);
+  }
+});
+
 test("a header is dragged by its sort button to where the line is, and does not sort @interaction", async ({ page }) => {
   await open(page, "widths-and-order");
   const to = await middle(header(page, "Amount"));
@@ -93,7 +113,7 @@ test("a header is dragged by its sort button to where the line is, and does not 
   await expect(header(page, "Trade")).toHaveAttribute("aria-sort", "ascending");
 });
 
-test("near the edge the table scrolls, and Escape puts all of it back @interaction", async ({ page }) => {
+test("near the edge the table scrolls, and Escape leaves the columns as they were @interaction", async ({ page }) => {
   await open(page, "widths-and-order");
   const box = page.getByRole("region", { name: "Trades" });
   const view = (await box.boundingBox())!;
@@ -189,6 +209,16 @@ test("what does not fit ends in an ellipsis inside its cell @interaction", async
     }).length,
   );
   expect(over).toBe(0);
+  // Longer than its room, and cut there: an amount in its cell, a label in its header.
+  const cut = await page.locator("#storybook-root").evaluate((root) =>
+    ["tbody td[data-numeric]", "thead th > span:first-child"].map((of) => {
+      const el = root.querySelector(of)!;
+      const inner = el.querySelector("button > span") ?? el;
+      const { overflowX, textOverflow } = getComputedStyle(inner);
+      return [inner.scrollWidth > inner.clientWidth, overflowX !== "visible", textOverflow];
+    }),
+  );
+  expect(cut).toEqual([[true, true, "ellipsis"], [true, true, "ellipsis"]]);
   const heights = await page.locator("#storybook-root thead th").evaluateAll((cells) => cells.map((th) => th.getBoundingClientRect().height));
   expect(new Set(heights)).toEqual(new Set([40]));
 });

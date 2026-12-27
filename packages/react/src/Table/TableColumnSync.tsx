@@ -26,12 +26,23 @@ export function TableColumnSync({ tools, table, movable, movedLabel, ...state }:
 
   useLayoutEffect(() => tools.update({ ...state, say }));
   useLayoutEffect(() => tools.locate(), [tools, state.shown, state.leads, state.pinned]);
-  // A header cell can come from a component that renders by itself.
+  // A header cell can come from a component that renders by itself, and the whole head
+  // later than the table.
   useLayoutEffect(() => {
-    const head = table()?.tHead;
-    if (!head || typeof MutationObserver === "undefined") return;
-    const cells = new MutationObserver(tools.locate);
-    cells.observe(head, { childList: true, subtree: true });
+    const el = table();
+    if (!el || typeof MutationObserver === "undefined") return;
+    let head: HTMLTableSectionElement | null = null;
+    const watchHead = () => {
+      if (el.tHead === head) return;
+      head = el.tHead;
+      if (head) cells.observe(head, { childList: true, subtree: true });
+    };
+    const cells = new MutationObserver(() => {
+      watchHead();
+      tools.locate();
+    });
+    cells.observe(el, { childList: true });
+    watchHead();
     return () => cells.disconnect();
   }, [tools, table]);
   useLayoutEffect(() => () => tools.stop(), [tools]);

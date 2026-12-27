@@ -142,7 +142,7 @@ export interface TableGridOptions {
 export function createTableGrid({ table, before, after, toggleRow }: TableGridOptions): TableGrid {
   let rows = drawnRows(table);
   /** Where the focus is, or was when it left. */
-  let last: { row: HTMLTableRowElement; index: number; cell: HTMLTableCellElement; column: number; focused: HTMLElement } | null = null;
+  let last: { row: HTMLTableRowElement; index: number; cell: HTMLTableCellElement; column: number; start: number; focused: HTMLElement } | null = null;
   /** The column a move was made for: a cell over several columns does not forget it. */
   let aim: number | null = null;
   /** Cells this made focusable: the focused one, and until the focus has moved the
@@ -231,7 +231,7 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
    * the body. */
   const enter = () => {
     if (last) {
-      if (last.cell.isConnected && ownCell(last.cell) === last.cell) return void land(last.cell, last.column);
+      if (last.cell.isConnected && ownCell(last.cell) === last.cell) return void land(last.cell, keptColumn(last.cell));
       const id = last.row.dataset.rowId;
       const again = last.row.isConnected ? last.row : id !== undefined ? rows.withId(id) : null;
       if (landInRow(again ?? rowFrom(lastIndex(), -1), last.column)) return;
@@ -265,11 +265,11 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
   const columnOf = (cell: HTMLTableCellElement): number =>
     placesOf(cell.parentElement as HTMLTableRowElement).find((p) => p.cell === cell)?.column ?? 0;
 
-  /** Of a cell over several columns the one it was come to for. A header cell can have
-   * moved since (D222). */
+  /** The column that the cell was come to for: another than its own when it covers
+   * several, or when its row is short. A header cell can have moved since (D222). */
   const keptColumn = (cell: HTMLTableCellElement): number => {
     const from = columnOf(cell);
-    return last?.cell === cell && last.column >= from && last.column < from + cell.colSpan ? last.column : from;
+    return last?.cell === cell && last.start === from ? last.column : from;
   };
 
   /** The focus is on `el`, in `cell`. */
@@ -277,7 +277,7 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
     const row = cell.parentElement as HTMLTableRowElement;
     // Back in the same cell, a cell over several columns keeps the column too.
     const column = aim !== null && aim !== Infinity ? aim : keptColumn(cell);
-    last = { row, index: rows.indexOf(row), cell, column, focused: el };
+    last = { row, index: rows.indexOf(row), cell, column, start: columnOf(cell), focused: el };
     heir = null;
     for (const other of made) {
       if (other === el) continue;

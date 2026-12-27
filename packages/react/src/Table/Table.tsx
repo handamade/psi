@@ -137,18 +137,20 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
   columns?: readonly TableColumn[];
   /** Gives each header cell a handle that makes its column wider or narrower (D222):
    * dragged, or with the arrow keys, Shift for larger steps, Home and End for the least
-   * and the greatest width, Enter or a double click for the first one. It needs
+   * and the greatest width, Enter or a double click for the first one: the `width` of
+   * the `TableHeaderCell`, so set your default there when `columns` holds widths you
+   * stored, or else the one `columns` had when the table was first shown. It needs
    * `columns` and `onColumnsChange`. `minWidth` and `maxWidth` on a `TableHeaderCell`
    * are its limits.
    *
    * It takes the fixed layout, whatever `layout` says, and no other column changes with
    * the one: room that is left stays empty at the end. A column without a width gets
    * 160px. A header's label stays on one line, and what does not fit in a cell ends in
-   * an ellipsis. Put the table in a `TableContainer`, so that it can scroll.
+   * an ellipsis. Cells keep 12px at each side, also in a row of 24. Put the table in a `TableContainer`, so that it can scroll.
    * @default false */
   resizableColumns?: boolean;
   /** Lets a person put the columns in another order (D222): a header cell is dragged
-   * with the mouse or a pen, or Alt with Left or Right moves the column that has the
+   * with the mouse, or Alt with Left or Right moves the column that has the
    * focus. Each move is said to a screen reader. It needs `columns` and
    * `onColumnsChange`, and your cells drawn in the order of `columns`, with a `key`.
    *

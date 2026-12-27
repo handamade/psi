@@ -59,9 +59,9 @@ export interface ColumnToolsState {
 
 export interface ColumnTools {
   subscribe: (listener: () => void) => () => void;
-  /** Which column a header cell heads; undefined until it is known, and for a cell
-   * over several. The same object while nothing changes. */
-  placeOf: (cell: Element | null | undefined) => ColumnPlace | undefined;
+  /** Which column a header cell heads; undefined until it is known, null when it heads
+   * none, as one over several. The same object while nothing changes. */
+  placeOf: (cell: Element | null | undefined) => ColumnPlace | null | undefined;
   update: (state: ColumnToolsState) => void;
   /** Looks again at which cell heads which column, and ends a move that has arrived. */
   locate: () => void;
@@ -73,6 +73,9 @@ export interface ColumnTools {
   keyOrder: (event: KeyboardEvent<HTMLTableCellElement>) => void;
   stop: () => void;
 }
+
+/** In ms, how long an app may take to draw a move. */
+const ANSWER = 2000;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
@@ -143,6 +146,7 @@ function swallowClick(win: Window, stillDown: boolean): void {
 export function createColumnTools(table: () => HTMLTableElement | null): ColumnTools {
   let state: ColumnToolsState = { columns: [], shown: [], leads: 0, pinned: 0, onChange: undefined, widthText: String, say: () => {} };
   let places = new Map<Element, ColumnPlace>();
+  let located = false;
   /** The cell that heads each shown column. */
   let heads: HTMLTableCellElement[] = [];
   let spans: ColumnGroups["spans"] = [];
@@ -151,7 +155,7 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
   /** Ends the drag that is on, and takes it back. */
   let cancel: (() => void) | null = null;
   /** A move that was reported, until the app has drawn it. */
-  let pending: { id: string; to: number; from: HTMLElement | null; nth: number; order: string } | null = null;
+  let pending: { id: string; to: number; from: HTMLElement | null; nth: number; order: string; at: number } | null = null;
 
   const cellOf = (el: Element) => el.closest<HTMLTableCellElement>("th")!;
   const groups = (): ColumnGroups => ({ count: state.shown.length, pinned: state.pinned, spans });
@@ -222,7 +226,7 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    placeOf: (cell) => (cell ? places.get(cell) : undefined),
+    placeOf: (cell) => (cell && located ? (places.get(cell) ?? null) : undefined),
 
     update(next) {
       // Under a drag the columns have become others.
@@ -249,14 +253,17 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
         const was = places.get(cell);
         next.set(cell, was && (Object.keys(now) as (keyof ColumnPlace)[]).every((key) => was[key] === now[key]) ? was : now);
       });
-      const changed = next.size !== places.size || [...next].some(([cell, place]) => places.get(cell) !== place);
+      const changed = !located || next.size !== places.size || [...next].some(([cell, place]) => places.get(cell) !== place);
       places = next;
+      located = true;
       if (changed) for (const listener of listeners) listener();
 
       if (!pending) return;
-      const { id, to, from, nth, order } = pending;
+      const { id, to, from, nth, order, at } = pending;
       if (orderOf(state.shown) === order) return;
       pending = null;
+      // The app kept the old order then, and this is a change of its own.
+      if (Date.now() - at > ANSWER) return;
       const cell = heads[to];
       // The app made something else of it.
       if (state.shown[to]?.id !== id || !cell) return;
@@ -289,7 +296,6 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
       const most = greatest(index, from, max);
       const by = isMirrored(table()!) ? -1 : 1;
       const x = event.clientX;
-      const was = { col: col.style.width, now: handle.getAttribute("aria-valuenow")!, text: handle.getAttribute("aria-valuetext")! };
       let width = from;
       const drag = begin("width", cell);
       const say = (now: string, text: string) => {
@@ -308,9 +314,12 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
         (keep) => {
           cancel = null;
           drag.end();
-          // As React knows it: it writes the new one, or the app has said no.
-          col.style.width = was.col;
-          say(was.now, was.text);
+          // As React knows it, which can have changed since: it writes the new one, or the
+          // app has said no.
+          const known = state.shown[index]?.width;
+          col.style.width = known === undefined ? "" : `${known}px`;
+          const shows = places.get(cell)?.width ?? from;
+          say(String(shows), state.widthText(shows));
           if (keep && width !== from) setWidth(index, width);
         },
       );
@@ -438,7 +447,7 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
           cell.style.removeProperty(SHIFT);
           swallowClick(win, stillDown);
           if (!keep || gap === index || gap === index + 1) return;
-          pending = { id: state.shown[index].id, to: gap > index ? gap - 1 : gap, from: null, nth: -1, order: orderOf(state.shown) };
+          pending = { id: state.shown[index].id, to: gap > index ? gap - 1 : gap, from: null, nth: -1, order: orderOf(state.shown), at: Date.now() };
           report(movedColumns(state.columns, index, gap));
         },
       );
@@ -448,16 +457,16 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
       const cell = event.currentTarget;
       const place = places.get(cell);
       const isArrow = event.key === "ArrowLeft" || event.key === "ArrowRight";
-      if (!isArrow || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !place) return;
+      if (!isArrow || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.defaultPrevented || !isHeaders(event.target as Element, cell)) return;
       // Also at an edge: in some browsers it goes a page back.
       event.preventDefault();
-      if (cancel) return;
+      if (cancel || !place) return;
       const { index } = place;
       const gap = stepGap(index, (event.key === "ArrowRight") !== isMirrored(table()!) ? 1 : -1, groups());
       if (gap === undefined) return sayPlace(index);
       const from = cell.ownerDocument.activeElement as HTMLElement;
-      pending = { id: state.shown[index].id, to: gap > index ? gap - 1 : gap, from, nth: controlsIn(cell).indexOf(from), order: orderOf(state.shown) };
+      pending = { id: state.shown[index].id, to: gap > index ? gap - 1 : gap, from, nth: controlsIn(cell).indexOf(from), order: orderOf(state.shown), at: Date.now() };
       report(movedColumns(state.columns, index, gap));
     },
 

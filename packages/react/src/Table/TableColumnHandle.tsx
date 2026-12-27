@@ -24,7 +24,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
  * on, it is only its line: a server's page has no control that does nothing. */
 export function TableColumnHandle({ context, place, limits, ownWidth, id, labelledBy }: {
   context: TableColumnToolsContextValue;
-  place: ColumnPlace | undefined;
+  place: ColumnPlace | null | undefined;
   limits: ColumnLimits;
   /** The header cell has a width itself, to go back to. */
   ownWidth: boolean;

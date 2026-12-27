@@ -63,6 +63,9 @@ function nextDirection(offered: readonly Direction[], now: Direction | undefined
   return offered.length > 1 ? offered[0] : undefined;
 }
 
+/** The width in table.module.css of a column without one, when people change widths. */
+const UNSIZED = 160;
+
 /** `<th scope="col">`, in the heading font (D195). `aria-sort` belongs on the th, never on the inner
  * button — assistive tech reads the sort state from the column header. The
  * element carries `data-psi-table-header-cell`, a stable hook (D181). */
@@ -116,7 +119,8 @@ export function TableHeaderCell({
   const { colSpan = 1, "aria-label": ownLabel, "aria-labelledby": ownLabelledBy, onKeyDown, onPointerDown } = rest;
   const resizable = columnTools !== undefined && columnTools.resizable && colSpan === 1;
   const limits = limitsOf(minWidth, maxWidth, place?.first ?? (typeof width === "number" ? width : undefined));
-  const hasHandle = resizable && limits.min < limits.max;
+  // Null: it heads no column, as the header of a group of which one column is left.
+  const hasHandle = resizable && place !== null && limits.min < limits.max;
   // Its own label alone names the cell: a screen reader says the name with every cell
   // of the column, and the handle's is not part of it.
   const isNamed = ownLabel !== undefined || ownLabelledBy !== undefined;
@@ -124,6 +128,7 @@ export function TableHeaderCell({
   const movable = columnTools?.movable && place ? columnTools : undefined;
   // What the keys that move the column work on: a control of Psi's, else the cell. In a
   // grid the cell gets the focus without a Tab stop of its own.
+  const unsized = Math.min(Math.max(UNSIZED, limits.min), limits.max);
   const isStop = movable !== undefined && !isSortable && !hasHandle;
 
   const label = isSortable && resizable ? <span className={styles.sortLabel}>{children}</span> : children;
@@ -161,18 +166,23 @@ export function TableHeaderCell({
   const sizes: CSSProperties = {
     ...(width !== undefined && { width }),
     ...(minWidth !== undefined && !columnTools?.resizable && { minWidth }),
+    // The stylesheet's width is not within these limits.
+    ...(resizable && width === undefined && unsized !== UNSIZED && { width: unsized }),
   };
 
   return (
     <th
       {...(isStop && { "aria-keyshortcuts": MOVE_KEYS, ...(!movable.grid && { tabIndex: 0 }) })}
       {...rest}
-      {...(movable && {
+      {...(columnTools?.movable && {
         // The app's own first: `preventDefault()` keeps the key or the press from it.
+        // Also over several columns, where the browser would go a page back.
         onKeyDown: (event) => {
           onKeyDown?.(event);
-          if (!event.defaultPrevented) movable.tools.keyOrder(event);
+          if (!event.defaultPrevented) columnTools.tools.keyOrder(event);
         },
+      })}
+      {...(movable && {
         onPointerDown: (event) => {
           onPointerDown?.(event);
           if (!event.defaultPrevented) movable.tools.dragOrder(event);
@@ -182,8 +192,8 @@ export function TableHeaderCell({
       id={cellId}
       ref={setRef}
       scope="col"
-      style={width === undefined && sizes.minWidth === undefined ? style : { ...sizes, ...style }}
-      className={[styles.headerCell, className].filter(Boolean).join(" ")}
+      style={Object.keys(sizes).length === 0 ? style : { ...sizes, ...style }}
+      className={[styles.headerCell, resizable && place?.isLast && styles.lastHeader, className].filter(Boolean).join(" ")}
       data-numeric={numeric || undefined}
       data-psi-table-header-cell=""
       aria-sort={ariaSort}

@@ -159,6 +159,11 @@ export const GridWithPinnedColumns: Story = {
   render: () => <Blotter grid selectable stickyHeader n={40} height={320} start={PINNED} />,
 };
 
+/** The last column's handle is inside, beside its sort mark. */
+export const EndsWithANumber: Story = { render: () => <Blotter start={COLUMNS.slice(0, 4)} inline={482} /> };
+
+export const Small: Story = { render: () => <Blotter start={COLUMNS.slice(0, 5)} selectable size={24} inline={680} /> };
+
 /** Five thousand rows, of which those in view are drawn. */
 export const ManyRows: Story = {
   tags: ["no-vr"],
@@ -167,8 +172,7 @@ export const ManyRows: Story = {
 
 /** For measuring only: a thousand rows, all drawn. */
 export const AThousandRows: Story = {
-  tags: ["no-vr"],
-  tags: ["!autodocs"],
+  tags: ["no-vr", "!autodocs"],
   render: () => <Blotter stickyHeader n={1000} height={600} size={32} inline="100%" />,
 };
 

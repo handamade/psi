@@ -37,7 +37,7 @@ fills its container, lines and row colours included.
 #### 1. Widths
 
 - **The handle** is on the end edge of each header cell that heads one column: 24px wide and as high as the header, half on either side of the edge, so that it
-  lies on the cells' padding and not on a label. On the last column, and there only, it is inside. A line in it: short and thin at rest, as high as the header and in the
+  lies on the cells' padding and not on a label: a cell keeps 12px at each side for it, also in a row of 24. On the last column, and there only, it is inside, and that column keeps 24px at its end. A line in it: short and thin at rest, as high as the header and in the
   accent colour under the pointer and with the focus, and as high as the table while it is dragged. In high contrast mode it takes the system's colours.
   *It is drawn at rest too*, because a touch screen has no hover.
 - **Keys**: Left and Right 8px, with Shift 32px, the way the arrow points also in right-to-left text; Home and End the least and the greatest width.
@@ -47,14 +47,14 @@ fills its container, lines and row colours included.
   the table was first shown. An app that stores widths puts the default on the header cell.
 - **It takes the fixed layout**, whatever `layout` says. A column without any width gets 160px.
 - **The others never move along.** Room that is left stays empty at the end, with the lines and colours of the rows.
-- **A drag writes to the page, not to React**: one `<col>`. The app hears of the width once, on release. Escape takes it back.
+- **A drag writes to the page, not to React**: one `<col>`. Only a pinned column renders something, the table itself and the rows of groups, because the places of the others depend on it. The app hears of the width once, on release. Escape takes it back.
 - **A value that does not fit** ends in an ellipsis, so an amount never runs over the next cell. Text still wraps. A header's label stays on one line.
 - **The name.** The handle is "Resize" and the column's header. The header cell is named by its label alone (`aria-labelledby`), so the handle's name does not get into it.
   The handle is a `separator` with a value, "128 pixels", which a screen reader reads as it changes; no live region says it a second time.
 
 #### 2. Order
 
-- **Drag a header cell**, its sort button too. It comes along with the pointer once that has moved 4px, a line shows where it goes, and near an edge the table scrolls. A press that moved nothing still sorts. Escape takes it back.
+- **Drag a header cell** with the mouse, its sort button too. It comes along with the pointer once that has moved 4px, a line shows where it goes, and near an edge the table scrolls. A press that moved nothing still sorts. Escape takes it back.
 - **Alt with Left or Right** on a header cell moves its column one place that way. The focus stays with the column, which is scrolled into view.
 - **Each move is said**: "Amount, column 3 of 9". At an edge the same line says that nothing changed. Under a `PsiProvider` it speaks, else the table has a live region of its own.
 - **Among its own kind.** A pinned column moves among the pinned ones and the others among the others. A column under a grouped header stays in its group, and one beside it steps over the group whole. A group is not moved as one.
@@ -95,7 +95,7 @@ One column dragged for 120 frames, with the layout forced in each. Production bu
 | 1,000 rows, all drawn | Chromium | 0 | 10.3 / 12.8 ms | 16.9 / 25.8 ms (8.2 / 9.8) |
 | 1,000 rows, all drawn | WebKit | 0 | under 1 / 1 ms | 17 / 19 ms (17 / 19) |
 
-No row renders after the release either; the app hears once. With 1,000 rows drawn Chromium lays out the whole table in each frame, about 60 frames a second here. Past a few hundred rows use `rows`.
+The app hears once, on release. No row rendered then either, since these are wrapped in `memo`, as a long table's should be. With 1,000 rows drawn Chromium lays out the whole table in each frame, about 60 frames a second here. Past a few hundred rows use `rows`.
 
 ## Compatibility
 
