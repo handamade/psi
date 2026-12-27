@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect } from "react";
 import type { RefObject } from "react";
 import { TableContainerContext } from "./TableContext.js";
+import type { TablePinsContextValue } from "./TableContext.js";
 import { pinnedWidth, placesOf } from "./tableGrid.js";
 import { showInView } from "../internal/gridKeys.js";
 
@@ -28,13 +29,15 @@ const widthOf = (cell: Element): number => Number.parseFloat(getComputedStyle(ce
  * measured, again when one of them or the view changes size. The body's cells take
  * theirs from the table's custom properties, by their place in the row; no cell
  * renders for it. */
-export function TablePins({ table, count, leads, columns }: {
+export function TablePins({ table, count, leads, columns, onChange }: {
   table: RefObject<HTMLTableElement | null>;
   count: number;
   /** Psi's own columns among them. */
   leads: number;
   /** Changes when a column comes, goes or moves. */
   columns: string;
+  /** For the rows of groups: where the held columns start. */
+  onChange: (pins: TablePinsContextValue | null) => void;
 }) {
   const setPinSize = useContext(TableContainerContext)?.setPinSize;
   useLayoutEffect(() => {
@@ -77,6 +80,7 @@ export function TablePins({ table, count, leads, columns }: {
           else el.style.removeProperty(`--_psi-table-pin-${i}`);
         }
         setPinSize?.(held > 0 ? size : undefined);
+        onChange(held > 0 ? { starts: starts.slice(0, held) } : null);
       }
       const next = one.filter((cell) => cell !== undefined);
       if (next.length !== sized.length || next.some((cell, i) => cell !== sized[i])) {
@@ -111,7 +115,8 @@ export function TablePins({ table, count, leads, columns }: {
       for (const cell of marked) cell.removeAttribute(PINNED);
       for (let i = 1; i <= MAX_PINNED; i++) el.style.removeProperty(`--_psi-table-pin-${i}`);
       setPinSize?.(undefined);
+      onChange(null);
     };
-  }, [table, count, leads, columns, setPinSize]);
+  }, [table, count, leads, columns, setPinSize, onChange]);
   return null;
 }

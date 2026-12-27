@@ -29,7 +29,8 @@ export function useTableGrid(on: boolean, table: RefObject<HTMLTableElement | nu
     grid.start();
     return grid.stop;
   }, [on, grid]);
-  if (!on) return null;
+  const { setRows } = grid;
+  if (!on) return { setRows };
   // The app's handler first, so that it can keep a key for itself.
   const handlers: Handlers = {};
   for (const name of EVENTS) {
@@ -46,5 +47,5 @@ export function useTableGrid(on: boolean, table: RefObject<HTMLTableElement | nu
         }
       : ours;
   }
-  return { handlers, before: <Edge grid={grid} ref={before} />, after: <Edge grid={grid} ref={after} /> };
+  return { setRows, handlers, before: <Edge grid={grid} ref={before} />, after: <Edge grid={grid} ref={after} /> };
 }

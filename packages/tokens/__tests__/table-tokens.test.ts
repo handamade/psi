@@ -14,6 +14,7 @@ describe("table tokens", () => {
       "row-bg": "var(--psi-transparent)",
       "row-bg-hover": "var(--psi-fill-neutral3)",
       "row-bg-selected": "var(--psi-fill-tint-accent)",
+      "group-bg": "var(--psi-fill-neutral3)", // D221
       "sort-indicator-fg": "var(--psi-fg-accent)",
       "focus-ring": "var(--psi-border-focus)",
       "24-row-height": "var(--psi-control-24-height)",

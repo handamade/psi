@@ -98,6 +98,8 @@ export interface PsiWords {
     expandAllLabel?: string;
     expandRowLabel?: string;
     sortOrderLabel?: (position: number, count: number, direction: "asc" | "desc") => string;
+    /** `TableGroupRow`'s. */
+    countLabel?: (count: number, text: string) => string;
   };
   /** `removeLabel`: the dismiss button's word, before the tag's own text. The
    * prop `dismissLabel` replaces both. @default "Remove" */

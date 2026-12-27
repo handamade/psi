@@ -37,9 +37,14 @@ const NOT_PSI: { story: RegExp; selector: string; reason: string }[] = [
     reason: "PointTooltip has no plot of its own; the story's stands for the consumer's.",
   },
   {
-    story: /^(data-table--(sticky|two-row-header)|components-tooltip--in-a-scrolling-box)/,
+    story: /^(data-table--(sticky|two-row-header)|data-table-grid--own-scroller|components-tooltip--in-a-scrolling-box)/,
     selector: "div[style*=overflow]:not([class])",
     reason: "The story's own scrolling box. Firefox makes every box that scrolls a tab stop, Chromium only one with no tab stop in it.",
+  },
+  {
+    story: /^data-table-(grid|many-rows)--/,
+    selector: "[data-psi-table-grid-edge]",
+    reason: "Tab goes through this unseen element on its way out of a grid, in one press. In a Firefox that Playwright drives a key cannot leave the page, so with no stop after the grid it stays here; a person's goes on to the toolbar.",
   },
 ];
 
