@@ -192,11 +192,6 @@ jobs:
         run: pnpm test:browsers --project=${{ matrix.gate }} --shard=${{ matrix.shard }}
         env: { CI: "true", PSI_SWEEPS: skip }
 
-      # TEMPORARY, out again before review: the sweeps for the new stories in Firefox.
-      - if: matrix.gate == 'firefox' && matrix.shard == '1/3'
-        run: pnpm test:browsers --project=firefox --grep '(?=.*many-options)(?=.*@sweep)' --reporter=list
-        env: { CI: "true" }
-
   # D218: the specs that look at every story, marked `@sweep`, in Firefox and
   # WebKit. A pull request does without them, to need two runners fewer; main has
   # them for its newest commit. Nothing stops a release when they are red, so look
