@@ -79,6 +79,9 @@ const SURFACES: Record<string, readonly string[]> = {
  * key: WCAG 1.4.11 asks 3:1 of them (D191, D200). */
 const GRAPHICS: ReadonlySet<string> = new Set(["calendar-mark-fg", "switch-thumb-fg-checked", "table-expand-fg"]);
 
+/** D239: the page's status colours. A theme with a frame was not held to them. */
+export const FRAME_STATUS_INKS: readonly string[] = ["fg-success", "fg-warning", "fg-danger"];
+
 /** D185: what is drawn on the two surfaces of an AppShell's frameTheme. Held
  * only when a theme moves that surface: the defaults are bg-secondary and
  * bg-primary, already gated, and a theme that recolours its bar for a shell
@@ -92,6 +95,7 @@ const FRAME_PAIRS: readonly ComponentTextPair[] = [
   { token: "fg-primary", surface: "app-shell-frame-main-bg" },
   { token: "fg-secondary", surface: "app-shell-frame-main-bg" },
   { token: "fg-accent", surface: "app-shell-frame-main-bg" },
+  ...FRAME_STATUS_INKS.map((token) => ({ token, surface: "app-shell-frame-main-bg" })),
   { token: "border-focus", surface: "app-shell-frame-main-bg", minRatio: 3 },
 ];
 

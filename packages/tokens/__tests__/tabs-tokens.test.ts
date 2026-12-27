@@ -19,6 +19,7 @@ describe("tabs tokens", () => {
       "40-height": "var(--psi-control-40-height)",
       "32-padding-x": "var(--psi-control-32-padding-inline)",
       "40-padding-x": "var(--psi-control-40-padding-inline)",
+      gap: "var(--psi-space-4)",
       "bar-gap": "var(--psi-space-12)",
       "arrow-width": "var(--psi-space-24)",
       "panel-gap": "var(--psi-space-16)",

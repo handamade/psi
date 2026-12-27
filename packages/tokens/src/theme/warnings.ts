@@ -57,7 +57,7 @@ interface Distance {
 export type ThemeWarning =
   /** sRGB cannot show the colour, so it was moved. */
   | (Warning<"gamut"> & { token: string; deltaE: number; hex: string })
-  /** Text under its limit: on a tint, in an alert, or a market colour. */
+  /** Text under its limit: on a tint or a frame's main surface, in an alert, or a market colour. */
   | (Warning<"contrast"> & Pair & {
     group: "tints" | "alerts" | "market";
     /** The market's colours, when it is about one of them. */
