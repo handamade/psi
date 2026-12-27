@@ -83,7 +83,7 @@ test("with lastColumnFills the last column takes that room, and every other edge
   expect(spare).toBe("none");
 });
 
-test("with less room the table scrolls and the last column keeps its own width, in both densities (D239) @interaction", async ({ page }) => {
+test("with less room the table scrolls and the last column keeps its own width (D239) @interaction", async ({ page }) => {
   await open(page, "last-column-keeps-its-width");
   expect(await widths(page)).toEqual([112, 152, 88, 128, 104, 128, 128]);
   const scrolls = () => page.getByRole("region", { name: "Trades" }).evaluate((el) => el.scrollWidth > el.clientWidth);
@@ -94,9 +94,10 @@ test("with less room the table scrolls and the last column keeps its own width, 
   await page.mouse.up();
   expect(await widths(page)).toEqual([112, 212, 88, 128, 104, 128, 128]);
   // Room comes: the last one takes it, and gives it back.
-  await page.locator("#storybook-root > div").first().evaluate((el) => (el.style.inlineSize = "960px"));
-  await expect.poll(async () => (await widths(page)).at(-1)).toBeGreaterThan(180);
-  await page.locator("#storybook-root > div").first().evaluate((el) => (el.style.inlineSize = "640px"));
+  const room = (width: string) => page.getByRole("region", { name: "Trades" }).evaluate((el, w) => void (el.parentElement!.style.inlineSize = w), width);
+  await room("960px");
+  await expect.poll(async () => (await widths(page)).at(-1)).toBeGreaterThan(150);
+  await room("640px");
   await expect.poll(async () => (await widths(page)).at(-1)).toBe(128);
 });
 

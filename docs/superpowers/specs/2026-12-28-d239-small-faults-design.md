@@ -1,6 +1,6 @@
 # Small faults left from 0.50.0 (D239)
 
-Date: 2026-12-28. Status: **In progress** on branch `claude/competent-kare-78a400`. Release: 0.51.0.
+Date: 2026-12-28. Status: **Implemented** on branch `claude/competent-kare-78a400`. Release: 0.51.0.
 
 What building real screens on 0.50.0 left over. The scope is approved; the defaults below are this spec's. Each claim was read or run on `main`
 before anything changed. D239 was checked free on `main` and every remote branch.
@@ -97,7 +97,7 @@ now shown for a table with handles, and held by a test.
 
 #### 9. `Button`
 
-Its files belong to another decision of this release until that one merges. See "Left out".
+Nothing changed. Its files belong to another decision of this release, which had not merged when this one was ready. See "Left out".
 
 ## Defaults
 
@@ -114,4 +114,5 @@ Its files belong to another decision of this release until that one merges. See 
 
 - **`Button`'s side padding as a token: it has one.** `--psi-button-{24,32,40,48,default}-padding-inline`, and `-padding-inline-icon` for a side with an icon,
   were there in 0.50.0.
-- **A hover ground on a transparent `Button`, and a caption at its outer edge**: see section 9.
+- **Hover and pressed grounds on a transparent `Button`**: they need `Button`'s own files (section 9). A follow-up for when that decision has merged.
+- **A `Button`'s caption at its outer edge**: the same files, and a look for the owner to judge first. It was drawn for the comparison, not built.
