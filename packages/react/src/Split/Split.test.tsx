@@ -421,6 +421,54 @@ describe("Split (D171)", () => {
       render(<Desk />);
       expect(fireEvent.mouseDown(handle())).toBe(false);
     });
+
+    describe("marks the page's root, for the cursor outside the split", () => {
+      const mark = () => document.documentElement.getAttribute("data-psi-split-dragging");
+
+      it("with the split's orientation, from the press to the release", () => {
+        render(<Desk />);
+        expect(mark()).toBeNull();
+        press();
+        expect(mark()).toBe("horizontal");
+        drag(400);
+        expect(mark()).toBe("horizontal");
+        send("pointerup");
+        expect(mark()).toBeNull();
+      });
+
+      it("follows an orientation that changes during the drag", () => {
+        const { rerender } = render(<Desk />);
+        press();
+        rerender(<Desk orientation="vertical" />);
+        expect(mark()).toBe("vertical");
+        send("pointerup");
+        expect(mark()).toBeNull();
+      });
+
+      it.each(["pointercancel", "lostpointercapture"])("until %s", (type) => {
+        render(<Desk />);
+        press();
+        expect(mark()).toBe("horizontal");
+        send(type);
+        expect(mark()).toBeNull();
+      });
+
+      it("until a move with no button down", () => {
+        render(<Desk />);
+        press();
+        expect(mark()).toBe("horizontal");
+        send("pointermove", { clientX: 600, buttons: 0 });
+        expect(mark()).toBeNull();
+      });
+
+      it("until the split goes away in the middle of the drag", () => {
+        const { unmount } = render(<Desk />);
+        press();
+        expect(mark()).toBe("horizontal");
+        unmount();
+        expect(mark()).toBeNull();
+      });
+    });
   });
 
   it("restores with Enter whichever pane is collapsed when both can be (D192)", () => {

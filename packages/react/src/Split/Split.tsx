@@ -40,6 +40,9 @@ export interface SplitProps extends Omit<HTMLAttributes<HTMLDivElement>, "childr
   ref?: Ref<HTMLDivElement>;
 }
 
+/** On the page's root while a split is dragged: the split's orientation. */
+const DRAGGING = "data-psi-split-dragging";
+
 /** A size that is a finite number, else absent. */
 const finite = (v: number | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
@@ -111,6 +114,16 @@ export function Split({
   useEffect(() => {
     if (!collapsed && !dragging) lastOpen.current = value;
   }, [value, collapsed, dragging]);
+
+  // The pointer leaves the split before long, so the page's root says what is
+  // dragged too: the cursor outside comes from that. A layout effect, so that a
+  // split that goes away in the middle of a drag takes the mark with it at once.
+  useLayoutEffect(() => {
+    const root = rootRef.current?.ownerDocument.documentElement;
+    if (!dragging || !root) return;
+    root.setAttribute(DRAGGING, orientation);
+    return () => root.removeAttribute(DRAGGING);
+  }, [dragging, orientation]);
 
   const twoPanes = panes.length === 2 && panes.every((p) => p.type === SplitPane);
   useEffect(() => {
