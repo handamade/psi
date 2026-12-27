@@ -1,6 +1,6 @@
 {
   "name": "@handamade/psi-charts",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "license": "MIT",
   "description": "Bar, line, candlestick and sparkline charts, Stat and ChartTable for the Psi (Ψ) design system, on visx 4",
   "type": "module",

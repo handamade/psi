@@ -1,5 +1,95 @@
 # @handamade/psi-mcp
 
+## 0.50.0
+
+### Minor Changes
+
+- 59f1c94: A candlestick chart, and time axes that know trading days and hours (D224).
+
+  - **`CandlestickChart`** draws the open, high, low and close of each step of time. A rise is hollow and a fall is filled, in the colours `data-psi-direction` sets, and an unchanged price is a dash, so nothing rests on colour. It has the same table view, arrow keys, tooltip, live prices and compact size as the other charts. 60 candles fit a tile 300px wide; with less than 4px for each, a candle is drawn as a line.
+  - **A daily chart without its weekends:** `spacing="time" closed={[{ days: [6, 0] }]}`. Friday stands beside Monday, and a weekday without a price stays a gap. The axis names days, weeks, months or years, whichever fit.
+  - **A weekly timetable for `closed`:** `{ from: "17:00", to: "08:00" }` is every night and `{ days: [6, 0] }` every weekend. The times follow the clock when it changes. A day off is `{ from: "2026-12-25", to: "2026-12-26" }`.
+  - **`showTimeZone` in `formatValue` and `useFormat`:** "2 Mar 2026, 14:05 GMT". It was for a chart's column only.
+
+  **Upgrade notes:**
+
+  - `LineChart`, `BarChart`: `spacing="time"` on a column of days now puts each day at its own date, so weekends without rows are gaps. It was evenly spaced, with a warning in development. Leave `spacing` out to keep the days side by side.
+  - `useFormat`, `formatValue`: `showTimeZone: true` in a format writes the time zone. It was ignored.
+  - `@handamade/psi-charts` needs `@handamade/psi-react` 0.50.0 or later. Upgrade the two together: with the older charts package, a time with `showTimeZone` would name its zone twice.
+  - `LineChartProps`, `BarChartProps`: `closed` also takes `WeeklyHours`. Code that reads `closed[0].from` out of the props' type needs to check which kind of entry it has.
+
+- 246c44f: Table columns that people make wider or narrower, and put in another order (D222).
+
+  - `<Table columns={columns} onColumnsChange={setColumns} resizableColumns>` gives each header a handle at its end. Drag it, or use
+    Left and Right, with Shift for larger steps; Home and End go to the least and the greatest width, Enter or a double click
+    back to the first one. No other column changes with it, and no row renders while it is dragged.
+  - `movableColumns` lets a person drag a header to another place, or press Alt with Left or Right. Each move is said to a
+    screen reader: "Amount, column 3 of 9". A pinned column stays among the pinned ones, and a column under a grouped header in
+    its group.
+  - Psi reports the next `columns` and your app keeps them: the list that the `column-settings` pattern edits too.
+  - `TableHeaderCell` takes `minWidth` and `maxWidth`, the limits of the handle. `minWidth` also holds in a table without handles:
+    it gives a column of text its room beside a long value.
+  - `PsiProvider words` takes `Table.resizeLabel`, `Table.columnWidthLabel` and `Table.columnMovedLabel`.
+  - The `column-settings` pattern takes a screen's own `width` and `pinned` for each column, so hiding one column no longer
+    clears the widths and pins the screen started with.
+
+  **Upgrade notes:** none
+
+- f4c315b: A table to work in with the keyboard, and columns that stay (D220).
+
+  - `Table` takes `grid`: one Tab stop, arrow keys from cell to cell, Home and End, Page Up and Page Down. Enter goes into a
+    cell with several controls and Escape comes out. The focus stays on its cell while values change, through a new order, and
+    goes to the row that takes its place when its row is removed.
+  - `Table` takes `columns`, a list of `{ id, visible, width, pinned }` (`TableColumn`). The first columns with
+    `pinned: "start"` stay while the rest scrolls sideways, with a sticky header, the checkbox and the open button, right to
+    left too. They take at most 60% of the width and are not pinned on paper.
+  - `useGridKeys` gives the same keys to things that are not a table, such as a wall of price tiles in a `Grid`.
+  - `TableContainer maxBlockSize="100%"` fits its pane: the border is now part of the size.
+  - The `column-settings` pattern edits the same list, so its `pinned` is `"start"` only.
+
+  **Upgrade notes:**
+
+  - `TableContainer`: its size includes its border, and any padding you gave it. With `maxBlockSize` in px the box is 2px less high than before and shows 2px less of its rows; add 2 to keep the old height. A width or height you set on it through `style` or a class is that much smaller too. Nothing changes in an app whose own CSS sets `box-sizing: border-box` on everything.
+
+- f79e484: A table that scrolls through thousands of rows, and rows in groups with subtotals (D221).
+
+  - `Table` takes `rows`, the whole list, and `TableBody` a function that draws one row by its id: `{(id) => <OrderRow id={id} />}`.
+    Only the rows in view are drawn. It works with a sticky header, pinned columns, selection, compact density and `grid`. The
+    row with the focus stays, "select all" goes by the whole list, and a screen reader hears how many rows there are. Every
+    row has one height: measured, or set with `rowHeight`.
+  - `TableGroupRow` is a row that opens and closes the rows after it, with the group's name and count and a subtotal in each
+    column. `TableRow` takes `level`, which indents a member. Sorting, grouping and adding up stay yours.
+  - In a `<Table grid>` with groups the table is a `treegrid`: a screen reader hears each row's level, Enter on a subtotal
+    opens the group, and Left on the first cell of a row goes to its group.
+  - `PsiProvider words` takes `Table.countLabel`, what a screen reader hears for a group's count.
+
+  **Upgrade notes:**
+
+  - `TableBody`: the type of its `children` can now be a function too. A wrapper of yours that takes `TableBodyProps` and puts `children` somewhere else than in a `TableBody` no longer compiles; type them as `ReactNode`.
+
+- 50d718a: Prices and trading buttons (D223).
+
+  - **`Price`** is new: a market price with the two pip digits large, the last one raised and the rest small, in figures of equal width. It never rounds, follows the locale of `PsiProvider`, and a screen reader hears one plain number. `move` shows the last move, `stale` a price that is out of date, and a missing price is a dash.
+  - **`Button`** takes `caption`, a small line over its label. The label under it is never cut, so a price in a button is always whole.
+  - **`Button`** has two new variants, `buy` and `sell`, in the market's blue and red. A theme changes them with `--psi-button-buy-*` and `--psi-button-sell-*`.
+  - **`Card`** takes `selectedMark={false}`: a chosen card without the check mark and without the room for it. Its edge is thicker instead.
+
+  **Upgrade notes:**
+
+  - `Button`: the type of `variant` has two more names, `buy` and `sell`, for `CopyButton` and `FileTrigger` too. A `Record` of your own with a key for every variant needs them to compile.
+  - `psi-theme`: a theme that sets its own market colours, or the surfaces they lie on, can get a new warning, when a buy or sell button would not read under the pointer or pressed. The theme still builds.
+
+### Patch Changes
+
+- Updated dependencies [6682e32]
+- Updated dependencies [59f1c94]
+- Updated dependencies [246c44f]
+- Updated dependencies [f4c315b]
+- Updated dependencies [f79e484]
+- Updated dependencies [50d718a]
+- Updated dependencies [3abb606]
+  - @handamade/psi-tokens@0.50.0
+
 ## 0.49.0
 
 ### Minor Changes
