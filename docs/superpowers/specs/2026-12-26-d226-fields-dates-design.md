@@ -108,11 +108,13 @@ shows its result, in ms, the middle one of five. Beside it the same with the pro
 | 100 | 11 | 7 | 5 | 41 | 34 |
 | 1,000 | 34 | 24 | 6 | 145 | 115 |
 | 5,000 | 133 | 101 | 15 | 638 | 458 |
-| 1,000, `manyOptions` | 10 | 8 | 2 | 42 | 43 |
-| 5,000, `manyOptions` | 10 | 9 | 5 | 43 | 47 |
+| 1,000, `manyOptions` | 15 | 9 | 5 | 63 | 39 |
+| 5,000, `manyOptions` | 19 | 10 | 3 | 68 | 47 |
 
 - **The cost grows evenly.** There is no number of options at which a list turns slow, so none at which it should switch itself on.
 - It is felt, more than about 100 ms, from some 700 options on a slow computer and from some 4,000 on a fast one. The docs say 500.
+
+- With `manyOptions` some 5 of the 15 to 19 ms of the first opening go to finding the list's width. Below a few hundred options that is slower than drawing them all.
 
 ### Decisions
 
