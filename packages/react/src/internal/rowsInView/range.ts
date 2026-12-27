@@ -4,8 +4,6 @@
 /** Rows drawn past the view on either side, so that a quick scroll meets rows and
  * not an empty space. */
 export const OVERSCAN = 6;
-/** Of those, how many have to be left before the range is moved. */
-const SPARE = 3;
 
 /** From `first` up to, not including, `last`. */
 export interface RowRange {
@@ -25,20 +23,22 @@ export interface ListView {
 
 const clamp = (value: number, most: number): number => Math.min(most, Math.max(0, value));
 
-/** The rows to draw, or `was`, the same object, while that still covers the view. */
-export function rangeInView({ top, height, size, count }: ListView, was?: RowRange): RowRange {
+/** The rows to draw, or `was`, the same object, while that still covers the view and
+ * half of the rows past it. */
+export function rangeInView({ top, height, size, count }: ListView, was?: RowRange, overscan = OVERSCAN): RowRange {
+  const spare = Math.floor(overscan / 2);
   const first = clamp(Math.floor(top / size), count);
   const last = clamp(Math.ceil((top + height) / size), count);
   if (
     was &&
-    was.first <= Math.max(0, first - SPARE) &&
-    was.last >= Math.min(count, last + SPARE) &&
+    was.first <= Math.max(0, first - spare) &&
+    was.last >= Math.min(count, last + spare) &&
     was.last <= count &&
-    was.last - was.first <= last - first + 2 * OVERSCAN + 1
+    was.last - was.first <= last - first + 2 * overscan + 1
   ) {
     return was;
   }
-  return { first: Math.max(0, first - OVERSCAN), last: Math.min(count, last + OVERSCAN) };
+  return { first: Math.max(0, first - overscan), last: Math.min(count, last + overscan) };
 }
 
 /** The places to draw, in order: the range and `kept`, which stays wherever the view
