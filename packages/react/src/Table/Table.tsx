@@ -6,6 +6,7 @@ import {
   EMPTY_SELECTION,
   NO_SORTS,
   TableColgroupContext,
+  TableColumnToolsContext,
   TableContext,
   TableListContext,
   TableListedRowContext,
@@ -24,6 +25,8 @@ import type { TableColumn } from "./tableColumns.js";
 import { useOuterRows } from "./TableListBody.js";
 import { readList } from "./tableList.js";
 import type { TableListRow } from "./tableList.js";
+import { TableColumnSync } from "./TableColumnSync.js";
+import { createColumnTools } from "./tableColumnTools.js";
 import { TablePins } from "./TablePins.js";
 import { useTableGrid } from "./useTableGrid.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -35,6 +38,9 @@ export interface TableSortState {
   key: string;
   direction: "asc" | "desc";
 }
+
+const defaultColumnWidthLabel = (width: number): string => `${width} pixels`;
+const defaultColumnMovedLabel = (column: string, position: number, count: number): string => `${column}, column ${position} of ${count}`;
 
 /** Row ids in document order, read off the elements in `TableBody` (D62), for
  * the first render only: no row has mounted yet, so none has registered itself
@@ -129,6 +135,30 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * column without one gets only what is left, which can be nothing, so in a table
    * that scrolls give each a width. Do not write a `<colgroup>` of your own then. */
   columns?: readonly TableColumn[];
+  /** Gives each header cell a handle that makes its column wider or narrower (D222):
+   * dragged, or with the arrow keys, Shift for larger steps, Home and End for the least
+   * and the greatest width, Enter or a double click for the first one. It needs
+   * `columns` and `onColumnsChange`. `minWidth` and `maxWidth` on a `TableHeaderCell`
+   * are its limits.
+   *
+   * It takes the fixed layout, whatever `layout` says, and no other column changes with
+   * the one: room that is left stays empty at the end. A column without a width gets
+   * 160px. A header's label stays on one line, and what does not fit in a cell ends in
+   * an ellipsis. Put the table in a `TableContainer`, so that it can scroll.
+   * @default false */
+  resizableColumns?: boolean;
+  /** Lets a person put the columns in another order (D222): a header cell is dragged
+   * with the mouse or a pen, or Alt with Left or Right moves the column that has the
+   * focus. Each move is said to a screen reader. It needs `columns` and
+   * `onColumnsChange`, and your cells drawn in the order of `columns`, with a `key`.
+   *
+   * A pinned column moves among the pinned ones, and a column under a header cell of
+   * several stays under it. By touch a header is not dragged, so offer the list of the
+   * `column-settings` pattern too. @default false */
+  movableColumns?: boolean;
+  /** Called with the next `columns`, hidden ones in it, after each change of a width or
+   * of the order; store it as given. A drag calls it once, when it ends. */
+  onColumnsChange?: (columns: TableColumn[]) => void;
   /** The whole list, in the order it is shown, for a table of thousands of rows
    * (D221): the ids, or `{ id, group?, level? }`. Only the rows in view are drawn then,
    * by the function you give `TableBody`: `{(id) => <OrderRow id={id} />}`. Give it a
@@ -260,6 +290,9 @@ export function Table({
   stickyHeader,
   grid = false,
   columns,
+  resizableColumns = false,
+  movableColumns = false,
+  onColumnsChange,
   rows: listRows,
   rowHeight,
   sortable = false,
@@ -292,7 +325,10 @@ export function Table({
   const expandRowLabel = expandRowProp ?? words.expandRowLabel ?? "Details of row";
   const sortOrderLabel = sortOrderProp ?? words.sortOrderLabel ?? defaultSortOrderLabel;
   const multiSort = sorts !== undefined;
-  const cls = [styles.table, layout === "fixed" && styles.fixed, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
+  // Without a list there is nothing to report.
+  const resizable = resizableColumns && columns !== undefined;
+  const movable = movableColumns && columns !== undefined;
+  const cls = [styles.table, (layout === "fixed" || resizable) && styles.fixed, resizable && styles.resizable, movable && styles.movable, stickyHeader && styles.sticky, className].filter(Boolean).join(" ");
   // No size: the default row, which follows data-psi-density (D174).
   const rowSize: TableSize | "default" = size ?? "default";
   if (process.env.NODE_ENV !== "production") {
@@ -300,6 +336,11 @@ export function Table({
     if (multiSort && !onSortsChange) console.warn("Psi Table: `sorts` is set without `onSortsChange`; sorting will not respond.");
     if (expandable && !onExpandedChange) console.warn("Psi Table: `expandable` is set without `onExpandedChange`; rows will not open.");
     if (selectable && !onSelectionChange) console.warn("Psi Table: `selectable` is set without `onSelectionChange`; selection will not respond.");
+    if (resizableColumns || movableColumns) {
+      const name = resizableColumns ? "resizableColumns" : "movableColumns";
+      if (!columns) console.warn(`Psi Table: \`${name}\` is set without \`columns\`, the list it changes; it does nothing.`);
+      else if (!onColumnsChange) console.warn(`Psi Table: \`${name}\` is set without \`onColumnsChange\`; the columns will not change.`);
+    }
     if (listRows && expandable) console.warn("Psi Table: `rows` and `expandable` do not work together. A row with its detail open is higher than the others, and `rows` places them by one height.");
   }
 
@@ -372,9 +413,17 @@ export function Table({
   const leads = Number(selectable) + Number(expandable);
   const shown = useMemo(() => columns?.filter((c) => c.visible), [columns]);
   const pinned = shown ? pinnedColumns(shown) : 0;
-  const colgroup = useMemo(() => (shown ? colgroupOf(shown, leads) : null), [shown, leads]);
+  const colgroup = useMemo(() => (shown ? colgroupOf(shown, leads, resizable) : null), [shown, leads, resizable]);
   const inCaption = colgroup !== null && startsWithCaption(children);
-  useColumnWarnings(node, shown, leads);
+  useColumnWarnings(node, shown, leads, resizable);
+  const getTable = useCallback(() => node.current, []);
+  const [tools] = useState(() => createColumnTools(getTable));
+  const resizeLabel = words.resizeLabel ?? "Resize";
+  const widthText = words.columnWidthLabel ?? defaultColumnWidthLabel;
+  const columnTools = useMemo(
+    () => (resizable || movable ? { tools, resizable, movable, grid, resizeLabel, widthText } : undefined),
+    [tools, resizable, movable, grid, resizeLabel, widthText],
+  );
   const [pins, setPins] = useState<TablePinsContextValue | null>(null);
 
   return (
@@ -387,6 +436,7 @@ export function Table({
             <TableListedRowContext.Provider value={undefined}>
               <TableListContext.Provider value={inView}>
                 <TablePinsContext.Provider value={pins}>
+                <TableColumnToolsContext.Provider value={columnTools}>
                   {before}
                   <table
                     {...(grid && { role: tree ? "treegrid" : "grid", "aria-multiselectable": selectable || undefined })}
@@ -403,12 +453,28 @@ export function Table({
                     <TableColgroupContext.Provider value={inCaption ? colgroup : null}>{children}</TableColgroupContext.Provider>
                   </table>
                   {after}
+                </TableColumnToolsContext.Provider>
                 </TablePinsContext.Provider>
               </TableListContext.Provider>
             </TableListedRowContext.Provider>
           </TableRowContext.Provider>
           {shown && pinned > 0 && (
             <TablePins table={node} count={pinned + leads} leads={leads} columns={shown.map((c) => c.id).join("\n")} onChange={setPins} />
+          )}
+          {/* After TablePins: a column's most width goes by what is pinned. */}
+          {columns && shown && columnTools && (
+            <TableColumnSync
+              tools={tools}
+              table={getTable}
+              movable={movable}
+              movedLabel={words.columnMovedLabel ?? defaultColumnMovedLabel}
+              columns={columns}
+              shown={shown}
+              leads={leads}
+              pinned={pinned}
+              onChange={onColumnsChange}
+              widthText={widthText}
+            />
           )}
           <TableStoreSync store={store} />
         </TableRowsContext.Provider>

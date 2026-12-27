@@ -81,6 +81,9 @@ export function placesOf(row: HTMLTableRowElement): Place[] {
 const placeAt = (places: Place[], column: number): Place | undefined =>
   places.find((p) => column < p.column + p.cell.colSpan) ?? places.at(-1);
 
+/** On the width handle of a header cell (D222). */
+export const HANDLE = "data-psi-table-column-handle";
+
 /** Tab goes to a next part of it first. */
 const HAS_PARTS = "input, iframe, audio, video";
 
@@ -106,7 +109,7 @@ function hasTextBeside(cell: Element, control: Element): boolean {
  * has text beside it that would not be read. */
 export function stopOf(cell: HTMLTableCellElement): HTMLElement {
   if (isDetail(cell)) return cell;
-  const controls = controlsIn(cell);
+  const controls = controlsIn(cell).filter((control) => !control.hasAttribute(HANDLE));
   const only = controls[0];
   return controls.length === 1 && !usesOwnKeys(only) && !hasTextBeside(cell, only) ? only : cell;
 }
@@ -262,11 +265,18 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
   const columnOf = (cell: HTMLTableCellElement): number =>
     placesOf(cell.parentElement as HTMLTableRowElement).find((p) => p.cell === cell)?.column ?? 0;
 
+  /** Of a cell over several columns the one it was come to for. A header cell can have
+   * moved since (D222). */
+  const keptColumn = (cell: HTMLTableCellElement): number => {
+    const from = columnOf(cell);
+    return last?.cell === cell && last.column >= from && last.column < from + cell.colSpan ? last.column : from;
+  };
+
   /** The focus is on `el`, in `cell`. */
   const note = (el: HTMLElement, cell: HTMLTableCellElement) => {
     const row = cell.parentElement as HTMLTableRowElement;
     // Back in the same cell, a cell over several columns keeps the column too.
-    const column = aim !== null && aim !== Infinity ? aim : last?.cell === cell ? last.column : columnOf(cell);
+    const column = aim !== null && aim !== Infinity ? aim : keptColumn(cell);
     last = { row, index: rows.indexOf(row), cell, column, focused: el };
     heir = null;
     for (const other of made) {
@@ -279,7 +289,7 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
 
   const go = (move: GridMove, cell: HTMLTableCellElement) => {
     const row = cell.parentElement as HTMLTableRowElement;
-    const column = last?.cell === cell ? last.column : columnOf(cell);
+    const column = keptColumn(cell);
     const index = rows.indexOf(row);
     const places = placesOf(row);
     const at = places.findIndex((p) => p.cell === cell);
@@ -451,7 +461,11 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
           tookSpace = true;
           if (!event.repeat) toggleRow(row.dataset.rowId);
         } else if (target !== cell) {
-          return;
+          // Past the sort button, to the width of its column.
+          const handle = event.key === "F2" && !event.shiftKey && cell.querySelector<HTMLElement>(`:scope > [${HANDLE}][tabindex]`);
+          if (!handle) return;
+          event.preventDefault();
+          handle.focus();
         } else if ((event.key === "Enter" || event.key === "F2") && !event.shiftKey) {
           const first = controlsIn(cell)[0];
           if (first) {
@@ -464,7 +478,7 @@ export function createTableGrid({ table, before, after, toggleRow }: TableGridOp
         }
       } else if (event.key === "Escape" || event.key === "F2") {
         event.preventDefault();
-        land(cell, last?.cell === cell ? last.column : columnOf(cell));
+        land(cell, keptColumn(cell));
       }
     },
 

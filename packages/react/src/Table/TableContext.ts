@@ -1,6 +1,7 @@
 import { createContext } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { TableSize, TableSortState } from "./Table.js";
+import type { ColumnTools } from "./tableColumnTools.js";
 import type { GridRows } from "./tableGrid.js";
 import type { TableList } from "./tableList.js";
 
@@ -58,6 +59,20 @@ export const TableContext = createContext<TableContextValue>({
   expandAll: true,
   expandAllLabel: "Details of every row",
 });
+
+/** What a header cell reads of a table whose columns people change (D222). undefined
+ * without `resizableColumns` and `movableColumns`. */
+export interface TableColumnToolsContextValue {
+  tools: ColumnTools;
+  resizable: boolean;
+  movable: boolean;
+  grid: boolean;
+  /** Of every handle, before its column's header. */
+  resizeLabel: string;
+  widthText: (width: number) => string;
+}
+
+export const TableColumnToolsContext = createContext<TableColumnToolsContextValue | undefined>(undefined);
 
 /** What every TableRow reads (D172). Kept apart from TableContext so a sort,
  * which changes the header, does not wake a thousand rows. */

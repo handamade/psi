@@ -100,6 +100,14 @@ export interface PsiWords {
     sortOrderLabel?: (position: number, count: number, direction: "asc" | "desc") => string;
     /** `TableGroupRow`'s. */
     countLabel?: (count: number, text: string) => string;
+    /** The start of the name of a column's width handle (D222), before the column's
+     * header: "Resize Amount". These three have no props. @default "Resize" */
+    resizeLabel?: string;
+    /** The handle's value. @default (width) => `${width} pixels` */
+    columnWidthLabel?: (width: number) => string;
+    /** What a screen reader hears once a column has moved.
+     * @default (column, position, count) => `${column}, column ${position} of ${count}` */
+    columnMovedLabel?: (column: string, position: number, count: number) => string;
   };
   /** `removeLabel`: the dismiss button's word, before the tag's own text. The
    * prop `dismissLabel` replaces both. @default "Remove" */

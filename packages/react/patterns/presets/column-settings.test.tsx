@@ -83,6 +83,21 @@ describe("ColumnSettingsPattern (D169)", () => {
     expect(onLayoutChange.mock.calls).toEqual([[layout]]);
   });
 
+  it("starts from the screen's own widths and pins, and goes back to them (D222)", async () => {
+    const own = [{ ...COLUMNS[0], width: 160, pinned: "start" as const }, { ...COLUMNS[1], width: 96 }, COLUMNS[2]];
+    const onLayoutChange = vi.fn();
+    render(<ColumnSettingsPattern columns={own} layout={null} onLayoutChange={onLayoutChange} />);
+    await userEvent.click(button("Columns"));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Show Amount" }));
+    await userEvent.click(button("Apply"));
+    expect(onLayoutChange.mock.calls).toEqual([
+      [[{ id: "payee", visible: true, width: 160, pinned: "start" }, { id: "status", visible: true, width: 96 }, { id: "amount", visible: false }]],
+    ]);
+    await userEvent.click(button("Columns"));
+    await userEvent.click(button("Apply"));
+    expect(onLayoutChange).toHaveBeenLastCalledWith(null);
+  });
+
   it("disables Apply while every column is hidden", async () => {
     await setup();
     for (const box of screen.getAllByRole("checkbox")) await userEvent.click(box);

@@ -1,9 +1,11 @@
-import { useContext, useId } from "react";
-import type { ReactNode, Ref, ThHTMLAttributes } from "react";
+import { useContext, useId, useRef, useSyncExternalStore } from "react";
+import type { CSSProperties, ReactNode, Ref, ThHTMLAttributes } from "react";
 import styles from "./table.module.css";
-import { TableContext, TableStoreContext } from "./TableContext.js";
+import { MOVE_KEYS, TableColumnHandle, limitsOf } from "./TableColumnHandle.js";
+import { TableColumnToolsContext, TableContext, TableStoreContext } from "./TableContext.js";
 import { TableSortMark } from "./TableSortMark.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "children"> {
   /** Sort key this column emits. Enables the sort control when the table is `sortable`.
@@ -26,6 +28,14 @@ export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCel
    * `<colgroup>` instead; in a selectable table start it with an empty `<col />`,
    * which is the checkbox column's. */
   width?: number | string;
+  /** The least the column gets, in px (D222). A person cannot make it narrower in a
+   * table with `resizableColumns`: 64 there without it. In the auto layout content that
+   * breaks anywhere cannot shrink it further either, which is what gives a column of
+   * text its room beside a long value. `layout="fixed"` does not read it. */
+  minWidth?: number;
+  /** The most a person can make the column, in px, with `resizableColumns` (D222). The
+   * same as `minWidth` takes its handle away. @default 800 */
+  maxWidth?: number;
   /** The column's sort, when `Table` does not sort it: no `sortable`, or no
    * `sortKey`. Draw the arrow with `TableSortMark`. On a column `Table` sorts,
    * its own value wins. Changed in 0.46.0: yours was always dropped (D181). */
@@ -38,6 +48,8 @@ export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCel
   /** Forwarded ref to the `<th>`. */
   ref?: Ref<HTMLTableCellElement>;
 }
+
+const neverChanges = () => () => {};
 
 type Direction = "asc" | "desc";
 const BOTH: readonly Direction[] = ["asc", "desc"];
@@ -58,6 +70,8 @@ export function TableHeaderCell({
   sortKey,
   sortDirections,
   width,
+  minWidth,
+  maxWidth,
   "aria-sort": ownAriaSort,
   numeric,
   children,
@@ -89,45 +103,109 @@ export function TableHeaderCell({
   const next = nextDirection(offered, direction, sortClears);
   const ordered = direction !== undefined && sorts.length > 1;
 
+  const columnTools = useContext(TableColumnToolsContext);
+  const cell = useRef<HTMLTableCellElement | null>(null);
+  const setRef = useMergedRef(cell, ref);
+  const place = useSyncExternalStore(
+    columnTools?.tools.subscribe ?? neverChanges,
+    () => columnTools?.tools.placeOf(cell.current),
+    () => undefined,
+  );
+  const ids = useId();
+  const labelId = `${ids}-label`;
+  const { colSpan = 1, "aria-label": ownLabel, "aria-labelledby": ownLabelledBy, onKeyDown, onPointerDown } = rest;
+  const resizable = columnTools !== undefined && columnTools.resizable && colSpan === 1;
+  const limits = limitsOf(minWidth, maxWidth, place?.first ?? (typeof width === "number" ? width : undefined));
+  const hasHandle = resizable && limits.min < limits.max;
+  // Its own label alone names the cell: a screen reader says the name with every cell
+  // of the column, and the handle's is not part of it.
+  const isNamed = ownLabel !== undefined || ownLabelledBy !== undefined;
+  const cellId = rest.id ?? (hasHandle && isNamed ? ids : undefined);
+  const movable = columnTools?.movable && place ? columnTools : undefined;
+  // What the keys that move the column work on: a control of Psi's, else the cell. In a
+  // grid the cell gets the focus without a Tab stop of its own.
+  const isStop = movable !== undefined && !isSortable && !hasHandle;
+
+  const label = isSortable && resizable ? <span className={styles.sortLabel}>{children}</span> : children;
+  const content = isSortable ? (
+    <>
+      <button
+        type="button"
+        className={styles.sortButton}
+        aria-disabled={next === undefined || undefined}
+        aria-describedby={ordered ? orderId : undefined}
+        aria-keyshortcuts={movable && MOVE_KEYS}
+        onClick={next === undefined ? undefined : () => store.sortBy(sortKey, next)}
+      >
+        {label}
+        <TableSortMark direction={direction} only={offered.length === 1 ? offered[0] : undefined} />
+        {/* There in every state, so a label does not move when the number comes. */}
+        {multiSort && (
+          <span className={styles.sortPosition} aria-hidden="true">
+            {ordered && format(at + 1, { kind: "count", notation: "standard" })}
+          </span>
+        )}
+      </button>
+      {/* A description, and hidden: in the name it would be read with every
+          cell of the column. */}
+      {ordered && (
+        <span id={orderId} hidden>
+          {sortOrderLabel(at + 1, sorts.length, direction)}
+        </span>
+      )}
+    </>
+  ) : (
+    children
+  );
+
+  const sizes: CSSProperties = {
+    ...(width !== undefined && { width }),
+    ...(minWidth !== undefined && !columnTools?.resizable && { minWidth }),
+  };
+
   return (
     <th
+      {...(isStop && { "aria-keyshortcuts": MOVE_KEYS, ...(!movable.grid && { tabIndex: 0 }) })}
       {...rest}
-      ref={ref}
+      {...(movable && {
+        // The app's own first: `preventDefault()` keeps the key or the press from it.
+        onKeyDown: (event) => {
+          onKeyDown?.(event);
+          if (!event.defaultPrevented) movable.tools.keyOrder(event);
+        },
+        onPointerDown: (event) => {
+          onPointerDown?.(event);
+          if (!event.defaultPrevented) movable.tools.dragOrder(event);
+        },
+      })}
+      {...(resizable && !isNamed && { "aria-labelledby": labelId })}
+      id={cellId}
+      ref={setRef}
       scope="col"
-      style={width === undefined ? style : { width, ...style }}
+      style={width === undefined && sizes.minWidth === undefined ? style : { ...sizes, ...style }}
       className={[styles.headerCell, className].filter(Boolean).join(" ")}
       data-numeric={numeric || undefined}
       data-psi-table-header-cell=""
       aria-sort={ariaSort}
     >
-      {isSortable ? (
+      {resizable ? (
         <>
-          <button
-            type="button"
-            className={styles.sortButton}
-            aria-disabled={next === undefined || undefined}
-            aria-describedby={ordered ? orderId : undefined}
-            onClick={next === undefined ? undefined : () => store.sortBy(sortKey, next)}
-          >
-            {children}
-            <TableSortMark direction={direction} only={offered.length === 1 ? offered[0] : undefined} />
-            {/* There in every state, so a label does not move when the number comes. */}
-            {multiSort && (
-              <span className={styles.sortPosition} aria-hidden="true">
-                {ordered && format(at + 1, { kind: "count", notation: "standard" })}
-              </span>
-            )}
-          </button>
-          {/* A description, and hidden: in the name it would be read with every
-              cell of the column. */}
-          {ordered && (
-            <span id={orderId} hidden>
-              {sortOrderLabel(at + 1, sorts.length, direction)}
-            </span>
+          <span id={labelId} className={styles.headerLabel}>
+            {content}
+          </span>
+          {hasHandle && (
+            <TableColumnHandle
+              context={columnTools}
+              place={place}
+              limits={limits}
+              ownWidth={width !== undefined}
+              id={`${ids}-handle`}
+              labelledBy={isNamed ? (ownLabelledBy ?? cellId!) : labelId}
+            />
           )}
         </>
       ) : (
-        children
+        content
       )}
     </th>
   );
