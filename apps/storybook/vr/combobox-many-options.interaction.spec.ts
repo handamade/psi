@@ -48,7 +48,7 @@ const shown = (page: Page) =>
       empty,
       width: Math.round(box.width * 10) / 10,
       sideways: popup.scrollWidth > popup.clientWidth,
-      cut: options.filter((option) => [...option.querySelectorAll("[data-psi-combobox-option-label]")].some((label) => label.scrollWidth > label.clientWidth)).length,
+      cut: options.filter((option) => [...option.querySelectorAll("span, div")].some((part) => getComputedStyle(part).overflowX === "hidden" && part.scrollWidth > part.clientWidth)).length,
       active: active?.getAttribute("aria-posinset") ?? null,
       named: id !== null && active === null ? "an option that is not in the page" : "",
       activeInView: at ? at.top >= box.top - 0.5 && at.bottom <= box.bottom + 0.5 : null,
@@ -102,6 +102,17 @@ for (const id of ["open-many-options", "open-many-options-drawn", "open-many-opt
     }
   });
 }
+
+test("codes of one length are cut nowhere @interaction", async ({ page }) => {
+  await go(page, "many-options-of-one-length");
+  await openList(page);
+  const { width } = await shown(page);
+  expect(width).toBeGreaterThan(100);
+  for (let place = 0; place < 5000; place += 125) {
+    await scrollTo(page, place * 36);
+    expect(await shown(page), `at ${place}`).toMatchObject({ width, cut: 0, empty: 0 });
+  }
+});
 
 test("the picked option is in view in every frame from the first @interaction", async ({ page }) => {
   for (const id of ["open-many-options", "open-many-options-drawn", "open-many-options-two-lines"]) {
@@ -214,6 +225,40 @@ test("the density sets the height, also while the list is open @interaction", as
   await page.keyboard.press("Escape");
   await openList(page);
   expect(await shown(page)).toMatchObject({ heights: compact.heights, misplaced: 0, empty: 0, activeInView: true });
+});
+
+test("the density changes the height also where the field sets the width @interaction", async ({ page }) => {
+  await go(page, "many-options-in-a-wide-field");
+  await openList(page);
+  expect(await shown(page)).toMatchObject({ heights: [36], active: "2001", activeInView: true });
+  await page.evaluate(() => { document.documentElement.dataset.psiDensity = "compact"; });
+  await expect.poll(async () => (await shown(page)).misplaced).toBe(0);
+  expect(await shown(page)).toMatchObject({ heights: [28], misplaced: 0, empty: 0, activeInView: true });
+});
+
+test("options that get higher while the list is open keep their places @interaction", async ({ page }) => {
+  await go(page, "many-options-of-two-heights");
+  await openList(page);
+  expect(await shown(page)).toMatchObject({ heights: [36], active: "6" });
+  await page.evaluate(() => { document.documentElement.style.setProperty("--row", "44px"); });
+  await expect.poll(async () => (await shown(page)).misplaced).toBe(0);
+  // As in an ordinary list, the place that is scrolled to stays, and the next key goes to the highlight.
+  expect(await shown(page)).toMatchObject({ heights: [60], misplaced: 0, empty: 0, active: "6" });
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(async () => await shown(page)).toMatchObject({ active: "7", activeInView: true, misplaced: 0, empty: 0 });
+});
+
+test("higher options do not scroll the list further than the picked one needs @interaction", async ({ page }) => {
+  await go(page, "many-options-of-two-heights");
+  await page.evaluate(() => { document.documentElement.style.setProperty("--row", "40px"); });
+  await openList(page);
+  expect(await shown(page)).toMatchObject({ heights: [56], active: "6", activeInView: true });
+  const { bottom, top } = await page.evaluate(() => {
+    const popup = document.querySelector<HTMLElement>("[data-psi-combobox-popup]")!;
+    return { top: popup.scrollTop, bottom: popup.getBoundingClientRect().bottom - popup.querySelector("[data-highlighted]")!.getBoundingClientRect().bottom };
+  });
+  expect(top).toBeGreaterThan(0);
+  expect(bottom).toBeLessThan(6);
 });
 
 test("options that an app draws in two heights all get the higher one @interaction", async ({ page }) => {

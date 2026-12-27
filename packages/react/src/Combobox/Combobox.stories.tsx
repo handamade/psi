@@ -557,7 +557,8 @@ export const ManyOptionsInDialog: Story = {
   },
 };
 
-/** Driven by the browser tests (D226): an app that draws some options higher than the rest. */
+/** Driven by the browser tests (D226): an app that draws some options higher than the rest.
+ * The tests set the height of the others through `--row`. */
 export const ManyOptionsOfTwoHeights: Story = {
   tags: ["no-vr"],
   render: () =>
@@ -567,9 +568,28 @@ export const ManyOptionsOfTwoHeights: Story = {
         manyOptions
         options={companies}
         aria-label="Company"
-        renderOption={({ value, label }) => <div style={{ blockSize: Number(value.slice(1)) % 50 === 0 ? 40 : 20 }}>{label}</div>}
+        defaultValue="c6"
+        renderOption={({ value, label }) => <div style={{ blockSize: Number(value.slice(1)) % 50 === 0 ? 40 : "var(--row, 20px)" }}>{label}</div>}
       />,
     ),
+};
+
+const letters = "WMIL1JQT0F";
+/** All as long as each other, and none as wide. */
+const codes: ComboboxOption[] = Array.from({ length: 5000 }, (_, i) => ({
+  value: `k${i}`,
+  label: `SKU-${[...String(i * 7919 + 100_000_000)].map((digit) => letters[Number(digit)]).join("")}`,
+}));
+
+/** Driven by the browser tests (D226): codes, in a field narrower than they are, and in a wide one. */
+export const ManyOptionsOfOneLength: Story = {
+  tags: ["no-vr"],
+  render: () => column(96, <Combobox manyOptions options={codes} aria-label="Code" />),
+};
+
+export const ManyOptionsInAWideField: Story = {
+  tags: ["no-vr"],
+  render: () => column(600, <Combobox manyOptions options={codes} aria-label="Code" defaultValue="k2000" />),
 };
 
 /** Driven by the browser tests (D226): options that the app reads by itself, and that come later. */

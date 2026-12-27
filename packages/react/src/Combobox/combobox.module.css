@@ -373,8 +373,9 @@
   min-block-size: calc(1lh + 16px + 2 * var(--psi-combobox-option-padding-block));
 }
 
+/* At least: one that the app makes higher later on has to show. */
 .inView[data-psi-combobox-even] .option {
-  block-size: var(--_psi-combobox-option-height);
+  min-block-size: var(--_psi-combobox-option-height);
 }
 
 /* The longest texts, in an option's own room, with no height. They may wrap, so that a

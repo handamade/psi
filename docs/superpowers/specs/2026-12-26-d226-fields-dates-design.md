@@ -121,15 +121,17 @@ shows its result, in ms, the middle one of five. Beside it the same with the pro
   would change its look on the way past the number. Without the prop nothing in the page is different.
 - **What is drawn**: the options in view, fourteen either side, the highlighted one wherever it is, and empty elements that hold the room of the rest.
   Fourteen and not `Table`'s six, because WebKit scrolls first and says so afterwards: with six a quick wheel showed an empty place for a frame.
-  Fourteen of the lowest options are as high as the list.
+  The list shows eleven to twelve of the lowest options, those of 28px under compact density.
 - **`aria-activedescendant` always names an option in the page.** The highlighted one is drawn in the same render that names it, then it is
   scrolled to, then what is around it is drawn, all before the browser paints. So the hook's `reveal` is not needed.
 - **`aria-setsize` and `aria-posinset`** on each option, the place among those that the text leaves.
 - **One height.** One line, or two for every option when any of the whole list has a `description`; a shorter one stands in the middle. This
   goes by the whole list and not by what is in view or typed, so nothing moves on the way. A text that does not fit ends in "…".
-- **One width**, that of the widest option, as without the prop. The twelve longest texts are measured by the browser in an element with no height, and no
-  drawn option has a part in it. They are generated content, so that a test that looks for a text does not find it twice. With `renderOption` four options are
+- **One width**, that of the widest option, as without the prop. When the list opens, each letter is measured once in its font and the twelve widest texts are found by adding up.
+  The browser lays those out in an element with no height, and no drawn option has a part in it. To count letters is not enough: of codes of one length
+  a third was cut. They are generated content, so that a test that looks for a text does not find it twice. With `renderOption` four options are
   drawn there instead, because only the app's drawing knows its width; they are hidden from a screen reader too.
+- **A height that changes while the list is open**, with the density or because the app draws an option higher, is measured again.
 - **`renderOption` with different heights**: all get that of the highest one met, and the option at the top of the view stays there. It can be
   seen, so a development build warns.
 - **Groups**: a heading has another height, and one width and height are what makes a place findable. With a `group` in the list every option is
@@ -137,10 +139,17 @@ shows its result, in ms, the middle one of five. Beside it the same with the pro
 - **Home and End** stay with the text, as in every `Combobox`. Up from the first option goes to the last one.
 - Page Up and Page Down go ten options, stopping at the ends, as before.
 
+### Keys of an input method, in every `Combobox`
+
+Someone who writes Japanese, Chinese or Korean confirms a word with Enter and drops it with Escape. In an open list that Enter picked the
+highlighted option and that Escape closed the list, both while the word was composed and with the one key that Safari sends just after it
+(`keyCode` 229). Now every key of an input method is left to it, the arrows, Page Up, Page Down, Tab and Backspace too. An app's `onKeyDown`
+still hears them. The Escape goes on to a dialog around the list, which leaves it alone in the same way (D227).
+
 ### In the shared hook
 
 `useRowsInView` has two additions that `Table` does not use: `overscan`, how many rows are drawn past the view (six without it), and `settle()`, which measures and draws at once, for a list that has just
-been shown. The list also has its whole height as a style of its own: while rows are exchanged the gaps are out of the page for a moment, and WebKit
+been shown. An element around the listbox has the height of the whole list: while rows are exchanged the gaps are out of the page for a moment, and WebKit
 scrolled back into what was left.
 
 ### Left out
@@ -151,6 +160,7 @@ scrolled back into what was left.
 ### Verification
 
 - Unit: what is drawn, its numbers, the keys, the filter, options that load, groups, both warnings.
+- Unit, with events made by the test: the keys of an input method, during a word and just after one. Not tried with a real input method.
 - In a browser, in Chromium, Firefox and WebKit: every option in its place and no empty place after each jump and in every frame of a wheel; the picked option in view from
   the first frame; one width; compact density, also changed while open; a dialog; without CSS anchors; axe in four themes.
 - The pictures: one line, two lines and drawn options, in the light and the ember theme.

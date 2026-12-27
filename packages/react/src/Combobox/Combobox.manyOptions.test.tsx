@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Combobox } from "./Combobox.js";
 import type { ComboboxOption } from "./Combobox.js";
-import { widestOf } from "./widest.js";
+import { letterWidths, widestOf } from "./widest.js";
 
 /** D226, the part of 2026-12-27: `manyOptions` draws the options in view only. */
 
@@ -89,11 +89,12 @@ describe("Combobox manyOptions (D226)", () => {
     expect(drawn().length).toBeGreaterThan(10);
   });
 
-  it("asks renderOption for the drawn options, and a few more for the width", () => {
+  it("asks renderOption for the drawn options, and a few more for the width", async () => {
     const seen = new Set<string>();
     render(
       <Combobox manyOptions aria-label="Item" options={many} renderOption={(option) => { seen.add(option.value); return <b>{option.label}</b>; }} />,
     );
+    await userEvent.type(input(), "{ArrowDown}");
     expect(seen.size).toBeLessThanOrEqual(drawn().length + 4);
     expect(screen.getAllByRole("option", { hidden: true })).toHaveLength(drawn().length);
   });
@@ -134,8 +135,10 @@ describe("Combobox manyOptions (D226)", () => {
     expect(total(52)).toBe(5000 * 52);
   });
 
-  it("keeps the words that set its width out of reach", () => {
+  it("keeps the words that set its width out of reach", async () => {
     render(<Combobox manyOptions aria-label="Item" options={many} />);
+    expect(document.querySelector("[data-psi-combobox-widest]")).toBeNull();
+    await userEvent.type(input(), "{ArrowDown}");
     const widest = document.querySelector("[data-psi-combobox-widest]")!;
     expect(widest).toHaveAttribute("aria-hidden", "true");
     expect(widest).toHaveTextContent("");
@@ -144,15 +147,17 @@ describe("Combobox manyOptions (D226)", () => {
 });
 
 describe("widestOf", () => {
-  const widest = (texts: string[], most: number) => widestOf(texts, (text) => text, most);
+  const widthOf = letterWidths(document.body);
+  const widest = (texts: string[], most: number) => widestOf(texts, (text) => text, widthOf, most);
 
-  it("gives the longest ones, whatever their order", () => {
+  it("gives the widest ones, whatever their order", () => {
     expect(widest(["a", "bbbb", "cc", "ddddd", "", "eee"], 2).sort()).toEqual(["bbbb", "ddddd"]);
     expect(widest([], 2)).toEqual([]);
-    expect(widest(["a", "b"], 5)).toEqual(["a", "b"]);
+    expect(widest(["a", "b"], 5).sort()).toEqual(["a", "b"]);
   });
 
-  it("counts a wide letter as two", () => {
+  it("goes by the width of the letters and not by their number", () => {
+    expect(widestOf(["iiii", "mmm"], (text) => text, (letter) => (letter === "m" ? 3 : 1), 1)).toEqual(["mmm"]);
     expect(widest(["abcde", "東京都庁"], 1)).toEqual(["東京都庁"]);
   });
 });

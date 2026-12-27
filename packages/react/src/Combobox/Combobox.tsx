@@ -14,8 +14,9 @@ import { defaultFilter } from "./filter.js";
 import { inGroupOrder, sectionsOf } from "./groups.js";
 import { OptionsInView } from "./OptionsInView.js";
 import type { OptionsInViewHandle } from "./OptionsInView.js";
-import { widestOf } from "./widest.js";
+import { letterWidths, widestOf } from "./widest.js";
 import type { ComboboxOption } from "./types.js";
+import { isComposing } from "../internal/isComposing.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -556,20 +557,28 @@ export function Combobox(props: ComboboxProps) {
   }, [inGroups]);
   const inViewRef = useRef<OptionsInViewHandle | null>(null);
   const ownDrawing = drawOption !== undefined;
-  /** What sets the list's width, and whether an option has two lines. By the whole
-   * list, so that neither changes while the user scrolls or types. */
-  const extent = useMemo(() => {
-    if (!inView) return null;
-    const twoLines = !ownDrawing && options.some((option) => option.description);
-    // What an app draws is as wide as it is: a few are drawn, to have their width.
-    if (ownDrawing) return { twoLines, drawn: widestOf(options, ({ label, description }) => (description ? `${label} ${description}` : label), 4), labels: [], descriptions: [] };
-    return {
-      twoLines,
-      drawn: [],
-      labels: widestOf(options, (option) => option.label),
-      descriptions: twoLines ? widestOf(options, (option) => option.description) : [],
-    };
-  }, [inView, ownDrawing, options]);
+  /** An option has two lines. By the whole list, so that no height changes while the
+   * user scrolls or types. */
+  const twoLines = useMemo(() => inView && !ownDrawing && options.some((option) => option.description), [inView, ownDrawing, options]);
+  /** The options that set the list's width, whatever is in view. */
+  const [widest, setWidest] = useState<{ labels: ComboboxOption[]; descriptions: ComboboxOption[]; drawn: ComboboxOption[] } | null>(null);
+  const widestFrom = useRef<unknown[]>([]);
+  // Once the list opens: the letters are measured in its font. Before the first paint.
+  useLayoutEffect(() => {
+    if (!open || !inView || (widestFrom.current[0] === options && widestFrom.current[1] === ownDrawing)) return;
+    widestFrom.current = [options, ownDrawing];
+    const widthOf = letterWidths(popupRef.current!);
+    setWidest(
+      ownDrawing
+        ? // Only the app's drawing knows its own width, so a few are drawn for it.
+          { labels: [], descriptions: [], drawn: widestOf(options, ({ label, description }) => label + (description ?? ""), widthOf, 4) }
+        : {
+            labels: widestOf(options, (option) => option.label, widthOf, 12),
+            descriptions: widestOf(options, (option) => option.description, widthOf, 12),
+            drawn: [],
+          },
+    );
+  }, [open, inView, ownDrawing, options]);
 
   const active = useActiveOption(visible, { auto: autoHighlight });
   const activeIndex = active.active === null ? -1 : visible.findIndex((o) => o.value === active.active);
@@ -601,12 +610,15 @@ export function Combobox(props: ComboboxProps) {
 
   // Keep the highlighted option in view as it moves.
   const pointed = useRef(false);
+  const showed = useRef(false);
   useEffect(() => {
+    const opens = !showed.current;
+    showed.current = open;
     if (!open) return;
     if (inView) {
       pointed.current = false;
       // It draws at once, which an effect cannot; and still before the browser paints.
-      queueMicrotask(() => inViewRef.current?.show(activeIndex));
+      queueMicrotask(() => inViewRef.current?.show(activeIndex, opens));
       return;
     }
     if (activeIndex < 0) return;
@@ -687,6 +699,8 @@ export function Combobox(props: ComboboxProps) {
     if (!passKeyToCaller(event, onKeyDownProp)) return;
     // Every key is the browser's, and Escape and Enter the page's.
     if (readOnly) return;
+    // It chooses a word there, and no option.
+    if (isComposing(event)) return;
     const { key, altKey } = event;
 
     if (key === "ArrowDown") {
@@ -868,7 +882,7 @@ export function Combobox(props: ComboboxProps) {
     // What is drawn has no part in the name (D226).
     const own = drawn !== undefined && drawn !== null && drawn !== false;
     // One line in the room of two stands in its middle.
-    const centred = own || (extent?.twoLines && !option.description);
+    const centred = own || (twoLines && !option.description);
     return (
       <div
         key={inView ? `option ${option.value}` : option.value}
@@ -1030,7 +1044,7 @@ export function Combobox(props: ComboboxProps) {
             handle={inViewRef}
             options={visible}
             active={activeIndex}
-            twoLines={extent!.twoLines}
+            twoLines={twoLines}
             ownDrawing={ownDrawing}
             draw={renderOption}
           />
@@ -1051,15 +1065,15 @@ export function Combobox(props: ComboboxProps) {
             })}
           </div>
         )}
-        {extent && (
+        {inView && widest && (
           // It has no height, and holds the list's width. The words are no text of the
           // page, or a test that looks for one of them would find two.
           <div className={`${styles.option} ${styles.widest}`} aria-hidden="true" data-psi-combobox-widest>
             <span className={styles.check} />
             <span className={styles.optionText}>
-              {extent.labels.map((option) => <span key={option.value} data-text={option.label} />)}
-              {extent.descriptions.map((option) => <span key={`second ${option.value}`} className={styles.description} data-text={option.description} />)}
-              {extent.drawn.map((option) => (
+              {widest.labels.map((option) => <span key={option.value} data-text={option.label} />)}
+              {widest.descriptions.map((option) => <span key={`second ${option.value}`} className={styles.description} data-text={option.description} />)}
+              {widest.drawn.map((option) => (
                 <span key={option.value}>{drawOption?.(option, { selected: false, highlighted: false, disabled: option.disabled ?? false }) || option.label}</span>
               ))}
             </span>
