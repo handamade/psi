@@ -100,7 +100,7 @@ export interface PsiWords {
     sortOrderLabel?: (position: number, count: number, direction: "asc" | "desc") => string;
     /** `TableGroupRow`'s. */
     countLabel?: (count: number, text: string) => string;
-    /** The start of the name of a column's width handle (D222), before the column's
+    /** The start of the name of a column's width handle, before the column's
      * header: "Resize Amount". These three have no props. @default "Resize" */
     resizeLabel?: string;
     /** The handle's value. @default (width) => `${width} pixels` */

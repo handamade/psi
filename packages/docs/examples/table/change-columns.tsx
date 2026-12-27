@@ -30,7 +30,7 @@ export default function TableChangeColumns() {
   const [columns, setColumns] = useState(start);
   const shown = columns.filter((c) => c.visible);
   return (
-    <TableContainer aria-label="Accounts">
+    <TableContainer aria-label="Accounts by region">
       <Table columns={columns} onColumnsChange={setColumns} resizableColumns movableColumns>
         <TableHead>
           <TableRow>

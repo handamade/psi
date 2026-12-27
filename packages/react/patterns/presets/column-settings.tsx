@@ -58,7 +58,10 @@ export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
   const apply = () => {
     const isDefault =
       draft.length === defaults.length &&
-      draft.every((c, i) => c.id === defaults[i].id && c.visible && c.width === defaults[i].width && c.pinned === defaults[i].pinned);
+      draft.every((c, i) => {
+        const was = defaults[i];
+        return was && c.id === was.id && c.visible && c.width === was.width && c.pinned === was.pinned;
+      });
     onLayoutChange(isDefault ? null : draft);
     setOpen(false);
   };

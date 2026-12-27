@@ -4,7 +4,7 @@ import { gapsFor, movedColumns, stepGap, withWidth } from "./tableColumnOrder.js
 
 const list = (text: string): TableColumn[] =>
   text.split(" ").map((id) => (id.startsWith("-") ? { id: id.slice(1), visible: false } : { id, visible: true }));
-const order = (columns: TableColumn[]) => columns.map((c) => c.id).join("");
+const order = (columns: readonly TableColumn[]) => columns.map((c) => c.id).join("");
 
 describe("where a column may go (D222)", () => {
   it("goes to every place without pins and groups", () => {
