@@ -11,11 +11,14 @@ import "@handamade/psi-tokens/utilities.css";
 import "@handamade/psi-tokens/components.css";
 import "./preview.css";
 
-// D218: the accessibility addon runs axe after every story. `vr` reads its
-// report, in Chromium. The behaviour specs also run in Firefox and WebKit, which
-// need no second opinion from it, and Playwright's WebKit crashes when axe reads
-// the styles of tabs that scroll. A person's own browser is not `webdriver`.
-const axeOnRequest = navigator.webdriver && !/Chrome\//.test(navigator.userAgent);
+// D218: the accessibility addon runs axe after every story. Only a story opened
+// with `vr:true` has its report read (`storyFinished`), and only in Chromium:
+// Playwright's WebKit crashes when axe reads the styles of tabs that scroll. A
+// behaviour spec opens the story without it, and axe would hold the page for
+// seconds on a busy machine while the spec waits for an answer. A person's own
+// browser is not `webdriver`.
+const reportIsRead = /Chrome\//.test(navigator.userAgent) && decodeURIComponent(location.search).includes("vr:true");
+const axeOnRequest = navigator.webdriver && !reportIsRead;
 
 const preview: Preview = {
   // Generated docs page per component — public link targets for the website
