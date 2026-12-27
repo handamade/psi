@@ -51,7 +51,7 @@ key of its own: *Escape* to drop a Japanese word closed the dialog around the fi
 - `AppShell`'s F6 and `Toast`'s F8.
 - `Pagination`'s page field had its own copy of the test.
 
-`Combobox` tests neither. Its files belong to another stream of this release, which has the finding.
+`Combobox` tested neither. The finding went to the pull request for its long lists, which cured it (D226).
 
 #### 4. `Count` in a row that stretches its items
 
