@@ -138,3 +138,20 @@ export const Presets: Story = {
     </div>
   ),
 };
+
+/** The choice in force is marked (D226): the one whose range the fields hold. */
+export const PresetInForce: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 24 }}>
+      <div style={narrow}>
+        <Field label="Period"><DateRangePicker {...base} presets={presets} defaultValue={{ start: "2026-12-18", end: "2026-12-24" }} /></Field>
+      </div>
+      <div style={narrow} data-psi-density="compact">
+        <Field label="Compact"><DateRangePicker {...base} presets={presets} defaultValue={{ start: "2026-12-24", end: "2026-12-24" }} /></Field>
+      </div>
+      <div style={narrow}>
+        <Field label="Disabled"><DateRangePicker {...base} presets={presets} defaultValue={{ start: "2026-12-23", end: "2026-12-23" }} disabled /></Field>
+      </div>
+    </div>
+  ),
+};

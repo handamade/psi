@@ -32,6 +32,20 @@ export type ComboboxFilter = (option: ComboboxOption, text: string) => boolean;
  * label changed from outside, or the form was reset. */
 export type ComboboxInputChangeReason = "typed" | "picked" | "reverted" | "cleared" | "set";
 
+/** What a line of the live region is about (D226): how many options are left, a
+ * read in flight, no match for the text, or nothing to choose from. */
+export type ComboboxAnnouncementKind = "results" | "loading" | "no-match" | "no-options";
+
+/** What `renderOption` is told about an option (D226). */
+export interface ComboboxOptionState {
+  /** It is picked. */
+  selected: boolean;
+  /** The arrow keys or the pointer are on it. */
+  highlighted: boolean;
+  /** It cannot be picked. */
+  disabled: boolean;
+}
+
 type InputAttributes = Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "value" | "defaultValue" | "onChange" | "size" | "form" | "type" | "multiple" | "children" | "role" | "list" | "name" | "required" | "disabled" | "readOnly" | "placeholder"
@@ -45,6 +59,15 @@ interface ComboboxBaseProps extends InputAttributes {
    * caller: every option given is shown, and nothing is filtered.
    * @default "contains", case- and accent-blind */
   filter?: ComboboxFilter | false;
+  /** Draws an option in place of its label and description (D226), such as a
+   * flag, a name and a code. The check mark, the highlight and the row stay
+   * Psi's. The words stay the option's own: `label` is typed, filtered and shown
+   * in the field, and `label` and `description` are read aloud, so put there what
+   * must be heard. Return `null` for an option that needs no drawing. A colour of
+   * your own stays when the option is switched off, so set it only without
+   * `disabled`. Nothing in it can be pressed by itself. For data the option does not hold, look it up by
+   * `option.value`. */
+  renderOption?: (option: ComboboxOption, state: ComboboxOptionState) => ReactNode;
   /** The text in the input, controlled. Pair with onInputChange. */
   inputValue?: string;
   /** Called with the text whenever it changes, and why: "typed", "picked",
@@ -63,6 +86,11 @@ interface ComboboxBaseProps extends InputAttributes {
    * list and settles the text, as leaving the field does; with `multiple` it does
    * nothing. @default true */
   autoHighlight?: boolean;
+  /** A press on the text opens the list, as the chevron does (D226). A press in
+   * an open list only moves the caret, and a press on the field's label opens
+   * nothing. Without it the list opens on typing, the arrow keys and the
+   * chevron. @default false */
+  openOnPress?: boolean;
   /** A read is in flight: the listbox is aria-busy, and the loading line shows
    * while there is no option to show (D159). Keep passing the last options; they
    * stay on screen, with no line and nothing spoken until the read ends.
@@ -136,8 +164,12 @@ interface ComboboxBaseProps extends InputAttributes {
   /** Called with each line the live region speaks: the result count, loading, no
    * match, no options (D159). It runs when the kind of line or the count changes,
    * and never for silence. Pair it with `announce={false}`, or each line is
-   * spoken twice. */
-  onAnnounce?: (message: ReactNode) => void;
+   * spoken twice. `kind` says which line it is: `"results"`, `"loading"`,
+   * `"no-match"` or `"no-options"`. `moreMessage` is not among them: say it
+   * yourself at `"results"`.
+   * Changed in 0.50.0: `kind` is new. A function passed by its name that has a
+   * second parameter of its own gets the kind there, so wrap it. */
+  onAnnounce?: (message: ReactNode, kind: ComboboxAnnouncementKind) => void;
   /** The list's open state, controlled (D134). Leave it unset and the list
    * opens and closes by itself. Set it and the list shows exactly while it
    * is true (and the Combobox is neither disabled nor read-only): typing, the arrow keys and
@@ -160,7 +192,9 @@ interface ComboboxBaseProps extends InputAttributes {
 export interface ComboboxSingleProps extends ComboboxBaseProps {
   /** Pick several values, shown as Tags. @default false */
   multiple?: false;
-  /** The picked option's value, controlled; null for none. */
+  /** The picked option's value, controlled; null for none. The text follows it.
+   * Changed in 0.50.0: a value that you empty while the user is typing leaves the
+   * text alone; it was erased. */
   value?: string | null;
   /** The picked option's value, uncontrolled. Changed in 0.49.0: a form's reset
    * brings it back and calls `onValueChange`; before, a reset changed nothing. */
@@ -168,6 +202,13 @@ export interface ComboboxSingleProps extends ComboboxBaseProps {
   /** Called with the picked value, or null when the text is emptied. Changed in
    * 0.48.0: it was `onChange`; rename the prop, the value is the same (D208). */
   onValueChange?: (value: string | null) => void;
+  /** The first edit of a picked option's label drops the value (D226):
+   * `onValueChange(null)`, so that no form submits a value the text no longer
+   * shows. Giving the edit up brings back the label and the value, with
+   * `onValueChange` again: Escape, Enter with nothing highlighted, leaving the
+   * field, and turning it off. Text that is emptied and left stays empty. Without
+   * it the value stays until another is picked. @default false */
+  clearOnEdit?: boolean;
   /** The old name of `onValueChange`. It still works, with a warning in
    * development; with both, only `onValueChange` is called.
    * @deprecated Use `onValueChange`. */
@@ -199,6 +240,8 @@ export interface ComboboxMultipleProps extends ComboboxBaseProps {
    * development; with both, only `onValueChange` is called.
    * @deprecated Use `onValueChange`. */
   onChange?: (values: string[]) => void;
+  /** Single-select only (D226): typing changes none of the picked values. */
+  clearOnEdit?: never;
   /** Single-select only (D134); here it is `valueLabels`. */
   valueLabel?: never;
   /** The picked values' labels, by value, for values the options don't hold:
@@ -269,7 +312,10 @@ export function Combobox(props: ComboboxProps) {
     filter,
     inputValue: inputValueProp,
     onInputChange,
+    renderOption: drawOption,
     autoHighlight = true,
+    openOnPress = false,
+    clearOnEdit = false,
     loading = false,
     moreMessage,
     error = false,
@@ -391,8 +437,27 @@ export function Combobox(props: ComboboxProps) {
     if (inputValueProp === undefined) setTextState(next);
     if (next !== text) onInputChange?.(next, reason);
   };
-  /** Single-select text that differs from the shown label (D134). */
-  const edited = !multiple && text !== singleLabel;
+  // D226: the user is in the middle of an edit, and the value it took away.
+  const typing = useRef(false);
+  const held = useRef<string | null>(null);
+  /** The label an unfinished edit goes back to. */
+  const restLabel = () => (held.current === null ? singleLabel : labelOf(held.current));
+  /** Single-select text that is being edited (D134). */
+  const isEdited = () => !multiple && (held.current !== null || text !== singleLabel);
+  /** Nothing is left to give up. */
+  const endEdit = () => {
+    typing.current = false;
+    held.current = null;
+  };
+  /** Give an edit up: the label comes back, and the value that went with it. */
+  const revert = () => {
+    const [label, value] = [restLabel(), held.current];
+    endEdit();
+    // Also when the value still stands: an app that answers late has not drawn the
+    // `null` yet.
+    if (value !== null) commit([value]);
+    writeText(label, "reverted");
+  };
 
   // A single-select's text follows its value when the value changes: a pick,
   // a clear, or a controlled value set from outside. It also follows the
@@ -415,8 +480,13 @@ export function Combobox(props: ComboboxProps) {
     lastLabel.current = singleLabel;
     wasOff.current = off;
     if (multiple) return;
-    if (valueKey !== previousKey || (singleLabel !== previousLabel && text === previousLabel)) writeText(singleLabel, "set");
-    else if (turnedOff) writeText(singleLabel, "reverted");
+    // D226: a value that goes while the text is typed leaves the text. Any other
+    // one from outside ends the edit.
+    if (valueKey !== previousKey && valueKey !== "") endEdit();
+    if (valueKey !== previousKey && typing.current && text !== previousLabel) {
+      if (turnedOff) revert();
+    } else if (valueKey !== previousKey || (singleLabel !== previousLabel && text === previousLabel)) writeText(singleLabel, "set");
+    else if (turnedOff) revert();
     if (turnedOff) setFiltering(false);
     // writeText is recreated each render; the value, its label and `off` are the triggers.
   }, [valueKey, singleLabel, multiple, off]);
@@ -507,6 +577,7 @@ export function Combobox(props: ComboboxProps) {
   const pick = (option: ComboboxOption) => {
     // Off: a press can still land on a list that is fading out.
     if (option.disabled || off) return;
+    endEdit();
     setFiltering(false);
     if (multiple) {
       const next = values.includes(option.value)
@@ -532,14 +603,15 @@ export function Combobox(props: ComboboxProps) {
    * highlighted (D134). */
   const settle = () => {
     if (text === "") {
+      endEdit();
       if (values.length > 0) commit([]);
-    } else if (text !== singleLabel) {
-      writeText(singleLabel, "reverted");
-    }
+    } else if (isEdited()) revert();
+    else endEdit();
     setFiltering(false);
   };
 
   const clearAll = () => {
+    endEdit();
     commit([]);
     writeText("", "cleared");
     setFiltering(false);
@@ -549,6 +621,7 @@ export function Combobox(props: ComboboxProps) {
   // D211: the starting value comes back, and an unfinished edit goes. The app
   // keeps a value it controls, and hears of the reset on its form.
   useFormReset(inputRef, () => {
+    endEdit();
     const next = isControlled ? values : toValues(defaultValueProp);
     if (next.length !== values.length || next.some((value, i) => value !== values[i])) commit(next);
     writeText(multiple || next[0] === undefined ? "" : labelOf(next[0]), "set");
@@ -601,7 +674,7 @@ export function Combobox(props: ComboboxProps) {
           settle();
           close();
         }
-      } else if (edited) {
+      } else if (isEdited()) {
         // D134: edited text never submits an old value.
         event.preventDefault();
         settle();
@@ -620,14 +693,14 @@ export function Combobox(props: ComboboxProps) {
           writeText("", "cleared");
           setFiltering(false);
         }
-      } else if (open || edited) {
+      } else if (open || isEdited()) {
         // D134: Esc cancels the edit. It restores the shown label and never
         // clears a value; unedited and closed, it reaches a parent Dialog.
         event.preventDefault();
         event.stopPropagation();
         if (open) close();
-        if (edited) {
-          writeText(singleLabel, "reverted");
+        if (isEdited()) {
+          revert();
           setFiltering(false);
         }
       }
@@ -644,24 +717,36 @@ export function Combobox(props: ComboboxProps) {
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    typing.current = true;
     writeText(event.target.value, "typed");
+    if (clearOnEdit && !multiple && values[0] !== undefined) {
+      held.current = values[0];
+      commit([]);
+    }
     setFiltering(true);
     active.follow();
     if (!open && !off) requestOpen(true);
   };
 
   const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+    const leave = () => {
+      close();
+      if (!multiple && !readOnly) settle();
+    };
+    // A value that comes back is there for a handler that saves or checks (D226).
+    const first = held.current !== null;
+    if (first) leave();
     onBlurProp?.(event);
-    close();
-    if (multiple || readOnly) return;
-    settle();
+    if (!first) leave();
   };
 
   // A pointerdown anywhere on the control that isn't the input keeps focus
   // in the input, and moves it there if it wasn't.
   const handleRootMouseDown = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === inputRef.current || disabled) return;
     if (popupRef.current?.contains(event.target as Node)) return;
+    // Not on `click`: a <label> sends the input one too (D226).
+    if (openOnPress && !open && event.button === 0 && !(event.target as Element).closest("button, [data-psi-tag]")) openWith("picked");
+    if (event.target === inputRef.current || disabled) return;
     // Read-only, a Tag's text can be selected.
     if (readOnly && (event.target as Element).closest("[data-psi-tag]")) return;
     event.preventDefault();
@@ -673,7 +758,7 @@ export function Combobox(props: ComboboxProps) {
   const count = visible.length;
   const empty = count === 0;
   // D159: a picked label in a list opened by the chevron is not typed text.
-  const typed = text.trim() !== "" && (multiple || edited);
+  const typed = text.trim() !== "" && (multiple || isEdited());
   const showStatus = empty;
   // The lines outside the listbox describe the input while they show (a
   // hidden element still lends its text when named, so name it only then).
@@ -681,7 +766,7 @@ export function Combobox(props: ComboboxProps) {
     error,
     describedBy: [open && showStatus && statusId, open && moreMessage && moreId].filter(Boolean).join(" "),
   });
-  const statusKind = loading ? "loading" : typed ? "no-match" : "no-options";
+  const statusKind: ComboboxAnnouncementKind = loading ? "loading" : typed ? "no-match" : "no-options";
   const statusMessage = loading ? loadingMessage : typed ? emptyMessage : noOptionsMessage;
   // A read with options on screen is silent until it ends.
   const spoken = !open ? "" : empty ? statusKind : loading ? "" : `results:${count}`;
@@ -691,7 +776,7 @@ export function Combobox(props: ComboboxProps) {
   useEffect(() => {
     if (spoken === lastSpoken.current) return;
     lastSpoken.current = spoken;
-    if (spoken !== "" && announcement != null && announcement !== "") onAnnounce?.(announcement);
+    if (spoken !== "" && announcement != null && announcement !== "") onAnnounce?.(announcement, empty ? statusKind : "results");
     // Keyed on the kind and the count: a message or a callback may be new on
     // every render.
   }, [spoken]);
@@ -724,12 +809,16 @@ export function Combobox(props: ComboboxProps) {
 
   const renderOption = (option: ComboboxOption, index: number) => {
     const selected = values.includes(option.value);
+    const drawn = drawOption?.(option, { selected, highlighted: index === activeIndex, disabled: option.disabled ?? false });
+    // What is drawn has no part in the name (D226).
+    const own = drawn !== undefined && drawn !== null && drawn !== false;
     return (
       <div
         key={option.value}
         id={optionId(index)}
         role="option"
-        className={styles.option}
+        className={own ? `${styles.option} ${styles.drawn}` : styles.option}
+        aria-label={own ? [option.label, option.description].filter(Boolean).join(" ") : undefined}
         aria-selected={selected}
         aria-disabled={option.disabled || undefined}
         data-highlighted={index === activeIndex || undefined}
@@ -750,12 +839,16 @@ export function Combobox(props: ComboboxProps) {
             </svg>
           )}
         </span>
-        <span className={styles.optionText}>
-          <span data-psi-combobox-option-label>{option.label}</span>
-          {option.description && (
-            <span className={styles.description}> {option.description}</span>
-          )}
-        </span>
+        {own ? (
+          <div className={styles.drawing}>{drawn}</div>
+        ) : (
+          <span className={styles.optionText}>
+            <span data-psi-combobox-option-label>{option.label}</span>
+            {option.description && (
+              <span className={styles.description}> {option.description}</span>
+            )}
+          </span>
+        )}
       </div>
     );
   };

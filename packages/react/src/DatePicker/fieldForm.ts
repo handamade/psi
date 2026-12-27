@@ -12,17 +12,57 @@ export interface Limits {
   max: string | null;
 }
 
-/** A day with a time that nobody gave for it (D210): inside the limits, when the
- * day is. Without a time, the day. */
-export function place(day: string, time: string | undefined, { min, max }: Limits): string {
-  if (time === undefined) return day;
-  const value = `${day}T${time}`;
-  if (min !== null && value < min && dayOf(min) === day) return min;
-  return max !== null && value > max && dayOf(max) === day ? max : value;
+/** What one field takes (D226). */
+export interface FieldLimits extends Limits {
+  /** The app switches this time of this day off. */
+  isTimeOff?: (time: string, day: string) => boolean;
+  /** A time that nobody gave is the latest one, as at the end of a range. */
+  latest?: boolean;
 }
 
-/** A date from a prop, or a date and a time; null without one. A date alone gets
- * `fallbackTime`. */
+/** Whether a time is on, and inside the limits of its day. A day that is itself
+ * outside them is another problem. */
+export function allowsTime(day: string, time: string, { min, max, isTimeOff }: FieldLimits): boolean {
+  const value = `${day}T${time}`;
+  if (min !== null && value < min && dayOf(min) === day) return false;
+  if (max !== null && value > max && dayOf(max) === day) return false;
+  return !isTimeOff?.(time, day);
+}
+
+const DAY_MINUTES = 24 * 60;
+
+/** A day with a time that nobody gave for it (D210): inside the limits, when the
+ * day is, and else the nearest minute that is on (D226), looked for forwards
+ * first, or backwards for the latest. Without a time, the day. */
+export function place(day: string, time: string | undefined, limits: FieldLimits): string {
+  if (time === undefined) return day;
+  const { min, max, isTimeOff, latest = false } = limits;
+  const value = `${day}T${time}`;
+  const near =
+    min !== null && value < min && dayOf(min) === day ? min : max !== null && value > max && dayOf(max) === day ? max : value;
+  if (!isTimeOff?.(timeOf(near), day)) return near;
+  const from = timeOf(near);
+  const [hour, minute] = from.split(":").map(Number) as [number, number];
+  const start = hour * 60 + minute;
+  const two = (n: number) => String(n).padStart(2, "0");
+  for (const by of latest ? [-1, 1] : [1, -1]) {
+    for (let at = start + by; at >= 0 && at < DAY_MINUTES; at += by) {
+      const next = `${two(Math.floor(at / 60))}:${two(at % 60)}${from.slice(5)}`;
+      if (allowsTime(day, next, limits)) return `${day}T${next}`;
+    }
+  }
+  return near;
+}
+
+/** A date from the app, or a date and a time; null when it is none. A date alone
+ * gets `fallbackTime`. */
+export function readMoment(value: string, precision: TimePrecision | undefined, fallbackTime: string): string | null {
+  if (precision === undefined) return isIsoDate(value) ? value : null;
+  const time = value.length === 10 ? fallbackTime : value[10] === "T" ? fitTime(timeOf(value), precision) : null;
+  return isIsoDate(dayOf(value)) && time !== null ? `${dayOf(value)}T${time}` : null;
+}
+
+/** The same from a prop, which says in development what it should have been. */
 export function momentSetting(
   component: string,
   value: string | null | undefined,
@@ -30,13 +70,13 @@ export function momentSetting(
   fallbackTime: string,
 ): string | null {
   if (precision === undefined || value === undefined || value === null || value === "") return dateSetting(component, value);
-  const time = value.length === 10 ? fallbackTime : value[10] === "T" ? fitTime(timeOf(value), precision) : null;
-  if (isIsoDate(dayOf(value)) && time !== null) return `${dayOf(value)}T${time}`;
+  const moment = readMoment(value, precision, fallbackTime);
+  if (moment !== null) return moment;
   reportSetting(component, value, 'a date and time. Pass YYYY-MM-DDTHH:mm, such as "2026-12-31T14:30", with no zone, or null for none.');
   return null;
 }
 
-export interface FormOptions extends Limits {
+export interface FormOptions extends FieldLimits {
   locale: string | undefined;
   /** The date's, from the app. */
   format: string | undefined;
@@ -65,7 +105,8 @@ const PLAIN = /^(\d{4}-\d{2}-\d{2})([T ])(\d{2}:\d{2}(?::\d{2})?)$/;
 /** A date, then a time, which may have its word for the half of the day first. */
 const BOTH = /^(.+?)[\s,]+((?:[^\d\s.,/-]\D*)?\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?!\d)\D*)$/;
 
-export function fieldForm({ locale, format, today, min, max, time, fallbackTime }: FormOptions): FieldForm {
+export function fieldForm({ locale, format, today, time, fallbackTime, ...limits }: FormOptions): FieldForm {
+  const { min, max } = limits;
   const date = patternOf(locale, format);
   const key = `${locale ?? ""}|${format ?? ""}|${time ?? ""}`;
   const dates = { today, min: min && dayOf(min), max: max && dayOf(max) };
@@ -98,7 +139,7 @@ export function fieldForm({ locale, format, today, min, max, time, fallbackTime 
         return readBoth(machine[1]!, machine[3]!, settled, true);
       }
       const alone = readDate(plain, date, { ...dates, settled });
-      if (alone) return settled ? place(alone, fallbackTime, { min, max }) : undefined;
+      if (alone) return settled ? place(alone, fallbackTime, limits) : undefined;
       const both = BOTH.exec(plain);
       return both ? readBoth(both[1]!, both[2]!, settled, false) : undefined;
     },

@@ -56,6 +56,8 @@ export type {
   ComboboxOption,
   ComboboxFilter,
   ComboboxInputChangeReason,
+  ComboboxAnnouncementKind,
+  ComboboxOptionState,
 } from "./Combobox/Combobox.js";
 export { Checkbox } from "./Checkbox/Checkbox.js";
 export type { CheckboxProps } from "./Checkbox/Checkbox.js";

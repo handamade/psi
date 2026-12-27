@@ -13,13 +13,14 @@ import input from "../Input/input.module.css";
 import { DateBox, useCalendarOpen } from "./DateBox.js";
 import type { DateFieldSize } from "./DateBox.js";
 import { dayOf, timeOf } from "./fieldForm.js";
-import { dateProblem, defaultProblemMessage } from "./problems.js";
+import { dateProblem, problemWords } from "./problems.js";
 import type { DatePickerProblemChangeReason, DateRangePickerProblem } from "./problems.js";
 import { TimePanel } from "./TimePanel.js";
 import { timeForm } from "./timeText.js";
 import type { TimePrecision } from "./timeText.js";
 import { useDateEntry } from "./useDateEntry.js";
 import type { DateEntryHandle } from "./useDateEntry.js";
+import { useQuickChoice } from "./useQuickChoice.js";
 import { DAY_END, DAY_START, usePickerSettings } from "./usePickerSettings.js";
 import styles from "./date-picker.module.css";
 
@@ -39,7 +40,9 @@ export interface DateRangePreset {
   /** The range it sets, or how to work it out when it is pressed:
    * `(today) => ({ start: today, end: today })`. `today` is the day the calendar
    * marks and `now` the time there, `YYYY-MM-DDTHH:mm:ss`, both in `PsiProvider
-   * formats.timeZone` or on the reader's clock. */
+   * formats.timeZone` or on the reader's clock.
+   * Changed in 0.50.0: it is also worked out when the fields are drawn, to mark the
+   * choice in force, so let it only return the range. */
   value: DateRange | ((today: string, now: string) => DateRange);
 }
 
@@ -74,18 +77,30 @@ export interface DateRangePickerProps
    * `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss`, with no zone. A date without a
    * time, in a prop, typed or chosen, starts at 00:00, or ends at 23:59, or
    * 23:59:59 to the second, so one day is the whole of it. Where there is no room
-   * for both on one line the end goes under the start. */
+   * for both on one line the end goes under the start. In the panel Arrow Up and
+   * Down step the times (D226). */
   time?: TimePrecision;
   /** The times of dates that have none, with `time`: `{ start: "09:00", end:
    * "17:00" }`. A range that ends before its end, and not with it, takes `{ end:
    * "00:00" }`. @default { start: "00:00", end: "23:59" } */
   fallbackTimes?: { start?: string; end?: string };
+  /** Switches times off (D226), with `time`: `(time) => time < "09:00" || time >=
+   * "17:00"`. `time` is `HH:mm`, or `HH:mm:ss` with `time="second"`, and `date` its
+   * day, `YYYY-MM-DD`. The third argument is the end it is asked for. Return the
+   * reason in place of `true`, and it stands under the times in the panel. Such a
+   * time is the problem `"unavailable"`, as a day that is off. A time that nobody
+   * gave, as that of a day pressed in the calendar, moves to the nearest one that
+   * is on, so keep it quick: it may be asked for each minute of a day, and by an
+   * arrow key for each second. */
+  isTimeUnavailable?: (time: string, date: string, end: "start" | "end") => boolean | string | null | undefined;
   /** Quick choices (D210): buttons beside the fields, which keep the focus.
    * `[{ label: "Today", value: (today) => ({ start: today, end: today }) }]`. A
    * press reports once and says the range once. A range outside `min` and `max`
    * is reported and not moved. With them `className`, `style`, `ref` and native
    * attributes go to the element around the fields and their buttons. Choices
-   * that load later start as `[]`, or a field loses the focus when they come. */
+   * that load later start as `[]`, or a field loses the focus when they come.
+   * Changed in 0.50.0: the one whose range the fields hold is marked, with
+   * `aria-current`. */
   presets?: readonly DateRangePreset[];
   /** How the dates are typed and shown: `"dd/MM/yyyy"`. Unset: `PsiProvider
    * formats.dates.format`, then the locale's. A time is always the locale's. */
@@ -159,7 +174,7 @@ const sorted = (a: string, b: string): [string, string] => (a <= b ? [a, b] : [b
 export function DateRangePicker({
   value, defaultValue = NONE, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,
-  time, fallbackTimes, presets, format, clearable = false, problemMessage = defaultProblemMessage,
+  time, fallbackTimes, isTimeUnavailable, presets, format, clearable = false, problemMessage,
   size, error = false, showProblem = true, required = false, disabled = false, readOnly = false,
   startName, endName, form, startLabel, endLabel, startHint, endHint, openLabel, clearLabel,
   startTimeLabel, endTimeLabel, doneLabel,
@@ -167,18 +182,18 @@ export function DateRangePicker({
 }: DateRangePickerProps) {
   const field = useContext(FieldContext);
   const words = useWords("DateRangePicker");
-  const { settings, limits, fieldOf, day, words: inWords, clock } = usePickerSettings({
+  const { settings, fieldOf, day, words: inWords, clock, drawnAt } = usePickerSettings({
     component: "DateRangePicker",
     settings: { min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today },
     format,
     time,
+    isTimeUnavailable,
   });
   const { locale } = settings;
   // Set in the panel before there is a day for them.
   const [waiting, setWaiting] = useState<{ start?: string; end?: string }>({});
-  const ownStart = fieldOf(fallbackTimes?.start, DAY_START, waiting.start);
-  const ownEnd = fieldOf(fallbackTimes?.end, DAY_END, waiting.end);
-  const rules = { ...limits, isDateUnavailable };
+  const ownStart = fieldOf(fallbackTimes?.start, DAY_START, waiting.start, "start");
+  const ownEnd = fieldOf(fallbackTimes?.end, DAY_END, waiting.end, "end");
 
   const startRef = useRef<HTMLInputElement | null>(null);
   const endRef = useRef<HTMLInputElement | null>(null);
@@ -210,8 +225,8 @@ export function DateRangePicker({
   // ── Two entries, one value ──
   const reversed = (from: string | null, to: string | null) => (from !== null && to !== null && to < from ? "reversed" : null);
   const problemsOf = (from: Pick<DateEntryHandle["entry"], "value" | "unreadable">, to: Pick<DateEntryHandle["entry"], "value" | "unreadable">) => {
-    const first = dateProblem(rules, from.value, from.unreadable);
-    const last: DateRangePickerProblem | null = dateProblem(rules, to.value, to.unreadable) ?? reversed(from.value, to.value);
+    const first = dateProblem(ownStart.rules, from.value, from.unreadable);
+    const last: DateRangePickerProblem | null = dateProblem(ownEnd.rules, to.value, to.unreadable) ?? reversed(from.value, to.value);
     return { first, last };
   };
   const report = () => {
@@ -237,8 +252,8 @@ export function DateRangePicker({
     inputRef: startRef,
     value: given?.start,
     defaultValue: initial.start,
-    problemOf: (date, unreadable) => dateProblem(rules, date, unreadable) ?? reversed(date, end.now().value),
-    shownOf: (date, unreadable) => dateProblem(rules, date, unreadable),
+    problemOf: (date, unreadable) => dateProblem(ownStart.rules, date, unreadable) ?? reversed(date, end.now().value),
+    shownOf: (date, unreadable) => dateProblem(ownStart.rules, date, unreadable),
     onEdit: edited("start"),
   });
   const end: DateEntryHandle = useDateEntry({
@@ -247,7 +262,7 @@ export function DateRangePicker({
     inputRef: endRef,
     value: given?.end,
     defaultValue: initial.end,
-    problemOf: (date, unreadable) => dateProblem(rules, date, unreadable) ?? reversed(start.now().value, date),
+    problemOf: (date, unreadable) => dateProblem(ownEnd.rules, date, unreadable) ?? reversed(start.now().value, date),
     onEdit: edited("end"),
   });
 
@@ -261,9 +276,10 @@ export function DateRangePicker({
     onProblemChange?.(shownProblem, shownIn, reason),
   );
 
-  const wordsOf = (problem: DateRangePickerProblem | null) =>
-    problem === null ? "" : problemMessage(problem) || defaultProblemMessage(problem);
-  const [firstValidity, lastValidity] = [wordsOf(problems.first), wordsOf(problems.last)];
+  const [firstValidity, lastValidity] = [
+    problemWords(problems.first, start.entry.value, ownStart.rules, problemMessage),
+    problemWords(problems.last, end.entry.value, ownEnd.rules, problemMessage),
+  ];
   const withChoices = presets !== undefined;
   useLayoutEffect(() => {
     startRef.current?.setCustomValidity(firstValidity);
@@ -285,9 +301,11 @@ export function DateRangePicker({
   });
 
   // ── The calendar: a first press waits for a second ──
-  const usable = (date: string | null, problem: DateRangePickerProblem | null) => (problem === null ? day(date) : null);
-  const from = usable(start.entry.value, problems.first);
-  const to = usable(end.entry.value, problems.last === "reversed" ? null : problems.last);
+  // By the day alone: one whose time is off, or outside the limits, is chosen all the same (D226).
+  const dayRules = { min: settings.min ?? null, max: settings.max ?? null, isDateUnavailable };
+  const usable = ({ value: date, unreadable }: DateEntryHandle["entry"]) => (dateProblem(dayRules, day(date), unreadable) === null ? day(date) : null);
+  const from = usable(start.entry);
+  const to = usable(end.entry);
   // With one end typed, a press chooses the other.
   const anchor = pressed ?? (from !== null && to !== null ? null : (from ?? to));
   const choosesStart = pressed === null && from === null;
@@ -303,7 +321,8 @@ export function DateRangePicker({
       return;
     }
     const [first, last] = sorted(anchor, date);
-    put(ownStart.on(first, timeOn(start.now().value, "start")), ownEnd.on(last, timeOn(end.now().value, "end")), "picked");
+    const [was, until] = [start.now().value, end.now().value];
+    put(ownStart.on(first, timeOn(was, "start"), day(was)), ownEnd.on(last, timeOn(until, "end"), day(until)), "picked");
     if (!time) return changeOpen(false);
     forget();
     setWaiting({});
@@ -320,6 +339,19 @@ export function DateRangePicker({
       : anchor === null || choosesStart
         ? (startHint ?? words.startHint ?? "Choose the start date")
         : (endHint ?? words.endHint ?? "Choose the end date");
+
+  // ── Quick choices ──
+  const made = ({ value: range }: DateRangePreset, at: [string, string]) => (typeof range === "function" ? range(...at) : range);
+  const written = (range: DateRange) => `${range.start ?? ""}/${range.end ?? ""}`;
+  const quick = useQuickChoice({
+    labels: presets?.map(({ label }) => label) ?? [],
+    held: start.entry.unreadable || end.entry.unreadable ? null : written({ start: start.entry.value, end: end.entry.value }),
+    today: settings.today,
+    valueOf: (index) => {
+      const range = made(presets![index]!, drawnAt());
+      return ownStart.takes(range.start) && ownEnd.takes(range.end) ? written(read(range)) : null;
+    },
+  });
 
   // ── In a Field ──
   const { named, ...wiring } = useGroupWiring("DateRangePicker", rest, () => startRef.current?.focus());
@@ -378,6 +410,8 @@ export function DateRangePicker({
           ? (startTimeLabel ?? words.startTimeLabel ?? "Start time")
           : (endTimeLabel ?? words.endTimeLabel ?? "End time"),
       value: timeOn(entry.entry.value, which) ?? own.time,
+      off: own.timeOff(entry.entry.value),
+      allows: (at: string) => own.allows(day(entry.now().value), at),
       onTime: (at: string) => {
         const { value: current } = entry.now();
         if (current === null) return setWaiting((times) => ({ ...times, [which]: at }));
@@ -397,12 +431,14 @@ export function DateRangePicker({
       ref={ref}
       range
       timed={time !== undefined}
-      choices={presets?.map((preset) => ({
+      choices={presets?.map((preset, index) => ({
         label: preset.label,
+        chosen: quick.chosen === index,
         onPress: () => {
-          const next = read(typeof preset.value === "function" ? preset.value(...clock()) : preset.value);
+          const next = read(made(preset, clock()));
           forget();
           put(next.start, next.end, "picked");
+          quick.press(index, written(next));
           return !time && next.start === next.end ? inOneLine(next.start, null, inWords) : inOneLine(next.start, next.end, inWords);
         },
       }))}
@@ -455,6 +491,8 @@ export function DateRangePicker({
             {time && (
               <TimePanel
                 key={`times-${times}`}
+                explains={isTimeUnavailable !== undefined}
+                quiet={!open}
                 fields={[timeField("start"), timeField("end")]}
                 form={timeForm(locale, time)}
                 doneLabel={doneLabel ?? words.doneLabel ?? "Done"}

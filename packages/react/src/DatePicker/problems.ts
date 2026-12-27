@@ -1,11 +1,11 @@
 import { weekdayOf } from "../Calendar/isoDate.js";
 import type { DateSettings, Weekday } from "../Calendar/useDateSettings.js";
-import { dayOf } from "./fieldForm.js";
-import type { Limits } from "./fieldForm.js";
+import { dayOf, timeOf } from "./fieldForm.js";
+import type { FieldLimits } from "./fieldForm.js";
 
 /** What is wrong with a date in the field (D203): it is no full date in this
  * form, or its time is none (D210), it is before `min` or after `max`, or
- * `isDateUnavailable` switches it off. */
+ * `isDateUnavailable`, or `isTimeUnavailable` (D226), switches it off. */
 export type DatePickerProblem = "unreadable" | "too-early" | "too-late" | "unavailable";
 
 /** Why a problem of a DatePicker or a DateRangePicker shows or goes (D210): the
@@ -26,15 +26,29 @@ const MESSAGES: Record<DateRangePickerProblem, string> = {
 };
 export const defaultProblemMessage = (problem: DateRangePickerProblem) => MESSAGES[problem];
 
-export function dateProblem(
-  { min, max, isDateUnavailable }: Limits & Pick<DateSettings, "isDateUnavailable">,
+type Rules = FieldLimits & Pick<DateSettings, "isDateUnavailable">;
+
+const isDayOff = ({ isDateUnavailable }: Rules, day: string) => Boolean(isDateUnavailable?.(day, weekdayOf(day) as Weekday));
+
+/** Words the browser's own message. Psi's says a time where the day is right. */
+export function problemWords(
+  problem: DateRangePickerProblem | null,
   date: string | null,
-  unreadable: boolean,
-): DatePickerProblem | null {
+  rules: Rules,
+  own: ((problem: DateRangePickerProblem) => string) | undefined,
+): string {
+  if (problem === null) return "";
+  const words = own?.(problem);
+  if (words) return words;
+  return problem === "unavailable" && date !== null && !isDayOff(rules, dayOf(date)) ? "Choose another time." : defaultProblemMessage(problem);
+}
+
+export function dateProblem(rules: Rules, date: string | null, unreadable: boolean): DatePickerProblem | null {
+  const { min, max, isTimeOff } = rules;
   if (unreadable) return "unreadable";
   if (date === null) return null;
   if (min !== null && date < min) return "too-early";
   if (max !== null && date > max) return "too-late";
   const day = dayOf(date);
-  return isDateUnavailable?.(day, weekdayOf(day) as Weekday) ? "unavailable" : null;
+  return isDayOff(rules, day) || (date !== day && isTimeOff?.(timeOf(date), day)) ? "unavailable" : null;
 }
