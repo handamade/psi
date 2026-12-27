@@ -12,6 +12,9 @@ import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
 import { inGroupOrder, sectionsOf } from "./groups.js";
+import { OptionsInView } from "./OptionsInView.js";
+import type { OptionsInViewHandle } from "./OptionsInView.js";
+import { widestOf } from "./widest.js";
 import type { ComboboxOption } from "./types.js";
 import { useFocusRelay } from "../internal/useFocusRelay.js";
 import { useFormReset } from "../internal/useFormReset.js";
@@ -68,6 +71,15 @@ interface ComboboxBaseProps extends InputAttributes {
    * `disabled`. Nothing in it can be pressed by itself. For data the option does not hold, look it up by
    * `option.value`. */
   renderOption?: (option: ComboboxOption, state: ComboboxOptionState) => ReactNode;
+  /** For a list of more than about 500 options (D226): draws only those in view, so
+   * that the list opens and answers to each letter at once. Typing, the keys and picking
+   * work as they do without it, and a screen reader still counts the whole list. An option
+   * is one line, or two when any of them has a `description`; what does not fit ends in
+   * "…". The list is as wide as its longest text, whatever is in view. Give everything
+   * that `renderOption` draws the same height: the highest one sets it for all. Options with a
+   * `group` are all drawn, as without it. Leave it out for a shorter list.
+   * @default false */
+  manyOptions?: boolean;
   /** The text in the input, controlled. Pair with onInputChange. */
   inputValue?: string;
   /** Called with the text whenever it changes, and why: "typed", "picked",
@@ -315,6 +327,7 @@ export function Combobox(props: ComboboxProps) {
     renderOption: drawOption,
     autoHighlight = true,
     openOnPress = false,
+    manyOptions = false,
     clearOnEdit = false,
     loading = false,
     moreMessage,
@@ -376,7 +389,6 @@ export function Combobox(props: ComboboxProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const relayFocus = useFocusRelay(inputRef);
   const popupRef = useRef<HTMLDivElement | null>(null);
-  const listboxRef = useRef<HTMLDivElement | null>(null);
 
   // ── The value: controlled or not, one string or several ──
   const isControlled = valueProp !== undefined;
@@ -532,6 +544,32 @@ export function Combobox(props: ComboboxProps) {
     return ordered.filter((option) => fn(option, text));
   }, [ordered, filter, filtering, text]);
   const sections = useMemo(() => sectionsOf(visible), [visible]);
+  // D226: only the options in view. A heading has another height, so not with groups.
+  // By the whole list, or the listbox would be another element while the user types.
+  const inGroups = useMemo(() => manyOptions && options.some((option) => option.group), [manyOptions, options]);
+  const inView = manyOptions && !inGroups;
+  const warnedOfGroups = useRef(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" || !inGroups || warnedOfGroups.current) return;
+    warnedOfGroups.current = true;
+    console.warn("Psi Combobox: `manyOptions` does nothing for options with a `group`, so all of them are drawn. Leave one of the two out.");
+  }, [inGroups]);
+  const inViewRef = useRef<OptionsInViewHandle | null>(null);
+  const ownDrawing = drawOption !== undefined;
+  /** What sets the list's width, and whether an option has two lines. By the whole
+   * list, so that neither changes while the user scrolls or types. */
+  const extent = useMemo(() => {
+    if (!inView) return null;
+    const twoLines = !ownDrawing && options.some((option) => option.description);
+    // What an app draws is as wide as it is: a few are drawn, to have their width.
+    if (ownDrawing) return { twoLines, drawn: widestOf(options, ({ label, description }) => (description ? `${label} ${description}` : label), 4), labels: [], descriptions: [] };
+    return {
+      twoLines,
+      drawn: [],
+      labels: widestOf(options, (option) => option.label),
+      descriptions: twoLines ? widestOf(options, (option) => option.description) : [],
+    };
+  }, [inView, ownDrawing, options]);
 
   const active = useActiveOption(visible, { auto: autoHighlight });
   const activeIndex = active.active === null ? -1 : visible.findIndex((o) => o.value === active.active);
@@ -564,14 +602,21 @@ export function Combobox(props: ComboboxProps) {
   // Keep the highlighted option in view as it moves.
   const pointed = useRef(false);
   useEffect(() => {
-    if (!open || activeIndex < 0) return;
+    if (!open) return;
+    if (inView) {
+      pointed.current = false;
+      // It draws at once, which an effect cannot; and still before the browser paints.
+      queueMicrotask(() => inViewRef.current?.show(activeIndex));
+      return;
+    }
+    if (activeIndex < 0) return;
     // A group's first option brings the heading along (D211). Not under a
     // pointer: the list would move, and the press land on the heading.
     if (!pointed.current) document.getElementById(headingId(activeIndex))?.scrollIntoView?.({ block: "nearest" });
     pointed.current = false;
     document.getElementById(optionId(activeIndex))?.scrollIntoView?.({ block: "nearest" });
     // The ids are derived from uid, which is stable.
-  }, [open, activeIndex]);
+  }, [open, activeIndex, inView]);
 
   // ── Picking ──
   const pick = (option: ComboboxOption) => {
@@ -807,20 +852,34 @@ export function Combobox(props: ComboboxProps) {
     .filter(Boolean)
     .join(" ");
 
+  const listboxProps = {
+    id: listboxId,
+    role: "listbox",
+    className: styles.listbox,
+    "aria-multiselectable": multiple || undefined,
+    "aria-busy": loading || undefined,
+    hidden: empty || undefined,
+    ...listboxName,
+  };
+
   const renderOption = (option: ComboboxOption, index: number) => {
     const selected = values.includes(option.value);
     const drawn = drawOption?.(option, { selected, highlighted: index === activeIndex, disabled: option.disabled ?? false });
     // What is drawn has no part in the name (D226).
     const own = drawn !== undefined && drawn !== null && drawn !== false;
+    // One line in the room of two stands in its middle.
+    const centred = own || (extent?.twoLines && !option.description);
     return (
       <div
-        key={option.value}
+        key={inView ? `option ${option.value}` : option.value}
         id={optionId(index)}
         role="option"
-        className={own ? `${styles.option} ${styles.drawn}` : styles.option}
+        className={centred ? `${styles.option} ${styles.drawn}` : styles.option}
         aria-label={own ? [option.label, option.description].filter(Boolean).join(" ") : undefined}
         aria-selected={selected}
         aria-disabled={option.disabled || undefined}
+        aria-setsize={inView ? count : undefined}
+        aria-posinset={inView ? index + 1 : undefined}
         data-highlighted={index === activeIndex || undefined}
         onPointerMove={() => {
           if (active.active === option.value) return;
@@ -965,30 +1024,47 @@ export function Combobox(props: ComboboxProps) {
             {statusMessage}
           </div>
         )}
-        <div
-          ref={listboxRef}
-          id={listboxId}
-          role="listbox"
-          className={styles.listbox}
-          aria-multiselectable={multiple || undefined}
-          aria-busy={loading || undefined}
-          hidden={empty || undefined}
-          {...listboxName}
-        >
-          {sections.map(({ group, options: grouped, start }) => {
-            const drawn = grouped.map((option, i) => renderOption(option, start + i));
-            if (group === "") return drawn;
-            return (
-              <div key={group} role="group" aria-labelledby={headingId(start)}>
-                {/* Presentational: a listbox holds options and groups. */}
-                <div id={headingId(start)} role="presentation" className={styles.groupHeading} data-psi-combobox-group>
-                  {group}
+        {inView ? (
+          <OptionsInView
+            {...listboxProps}
+            handle={inViewRef}
+            options={visible}
+            active={activeIndex}
+            twoLines={extent!.twoLines}
+            ownDrawing={ownDrawing}
+            draw={renderOption}
+          />
+        ) : (
+          <div {...listboxProps}>
+            {sections.map(({ group, options: grouped, start }) => {
+              const drawn = grouped.map((option, i) => renderOption(option, start + i));
+              if (group === "") return drawn;
+              return (
+                <div key={group} role="group" aria-labelledby={headingId(start)}>
+                  {/* Presentational: a listbox holds options and groups. */}
+                  <div id={headingId(start)} role="presentation" className={styles.groupHeading} data-psi-combobox-group>
+                    {group}
+                  </div>
+                  {drawn}
                 </div>
-                {drawn}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
+        {extent && (
+          // It has no height, and holds the list's width. The words are no text of the
+          // page, or a test that looks for one of them would find two.
+          <div className={`${styles.option} ${styles.widest}`} aria-hidden="true" data-psi-combobox-widest>
+            <span className={styles.check} />
+            <span className={styles.optionText}>
+              {extent.labels.map((option) => <span key={option.value} data-text={option.label} />)}
+              {extent.descriptions.map((option) => <span key={`second ${option.value}`} className={styles.description} data-text={option.description} />)}
+              {extent.drawn.map((option) => (
+                <span key={option.value}>{drawOption?.(option, { selected: false, highlighted: false, disabled: option.disabled ?? false }) || option.label}</span>
+              ))}
+            </span>
+          </div>
+        )}
         {moreMessage && (
           <div id={moreId} className={styles.status} data-psi-combobox-more>
             {moreMessage}

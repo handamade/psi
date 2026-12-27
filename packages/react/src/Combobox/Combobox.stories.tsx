@@ -498,3 +498,96 @@ export const PressToOpen: Story = {
       </Field>,
     ),
 };
+
+const names = ["Amber", "Basalt", "Cobalt", "Delta", "Ember", "Fjord", "Granite", "Harbor", "Indigo", "Juniper", "Kestrel", "Lumen", "Meridian", "Nimbus", "Onyx", "Prairie"];
+const trades = ["Holdings", "Logistics", "Energy", "Foods", "Medical", "Systems", "Partners", "Shipping", "Textiles", "Works"];
+/** One in 700 has a name wider than the field. */
+const companies: ComboboxOption[] = Array.from({ length: 5000 }, (_, i) => ({
+  value: `c${i + 1}`,
+  label: `${names[i % 16]} ${trades[(i * 7) % 10]} ${i + 1}${i % 700 === 699 ? " International and Overseas Trading" : ""}`,
+}));
+const withCodes: ComboboxOption[] = companies.map((option, i) => ({ ...option, description: `REF ${100001 + i}` }));
+
+/** `manyOptions` (D226) draws only the options in view, so that a list of thousands
+ * opens and answers at once. The picked one is in view when it opens. */
+export const OpenManyOptions: Story = {
+  render: () => column(240, <Combobox manyOptions options={companies} aria-label="Company" defaultValue="c3000" />),
+  play: openList(),
+};
+
+/** With `renderOption`, and with a second line on some: each option has one height. */
+export const OpenManyOptionsDrawn: Story = {
+  render: () =>
+    column(
+      240,
+      <Combobox
+        manyOptions
+        options={withCodes}
+        aria-label="Company"
+        defaultValue="c2500"
+        renderOption={({ label, description }, { disabled }) => (
+          <span style={{ display: "flex", justifyContent: "space-between", gap: 24 }}>
+            {label}
+            <span className={disabled ? undefined : "psi-fg-secondary"}>{description}</span>
+          </span>
+        )}
+      />,
+    ),
+  play: openList(),
+};
+
+export const OpenManyOptionsTwoLines: Story = {
+  render: () =>
+    column(240, <Combobox manyOptions options={withCodes.map((option, i) => (i % 3 === 1 ? companies[i] : option))} aria-label="Company" defaultValue="c1500" />),
+  play: openList(),
+};
+
+/** Driven by the browser tests (D226): the long list in a dialog. */
+export const ManyOptionsInDialog: Story = {
+  tags: ["no-vr"],
+  render: function ManyOptionsInDialogStory() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog open={open} onClose={() => setOpen(false)} title="Choose a company" width={400}>
+        <Field label="Company">
+          <Combobox manyOptions openOnPress clearOnEdit options={companies} defaultValue="c3000" />
+        </Field>
+      </Dialog>
+    );
+  },
+};
+
+/** Driven by the browser tests (D226): an app that draws some options higher than the rest. */
+export const ManyOptionsOfTwoHeights: Story = {
+  tags: ["no-vr"],
+  render: () =>
+    column(
+      240,
+      <Combobox
+        manyOptions
+        options={companies}
+        aria-label="Company"
+        renderOption={({ value, label }) => <div style={{ blockSize: Number(value.slice(1)) % 50 === 0 ? 40 : 20 }}>{label}</div>}
+      />,
+    ),
+};
+
+/** Driven by the browser tests (D226): options that the app reads by itself, and that come later. */
+export const ManyOptionsThatLoad: Story = {
+  tags: ["no-vr"],
+  render: function ManyOptionsThatLoadStory() {
+    const [shown, setShown] = useState<ComboboxOption[]>([]);
+    const [loading, setLoading] = useState(true);
+    return column(
+      240,
+      <>
+        <Combobox manyOptions multiple loading={loading} filter={false} options={shown} aria-label="Company" />
+        {[5000, 3, 0].map((count) => (
+          <button key={count} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setShown(companies.slice(0, count)); setLoading(false); }}>
+            {`Give ${count}`}
+          </button>
+        ))}
+      </>,
+    );
+  },
+};
