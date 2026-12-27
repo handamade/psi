@@ -344,6 +344,53 @@
   color: var(--psi-combobox-option-fg-disabled);
 }
 
+/* ── Many options: only those in view are drawn (D226) ────────────
+   Every option has one height, or a place in the list would not say where it
+   is, and none of them sets the list's width, or it would change as others come
+   into view. */
+
+.inView {
+  contain: inline-size;
+  /* The browser would follow an option that the next letter moves. */
+  overflow-anchor: none;
+}
+
+.inView .option {
+  box-sizing: border-box;
+}
+
+.inView .optionText,
+.inView .optionText > *,
+.inView .drawing {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The label's line and the description's, for an option without one too. */
+.twoLines .option {
+  min-block-size: calc(20px + 16px + 2 * var(--psi-combobox-option-padding-block));
+  min-block-size: calc(1lh + 16px + 2 * var(--psi-combobox-option-padding-block));
+}
+
+/* At least: one that the app makes higher later on has to show. */
+.inView[data-psi-combobox-even] .option {
+  min-block-size: var(--_psi-combobox-option-height);
+}
+
+/* The longest texts, in an option's own room, with no height. They may wrap, so that a
+   narrow window still sets the width. */
+.widest {
+  block-size: 0;
+  padding-block: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.widest [data-text]::before {
+  content: attr(data-text);
+}
+
 /* On the options' own inline start. Not an option: no highlight, no press. */
 .groupHeading {
   padding: var(--psi-combobox-option-padding-block) var(--psi-combobox-option-padding-inline) var(--psi-space-4);
