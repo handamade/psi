@@ -5,6 +5,7 @@ import { TableRowContext } from "./TableContext.js";
 import { flashCell, forgetCell } from "./flash.js";
 import { useStruckWord } from "../PsiProvider/words.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { drawsOwnStrike, NO_LINE } from "../internal/ownStrike.js";
 
 /** A market's meanings (D194). Up and down follow `data-psi-direction`; buy
  * and sell do not. */
@@ -47,7 +48,8 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
   wrap?: "anywhere";
   /** The value is no longer current: strikes the cell with `.psi-struck`, a `Tag`,
    * a `StatusTag` or a `Count` in it too, and starts it with a visually hidden
-   * word, because a line is not announced. Buttons in it stay as they are. Put it
+   * word, because a line is not announced. Buttons in it stay as they are. Between
+   * tags and counts with nothing but spaces there is no line (D227). Put it
    * on the cells it is true of, not on a `Tag` inside one as well. The cell carries
    * `data-struck`, the hook for tests (D212). @default false */
   struck?: boolean;
@@ -133,6 +135,7 @@ export function TableCell({
   // D212: a table renders this thousands of times, so a plain cell builds no list,
   // and fills a ref only for a flash or for the app.
   const plain = !rowHeader && !tone && !wrap && !struck && share === undefined && !className;
+  const unlined = struck && drawsOwnStrike(children);
   const attributes = {
     ...rest,
     ref: ref != null || flash !== undefined ? setRef : undefined,
@@ -149,7 +152,11 @@ export function TableCell({
       share !== undefined && barTone && styles[`barTone-${barTone}`],
       className,
     ].filter(Boolean).join(" "),
-    style: share === undefined ? style : ({ "--_psi-table-bar": share, ...style } as CSSProperties),
+    style: share === undefined && !unlined ? style : ({
+      ...(share !== undefined && { "--_psi-table-bar": share }),
+      ...(unlined && NO_LINE),
+      ...style,
+    } as CSSProperties),
     "data-numeric": numeric || undefined,
     // Only when set: a cell without the prop keeps an attribute of the app's
     // own by that name, as it did before D194.

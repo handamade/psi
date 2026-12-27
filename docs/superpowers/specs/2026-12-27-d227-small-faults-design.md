@@ -59,10 +59,17 @@ key of its own: *Escape* to drop a Japanese word closed the dialog around the fi
 - A neutral count has no box to see. It still fills the row, so its number stays in the middle.
 - Psi's `Stack` centres a row by default, so only `align="stretch"` or a row of the app's own is affected. A `block-size` of the app's own still wins.
 
-**The line through the spaces of a struck table cell** is not in this change. CSS cannot tell a blank between two tags from words between them, so a cure needs
-code in `TableCell`, which belongs to another stream.
+#### 5. The line through the spaces of a struck cell
 
-#### 5. `position-visibility` in `Tooltip`
+- In a struck `TableCell` with several tags the line also ran through the spaces between them, as small dashes. The tags draw lines of their own.
+- The box's own line is now left out where everything in it is a `Tag`, a `StatusTag` or a `Count`, with nothing but blanks between them. The same in a
+  struck `DescriptionItem`.
+- **Everything else keeps its line**: text, a `span`, text beside tags, and an app's own component, one that renders a `Tag` included. Psi cannot know what it draws.
+- CSS cannot do it: it cannot tell a blank between two tags from words between them. So the component compares its children. A cell that is not struck does not.
+- It is a `style` on the cell, because `.psi-struck` is a utility and wins over a component's stylesheet. The class stays, since the tags are struck by it, and
+  a `style` of the app's own wins.
+
+#### 6. `position-visibility` in `Tooltip`
 
 - Chromium renamed `anchors-visible` to `anchor-visible`, and warns on every page whose stylesheet has the old word as a value.
 - Chromium 149 knows only the old word, 159 warns, WebKit 26.5 knows both. Listing both still warns, and so does the old word inside `@supports not (…)`.
