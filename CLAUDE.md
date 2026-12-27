@@ -6,7 +6,7 @@ OKLCH-based themeable design system. Code-first: Figma receives generated values
 
 1. `llms.txt` → `packages/tokens/llms.txt` + `packages/react/llms.txt` (rules + artifact index)
 2. `packages/react/dist/manifest.json` — full component/prop inventory with types and defaults (generated; run `pnpm build` if missing)
-   `packages/charts/dist/manifest.json` — the same for the five chart components (D166)
+   `packages/charts/dist/manifest.json` — the same for the six chart components (D166)
 3. `packages/tokens/dist/guidance.json` — variant intent and typical use
 4. `packages/tokens/dist/resolved/<theme>.json` — every semantic token with resolved values per theme
 5. `@handamade/psi-mcp` — MCP server (search, get, theme, check) over manifest+guidance+resolved tokens and the docs pages' markdown; hosted at psi.kurkin.de/mcp; `init` generates consumer AGENTS.md (D43–D44, D129).
@@ -14,7 +14,7 @@ OKLCH-based themeable design system. Code-first: Figma receives generated values
 ## House rules (non-negotiable)
 
 - Sizes are px numbers (`24 | 32 | 40 | 48`), never S/M/L. Scale names are pixel-true (`psi-gap-8` = 8px).
-- Variants are flat: `accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline` — no primary/secondary. One accent per visual group; `danger` on an action only for destructive ones; on a status (`StatusTag`, `Tag`, `Banner`, `InlineAlert`, `Toast`) it means failed, contradictory or blocking (D173).
+- Variants are flat: `accent | accent-subtle | neutral | neutral-subtle | ghost | danger | danger-subtle | outline | buy | sell` — no primary/secondary. `buy` and `sell` (D223) are the two sides of a market, not a purchase. One accent per visual group; `danger` on an action only for destructive ones; on a status (`StatusTag`, `Tag`, `Banner`, `InlineAlert`, `Toast`) it means failed, contradictory or blocking (D173).
 - Never hardcode colors in component CSS — bind `var(--psi-*)` (the custom stylelint plugin enforces this).
 - Semantic colors are OKLCH formulas, not swatch ladders. New values go in `packages/tokens/src`, never in dist (dist is generated).
 - Consumers import **five** stylesheets, not four: the four token CSS files `base.css`, one theme css, `components.css`, `utilities.css` (utilities is REQUIRED — `.psi-container` + reduced-motion zeroing live there), **plus `@handamade/psi-react/styles`**, which carries the component class rules. Omitting the fifth renders every component unstyled while the build stays green. A page that draws charts imports a sixth, `@handamade/psi-charts/styles`, after the five; development builds warn when it is missing (D166). This rule previously said "all four" and cost the D62 ledger app its only improvisation. **Only `packages/react/llms.txt` had it right** — this note used to credit `packages/react/README.md` too, and that was false: the README listed three token stylesheets and never mentioned `utilities.css` until D70's eval caught it. Machine trail right, human-facing doc wrong, exactly like D68's `./styles` bug.
