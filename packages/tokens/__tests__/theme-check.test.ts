@@ -210,14 +210,14 @@ describe("checkThemeCss: values Psi has changed since (D215)", () => {
     expect(checkThemeCss(oldLight)[0].outdated).toEqual([]);
   });
 
-  it("finds none in a theme made from a brand, whichever way it is written", () => {
-    for (const hue of [0, 45, 90, 180, 250, 315]) {
-      for (const chroma of ["muted", "balanced", "electric"] as const) {
-        const pair = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "b" });
-        for (const { mode, customProperties } of [pair.light, pair.dark]) {
-          const body = Object.entries(customProperties).map(([name, value]) => `${name}: ${value};`).join(" ");
-          expect(checkThemeCss(`[data-psi-theme="b"] { color-scheme: ${mode}; ${body} }`)[0].outdated, `${hue} ${chroma} ${mode}`).toEqual([]);
-        }
+  // A test for each hue: a pair takes 100ms to make, and all 18 in one test ran into
+  // the time limit on a busy machine.
+  it.each([0, 45, 90, 180, 250, 315])("finds none in a theme made from a brand of hue %d, whichever way it is written", (hue) => {
+    for (const chroma of ["muted", "balanced", "electric"] as const) {
+      const pair = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "b" });
+      for (const { mode, customProperties } of [pair.light, pair.dark]) {
+        const body = Object.entries(customProperties).map(([name, value]) => `${name}: ${value};`).join(" ");
+        expect(checkThemeCss(`[data-psi-theme="b"] { color-scheme: ${mode}; ${body} }`)[0].outdated, `${chroma} ${mode}`).toEqual([]);
       }
     }
   });
