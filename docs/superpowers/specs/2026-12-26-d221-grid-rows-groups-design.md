@@ -1,6 +1,6 @@
 # Grid: only the rows in view, and rows in groups (D221)
 
-Date: 2026-12-26. Status: **In progress** on branch `claude/focused-liskov-88027c`.
+Date: 2026-12-26. Status: **Implemented** on branch `claude/focused-liskov-88027c`.
 
 A table that scrolls through thousands of rows without delay, and rows in groups with subtotals. The owner approved the
 scope; the defaults below are this spec's. D221 was free on `main` and every remote branch at spec time. It builds on D220.
@@ -99,6 +99,19 @@ place that must stay drawn, and gives the places to draw and the gaps between th
 
 - **Left and Right do not open or close.** In a grid that goes cell by cell they go to the next cell, and a Right that opened a closed
   group first would keep its subtotals out of reach until it was open.
+
+## Measured
+
+The trading blotter, 5,000 rows, 2,000 updates a second and a sort that follows them, with its own way of drawing the rows in view and
+with `rows`, in one run and in turns. Chromium, Apple M1 Pro, six readings of 3 seconds each; the middle one of the six and the range:
+
+| | Work on the main thread, ms a second | Frames a second |
+| --- | --- | --- |
+| The blotter's own | 764 (358 to 798) | 45.5 (40 to 47) |
+| `rows` | 714 (707 to 731) | 49.5 (34 to 51) |
+| `rows` and `grid`, three readings | 675 (623 to 741) | 51 (51 to 53) |
+
+Other programs ran at the same time, so the frame rates are lower than on a quiet machine, for both alike.
 
 ## Compatibility
 
