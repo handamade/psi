@@ -603,9 +603,9 @@ export const ManyOptionsThatLoad: Story = {
       <>
         <Combobox manyOptions multiple loading={loading} filter={false} options={shown} aria-label="Company" />
         {[5000, 3, 0].map((count) => (
-          <button key={count} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setShown(companies.slice(0, count)); setLoading(false); }}>
+          <Button key={count} onMouseDown={(event) => event.preventDefault()} onClick={() => { setShown(companies.slice(0, count)); setLoading(false); }}>
             {`Give ${count}`}
-          </button>
+          </Button>
         ))}
       </>,
     );
