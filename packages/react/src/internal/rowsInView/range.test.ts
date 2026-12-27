@@ -22,6 +22,13 @@ describe("rangeInView", () => {
     expect(rangeInView({ ...view, top: 4121 }, was)).toEqual({ first: 97, last: 120 });
   });
 
+  it("draws more past the view when it is asked to, and moves the range when half of them are left", () => {
+    const was = rangeInView({ ...view, top: 4000 }, undefined, 14);
+    expect(was).toEqual({ first: 86, last: 124 });
+    expect(rangeInView({ ...view, top: 4280 }, was, 14)).toBe(was);
+    expect(rangeInView({ ...view, top: 4281 }, was, 14)).toEqual({ first: 93, last: 132 });
+  });
+
   it("keeps the range at either end of the list, where there is nothing to spare", () => {
     const start = rangeInView(view);
     expect(rangeInView({ ...view, top: 1 }, start)).toBe(start);

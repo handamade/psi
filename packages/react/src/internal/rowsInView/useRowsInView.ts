@@ -69,6 +69,8 @@ export interface RowsInViewOptions {
   evenBy: string;
   /** The place of a row that stays drawn wherever the view is; -1 for none. */
   kept: number;
+  /** How many rows are drawn past the view on either side. @default 6 */
+  overscan?: number;
 }
 
 export interface RowsInView {
@@ -82,18 +84,21 @@ export interface RowsInView {
   reveal: (index: number) => void;
   /** Looks again, for a `kept` that has changed outside React. */
   refresh: () => void;
+  /** Measures the rows and draws those in view, at once: for a list that has just been
+   * shown, before the browser paints it. Not from an effect or a render. */
+  settle: () => void;
 }
 
 /** Draws only the rows of a long list that are in view (D221). It works out what is
  * seen of `root` inside everything that scrolls around it, and renders again when
  * the rows that are drawn no longer cover that. */
-export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, kept }: RowsInViewOptions): RowsInView {
+export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, kept, overscan = OVERSCAN }: RowsInViewOptions): RowsInView {
   const [measured, setMeasured] = useState<{ size: number; low: number; rule: string; estimate: number } | null>(null);
   // A new size, or a height the app sets, is a new start.
   const known = measured?.estimate === estimate ? measured : null;
   const size = known?.size ?? estimate;
   const uneven = known !== null && known.low < size - 0.01;
-  const [range, setRange] = useState<RowRange>(() => rangeInView({ top: 0, height: FIRST_VIEW, size: estimate, count }));
+  const [range, setRange] = useState<RowRange>(() => rangeInView({ top: 0, height: FIRST_VIEW, size: estimate, count }, undefined, overscan));
   const [, redraw] = useState(0);
   const latest = useRef({ size, known, count, range, estimate, drawnIn, ruleIn });
   useLayoutEffect(() => {
@@ -143,11 +148,11 @@ export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, 
       // Not while the rows have a new height and their places the old one.
       if (now.known === null || now.known.rule === now.ruleIn(el)) seen.current = view;
     }
-    const next = rangeInView({ ...view, size: now.size, count: now.count }, now.range);
+    const next = rangeInView({ ...view, size: now.size, count: now.count }, now.range, overscan);
     if (next === now.range) return;
     if (sync) flushSync(() => setRange(next));
     else setRange(next);
-  }, [root]);
+  }, [root, overscan]);
 
   useLayoutEffect(() => {
     const el = root.current!;
@@ -262,5 +267,10 @@ export function useRowsInView({ root, count, estimate, drawnIn, ruleIn, evenBy, 
 
   const refresh = useCallback(() => redraw((n) => n + 1), []);
 
-  return { places: placesToDraw(range, kept, count), size, uneven, reveal, refresh };
+  const settle = useCallback(() => {
+    flushSync(measure);
+    look(true);
+  }, [measure, look]);
+
+  return { places: placesToDraw(range, kept, count), size, uneven, reveal, refresh, settle };
 }
