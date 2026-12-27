@@ -185,6 +185,11 @@ jobs:
       - if: matrix.gate == 'site' && steps.scope.outputs.site == 'true'
         run: pnpm test:site
 
+      # TEMPORARY (D222): comes out before the merge.
+      - if: matrix.gate == 'firefox' && matrix.shard == '1/3'
+        run: pnpm test:browsers --project=firefox --grep "data-table-columns--.*@sweep"
+        env: { CI: "true" }
+
       # D218: every behaviour spec but the sweeps over every story, which the
       # `sweeps` job below runs on main. It prints how many ran, and why each of
       # the others did not.
