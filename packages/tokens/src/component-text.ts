@@ -61,13 +61,13 @@ const SURFACES: Record<string, readonly string[]> = {
   "nav-tree-item-fg": ["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"],
   // Held by OPT_IN_PAIRS, once a theme sets it.
   "nav-tree-item-fg-parent": [],
-  "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected"],
-  "table-header-fg": ["table-bg"],
+  "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected", "table-group-bg"],
+  "table-header-fg": ["table-bg", "table-group-bg"],
   // D200: a chevron. Over its own hover, and on every row at rest.
-  "table-expand-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected", "table-expand-bg-hover"],
+  "table-expand-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected", "table-group-bg", "table-expand-bg-hover"],
   // D194: over a tint as well, src/direction.ts holds the semantic inks.
   ...Object.fromEntries(["up", "down", "buy", "sell"].map((tone) =>
-    [`table-${tone}-fg`, ["table-bg", "table-row-bg-hover", "table-row-bg-selected"]])),
+    [`table-${tone}-fg`, ["table-bg", "table-row-bg-hover", "table-row-bg-selected", "table-group-bg"]])),
   "tabs-fg": ["bg-primary", "bg-secondary", "tabs-bg-hover"],
   "toast-icon-fg-neutral": ["toast-bg"],
   "toast-icon-fg-success": ["toast-bg"],

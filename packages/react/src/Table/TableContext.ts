@@ -1,6 +1,8 @@
 import { createContext } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { TableSize, TableSortState } from "./Table.js";
+import type { GridRows } from "./tableGrid.js";
+import type { TableList } from "./tableList.js";
 
 /** Shared empty-selection sentinel — the one place an unselected `selected`
  * set is constructed, so `Table`'s default prop and this context's default
@@ -68,6 +70,11 @@ export interface TableRowsContextValue {
   expandRowLabel: string;
   /** The table is an ARIA grid, where a row can say that it is selected (D220). */
   grid: boolean;
+  /** The grid has groups, so a row can say how deep it is (D221). */
+  tree: boolean;
+  /** A group of a table without `rows` says that it is there, until the returned
+   * function is called (D221). */
+  joinGroups: () => () => void;
 }
 
 export const TableRowsContext = createContext<TableRowsContextValue>({
@@ -76,7 +83,52 @@ export const TableRowsContext = createContext<TableRowsContextValue>({
   expandable: false,
   expandRowLabel: "Details of row",
   grid: false,
+  tree: false,
+  joinGroups: () => () => {},
 });
+
+/** What a `Table` with `rows` hands its body (D221). undefined without `rows`. */
+export interface TableListContextValue {
+  list: TableList;
+  /** px of a row until one is measured. */
+  estimate: number;
+  /** The app's own `rowHeight`. */
+  rowHeight: number | undefined;
+  /** Rows of the table before the body: the header's. */
+  before: number;
+  /** The body that draws the list. */
+  body: RefObject<HTMLTableSectionElement | null>;
+  /** Hands the rows that are not drawn to the grid's keys. */
+  connect: (rows: GridRows | null) => void;
+}
+
+export const TableListContext = createContext<TableListContextValue | undefined>(undefined);
+
+/** What a row of that list is told of itself, so that the app does not have to. */
+export interface TableListedRow {
+  id: string;
+  /** From 1, the header's rows counted: `aria-rowindex`. */
+  place: number;
+  /** From 1; undefined when the list says nothing of depth. */
+  level: number | undefined;
+  /** The list says that it is a group. */
+  group: boolean;
+  /** `aria-posinset` and `aria-setsize`, in a tree only: a browser would count the
+   * rows that are drawn. */
+  position: number | undefined;
+  setSize: number | undefined;
+}
+
+export const TableListedRowContext = createContext<TableListedRow | undefined>(undefined);
+
+/** Where the pinned columns start, in px (D220). For the rows whose cells are not one
+ * to a column, a group's (D221); the others take it from the table in CSS. null when
+ * nothing is held. Apart from what every row reads: it changes with the view's width. */
+export interface TablePinsContextValue {
+  starts: readonly number[];
+}
+
+export const TablePinsContext = createContext<TablePinsContextValue | null>(null);
 
 /** A row's own state, as one number: a row has one subscription, whatever it
  * can do (D172, D200). */
@@ -98,6 +150,9 @@ export interface TableStoreProps {
   /** With `sorts` only: it takes the place of the two above. */
   onSortsChange?: (sorts: TableSortState[]) => void;
   multiSort: boolean;
+  /** The whole list, of which only some rows are mounted (D221). "Select all" and the
+   * positions go by it. */
+  list?: TableList;
 }
 
 /** Selection, open rows, rows and the callbacks, held outside React's context so
@@ -165,6 +220,7 @@ const numbered = (ids: Iterable<string>): Map<string, number> => {
 
 /** How many of `ids` are in `on`. */
 function shareOf(ids: Iterable<string>, on: ReadonlySet<string>): Share {
+  if (on.size === 0) return "none";
   let any = false;
   let every = true;
   let count = 0;
@@ -172,6 +228,8 @@ function shareOf(ids: Iterable<string>, on: ReadonlySet<string>): Share {
     count++;
     if (on.has(id)) any = true;
     else every = false;
+    // Enough to know: of 5,000 rows seldom more than a few are looked at.
+    if (any && !every) return "some";
   }
   return count > 0 && every ? "all" : any ? "some" : "none";
 }
@@ -221,7 +279,7 @@ export function createTableStore(seed: readonly string[] = [], detailSeed: reado
   let flushed = props;
   const listeners = new Set<() => void>();
 
-  const rowIds = (): Iterable<string> => (live ? rows.values() : seed);
+  const rowIds = (): Iterable<string> => props.list?.members() ?? (live ? rows.values() : seed);
   const detailIds = (): Iterable<string> => (live ? details.values() : detailSeed);
 
   const rowsMoved = () => {
@@ -288,11 +346,12 @@ export function createTableStore(seed: readonly string[] = [], detailSeed: reado
     },
     flush() {
       live = true;
-      let changed = rowsChanged || props.selected !== flushed.selected || props.expanded !== flushed.expanded;
+      const newList = props.list !== flushed.list;
+      let changed = rowsChanged || newList || props.selected !== flushed.selected || props.expanded !== flushed.expanded;
       // Rows can change places without coming or going, so the order is read
       // after every commit, for as long as somebody shows a position.
-      if (positionWatchers > 0) {
-        const next = numbered(inOrder());
+      if (positionWatchers > 0 && (!props.list || newList || rowsChanged)) {
+        const next = numbered(props.list?.members() ?? inOrder());
         if (!samePositions(positions, next)) {
           positions = next;
           changed = true;

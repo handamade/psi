@@ -1,4 +1,4 @@
-import { Children, Fragment, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Children, Fragment, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode, Ref, TableHTMLAttributes } from "react";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./table.module.css";
@@ -7,17 +7,23 @@ import {
   NO_SORTS,
   TableColgroupContext,
   TableContext,
+  TableListContext,
+  TableListedRowContext,
+  TablePinsContext,
   TableRowContext,
   TableRowsContext,
   TableStoreContext,
   createTableStore,
   defaultSortOrderLabel,
 } from "./TableContext.js";
-import type { TableStore } from "./TableContext.js";
+import type { TablePinsContextValue, TableStore } from "./TableContext.js";
 import { TableBody } from "./TableBody.js";
 import { hasDetail } from "./TableDetail.js";
 import { colgroupOf, pinnedColumns, startsWithCaption, useColumnWarnings } from "./tableColumns.js";
 import type { TableColumn } from "./tableColumns.js";
+import { useOuterRows } from "./TableListBody.js";
+import { readList } from "./tableList.js";
+import type { TableListRow } from "./tableList.js";
 import { TablePins } from "./TablePins.js";
 import { useTableGrid } from "./useTableGrid.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -71,7 +77,9 @@ function TableStoreSync({ store }: { store: TableStore }) {
  * (an empty state, a group's name), not a record, and is left out. */
 function hasRowWithoutId(table: HTMLTableElement): boolean {
   return [...table.tBodies].some((body) =>
-    [...body.rows].some((row) => row.dataset.rowId === undefined && ![...row.cells].some((c) => c.colSpan > 1)),
+    [...body.rows].some(
+      (row) => row.dataset.rowId === undefined && row.getAttribute("aria-hidden") !== "true" && ![...row.cells].some((c) => c.colSpan > 1),
+    ),
   );
 }
 
@@ -121,6 +129,25 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * column without one gets only what is left, which can be nothing, so in a table
    * that scrolls give each a width. Do not write a `<colgroup>` of your own then. */
   columns?: readonly TableColumn[];
+  /** The whole list, in the order it is shown, for a table of thousands of rows
+   * (D221): the ids, or `{ id, group?, level? }`. Only the rows in view are drawn then,
+   * by the function you give `TableBody`: `{(id) => <OrderRow id={id} />}`. Give it a
+   * new array when the order or the rows change, and the same one when they do not.
+   *
+   * Every row has one height, that of the highest one drawn, and a cell's text stays
+   * on one line. The row with the focus stays drawn, "select all" goes by the whole
+   * list, and a screen reader hears how many rows there are. Use `layout="fixed"`: columns that fit their content
+   * would change their width while the table scrolls. The browser's own search finds
+   * only the rows that are drawn, only those are printed, and `expandable` does not
+   * work with it.
+   *
+   * `group: true` is for a row that you draw as a `TableGroupRow`. The rows after it
+   * are its members; leave those of a closed group out of the list. */
+  rows?: readonly TableListRow[];
+  /** The height of every row in px, in a table with `rows`, for rows higher than
+   * `size` makes them, such as cells with two `div`s in them, a line each. Without it
+   * the height is measured. */
+  rowHeight?: number;
   /** Enables the sort affordance on header cells that declare a `sortKey`. */
   sortable?: boolean;
   /** Controlled sort state; `null` when nothing is sorted. For several columns
@@ -221,8 +248,9 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
  *
  * It renders every row you give it. With numbers changing 500 times a second it
  * was measured above 60 frames a second at 1,000 rows on an Apple M1 Pro, and at
- * 200 rows with the processor slowed four times. Past that, page or filter the
- * rows. The Live data guide has the conditions and how to keep up (D181).
+ * 200 rows with the processor slowed four times. Past that, give it `rows` and it
+ * draws only those in view (D221), or page or filter them. The Live data guide has
+ * the conditions and how to keep up (D181).
  *
  * `grid` adds the arrow keys and `columns` pinned columns (D220). Without them the
  * table is as it was. */
@@ -232,6 +260,8 @@ export function Table({
   stickyHeader,
   grid = false,
   columns,
+  rows: listRows,
+  rowHeight,
   sortable = false,
   sort = null,
   onSortChange,
@@ -270,6 +300,7 @@ export function Table({
     if (multiSort && !onSortsChange) console.warn("Psi Table: `sorts` is set without `onSortsChange`; sorting will not respond.");
     if (expandable && !onExpandedChange) console.warn("Psi Table: `expandable` is set without `onExpandedChange`; rows will not open.");
     if (selectable && !onSelectionChange) console.warn("Psi Table: `selectable` is set without `onSelectionChange`; selection will not respond.");
+    if (listRows && expandable) console.warn("Psi Table: `rows` and `expandable` do not work together. A row with its detail open is higher than the others, and `rows` places them by one height.");
   }
 
   const node = useRef<HTMLTableElement | null>(null);
@@ -293,8 +324,9 @@ export function Table({
   const [store] = useState(() =>
     createTableStore(selectable || expandable ? readRowIds(children) : [], expandable ? readRowIds(children, true) : []),
   );
+  const list = useMemo(() => (listRows ? readList(listRows) : undefined), [listRows]);
   const sortList = useMemo(() => sorts ?? (sort ? [sort] : NO_SORTS), [sorts, sort]);
-  store.update({ selected, onSelectionChange, expanded, onExpandedChange, sorts: sortList, multiSort, onSortChange, onSortClear, onSortsChange });
+  store.update({ selected, onSelectionChange, expanded, onExpandedChange, sorts: sortList, multiSort, onSortChange, onSortClear, onSortsChange, list });
 
   // Memoised on values, never on the callbacks, so a consumer's inline arrows
   // do not wake every row on every render (D172).
@@ -316,11 +348,26 @@ export function Table({
     }),
     [rowSize, stickyHeader, sortable, sortList, multiSort, sortClears, sortOrderLabel, selectable, selectAllLabel, expandable, expandAll, expandAllLabel],
   );
+  // A list says itself whether it has groups; without one they report themselves.
+  const [groups, setGroups] = useState(0);
+  const joinGroups = useCallback(() => {
+    setGroups((n) => n + 1);
+    return () => setGroups((n) => n - 1);
+  }, []);
+  const tree = grid && (list ? list.hasGroups : groups > 0);
   const rows = useMemo(
-    () => ({ selectable, selectRowLabel, expandable, expandRowLabel, grid }),
-    [selectable, selectRowLabel, expandable, expandRowLabel, grid],
+    () => ({ selectable, selectRowLabel, expandable, expandRowLabel, grid, tree, joinGroups }),
+    [selectable, selectRowLabel, expandable, expandRowLabel, grid, tree, joinGroups],
   );
-  const { before, after, handlers } = useTableGrid(grid, node, store, rest) ?? {};
+  const { setRows, before, after, handlers } = useTableGrid(grid, node, store, rest);
+
+  const body = useRef<HTMLTableSectionElement | null>(null);
+  const outer = useOuterRows(node, body, list);
+  const estimate = rowHeight ?? size ?? 40;
+  const inView = useMemo(
+    () => list && { list, estimate, rowHeight, before: outer.before, body, connect: setRows },
+    [list, estimate, rowHeight, outer.before, setRows],
+  );
 
   const leads = Number(selectable) + Number(expandable);
   const shown = useMemo(() => columns?.filter((c) => c.visible), [columns]);
@@ -328,6 +375,7 @@ export function Table({
   const colgroup = useMemo(() => (shown ? colgroupOf(shown, leads) : null), [shown, leads]);
   const inCaption = colgroup !== null && startsWithCaption(children);
   useColumnWarnings(node, shown, leads);
+  const [pins, setPins] = useState<TablePinsContextValue | null>(null);
 
   return (
     <TableStoreContext.Provider value={store}>
@@ -336,24 +384,31 @@ export function Table({
           {/* A table nested in a cell starts afresh: its row headers are not
               the outer row's (D194). */}
           <TableRowContext.Provider value={undefined}>
-            {before}
-            <table
-              {...(grid && { role: "grid", "aria-multiselectable": selectable || undefined })}
-              {...rest}
-              {...handlers}
-              ref={setRef}
-              className={cls}
-              data-size={rowSize}
-            >
-              {/* The children keep their place, so a list or a width that comes
-                  later does not make the rows afresh. */}
-              {inCaption ? null : colgroup}
-              <TableColgroupContext.Provider value={inCaption ? colgroup : null}>{children}</TableColgroupContext.Provider>
-            </table>
-            {after}
+            <TableListedRowContext.Provider value={undefined}>
+              <TableListContext.Provider value={inView}>
+                <TablePinsContext.Provider value={pins}>
+                  {before}
+                  <table
+                    {...(grid && { role: tree ? "treegrid" : "grid", "aria-multiselectable": selectable || undefined })}
+                    {...(list && { "aria-rowcount": outer.count + list.rows.length })}
+                    {...rest}
+                    {...handlers}
+                    ref={setRef}
+                    className={cls}
+                    data-size={rowSize}
+                  >
+                    {/* The children keep their place, so a list or a width that comes
+                        later does not make the rows afresh. */}
+                    {inCaption ? null : colgroup}
+                    <TableColgroupContext.Provider value={inCaption ? colgroup : null}>{children}</TableColgroupContext.Provider>
+                  </table>
+                  {after}
+                </TablePinsContext.Provider>
+              </TableListContext.Provider>
+            </TableListedRowContext.Provider>
           </TableRowContext.Provider>
           {shown && pinned > 0 && (
-            <TablePins table={node} count={pinned + leads} leads={leads} columns={shown.map((c) => c.id).join("\n")} />
+            <TablePins table={node} count={pinned + leads} leads={leads} columns={shown.map((c) => c.id).join("\n")} onChange={setPins} />
           )}
           <TableStoreSync store={store} />
         </TableRowsContext.Provider>
