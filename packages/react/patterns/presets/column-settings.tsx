@@ -5,10 +5,15 @@ export interface Column {
   id: string;
   /** The column's header. */
   label: string;
+  /** In px, before the person changes it. */
+  width?: number;
+  /** Pinned, before the person changes anything. */
+  pinned?: "start";
 }
 
 /** One column of a person's layout, in display order: what `<Table columns>`
- * takes. Show, hide and move keep its `width` and `pinned`; Default clears them. */
+ * takes, and what its `onColumnsChange` hands back. Show, hide and move keep its
+ * `width` and `pinned`; Default gives it those of `columns`. */
 export type ColumnLayout = TableColumn;
 
 export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
@@ -24,7 +29,12 @@ export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
   const [moved, setMoved] = useState<{ id: string; by: -1 | 1 } | null>(null);
   const movedRow = useRef<HTMLDivElement>(null);
 
-  const defaults: ColumnLayout[] = columns.map((c) => ({ id: c.id, visible: true }));
+  const defaults: ColumnLayout[] = columns.map(({ id, width, pinned }) => ({
+    id,
+    visible: true,
+    ...(width !== undefined && { width }),
+    ...(pinned && { pinned }),
+  }));
   const labelOf = (id: string) => columns.find((c) => c.id === id)?.label ?? id;
 
   // Keep focus on the button that was pressed. At an edge it is disabled, so
@@ -48,7 +58,10 @@ export function ColumnSettingsPattern({ columns, layout, onLayoutChange }: {
   const apply = () => {
     const isDefault =
       draft.length === defaults.length &&
-      draft.every((c, i) => c.id === defaults[i]?.id && c.visible && c.width === undefined && c.pinned === undefined);
+      draft.every((c, i) => {
+        const was = defaults[i];
+        return was && c.id === was.id && c.visible && c.width === was.width && c.pinned === was.pinned;
+      });
     onLayoutChange(isDefault ? null : draft);
     setOpen(false);
   };

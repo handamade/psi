@@ -33,9 +33,9 @@ export function startsWithCaption(children: ReactNode): boolean {
   return isValidElement(first) && first.type === TableCaption;
 }
 
-/** The widths as a `<colgroup>`, or null without any. */
-export function colgroupOf(shown: readonly TableColumn[], leads: number): ReactNode {
-  if (!shown.some((c) => c.width !== undefined)) return null;
+/** The widths as a `<colgroup>`, or null without any, unless they can come. */
+export function colgroupOf(shown: readonly TableColumn[], leads: number, always = false): ReactNode {
+  if (!always && !shown.some((c) => c.width !== undefined)) return null;
   return createElement(
     "colgroup",
     null,
@@ -46,7 +46,7 @@ export function colgroupOf(shown: readonly TableColumn[], leads: number): ReactN
 }
 
 /** Development only: a list that does not say what the table shows. */
-export function useColumnWarnings(table: RefObject<HTMLTableElement | null>, shown: readonly TableColumn[] | undefined, leads: number) {
+export function useColumnWarnings(table: RefObject<HTMLTableElement | null>, shown: readonly TableColumn[] | undefined, leads: number, resizable: boolean) {
   const warned = useRef(new Set<string>());
   useEffect(() => {
     if (process.env.NODE_ENV === "production" || !shown) return;
@@ -61,6 +61,10 @@ export function useColumnWarnings(table: RefObject<HTMLTableElement | null>, sho
     else if (late) warn("late", `the pinned columns are the first ones of \`columns\`; "${late.id}" comes after one that is not pinned, and scrolls with the rest.`);
     const row = table.current?.tHead?.rows[0];
     if (!row) return;
+    const bare = shown.find((c) => c.width === undefined);
+    if (resizable && bare && [...row.cells].some((cell) => cell.colSpan > 1)) {
+      warn("width", `with \`resizableColumns\` and a grouped header every entry of \`columns\` needs a \`width\`; "${bare.id}" has none, and the room that is left goes to it.`);
+    }
     const cells = [...row.cells].reduce((n, cell) => n + cell.colSpan, 0) - leads;
     if (cells !== shown.length) {
       warn("count", `\`columns\` has ${shown.length} visible entries and the header ${cells} columns. They are matched by their place, so leave the checkbox and the open button out of the list and the cells of a hidden column out of the rows.`);

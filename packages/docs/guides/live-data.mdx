@@ -125,6 +125,16 @@ For a wall of price tiles, spread [`useGridKeys()`](/docs/components/grid/) on t
 
 Keep the columns that name a row in sight with `columns` and `pinned: "start"`. Colour a row with `--psi-table-row-bg`; a `background` on the row does not reach its pinned cells.
 
+## Let people arrange the columns
+
+`resizableColumns` gives each header a handle that makes its column wider or narrower, and `movableColumns` lets a person drag a header to another place. Both work with the arrow keys too. Give them `columns` and `onColumnsChange`, store the list you get, and draw your cells in its order:
+
+```tsx
+<Table columns={columns} onColumnsChange={setColumns} resizableColumns movableColumns grid stickyHeader>
+```
+
+No row renders while a width is dragged, so numbers keep coming in meanwhile.
+
 ## Keep up with the data
 
 - **Publish at most once a frame.** Collect the updates that arrive and set state once, in `requestAnimationFrame`. Nobody reads a number that changes 60 times a second, so four times a second is often better for the reader as well.
