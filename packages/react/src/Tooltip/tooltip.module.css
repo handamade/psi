@@ -70,7 +70,17 @@
 @supports (anchor-name: --x) {
   .tooltip {
     /* Until the component closes it, a frame after its trigger left the view. */
-    position-visibility: anchors-visible;
+    position-visibility: anchor-visible;
+  }
+
+  /* The word was `anchors-visible`, and some browsers know only that one. Others
+     log a warning wherever a stylesheet gives it as a value, this block included,
+     and none reads a custom property as a value (D227). */
+  @supports not (position-visibility: anchor-visible) {
+    .tooltip {
+      --_psi-tooltip-visibility: anchors-visible;
+      position-visibility: var(--_psi-tooltip-visibility);
+    }
   }
 
   .top { position-area: top; }

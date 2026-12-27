@@ -42,7 +42,9 @@ test("the line reaches the text and the tags of a struck table cell, not its but
     const [name, command, state, bytes, change] = [...row.children];
     return {
       name: line(name!),
-      text: [command, state, bytes, change].map((cell) => line(cell!)),
+      text: [command, bytes, change].map((cell) => line(cell!)),
+      // Tags with nothing but spaces between them: no line through the spaces (D227).
+      spaces: line(state!),
       status: line(state!.querySelector("[data-psi-status-tag]")!.lastElementChild!),
       tag: line(state!.querySelector("[data-psi-tag]")!.lastElementChild!),
       count: line(state!.querySelector("[class*=count]")!),
@@ -52,7 +54,8 @@ test("the line reaches the text and the tags of a struck table cell, not its but
   });
   expect(cells).toEqual({
     name: "none",
-    text: Array(4).fill("line-through"),
+    text: Array(3).fill("line-through"),
+    spaces: "none",
     status: "line-through",
     tag: "line-through",
     count: "line-through",

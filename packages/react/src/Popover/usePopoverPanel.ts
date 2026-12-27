@@ -7,6 +7,7 @@ import type { InitialFocus, RescueHost } from "../Dialog/useFocusRescue.js";
 import { afterNextFrame } from "../internal/afterNextFrame.js";
 import { focusCaughtBy, handBackFocus, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { isComposing } from "../internal/isComposing.js";
 import { TAB_STOP } from "../internal/focus/tabStop.js";
 import { isPopoverOpen } from "../internal/popup/isPopoverOpen.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
@@ -242,8 +243,7 @@ export function usePopoverPanel({
   const takeEscape = useCallback(
     (event: globalThis.KeyboardEvent | KeyboardEvent) => {
       const panel = panelRef.current;
-      const { isComposing } = "nativeEvent" in event ? event.nativeEvent : event;
-      if (!panel || event.key !== "Escape" || event.defaultPrevented || isComposing) return;
+      if (!panel || event.key !== "Escape" || event.defaultPrevented || isComposing(event)) return;
       if (!isRendered(panel) || isUnderModal(panel)) return;
       // Another popover inside this one takes it.
       if (hasOpenLightDismissPopover(panel) || hasOpenPsiPopover(panel)) return;

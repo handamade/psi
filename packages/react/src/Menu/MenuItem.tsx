@@ -1,6 +1,7 @@
 import { cloneElement, useContext, useEffect, useRef } from "react";
 import type { MouseEvent, ReactNode, Ref } from "react";
 import { joinClass, linkChild, linkLabel, opensElsewhere, useNestedLinkWarning } from "../internal/link/linkChild.js";
+import { useKeptFocus } from "../internal/link/useKeptFocus.js";
 import { useLinkHref } from "../internal/useLinkHref.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { MenuContext } from "./Menu.js";
@@ -59,7 +60,10 @@ export function MenuItem({
   const itemRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   // Without onSelect a single element can only be the link.
   const link = href === undefined ? linkChild(children, onSelect === undefined) : null;
-  const setRef = useMergedRef(itemRef, ref, link?.props.ref as Ref<HTMLButtonElement | HTMLAnchorElement> | undefined);
+  // A disabled router's link is another element than the live one. Menu gives lost
+  // focus to the item now at its place, which can be another one (D227).
+  const setLinkRef = useKeptFocus(ref, link?.props.ref as Ref<HTMLButtonElement | HTMLAnchorElement> | undefined);
+  const setRef = useMergedRef(itemRef, ref);
   // A press can disable its own item, and the browser follows the link after.
   const liveHref = useLinkHref(href, disabled);
   const idle = onSelect === undefined && href === undefined && link === null;
@@ -89,8 +93,7 @@ export function MenuItem({
   if (link && !disabled) {
     return cloneElement(link, {
       ...shared,
-      // Only when asked for: a link of the app's own may not take one.
-      ...(ref ? { ref: setRef } : {}),
+      ref: setLinkRef,
       className: joinClass(link.props.className, styles.item),
       onClick: (event: MouseEvent<HTMLAnchorElement>) => {
         link.props.onClick?.(event);
@@ -100,7 +103,7 @@ export function MenuItem({
   }
   if (href !== undefined || link) {
     return (
-      <a ref={ref as Ref<HTMLAnchorElement>} {...shared} href={link ? undefined : liveHref} target={target} rel={rel} className={styles.item} onClick={follow}>
+      <a ref={setLinkRef} {...shared} href={link ? undefined : liveHref} target={target} rel={rel} className={styles.item} onClick={follow}>
         {link ? linkLabel(link) : children}
       </a>
     );

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Count } from "./Count.js";
+import { Button } from "../Button/Button.js";
+import { Tag } from "../Tag/Tag.js";
 import { Tabs } from "../Tabs/Tabs.js";
 import { TabList } from "../Tabs/TabList.js";
 import { Tab } from "../Tabs/Tab.js";
@@ -78,3 +80,26 @@ function TabAndCaption() {
 
 /** Count is an ordinary inline child of a Tab or a TableCaption, after a space. */
 export const InTabAndCaption: Story = { render: () => <TabAndCaption /> };
+
+/** D227 — an app's own flex row that stretches its items, each beside something
+ * taller. The pill keeps its 16px, at the start of the row as a Tag is. */
+export const InStretchedRow: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 16, justifyItems: "start" }}>
+      {(["stretch", "center", "baseline"] as const).map((align) => (
+        <div key={align} data-align={align} style={{ display: "flex", alignItems: align, gap: 8 }}>
+          <Button variant="outline">Cards</Button>
+          <Tag>Manual</Tag>
+          <Count value={4} tone="attention" label="4 stuck" />
+          <Count value={238} />
+        </div>
+      ))}
+      <div data-align="grid" style={{ display: "grid", gridTemplateColumns: "auto auto auto auto", gap: 8 }}>
+        <Button variant="outline">Cards</Button>
+        <Tag>Manual</Tag>
+        <Count value={4} tone="attention" label="4 stuck" />
+        <Count value={238} />
+      </div>
+    </div>
+  ),
+};

@@ -1,4 +1,4 @@
-import { cloneElement, useCallback, useLayoutEffect, useRef } from "react";
+import { cloneElement, useLayoutEffect, useRef } from "react";
 import type { MouseEvent, ReactNode, Ref } from "react";
 import {
   fillLink,
@@ -8,6 +8,7 @@ import {
   opensElsewhere,
   useNestedLinkWarning,
 } from "../internal/link/linkChild.js";
+import { useKeptFocus } from "../internal/link/useKeptFocus.js";
 import { useLinkHref } from "../internal/useLinkHref.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { panelId, tabId, useTabsContext } from "./Tabs.js";
@@ -57,38 +58,11 @@ export function Tab({ value, children, href, count, disabled = false, className,
   const { registerTab } = ctx;
 
   const link = href === undefined ? linkChild(children) : null;
-  // The link's own ref is kept.
-  const fillRefs = useMergedRef(innerRef, ref, link?.props.ref as Ref<HTMLButtonElement | HTMLAnchorElement> | undefined);
-  // A disabled router's link is another element than the live one (below), so the
-  // focus is handed from the old to the new (D211). React clears a ref just before
-  // it removes the element, which is the last moment the old one has it.
-  const hadFocus = useRef(false);
-  const setRef = useCallback(
-    (el: HTMLButtonElement | HTMLAnchorElement | null) => {
-      const leave = () => {
-        hadFocus.current = innerRef.current?.matches(":focus") ?? false;
-      };
-      // A link that merges refs of its own may drop the cleanup, as React
-      // Router's does, and call with null.
-      if (!el) {
-        leave();
-        fillRefs(null);
-        return;
-      }
-      const clear = fillRefs(el);
-      return () => {
-        leave();
-        clear?.();
-      };
-    },
-    [fillRefs],
+  // The link's own ref is kept, and so is the focus of one that is disabled (D211).
+  const setRef = useKeptFocus(
+    useMergedRef(innerRef, ref),
+    link?.props.ref as Ref<HTMLButtonElement | HTMLAnchorElement> | undefined,
   );
-  useLayoutEffect(() => {
-    const lost = hadFocus.current;
-    hadFocus.current = false;
-    const el = innerRef.current;
-    if (lost && el && el.ownerDocument.activeElement === el.ownerDocument.body) el.focus({ preventScroll: true });
-  });
   const liveHref = useLinkHref(href, disabled);
   useNestedLinkWarning(innerRef, "Tab");
 

@@ -175,6 +175,8 @@ describe("Popover: the keyboard (D198)", () => {
     fireEvent.keyDown(name, { key: "Escape", altKey: true });
     fireEvent.keyDown(name, { key: "Escape", shiftKey: true });
     fireEvent.keyDown(name, { key: "Escape", isComposing: true });
+    // Safari's, after the composition (D227).
+    for (const target of [name, document.body]) fireEvent.keyDown(target, { key: "Escape", keyCode: 229 });
     expect(onClose).not.toHaveBeenCalled();
   });
 

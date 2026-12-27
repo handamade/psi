@@ -1,6 +1,7 @@
 import { createRef } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPortal } from "react-dom";
 import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Count } from "../Count/Count.js";
@@ -139,6 +140,41 @@ describe("Tab as a link (D204)", () => {
     screen.getByRole("button", { name: "Other" }).focus();
     rerender(<>{list(true)}<button>Other</button></>);
     expect(screen.getByRole("button", { name: "Other" })).toHaveFocus();
+  });
+
+  it("hands the tab stop on with the focus, so the list keeps one (D227)", () => {
+    const list = (disabled: boolean) => (
+      <Tabs value="all" onValueChange={() => {}}>
+        <TabList aria-label="Cards">
+          <Tab value="all">All</Tab>
+          <Tab value="blocked" disabled={disabled}><Link to="/b">Blocked</Link></Tab>
+        </TabList>
+      </Tabs>
+    );
+    const { rerender } = render(list(true));
+    screen.getByRole("tab", { name: "All" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Blocked" })).toHaveFocus();
+    rerender(list(false));
+    expect(screen.getByRole("tab", { name: "Blocked" })).toHaveFocus();
+    expect(screen.getAllByRole("tab").map((tab) => tab.tabIndex)).toEqual([-1, 0]);
+  });
+
+  it("keeps the focus in another window's document too (D227)", () => {
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    const doc = frame.contentDocument!;
+    const list = (disabled: boolean) => createPortal(
+      <Tabs value="all" onValueChange={() => {}}>
+        <TabList aria-label="Cards"><Tab value="blocked" disabled={disabled}><Link to="/b">Blocked</Link></Tab></TabList>
+      </Tabs>,
+      doc.body,
+    );
+    const { rerender, unmount } = render(list(false));
+    doc.querySelector<HTMLElement>("[role=tab]")!.focus();
+    rerender(list(true));
+    expect(doc.activeElement).toBe(doc.querySelector("[role=tab]"));
+    unmount();
+    frame.remove();
   });
 
   it("fills its ref and the link's own, and keeps both classes", () => {

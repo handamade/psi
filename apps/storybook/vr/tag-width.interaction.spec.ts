@@ -57,3 +57,33 @@ test("a width of the app's own still wins @interaction", async ({ page }) => {
   });
   expect(all).toEqual([Array(5).fill(320), Array(5).fill(320)]);
 });
+
+test("an attention Count keeps its height in a row that stretches its items (D227) @interaction", async ({ page }) => {
+  await page.goto("/iframe.html?id=components-count--in-stretched-row&globals=theme:light", { waitUntil: "networkidle" });
+  const rows = await page.locator("[data-align]").evaluateAll((all) =>
+    all.map((row) => {
+      const [, tag, pill, bare] = [...row.children].map((el) => el.getBoundingClientRect());
+      const at = row.getBoundingClientRect();
+      return { align: (row as HTMLElement).dataset.align, row: at.height, pill: pill!.height, pillTop: pill!.top - at.top, tagTop: tag!.top - at.top, bare: bare!.height };
+    }),
+  );
+  expect(rows.map((r) => [r.align, r.pill])).toEqual([["stretch", 16], ["center", 16], ["baseline", 16], ["grid", 16]]);
+  // Where a Tag is: at the start. The bare number still fills the row, so it stays in its middle.
+  for (const r of [rows[0]!, rows[3]!]) {
+    expect(r.pillTop).toBe(r.tagTop);
+    expect(r.bare).toBe(r.row);
+  }
+  // An app's own height still wins, and `auto` is the old look.
+  const own = await page.locator('[data-align="stretch"] > *').nth(2).evaluate((el) => {
+    const style = document.createElement("style");
+    style.textContent = ".tall { block-size: 40px } .old { block-size: auto }";
+    document.head.append(style);
+    return ["tall", "old"].map((name) => {
+      el.classList.add(name);
+      const { height } = el.getBoundingClientRect();
+      el.classList.remove(name);
+      return height;
+    });
+  });
+  expect(own).toEqual([40, 32]);
+});

@@ -49,6 +49,7 @@ describe("useEscapeToDismiss (D186)", () => {
     rerender(<Hint onEscape={onEscape} />);
     expect(press(document.body, { key: "Enter" })).toBe(false);
     expect(press(document.body, { key: "Escape", isComposing: true })).toBe(false);
+    expect(press(document.body, { key: "Escape", keyCode: 229 })).toBe(false);
     expect(onEscape).not.toHaveBeenCalled();
   });
 

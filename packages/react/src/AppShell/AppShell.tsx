@@ -3,6 +3,7 @@ import type { HTMLAttributes, MouseEvent as ReactMouseEvent, ReactNode, Ref } fr
 import styles from "./app-shell.module.css";
 import { handBackFocus, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
+import { isComposing } from "../internal/isComposing.js";
 import { activeIn, f6Stops, nextStop, focusNamed } from "./paneCycle.js";
 import { hasOpenModal } from "../Dialog/modalStack.js";
 import { AppShellBannerContext, isNothing } from "./AppShellBannerContext.js";
@@ -398,7 +399,7 @@ export function AppShell({
     if (!doc) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const key = paneRef.current.focusKey;
-      if (!key || e.defaultPrevented || e.isComposing) return;
+      if (!key || e.defaultPrevented || isComposing(e)) return;
       const forward = isKey(e, key);
       if (!forward && !isKey(e, `Shift+${key}`)) return;
       if (/(^|\+)\s*\S$/.test(key) && isTyping(e)) return;
