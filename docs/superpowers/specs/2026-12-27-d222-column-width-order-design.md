@@ -97,6 +97,8 @@ One column dragged for 120 frames, with the layout forced in each. Production bu
 
 The app hears once, on release. No row rendered then either, since these are wrapped in `memo`, as a long table's should be. With 1,000 rows drawn Chromium lays out the whole table in each frame, about 60 frames a second here. Past a few hundred rows use `rows`.
 
+**What the styles cost a page that drags nothing.** The cursor of a drag was first `:root:has(.table[data-psi-table-dragging]) *`, as `Split` has it. With such a rule a browser looks at the whole page again for elements that come, drag or no drag: a chart of 1,000 points, whose hidden table has 1,000 rows, blocked the page for 0.8 s while it loaded, not 0.1 s, and its test ran out of time in Chromium and in Firefox on CI. Now a drag sets the attribute on the page's root as well and takes it off at the end. Against `main`, the median of 3 loads in Chromium: longest script 62 ms and 62 ms, styles 236 ms and 235 ms for that chart; the same for a long table and a small one. The numbers in the table above are from before this change.
+
 ## Compatibility
 
 A table with neither switch is as it was. Three new tokens: `--psi-table-resize-line`, `--psi-table-resize-line-active` and `--psi-table-drag-shadow`, under the header that is dragged.

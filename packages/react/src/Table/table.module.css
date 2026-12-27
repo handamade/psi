@@ -1296,13 +1296,15 @@
   inset-inline-end: 0;
 }
 
-/* The pointer leaves the handle at once, and the table before long: from the attribute,
-   as in Split. Important, over the cursors of what it passes. */
+/* The pointer leaves the handle at once, and the table before long, so the page's root
+   has the attribute too while something is dragged. Not `:root:has(…) *`: with that a
+   browser looks at the whole page again for each element that comes, drag or no drag.
+   Important, over the cursors of what the pointer passes. */
 .table[data-psi-table-dragging] {
   user-select: none;
 }
 
-:root:has(.table[data-psi-table-dragging]) {
+:root[data-psi-table-dragging] {
   user-select: none;
 }
 
@@ -1311,7 +1313,7 @@
   cursor: col-resize !important;
 }
 
-:root:has(.table[data-psi-table-dragging="width"]) * {
+:root[data-psi-table-dragging="width"] * {
   cursor: col-resize !important;
 }
 
@@ -1320,7 +1322,7 @@
   cursor: grabbing !important;
 }
 
-:root:has(.table[data-psi-table-dragging="order"]) * {
+:root[data-psi-table-dragging="order"] * {
   cursor: grabbing !important;
 }
 

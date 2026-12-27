@@ -12,7 +12,7 @@ import { HANDLE, pinnedWidth, placesOf } from "./tableGrid.js";
  * writes to one `<col>`, or to the header cell in hand, and React hears of it once,
  * at the end. So no row renders for a drag, whatever the app does with the list. */
 
-/** On the table while something is dragged: "width" or "order". */
+/** On the table, and on the page's root for the cursor, while something is dragged: "width" or "order". */
 const DRAGGING = "data-psi-table-dragging";
 /** On the header cell in hand. */
 const HELD = "data-psi-table-held";
@@ -188,7 +188,8 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
     const measure = () => {
       for (const one of lined) one.style.setProperty(LINE, `${el.getBoundingClientRect().bottom - one.getBoundingClientRect().top}px`);
     };
-    el.setAttribute(DRAGGING, kind);
+    const root = el.ownerDocument.documentElement;
+    for (const one of [el, root]) one.setAttribute(DRAGGING, kind);
     cell.setAttribute(HELD, "");
     measure();
     // A narrower column can make rows higher.
@@ -201,7 +202,7 @@ export function createColumnTools(table: () => HTMLTableElement | null): ColumnT
       },
       end() {
         sizes?.disconnect();
-        el.removeAttribute(DRAGGING);
+        for (const one of [el, root]) one.removeAttribute(DRAGGING);
         cell.removeAttribute(HELD);
         for (const one of lined) one.style.removeProperty(LINE);
       },

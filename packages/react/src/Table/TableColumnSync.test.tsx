@@ -254,6 +254,7 @@ describe("Dragging a width", () => {
     );
     pointer(handle("Pair"), "pointerdown", { clientX: 100 });
     pointer(window, "pointermove", { clientX: 130 });
+    expect(document.documentElement).toHaveAttribute("data-psi-table-dragging", "width");
     // A native dialog closes unless the default is prevented.
     expect(press("Escape")).toBe(false);
     expect(col().style.width).toBe("100px");
@@ -661,6 +662,8 @@ describe("Headers that come, go and change", () => {
     pointer(handle("Pair"), "pointerdown", { clientX: 100 });
     pointer(window, "pointermove", { clientX: 130 });
     unmount();
+    // Else the page would keep the cursor of a drag.
+    expect(document.documentElement).not.toHaveAttribute("data-psi-table-dragging");
     pointer(window, "pointerup", { clientX: 140 });
     expect(reports).toHaveLength(0);
   });
