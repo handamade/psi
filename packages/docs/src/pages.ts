@@ -92,7 +92,7 @@ export const tokenPages: TokenPage[] = [
   { slug: "layout", title: "Layout", covers: ["scales.layout", "scales.elevation"] },
 ];
 
-export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "overlays", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices", "forms", "shortcuts"] as const;
+export const GUIDE_ORDER = ["installation", "theming", "dark-mode", "ai", "sizes-and-variants", "ui-sdk", "overlays", "focus", "own-controls", "live-data", "numbers", "app-frame", "remember-choices", "forms", "shortcuts", "arrow-keys"] as const;
 export type GuideId = (typeof GUIDE_ORDER)[number];
 export const GUIDE_LABELS: Record<GuideId, string> = {
   installation: "Installation",
@@ -110,4 +110,5 @@ export const GUIDE_LABELS: Record<GuideId, string> = {
   "remember-choices": "Remember theme and density",
   forms: "Forms",
   shortcuts: "Keyboard shortcuts",
+  "arrow-keys": "Arrow keys between tiles",
 };

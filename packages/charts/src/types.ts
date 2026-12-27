@@ -80,7 +80,7 @@ export interface ChartProps {
   x: string;
   /** 1 to 6 value columns, drawn in order as series 1 to 6. A seventh warns in development and is drawn muted. */
   series: string[];
-  /** A display name per column key. Otherwise the key in sentence case. */
+  /** A display name per column key: a series', and the `x` column's, which heads the table's first column. Otherwise the key in sentence case. Changed in 0.51.0: a name for `x` was ignored. */
   labels?: Record<string, string>;
   /** A column drawn after the series in --psi-chart-muted, labelled "Other" unless `labels` names it. Psi never sums it for you. */
   other?: string;

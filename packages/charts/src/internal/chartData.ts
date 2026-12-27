@@ -8,9 +8,9 @@ export function tableKeys(props: { x: string; series: string[]; other?: string; 
   return [props.x, ...props.series, ...(props.other ? [props.other] : []), ...(props.compare ? [props.compare] : [])];
 }
 
-/** Column key to the label the chart shows for it. */
-export function tableLabels(specs: SeriesSpec[]): Record<string, string> {
-  return Object.fromEntries(specs.map((s) => [s.key, s.label]));
+/** Column key to the label the chart shows for it, and to the caller's own for the category (D239). */
+export function tableLabels(specs: SeriesSpec[], labels?: Record<string, string>): Record<string, string> {
+  return { ...labels, ...Object.fromEntries(specs.map((s) => [s.key, s.label])) };
 }
 
 /** A category's title: its formatted value, plus " (so far)" or " (part)" when its bucket is incomplete. */

@@ -43,6 +43,23 @@ test("Tab stops once for all the prices, and once at each amount @interaction", 
   expect((await stops()).filter((s) => !s!.startsWith("Amount"))).toEqual(["Sell USD/JPY"]);
 });
 
+test("Tab goes from an amount to a price of the same tile, and back @interaction", async ({ page, browserName }) => {
+  // WebKit's Tab passes buttons by, as Safari's does on a Mac.
+  test.skip(browserName === "webkit");
+  await open(page);
+  await page.getByLabel("Amount in GBP/USD").click();
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Sell GBP/USD");
+  await press(page, "ArrowRight", "Shift+Tab");
+  expect(await label(page)).toBe("Amount in GBP/USD");
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Buy GBP/USD");
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Amount in USD/JPY");
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Sell USD/JPY");
+});
+
 test("a tile that goes leaves the focus on the group, and the next arrow goes on from its place @interaction", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Take GBP/USD away" }).click();

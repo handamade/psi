@@ -32,7 +32,8 @@ before anything changed. D239 was checked free on `main` and every remote branch
 - One stop for the whole wall means that *Tab* from an amount went to the next tile's amount, or to the button used last, wherever that was.
 - New option `tile`, a selector for the box around one tile: `useGridKeys({ tile: "[data-tile]" })`. When a field or another control that keeps its own
   stop takes the focus, the wall's stop moves into that tile: to the item after the field, or the first one when none comes after.
-- When the stop is already in that tile it stays, so a person who chose *Sell* there comes back to *Sell*.
+- When the stop is already in that tile, after the field, it stays: a person who pressed *Buy* there comes back to *Buy*. One before the field moves on,
+  because *Tab* would pass it.
 - Without `tile` nothing changes: Psi cannot tell a tile from a row of a layout by itself, and guessing would move the stop of walls that work today.
 - *Shift+Tab* from the price goes back to the field, because the browser's own order is kept. No key is taken over.
 - **A guide of its own**, "Arrow keys between tiles": when to use it, the names it needs, `items`, `tile`, and what is left to the app. The API stays on the

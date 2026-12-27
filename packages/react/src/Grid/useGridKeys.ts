@@ -10,6 +10,12 @@ export interface UseGridKeysOptions {
    * field or a `Select`. Read once, on the first render.
    * @default 'button, a[href], [role="button"], [role="link"]' */
   items?: string;
+  /** A CSS selector for the box around one tile (D239), for tiles with a field in them:
+   * `"[data-tile]"`. While a field, or another control with a Tab stop of its own, has
+   * the focus, the wall's stop is in the same tile: Tab goes from an amount to that
+   * tile's price, to the button after the field or the one used last there. Without it
+   * Tab goes to the button used last on the whole wall. Read once, on the first render. */
+  tile?: string;
 }
 
 /** Spread it on the element around the tiles. */
@@ -53,7 +59,7 @@ function rowsOf(items: HTMLElement[]): Placed[][] {
   return rows;
 }
 
-function createGridKeys(selector: string): GridKeysProps {
+function createGridKeys(selector: string, tile: string | undefined): GridKeysProps {
   let root: HTMLElement | null = null;
   /** The one item Tab stops at, and its place among them. */
   let current: HTMLElement | null = null;
@@ -155,6 +161,19 @@ function createGridKeys(selector: string): GridKeysProps {
     }
   };
 
+  /** The stop comes to the tile of a control that is not an item: where Tab goes next,
+   * so after it where there is one. */
+  const comeTo = (control: Element) => {
+    const box = tile === undefined ? null : control.closest(tile);
+    if (!root || !box || box === root || !root.contains(box)) return;
+    const here = items().filter((el) => box.contains(el));
+    const after = here.filter((el) => control.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const among = after.length > 0 ? after : here;
+    if (among.length === 0 || (current && among.includes(current))) return;
+    current = among[0];
+    sync();
+  };
+
   const press = (event: KeyboardEvent<HTMLElement>) => {
     const from = event.target as HTMLElement;
     const move = gridMove(event, false);
@@ -204,7 +223,7 @@ function createGridKeys(selector: string): GridKeysProps {
 
     onFocus(event) {
       aim = null;
-      if (!had.has(event.target)) return;
+      if (!had.has(event.target)) return comeTo(event.target);
       focused = event.target;
       current = event.target;
       sync();
@@ -235,12 +254,14 @@ function createGridKeys(selector: string): GridKeysProps {
  *
  * The keys go to buttons and links. A field or a `Select` uses the arrow keys itself
  * and keeps its own Tab stop. For fewer, pass a CSS selector:
- * `useGridKeys({ items: "[data-tile]" })`; what it leaves out keeps its Tab stop too.
+ * `useGridKeys({ items: "[data-price]" })`; what it leaves out keeps its Tab stop too.
+ * When a tile has a field, name the box around a tile with `tile`, and Tab goes from the
+ * field to the buttons of the same tile. The guide "Arrow keys between tiles" shows both.
  *
  * It sets no role and never renders your tiles. When the tile with the focus goes away,
  * or its button is disabled, the element around them takes the focus and the next arrow
  * goes on from the same place. For a ref of your own as well, call the one it returns from yours. */
-export function useGridKeys({ items = ITEMS }: UseGridKeysOptions = {}): GridKeysProps {
-  const [props] = useState(() => createGridKeys(items));
+export function useGridKeys({ items = ITEMS, tile }: UseGridKeysOptions = {}): GridKeysProps {
+  const [props] = useState(() => createGridKeys(items, tile));
   return props;
 }

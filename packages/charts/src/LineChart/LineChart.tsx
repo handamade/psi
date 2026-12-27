@@ -159,7 +159,7 @@ export function LineChart(props: LineChartProps) {
   };
 
   const table = (
-    <TableView data={data} label={label} formats={formats} partialLabels={words.partialLabels} keys={tableKeys(props)} labels={tableLabels(specs)} />
+    <TableView data={data} label={label} formats={formats} partialLabels={words.partialLabels} keys={tableKeys(props)} labels={tableLabels(specs, props.labels)} />
   );
 
   return (

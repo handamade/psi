@@ -116,6 +116,19 @@ describe("what a candle says (D224)", () => {
     await read("{Home}");
     expect(spoken()).toContain("Plus, Eröffnung");
   });
+  it("names its columns from `labels`, which wins over `candleLabels` for a price (D239)", async () => {
+    render(<CandlestickChart {...shapes} labels={{ at: "Time", close: "Last" }} candleLabels={{ close: "Slot", open: "Open bid" }} />);
+    await read("{Home}");
+    expect(spoken()).toMatch(/Open bid 10.*Last 10/);
+    expect(tip()).toHaveTextContent("Last");
+    await userEvent.click(screen.getByRole("tab", { name: "Table" }));
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Time", "Open bid", "High", "Low", "Last"]);
+  });
+  it("heads the time column with its key when nothing names it", async () => {
+    render(<CandlestickChart {...shapes} />);
+    await userEvent.click(screen.getByRole("tab", { name: "Table" }));
+    expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("At");
+  });
   it("is in the table under the same words, with the missing prices as such", async () => {
     render(<CandlestickChart {...shapes} />);
     await userEvent.click(screen.getByRole("tab", { name: "Table" }));

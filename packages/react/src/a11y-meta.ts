@@ -171,7 +171,7 @@ export const a11yMeta: Record<string, A11yEntry> = {
   },
   Grid: {
     keyboard: [
-      { keys: "Tab", behavior: "Skipped — Grid itself is not focusable; focus moves through its items in source order. With useGridKeys (D220): one stop, at the button or link used last; fields keep a stop of their own." },
+      { keys: "Tab", behavior: "Skipped — Grid itself is not focusable; focus moves through its items in source order. With useGridKeys (D220): one stop, at the button or link used last; fields keep a stop of their own, and with its `tile` option (D239) Tab goes from a field to a button of the same tile." },
       { keys: "With useGridKeys: arrow keys", behavior: "To the next button or link that way, as they are seen on the screen. Up and down keep to their column through a short row." },
       { keys: "With useGridKeys: Home / End, Ctrl+Home / Ctrl+End", behavior: "The ends of the row; the first and the last of all." },
       { keys: "With useGridKeys: Page Up / Page Down", behavior: "As many rows as fit in the view." },

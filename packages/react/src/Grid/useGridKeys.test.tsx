@@ -111,6 +111,81 @@ describe("useGridKeys", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  // D239. Each tile: a field, two buttons.
+  describe("with `tile`, the Tab stop is in the tile whose field has the focus", () => {
+    const fielded = (n: number) => (
+      <section data-tile="">
+        <button data-n={n * 3}>help {n}</button>
+        <input aria-label={`Amount ${n}`} />
+        <button data-n={n * 3 + 1}>sell {n}</button>
+        <button data-n={n * 3 + 2}>buy {n}</button>
+      </section>
+    );
+    const field = (n: number) => screen.getByLabelText(`Amount ${n}`);
+    const buttons = () => stops().filter(Boolean);
+    const focus = (el: HTMLElement) => act(() => el.focus());
+
+    it("not without it: the stop stays at the button used last", () => {
+      render(<Wall ids={[0, 1, 2]} tile={fielded} />);
+      focus(field(1));
+      expect(buttons()).toEqual(["help 0"]);
+    });
+
+    it("keeps the one used last in that tile, and goes on with the arrows from there", () => {
+      render(<Tiled ids={[0, 1, 2]} />);
+      expect(buttons()).toEqual(["help 0"]);
+      focus(field(1));
+      expect(buttons()).toEqual(["sell 1"]);
+      start("buy 1");
+      focus(field(1));
+      expect(buttons()).toEqual(["buy 1"]);
+      focus(field(2));
+      expect(buttons()).toEqual(["sell 2"]);
+      start("sell 2");
+      press("ArrowUp");
+      expect(now()).toBe("sell 1");
+    });
+
+    it("goes past a button before the field, which Tab would not reach", () => {
+      render(<Tiled ids={[0, 1]} />);
+      start("help 0");
+      focus(field(0));
+      expect(buttons()).toEqual(["sell 0"]);
+    });
+
+    it("takes the first of the tile when no button comes after the field", () => {
+      render(<Tiled ids={[0, 1]} last />);
+      focus(field(1));
+      expect(buttons()).toEqual(["sell 1"]);
+    });
+
+    it("leaves the stop where it is for a field in no tile, or in one without a button that works", () => {
+      render(<Tiled ids={[0, 1]} off={1} outside />);
+      focus(field(0));
+      focus(field(1));
+      expect(buttons()).toEqual(["sell 0"]);
+      focus(screen.getByLabelText("Filter"));
+      expect(buttons()).toEqual(["sell 0"]);
+    });
+
+    function Tiled({ ids, last = false, off, outside = false }: { ids: number[]; last?: boolean; off?: number; outside?: boolean }) {
+      return (
+        <Grid {...useGridKeys({ tile: "[data-tile]" })} role="group" aria-label="Prices">
+          {outside && <input aria-label="Filter" />}
+          {ids.map((n) => (
+            <section key={n} data-tile="">
+              {!last && <button data-n={n * 3} disabled={n === off}>help {n}</button>}
+              {!last && <input aria-label={`Amount ${n}`} />}
+              <button data-n={n * 3 + 1} disabled={n === off}>sell {n}</button>
+              <button data-n={n * 3 + 2} disabled={n === off}>buy {n}</button>
+              {last && <input aria-label={`Amount ${n}`} />}
+            </section>
+          ))}
+        </Grid>
+      );
+    }
+  });
+
   it("leaves a field its own Tab stop and its own keys", () => {
     render(<Wall ids={[0, 1]} tile={(n) => <><input aria-label={`Amount ${n}`} /><button data-n={n}>{n}</button></>} />);
     expect(stops()).toEqual(["", "0", ""]);

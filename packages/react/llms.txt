@@ -56,7 +56,7 @@
 - `<Grid minColumnWidth={240} gap={4|8|12|16|24|32} stretch as="div|ul|ol">`: equal columns that wrap, for cards, tiles and short columns of text. As many columns of at least `minColumnWidth` px as fit share the width; the items of a row share one height; a grid narrower than one column has one, as wide as itself, so it never overflows. It follows its own width: write no breakpoints. Defaults 240 and 16.
 - A list of things is `as="ul"`, or `as="ol"` when the order matters, with each item in an `<li>`; a Card or Panel alone in its `<li>` fills the height of the row. No markers are drawn, and it takes an `aria-label`.
 - With fewer items than columns, the end of the row stays empty. `stretch` shares the whole row between them: use it for columns of text, not for cards a filter can remove.
-- A wall of tiles with buttons (D220): `<Grid {...useGridKeys()} role="group" aria-label="Prices">` makes it one Tab stop with the arrow keys between its buttons and links, by where they are on the screen. Fields keep their own Tab stop. For rows and columns of data use `<Table grid>`.
+- A wall of tiles with buttons (D220): `<Grid {...useGridKeys()} role="group" aria-label="Prices">` makes it one Tab stop with the arrow keys between its buttons and links, by where they are on the screen. Fields keep their own Tab stop; with a field in each tile pass `tile: "[data-tile]"`, the box around one, and Tab goes from it to that tile's buttons (D239). For rows and columns of data use `<Table grid>`.
 - Headline figures are the `summary-tiles` pattern: Grid of Cards. For one column, or a row of tags or buttons, use `Stack`.
 
 ## Panel

@@ -17,6 +17,12 @@ const spend: LineChartProps = { data: monthlySpend, label: "Spending", x: "month
 const six: LineChartProps = { data: sevenSeries, label: "Spending", x: "week", series: ["a", "b", "c", "d", "e", "f"], locale: "en", width: 640 };
 
 describe("LineChart", () => {
+  it("heads its table with the caller's name for `x`, and for a series (D239)", async () => {
+    render(<LineChart {...spend} labels={{ month: "Billing month", rent: "Flat" }} />);
+    await userEvent.click(screen.getByRole("tab", { name: "Table" }));
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Billing month", "Flat", "Food", "Travel"]);
+  });
+
   it("draws one line per series, in order, each with its slot", () => {
     render(<LineChart {...spend} />);
     const lines = Array.from(document.querySelectorAll("path.line.stroke"));

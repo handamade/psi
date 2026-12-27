@@ -1,0 +1,88 @@
+---
+title: Arrow keys between tiles
+description: How a wall of price tiles or a board of cards gets one Tab stop and the arrow keys, where Tab goes from a field in a tile, and what stays yours.
+order: 16
+---
+
+Twelve price tiles with two buttons each are twenty-four presses of Tab to get past. `useGridKeys` makes them one stop: Tab goes to the button used last, and the arrow keys go from there to the next one by where it is on the screen.
+
+## When to use it
+
+| What you have | Take |
+| --- | --- |
+| Tiles or cards with buttons, that wrap as the window gets narrower | `useGridKeys` |
+| Rows and columns of data | [`<Table grid>`](/docs/components/table/), with the same keys |
+| A few buttons in a row | Nothing: Tab is enough |
+| Tiles that only show something | Nothing: there is nothing to go to |
+
+## Spread it on the element around the tiles
+
+Give that element a `role` and a name. The hook sets neither.
+
+```tsx
+import { Button, Card, Grid, Price, Stack, Text, useGridKeys } from "@handamade/psi-react";
+
+function Prices({ quotes }: { quotes: Quote[] }) {
+  const keys = useGridKeys();
+  return (
+    <Grid {...keys} role="group" aria-label="Prices" minColumnWidth={240}>
+      {quotes.map((q) => (
+        <Card key={q.pair}>
+          <Text weight="medium">{q.pair}</Text>
+          <Stack direction="row" gap={8}>
+            <Button variant="sell" caption="Sell"><Price value={q.bid} decimals={5} /></Button>
+            <Button variant="buy" caption="Buy"><Price value={q.ask} decimals={5} /></Button>
+          </Stack>
+        </Card>
+      ))}
+    </Grid>
+  );
+}
+```
+
+| Keys | What they do |
+| --- | --- |
+| Arrow keys | The next button that way, as it is seen. Up and Down keep to their column through a short row |
+| Home and End | The ends of the row |
+| Ctrl+Home and Ctrl+End | The first and the last of all |
+| Page Up and Page Down | As many rows as fit in the view |
+
+## A field in each tile
+
+A field uses the arrow keys itself, so it keeps a Tab stop of its own. With an amount in every tile, Tab would go from one amount to the next and pass the prices by. Name the box around a tile with `tile`, and Tab goes from a field to the buttons of the same tile:
+
+```tsx
+const keys = useGridKeys({ tile: "[data-tile]" });
+```
+
+```tsx
+<Card key={q.pair} data-tile="">
+  <Input aria-label={`Amount in ${q.pair}`} />
+  <Button aria-label={`Sell ${q.pair}`}>…</Button>
+  <Button aria-label={`Buy ${q.pair}`}>…</Button>
+</Card>
+```
+
+- It goes to the button after the field, or to the one used last among them.
+- Shift+Tab goes back to the field.
+- In Safari, Tab passes every button on a page by until the person turns that on in its settings. That is Safari's, and the arrow keys work there all the same.
+
+## Fewer things to go to
+
+The keys go to every button and link. To leave some out, such as a help button in each tile, name the ones you want. What you leave out keeps its own Tab stop.
+
+```tsx
+const keys = useGridKeys({ items: "[data-price]" });
+```
+
+Both selectors are read once, on the first render.
+
+## What stays yours
+
+- **Names.** A screen reader hears the button and not the tile around it, so `Sell GBP/USD` and not `Sell`.
+- **A steady order.** Keep a tile in its place while people work: one that moves as a hand reaches for it is a wrong order.
+- **Your own keys.** A handler on a parent hears what the hook left alone. For a `ref` of your own, call the one it returns from yours.
+
+When the tile with the focus goes away, or its button is disabled, the element around the tiles takes the focus. The next arrow goes on from the same place, so a key pressed a moment too late does nothing to another price.
+
+The types are on the [Grid](/docs/components/grid/) page. For a feed of numbers in the tiles, see [Live data](/docs/get-started/live-data/).
