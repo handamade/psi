@@ -38,13 +38,23 @@ A column: its key, and how its cells are written. The rest of it is `psi-react`'
 |---|---|---|---|---|
 | `key` | `string` | — | yes | The cells' key in each row. |
 | `kind` | `"label" \| "time" \| "money" \| "count" \| "rate" \| "percent"` | — | yes | `money` is in integer minor units, `percent` in points (12.5 is 12.5%). `rate` is a number with set places, such as an exchange rate. |
-| `showTimeZone` | `boolean` | — | no | For "time": the zone's short name after a time within a day, as in "2 Mar 2026, 14:05 GMT". It is in the tooltip, the spoken line and the table, not on the axis. The zone is the one that places the time: `timeZone`, then `PsiProvider`'s, then UTC. A clock time without an offset gets none. `useFormat` does not read this field. |
 | `currency` | `string` | — | no | ISO 4217 code. Required for "money": Psi does not guess a currency. |
 | `decimals` | `number \| readonly [number, number]` | — | no | Decimal places: a number, or `[least, most]`. Unset: money has its currency's, a count up to 3, a rate 4 and a percent 1. |
 | `notation` | `"standard" \| "compact" \| "short"` | standard | no | For large numbers. `compact` is the locale's own ("€1.3m", "1,3 Mio. €"). `short` is the shorthand traders write ("+5.00m", "250k"). It has no places for thousands and two above. |
 | `signed` | `boolean` | — | no | Always show + or −, and neither on zero (a change). |
 | `grain` | `"second" \| "minute" \| "hour" \| "day" \| "week" \| "month" \| "year"` | — | no | For "time". Unset: what the value itself is written to. |
 | `timeZone` | `string` | — | no | For "time", an IANA name such as "Europe/London". It moves only a value that names an instant: one with `Z` or an offset, or milliseconds since 1970. Unset: `PsiProvider`'s, then UTC. |
+| `showTimeZone` | `boolean` | — | no | For "time": the zone's short name after a time within a day, as in "2 Mar 2026, 14:05 GMT". It is the zone that places the time: `timeZone`, then `PsiProvider`'s, then UTC, and it changes with the clock: BST in summer. A date gets none, nor does a clock time without an offset. |
+
+### WeeklyHours
+
+Hours that are closed every week, on the time column's clock: `{ from: "17:00", to: "08:00" }` is every night, `{ days: [6, 0] }` every weekend, and `[{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }]` from Friday 17:00 to Sunday 17:00. They follow the clock when it changes. Spans that touch are one.
+
+| Field | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `days` | `readonly number[]` | — | no | The days it starts on, 0 for Sunday to 6 for Saturday. Unset: every day. |
+| `from` | `string` | — | no | When it closes, as "17:00". Unset: where the day begins. |
+| `to` | `string` | — | no | When it opens again, as "08:00": on the next day when it is not after `from`. Unset: where the day ends. |
 
 ### Example
 
@@ -79,5 +89,5 @@ Draws only with `--psi-chart-*` tokens: `--psi-chart-series-1` … `-6` in order
 - Past six categories, group the rest as Other in --psi-chart-muted, or label marks directly. Colour alone does not tell more than six apart.
 - --psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison, Other and de-emphasised marks: it clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue; --psi-chart-surface for the ring around a dot.
 - The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check the contrast yourself.
-- The charts package, @handamade/psi-charts, draws BarChart, LineChart, Sparkline, Stat and ChartTable with these tokens only. A page that draws charts imports @handamade/psi-charts/styles after the five stylesheets.
+- The charts package, @handamade/psi-charts, draws BarChart, LineChart, CandlestickChart, Sparkline, Stat and ChartTable with these tokens only. A page that draws charts imports @handamade/psi-charts/styles after the five stylesheets.
 - Psi's React parts for a chart's frame: TabsBar puts the title beside the Chart/Table switch, PointTooltip shows a point's values and speaks them through announce, and Meter shows one value against a limit or a goal.

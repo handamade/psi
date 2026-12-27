@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Column, TimeSpan, TypedTable } from "../types";
+import type { Column, TimeSpan, TypedTable, WeeklyHours } from "../types";
 import { readTimes, timeScale } from "./timeScale";
 
 const HOUR = 3_600_000;
@@ -7,7 +7,7 @@ const iso = (day: number, hour: number, minute = 0) => new Date(Date.UTC(2026, 2
 const day = (d: number, hours = 10) => Array.from({ length: hours }, (_, h) => iso(d, 8 + h));
 const night = (d: number): TimeSpan => ({ from: iso(d, 18), to: iso(d + 1, 8) });
 
-function read(cells: (string | number | null)[], options: { closed?: TimeSpan[]; column?: Partial<Column>; zone?: string } = {}) {
+function read(cells: (string | number | null)[], options: { closed?: (TimeSpan | WeeklyHours)[]; column?: Partial<Column>; zone?: string } = {}) {
   const column: Column = { key: "t", kind: "time", ...options.column };
   const data: TypedTable = { columns: [column], rows: cells.map((t) => ({ t })) };
   return readTimes(data, "t", column, { locale: "en-GB", timeZone: options.zone }, options.closed);
@@ -74,7 +74,7 @@ describe("what cannot be placed is evenly spaced, and says why", () => {
   it("a column that is no time within a day", () => {
     const month = read(["2026-01", "2026-02"]);
     expect(month.times).toBeNull();
-    expect(texts(month.warnings)).toEqual([expect.stringContaining('spacing="time" needs times within a day, and column "t" has none')]);
+    expect(texts(month.warnings)).toEqual([expect.stringContaining('spacing="time" needs days, or times within a day, and column "t" has neither')]);
     expect(read(["a"], { column: { kind: "label" } }).warnings).toHaveLength(1);
   });
   it("rows out of order", () => {
@@ -157,4 +157,135 @@ it("a clock's reading and its instant lead to each other, over a clock change", 
   // 01:30 did not happen.
   expect(toInstant(Date.UTC(2026, 2, 29, 1, 30))).toBeNull();
   expect(toWall(Date.UTC(2026, 2, 29, 11))).toBe(Date.UTC(2026, 2, 29, 12));
+});
+
+describe("days (D224)", () => {
+  const date = (t: number) => new Date(t).toISOString().slice(0, 10);
+  /** Weekdays from Monday 2 March 2026, `weeks` of them. */
+  const weekdays = (weeks: number, without: string[] = []) =>
+    Array.from({ length: weeks * 7 }, (_, d) => Date.UTC(2026, 2, 2 + d)).filter((t) => ![0, 6].includes(new Date(t).getUTCDay())).map(date).filter((d) => !without.includes(d));
+  const weekend: WeeklyHours = { days: [6, 0] };
+  const pitches = (scale: ReturnType<typeof draw>, n: number) => Array.from({ length: n - 1 }, (_, i) => scale.at(i + 1) - scale.at(i));
+
+  it("stand at their date, so a weekend without rows is a gap", () => {
+    const scale = draw(weekdays(2), 120);
+    expect(scale.slot).toBeCloseTo(10);
+    expect(scale.at(5) - scale.at(4)).toBeCloseTo(30);
+    expect([4, 5].map(scale.joined)).toEqual([true, false]);
+  });
+  it("leave out a weekend whole: Friday stands beside Monday, the line runs on and nothing is marked", () => {
+    const scale = draw(weekdays(3), 150, { closed: [weekend] });
+    for (const pitch of pitches(scale, 15)) expect(pitch).toBeCloseTo(10);
+    expect(scale.slot).toBeCloseTo(10);
+    expect(Array.from({ length: 14 }, (_, i) => scale.joined(i + 1))).toEqual(Array(14).fill(true));
+    expect(scale.marks).toEqual([]);
+  });
+  it("keep a weekday without a row as a gap, and leave out a holiday the app lists", () => {
+    const cells = weekdays(3, ["2026-03-11"]);
+    const gap = draw(cells, 150, { closed: [weekend] });
+    expect(gap.at(7) - gap.at(6)).toBeCloseTo(20);
+    expect(gap.joined(7)).toBe(false);
+    const holiday = draw(cells, 140, { closed: [weekend, { from: "2026-03-11", to: "2026-03-12" }] });
+    expect(holiday.at(7) - holiday.at(6)).toBeCloseTo(10);
+    expect(holiday.joined(7)).toBe(true);
+  });
+  it("count whole days only: hours add up to them, a night does not", () => {
+    const fx: WeeklyHours[] = [{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }];
+    const scale = draw(weekdays(2), 110, { closed: fx });
+    expect(scale.at(5) - scale.at(4)).toBeCloseTo(20);
+    expect(read(weekdays(1), { closed: [{ from: "17:00", to: "08:00" }] }).times!.closed).toEqual([]);
+  });
+  it("a special Saturday with a row is drawn, and Sunday is still left out", () => {
+    const scale = draw([...weekdays(1), "2026-03-07", "2026-03-09"], 70, { closed: [weekend] });
+    for (const pitch of pitches(scale, 7)) expect(pitch).toBeCloseTo(10);
+  });
+  it("are all as wide, over the nights the clock changes too", () => {
+    const cells = Array.from({ length: 10 }, (_, d) => Date.UTC(2026, 2, 25 + d, 12));
+    const scale = draw(cells, 100, { column: { grain: "day", timeZone: "Europe/London" } });
+    for (const pitch of pitches(scale, 10)) expect(pitch).toBeCloseTo(10);
+  });
+  it("say what is wrong with the closed days", () => {
+    const say = (closed: (TimeSpan | WeeklyHours)[]) => texts(read(weekdays(2), { closed }).warnings);
+    expect(say([{ days: [1, 2] }])).toEqual([expect.stringContaining("a row on every one of their days")]);
+    expect(say([{ from: "2026-03-10", to: "2026-03-11" }])).toEqual([expect.stringContaining("row 6 is inside")]);
+    expect(say([{ days: [7] }])).toEqual([expect.stringContaining("cannot be read")]);
+    expect(say([weekend, { from: "2026-12-25", to: "2026-12-26" }])).toEqual([]);
+  });
+});
+
+describe("hours closed every week (D224)", () => {
+  const zoned = { timeZone: "Europe/London" };
+  /** 08:00 to 16:00 on London's clock on each date, `ahead` hours from UTC. */
+  const session = (month: number, d: number, ahead: number) => Array.from({ length: 9 }, (_, h) => Date.UTC(2026, month, d, 8 + h - ahead));
+  const night: WeeklyHours = { from: "17:00", to: "08:00" };
+  const at = (spans: { from: number; to: number }[]) => spans.map((s) => [s.from, s.to].map((t) => new Date(t).toISOString().slice(5, 16)));
+
+  it("follow the clock over the change to summer time", () => {
+    // Friday 27 and Monday 30 March: the clocks go forward on the 29th.
+    const { times, warnings } = read([...session(2, 26, 0), ...session(2, 27, 0), ...session(2, 30, 1), ...session(2, 31, 1)], { column: zoned, closed: [night, { days: [6, 0] }] });
+    expect(warnings).toEqual([]);
+    expect(at(times!.closed)).toEqual([["03-26T17:00", "03-27T08:00"], ["03-27T17:00", "03-30T07:00"], ["03-30T16:00", "03-31T07:00"]]);
+  });
+  it("and over the change back", () => {
+    const { times } = read([...session(9, 23, 1), ...session(9, 26, 0)], { column: zoned, closed: [night, { days: [6, 0] }] });
+    expect(at(times!.closed)).toEqual([["10-23T16:00", "10-26T08:00"]]);
+  });
+  it("a time that comes twice is the first of the two, and one that is skipped is the moment of the change", () => {
+    const hours = (month: number, d: number) => Array.from({ length: 30 }, (_, h) => Date.UTC(2026, month, d, h - 6)).filter((_, h) => h < 5 || h > 8);
+    const spring = read(hours(2, 29), { column: zoned, closed: [{ days: [6], from: "23:30", to: "01:30" }] });
+    expect(at(spring.times!.closed)).toEqual([["03-28T23:30", "03-29T01:00"]]);
+    // New York and London read the same rule, west and east of Greenwich.
+    const autumn = (timeZone: string, month: number, d: number) =>
+      at(read([Date.UTC(2026, month, d, -6), Date.UTC(2026, month, d, 20)], { column: { grain: "hour", timeZone }, closed: [{ days: [0], from: "01:30", to: "03:00" }] }).times!.closed);
+    expect(autumn("Europe/London", 9, 25)).toEqual([["10-25T00:30", "10-25T03:00"]]);
+    expect(autumn("America/New_York", 10, 1)).toEqual([["11-01T05:30", "11-01T08:00"]]);
+  });
+  it("cut a foreign-exchange weekend in one, from Friday to Sunday 17:00 in New York", () => {
+    const cells = [...Array.from({ length: 6 }, (_, h) => Date.UTC(2026, 2, 13, 16 + h)), ...Array.from({ length: 6 }, (_, h) => Date.UTC(2026, 2, 15, 21 + h))];
+    const { times, warnings } = read(cells, { column: { timeZone: "America/New_York" }, closed: [{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }] });
+    expect(warnings).toEqual([]);
+    expect(at(times!.closed)).toEqual([["03-13T21:00", "03-15T21:00"]]);
+  });
+  it("leave a night with a row in it as it is, and say so only when every one has", () => {
+    const one = read([...day(2), iso(2, 20), ...day(3), ...day(4)], { closed: [{ from: "18:00", to: "08:00" }] });
+    expect(one.warnings).toEqual([]);
+    expect(at(one.times!.closed)).toEqual([["03-03T18:00", "03-04T08:00"]]);
+    const all = read([...day(2), iso(2, 20), ...day(3)], { closed: [{ from: "18:00", to: "08:00" }] });
+    expect(texts(all.warnings)).toEqual([expect.stringContaining("time zone")]);
+  });
+  it("that no clock shows are named", () => {
+    for (const bad of [{ from: "25:00" }, { days: [] }, { from: "9:75", to: "10:00" }, { from: "24:00" }]) expect(texts(read(day(2), { closed: [bad] }).warnings)).toEqual([expect.stringContaining("cannot be read")]);
+  });
+});
+
+describe("a first row that is no real time (D224)", () => {
+  const weekly: WeeklyHours[] = [{ from: "17:00", to: "08:00" }, { days: [6, 0] }];
+  it("draws the rows without the timetable, at once, and says why", () => {
+    const start = performance.now();
+    for (const [cells, column] of [
+      [["0001-01-01", "2026-03-02", "2026-03-03"], { grain: "day" }],
+      [[0, Date.UTC(2026, 2, 2, 9), Date.UTC(2026, 2, 2, 10)], { grain: "hour", timeZone: "Europe/London" }],
+      [["0001-01-01T00:00Z", "2026-03-02T09:00Z"], { grain: "hour" }],
+    ] as [(string | number)[], Partial<Column>][]) {
+      const { times, warnings } = read(cells, { column, closed: weekly });
+      expect(times!.closed).toEqual([]);
+      expect(texts(warnings)).toEqual(Array(2).fill(expect.stringContaining("Is the first row's time a real one?")));
+      expect(timeScale(times!, 400).at(cells.length - 1)).toBeLessThanOrEqual(400);
+    }
+    // It took seconds, or threw, when each night of 2,000 years was a span.
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+  it("leaves room for eighty years of days", () => {
+    const cells = Array.from({ length: 29_000 }, (_, d) => Date.UTC(1946, 0, 7 + d)).filter((t) => ![0, 6].includes(new Date(t).getUTCDay())).map((t) => new Date(t).toISOString().slice(0, 10));
+    const { times, warnings } = read(cells, { column: { grain: "day" }, closed: [{ days: [6, 0] }] });
+    expect(warnings).toEqual([]);
+    const scale = timeScale(times!, cells.length);
+    expect(scale.at(20_000) - scale.at(19_999)).toBeCloseTo(1);
+  });
+});
+
+it("a span that ends where it starts is told how to write a day (D224)", () => {
+  const cells = ["2026-12-23", "2026-12-24", "2026-12-28"];
+  expect(texts(read(cells, { column: { grain: "day" }, closed: [{ from: "2026-12-25", to: "2026-12-25" }] }).warnings)).toEqual([expect.stringContaining("the day after, for a whole day")]);
+  expect(read(cells, { column: { grain: "day" }, closed: [{ from: "2026-12-25", to: "2026-12-26" }] }).times!.closed).toHaveLength(1);
 });

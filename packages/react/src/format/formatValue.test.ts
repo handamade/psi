@@ -166,6 +166,36 @@ describe("the app's formats", () => {
   });
 });
 
+describe("showTimeZone (D224)", () => {
+  const at = (value: string | number | null, format: Partial<ValueFormat> = {}, formats: Parameters<typeof formatValue>[2] = L) =>
+    plain(formatValue(value, { kind: "time", grain: "minute", showTimeZone: true, ...format }, formats));
+  const winter = "2026-01-05T14:05Z";
+  it("names the zone that places the time: the format's, then the app's, then UTC", () => {
+    expect(at(winter, { timeZone: "Europe/London" }, { locale: L, timeZone: "Asia/Tokyo" })).toBe("5 Jan 2026, 14:05 GMT");
+    expect(at(winter, {}, { locale: L, timeZone: "Asia/Tokyo" })).toBe("5 Jan 2026, 23:05 GMT+9");
+    expect(at(winter)).toBe("5 Jan 2026, 14:05 UTC");
+  });
+  it("follows the clock on the two nights it changes", () => {
+    const london = { timeZone: "Europe/London" };
+    // Autumn: 01:30 comes twice. Spring: 01:00 to 02:00 does not come.
+    expect([0, 1].map((h) => at(Date.UTC(2026, 9, 25, h, 30), london))).toEqual(["25 Oct 2026, 01:30 BST", "25 Oct 2026, 01:30 GMT"]);
+    expect([0, 1].map((h) => at(Date.UTC(2026, 2, 29, h, 30), london))).toEqual(["29 Mar 2026, 00:30 GMT", "29 Mar 2026, 02:30 BST"]);
+  });
+  it("is after the time in every language, with a true minus", () => {
+    expect(at(winter, { timeZone: "America/New_York" })).toBe(`5 Jan 2026, 09:05 GMT${MINUS}5`);
+    expect(at(winter, { timeZone: "Asia/Shanghai" }, "zh-CN")).toMatch(/22:05 GMT\+8$/);
+  });
+  it("is left out where there is no zone to name, or nobody asked", () => {
+    expect(at("2026-01-05T14:05", { timeZone: "Europe/London" })).toBe("5 Jan 2026, 14:05");
+    expect(at(winter, { grain: "day" })).toBe("5 Jan 2026");
+    expect(at("2026-01-05", { grain: undefined })).toBe("5 Jan 2026");
+    expect(at(null)).toBe("—");
+    expect(at("soon")).toBe("–");
+    expect(at(winter, { showTimeZone: undefined })).toBe("5 Jan 2026, 14:05");
+    expect(formatValue(12, { kind: "count", showTimeZone: true }, L)).toBe("12");
+  });
+});
+
 describe("the formatters are kept", () => {
   it("builds one for a hundred cells, and never holds more than 500", () => {
     const built = vi.spyOn(Intl, "NumberFormat");

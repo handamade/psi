@@ -14,7 +14,7 @@ const findings = (code: string, from: CheckIndex = index) =>
   checkMarkdown(code, from).split("\n").filter((l) => /^- `\d+:\d+` \*\*/.test(l));
 
 describe("check: a prop that names a column (D216)", () => {
-  const IMPORT = 'import { BarChart, ChartTable, LineChart, Sparkline, Stat, type TypedTable } from "@handamade/psi-charts";\n';
+  const IMPORT = 'import { BarChart, CandlestickChart, ChartTable, LineChart, Sparkline, Stat, type TypedTable } from "@handamade/psi-charts";\n';
   const COLUMNS = '[{ key: "month", kind: "time" }, { key: "spent", kind: "count" }, { key: "saved", kind: "count" }]';
   const DATA = `{ columns: ${COLUMNS}, rows: [] }`;
   const line = (attrs: string, data = DATA) => `<LineChart label="Spent" data={${data}} ${attrs} />`;
@@ -29,7 +29,7 @@ describe("check: a prop that names a column (D216)", () => {
     expect([...new Set(described)].sort()).toEqual([...COLUMN_PROPS].sort());
   });
 
-  it("flags x, series, other, compare, field, y and keys", () => {
+  it("flags x, series, other, compare, field, y, keys and a candle's prices", () => {
     const found = findings(IMPORT + line('x="mont" series={["spent", "savd"]}'));
     expect(found).toHaveLength(2);
     expect(found[0]).toContain("**unknown-column** `x` on `LineChart` names `mont`, which is no column of its data; did you mean `month`?");
@@ -39,6 +39,7 @@ describe("check: a prop that names a column (D216)", () => {
     expect(findings(`${IMPORT}<Stat label="Spent" data={${DATA}} field="total" />`)).toHaveLength(1);
     expect(findings(`${IMPORT}<Sparkline label="Spent" data={${DATA}} x="month" y="total" />`)).toHaveLength(1);
     expect(findings(`${IMPORT}<ChartTable label="Spent" data={${DATA}} keys={["month", "total"]} />`)).toHaveLength(1);
+    expect(findings(`${IMPORT}<CandlestickChart label="Price" data={${DATA}} x="month" open="spent" high="spent" low="spent" close="last" />`)).toHaveLength(1);
   });
 
   it("passes names that are columns, however the data and the names are written", () => {

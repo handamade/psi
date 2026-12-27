@@ -5,7 +5,7 @@ import { attributeSets, createDocgen, normaliseDefault, withoutTrace } from "../
 import { a11yMeta } from "../src/a11y-meta.js";
 
 const root = join(import.meta.dirname, "..");
-const COMPONENTS = ["BarChart", "LineChart", "Sparkline", "Stat", "ChartTable"];
+const COMPONENTS = ["BarChart", "LineChart", "CandlestickChart", "Sparkline", "Stat", "ChartTable"];
 
 const docgen = createDocgen(join(root, "tsconfig.json"));
 
@@ -22,7 +22,7 @@ const manifest = COMPONENTS.map((name) =>
 /** The data's types (D187), read with the TypeScript checker, so an agent and
  * the docs learn the column kinds and grains from the source. A union is
  * written out: a reader needs `"money"`, not the name `ColumnKind`. */
-const DATA_TYPES = ["TypedTable", "Column"];
+const DATA_TYPES = ["TypedTable", "Column", "WeeklyHours"];
 
 function dataTypes() {
   const file = join(root, "src", "types.ts");

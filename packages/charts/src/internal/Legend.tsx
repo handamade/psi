@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cx } from "./cx";
 import { markerPath } from "./markers";
 import { slotName, type SeriesSpec } from "./series";
@@ -26,18 +27,22 @@ export function MarkKey({ spec, mark }: LegendItem) {
   );
 }
 
-/** `role="list"`: Safari drops the role of a list drawn without bullets. */
-export function Legend({ items }: { items: LegendItem[] }) {
+/** A key beside each word. `role="list"`: Safari drops the role of a list drawn without bullets. */
+export function LegendList({ items }: { items: { id: string; mark: ReactNode; label: string }[] }) {
   return (
     <ul role="list" className={styles.legend}>
-      {items.map((item) => (
-        <li key={item.spec.key}>
-          <MarkKey {...item} />
-          {item.spec.label}
+      {items.map(({ id, mark, label }) => (
+        <li key={id}>
+          {mark}
+          {label}
         </li>
       ))}
     </ul>
   );
+}
+
+export function Legend({ items }: { items: LegendItem[] }) {
+  return <LegendList items={items.map((item) => ({ id: item.spec.key, mark: <MarkKey {...item} />, label: item.spec.label }))} />;
 }
 
 /** The tooltip's content: the category, then each value with its key, then the total. Hidden from assistive tech by PointTooltip; the readout says the same. */

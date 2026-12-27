@@ -110,6 +110,19 @@ function timeOptions(grain: TimeGrain, locale: string | undefined): Intl.DateTim
   return { ...DAY, ...clock, minute: "2-digit", ...(grain === "second" ? { second: "2-digit" } : {}) };
 }
 
+/** "GMT", "BST" or "GMT+9": what the reader's language calls the zone at that
+ * moment (D224). Null for a date, and for a clock's reading that names no moment. */
+function zoneName(value: string | number, format: ValueFormat, { locale, timeZone }: PsiFormats, grain: TimeGrain): string | null {
+  if (grain !== "hour" && grain !== "minute" && grain !== "second") return null;
+  const under = (zone: string) => parseTime(value, { grain: "second", timeZone: zone })?.wall;
+  const instant = under("UTC");
+  // The zone moves a moment, and leaves a clock's reading as it is.
+  if (instant === undefined || instant === under("Etc/GMT-1")) return null;
+  const zone = format.timeZone ?? timeZone ?? "UTC";
+  const parts = dateFormatter(locale, { hour: "numeric", timeZone: zone, timeZoneName: "short" }).formatToParts(instant);
+  return parts.find((part) => part.type === "timeZoneName")?.value.replace("-", MINUS) ?? null;
+}
+
 /** A value as text, from its format (D187): `formatValue(123450, { kind:
  * "money", currency: "EUR" }, "en-GB")` is "€1,234.50". Missing is "—"; a number
  * that is not finite, or a time that cannot be read, is "–". The minus is U+2212
@@ -121,7 +134,10 @@ export function formatValue(value: string | number | null | undefined, format: V
   if (format.kind === "label") return typeof value === "number" && !Number.isFinite(value) ? UNREADABLE : String(value);
   if (format.kind === "time") {
     const time = parseTime(value, format, all);
-    return time ? dateFormatter(all.locale, { ...timeOptions(time.grain, all.locale), timeZone: "UTC" }).format(time.wall) : UNREADABLE;
+    if (!time) return UNREADABLE;
+    const text = dateFormatter(all.locale, { ...timeOptions(time.grain, all.locale), timeZone: "UTC" }).format(time.wall);
+    const zone = format.showTimeZone ? zoneName(value, format, all, time.grain) : null;
+    return zone ? `${text} ${zone}` : text;
   }
   const n = typeof value === "number" ? value : NUMBER.test(value) ? Number(value) : NaN;
   return Number.isFinite(n) ? formatNumber(n, format, all) : UNREADABLE;

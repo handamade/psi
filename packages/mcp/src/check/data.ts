@@ -175,7 +175,7 @@ const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /** The chart props whose value is a column's key, or a list of them (D216). A
  * test holds this list to the charts' own descriptions. */
-export const COLUMN_PROPS = new Set(["x", "y", "field", "series", "other", "compare", "keys"]);
+export const COLUMN_PROPS = new Set(["x", "y", "field", "series", "other", "compare", "keys", "open", "high", "low", "close"]);
 /** The type of the data those props look in. */
 const TABLE = "TypedTable";
 
