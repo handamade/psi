@@ -33,7 +33,7 @@ Measured on CI's Linux image, 150 tries of each before and 100 after, 8 workers:
 | Native popover, idle page | 4 of 150 | 0 of 100 |
 | Native popover, page busy for 200ms | 73 of 150 | 0 of 100 |
 
-No retry and no longer wait was added.
+With 4 workers after it, none of 300 failed either. No retry and no longer wait was added.
 
 #### 2. A disabled link in a `Menu`
 
