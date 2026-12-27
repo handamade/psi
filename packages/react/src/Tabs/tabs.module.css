@@ -31,7 +31,7 @@
    tabs. */
 .listBox {
   display: grid;
-  gap: var(--psi-space-4); /* for the list, which inherits it */
+  gap: var(--psi-tabs-gap); /* for the list, which inherits it */
 }
 
 .listFrame {
@@ -212,7 +212,7 @@ a.tab {
   background: var(--psi-tabs-bg-hover);
 }
 
-/* Inset (D82): tabs sit 4px apart on the list's rule, so an outside ring
+/* Inset (D82): tabs sit 4px apart, or an app's own --psi-tabs-gap, on the list's rule, so an outside ring
    would touch the neighbouring tab and cross the rule and the indicator. */
 .tab:focus-visible {
   outline: var(--psi-focus-ring-width) solid var(--psi-tabs-focus-ring);

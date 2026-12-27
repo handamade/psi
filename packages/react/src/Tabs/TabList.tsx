@@ -20,7 +20,8 @@ export interface TabListProps {
   children: ReactNode;
   /** Goes on the box around the list (D182), so a margin, `flex` or
    * `position: sticky` moves the list and its arrow together. Its `gap`
-   * reaches the tabs. */
+   * reaches the tabs; for every tab set, or in a theme, set `--psi-tabs-gap`
+   * (D239). */
   className?: string;
   /** Forwarded ref to the tablist element. */
   ref?: Ref<HTMLDivElement>;

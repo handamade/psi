@@ -12,6 +12,9 @@
  * arrow-width (D182) is the arrow over a list that scrolls, and what the list
  * keeps clear for it. 24px, the smallest target WCAG 2.5.8 allows.
  *
+ * gap (D239) is the space between two tabs, in either orientation. Compact density
+ * leaves it: 4px is small already.
+ *
  * panel-gap (D225) is the space between a horizontal list and its panel, and
  * nothing else's: it was `gap` on the root, which an app could not lower without
  * the tabs. Compact density lowers it.
@@ -27,6 +30,7 @@ export const tabsVars: Record<string, string> = {
   "bg-hover": "var(--psi-fill-neutral3)",
   indicator: "var(--psi-fill-accent)",
   "list-border": "var(--psi-border-faint)",
+  gap: "var(--psi-space-4)",
   "bar-gap": "var(--psi-space-12)",
   "arrow-width": "var(--psi-space-24)",
   "panel-gap": "var(--psi-space-16)",

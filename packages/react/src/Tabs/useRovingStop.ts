@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 /** What an item tells its container, so the container can pick the stop. */
 export interface RovingEntry {
@@ -20,7 +20,12 @@ export interface RovingEntry {
  * item that is disabled keeps the stop (disabled items stay focusable, via
  * aria-disabled, and the stop belongs to the active item). When every item is
  * disabled the first one takes it, so the list never has zero stops.
- * Development builds warn when `value` matches nothing. */
+ * Development builds warn when `value` matches nothing.
+ *
+ * The keyboard moves the stop on the page alone (useTabsKeyboard), to a disabled
+ * item that `value` does not follow. When that item's element goes, because it
+ * left the list or a disabled router's link came back as another element, the stop
+ * goes with it, and the item it belongs to takes it back (D239). */
 export function useRovingStop(value: string, component: string, noun: string) {
   const [entries, setEntries] = useState<RovingEntry[]>([]);
 
@@ -42,6 +47,12 @@ export function useRovingStop(value: string, component: string, noun: string) {
     const first = ordered.find((e) => !e.disabled) ?? ordered[0];
     return { tabStop: first.value, unmatched: true };
   }, [entries, value]);
+
+  useLayoutEffect(() => {
+    if (entries.some((e) => e.el?.isConnected && e.el.tabIndex === 0)) return;
+    const owner = entries.find((e) => e.value === tabStop)?.el;
+    if (owner) owner.tabIndex = 0;
+  }, [entries, tabStop]);
 
   useEffect(() => {
     if (!unmatched || process.env.NODE_ENV === "production") return;
