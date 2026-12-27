@@ -14,6 +14,8 @@ export interface ChartFrameProps {
   defaultView?: ChartView;
   onViewChange?: (view: ChartView) => void;
   legend?: LegendItem[];
+  /** A legend of the chart's own, whose keys are no series (D224). */
+  legendList?: ReactNode;
   empty: boolean;
   words: Pick<ChartWords, "emptyLabel" | "chartTabLabel" | "tableTabLabel" | "viewLabel">;
   table: ReactNode;
@@ -32,7 +34,7 @@ const WhileShown = memo(
 
 /** A chart's frame (D166): a figure named by its title, with D165's TabsBar holding the title, the legend and the Chart/Table switch. */
 export function ChartFrame(props: ChartFrameProps) {
-  const { label, titleAs, view, defaultView, onViewChange, legend, empty, words, table, className, ref, children } = props;
+  const { label, titleAs, view, defaultView, onViewChange, legend, legendList, empty, words, table, className, ref, children } = props;
   const titleId = useId();
   const figureRef = useRef<HTMLElement>(null);
   useImperativeHandle(ref, () => figureRef.current!, []);
@@ -62,7 +64,7 @@ export function ChartFrame(props: ChartFrameProps) {
         <Tabs value={current} onValueChange={change}>
           <TabsBar>
             {title}
-            {legend && legend.length > 0 ? <Legend items={legend} /> : null}
+            {legend && legend.length > 0 ? <Legend items={legend} /> : legendList}
             <SegmentedControl aria-label={words.viewLabel(label)} size={24}>
               <Segment value="chart">{words.chartTabLabel}</Segment>
               <Segment value="table">{words.tableTabLabel}</Segment>

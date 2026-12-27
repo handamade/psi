@@ -76,6 +76,12 @@
 /* Where closed hours are cut out of a time axis (D214). */
 .cut { fill: none; stroke: var(--psi-chart-axis); stroke-width: 1.5; }
 
+/* A candle (D224): one line of 1px, around a body too. A rise is hollow, a fall
+   filled, so the two are told apart without the colour. */
+.candle { fill: none; stroke-width: 1; stroke: var(--psi-chart-axis); }
+.candle.up { stroke: var(--psi-chart-up); }
+.candle.down { stroke: var(--psi-chart-down); fill: var(--psi-chart-down); }
+
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .dashed { stroke-dasharray: 4 4; }
 /* An incomplete stretch of a comparison, which is dashed already: round caps make dots. */
@@ -124,6 +130,14 @@
   --psi-table-default-header-font: var(--psi-chart-table-header-font);
 }
 
+/* Two prices to a line: a tooltip of six lines would hide a small chart. */
+.tipPrices { display: grid; grid-template-columns: auto auto; gap: var(--psi-space-2) var(--psi-chart-legend-gap); }
+.tipPrices .tipRow { justify-content: space-between; }
+/* The tooltip's surface is the opposite of the page's, so the colours for up and
+   down have no contrast there. The key's shape and its word say which it is. */
+.tip .candle { stroke: currentColor; }
+.tip .candle.down { fill: currentColor; }
+
 .sparkline { display: block; overflow: visible; }
 
 .stat { display: grid; gap: var(--psi-chart-stat-gap); }
@@ -135,6 +149,8 @@
 @media (forced-colors: active) {
   .fill.s1, .fill.s2, .fill.s3, .fill.s4, .fill.s5, .fill.s6, .fill.muted { fill: CanvasText; }
   .stroke.s1, .stroke.s2, .stroke.s3, .stroke.s4, .stroke.s5, .stroke.s6, .stroke.muted { stroke: CanvasText; }
+  .candle.up, .candle.down, .candle.same { stroke: CanvasText; }
+  .candle.down { fill: CanvasText; }
   .hollow { fill: Canvas; }
   .marker { stroke: Canvas; }
   .tick, .directLabel { fill: CanvasText; }

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BarChart } from "../BarChart/BarChart";
 import { ChartTable } from "../ChartTable/ChartTable";
-import { monthlySpend, pathBox, singleWithCompare, thousandRates, tradingWeek, tradingWeekClosed } from "../fixtures";
+import { monthlySpend, nightsAndWeekends, pathBox, singleWithCompare, thousandRates, tradingHours, tradingWeek, tradingWeekClosed, weekends, yearOfDays } from "../fixtures";
 import { Sparkline } from "../Sparkline/Sparkline";
 import type { ChartProps, TypedTable } from "../types";
 import { LineChart } from "./LineChart";
@@ -123,6 +123,35 @@ describe('BarChart spacing="time" (D214)', () => {
     render(<BarChart {...volume} orientation="horizontal" spacing="time" />);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('spacing="time" is for a vertical BarChart'));
     expect(boxes()).toHaveLength(tradingWeek.rows.length);
+  });
+});
+
+describe('days, with spacing="time" (D224)', () => {
+  const days: ChartProps = { data: { ...yearOfDays, rows: yearOfDays.rows.slice(0, 30) }, label: "Price", x: "at", series: ["close"], locale: "en-GB", width: 640 };
+  it("break a line at each weekend, and run on where the weekends are left out", () => {
+    const { rerender } = render(<LineChart {...days} spacing="time" />);
+    expect(stretches()).toBe(7);
+    rerender(<LineChart {...days} spacing="time" closed={weekends} />);
+    expect(stretches()).toBe(1);
+    expect(all("[data-psi-chart-cut]")).toHaveLength(0);
+  });
+  it("draw a chart whose only empty days are weekends like an evenly spaced one, but for the labels", () => {
+    const line = () => document.querySelector("path.line")!.getAttribute("d")!.match(/[\d.]+/g)!.map(Number);
+    const { rerender } = render(<LineChart {...days} />);
+    const even = line();
+    rerender(<LineChart {...days} spacing="time" closed={weekends} />);
+    line().forEach((n, i) => expect(n).toBeCloseTo(even[i]!, 3));
+  });
+  it("stand bars of one width side by side over a weekend that is left out", () => {
+    render(<BarChart {...days} data={{ ...days.data, rows: days.data.rows.slice(0, 10) }} spacing="time" closed={weekends} />);
+    const bars = all('path[data-series="close"]').map(pathBox);
+    const gaps = bars.slice(1).map((b, i) => b.left - bars[i]!.right);
+    for (const gap of gaps) expect(gap).toBeCloseTo(gaps[0]!, 3);
+  });
+  it("cut the nights of a line from a weekly timetable", () => {
+    render(<LineChart {...days} data={tradingHours} spacing="time" closed={nightsAndWeekends} />);
+    expect(stretches()).toBe(4);
+    expect(all("[data-psi-chart-cut]")).toHaveLength(3);
   });
 });
 

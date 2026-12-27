@@ -24,6 +24,11 @@ export interface ValueFormat {
    * that names an instant: one with `Z` or an offset, or milliseconds since
    * 1970. Unset: `PsiProvider`'s, then UTC. */
   timeZone?: string;
+  /** For "time": the zone's short name after a time within a day, as in "2 Mar
+   * 2026, 14:05 GMT" (D224). It is the zone that places the time: `timeZone`,
+   * then `PsiProvider`'s, then UTC, and it changes with the clock: BST in
+   * summer. A date gets none, nor does a clock time without an offset. */
+  showTimeZone?: boolean;
 }
 
 /** What `PsiProvider formats` sets for every number and date below it (D187). */

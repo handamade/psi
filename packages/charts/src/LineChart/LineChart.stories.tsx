@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { hourlyPrices, intradayRate, monthlySpend, singleWithCompare, thousandRates, tradingWeek, tradingWeekClosed } from "../fixtures";
+import { hourlyPrices, intradayRate, monthlySpend, singleWithCompare, thousandRates, tradingWeek, tradingWeekClosed, weekends, yearOfDays } from "../fixtures";
 import { LineChart } from "./LineChart";
 
 const meta: Meta<typeof LineChart> = {
@@ -57,6 +57,11 @@ export const WeekClosedHours: Story = { args: { ...week, series: ["price"], spac
 
 /** At a phone's width (D214). */
 export const WeekClosedHoursNarrow: Story = { args: { ...week, series: ["price"], spacing: "time", closed: tradingWeekClosed, width: 328 } };
+
+/** Three months of closing prices. The weekends are left out, so the line runs on from Friday to Monday; the missing Christmas Day is a gap (D224). */
+export const DaysWithoutWeekends: Story = {
+  args: { data: { ...yearOfDays, rows: yearOfDays.rows.slice(-66) }, label: "Closing price", x: "at", series: ["close"], spacing: "time", closed: weekends, width: 640 },
+};
 
 /** 1,000 rows: Shift with an arrow key moves 50 of them (D214). Drives apps/storybook/vr/charts.interaction.spec.ts. */
 export const ThousandRows: Story = {

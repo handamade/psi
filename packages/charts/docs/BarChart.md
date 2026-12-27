@@ -16,8 +16,8 @@ Bars by category, grouped or stacked. The value axis always includes zero, since
 | `series` | `string[]` | — | yes | 1 to 6 value columns, drawn in order as series 1 to 6. A seventh warns in development and is drawn muted. |
 | `labels` | `Record<string, string>` | — | no | A display name per column key. Otherwise the key in sentence case. |
 | `other` | `string` | — | no | A column drawn after the series in --psi-chart-muted, labelled "Other" unless `labels` names it. Psi never sums it for you. |
-| `spacing` | `"even" \| "time"` | even | no | How the rows stand along the axis. `"even"`: side by side, so a night without rows takes no room. `"time"`: each at its own time, so hours without rows keep their real width and a line breaks there. For a column of times within a day (`hour`, `minute`, `second`), with the rows in order of time and at a steady pace: put single trades into buckets first. Not for a horizontal `BarChart`. |
-| `closed` | `TimeSpan[]` | — | no | With `spacing="time"`: hours to cut out, such as nights and weekends. Each is drawn a little wider than one step, with two strokes on the axis; where strokes would be closer than 8px, some are left out. A span with a row inside it is not cut. One that is no wider than its cut would be keeps its width and has no strokes, and the line still breaks there. Hours without rows that are not listed keep their real width. |
+| `spacing` | `"even" \| "time"` | even | no | How the rows stand along the axis. `"even"`: side by side, so a night without rows takes no room. `"time"`: each at its own time, so time without rows keeps its real width and a line breaks there. For a column of days, or of times within a day (`hour`, `minute`, `second`), with the rows in order of time and at a steady pace: put single trades into buckets first. Not for a horizontal `BarChart`. Changed in 0.50.0: days stand at their own date. They were evenly spaced, with a warning. |
+| `closed` | `(TimeSpan \| WeeklyHours)[]` | — | no | With `spacing="time"`: time to leave out, such as nights and weekends. Each entry is one span of time, or hours of every week (`WeeklyHours`), which holds for as long as the chart runs. A span with a row inside it is not cut, and time without rows that is not listed keeps its real width. Between hours, each cut is drawn a little wider than one step, with two strokes on the axis; where strokes would be closer than 8px, some are left out. One that is no wider than its cut would be keeps its width and has no strokes, and the line still breaks there. Between days, a closed day takes no room at all: Friday stands beside Monday and the line runs on. Only whole days count there. Changed in 0.50.0: the list also takes `WeeklyHours`, whose `from` and `to` are optional. Code that reads them out of this prop's type checks for `undefined`. |
 | `compare` | `string` | — | no | A comparison column, such as the previous period, drawn muted: dashed as a line, outlined as a bar. Only with one series, and not in a stacked chart. |
 | `view` | `"chart" \| "table"` | — | no | The view shown, when controlled. |
 | `defaultView` | `"chart" \| "table"` | chart | no | The view shown first, when uncontrolled. |
@@ -58,13 +58,23 @@ A column: its key, and how its cells are written. The rest of it is `psi-react`'
 |---|---|---|---|---|
 | `key` | `string` | — | yes | The cells' key in each row. |
 | `kind` | `"label" \| "time" \| "money" \| "count" \| "rate" \| "percent"` | — | yes | `money` is in integer minor units, `percent` in points (12.5 is 12.5%). `rate` is a number with set places, such as an exchange rate. |
-| `showTimeZone` | `boolean` | — | no | For "time": the zone's short name after a time within a day, as in "2 Mar 2026, 14:05 GMT". It is in the tooltip, the spoken line and the table, not on the axis. The zone is the one that places the time: `timeZone`, then `PsiProvider`'s, then UTC. A clock time without an offset gets none. `useFormat` does not read this field. |
 | `currency` | `string` | — | no | ISO 4217 code. Required for "money": Psi does not guess a currency. |
 | `decimals` | `number \| readonly [number, number]` | — | no | Decimal places: a number, or `[least, most]`. Unset: money has its currency's, a count up to 3, a rate 4 and a percent 1. |
 | `notation` | `"standard" \| "compact" \| "short"` | standard | no | For large numbers. `compact` is the locale's own ("€1.3m", "1,3 Mio. €"). `short` is the shorthand traders write ("+5.00m", "250k"). It has no places for thousands and two above. |
 | `signed` | `boolean` | — | no | Always show + or −, and neither on zero (a change). |
 | `grain` | `"second" \| "minute" \| "hour" \| "day" \| "week" \| "month" \| "year"` | — | no | For "time". Unset: what the value itself is written to. |
 | `timeZone` | `string` | — | no | For "time", an IANA name such as "Europe/London". It moves only a value that names an instant: one with `Z` or an offset, or milliseconds since 1970. Unset: `PsiProvider`'s, then UTC. |
+| `showTimeZone` | `boolean` | — | no | For "time": the zone's short name after a time within a day, as in "2 Mar 2026, 14:05 GMT". It is the zone that places the time: `timeZone`, then `PsiProvider`'s, then UTC, and it changes with the clock: BST in summer. A date gets none, nor does a clock time without an offset. |
+
+### WeeklyHours
+
+Hours that are closed every week, on the time column's clock: `{ from: "17:00", to: "08:00" }` is every night, `{ days: [6, 0] }` every weekend, and `[{ days: [5], from: "17:00" }, { days: [6] }, { days: [0], to: "17:00" }]` from Friday 17:00 to Sunday 17:00. They follow the clock when it changes. Spans that touch are one.
+
+| Field | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `days` | `readonly number[]` | — | no | The days it starts on, 0 for Sunday to 6 for Saturday. Unset: every day. |
+| `from` | `string` | — | no | When it closes, as "17:00". Unset: where the day begins. |
+| `to` | `string` | — | no | When it opens again, as "08:00": on the next day when it is not after `from`. Unset: where the day ends. |
 
 ### Example
 
@@ -107,5 +117,5 @@ Draws only with `--psi-chart-*` tokens: `--psi-chart-series-1` … `-6` in order
 - Past six categories, group the rest as Other in --psi-chart-muted, or label marks directly. Colour alone does not tell more than six apart.
 - --psi-chart-axis for tick labels, --psi-chart-grid for gridlines, --psi-chart-baseline for the zero line, --psi-chart-muted for comparison, Other and de-emphasised marks: it clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue; --psi-chart-surface for the ring around a dot.
 - The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check the contrast yourself.
-- The charts package, @handamade/psi-charts, draws BarChart, LineChart, Sparkline, Stat and ChartTable with these tokens only. A page that draws charts imports @handamade/psi-charts/styles after the five stylesheets.
+- The charts package, @handamade/psi-charts, draws BarChart, LineChart, CandlestickChart, Sparkline, Stat and ChartTable with these tokens only. A page that draws charts imports @handamade/psi-charts/styles after the five stylesheets.
 - Psi's React parts for a chart's frame: TabsBar puts the title beside the Chart/Table switch, PointTooltip shows a point's values and speaks them through announce, and Meter shows one value against a limit or a goal.

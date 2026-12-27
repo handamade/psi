@@ -26,6 +26,11 @@ const plotNotes =
 export const a11yMeta: Record<string, A11yEntry> = {
   BarChart: { keyboard: plotKeys, notes: plotNotes, accessibleName: { oneOf: ["label"] } },
   LineChart: { keyboard: plotKeys, notes: plotNotes, accessibleName: { oneOf: ["label"] } },
+  CandlestickChart: {
+    keyboard: plotKeys,
+    notes: "The plot is one tab stop, a group named \"{label}. {keysLabel}\". An arrow key speaks a candle: its time, whether the price went up, down or was unchanged, then open, high, low and close. A step that is still running says so, and a new price under a chosen candle changes the tooltip and is not spoken. A pointer shows the tooltip without speaking. A rise is hollow, a fall is filled and an unchanged price is a dash, so nothing rests on colour, also in forced colours; the legend shows the first two where the chart is 400px wide or more, and the tooltip names each. The table view is a ChartTable of the same rows. announce, onAnnounce and the Chart/Table switch work as in LineChart. Translatable: candleLabels, chartTabLabel, tableTabLabel, emptyLabel, keysLabel and partialLabels, or once for every chart in PsiProvider words.charts.",
+    accessibleName: { oneOf: ["label"] },
+  },
   Sparkline: {
     keyboard: [],
     notes: "Not focusable. role=\"img\", named from its label and its first and last values; no table view. Its sentence is translatable in PsiProvider words.charts: trendLabel, noTrendLabel, noValueLabel.",

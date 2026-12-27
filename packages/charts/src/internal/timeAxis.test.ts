@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Column, TimeSpan, TypedTable } from "../types";
+import type { Column, TimeSpan, TypedTable, WeeklyHours } from "../types";
 import * as format from "./format";
+import { textWidth } from "./textWidth";
 import { axisLabels, rowLabels, timeLabels } from "./timeAxis";
 import { readTimes, timeScale } from "./timeScale";
 
@@ -196,6 +197,67 @@ describe("labels on a time axis (D214)", () => {
         const { labels } = onAxis([0, 1, 2].map((i) => Date.UTC(2026, 2, 2, 7, 45) + (i * span * 1000) / 2), width, { column: { grain: "second" } });
         expect(labels.length, `${span}s at ${width}px`).toBeGreaterThan(0);
         for (let k = 1; k < labels.length; k++) expect(labels[k]!.x - labels[k - 1]!.x).toBeGreaterThanOrEqual(48);
+      }
+    }
+  });
+});
+
+describe("labels on an axis of days (D224)", () => {
+  const weekend: WeeklyHours = { days: [6, 0] };
+  /** `count` weekdays from a date. */
+  const weekdays = (from: string, count: number) => {
+    const out: string[] = [];
+    for (let t = Date.parse(from); out.length < count; t += 86_400_000) if (![0, 6].includes(new Date(t).getUTCDay())) out.push(new Date(t).toISOString().slice(0, 10));
+    return out;
+  };
+  const labelled = (cells: string[], length: number, closed: (TimeSpan | WeeklyHours)[] = [weekend], formats: Parameters<typeof axisLabels>[3] = L) => {
+    const [data, col] = table(cells, { grain: "day" });
+    const { times } = readTimes(data, "t", col, formats, closed);
+    return timeLabels(times!, timeScale(times!, length), formats, { length, right: 16 });
+  };
+  const text = (...of: Parameters<typeof labelled>) => labelled(...of).map((l) => l.text);
+
+  it("name every day when there is room, then each Monday, every other one, and the months", () => {
+    const month = weekdays("2026-03-02", 20);
+    expect(text(month.slice(0, 5), 600)).toEqual(["2 Mar", "3 Mar", "4 Mar", "5 Mar", "6 Mar"]);
+    expect(text(month, 600)).toEqual(["2 Mar", "9 Mar", "16 Mar", "23 Mar"]);
+    expect(text(month, 160)).toEqual(["9 Mar", "23 Mar"]);
+    expect(text(weekdays("2026-02-02", 100), 480)).toEqual(["Feb", "Mar", "Apr", "May", "Jun"]);
+  });
+  it("say the year in January, and years alone when the chart is long", () => {
+    expect(text(weekdays("2025-11-03", 90), 480)).toEqual(["Nov", "Dec", "2026", "Feb", "Mar"]);
+    expect(text(weekdays("2020-01-01", 1500), 480)).toEqual(["2020", "2021", "2022", "2023", "2024", "2025"]);
+  });
+  it("stand at the first open day: a month that begins on a weekend at its Monday, a week with a holiday on its Tuesday", () => {
+    const cells = weekdays("2026-07-01", 100);
+    const [data, col] = table(cells, { grain: "day" });
+    const { times } = readTimes(data, "t", col, L, [weekend]);
+    const scale = timeScale(times!, 480);
+    // 1 August 2026 is a Saturday.
+    expect(labelled(cells, 480).find((l) => l.text === "Aug")!.x).toBeCloseTo(scale.at(cells.indexOf("2026-08-03")));
+    const easter = weekdays("2026-03-30", 15).filter((d) => d !== "2026-04-06");
+    expect(text(easter, 480, [weekend, { from: "2026-04-06", to: "2026-04-07" }])).toEqual(["30 Mar", "7 Apr", "13 Apr"]);
+  });
+  it("leave out a stretch that began before the first row", () => {
+    expect(text(weekdays("2026-03-04", 15), 480)).toEqual(["9 Mar", "16 Mar", "23 Mar"]);
+  });
+  it("say the first day when there is no room for two", () => {
+    expect(text(weekdays("2026-03-02", 5), 60)).toEqual(["2 Mar"]);
+    expect(text(["2026-03-02"], 300)).toEqual(["2 Mar"]);
+  });
+  it("are in the reader's language", () => {
+    expect(text(weekdays("2026-02-02", 100), 480, [weekend], "de")).toEqual(["Feb", "Mär", "Apr", "Mai", "Jun"]);
+  });
+  it("never crowd and never leave the chart, however long it is", () => {
+    for (const count of [2, 7, 23, 61, 130, 260, 800, 2600]) {
+      for (const length of [120, 236, 420, 700, 1060]) {
+        const shown = labelled(weekdays("2024-02-29", count), length);
+        expect(shown.length).toBeGreaterThan(0);
+        shown.forEach((l, k) => {
+          expect(l.x).toBeGreaterThanOrEqual(0);
+          expect(l.x + textWidth(l.text) / 2).toBeLessThanOrEqual(length + 16);
+          if (k > 0) expect(l.x - shown[k - 1]!.x).toBeGreaterThanOrEqual(48 - 1e-6);
+        });
       }
     }
   });

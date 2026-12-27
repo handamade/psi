@@ -1,4 +1,4 @@
-import { LineChart, type TimeSpan, type TypedTable } from "@handamade/psi-charts";
+import { LineChart, type TypedTable, type WeeklyHours } from "@handamade/psi-charts";
 
 const HOUR = 3_600_000;
 const openings = ["2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11"].map((day) => Date.parse(`${day}T08:00Z`));
@@ -16,8 +16,8 @@ const prices: TypedTable = {
   ),
 };
 
-/** The nights and the weekend, from the close at 16:30. The app knows the exchange's hours; Psi does not. */
-const closed: TimeSpan[] = openings.slice(1).map((open, i) => ({ from: openings[i]! + 8.5 * HOUR, to: open }));
+/** Every night from the close at 16:30, and the weekends. The app knows the exchange's hours; Psi does not. */
+const closed: WeeklyHours[] = [{ from: "16:30", to: "08:00" }, { days: [6, 0] }];
 
 export default function LineChartClosedHours() {
   return (

@@ -70,6 +70,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "tooltip", title: "Tooltip", members: ["Tooltip", "PointTooltip"] },
   // D166: @handamade/psi-charts.
   { slug: "bar-chart", title: "BarChart", members: ["BarChart"], package: "@handamade/psi-charts" },
+  { slug: "candlestick-chart", title: "CandlestickChart", members: ["CandlestickChart"], package: "@handamade/psi-charts" },
   { slug: "chart-table", title: "ChartTable", members: ["ChartTable"], package: "@handamade/psi-charts" },
   { slug: "line-chart", title: "LineChart", members: ["LineChart"], package: "@handamade/psi-charts" },
   { slug: "sparkline", title: "Sparkline", members: ["Sparkline"], package: "@handamade/psi-charts" },
