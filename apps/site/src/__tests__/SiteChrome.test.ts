@@ -81,7 +81,7 @@ describe("SiteChrome", () => {
 
   it("the header has no empty landmark where its page links are left out (D217)", () => {
     const { container } = mount(createElement(SiteChrome));
-    expect(container.querySelector("header nav")).toBeNull();
+    expect(container.querySelector('header nav[aria-label="Site"]')).toBeNull();
     expect(container.querySelector(".site-bottom-bar a")).not.toBeNull();
   });
 

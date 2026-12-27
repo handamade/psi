@@ -1,0 +1,39 @@
+/* The site's frame (D235): a theme that spreads from the button that was pressed, and the crossing to the
+ * portfolio and the lab. Every time and curve is a motion token, so less motion stills both. */
+
+/* A theme arrives like light. spread.ts writes the circle's middle and its reach on <html>. The old page lies still under the new one. */
+@keyframes site-spread {
+  from { clip-path: circle(0 at var(--site-spread-x) var(--site-spread-y)); }
+  to { clip-path: circle(var(--site-spread-reach) at var(--site-spread-x) var(--site-spread-y)); }
+}
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  animation: site-spread var(--psi-duration-600) var(--psi-ease-soft) both;
+  mix-blend-mode: normal;
+}
+
+/* The crossing. One flat box, and only its transform moves, so the compositor draws it
+ * while the page under it starts its scripts. */
+@keyframes site-cover {
+  from { transform: translate(var(--site-mark-x), var(--site-mark-y)) scale(var(--site-mark-w), var(--site-mark-h)); }
+}
+@keyframes site-uncover {
+  to { transform: translate(var(--site-mark-x), var(--site-mark-y)) scale(var(--site-mark-w), var(--site-mark-h)); }
+}
+.site-cover,
+:root[data-site-cover]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  z-index: calc(var(--psi-z-tooltip) + 1);
+  background: var(--site-cover);
+  transform-origin: 0 0;
+}
+.site-cover { animation: site-cover var(--psi-duration-350) var(--psi-ease-soft); }
+:root[data-site-cover]::after { pointer-events: none; will-change: transform; }
+:root[data-site-cover="going"]::after { animation: site-uncover var(--psi-duration-450) var(--psi-ease-in-out) forwards; }
