@@ -58,6 +58,7 @@ Bind a motion preset, not two loose scale steps (D141). Each preset is a pair of
 | `feedback` | `--psi-motion-feedback-duration`, `--psi-motion-feedback-ease` | 150ms, `ease` | a control answering a pointer or a key |
 | `move` | `--psi-motion-move-duration`, `--psi-motion-move-ease` | 200ms, `--psi-ease-soft` | something entering, leaving or changing size |
 | `emphasis` | `--psi-motion-emphasis-duration`, `--psi-motion-emphasis-ease` | 350ms, `ease` | a deliberate change that draws the eye |
+| `settle` | `--psi-motion-settle-duration`, `--psi-motion-settle-ease` | 350ms, `--psi-ease-spring` | something that travels and lands, or that a hand lets go; on `translate`, `scale` or `rotate` only |
 
 ```css
 .thing { transition: background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease); }

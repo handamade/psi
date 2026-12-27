@@ -4,7 +4,7 @@ import { spacingScale } from "../src/scales/spacing.js";
 import { sizeScale } from "../src/scales/sizes.js";
 import { radiusScale } from "../src/scales/radius.js";
 import { typographyCombos, comboName, WEIGHT_VALUES, displayCombos, displayName } from "../src/scales/typography.js";
-import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
+import { durationScale, easings, motionPresets, pressGive } from "../src/scales/motion.js";
 import { breakpoints, container } from "../src/scales/layout.js";
 import { borderWidth } from "../src/scales/border.js";
 import { disabledOpacity } from "../src/scales/disabled.js";
@@ -49,6 +49,8 @@ export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
       ),
       // px, not rem (D157) — see scales/border.ts.
       borderWidth: { $type: "dimension", $value: `${borderWidth}px` },
+      // D229 — see scales/motion.ts.
+      pressGive: { $type: "dimension", $value: `${pressGive}px` },
     },
     // D215 — see scales/disabled.ts.
     opacity: { disabled: { $type: "number", $value: disabledOpacity } },

@@ -26,7 +26,8 @@
   transition:
     color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
     background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
-    border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+    border-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    scale var(--_psi-press-duration) var(--_psi-press-ease); /* D229 */
 }
 
 /* ── Sizes ────────────────────────────────────────────────────── */

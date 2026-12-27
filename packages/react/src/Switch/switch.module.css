@@ -88,15 +88,46 @@
 
 /* ── Thumb ───────────────────────────────────────────────────── */
 
+/* It travels with `translate`, so no frame needs a layout, and lands on the spring
+   (D229). While it is held it stretches toward where it goes, by twice the give of
+   a press. Its edges are worked out from one side, the start: an origin that
+   changed sides with the state would make it jump when it is let go. Held with
+   Space, only the input is :active, not the label around it. */
+.track {
+  --_psi-thumb-way: 1;
+  --_psi-thumb-on: 0;
+  --_psi-thumb-stretch: 0px;
+  --_psi-thumb-duration: var(--psi-motion-settle-duration);
+  --_psi-thumb-ease: var(--psi-motion-settle-ease);
+}
+
+.track:dir(rtl) {
+  --_psi-thumb-way: -1;
+}
+
+.input:checked + .track {
+  --_psi-thumb-on: 1;
+}
+
+:is(.label:active .input, .input:active):not(:disabled) + .track {
+  --_psi-thumb-stretch: calc(var(--psi-press-give) * 2);
+  --_psi-thumb-duration: var(--psi-motion-feedback-duration);
+  --_psi-thumb-ease: var(--psi-motion-feedback-ease);
+}
+
 .thumb {
   position: absolute;
   width: 16px;
   height: 16px;
-  border-radius: var(--psi-radius-full);
+  border-radius: min(var(--psi-radius-full), 8px);
   background: var(--psi-switch-thumb-bg);
   inset-inline-start: 2px;
+  translate: calc((16px - var(--_psi-thumb-stretch)) * var(--_psi-thumb-on) * var(--_psi-thumb-way));
+  transform-origin: left;
   transition:
-    inset-inline-start var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    translate var(--_psi-thumb-duration) var(--_psi-thumb-ease),
+    scale var(--_psi-thumb-duration) var(--_psi-thumb-ease),
+    border-radius var(--_psi-thumb-duration) var(--_psi-thumb-ease),
     background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
   box-shadow: var(--psi-switch-thumb-shadow);
 }
@@ -105,9 +136,20 @@
    dark where the accent is light (D191). The token is text-scoped
    (psi/token-scopes), so it binds `color`, as Checkbox's check does. */
 .input:checked + .track .thumb {
-  inset-inline-start: 18px;
   color: var(--psi-switch-thumb-fg-checked);
   background: currentColor;
+}
+
+.thumb:dir(rtl) {
+  transform-origin: right;
+}
+
+/* tan(atan2(a, b)) is a / b as a number. The corners are narrower by as much as the
+   thumb is wider, so its ends stay round. */
+:is(.label:active .input, .input:active):not(:disabled) + .track > .thumb {
+  --_psi-thumb-grown: calc(1 + tan(atan2(var(--_psi-thumb-stretch), 16px)));
+  scale: var(--_psi-thumb-grown) 1;
+  border-radius: min(var(--psi-radius-full), 8px / var(--_psi-thumb-grown)) / min(var(--psi-radius-full), 8px);
 }
 
 /* ── Label text ──────────────────────────────────────────────── */

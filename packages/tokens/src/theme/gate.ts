@@ -63,6 +63,8 @@ export class ThemeGateError extends Error {
               ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so every field keeps its edge (D157)`
               : v.group === "disabled-opacity"
               ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")}, so a disabled control stays on the page (D215)`
+              : v.group === "press-give"
+              ? `--psi-${v.component}-${v.key} is ${v.token}; it must be ${v.scopes.join(" or ")} (D229)`
               : describeBinding(v)).join("; "));
     }
     if (cures.length > 0) parts.push(`to cure${partial ? " some of these" : ""}: ${cures.map(describeCure).join("; ")}`);

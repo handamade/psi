@@ -9,6 +9,8 @@ import type {
 import { useBusy } from "../Spinner/useBusy.js";
 import { useLinkHref } from "../internal/useLinkHref.js";
 import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
+import { pressOnPointer, pressOnSpace } from "../internal/press/press.js";
+import press from "../internal/press/press.module.css";
 import styles from "./button.module.css";
 
 type Variant =
@@ -127,7 +129,10 @@ const isText = (node: ReactNode) =>
   Children.toArray(node).every((child) => typeof child === "string" || typeof child === "number");
 
 /** Action trigger. With `href` renders an anchor with identical styling (D33);
- * `disabled` then maps to `aria-disabled`. */
+ * `disabled` then maps to `aria-disabled`.
+ *
+ * Changed in 0.51.0: it gives a little while it is held, 2px a side, and springs back
+ * (D229); `buy` and `sell` change colour only. `--psi-press-give: 0px` on it, around it or in a theme turns that off. */
 export function Button({
   variant = "neutral",
   size,
@@ -145,13 +150,18 @@ export function Button({
   children,
   className,
   onClick,
+  onPointerDown,
+  onKeyDown,
   ref,
   ...rest
 }: ButtonProps) {
   const blocked = busy || isAriaDisabled(ariaDisabled);
   const liveHref = useLinkHref(href, blocked);
   const { loader, describedBy } = useBusy(busy, ariaDescribedBy);
+  // Buy and sell change colour only (D229): a price should not move.
+  const gives = !blocked && variant !== "buy" && variant !== "sell";
   const cls = [
+    press.press,
     styles.button,
     variantClass[variant],
     size === undefined ? styles.sizeDefault : sizeClass[size],
@@ -187,7 +197,7 @@ export function Button({
   );
 
   if (href !== undefined) {
-    const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
+    const anchorRest = { ...rest, onPointerDown, onKeyDown } as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
       <a
         ref={ref as Ref<HTMLAnchorElement>}
@@ -214,6 +224,7 @@ export function Button({
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
         {...anchorRest}
+        onPointerDown={gives ? pressOnPointer(anchorRest.onPointerDown) : anchorRest.onPointerDown}
         onKeyDown={liveHref === undefined && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       >
         {content}
@@ -231,6 +242,8 @@ export function Button({
       aria-describedby={describedBy}
       onClick={blocked ? blockPress : onClick}
       {...rest}
+      onPointerDown={gives ? pressOnPointer(onPointerDown) : onPointerDown}
+      onKeyDown={gives ? pressOnSpace(onKeyDown) : onKeyDown}
     >
       {content}
     </button>

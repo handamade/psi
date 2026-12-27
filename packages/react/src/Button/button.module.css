@@ -16,7 +16,8 @@
   user-select: none;
   transition:
     background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
-    color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+    color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+    scale var(--_psi-press-duration) var(--_psi-press-ease); /* D229 */
 }
 
 .button:focus-visible {

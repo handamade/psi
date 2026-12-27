@@ -3,7 +3,7 @@ import { sizeScale } from "../src/scales/sizes.js";
 import { radiusScale } from "../src/scales/radius.js";
 import { transparentPaint } from "../src/scales/paint.js";
 import { typographyCombos, comboName, comboFontVar, WEIGHT_VALUES, displayCombos, displayName } from "../src/scales/typography.js";
-import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
+import { durationScale, easings, motionPresets, pressGive, springFallback, springs } from "../src/scales/motion.js";
 import { breakpoints, container, zIndex } from "../src/scales/layout.js";
 import { borderWidth } from "../src/scales/border.js";
 import { disabledOpacity } from "../src/scales/disabled.js";
@@ -74,12 +74,17 @@ export function emitScaleVarsCSS(): string {
 
   // Motion (WS3) — durations + named easing curves; see guidance.ts for reduced-motion policy
   for (const ms of durationScale) lines.push(`    --psi-duration-${ms}: ${ms}ms;`);
-  for (const [name, curve] of Object.entries(easings)) lines.push(`    --psi-ease-${name}: ${curve};`);
+  // D229: a spring is a plain curve here; emitSpringSupportCSS has the spring.
+  for (const [name, curve] of Object.entries(easings)) {
+    lines.push(`    --psi-ease-${name}: ${name in springs ? `var(--psi-ease-${springFallback})` : curve};`);
+  }
   // Motion presets (D141) — aliases of the scale, so reduced motion reaches them.
   for (const [name, p] of Object.entries(motionPresets)) {
     lines.push(`    --psi-motion-${name}-duration: var(--psi-duration-${p.duration});`);
     lines.push(`    --psi-motion-${name}-ease: var(--psi-ease-${p.ease});`);
   }
+  // The press (D229) — px; see scales/motion.ts.
+  lines.push(`    --psi-press-give: ${pressGive}px;`);
 
   lines.push("");
   lines.push(`    --psi-container-max: ${pxToRem(container.max)};`);
@@ -121,6 +126,23 @@ export function emitScaleVarsCSS(): string {
   lines.push(`    --psi-font-variant-numeric: tabular-nums;`);
 
   return lines.join("\n");
+}
+
+/** The springs (D229), for browsers that know `linear()`. A custom property takes
+ * any value, so without the check an older browser would accept the curve here and
+ * drop the whole `transition` that reads it. */
+export function emitSpringSupportCSS(): string {
+  const lines = Object.keys(springs).map((name) => `      --psi-ease-${name}: ${easings[name as keyof typeof springs]};`);
+  return [
+    "@supports (transition-timing-function: linear(0, 1)) {",
+    "  @layer psi.base {",
+    "    :root {",
+    ...lines,
+    "    }",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
 }
 
 // ── Utility classes ──────────────────────────────────────────────
@@ -288,6 +310,9 @@ export function emitUtilitiesCSS(): string {
   lines.push("    :root {");
   for (const ms of durationScale) lines.push(`      --psi-duration-${ms}: 0.01ms;`);
   lines.push("    }");
+  lines.push("    /* D229: no give under a press, in one step either. On a nested theme too,");
+  lines.push("       which may set its own. */");
+  lines.push("    :root, [data-psi-theme] { --psi-press-give: 0px; }");
   lines.push("  }");
 
   lines.push("}");

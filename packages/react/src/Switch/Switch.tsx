@@ -24,6 +24,12 @@ export interface SwitchProps
  * caller's; in a group Field aria-invalid only. Marked aria-invalid, by a
  * Field or by you, it takes an outline in the error colour, on or off (D191).
  *
+ * Changed in 0.51.0: the thumb travels with `translate` and lands on a spring, and
+ * stretches a little toward where it goes while it is held (D229). At rest it looks the
+ * same. CSS of your own that places the thumb with `inset-inline-start` no longer moves
+ * it. `--psi-press-give: 0px` turns the stretch off, and `motion-settle-ease` in a theme
+ * changes the spring.
+ *
  * Changed in 0.50.0: with no visible label it answers to a press in 36 by 24px, 2px
  * above and below its track, not in 36 by 20. It looks the same and takes the same
  * room. A form's reset leaves one with `checked` as your app has it; the browser

@@ -1,4 +1,4 @@
-import { motionPresets } from "./scales/motion.js";
+import { easings, motionPresets, pressGive } from "./scales/motion.js";
 export const guidance = {
   variants: [
     { variant: "accent", intent: "Primary action, draws attention", typicalUse: "Submit, CTA, main action in a group" },
@@ -69,7 +69,7 @@ export const guidance = {
   },
   motion: {
     durations: [150, 200, 350, 450, 600],
-    easings: { standard: "ease", "in-out": "ease-in-out", soft: "cubic-bezier(0.2, 0.6, 0.2, 1)" },
+    easings,
     // D141 — pick a preset by intent; both halves alias the scale above.
     presets: Object.fromEntries(Object.entries(motionPresets).map(([name, p]) => [name, {
       duration: `var(--psi-motion-${name}-duration)`,
@@ -77,6 +77,20 @@ export const guidance = {
       aliases: `--psi-duration-${p.duration} / --psi-ease-${p.ease}`,
       intent: p.intent,
     }])),
+    // D229
+    spring: {
+      note: "--psi-ease-spring is a spring worked out from a stiffness of 420 and a damping of 29.4: it passes its target by 4% and settles in 345ms. Use it through the settle preset.",
+      use: "For something that travels and lands, or that a hand lets go: a switch's thumb, the mark under a chosen tab, a panel that opens from its button, a control after a press. Only on translate, scale or rotate.",
+      avoid: "Not on a colour, an opacity, a size or a clip-path: past its end each is wrong or cut off. Not for what leaves, which goes with move and does not bounce. Not on hover, and not on what changes by itself, such as a live price.",
+      reverse: "Use a transition and not keyframes, so that a change of mind halfway turns back from where it is.",
+      theme: "A theme sets another curve with \"motion-settle-ease\" in componentOverrides, and another time with \"motion-settle-duration\". A linear() curve of your own needs @supports (transition-timing-function: linear(0, 1)): a browser that does not know it drops the whole transition.",
+    },
+    // D229
+    press: {
+      token: `--psi-press-give, ${pressGive}px`,
+      note: "How far each side of a pressed Button, IconButton, Chip or Card with a CardAction comes in: the same distance for a small one and a wide one, a tenth of its size at most. A Switch's thumb stretches by twice as much while it is held. Nothing around it moves.",
+      off: "0px turns it off, on any element or in a theme (\"press-give\" in componentOverrides, 0px to 4px). It is 0px under prefers-reduced-motion. A buy or sell button, a button in a ButtonGroup and a control that is disabled or busy change colour only. Rows, menu items and links in text do too: a dense screen should not shake.",
+    },
     // D215: their times are in no preset, so moving them would change what
     // every app sees.
     exceptions: {

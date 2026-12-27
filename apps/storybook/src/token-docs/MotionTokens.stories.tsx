@@ -130,7 +130,9 @@ export const Specimens: Story = {
                   color: "var(--psi-fg-secondary)",
                 }}
               >
-                {curve}
+                {name in docMotion.springs
+                  ? `a spring: stiffness ${docMotion.springs[name]!.stiffness}, damping ${docMotion.springs[name]!.damping}`
+                  : curve}
               </span>
             </div>
             <div

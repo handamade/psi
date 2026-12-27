@@ -9,6 +9,8 @@ import { isValidElement } from "react";
 import { useBusy } from "../Spinner/useBusy.js";
 import { useLinkHref } from "../internal/useLinkHref.js";
 import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
+import { pressOnPointer, pressOnSpace } from "../internal/press/press.js";
+import press from "../internal/press/press.module.css";
 import styles from "./icon-button.module.css";
 
 type Variant = "accent" | "neutral" | "ghost" | "danger";
@@ -80,7 +82,10 @@ const iconSize = (icon: ReactNode): number => {
 };
 
 /** Square icon-only button; same variant/size/href contract as Button.
- * Give it an accessible name (`aria-label`). */
+ * Give it an accessible name (`aria-label`).
+ *
+ * Changed in 0.51.0: it gives a little while it is held, 2px a side, and springs back
+ * (D229). `--psi-press-give: 0px` on it, around it or in a theme turns that off. */
 export function IconButton({
   variant = "neutral",
   size,
@@ -94,6 +99,8 @@ export function IconButton({
   children,
   className,
   onClick,
+  onPointerDown,
+  onKeyDown,
   ref,
   ...rest
 }: IconButtonProps) {
@@ -101,6 +108,7 @@ export function IconButton({
   const liveHref = useLinkHref(href, blocked);
   const { loader, describedBy } = useBusy(busy, ariaDescribedBy, iconSize(children));
   const cls = [
+    press.press,
     styles.iconButton,
     variantClass[variant],
     size === undefined ? styles.sizeDefault : sizeClass[size],
@@ -113,7 +121,7 @@ export function IconButton({
     .join(" ");
 
   if (href !== undefined) {
-    const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
+    const anchorRest = { ...rest, onPointerDown, onKeyDown } as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
       <a
         ref={ref as Ref<HTMLAnchorElement>}
@@ -139,6 +147,7 @@ export function IconButton({
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
         {...anchorRest}
+        onPointerDown={!blocked ? pressOnPointer(anchorRest.onPointerDown) : anchorRest.onPointerDown}
         onKeyDown={liveHref === undefined && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       >
         {loader ?? children}
@@ -155,6 +164,8 @@ export function IconButton({
       aria-describedby={describedBy}
       onClick={blocked ? blockPress : onClick}
       {...rest}
+      onPointerDown={!blocked ? pressOnPointer(onPointerDown) : onPointerDown}
+      onKeyDown={!blocked ? pressOnSpace(onKeyDown) : onKeyDown}
     >
       {loader ?? children}
     </button>

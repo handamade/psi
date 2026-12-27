@@ -234,8 +234,15 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
           .join("\n")}`,
         `## Durations\n\n${r.scales.motion.durations.map((d) => `\`--psi-duration-${d}\``).join(", ")}`,
         `## Easings\n\n${Object.entries(r.scales.motion.easings)
-          .map(([k, v]) => `- \`--psi-ease-${k}\`: \`${v}\``)
+          .map(([k, v]) => {
+            const spring = r.scales.motion.springs[k];
+            return spring
+              ? `- \`--psi-ease-${k}\`: a spring, stiffness ${spring.stiffness} and damping ${spring.damping}, written as a \`linear()\` curve. In a browser without \`linear()\` it is \`--psi-ease-${spring.fallback}\``
+              : `- \`--psi-ease-${k}\`: \`${v}\``;
+          })
           .join("\n")}`,
+        `## Spring\n\n${g.motion.spring.note}\n\n- **When**: ${g.motion.spring.use}\n- **When not**: ${g.motion.spring.avoid}\n- **Turning back**: ${g.motion.spring.reverse}\n- **In a theme**: ${g.motion.spring.theme}`,
+        `## Press\n\n- \`--psi-press-give\`: ${r.scales.motion.pressGive}px\n\n${g.motion.press.note}\n\n${g.motion.press.off}`,
       );
       break;
     case "layout":
