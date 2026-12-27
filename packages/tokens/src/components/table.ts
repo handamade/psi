@@ -23,6 +23,12 @@ export const tableVars: Record<string, string> = {
   // cell can have is already held to its contrast.
   "group-bg": "var(--psi-fill-neutral3)",
   "sort-indicator-fg": "var(--psi-fg-accent)",
+  // D222: the line of a column's width handle, and the same line under the pointer, with
+  // the focus and in a drag. Split's handle takes the same two.
+  "resize-line": "var(--psi-border-control)",
+  "resize-line-active": "var(--psi-fill-accent)",
+  // D222: of a header cell that is dragged to another place.
+  "drag-shadow": "var(--psi-shadow-overlay)",
   "focus-ring": "var(--psi-border-focus)",
   "24-row-height": "var(--psi-control-24-height)",
   "24-cell-padding-x": "var(--psi-control-24-padding-inline)",

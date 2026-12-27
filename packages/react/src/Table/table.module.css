@@ -453,6 +453,32 @@
   padding-inline: var(--psi-table-default-cell-padding-x);
 }
 
+/* D222: half a width handle lies on either side of a column's edge, so the insets are
+   its 12px at least: it covers no label. The last one lies inside, whole. Before the
+   checkbox column and the levels of a group, which have insets of their own. */
+.resizable[data-size="24"] {
+  --_psi-table-cell-x: max(var(--psi-table-24-cell-padding-x), 12px);
+}
+
+.resizable[data-size="default"] {
+  --_psi-table-cell-x: max(var(--psi-table-default-cell-padding-x), 12px);
+}
+
+.resizable[data-size] > * > * > .cell,
+.resizable[data-size] > * > * > .headerCell {
+  padding-inline: var(--_psi-table-cell-x);
+}
+
+.resizable[data-size] > .caption {
+  padding-inline: var(--_psi-table-cell-x);
+}
+
+.resizable[data-size] > .body > .row:not(.detailRow) > .cell:last-child,
+.resizable[data-size] > .head > .row:only-child > .headerCell:last-child,
+.resizable[data-size] > .head > .row > .lastHeader {
+  padding-inline-end: max(var(--_psi-table-cell-x), 24px);
+}
+
 /* The weight of a row header, in the table's own face, for the subtotals too. Of the
    specificity of the numeric rule, which comes after these. */
 .table[data-size="24"] > :where(.body > .groupRow) > * {
@@ -531,6 +557,10 @@
 
 .fixed[data-size="default"] > * > * > .selectCell {
   width: calc(var(--psi-table-default-cell-padding-x) + 18px);
+}
+
+.resizable[data-size] > * > * > .selectCell {
+  width: calc(var(--_psi-table-cell-x) + 18px);
 }
 
 /* D174: the checkbox's 18px box is under the 24 × 24 target minimum, which a
@@ -1045,6 +1075,279 @@
   }
 }
 
+/* ── Columns that people change (D222) ────────────────────────────
+   In the fixed layout a row's ::after is one more column, without a width: it gets
+   the room that is left, or none, and every other column keeps its own. So a wider
+   column makes the table wider and moves no other. It looks like the row it is in. */
+
+.resizable {
+  isolation: isolate;
+}
+
+/* Of a column with no width of its own. The browser reads the first row of the header. */
+:where(.resizable > .head > .row) > :where(.headerCell:not([colspan]:not([colspan="1"]))) {
+  width: 160px;
+}
+
+.resizable > * > .row::after {
+  content: "";
+  display: table-cell;
+  border-bottom: var(--psi-border-width) solid var(--psi-table-cell-border);
+}
+
+:where(.resizable > * > .row)::after {
+  background: var(--psi-table-row-bg);
+}
+
+:where(.resizable > .body > .row:not(.detailRow):hover)::after {
+  background: var(--psi-table-row-bg-hover);
+}
+
+:where(.resizable > .body > .row[data-selected])::after {
+  background: var(--psi-table-row-bg-selected);
+}
+
+:where(.resizable > .body > .groupRow)::after {
+  background: var(--psi-table-group-bg);
+}
+
+:where(.resizable.sticky > .head > .row)::after {
+  background: var(--psi-table-bg);
+}
+
+.resizable > .body > .rowOpen::after {
+  border-bottom-color: transparent;
+}
+
+.resizable > .head > .row:not(:last-child)::after,
+.resizable > .body:last-of-type > .row:last-child::after {
+  border-bottom: 0;
+}
+
+.resizable:not(:has(> .body > .row)) > .head > .row:last-child::after {
+  border-bottom: 0;
+}
+
+.resizable > .body:not(:has(~ .body > .row)) > .row:last-child::after {
+  border-bottom: 0;
+}
+
+.resizable > .head > .row:first-child::after {
+  border-start-end-radius: var(--_psi-table-corner);
+}
+
+.resizable > .body:last-of-type > .row:last-child::after {
+  border-end-end-radius: var(--_psi-table-corner);
+}
+
+/* An amount never runs over the next cell. The far side only: a control's focus ring
+   may reach over the row's lines. */
+.resizable > .body > .row > .cell:not(.selectCell, .expandCell) {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+
+.resizable > .head > .row > .headerCell,
+.movable > .head > .row > .headerCell {
+  position: relative;
+}
+
+/* On one line, so a header does not grow under a drag. The box is larger than the text
+   by what a button's focus ring needs, and gives it back. */
+.headerLabel {
+  display: block;
+  margin: -6px;
+  padding: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerLabel > .sortButton {
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+
+.sortLabel {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Half on either side of the edge: on the cells' insets, not on a label. */
+.columnHandle {
+  position: absolute;
+  z-index: var(--psi-z-sticky);
+  inset-block: 0;
+  inset-inline-end: -12px;
+  inline-size: 24px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.columnHandle[data-last] {
+  inset-inline-end: 0;
+}
+
+.columnHandle::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 12px;
+  inline-size: 1px;
+  block-size: 16px;
+  margin-block: auto;
+  background: var(--psi-table-resize-line);
+  transition: background-color var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+
+.columnHandle[data-last]::before {
+  inset-inline-end: 0;
+}
+
+.columnHandle:hover::before,
+.columnHandle:focus-visible::before,
+[data-psi-table-dragging="width"] > * > * > [data-psi-table-held] > .columnHandle::before {
+  inline-size: 2px;
+  block-size: auto;
+  background: var(--psi-table-resize-line-active);
+}
+
+.columnHandle:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-table-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+/* While a width is dragged the line is as long as the table. */
+[data-psi-table-dragging="width"] > * > * > [data-psi-table-held] > .columnHandle::before {
+  block-size: var(--_psi-table-line-size);
+  margin-block: 0;
+}
+
+/* A pinned cell is a layer of its own: over the handles that scroll under it, and over
+   the next one, which would hide half of its handle. */
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="1"] {
+  z-index: calc(var(--psi-z-sticky) + 8);
+}
+
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="2"] {
+  z-index: calc(var(--psi-z-sticky) + 7);
+}
+
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="3"] {
+  z-index: calc(var(--psi-z-sticky) + 6);
+}
+
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="4"] {
+  z-index: calc(var(--psi-z-sticky) + 5);
+}
+
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="5"] {
+  z-index: calc(var(--psi-z-sticky) + 4);
+}
+
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="6"] {
+  z-index: calc(var(--psi-z-sticky) + 3);
+}
+
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="7"] {
+  z-index: calc(var(--psi-z-sticky) + 2);
+}
+
+.resizable[data-psi-table-pinned] > .head > .row > [data-psi-table-pinned~="8"] {
+  z-index: calc(var(--psi-z-sticky) + 1);
+}
+
+/* The header cell in hand, over the others, and the line where it would go. A press on
+   a header must not begin to select its text. */
+.movable > .head > .row > .headerCell {
+  user-select: none;
+}
+
+.table[data-psi-table-dragging] > .head > .row > [data-psi-table-drop] {
+  z-index: calc(var(--psi-z-sticky) + 9);
+}
+
+.table[data-psi-table-dragging] > .head > .row > [data-psi-table-held] {
+  z-index: calc(var(--psi-z-sticky) + 10);
+}
+
+[data-psi-table-dragging="order"] > .head > .row > [data-psi-table-held] {
+  translate: var(--_psi-table-shift) 0;
+  background: var(--psi-table-bg);
+  box-shadow: var(--psi-table-drag-shadow);
+}
+
+[data-psi-table-drop]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  block-size: var(--_psi-table-line-size);
+  inline-size: 2px;
+  background: var(--psi-table-resize-line-active);
+}
+
+[data-psi-table-drop="start"]::before {
+  inset-inline-start: 0;
+}
+
+[data-psi-table-drop="end"]::before {
+  inset-inline-end: 0;
+}
+
+/* The pointer leaves the handle at once, and the table before long, so the page's root
+   has the attribute too while something is dragged. Not `:root:has(…) *`: with that a
+   browser looks at the whole page again for each element that comes, drag or no drag.
+   Important, over the cursors of what the pointer passes. */
+.table[data-psi-table-dragging] {
+  user-select: none;
+}
+
+:root[data-psi-table-dragging] {
+  user-select: none;
+}
+
+.table[data-psi-table-dragging="width"],
+.table[data-psi-table-dragging="width"] * {
+  cursor: col-resize !important;
+}
+
+:root[data-psi-table-dragging="width"] * {
+  cursor: col-resize !important;
+}
+
+.table[data-psi-table-dragging="order"],
+.table[data-psi-table-dragging="order"] * {
+  cursor: grabbing !important;
+}
+
+:root[data-psi-table-dragging="order"] * {
+  cursor: grabbing !important;
+}
+
+.movable:not(.gridEdge + .table) > .head > .row > .headerCell:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-table-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+@media (forced-colors: active) {
+  .columnHandle::before {
+    background: CanvasText;
+  }
+
+  .columnHandle:hover::before,
+  .columnHandle:focus-visible::before,
+  [data-psi-table-dragging="width"] > * > * > [data-psi-table-held] > .columnHandle::before,
+  [data-psi-table-drop]::before {
+    background: Highlight;
+  }
+
+  [data-psi-table-dragging="order"] > .head > .row > [data-psi-table-held] {
+    border-inline: var(--psi-border-width) solid CanvasText;
+  }
+}
+
 /* ── Grid keys (D220) ───────────────────────────────────────────── */
 
 .gridEdge {
@@ -1119,6 +1422,10 @@
   .captionSticky,
   .detail {
     position: static;
+  }
+
+  .columnHandle {
+    display: none;
   }
 
   /* D221: nor of any use there, the room of rows that are not drawn. */

@@ -59,7 +59,8 @@ describe("table.module.css (D126)", () => {
 
   it("draws the sticky header's edge with its border, not a box-shadow", () => {
     expect(rule(".sticky > .head")).toMatch(/position:\s*sticky/);
-    expect(css).not.toMatch(/box-shadow/);
+    // The one there is lifts a header cell that is dragged (D222).
+    expect(css.match(/box-shadow:[^;]*/g)).toEqual(["box-shadow: var(--psi-table-drag-shadow)"]);
   });
 
   it("moves the frame to the container and zeroes the table's own", () => {
@@ -216,14 +217,20 @@ describe("table.module.css rows that open, nesting and paper (D200)", () => {
   it("reaches into a table by child combinators only, so a nested table keeps its own", () => {
     // The two that mean to reach a nested one: its fresh start, and a nested container's.
     const meant = [":where(.cell, .detailCell) .table", ".container .container", ".table .rowHeader"];
+    // And the cursor of a drag, over that of everything the pointer passes (D222).
     for (const selector of selectors) {
-      if (meant.includes(selector)) continue;
+      if (meant.includes(selector) || /data-psi-table-dragging="(width|order)"\]\)? \*$/.test(selector)) continue;
       let flat = selector;
       while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, "");
       for (const one of flat.split(",")) {
         expect(one.trim().replace(/\s*[>~+]\s*/g, ">"), selector).not.toMatch(/\s/);
       }
     }
+  });
+
+  it("asks nothing of the page's root by what is in it: every page with these styles would pay for it", () => {
+    // `:root:has(…) *` made a chart of 1,000 rows block the page for 0.8 s, not 0.1 (D222).
+    expect(selectors.filter((s) => /(^|[\s,])(:root|html|body)[^\s>]*:has\(/.test(s))).toEqual([]);
   });
 
   it("starts a nested table's text afresh", () => {

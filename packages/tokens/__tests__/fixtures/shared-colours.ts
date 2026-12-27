@@ -70,6 +70,7 @@ export const SHARED_COLOURS: ReadonlySet<string> = new Set([
   "--psi-switch-thumb-shadow",
   "--psi-table-bg",
   "--psi-table-border",
+  "--psi-table-drag-shadow",
   "--psi-toast-bg",
   "--psi-toast-border",
   "--psi-toast-shadow",

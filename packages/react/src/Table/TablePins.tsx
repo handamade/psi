@@ -9,12 +9,12 @@ import { showInView } from "../internal/gridKeys.js";
  * button and six columns of the app's. */
 export const MAX_PINNED = 8;
 /** On the table, how many cells of a row are held; on a header cell, which one it is. */
-const PINNED = "data-psi-table-pinned";
+export const PINNED = "data-psi-table-pinned";
 /** Of the visible width, the most that pinned columns take. */
-const MOST = 0.6;
+export const MOST = 0.6;
 
 /** What scrolls `el` sideways: a cell sticks to the same one. */
-function scrollerOf(el: Element): Element {
+export function scrollerOf(el: Element): Element {
   for (let box = el.parentElement; box !== null; box = box.parentElement) {
     if (/auto|scroll|hidden/.test(getComputedStyle(box).overflowX) && box !== el.ownerDocument.body) return box;
   }
@@ -22,7 +22,7 @@ function scrollerOf(el: Element): Element {
 }
 
 /** Not as it is drawn: a table may come in under an animation that scales it. */
-const widthOf = (cell: Element): number => Number.parseFloat(getComputedStyle(cell).width) || cell.getBoundingClientRect().width;
+export const widthOf = (cell: Element): number => Number.parseFloat(getComputedStyle(cell).width) || cell.getBoundingClientRect().width;
 
 /** Holds the first `count` columns in place (D220). A sticky cell needs its distance
  * from the edge, which is the width of the pinned columns before it, so they are

@@ -42,7 +42,7 @@ const NOT_PSI: { story: RegExp; selector: string; reason: string }[] = [
     reason: "The story's own scrolling box. Firefox makes every box that scrolls a tab stop, Chromium only one with no tab stop in it.",
   },
   {
-    story: /^data-table-(grid|many-rows)--/,
+    story: /^data-table-(grid|many-rows|columns)--/,
     selector: "[data-psi-table-grid-edge]",
     reason: "Tab goes through this unseen element on its way out of a grid, in one press. In a Firefox that Playwright drives a key cannot leave the page, so with no stop after the grid it stays here; a person's goes on to the toolbar.",
   },
