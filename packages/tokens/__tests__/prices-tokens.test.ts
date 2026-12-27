@@ -159,7 +159,18 @@ describe("price tokens (D223)", () => {
   it("holds the move's colours and the stale ink on the page and a Panel", () => {
     const pairs = componentTextPairs(componentVars).filter((p) => p.token.startsWith("price-"));
     expect(pairs.map((p) => `${p.token} ${p.surface}`)).toEqual(
-      ["up", "down", "stale"].flatMap((k) => [`price-${k}-fg bg-primary`, `price-${k}-fg bg-secondary`]),
+      ["up", "down", "stale", "pip"].flatMap((k) => [`price-${k}-fg bg-primary`, `price-${k}-fg bg-secondary`]),
     );
+  });
+
+  it("holds the pips' own colour on every ground of a buy and a sell button (D239)", () => {
+    const pairs = sideButtonPairs.filter((p) => p.mixed).map(({ mixed, ...p }) => ({ ...p, fg: "fgPrimary" }));
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const theme of [lightTheme, darkTheme]) {
+      for (const { preset, resolved } of checkDirection(theme, defaultPalette, defaultSlots)) {
+        const lowest = Math.min(...checkContrast(resolved, pairs).map((r) => r.ratio));
+        expect(lowest, preset).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

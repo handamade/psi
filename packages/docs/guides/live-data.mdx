@@ -123,7 +123,17 @@ A blotter or a watch list is a place to work, not only to read. [`<Table grid>`]
 
 For a wall of price tiles, spread `useGridKeys()` on the `Grid` around them. The keys go from button to button, and an amount field keeps its own Tab stop. [Arrow keys between tiles](/docs/get-started/arrow-keys/) has the rest, such as where Tab goes from that field. Keep the tiles in one place: a tile that moves while someone reaches for it is a wrong order.
 
-Keep the columns that name a row in sight with `columns` and `pinned: "start"`. Colour a row with `--psi-table-row-bg`; a `background` on the row does not reach its pinned cells.
+Keep the columns that name a row in sight with `columns` and `pinned: "start"`. Colour a row with `--psi-table-row-bg`; a `background` on the row does not reach its pinned cells. The token takes a color, and a transition fades it, pinned cells included:
+
+```tsx
+<TableRow
+  rowId={order.id}
+  style={{
+    "--psi-table-row-bg": order.isNew ? "var(--psi-fill-tint-accent)" : undefined,
+    transition: "--psi-table-row-bg var(--psi-motion-emphasis-duration)",
+  }}
+>
+```
 
 ## Let people arrange the columns
 

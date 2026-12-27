@@ -30,6 +30,13 @@ export interface PriceProps extends Omit<HTMLAttributes<HTMLSpanElement>, "child
    * line under the figures. A screen reader hears "out of date".
    * @default false */
   stale?: boolean;
+  /** The colour of the two large digits (D239). `"price"` is that of the other
+   * figures: the button's label, or the move's. `"text"` is the page's text colour,
+   * `--psi-price-pip-fg`, so they stand out in a buy or a sell button. On an
+   * `accent`, a `danger` or an `outline` button they keep the label's colour, and a
+   * stale price has one colour. A theme with a strong buy or sell fill of its own
+   * sets that token too. @default "price" */
+  pipColor?: "price" | "text";
   className?: string;
   /** Forwarded ref to the `<span>`. */
   ref?: Ref<HTMLSpanElement>;
@@ -43,7 +50,7 @@ const sizeClass = { 18: styles.size18, 24: styles.size24, 30: styles.size30 } as
  * are `words.Price` on `PsiProvider`, which also sets the locale. It is never a
  * live region. In a `Button` it takes the label's colour and is never cut. For a
  * price in a table's column use `useFormat` and `TableCell`. */
-export function Price({ value, decimals, pipDecimals, size, move, stale = false, className, ref, ...rest }: PriceProps) {
+export function Price({ value, decimals, pipDecimals, size, move, stale = false, pipColor = "price", className, ref, ...rest }: PriceProps) {
   const { locale } = useContext(FormatsContext);
   const { upLabel = "up", downLabel = "down", staleLabel = "out of date", missingLabel = "No price" } = useWords("Price");
   const missing = value === null || value === undefined || value === "";
@@ -85,7 +92,7 @@ export function Price({ value, decimals, pipDecimals, size, move, stale = false,
         {price ? (
           <>
             {price.lead && <span className={styles.small}>{price.lead}</span>}
-            {price.pips}
+            {pipColor === "text" && !stale ? <span className={styles.pips}>{price.pips}</span> : price.pips}
             {price.rest && (
               <span className={styles.raised}>
                 <span className={styles.small}>{price.rest}</span>

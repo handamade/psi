@@ -91,6 +91,12 @@
   color: var(--_psi-price-mark, var(--psi-price-down-fg));
 }
 
+/* D239: the page's text colour is held on the grounds of a buy and a sell button, and
+   not on the fills where a Button gives the triangle its label's colour. */
+.pips {
+  color: var(--_psi-price-mark, var(--psi-price-pip-fg));
+}
+
 /* A line of dashes for something unsettled, as a dashed Card has. */
 .stale .figure {
   color: var(--_psi-price-ink, var(--psi-price-stale-fg));

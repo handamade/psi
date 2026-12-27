@@ -6,6 +6,7 @@ import { PsiProvider } from "../PsiProvider/PsiProvider.js";
 import { Stack } from "../Stack/Stack.js";
 import { Text } from "../Text/Text.js";
 import { Price } from "./Price.js";
+import type { PriceProps } from "./Price.js";
 
 const meta: Meta<typeof Price> = {
   title: "Components/Price",
@@ -62,36 +63,39 @@ const quotes = [
   { pair: "EUR/JPY", base: "EUR", decimals: 3, bid: "167.480", ask: "167.501", move: "up" },
 ] as const;
 
+const Wall = ({ pipColor }: Pick<PriceProps, "pipColor">) => (
+  <div style={{ inlineSize: 880, maxInlineSize: "100%" }}>
+    <Grid minColumnWidth={260} role="group" aria-label="Prices">
+      {quotes.map((q) => {
+        const move = "move" in q ? q.move : null;
+        const off = q.bid === null;
+        return (
+          <Card key={q.pair} edge={off ? "dashed" : "solid"}>
+            <Text as="h3" size={14} weight="medium">{q.pair}</Text>
+            <Grid minColumnWidth={104} gap={8}>
+              <Button fill variant="sell" caption={`Sell ${q.base}`} disabled={off}>
+                <Price value={q.bid} decimals={q.decimals} move={move} stale={"stale" in q} pipColor={pipColor} />
+              </Button>
+              <Button fill variant="buy" caption={`Buy ${q.base}`} disabled={off}>
+                <Price value={q.ask} decimals={q.decimals} move={move} stale={"stale" in q} pipColor={pipColor} />
+              </Button>
+            </Grid>
+          </Card>
+        );
+      })}
+    </Grid>
+  </div>
+);
+
 /** A small wall of price tiles. The words Sell and Buy say which side is which. */
-export const Tiles: Story = {
-  render: () => (
-    <div style={{ inlineSize: 880, maxInlineSize: "100%" }}>
-      <Grid minColumnWidth={260} role="group" aria-label="Prices">
-        {quotes.map((q) => {
-          const move = "move" in q ? q.move : null;
-          const off = q.bid === null;
-          return (
-            <Card key={q.pair} edge={off ? "dashed" : "solid"}>
-              <Text as="h3" size={14} weight="medium">{q.pair}</Text>
-              <Grid minColumnWidth={104} gap={8}>
-                <Button fill variant="sell" caption={`Sell ${q.base}`} disabled={off}>
-                  <Price value={q.bid} decimals={q.decimals} move={move} stale={"stale" in q} />
-                </Button>
-                <Button fill variant="buy" caption={`Buy ${q.base}`} disabled={off}>
-                  <Price value={q.ask} decimals={q.decimals} move={move} stale={"stale" in q} />
-                </Button>
-              </Grid>
-            </Card>
-          );
-        })}
-      </Grid>
-    </div>
-  ),
-};
+export const Tiles: Story = { render: () => <Wall /> };
+
+/** The two large digits in the page's text colour. */
+export const TilesWithTextPips: Story = { render: () => <Wall pipColor="text" /> };
 
 /** The same wall under `data-psi-density="compact"`. */
 export const TilesCompact: Story = {
-  render: () => <div data-psi-density="compact">{Tiles.render!({} as never, {} as never)}</div>,
+  render: () => <div data-psi-density="compact"><Wall /></div>,
 };
 
 /** A price beside text, in a right-to-left page, and one whose value a test changes. */

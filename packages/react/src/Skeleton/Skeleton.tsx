@@ -22,7 +22,10 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
  *
  * Its width fills the container; size the container, not the skeleton. The
  * pulse is an opacity animation that stops under
- * `prefers-reduced-motion: reduce` (D86). */
+ * `prefers-reduced-motion: reduce` (D86).
+ *
+ * A test or a stylesheet finds it by `data-psi-skeleton`, and `data-lines` on it is
+ * how many lines a text skeleton draws (D239). */
 export function Skeleton({
   variant = "text",
   lines = 1,
@@ -41,6 +44,7 @@ export function Skeleton({
       aria-hidden="true"
       data-psi-skeleton
       data-variant={variant}
+      data-lines={variant === "text" ? count : undefined}
       data-size={variant === "block" ? (size ?? "default") : undefined}
     >
       {variant === "text" &&

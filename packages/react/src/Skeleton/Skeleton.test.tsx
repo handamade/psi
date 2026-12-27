@@ -21,6 +21,13 @@ describe("Skeleton", () => {
     expect(container.querySelectorAll("span")).toHaveLength(3);
   });
 
+  it("says how many it draws in data-lines, and a block has none (D239)", () => {
+    const drawn = (node: React.ReactElement) => render(node).container.firstChild as Element;
+    expect(drawn(<Skeleton />)).toHaveAttribute("data-lines", "1");
+    expect(drawn(<Skeleton lines={3.6} />)).toHaveAttribute("data-lines", "3");
+    expect(drawn(<Skeleton variant="block" lines={3} />)).not.toHaveAttribute("data-lines");
+  });
+
   it("block carries data-size default without a size (D174)", () => {
     const { container } = render(<Skeleton variant="block" />);
     expect(container.firstChild).toHaveAttribute("data-variant", "block");

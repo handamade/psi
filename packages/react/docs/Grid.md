@@ -21,7 +21,7 @@ Every other `HTMLAttributes` prop reaches its element too, such as `onClick`, `i
 
 | Keys | Behavior |
 |---|---|
-| Tab | Skipped — Grid itself is not focusable; focus moves through its items in source order. With useGridKeys: one stop, at the button or link used last; fields keep a stop of their own. |
+| Tab | Skipped — Grid itself is not focusable; focus moves through its items in source order. With useGridKeys: one stop, at the button or link used last; fields keep a stop of their own, and with its `tile` option Tab goes from a field to a button of the same tile. |
 | With useGridKeys: arrow keys | To the next button or link that way, as they are seen on the screen. Up and down keep to their column through a short row. |
 | With useGridKeys: Home / End, Ctrl+Home / Ctrl+End | The ends of the row; the first and the last of all. |
 | With useGridKeys: Page Up / Page Down | As many rows as fit in the view. |

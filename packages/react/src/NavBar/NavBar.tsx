@@ -61,7 +61,9 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
 
 /** Top navigation bar with brand, nav-link, and trailing-action slots. Plain text
  * in a slot takes `--psi-navbar-fg`, the foreground of the theme on the bar, so
- * `data-psi-theme` on the `NavBar` reaches it (D111). Under 320px wide the
+ * `data-psi-theme` on the `NavBar` reaches it (D111). It does not reach the focus
+ * rings around the bar: the one F6 draws on an `AppShell`'s header, and the skip
+ * link's. For those set `frameTheme` on the `AppShell` instead. Under 320px wide the
  * actions wrap and the bar grows with them, wherever it stands (D189, D207).
  *
  * Changed in 0.49.0: a bar under 320px wide pads its sides by 16px at most, so a

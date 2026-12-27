@@ -129,7 +129,9 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * Together they take at most 60% of the visible width: on a narrow screen the last
    * ones scroll with the rest. Colour a row with `--psi-table-row-bg` on it; a
    * `background` on a row does not reach a pinned cell. Their ground is
-   * `--psi-table-bg`, so keep that opaque.
+   * `--psi-table-bg`, so keep that opaque. `transition: --psi-table-row-bg 300ms` on
+   * the row fades it. Changed in 0.51.0: the token takes a colour only; a gradient or
+   * an image is ignored, so put one on the cells' own `background`.
    *
    * `width` sets a column's width in px. With `layout="fixed"` it is the least a
    * column gets: when all of them have one and there is room left, they share it. A

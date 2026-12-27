@@ -12,6 +12,7 @@ A price by steps of time: each candle's body runs from the open to the close and
 | `low` | `string` | low | no | The column with its lowest price. |
 | `close` | `string` | close | no | The column with its last price, or the newest while the step is running. |
 | `candleLabels` | `CandleLabels` | { open: "Open", high: "High", low: "Low", close: "Close", up: "Up", down: "Down", same: "Unchanged" } | no | The words for the four prices and the three ways a price can go, in the legend, the tooltip, the spoken line and the table. `PsiProvider words.charts` sets them for every chart. |
+| `labels` | `Record<string, string>` | — | no | A display name per column key, as on the other charts: `{ at: "Time" }` heads the table's first column, which is otherwise the key in sentence case. For a price's column it takes the place of `candleLabels`, in the tooltip and the spoken line too. |
 | `data` | `TypedTable` | — | yes | The rows to draw. Money cells are integer minor units. |
 | `label` | `string` | — | yes | The chart's title, the table's caption and the plot's accessible name. |
 | `x` | `string` | — | yes | The category column: a `label` or `time` column. |

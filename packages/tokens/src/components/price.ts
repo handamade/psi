@@ -14,4 +14,6 @@ export const priceVars: Record<string, string> = {
   "up-fg": "var(--psi-fg-up)",
   "down-fg": "var(--psi-fg-down)",
   "stale-fg": "var(--psi-fg-secondary)",
+  // D239: the two large digits under `pipColor="text"`.
+  "pip-fg": "var(--psi-fg-primary)",
 };
