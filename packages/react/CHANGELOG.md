@@ -1,5 +1,196 @@
 # @handamade/psi-react
 
+## 0.50.0
+
+### Minor Changes
+
+- 6682e32: The app frame says where you are, and takes less room on a dense screen (D225).
+
+  - **A link with `aria-current` in a `NavBar` looks current.** It has the text's full colour and a line under it. Most routers set the attribute by themselves.
+  - **`NavBar` takes `hideLinksBelow={560}` or `{960}`**, which leaves its links out of a narrower window. Show them somewhere else there: in a `Menu`, in the sidebar or in a bar of your own.
+  - **`AppShell` takes `headerLabel` and `sidebarLabel`**, the names a screen reader says when F6 lands on the header and the sidebar.
+  - **A table's sticky header stops under sticky banners.** With `stickyBanner`, a `Table` with `stickyHeader` that scrolls with the page had its header under the banners.
+  - **Compact mode reaches the header and the tabs.** Under `data-psi-density="compact"` a `NavBar` is 48px tall, and a panel stands 12px under its tabs. `--psi-tabs-panel-gap` sets that space without moving the tabs.
+
+  The App frame guide covers links on a phone, pages with panes and pages that fill `main`. The guide Sizes and variants gives column widths that fit both densities.
+
+  **Upgrade notes:**
+
+  - `NavBar`: in compact density the row is 48px. It was 64px. A `--psi-navbar-height` you set on the element with `data-psi-density`, further in, or in that element's theme still wins. One set above that element does not reach the bar any more.
+  - `NavBar`: a link with `aria-current` in the links slot has the colour `--psi-navbar-link-fg-hover` and a line under it. It looked like the others. Your own CSS for it, outside `@layer`, still wins; `text-decoration: none` takes the line off.
+  - `Tabs`: in compact density a horizontal tab list stands 12px above its panel. It was 16px. A chart with its Chart and Table switch is 4px less tall in all; the drawing keeps its height.
+  - `AppShell` with `stickyBanner`: a sticky element of the page stops under the banners. It went under them. `main` has the banners' height as its top padding while they stay, whatever padding you set there; the page starts where it did. A page with `height: 100%`, such as a `Split`, is less tall by the banners' height, so it no longer goes past `main`.
+
+- 59f1c94: A candlestick chart, and time axes that know trading days and hours (D224).
+
+  - **`CandlestickChart`** draws the open, high, low and close of each step of time. A rise is hollow and a fall is filled, in the colours `data-psi-direction` sets, and an unchanged price is a dash, so nothing rests on colour. It has the same table view, arrow keys, tooltip, live prices and compact size as the other charts. 60 candles fit a tile 300px wide; with less than 4px for each, a candle is drawn as a line.
+  - **A daily chart without its weekends:** `spacing="time" closed={[{ days: [6, 0] }]}`. Friday stands beside Monday, and a weekday without a price stays a gap. The axis names days, weeks, months or years, whichever fit.
+  - **A weekly timetable for `closed`:** `{ from: "17:00", to: "08:00" }` is every night and `{ days: [6, 0] }` every weekend. The times follow the clock when it changes. A day off is `{ from: "2026-12-25", to: "2026-12-26" }`.
+  - **`showTimeZone` in `formatValue` and `useFormat`:** "2 Mar 2026, 14:05 GMT". It was for a chart's column only.
+
+  **Upgrade notes:**
+
+  - `LineChart`, `BarChart`: `spacing="time"` on a column of days now puts each day at its own date, so weekends without rows are gaps. It was evenly spaced, with a warning in development. Leave `spacing` out to keep the days side by side.
+  - `useFormat`, `formatValue`: `showTimeZone: true` in a format writes the time zone. It was ignored.
+  - `@handamade/psi-charts` needs `@handamade/psi-react` 0.50.0 or later. Upgrade the two together: with the older charts package, a time with `showTimeZone` would name its zone twice.
+  - `LineChartProps`, `BarChartProps`: `closed` also takes `WeeklyHours`. Code that reads `closed[0].from` out of the props' type needs to check which kind of entry it has.
+
+- 246c44f: Table columns that people make wider or narrower, and put in another order (D222).
+
+  - `<Table columns={columns} onColumnsChange={setColumns} resizableColumns>` gives each header a handle at its end. Drag it, or use
+    Left and Right, with Shift for larger steps; Home and End go to the least and the greatest width, Enter or a double click
+    back to the first one. No other column changes with it, and no row renders while it is dragged.
+  - `movableColumns` lets a person drag a header to another place, or press Alt with Left or Right. Each move is said to a
+    screen reader: "Amount, column 3 of 9". A pinned column stays among the pinned ones, and a column under a grouped header in
+    its group.
+  - Psi reports the next `columns` and your app keeps them: the list that the `column-settings` pattern edits too.
+  - `TableHeaderCell` takes `minWidth` and `maxWidth`, the limits of the handle. `minWidth` also holds in a table without handles:
+    it gives a column of text its room beside a long value.
+  - `PsiProvider words` takes `Table.resizeLabel`, `Table.columnWidthLabel` and `Table.columnMovedLabel`.
+  - The `column-settings` pattern takes a screen's own `width` and `pinned` for each column, so hiding one column no longer
+    clears the widths and pins the screen started with.
+
+  **Upgrade notes:** none
+
+- e1844c0: A `Combobox` for thousands of options (D226).
+
+  - **`Combobox` takes `manyOptions`**, for a list of more than about 500. Only the options in view are drawn, so 5,000 of them open
+    about seven times as fast and answer to a letter ten times as fast. Typing goes over the whole list, the picked option is in view when it opens, and a
+    screen reader hears each option's place among all of them. It works with `renderOption`, `multiple`, options that load, and in a `Dialog`.
+  - With it every option has one height, and the list one width, however far it is scrolled. Options with a `group` are all drawn, as before.
+  - **A `Combobox` leaves the keys of an input method alone.** Enter that confirms a Japanese, Chinese or Korean word picked the highlighted
+    option, and Escape closed the list. Now those keys do nothing in the list, and an app's `onKeyDown` still hears them.
+
+  **Upgrade notes:**
+
+  - `Combobox`: Enter and Escape pick nothing and leave the list open while the user composes a word with an input method. Its other keys wait too.
+
+- b27cc99: Fields that keep what you hold, options you draw, and office hours for dates (D226).
+
+  - **`Combobox` draws your options.** `renderOption` puts a flag, a name and a code in a row. The words stay plain text for typing, choosing and reading out.
+  - **`Combobox` can start over at the first edit.** With `clearOnEdit` the value goes as soon as the text is changed, and comes back with its label when the edit is given up.
+  - **`Combobox` keeps the text under the typing** when the app empties `value` meanwhile. It was lost.
+  - **`Combobox` takes `openOnPress`**, so a press on the text opens the list, and `onAnnounce` says which kind of line it hands over (`ComboboxAnnouncementKind`).
+  - **A form's reset leaves a `Select`, a `Checkbox` and a `Switch` with the value the app holds.** No `onReset` is needed for that any more.
+  - **A `Switch` without a visible label is easier to hit**: 36 by 24px, with the same drawing in the same room.
+  - **`DatePicker` and `DateRangePicker` take `isTimeUnavailable`**, which switches times off and says why. A day pressed in the calendar starts at the first time that is on.
+  - **Arrow Up and Down step a time** in the calendar's panel: the hour, the minute, the second or AM and PM.
+  - **The quick choice in force is marked.**
+
+  **Upgrade notes:**
+
+  - `Combobox`: `onAnnounce` gets a second argument, the kind of the line. A test of yours that compares all its arguments fails until it names the kind; a function passed by name gets it too.
+  - `Combobox`: a `value` that you set to `null` while the user types leaves the text. It emptied the field.
+  - `Select`, `Checkbox`, `Switch`: after a form's reset, one with a `value` or `checked` shows that again. It showed the one it started with. To start over, set your state in `onReset`.
+  - `Checkbox`, `Switch`: one without `checked` calls `onChange` for the first press after a reset. That press was not reported.
+  - `Switch`: one with neither `children` nor `description` answers to a press 2px above and below its track. Its size on the page is the same.
+  - `DatePicker`, `DateRangePicker`: the quick choice whose dates the field holds has an accent tint, an edge and `aria-current="true"`. Its width is the same.
+  - `DatePicker`, `DateRangePicker`: a `value` function in `presets` also runs while the field is drawn. It ran at a press only.
+  - `DateRangePicker`: with `time`, a day whose time is before `min` or after `max` stays marked in the calendar as that end, and the next press starts a new range. It lost its mark, and the press joined the other end.
+  - `DatePicker`, `DateRangePicker`: Arrow Up and Down in a time field of the panel change the time. They moved the caret to the start or the end.
+
+- f4c315b: A table to work in with the keyboard, and columns that stay (D220).
+
+  - `Table` takes `grid`: one Tab stop, arrow keys from cell to cell, Home and End, Page Up and Page Down. Enter goes into a
+    cell with several controls and Escape comes out. The focus stays on its cell while values change, through a new order, and
+    goes to the row that takes its place when its row is removed.
+  - `Table` takes `columns`, a list of `{ id, visible, width, pinned }` (`TableColumn`). The first columns with
+    `pinned: "start"` stay while the rest scrolls sideways, with a sticky header, the checkbox and the open button, right to
+    left too. They take at most 60% of the width and are not pinned on paper.
+  - `useGridKeys` gives the same keys to things that are not a table, such as a wall of price tiles in a `Grid`.
+  - `TableContainer maxBlockSize="100%"` fits its pane: the border is now part of the size.
+  - The `column-settings` pattern edits the same list, so its `pinned` is `"start"` only.
+
+  **Upgrade notes:**
+
+  - `TableContainer`: its size includes its border, and any padding you gave it. With `maxBlockSize` in px the box is 2px less high than before and shows 2px less of its rows; add 2 to keep the old height. A width or height you set on it through `style` or a class is that much smaller too. Nothing changes in an app whose own CSS sets `box-sizing: border-box` on everything.
+
+- f79e484: A table that scrolls through thousands of rows, and rows in groups with subtotals (D221).
+
+  - `Table` takes `rows`, the whole list, and `TableBody` a function that draws one row by its id: `{(id) => <OrderRow id={id} />}`.
+    Only the rows in view are drawn. It works with a sticky header, pinned columns, selection, compact density and `grid`. The
+    row with the focus stays, "select all" goes by the whole list, and a screen reader hears how many rows there are. Every
+    row has one height: measured, or set with `rowHeight`.
+  - `TableGroupRow` is a row that opens and closes the rows after it, with the group's name and count and a subtotal in each
+    column. `TableRow` takes `level`, which indents a member. Sorting, grouping and adding up stay yours.
+  - In a `<Table grid>` with groups the table is a `treegrid`: a screen reader hears each row's level, Enter on a subtotal
+    opens the group, and Left on the first cell of a row goes to its group.
+  - `PsiProvider words` takes `Table.countLabel`, what a screen reader hears for a group's count.
+
+  **Upgrade notes:**
+
+  - `TableBody`: the type of its `children` can now be a function too. A wrapper of yours that takes `TableBodyProps` and puts `children` somewhere else than in a `TableBody` no longer compiles; type them as `ReactNode`.
+
+- 50d718a: Prices and trading buttons (D223).
+
+  - **`Price`** is new: a market price with the two pip digits large, the last one raised and the rest small, in figures of equal width. It never rounds, follows the locale of `PsiProvider`, and a screen reader hears one plain number. `move` shows the last move, `stale` a price that is out of date, and a missing price is a dash.
+  - **`Button`** takes `caption`, a small line over its label. The label under it is never cut, so a price in a button is always whole.
+  - **`Button`** has two new variants, `buy` and `sell`, in the market's blue and red. A theme changes them with `--psi-button-buy-*` and `--psi-button-sell-*`.
+  - **`Card`** takes `selectedMark={false}`: a chosen card without the check mark and without the room for it. Its edge is thicker instead.
+
+  **Upgrade notes:**
+
+  - `Button`: the type of `variant` has two more names, `buy` and `sell`, for `CopyButton` and `FileTrigger` too. A `Record` of your own with a key for every variant needs them to compile.
+  - `psi-theme`: a theme that sets its own market colours, or the surfaces they lie on, can get a new warning, when a buy or sell button would not read under the pointer or pressed. The theme still builds.
+
+- 1743a02: Small faults (D227).
+
+  - **`Dialog`**: _Escape_ that closes a native `popover` of your own inside it no longer closes the dialog too, in WebKit on Linux when the page is busy.
+  - **`Dialog`**: a key pressed just after it closed goes to the page. In Safari's engine the closed dialog could still take _Escape_ and call `onClose` again.
+  - **Typing Japanese, Chinese or Korean in Safari**: the _Escape_ that drops a word no longer closes the `Dialog`, the `Popover`, the tooltip or the sidebar around the field.
+  - **`Menu`**: a router's link that turns disabled keeps the focus, also when an item above it goes away at the same moment.
+  - **`Tab`**: a router's link that has the focus and stops being disabled is still the tab stop of its list. The list had none.
+  - **`Count`**: an `attention` count keeps its height in a row that stretches its items.
+  - **`TableCell` and `DescriptionItem`**: in a struck one with several tags the line no longer runs through the spaces between them.
+  - **`Tooltip`**: new versions of Chrome no longer log a warning about an outdated CSS value on every page.
+
+  **Upgrade notes:**
+
+  - `Count`: with `tone="attention"`, in a flex row or a grid of your own that stretches its items, it is 16px tall and at the start of the row. It was as tall as the row. Set `block-size: auto` on it to get that back.
+  - `TableCell`, `DescriptionItem`: a struck one that holds only `Tag`, `StatusTag` and `Count` has `text-decoration-line: none` in its `style`. The parts keep their lines, and it keeps the class `psi-struck`.
+  - `Dialog`: a key pressed after it closed, while the browser still has the focus in it, is no longer prevented and does not call `onClose`. A test of yours that replaces `showModal` with a function that does not set `open` gets no `onClose` for _Escape_: set `open` in it.
+  - `MenuItem`: a router's link in it always gets a `ref`. It got one only when you gave one.
+  - `Dialog`, `Popover`, `Tooltip`, `PointTooltip`, `AppShell`, `Toast`: a key with `keyCode` 229 belongs to the input method and is left alone. A test of yours that sends _Escape_, F6 or F8 with that code gets no reaction.
+
+- 3abb606: **A theme check that helps.** A contrast warning from `buildThemeCss` or `psi-theme` ends with what cures it: which entry of the theme to set, and a value that passes. A `ThemeGateError` ends with the values that cure it together, and holds them in `cures`; `partial` says that some color has none. A ratio just under its limit reads under it: 4.49, where it said "4.5 (need 4.5)".
+
+  **Accent text that reads in an alert.** A theme that leaves `fgAccent` to Psi gets it made darker, or lighter on a dark base, until a link reads at 4.5:1 on the backgrounds of `InlineAlert` and `Banner`. Psi's own four themes passed and do not change. (D219)
+
+  **Warnings a tool can read.** `buildThemeCss` returns `details` beside `warnings`: the same list as objects, with a `code`, its parts and the text. New warning codes in this release, the first ones: `gamut`, `contrast`, `tint-separation`, `chart-distance`, `market-distance` and `unchecked`. `THEME_WARNING_CODES` lists them, and a release that adds one names it here. New exports: `THEME_WARNING_CODES` and the types `ThemeWarning`, `ThemeWarningCode` and `ThemeCure`.
+
+  **A tree menu that follows the app.** `--psi-nav-tree-item-fg-current` and `--psi-nav-tree-item-bg-current` set on any element reach the parent of the current screen and the current entry under the pointer, as they did before 0.47.0. `--psi-nav-tree-item-fg-parent` and `--psi-nav-tree-item-bg-current-hover` still win where you set them.
+
+  **One stylesheet stays the choice.** The Installation page says so, with the sizes: leaving out the date pickers, `Combobox` and charts would save 3 kB of 38 with gzip.
+
+  **Upgrade notes:**
+
+  - `NavTree`: where your CSS sets `--psi-nav-tree-item-fg-current` or `--psi-nav-tree-item-bg-current` on an element, and not the parent's or the hover's own token, the parent entry and the current entry under the pointer take your color. They had the theme's.
+  - `NavTree`: `--psi-nav-tree-item-fg-parent` and `--psi-nav-tree-item-bg-current-hover` have no value until something sets them. A rule of your own that reads one needs a fallback: `var(--psi-nav-tree-item-fg-parent, var(--psi-nav-tree-item-fg-current))`.
+  - Themes you build: when you build one again, `--psi-fg-accent` can be darker (lighter on a dark base), and with it links, the focus ring, `--psi-fill-tint-accent` and the label of an accent tag. It happens where a link missed 4.5:1 in an alert and the theme does not set `fgAccent`. On a page near Psi's own it is one to three hundredths of lightness, and more where the theme makes an alert's tint stronger. Set `overrides.fgAccent` to keep a color.
+  - Themes you built earlier: build one again if its `componentOverrides` give another token `var(--psi-nav-tree-item-fg-parent)` or `var(--psi-nav-tree-item-bg-current-hover)` as its value. The old file names them without the fallback.
+  - Themes you build: a contrast warning's text is longer, and a few themes that were refused now build. If your check compares the text, compare `details[].code`.
+
+### Patch Changes
+
+- 3d363a7: Guides for things the docs did not say (D228).
+
+  - The Forms guide has "A field that depends on another": where it stands, what happens to the button beside it, where the focus is, and that its value is not sent. It also shows a "Clear filters" button for fields that hold text they cannot read.
+  - The Focus guide has "When a busy button leaves with its bar": the focus goes to the table's caption, and only when it was still in the bar.
+  - The `date-range-filter` pattern is a `DateRangePicker` with quick choices. It was two native date fields, and it says when those are still better.
+  - `filter-form`, `filter-toolbar` and `bulk-action-bar` say the same in short.
+  - Three new examples that run: `dependent-field` and `clear-filters` on the Toolbar page, `approve-selected` on the Table page.
+  - Two changes that no release named are in its upgrade notes now: a press on a header cell with an empty `sortKey` is reported since 0.48.0, and an empty `detail` of `TableCaption` renders no element since 0.49.0. An empty `sortKey` is a key like any other: leave it out for a column that does not sort.
+
+  **Upgrade notes:** none
+
+- 1fd48a0: `Split`: pages with many elements load faster.
+
+  The rules that give the whole page the resize cursor during a drag made the browser look at the page again for every element that was added, on every page with Psi's styles, also with no `Split` on it. In Chromium a chart with a hidden table of 1,000 rows blocked the page for about 0.9 s while it loaded. It now blocks it for about 0.4 s. A drag looks and works as before.
+
+  **Upgrade notes:**
+
+  - `Split`: while its handle is dragged, the page's `<html>` element has the attribute `data-psi-split-dragging`, with the split's orientation. It goes when the drag ends or the split is removed.
+
 ## 0.49.0
 
 ### Minor Changes
