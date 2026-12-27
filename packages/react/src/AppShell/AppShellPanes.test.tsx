@@ -140,9 +140,9 @@ describe("AppShell F6 (D171)", () => {
     expect(document.body).toHaveFocus();
   });
 
-  it("leaves Ctrl, Alt and Meta with F6 alone", () => {
+  it("leaves Ctrl, Alt and Meta with F6 alone, and the F6 of an input method", () => {
     render(<Desk />);
-    for (const chord of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+    for (const chord of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }, { keyCode: 229 }]) {
       // fireEvent returns false when the handler prevented the default.
       expect(fireEvent.keyDown(document.body, { key: "F6", ...chord })).toBe(true);
       expect(document.body).toHaveFocus();

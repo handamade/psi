@@ -197,12 +197,43 @@ describe("Dialog: an open native popover inside takes Escape (D152)", () => {
     expect(cancel()).toBe(false);
     expect(onClose).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
-    // The other browsers send none: the mark goes with the key.
-    fireEvent.keyDown(screen.getByText("In popover"), { key: "Escape" });
-    fireEvent.keyUp(screen.getByText("In popover"), { key: "Escape" });
+  });
+
+  // WebKit queues `cancel` and then the popover's `toggle`, and on a busy page the
+  // key is released before both (D227).
+  it.each([
+    ["the popover has told that it closed", (pop: HTMLElement) => {
+      fireEvent(pop, Object.assign(new Event("toggle"), { newState: "closed" }));
+    }],
+    ["another key", (pop: HTMLElement) => void fireEvent.keyDown(pop, { key: "a" })],
+    ["a press", () => void fireEvent.pointerDown(document.body)],
+  ])("ignores that request also after the key is released, until %s (D227)", (_until, then) => {
+    fakeOpenPopover();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="T">
+        <div popover="auto" data-testid="pop"><button>In popover</button></div>
+      </Dialog>,
+    );
+    const pop = screen.getByTestId("pop");
+    const cancel = () =>
+      fireEvent(screen.getByRole("dialog", { hidden: true }), new Event("cancel", { cancelable: true }));
+    const escape = () => {
+      fireEvent.keyDown(pop, { key: "Escape" });
+      fireEvent.keyUp(pop, { key: "Escape" });
+    };
+    escape();
+    // Not the popover's own opening, told late.
+    fireEvent(pop, Object.assign(new Event("toggle"), { newState: "open" }));
     expect(cancel()).toBe(false);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledWith("esc");
+    expect(onClose).not.toHaveBeenCalled();
+    // One request for one key.
+    cancel();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    escape();
+    then(pop);
+    cancel();
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it("a manual popover leaves Escape with the dialog", () => {

@@ -119,6 +119,7 @@ describe('AppShell sidebarNarrow="overlay" (D188)', () => {
     fireEvent.keyDown(act, { key: "Escape" });
     act.removeEventListener("keydown", prevent);
     fireEvent.keyDown(act, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(act, { key: "Escape", keyCode: 229 });
     fireEvent.keyDown(act, { key: "Enter" });
     expect(state()).toBe("open");
   });

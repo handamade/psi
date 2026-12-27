@@ -41,6 +41,16 @@ describe("Dialog: Escape on keydown (D149)", () => {
     expect(onClose).toHaveBeenCalledWith("esc");
   });
 
+  it("a closed dialog leaves alone an Escape that focus still in it sends (D227)", () => {
+    // WebKit takes focus out of a closed dialog a frame later.
+    const onClose = vi.fn();
+    const dialog = (open: boolean) => <Dialog open={open} onClose={onClose} title="T"><button>Apply</button></Dialog>;
+    const { rerender } = render(dialog(true));
+    rerender(dialog(false));
+    expect(fireEvent.keyDown(screen.getByText("Apply"), { key: "Escape" })).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("leaves alone an Escape that a control inside already prevented", () => {
     const onClose = vi.fn();
     render(
@@ -115,6 +125,14 @@ describe("Dialog: Escape on keydown (D149)", () => {
     render(<Dialog open onClose={onClose} title="T" dismissible={false}>Body</Dialog>);
     blurAll();
     expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("leaves alone the Escape that Safari sends after a composition (D227)", () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="T">Body</Dialog>);
+    for (const target of [screen.getByRole("dialog"), document.body])
+      expect(fireEvent.keyDown(target, { key: "Escape", keyCode: 229 })).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
   });
 

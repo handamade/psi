@@ -1,7 +1,7 @@
 // { hidden: true } in the queries: jsdom's stylesheet hides every [popover]
 // (see the header of MenuItem.test.tsx).
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { Menu } from "./Menu.js";
@@ -93,6 +93,28 @@ describe("MenuItem as a link (D204)", () => {
     expect(onSelect).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(go).not.toHaveBeenCalled();
+  });
+
+  it("a focused router's link keeps the focus while it is disabled, and after (D227)", async () => {
+    const list = (disabled: boolean, first = true) => (
+      <Menu open onClose={() => {}} trigger={trigger}>
+        {first && <MenuItem href="/a">A</MenuItem>}
+        <MenuItem disabled={disabled}><RouterLink to="/b">B</RouterLink></MenuItem>
+        <MenuItem href="/c">C</MenuItem>
+      </Menu>
+    );
+    const { rerender } = render(list(false));
+    act(() => item("B").focus());
+    rerender(list(true));
+    await waitFor(() => expect(item("B")).toHaveFocus());
+    expect(item("B")).toHaveAttribute("aria-disabled", "true");
+    rerender(list(false));
+    await waitFor(() => expect(item("B")).toHaveFocus());
+    expect(item("B")).toHaveAttribute("href", "/b");
+    // Also when an item before it goes away in the same update.
+    rerender(list(true, false));
+    await waitFor(() => expect(document.body).not.toHaveFocus());
+    expect(item("B")).toHaveFocus();
   });
 
   it("takes a router's link as its child, and leaves the way there to it", () => {

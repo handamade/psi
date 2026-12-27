@@ -7,6 +7,7 @@ import { IconButton } from "../IconButton/IconButton.js";
 import { Input } from "../Input/Input.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
+import { isComposing } from "../internal/isComposing.js";
 import { useEndFocus } from "../internal/useEndFocus.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { usePageAnnouncement } from "../internal/usePageAnnouncement.js";
@@ -378,9 +379,7 @@ export function Pagination({
     if (target !== effectivePage) goTo("typed", target, from);
   };
   const onFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Not while an input method is composing: that Enter is its own. Safari sends
-    // it after the composition has ended, with 229 for a key code.
-    if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key !== "Enter" || isComposing(event)) return;
     // Enter in a field submits the form around it.
     event.preventDefault();
     goToTyped(event.currentTarget);

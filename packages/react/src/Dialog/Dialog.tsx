@@ -26,6 +26,7 @@ import type { ShownBody } from "./DialogBody.js";
 import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { createFocusReturnEvent, isFocusLost, useLatestRef } from "../internal/focus/focusReturn.js";
 import { initialFocusElement, useFocusRescue } from "./useFocusRescue.js";
+import { isComposing } from "../internal/isComposing.js";
 import { lockScroll } from "../internal/scrollLock.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
 import { rendersNothing } from "../internal/rendersNothing.js";
@@ -190,13 +191,23 @@ function closeAndReport(
   onFocusReturn(createFocusReturnEvent(target, reason));
 }
 
-/** Whether an open popover inside takes this Escape. If so, `mark` is true until
- * the key is released (D218). */
+/** Whether an open popover inside takes this Escape. For a native one `mark` is
+ * then true until the browser's own request to the dialog can no longer come
+ * (D218). WebKit sends that `cancel` just before the popover's `toggle`, and the
+ * key may be released before both (D227). A popover that did not close sends no
+ * `toggle`: the next key or press ends it. */
 function leaveToPopover(el: HTMLDialogElement, mark: RefObject<boolean>): boolean {
-  if (!hasOpenLightDismissPopover(el) && !hasOpenPsiPopover(el)) return false;
+  if (!hasOpenLightDismissPopover(el)) return hasOpenPsiPopover(el);
+  const win = el.ownerDocument.defaultView;
+  const ends = ["toggle", "keydown", "pointerdown"];
+  const end = (event: Event) => {
+    const closed = (event as ToggleEvent).newState === "closed" && el.contains(event.target as Node);
+    if (event.type === "toggle" && !closed) return;
+    mark.current = false;
+    for (const type of ends) win?.removeEventListener(type, end, true);
+  };
   mark.current = true;
-  const { defaultView } = el.ownerDocument;
-  defaultView?.addEventListener("keyup", () => (mark.current = false), { capture: true, once: true });
+  for (const type of ends) win?.addEventListener(type, end, true);
   return true;
 }
 
@@ -308,8 +319,8 @@ export function Dialog({
   // D177: where the last press began, read by the backdrop check in onClick.
   const pressedOn = useRef<EventTarget | null>(null);
   // D218: Safari closes a native popover on Escape and asks the dialog to close
-  // as well, at once or in a later task, before the key is released. The mark says
-  // that this Escape was the popover's.
+  // as well, at once or in a later task. The mark says that this Escape was the
+  // popover's.
   const escapeWasPopovers = useRef(false);
   // D152: the element the close/submit listeners are attached to.
   const listenedOn = useRef<HTMLDialogElement | null>(null);
@@ -463,7 +474,7 @@ export function Dialog({
     const onDocKeyDown = (e: KeyboardEvent) => {
       const target = e.target as Node;
       if (target !== doc.body && target !== doc.documentElement && !el.contains(target)) return;
-      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      if (e.key !== "Escape" || e.defaultPrevented || isComposing(e)) return;
       // D177: React rendered into `document` listens on this same node, where
       // its stopPropagation() does not stop this listener.
       if (e.cancelBubble) return;
@@ -551,11 +562,14 @@ export function Dialog({
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLDialogElement>) => {
     onKeyDown?.(e);
     // An Escape that ends an IME composition belongs to the input method.
-    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    if (e.key !== "Escape" || e.defaultPrevented || isComposing(e)) return;
+    // D227: WebKit takes focus out of a closed dialog a frame later. Until then a
+    // key still comes here, and it is the page's.
+    const el = innerRef.current;
+    if (!el?.open) return;
     // D152: an open native popover inside takes this Escape; the browser closes it.
     // D198: so does an open Popover, which closes itself.
-    const el = innerRef.current;
-    if (el && leaveToPopover(el, escapeWasPopovers)) return;
+    if (leaveToPopover(el, escapeWasPopovers)) return;
     e.preventDefault();
     if (closeOnEscape ?? dismissible) onClose("esc");
   };

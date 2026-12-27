@@ -4,6 +4,7 @@ import { hasOpenLightDismissPopover, hasOpenPsiPopover } from "../Dialog/escape.
 import { hasOpenModal, subscribeModals, topmostOpenModal } from "../Dialog/modalStack.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 import { TAB_STOP } from "../internal/focus/tabStop.js";
+import { isComposing } from "../internal/isComposing.js";
 
 /** Focus the first control in `root` that takes it, or `root` itself. Tried and
  * not guessed: a control can be hidden by any rule of the app's own. */
@@ -86,7 +87,7 @@ export function useSidebarOverlay({ active, sidebarRef, scrimRef, onClose }: Opt
       // An Escape has one job. Something above the sidebar takes it first: a
       // hint or a Menu prevents it, a dialog is open (in a shadow root too,
       // D207), or the browser will close a popover.
-      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (event.key !== "Escape" || event.defaultPrevented || isComposing(event)) return;
       if (hasOpenModal(doc) || doc.activeElement?.closest("dialog[open]")) return;
       if (hasOpenLightDismissPopover(sidebar) || hasOpenPsiPopover(sidebar)) return;
       event.preventDefault();

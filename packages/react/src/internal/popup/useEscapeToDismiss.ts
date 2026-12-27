@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, KeyboardEventHandler, RefObject } from "react";
 import { useLatestRef } from "../focus/focusReturn.js";
+import { isComposing } from "../isComposing.js";
 
 /** The Escapes that dismissed a hint. */
 const hintEscapes = new WeakSet<Event>();
@@ -59,7 +60,7 @@ export function useEscapeToDismiss({ ref, active, onEscape }: Options) {
     const doc = ref.current?.ownerDocument ?? document;
     const onKeyDown = (event: KeyboardEvent) => {
       // An Escape that cancels a composition belongs to the input method.
-      if (event.key !== "Escape" || event.isComposing) return;
+      if (event.key !== "Escape" || isComposing(event)) return;
       event.preventDefault();
       hintEscapes.add(event);
       onEscapeRef.current();

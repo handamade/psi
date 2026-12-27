@@ -93,6 +93,7 @@ describe("the key that goes to the toasts (D207)", () => {
     screen.getByText("Page").addEventListener("keydown", stop);
     press({ key: "F8" }, screen.getByText("Page"));
     press({ key: "F8", isComposing: true }, document.body);
+    press({ key: "F8", keyCode: 229 }, document.body);
     expect(region()).not.toHaveFocus();
   });
 

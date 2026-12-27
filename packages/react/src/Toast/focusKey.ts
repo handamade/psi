@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
+import { isComposing } from "../internal/isComposing.js";
 
 const MODIFIERS: Record<string, "altKey" | "ctrlKey" | "metaKey" | "shiftKey"> = {
   alt: "altKey", option: "altKey", control: "ctrlKey", ctrl: "ctrlKey", shift: "shiftKey",
@@ -40,7 +41,7 @@ export function useFocusKey(regionRef: RefObject<HTMLElement | null>, focusKey: 
     if (!doc) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const region = regionRef.current;
-      if (!region || !keyRef.current || event.defaultPrevented || event.isComposing) return;
+      if (!region || !keyRef.current || event.defaultPrevented || isComposing(event)) return;
       if (!isKey(event, keyRef.current) || isTyping(event)) return;
       if (!region.querySelector("[data-psi-toast]")) return;
       region.focus();
