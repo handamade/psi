@@ -1,0 +1,96 @@
+/* packages/react/src/RollingFigure/rolling-figure.module.css — D233. No colours, no
+   sizes: a figure is text in whatever is around it. */
+
+.figure {
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: var(--psi-font-variant-numeric);
+}
+
+/* A line does not enter an inline-block (as Count, D173). */
+:global(.psi-struck) .body:not(:where(button) *) {
+  text-decoration-line: line-through;
+  text-decoration-thickness: from-font;
+  text-decoration-color: currentColor;
+}
+
+/* One line high, and as wide as the number. An app's own margins are on the figure. */
+.body {
+  display: inline-block;
+  position: relative;
+}
+
+/* The turning digits. Hidden until the page may move, so that under reduced motion
+   and in print there is the text and nothing else. One clip for all of them: they
+   turn through the line and glide past its ends. */
+.over {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow-x: visible;
+  overflow-y: clip;
+  user-select: none;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  inset-block-start: 0;
+  white-space: pre;
+}
+
+/* The digits on the way, a line each: `y` lines from its place a piece shows the one
+   it had. */
+.above,
+.below {
+  position: absolute;
+  inset-inline: 0;
+}
+.above {
+  inset-block-end: 100%;
+}
+.below {
+  inset-block-start: 100%;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Still there to select, copy, find and read aloud. */
+  .rolling > .text {
+    opacity: 0;
+  }
+  .rolling > .over {
+    display: block;
+  }
+
+  .rolling > .over {
+    animation: figure-roll var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease) both;
+  }
+  .turns {
+    translate: calc(var(--_x) * var(--_psi-figure-to-go)) calc(var(--_y) * var(--_psi-figure-to-go) * 100%);
+  }
+  .enters {
+    opacity: calc(1 - (1 - var(--_opacity)) * var(--_psi-figure-to-go));
+  }
+  /* Gone by the middle of the way, before anything glides over it. */
+  .leaves {
+    translate: 0 calc((var(--_to) + (var(--_y) - var(--_to)) * var(--_psi-figure-to-go)) * 100%);
+    opacity: calc(var(--_opacity) * (2 * var(--_psi-figure-to-go) - 1));
+  }
+}
+
+/* How much of the way is still to go, 1 to 0. One animation for a figure and not one for
+   each digit. A share of a piece's own height is a line. */
+@property --_psi-figure-to-go {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes figure-roll {
+  from {
+    --_psi-figure-to-go: 1;
+  }
+  to {
+    --_psi-figure-to-go: 0;
+  }
+}
