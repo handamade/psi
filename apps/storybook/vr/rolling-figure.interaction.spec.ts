@@ -120,7 +120,7 @@ test("under reduced motion nothing is ever drawn over the text @interaction", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, false);
   await page.evaluate(() => {
-    const seen = ((window as unknown as { seen: number[] }).seen = []);
+    const seen: number[] = ((window as unknown as { seen: number[] }).seen = []);
     new MutationObserver((all) => seen.push(...all.flatMap((m) => [...m.addedNodes]).map(() => 1))).observe(document.querySelector("[data-testid=start]")!, { childList: true, subtree: true });
   });
   await set(page, "value", 123450);

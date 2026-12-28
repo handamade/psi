@@ -119,7 +119,7 @@ export const ForLayoutTests: Story = {
           {now.row && <div>Voucher</div>}
           <div>{of(now.b, "below")}</div>
         </div>
-        <Stack direction="row" justify="end">{of(now.b, "flex")}</Stack>
+        <Stack direction="row" style={{ justifyContent: "flex-end" }}>{of(now.b, "flex")}</Stack>
         <div style={{ scale: 0.5, transformOrigin: "0 0" }}>{of(now.b, "small")}</div>
         <div style={{ zoom: 2 }}>{of(now.b, "zoom")}</div>
         <Text size={24} struck><RollingFigure value={now.b} format={eur} data-testid="struck" /></Text>
