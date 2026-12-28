@@ -152,9 +152,9 @@ export const LastColumnFills: Story = {
 export const LastColumnKeepsItsWidth: Story = { tags: ["no-vr"], render: () => <Blotter lastColumnFills /> };
 
 const LENGTHS: Partial<Record<Key, string>> = {
-  id: "calc(8ch + 2 * var(--psi-table-default-cell-padding-x))",
-  party: "calc(18ch + 2 * var(--psi-table-default-cell-padding-x))",
-  amount: "calc(11ch + 2 * var(--psi-table-default-cell-padding-x))",
+  id: "calc(8ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))",
+  party: "calc(18ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))",
+  amount: "calc(11ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))",
 };
 /** Without a `width` in `columns`: the header's own is a length that follows the
  * density, until a person drags the column, and *Enter* on the handle returns to it. */

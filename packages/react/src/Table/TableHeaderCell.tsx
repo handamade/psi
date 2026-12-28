@@ -1,10 +1,11 @@
-import { useContext, useId, useRef, useSyncExternalStore } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode, Ref, ThHTMLAttributes } from "react";
 import styles from "./table.module.css";
 import { MOVE_KEYS, TableColumnHandle, limitsOf } from "./TableColumnHandle.js";
 import { TableColumnToolsContext, TableContext, TableStoreContext } from "./TableContext.js";
 import { TableSortMark } from "./TableSortMark.js";
 import { useFormat } from "../PsiProvider/useFormat.js";
+import { controlsIn } from "../internal/gridKeys.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 
 export interface TableHeaderCellProps extends Omit<ThHTMLAttributes<HTMLTableCellElement>, "children"> {
@@ -120,7 +121,7 @@ export function TableHeaderCell({
   const resizable = columnTools !== undefined && columnTools.resizable && colSpan === 1;
   const limits = limitsOf(minWidth, maxWidth, place?.first ?? (typeof width === "number" ? width : undefined));
   // Null: it heads no column, as the header of a group of which one column is left.
-  const hasHandle = resizable && place !== null && limits.min < limits.max && !(columnTools.lastFills && place?.isLast);
+  const hasHandle = resizable && place !== null && limits.min < limits.max && !(columnTools.lastFills && (place === undefined || place.isLast));
   // Its own label alone names the cell: a screen reader says the name with every cell
   // of the column, and the handle's is not part of it.
   const isNamed = ownLabel !== undefined || ownLabelledBy !== undefined;
@@ -130,6 +131,19 @@ export function TableHeaderCell({
   // grid the cell gets the focus without a Tab stop of its own.
   const unsized = Math.min(Math.max(UNSIZED, limits.min), limits.max);
   const isStop = movable !== undefined && !isSortable && !hasHandle;
+
+  // D239: a column that comes to the end or leaves it can lose what had the focus, its
+  // handle or the cell's own tab stop. In a grid the cell takes it by itself.
+  const handleHadFocus = useRef(false);
+  const inGrid = columnTools?.grid;
+  useLayoutEffect(() => {
+    const el = cell.current;
+    const lost = handleHadFocus.current;
+    handleHadFocus.current = false;
+    if (!el || inGrid) return;
+    if (!hasHandle && lost) (controlsIn(el)[0] ?? el).focus({ preventScroll: true });
+    else if (hasHandle && el.ownerDocument.activeElement === el) el.querySelector<HTMLElement>("[data-psi-table-column-handle]")?.focus({ preventScroll: true });
+  }, [hasHandle, inGrid]);
 
   const label = isSortable && resizable ? <span className={styles.sortLabel}>{children}</span> : children;
   const content = isSortable ? (
@@ -173,6 +187,9 @@ export function TableHeaderCell({
   return (
     <th
       {...(isStop && { "aria-keyshortcuts": MOVE_KEYS, ...(!movable.grid && { tabIndex: 0 }) })}
+      // It has been the last one, or can be: without the attribute it would let go of the
+      // focus before the handle can take it.
+      {...(movable?.lastFills && !movable.grid && !isSortable && hasHandle && { tabIndex: -1 })}
       {...rest}
       {...(columnTools?.movable && {
         // The app's own first: `preventDefault()` keeps the key or the press from it.
@@ -209,6 +226,7 @@ export function TableHeaderCell({
               place={place}
               limits={limits}
               ownWidth={width !== undefined}
+              hadFocus={handleHadFocus}
               id={`${ids}-handle`}
               labelledBy={isNamed ? (ownLabelledBy ?? cellId!) : labelId}
             />

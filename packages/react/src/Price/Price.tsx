@@ -34,8 +34,8 @@ export interface PriceProps extends Omit<HTMLAttributes<HTMLSpanElement>, "child
    * figures: the button's label, or the move's. `"text"` is the page's text colour,
    * `--psi-price-pip-fg`, so they stand out in a buy or a sell button. On an
    * `accent`, a `danger` or an `outline` button they keep the label's colour, and a
-   * stale price has one colour. A theme with a strong buy or sell fill of its own
-   * sets that token too. @default "price" */
+   * stale price has one colour. In a theme with a strong buy or sell fill of its
+   * own stay with `"price"`: this colour is held on the page and on Psi's own tints. @default "price" */
   pipColor?: "price" | "text";
   className?: string;
   /** Forwarded ref to the `<span>`. */

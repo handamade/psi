@@ -66,10 +66,12 @@ export function Tab({ value, children, href, count, disabled = false, className,
   const liveHref = useLinkHref(href, disabled);
   useNestedLinkWarning(innerRef, "Tab");
 
-  // Tell Tabs this tab exists, so it can pick the list's tab stop (D93).
+  // Tell Tabs this tab exists, so it can pick the list's tab stop (D93), and again when
+  // it becomes a link or a button, which is another element (D239).
+  const kind = link ? "child" : href === undefined ? "button" : "link";
   useLayoutEffect(
     () => registerTab?.({ value, disabled, el: innerRef.current }),
-    [registerTab, value, disabled],
+    [registerTab, value, disabled, kind],
   );
 
   // The keyboard writes tabIndex straight to the DOM (useTabsKeyboard), so a

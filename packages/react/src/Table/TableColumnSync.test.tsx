@@ -747,6 +747,32 @@ describe("The last column takes the room that is left (D239)", () => {
     expect(least()).toBe("calc(0px + 160px)");
   });
 
+  it("does not measure a width in percent, which would grow with the table", () => {
+    const bare = three.map(({ id, visible }) => ({ id, visible }));
+    const last = () => screen.getByRole("table").style.getPropertyValue("--_psi-table-last");
+    const { unmount } = render(<Orders start={bare} lastColumnFills cells={{ pair: { width: "30%" }, amount: { width: "20%" }, rate: { width: 90 } }} />);
+    expect(least()).toBe("calc((0px + 90px) / 0.5)");
+    expect(last()).toBe("");
+    unmount();
+    render(<Orders start={bare} lastColumnFills cells={{ pair: { width: "50%" }, amount: { width: "50%" } }} />);
+    expect(least()).toBe("");
+    expect(last()).toBe("160px");
+  });
+
+  it("keeps the focus on a column that its handle moves to the end, and on one that leaves it", () => {
+    const { unmount } = render(<Orders start={three} lastColumnFills sortable={false} />);
+    act(() => handle("Amount").focus());
+    press("ArrowRight", { altKey: true });
+    expect(header("Amount")).toHaveFocus();
+    press("ArrowLeft", { altKey: true });
+    expect(handle("Amount")).toHaveFocus();
+    unmount();
+    render(<Orders start={three} lastColumnFills />);
+    act(() => handle("Amount").focus());
+    press("ArrowRight", { altKey: true });
+    expect(sortButton("Amount")).toHaveFocus();
+  });
+
   it("is not there without it", () => {
     render(<Orders start={three} />);
     expect(cols()).toEqual(["100px", "120px", "140px"]);

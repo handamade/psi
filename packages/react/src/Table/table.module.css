@@ -28,6 +28,7 @@
   inherits: false;
 }
 
+
 @property --_psi-table-pin-size {
   syntax: "*";
   inherits: false;
@@ -1156,6 +1157,9 @@
 /* D239: the last column in the place of the spare one. Its header's own width is only the
    least it gets, which TableLastColumn adds to the others'. */
 .lastFills {
+  /* For the header cell below. A table in a cell does not take it from this one. */
+  --_psi-table-last: initial;
+
   min-inline-size: var(--_psi-table-least, 0);
 }
 
@@ -1164,7 +1168,14 @@
 }
 
 .lastFills > .head > .row > .headerCell:last-child {
-  inline-size: auto !important;
+  inline-size: var(--_psi-table-last, auto) !important;
+}
+
+/* No handle lies in it. */
+.lastFills[data-size] > .body > .row:not(.detailRow) > .cell:last-child,
+.lastFills[data-size] > .head > .row:only-child > .headerCell:last-child,
+.lastFills[data-size] > .head > .row > .lastHeader {
+  padding-inline-end: var(--_psi-table-cell-x);
 }
 
 /* An amount never runs over the next cell. The far side only: a control's focus ring

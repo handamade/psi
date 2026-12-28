@@ -78,9 +78,23 @@ test("with lastColumnFills the last column takes that room, and every other edge
   expect((await middle(handle(page, "Counterparty"))).x).toBeCloseTo(from.x + 70, 0);
   expect((await widths(page)).slice(1)).toEqual([112, 222, 88, before[4] - 70]);
   expect((await table.boundingBox())!.width).toBe(wide);
+  // The room of a handle is not kept in it.
+  const ends = await page.locator("#storybook-root tbody tr").first().locator("> *").evaluateAll((cells) => cells.slice(-2).map((c) => getComputedStyle(c).paddingInlineEnd));
+  expect(ends[1]).toBe(ends[0]);
   // No spare cell after it.
   const spare = await page.locator("#storybook-root tbody tr").first().evaluate((row) => getComputedStyle(row, "::after").content);
   expect(spare).toBe("none");
+});
+
+test("the focus stays on a column that its keys move to the end and back (D239) @interaction", async ({ page }) => {
+  await open(page, "last-column-keeps-its-width");
+  const at = () => page.evaluate(() => [document.activeElement!.getAttribute("role") ?? document.activeElement!.tagName, document.activeElement!.closest("th")?.textContent]);
+  // Neither of the two sorts, so the header itself takes the focus at the end.
+  await handle(page, "Trader").focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  await expect.poll(at).toEqual(["TH", "Trader"]);
+  await page.keyboard.press("Alt+ArrowLeft");
+  await expect.poll(at).toEqual(["separator", "Trader"]);
 });
 
 test("with less room the table scrolls and the last column keeps its own width (D239) @interaction", async ({ page }) => {
@@ -111,6 +125,9 @@ test("a width given as a length on the header follows the density, with handles 
     }),
   );
   expect(compact.cell).toBeLessThan(roomy.cell);
+  // And the text it was written for fits, 8 characters in the first column.
+  const cut = await page.locator("#storybook-root tbody :is(th, td):not(:last-child)").evaluateAll((cells) => cells.filter((c) => c.scrollWidth > c.clientWidth).map((c) => c.textContent));
+  expect(cut).toEqual([]);
   const first = page.getByRole("separator", { name: "Resize Trade" }).nth(1);
   await first.focus();
   await page.keyboard.press("Shift+ArrowRight");

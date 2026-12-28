@@ -55,11 +55,14 @@ before anything changed. D239 was checked free on `main` and every remote branch
 - **Only the last one.** With a column in the middle that gives way, dragging an edge after it moves the other edge instead, and the pointer lets go of the
   line it holds. With the last one every edge follows the pointer.
 - It follows the order: when a person moves another column to the end, that one fills. The widths in `columns` are not touched by it.
+- A width in percent grows with the table, so it is not measured: the least width is worked out from the share. Shares of 100% leave no room, and
+  the last column then keeps its own width.
+- A column that a person moves to the end or away from it keeps the focus, on the control that it has there.
 - Without `resizableColumns` it does nothing and says so in development: there the columns share the room already.
 
 **A width a person chose does not follow the density.** It is one number in px, because it is what they saw when they let go, and it is stored. The
-answer for the app's own widths is a length on the header cell and no `width` in `columns`: `width="calc(8ch + 2 * var(--psi-table-default-cell-padding-x))"`
-follows both the font and the padding of the density, and *Enter* on the handle returns to it. It works today and was documented for a plain table only. It is
+answer for the app's own widths is a length on the header cell and no `width` in `columns`: `width="calc(8ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))"`
+follows both the font and the padding of the density, and *Enter* on the handle returns to it. It works today and was documented for a plain table only, without the 12px that a cell beside a handle keeps. It is
 now shown for a table with handles, and held by a test.
 
 #### 6. `--psi-table-row-bg` can fade

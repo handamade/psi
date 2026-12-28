@@ -27,11 +27,15 @@ function Prices({ quotes }: { quotes: Quote[] }) {
   return (
     <Grid {...keys} role="group" aria-label="Prices" minColumnWidth={240}>
       {quotes.map((q) => (
-        <Card key={q.pair}>
+        <Card key={q.id}>
           <Text weight="medium">{q.pair}</Text>
           <Stack direction="row" gap={8}>
-            <Button variant="sell" caption="Sell"><Price value={q.bid} decimals={5} /></Button>
-            <Button variant="buy" caption="Buy"><Price value={q.ask} decimals={5} /></Button>
+            <Button variant="sell" caption="Sell" aria-label={`Sell ${q.pair}`} aria-describedby={`${q.id}-bid`}>
+              <Price id={`${q.id}-bid`} value={q.bid} decimals={5} />
+            </Button>
+            <Button variant="buy" caption="Buy" aria-label={`Buy ${q.pair}`} aria-describedby={`${q.id}-ask`}>
+              <Price id={`${q.id}-ask`} value={q.ask} decimals={5} />
+            </Button>
           </Stack>
         </Card>
       ))}

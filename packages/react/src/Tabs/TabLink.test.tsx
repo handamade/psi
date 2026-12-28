@@ -184,6 +184,25 @@ describe("Tab as a link (D204)", () => {
     expect(screen.getByRole("button", { name: "Other" })).toHaveFocus();
   });
 
+  it("the list keeps a tab stop when the disabled tab that held it gets an address (D239)", () => {
+    const page = (href?: string) => (
+      <>
+        <Tabs value="all" onValueChange={() => {}}>
+          <TabList aria-label="Cards">
+            <Tab value="all">All</Tab>
+            <Tab value="blocked" disabled href={href}>Blocked</Tab>
+          </TabList>
+        </Tabs>
+        <button>Other</button>
+      </>
+    );
+    const { rerender } = render(page());
+    screen.getByRole("tab", { name: "All" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    screen.getByRole("button", { name: "Other" }).focus();
+    rerender(page("/b"));
+    expect(stops()).toEqual(["All"]);
+  });
   it("the list keeps a tab stop when the disabled tab that held it goes away (D239)", () => {
     const page = (blocked: boolean) => (
       <>

@@ -150,7 +150,7 @@ export interface TableProps extends Omit<TableHTMLAttributes<HTMLTableElement>, 
    * the one: room that is left stays empty at the end, unless `lastColumnFills`. A column
    * without a width gets 160px. A width a person chose is in px, whatever the density. For
    * a width of your own that follows it, leave `width` out of `columns` and give the
-   * `TableHeaderCell` a length: `calc(8ch + 2 * var(--psi-table-default-cell-padding-x))`. A header's label stays on one line, and what does not fit in a cell ends in
+   * `TableHeaderCell` a length: `calc(8ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))`. A header's label stays on one line, and what does not fit in a cell ends in
    * an ellipsis. Cells keep 12px at each side, also in a row of 24. Put the table in a `TableContainer`, so that it can scroll.
    * @default false */
   resizableColumns?: boolean;
