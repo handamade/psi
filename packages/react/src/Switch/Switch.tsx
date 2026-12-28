@@ -37,6 +37,12 @@ function spendLean({ currentTarget }: { currentTarget: HTMLLabelElement }): void
   if (currentTarget.hasAttribute(LEAN)) currentTarget.setAttribute(LEAN, "done");
 }
 
+/** At the release and not only at the change: Firefox can draw between the two, and the
+ * thumb would start back to its lean. A press on a link in the label changes nothing. */
+function release(event: PointerEvent<HTMLLabelElement>): void {
+  if (!(event.target as Element).closest("a")) spendLean(event);
+}
+
 const endLean = ({ currentTarget }: PointerEvent<HTMLLabelElement>): void => currentTarget.removeAttribute(LEAN);
 
 /** On/off toggle (`role="switch"`) with a built-in label; for settings that
@@ -91,7 +97,7 @@ export function Switch({
     .join(" ");
 
   return (
-    <label className={cls} onPointerEnter={startLean} onPointerLeave={endLean} onChange={spendLean}>
+    <label className={cls} onPointerEnter={startLean} onPointerLeave={endLean} onPointerUp={release} onChange={spendLean}>
       <input
         ref={setRef}
         type="checkbox"

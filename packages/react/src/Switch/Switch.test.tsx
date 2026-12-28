@@ -136,7 +136,7 @@ describe("Switch in a group Field (D135)", () => {
 });
 
 describe("Switch under the pointer (D240)", () => {
-  const pointer = (type: "pointerover" | "pointerout", el: Element, pointerType: string) =>
+  const pointer = (type: "pointerover" | "pointerout" | "pointerup", el: Element, pointerType: string) =>
     fireEvent(el, Object.assign(new MouseEvent(type, { bubbles: true, relatedTarget: document.body }), { pointerType }));
   const parts = () => {
     const box = screen.getByRole("switch");
@@ -173,6 +173,15 @@ describe("Switch under the pointer (D240)", () => {
     expect(label).toHaveAttribute("data-psi-switch-lean", "on");
   });
 
+  it("stops leaning at the release, before the change", () => {
+    render(<Switch>Alerts</Switch>);
+    const { box, label } = parts();
+    pointer("pointerover", label, "mouse");
+    pointer("pointerup", label, "mouse");
+    expect(box).not.toBeChecked();
+    expect(label).toHaveAttribute("data-psi-switch-lean", "done");
+  });
+
   it("content swapped under the pointer by a click does not count as a return", () => {
     const { rerender } = render(<Switch><i>Off</i></Switch>);
     const { label } = parts();
@@ -199,6 +208,7 @@ describe("Switch under the pointer (D240)", () => {
     render(<Switch>Agree to the <a href="#terms">terms</a></Switch>);
     const { box, label } = parts();
     pointer("pointerover", label, "mouse");
+    pointer("pointerup", screen.getByRole("link"), "mouse");
     fireEvent.click(screen.getByRole("link"));
     expect(box).not.toBeChecked();
     expect(label).toHaveAttribute("data-psi-switch-lean", "off");

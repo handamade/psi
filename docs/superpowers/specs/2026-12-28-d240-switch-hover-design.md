@@ -23,10 +23,12 @@ Builds on D122 (hover on the track) and D229 (the spring and the press). D240 wa
 - The track's colour (D122) stays as it is.
 
 **How.** CSS alone cannot say "until the pointer comes back". So `pointerenter` writes the state the switch is in on its label, `data-psi-switch-lean="off"` or `"on"`, and the
-stylesheet leans the thumb only while the switch is still in that state. A change by hand sets it to `"done"`, and leaving takes it away. No React state and no render.
+stylesheet leans the thumb only while the switch is still in that state. A release or a change by hand sets it to `"done"`, and leaving takes it away. No React state and no render.
 
 **Two traps, found in review.** A label whose content is swapped by the click, `{on ? <b>On</b> : <i>Off</i>}`, makes the pointer arrive a second time without having left: `"done"` stays until a real
 leave. When the part of the label under the pointer is taken out, no leave ever comes: the stylesheet asks for `:hover` as well.
+
+**A third, found in Firefox.** It can draw a frame between the release and the click, in which the thumb started back from 4px to 2px, by 0.2px. So the lean ends at `pointerup`, not at the change.
 
 **The switch only.** Buttons, chips and cards change colour under the pointer already. If all of them moved, a press would say less.
 
