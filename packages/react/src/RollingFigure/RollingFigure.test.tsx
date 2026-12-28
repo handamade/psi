@@ -1,4 +1,4 @@
-import { createRef } from "react";
+import { Activity, Suspense, createRef, use } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { act, render, screen } from "@testing-library/react";
@@ -63,6 +63,44 @@ describe("RollingFigure (D233)", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }));
     rerender(<RollingFigure value={13} data-testid="f" />);
     expect(figure().textContent).toBe("13");
+  });
+
+  describe("where a page may move", () => {
+    const moves = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("no-preference") }));
+
+    it("takes a new number where nothing is laid out, as in an app's own tests", () => {
+      moves();
+      const { rerender } = render(<RollingFigure value={5} data-testid="f" />);
+      rerender(<RollingFigure value={12} data-testid="f" />);
+      expect(figure().textContent).toBe("12");
+    });
+
+    it("takes a new number while an Activity hides it", () => {
+      moves();
+      const at = (value: number, mode: "visible" | "hidden") => <Activity mode={mode}><RollingFigure value={value} data-testid="f" /></Activity>;
+      const { rerender } = render(at(5, "visible"));
+      rerender(at(5, "hidden"));
+      rerender(at(12, "hidden"));
+      rerender(at(13, "visible"));
+      expect(figure().textContent).toBe("13");
+    });
+
+    it("takes a new number while a Suspense hides it", async () => {
+      moves();
+      let done: (what: string) => void;
+      const ready = Promise.resolve("a");
+      const later = new Promise<string>((resolve) => { done = resolve; });
+      const Loads = ({ what }: { what: Promise<string> }) => <span>{use(what)}</span>;
+      const at = (value: number, what: Promise<string>) => (
+        <Suspense fallback="Loading"><RollingFigure value={value} data-testid="f" /><Loads what={what} /></Suspense>
+      );
+      const { rerender } = await act(async () => render(at(5, ready)));
+      await act(async () => rerender(at(12, later)));
+      expect(screen.getByText("Loading")).toBeInTheDocument();
+      await act(async () => done!("b"));
+      expect(figure().textContent).toBe("12");
+      expect(figure()).toBeVisible();
+    });
   });
 
   it("passes ref, className, id and data attributes to the span", () => {

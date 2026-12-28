@@ -46,7 +46,7 @@ At rest nothing is over the text, so a still picture is that of plain text.
 - Digits are matched by their place: units with units, tenths with tenths. A digit that stays the same stays still.
 - All digits turn the way the amount goes: up when it grows, down when it shrinks. 9 to 0 is one step when it grows, as on a counter. For a number below zero it is the amount without its sign.
 - A place that is gained turns in and fades in; one that is lost turns out and fades out. Anything that is not a digit (a currency, a separator, a unit) fades if it changes.
-- **It does not roll** when only the format or the language changes, from or to a missing value ("—"), out of the window, in a hidden tab, and under reduced motion. The new text is there at once.
+- **It does not roll** when only the format or the language changes, from or to a missing value ("—"), when it is struck through, out of the window, in a hidden tab, in a page that the browser has translated, and under reduced motion. The new text is there at once.
 
 #### 4. Which motion
 
@@ -56,13 +56,15 @@ At rest nothing is over the text, so a still picture is that of plain text.
 
 - Digits of equal width: while the number of digits is the same, nothing beside the figure moves.
 - When a digit is gained or lost the text gets its new width in one step, and the digits glide to their new places with `translate`. When it shrinks, the old width is held until
-  they have arrived, so nothing beside it is run over. The figure works out by itself whether it stands at the start, the end or the middle.
+  they have arrived, so nothing beside it is run over. Which side the room is on comes from the
+  text alignment around the figure. In a flex box, a grid, or a box as wide as its text, it comes from how far the figure itself moved. **One limit:** two such boxes in a row, where one
+  gains exactly the width the other loses, can keep the room on the wrong side, and the digits then settle in a step.
 - The places are read from the text the browser has laid out, before and after, once for each change. So a currency on either side, a right-to-left page and a font without
   equal figures need no rules of their own.
 
 #### 6. A new value halfway
 
-The turning digits are replaced by new ones that start where the old ones were, half a digit included. There is never more than one set.
+The turning digits are replaced by new ones that start where the old ones were, half a digit included. There is never more than one set. If the number changes twice before the page is drawn, the digits start from the one that was seen.
 
 #### 7. How
 
@@ -79,9 +81,9 @@ Measured in Chromium, every figure gaining a digit in the same update, on a page
 
 | Figures | Full speed | Slowed 4× | Slowed 4×, not rolling |
 |---|---|---|---|
-| 20 | 9, 8 | 32, 8 | 10, 8 |
-| 50 | 14, 8 | 66, 14 | 11, 8 |
-| 200 | 46, 18 | 235, 77 | 22, 9 |
+| 20 | 8, 8 | 36, 8 | 10, 8 |
+| 50 | 16, 8 | 73, 15 | 11, 8 |
+| 200 | 59, 13 | 310, 96 | 22, 9 |
 
 Four layouts for a whole change whatever the number of figures, one without the roll. So a dashboard of up to about fifty is smooth on a slow computer; the docs page says to
 keep it to a few for the reader's sake anyway.

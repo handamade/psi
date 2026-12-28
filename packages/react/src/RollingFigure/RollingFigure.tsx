@@ -32,7 +32,7 @@ const COUNT = { kind: "count" } as const;
  * It is ordinary text in the font, size and colour around it, so put it in a `Text`.
  * The new number is in place at once for a screen reader, a copy and a print; the
  * turning digits are drawn over it. It does not roll when it first appears, when only
- * the format changes, or under reduced motion. It is never a live region: say a
+ * the format changes, when it is struck, or under reduced motion. It is never a live region: say a
  * change that matters with `useAnnouncer`. */
 export function RollingFigure({ value, format = COUNT, className, ref, ...rest }: RollingFigureProps) {
   const formats = useContext(FormatsContext);

@@ -10,13 +10,13 @@ test.describe.configure({ mode: "parallel" });
 
 const PLACES = ["start", "end", "middle", "rtl"] as const;
 
-async function open(page: Page, slow = true) {
-  await page.goto("/iframe.html?id=components-rollingfigure--for-tests&globals=theme:light", { waitUntil: "networkidle" });
+async function open(page: Page, slow = true, story = "for-tests") {
+  await page.goto(`/iframe.html?id=components-rollingfigure--${story}&globals=theme:light`, { waitUntil: "networkidle" });
   if (slow) await page.addStyleTag({ content: ":root { --psi-motion-emphasis-duration: 100s !important; }" });
 }
 
-type Harness = Record<"value" | "many", (n: number | null) => void> & { locale: (tag: string) => void };
-const set = (page: Page, what: keyof Harness, to: number | string | null) =>
+type Scene = { a?: number; b?: number; row?: boolean; corrected?: boolean };
+const set = (page: Page, what: "value" | "many" | "locale" | "now", to: number | string | null | Scene) =>
   page.evaluate(
     async ([key, next]) => {
       (window as unknown as { figureTest: Record<string, (v: unknown) => void> }).figureTest[key as string]!(next);
@@ -155,6 +155,88 @@ test("a new number halfway goes on from where the digits are @interaction", asyn
   await set(page, "value", 95000);
   await stopAt(page, 0);
   expect((await shown()).digit).toBeCloseTo(again.digit, 1);
+});
+
+test("a place that is lost while it turns goes on from there too @interaction", async ({ page }) => {
+  await open(page);
+  await set(page, "value", 195000);
+  await finish(page);
+  await set(page, "value", 595000);
+  await stopAt(page, 0.3);
+  const halfway = (await pieces(page, "start"))[1]!;
+  expect(halfway.off).toBeGreaterThan(0.5);
+  await set(page, "value", 95000);
+  await stopAt(page, 0);
+  const leaving = await body(page, "start").evaluate((el) => {
+    const line = el.getBoundingClientRect();
+    const piece = el.querySelector("[class*=_leaves_]")!;
+    return { text: piece.firstChild!.textContent, off: (piece.getBoundingClientRect().top - line.top) / line.height, through: piece.querySelector("[class*=_above_]")?.textContent?.split("\n").at(-1) };
+  });
+  expect(leaving.text).toBe("5");
+  expect(leaving.off).toBeCloseTo(halfway.off, 1);
+  expect(leaving.through).toBe("4");
+});
+
+/** How far each drawn piece is from its letter, in the window's px. */
+const astray = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((el) => {
+    const text = el.querySelector("[class*=_text_]")!.firstChild!;
+    const drawn = [...el.querySelectorAll("[class*=_piece_]:not([class*=_leaves_])")];
+    return Math.max(...drawn.map((piece, i) => {
+      const range = document.createRange();
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      return Math.abs(piece.getBoundingClientRect().left - range.getBoundingClientRect().left);
+    }));
+  });
+const leftOf = (page: Page, id: string) => page.getByTestId(id).locator("[class*=_body_]").evaluate((el) => el.getBoundingClientRect().left);
+
+test("the room of a lost digit is kept on the right side, whatever else moves with it @interaction", async ({ page }) => {
+  await open(page, true, "for-layout-tests");
+  // One figure of a line gains a digit and the next loses one; the row over a total goes.
+  await set(page, "now", { a: 105000, b: 95000, row: false });
+  const rolling = ["left", "below", "flex"];
+  await stopAt(page, 0.99999);
+  for (const id of rolling) expect(await astray(page, id), id).toBeLessThan(1);
+  const ends = await Promise.all(rolling.map((id) => leftOf(page, id)));
+  await finish(page);
+  await expect(drawings(page)).toHaveCount(0);
+  for (const [i, id] of rolling.entries()) expect(await leftOf(page, id), id).toBeCloseTo(ends[i]!, 0);
+});
+
+test("the digits stand where the letters do in a scaled or zoomed box @interaction", async ({ page }) => {
+  await open(page, true, "for-layout-tests");
+  for (const b of [106000, 95000]) {
+    await set(page, "now", { b });
+    await stopAt(page, 0.99999);
+    for (const id of ["small", "zoom"]) expect(await astray(page, id), id).toBeLessThan(1.5);
+    await finish(page);
+  }
+});
+
+test("a number corrected before the page is drawn rolls from the one that was seen @interaction", async ({ page }) => {
+  await open(page, true, "for-layout-tests");
+  await set(page, "now", { a: 11100, corrected: true });
+  await stopAt(page, 0);
+  const tops = await page.getByTestId("spent").evaluate((el) => {
+    const line = el.querySelector("[class*=_body_]")!.getBoundingClientRect();
+    return [...el.querySelectorAll("[class*=_piece_]")].map((p) => Math.round((p.getBoundingClientRect().top - line.top) / line.height));
+  });
+  // €950.00 to €980.00.
+  expect(tops).toEqual([0, 0, 3, 0, 0, 0, 0]);
+});
+
+test("a struck figure keeps its line, and one that the browser has translated takes the new number @interaction", async ({ page }) => {
+  await open(page, true, "for-layout-tests");
+  await page.getByTestId("small").locator("[class*=_text_]").evaluate((el) => {
+    el.innerHTML = `<font><font>${el.textContent}</font></font>`;
+  });
+  await set(page, "now", { b: 106000 });
+  for (const id of ["small", "struck"]) {
+    await expect(page.getByTestId(id)).toHaveText("€1,060.00");
+    await expect(page.getByTestId(id).locator("[class*=_over_]")).toHaveCount(0);
+  }
+  await expect(page.getByTestId("zoom").locator("[class*=_over_]")).toHaveCount(1);
 });
 
 test("a change of width halfway goes on from there too @interaction", async ({ page }) => {

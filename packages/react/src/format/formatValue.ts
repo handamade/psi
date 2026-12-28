@@ -117,7 +117,7 @@ function formatNumber(value: number, format: ValueFormat, formats: PsiFormats): 
 
 /** A value as a number, or null for what cannot be read as one. */
 export function numberOf(value: string | number | null | undefined): number | null {
-  const n = typeof value === "number" ? value : typeof value === "string" && NUMBER.test(value) ? Number(value) : NaN;
+  const n = typeof value === "number" ? value : NUMBER.test(value as string) ? Number(value) : NaN;
   return Number.isFinite(n) ? n : null;
 }
 

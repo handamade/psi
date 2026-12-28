@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../Button/Button.js";
 import { Card } from "../Card/Card.js";
@@ -97,6 +97,33 @@ export const ForTests: Story = {
           {Array.from({ length: many }, (_, i) => <Total key={i} size={14} value={value === null ? null : value + i * 137} format={eur} />)}
         </Grid>
       </PsiProvider>
+    );
+  },
+};
+
+/** For the browser spec: figures among things that change with them. */
+export const ForLayoutTests: Story = {
+  tags: ["no-vr"],
+  render: function ForLayoutTests() {
+    const [now, setNow] = useState({ a: 95000, b: 105000, row: true, corrected: false });
+    Object.assign(window, { figureTest: { now: (next: Partial<typeof now>) => setNow((was) => ({ ...was, ...next })) } });
+    // A parent that corrects the number before the page is drawn.
+    useLayoutEffect(() => {
+      if (now.corrected) setNow((was) => ({ ...was, a: 98000, corrected: false }));
+    }, [now.corrected]);
+    const of = (value: number, id: string) => <Text as="span" size={24}><RollingFigure value={value} format={eur} data-testid={id} /></Text>;
+    return (
+      <Stack gap={16} style={{ inlineSize: 400 }}>
+        <div>{of(now.a, "spent")} spent, {of(now.b, "left")} left</div>
+        <div style={{ textAlign: "end" }}>
+          {now.row && <div>Voucher</div>}
+          <div>{of(now.b, "below")}</div>
+        </div>
+        <Stack direction="row" justify="end">{of(now.b, "flex")}</Stack>
+        <div style={{ scale: 0.5, transformOrigin: "0 0" }}>{of(now.b, "small")}</div>
+        <div style={{ zoom: 2 }}>{of(now.b, "zoom")}</div>
+        <Text size={24} struck><RollingFigure value={now.b} format={eur} data-testid="struck" /></Text>
+      </Stack>
     );
   },
 };

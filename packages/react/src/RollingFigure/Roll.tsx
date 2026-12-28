@@ -35,12 +35,20 @@ interface Drawing {
   after: number;
 }
 
-/** What was on the page before a change. */
+/** What was on the page before a change. Lengths are the figure's own px, but `left`
+ * is the window's. */
 interface Seen {
+  amount: number;
   left: number;
-  right: number;
-  top: number;
+  width: number;
+  holder: Holder;
   pieces: { cell: Cell; x: number; y: number; opacity: number }[];
+}
+
+/** The box whose lines the figure stands in. */
+interface Holder {
+  element: Element;
+  width: number;
 }
 
 interface RollState {
@@ -48,14 +56,30 @@ interface RollState {
   drawing: Drawing | null;
 }
 
-/** Whether anything may move now. An app's tests run where no element can be asked
- * for its animations (jsdom), and there nothing is laid out either. */
 const mayMove = () =>
-  typeof Element.prototype.getAnimations === "function" &&
   document.visibilityState !== "hidden" &&
   window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches;
 
-const clamp = (n: number, a: number, b: number) => Math.min(Math.max(n, Math.min(a, b)), Math.max(a, b));
+/** How many of the window's px one of the element's own is: an ancestor may be scaled. */
+const scaleOf = (element: Element, width: number) => width / parseFloat(getComputedStyle(element).width);
+
+function holderOf(figure: Element): Holder {
+  // The figure is an inline-block unless an app made it something else.
+  let element = getComputedStyle(figure).display === "inline-block" ? figure.parentElement! : figure;
+  while (element.parentElement && /^(inline|contents)$/.test(getComputedStyle(element).display)) element = element.parentElement;
+  return { element, width: element.getBoundingClientRect().width };
+}
+
+/** Where in its line a figure stands: 0 at the left, 1 at the right, 0.5 in the middle.
+ * Null when the lines are not what places it: in a flex box or a grid, or in a box
+ * that is as wide as its text and got another width with it. */
+function standsAt({ element, width }: Holder): number | null {
+  const { display, textAlign, direction } = getComputedStyle(element);
+  if (/flex|grid/.test(display) || Math.abs(element.getBoundingClientRect().width - width) > 0.5) return null;
+  if (textAlign.endsWith("center")) return 0.5;
+  const right = textAlign.endsWith("right") || (textAlign.endsWith("left") ? false : (direction === "rtl") !== (textAlign === "end"));
+  return right ? 1 : 0;
+}
 
 /** The text of a figure, and the digits that turn over it while it changes.
  *
@@ -68,68 +92,101 @@ export class Roll extends Component<RollProps, RollState, Seen | null> {
   private body = createRef<HTMLSpanElement>();
   private real = createRef<HTMLSpanElement>();
   private over = createRef<HTMLSpanElement>();
+  /** What a drawing starts from, until that drawing is there. */
+  private unseen: Seen | null = null;
 
   /** The digits over an old number go with it, before the new one is measured. */
   static getDerivedStateFromProps({ text }: RollProps, state: RollState): RollState | null {
     return text === state.text ? null : { text, drawing: null };
   }
 
+  /** Hidden by a Suspense or an Activity and shown again, it is not halfway any more. */
+  componentDidMount() {
+    if (this.state.drawing) this.setState({ drawing: null });
+  }
+
   getSnapshotBeforeUpdate(before: RollProps, state: RollState): Seen | null {
     const { text, cells, written } = this.props;
-    if (before.text === text || !before.cells || !cells || before.written !== written) return null;
-    if (!mayMove()) return null;
-    const box = this.body.current!.getBoundingClientRect();
+    if (before.text === text) return null;
+    // Two changes before the page was drawn: the reader has seen the first of the three.
+    const unseen = this.unseen;
+    this.unseen = null;
+    const body = this.body.current;
+    // Without one it is hidden, by a Suspense or an Activity.
+    if (!body || !before.cells || !cells || before.written !== written || !mayMove()) return null;
+    if (unseen) return unseen;
+    const box = body.getBoundingClientRect();
+    // Not laid out, or struck: the line is drawn with the text, and would go with it.
+    if (!box.width || body.closest(".psi-struck")) return null;
+    const scale = scaleOf(body, box.width);
     const held = state.drawing ?? { before: 0, after: 0 };
-    return {
-      left: box.left - held.before,
-      right: box.right + held.after,
-      top: box.top,
-      pieces: state.drawing
-        ? state.drawing.pieces.map(({ cell }, i) => {
-            const piece = this.over.current!.children[i]!;
-            const at = piece.getBoundingClientRect();
-            return { cell, x: at.left - box.left + held.before, y: (at.top - box.top) / box.height, opacity: Number(getComputedStyle(piece).opacity) };
-          })
-        : this.places(before.cells).map((left, i) => ({ cell: before.cells![i]!, x: left - box.left, y: 0, opacity: 1 })),
-    };
+    const pieces = state.drawing
+      ? state.drawing.pieces.map(({ cell }, i) => {
+          const piece = this.over.current!.children[i]!;
+          const at = piece.getBoundingClientRect();
+          return { cell, x: (at.left - box.left) / scale + held.before, y: (at.top - box.top) / box.height, opacity: Number(getComputedStyle(piece).opacity) };
+        })
+      : this.places(before, box.left, scale)?.map((x, i) => ({ cell: before.cells![i]!, x, y: 0, opacity: 1 }));
+    return pieces
+      ? {
+          amount: before.amount,
+          left: box.left - held.before * scale,
+          width: box.width / scale + held.before + held.after,
+          holder: holderOf(body.parentElement!),
+          pieces,
+        }
+      : null;
   }
 
   componentDidUpdate(before: RollProps, state: RollState, seen: Seen | null) {
     if (seen) {
-      const drawing = this.draw(seen, this.props.amount >= before.amount);
-      if (drawing) this.setState({ drawing });
-    } else if (this.state.drawing && this.state.drawing !== state.drawing) this.wait(this.state.drawing);
+      const drawing = this.draw(seen);
+      if (drawing) {
+        this.unseen = seen;
+        this.setState({ drawing });
+      }
+    } else if (this.state.drawing && this.state.drawing !== state.drawing) {
+      this.unseen = null;
+      this.wait(this.state.drawing);
+    }
   }
 
-  /** The left edge of each piece, from the text the browser has laid out: a currency
-   * on either side, a right-to-left page and letter spacing are in it already. */
-  private places(cells: readonly Cell[]): number[] {
-    const text = this.real.current!.firstChild!;
+  /** How far each piece is from the left edge, from the text the browser has laid out: a
+   * currency on either side, a right-to-left page and letter spacing are in it already.
+   * Null when the text is no longer React's, as when the browser has translated it. */
+  private places({ text, cells }: RollProps, left: number, scale: number): number[] | null {
+    const node = this.real.current!.firstChild as Text | null;
+    if (node?.data !== text) return null;
     const range = document.createRange();
-    return cells.map(({ at, text: { length } }) => {
-      range.setStart(text, at);
-      range.setEnd(text, at + length);
-      return range.getBoundingClientRect().left;
+    return cells!.map(({ at, text: { length } }) => {
+      range.setStart(node, at);
+      range.setEnd(node, at + length);
+      return (range.getBoundingClientRect().left - left) / scale;
     });
   }
 
-  private draw(seen: Seen, grows: boolean): Drawing | null {
-    const box = this.body.current!.getBoundingClientRect();
+  private draw(seen: Seen): Drawing | null {
+    const body = this.body.current!;
+    const box = body.getBoundingClientRect();
     // Out of sight, or not drawn at all.
     if (!box.width || box.bottom < 0 || box.top > window.innerHeight) return null;
+    const scale = scaleOf(body, box.width);
+    const places = this.places(this.props, box.left, scale);
+    if (!places) return null;
     const cells = this.props.cells!;
-    // Above 0 when it got narrower. The text gave or took that at its start, its end
-    // or both; anything more is the page moving, which is not the figure's to draw.
-    const narrower = seen.right - seen.left - box.width;
-    const moved = box.left - seen.left;
-    const own = Math.abs(box.top - seen.top) < 1 && Math.abs(moved) < Math.abs(narrower) + 1;
-    const start = own ? clamp(moved, 0, narrower) : 0;
+    const grows = this.props.amount >= seen.amount;
+    // Above 0 when it got narrower. The text gave or took that at its start, its end or
+    // both. Where no line says which, its own movement does, and one that is too far for
+    // that is the page's, which is not the figure's to draw.
+    const narrower = seen.width - box.width / scale;
+    const moved = (box.left - seen.left) / scale;
+    const share = standsAt(seen.holder) ?? (Math.abs(moved) < Math.abs(narrower) + 1 ? Math.min(Math.max(moved / (narrower || 1), 0), 1) : 0);
+    const start = share * narrower;
 
     const old = new Map(seen.pieces.map((piece) => [piece.cell.key, piece]));
-    const pieces = this.places(cells).map((left, i): Drawn => {
+    const pieces = places.map((place, i): Drawn => {
       const cell = cells[i]!;
       const was = old.get(cell.key);
-      const place = left - box.left;
       if (!was) return { cell, left: place, x: 0, y: cell.digit === null ? 0 : grows ? 1 : -1, opacity: 0, leaves: null };
       old.delete(cell.key);
       const x = was.x - start - place;
@@ -137,7 +194,7 @@ export class Roll extends Component<RollProps, RollState, Seen | null> {
       return { cell, left: place, x: Math.abs(x) < 0.5 ? 0 : x, y, opacity: was.opacity, leaves: null };
     });
     for (const { cell, x, y, opacity } of old.values()) {
-      if (opacity > 0.05) pieces.push({ cell, left: x - start, x: 0, y, opacity, leaves: cell.digit === null ? 0 : grows ? -1 : 1 });
+      if (opacity > 0.05) pieces.push({ cell, left: x - start, x: 0, y, opacity, leaves: cell.digit === null ? 0 : y + (grows ? -1 : 1) });
     }
     return { pieces, before: Math.max(0, start), after: Math.max(0, narrower - start) };
   }
@@ -167,7 +224,7 @@ export class Roll extends Component<RollProps, RollState, Seen | null> {
           <span ref={this.over} className={styles.over} aria-hidden="true">
             {drawing.pieces.map(({ cell, left, x, y, opacity, leaves }) => {
               // A place that was empty has no digit to turn from.
-              const alone = cell.digit === null || leaves !== null || (opacity < 1 && Math.abs(y) <= 1);
+              const alone = cell.digit === null || (opacity < 1 && Math.abs(y) <= 1);
               const through = alone ? [] : passed(cell.digit!, y).map((digit) => digits[digit]);
               const cls = [styles.piece, leaves !== null ? styles.leaves : [(x || y) && styles.turns, opacity < 1 && styles.enters]].flat();
               return (
