@@ -77,6 +77,8 @@ Colour alone is not enough: about one man in twelve has trouble telling red from
 
 A price on its own, on a tile or in a button, is a [`Price`](/docs/components/price/): `move` draws the arrow and the colour, and `stale` marks one that is out of date.
 
+Do not make a live number roll. A [`RollingFigure`](/docs/components/rolling-figure/) turns its digits for a third of a second, and for that time nobody can read it. It is for a total that changes now and then.
+
 ## Flash a cell that changed
 
 Pass the number to `flash` as well. When it rises or falls, the cell is tinted for half a second and the tint fades:

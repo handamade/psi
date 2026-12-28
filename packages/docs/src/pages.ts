@@ -50,6 +50,7 @@ export const componentPages: ComponentPage[] = [
   { slug: "price", title: "Price", members: ["Price"] },
   { slug: "psi-provider", title: "PsiProvider", members: ["PsiProvider"], hooks: ["useAnnouncer", "useFormat", "usePsiWords"] },
   { slug: "radio-group", title: "RadioGroup", members: ["RadioGroup", "Radio"] },
+  { slug: "rolling-figure", title: "RollingFigure", members: ["RollingFigure"] },
   { slug: "scroll-region", title: "ScrollRegion", members: ["ScrollRegion"] },
   { slug: "long-list", title: "LongList", members: ["LongList"] },
   { slug: "segmented-control", title: "SegmentedControl", members: ["SegmentedControl", "Segment"] },
