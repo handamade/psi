@@ -19,7 +19,7 @@ Builds on D141 (motion presets), D30 (reduced motion), D122, D191 and D200 (`Swi
   to a new place and lands there, or is let go.
 - Why both: components pick a motion by intent and the lint refuses the raw scale (D141), so the spring needs a preset. A preset aliases a named easing, so it needs that too.
 - Why not a new curve inside `emphasis`: that would change every `hoverLift`.
-- **For position and size only** (`translate`, `scale`). A colour or an opacity that overshoots is clipped or wrong, and those keep `feedback`.
+- **For position and size only** (`translate`, `scale`, `rotate`). A colour or an opacity that overshoots is clipped or wrong, and those keep `feedback`.
 
 **A browser without `linear()`** accepts it in a custom property, then drops the *whole* `transition` that reads it. So `base.css` declares
 `--psi-ease-spring: var(--psi-ease-soft)`, and the spring itself inside `@supports (transition-timing-function: linear(0, 1))`.
@@ -54,7 +54,7 @@ icon button from shrinking by a sixth.
 
 - **A lost click.** A control that shrinks under a pointer at its very edge is no longer under it, and the browser drops the click: 0 of 1 in Chromium and WebKit.
   So where the control would move from under the pointer it does not give. The browser is asked what is there, because a round corner is not part of the control: a strip
-  worked out from the box lost clicks at the ends of a chip. A pointer that slides off lets the control go, so a release in the strip counts too, once it has grown back (150ms).
+  worked out from the box would still lose about 3% of the places on a chip, at its ends. A pointer that slides off lets the control go, so a release in the strip counts too, once it has grown back (150ms).
 - **A popup can shift.** Browsers anchor a popup to its anchor as it is drawn, so one anchored to a scaled button slides while the button springs back. `Menu`, `Popover` and
   `Tooltip` anchor to the wrapper around the button (D58), which does not scale, so theirs stay. A test holds that.
 - **A lifted finger leaves the control too**, with a `pointerleave` after its `pointerup`. Only one with a button still down lets go early; else touch would never see the spring.
@@ -87,4 +87,12 @@ icon button from shrinking by a sixth.
 - Unit: the curve against the closed form; tokens in all emitters; the gate; the press helper.
 - `press.interaction.spec.ts` and `switch-motion.interaction.spec.ts` in Chromium, Firefox and WebKit.
 - `vr`: no picture of a component may change. The Motion page lists the easings, so its four pictures gain a row.
-- The press measured on a page with 500 buttons.
+- Measured on a page with 500 buttons, in Chromium slowed four times, for one press and its release:
+
+| | layouts, before | layouts, now | style and layout time, before | now | median frame, before and now |
+| --- | --- | --- | --- | --- | --- |
+| `Button` | 0 | 2 | 7ms | 30ms | 8.4ms |
+| `Switch` | 18 | 0 | 21ms | 28ms | 8.5ms |
+| `Card` | 0 | 1 | 2ms | 23ms | 8.4ms, 9.1ms |
+
+The time is spread over some 40 frames. The two layouts of a press are the one read of its size, not the movement.
