@@ -41,7 +41,14 @@ function shorten(size: number, set: Places | undefined, plain: Places) {
   return { unit: UNITS[i]!, places: placesOf(i) };
 }
 
-function formatNumber(value: number, format: ValueFormat, formats: PsiFormats): string {
+/** A piece of a written number: Intl's, or the "unit" of `notation="short"`. */
+export interface NumberPart {
+  type: Intl.NumberFormatPart["type"] | "unit";
+  value: string;
+}
+
+/** What Intl is asked to write, and what goes after its last digit. */
+function prepared(value: number, format: ValueFormat, formats: PsiFormats): { formatter: Intl.NumberFormat; written: number; unit: string } {
   const kind = format.kind as "money" | "count" | "rate" | "percent";
   const given = formats[kind];
   const notation = format.notation ?? given?.notation ?? "standard";
@@ -89,13 +96,35 @@ function formatNumber(value: number, format: ValueFormat, formats: PsiFormats): 
   // A small negative is zero, not "-0.0%".
   if (round(Math.abs(n), places[1]) === 0) n = 0;
   const formatter = numberFormatter(formats.locale, options);
-  const written = kind === "percent" ? shift(n, -2) : n;
-  if (n >= 0 && !suffix) return formatter.format(written);
+  return { formatter, written: kind === "percent" ? shift(n, -2) : n, unit: suffix };
+}
 
-  const parts = formatter.formatToParts(written);
-  const last = parts.map((part) => part.type === "integer" || part.type === "fraction").lastIndexOf(true);
+function partsOf({ formatter, written, unit }: ReturnType<typeof prepared>): NumberPart[] {
   // Some locales keep a direction mark beside the minus; only the hyphen goes.
-  return parts.map((part, i) => (part.type === "minusSign" ? part.value.replace("-", MINUS) : part.value) + (i === last ? suffix : "")).join("");
+  const parts: NumberPart[] = formatter
+    .formatToParts(written)
+    .map(({ type, value }) => ({ type, value: type === "minusSign" ? value.replace("-", MINUS) : value }));
+  const last = parts.map((part) => part.type === "integer" || part.type === "fraction").lastIndexOf(true);
+  if (unit) parts.splice(last + 1, 0, { type: "unit", value: unit });
+  return parts;
+}
+
+function formatNumber(value: number, format: ValueFormat, formats: PsiFormats): string {
+  const all = prepared(value, format, formats);
+  if (all.written >= 0 && !all.unit) return all.formatter.format(all.written);
+  return partsOf(all).map((part) => part.value).join("");
+}
+
+/** A value as a number, or null for what cannot be read as one. */
+export function numberOf(value: string | number | null | undefined): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" && NUMBER.test(value) ? Number(value) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+/** The pieces of `formatValue`'s text for a number, or null where it has none (D233). Internal. */
+export function numberParts(value: string | number | null | undefined, format: ValueFormat, formats: PsiFormats): NumberPart[] | null {
+  const n = numberOf(value);
+  return n === null || format.kind === "label" || format.kind === "time" ? null : partsOf(prepared(n, format, formats));
 }
 
 const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
@@ -139,6 +168,6 @@ export function formatValue(value: string | number | null | undefined, format: V
     const zone = format.showTimeZone ? zoneName(value, format, all, time.grain) : null;
     return zone ? `${text} ${zone}` : text;
   }
-  const n = typeof value === "number" ? value : NUMBER.test(value) ? Number(value) : NaN;
-  return Number.isFinite(n) ? formatNumber(n, format, all) : UNREADABLE;
+  const n = numberOf(value);
+  return n === null ? UNREADABLE : formatNumber(n, format, all);
 }

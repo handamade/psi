@@ -6,7 +6,7 @@ import {
   Button, IconButton, ButtonGroup, Card, CardAction, Chip, ChipGroup, Divider, Panel, Stack, Grid, Text, PageHeading, NavBar, AspectRatio, Field, FieldStack, Dialog, Input, Select, Combobox, Checkbox, CheckboxGroup, Switch, Tag, StatusTag, Tooltip, PointTooltip, Popover, Toolbar,
   Menu, MenuItem, MenuSubmenu, MenuRadioGroup, MenuRadioItem, MenuCheckboxItem, MenuSeparator, MenuText, Textarea, RadioGroup, Radio,
   Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell, TableCaption, TableContainer, Pagination, CursorPagination,
-  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, Price, FileInput, NumberInput, Calendar, DatePicker, DateRangePicker, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, Breadcrumb, BreadcrumbItem, AppShell, AppShellBanner, Split, SplitPane,
+  Toast, ToastRegion, ToastProvider, Announcement, PsiProvider, Banner, InlineAlert, ScrollRegion, LongList, Skeleton, Spinner, CopyButton, Price, RollingFigure, FileInput, NumberInput, Calendar, DatePicker, DateRangePicker, FileTrigger, Count, Meter, SkipLink, Link, NavTree, NavGroup, NavItem, Breadcrumb, BreadcrumbItem, AppShell, AppShellBanner, Split, SplitPane,
   Tabs, TabList, Tab, TabPanel, TabsBar, SegmentedControl, Segment,
   useFieldControl, useToast, IconSimCard,
 } from "./index.js";
@@ -212,6 +212,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["DateRangePicker in a group Field (D203)", <Field group label="Period"><DateRangePicker /></Field>],
   ["FileTrigger (D158)", <FileTrigger onFileSelect={() => {}}>Restore a backup</FileTrigger>],
   ["Price (D223)", <Text><Price value="1.08512" decimals={5} move="up" /> <Price value="154.32" decimals={2} stale /> <Price value={null} decimals={5} /></Text>],
+  ["RollingFigure (D233)", <Text>Total <RollingFigure value={123450} format={{ kind: "money", currency: "EUR" }} /></Text>],
   ["Buy and sell buttons with a caption (D223)", <><Button variant="sell" caption="Sell EUR"><Price value="1.08512" decimals={5} /></Button><Button variant="buy" caption="Buy EUR" busy><Price value="1.08523" decimals={5} /></Button><Button caption="From" href="/x">Berlin</Button></>],
   ["Card chosen without its mark (D223)", <Card selected selectedMark={false}><CardAction onClick={() => {}}>EUR/USD</CardAction></Card>],
   ["Count neutral and attention (D124)", <Text>Cards <Count value={238} /> stuck <Count value={4} tone="attention" label="4 stuck" /></Text>],

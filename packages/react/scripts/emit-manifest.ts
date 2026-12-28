@@ -96,6 +96,7 @@ const COMPONENTS = [
   "FileTrigger",
   "Count",
   "Price",
+  "RollingFigure",
   "Meter",
   "Tabs",
   "TabList",
