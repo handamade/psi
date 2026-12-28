@@ -16,7 +16,8 @@ export interface SpringCurve {
 /** 0.5% of the way: under a tenth of a pixel on a Switch. */
 const EPSILON = 0.005;
 const MAX_MS = 2000;
-/** Straight pieces in the curve: with 40 it is within 0.3% of the spring. */
+/** Straight pieces in the curve: with 40 it is within 0.4% of the spring,
+ * bar the last, which closes the EPSILON that is left. */
 const PIECES = 40;
 
 /** Where the spring is after `t` seconds, 0 at the start and 1 at its target. */

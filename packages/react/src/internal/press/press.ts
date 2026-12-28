@@ -5,7 +5,9 @@ const SCALE = "--_psi-press-scale";
  * a 24px button. */
 const LEAST = 0.9;
 
-function letGo(event: Event): void {
+function letGo(event: globalThis.PointerEvent): void {
+  // A finger that is lifted leaves too, and the stylesheet springs that back.
+  if (event.buttons === 0) return;
   (event.currentTarget as HTMLElement).style.setProperty(SCALE, "none");
 }
 
@@ -14,9 +16,9 @@ function letGo(event: Event): void {
  * a small control and a wide one. CSS cannot do it: it cannot read an element's own
  * width as a number.
  *
- * With the pointer in the strip that would move away it does not give, because a
- * pointer that is no longer over the control when it is let go does not click it.
- * For the same reason it lets go at once when the pointer slides off. */
+ * Where the control would move from under the pointer it does not give, because a
+ * pointer that is no longer over it when it is let go does not click it. For the
+ * same reason it lets go when the pointer slides off. */
 export function startPress(el: HTMLElement, at?: { clientX: number; clientY: number }): void {
   const size = Math.max(el.offsetWidth, el.offsetHeight);
   // Nothing is laid out: jsdom, or a hidden control pressed by a script.
@@ -26,11 +28,16 @@ export function startPress(el: HTMLElement, at?: { clientX: number; clientY: num
   const scale = Math.max(LEAST, 1 - (2 * give) / size);
   let gives = scale < 1;
   if (gives && at) {
+    // The place that will be under the pointer, and half a pixel more: asked of
+    // the browser, because a round corner is not part of the control.
     const box = el.getBoundingClientRect();
-    const strip = (length: number) => (length * (1 - scale)) / 2 + 0.5;
-    gives =
-      Math.min(at.clientX - box.left, box.right - at.clientX) >= strip(box.width) &&
-      Math.min(at.clientY - box.top, box.bottom - at.clientY) >= strip(box.height);
+    const from = (middle: number, point: number) =>
+      middle + (point - middle) / scale + Math.sign(point - middle) / 2;
+    const hit = (el.getRootNode() as Document | ShadowRoot).elementFromPoint(
+      from(box.left + box.width / 2, at.clientX),
+      from(box.top + box.height / 2, at.clientY),
+    );
+    gives = el.contains(hit);
     // The same function each time, so a second press does not add a second one.
     if (gives) el.addEventListener("pointerleave", letGo, { once: true });
   }

@@ -64,7 +64,7 @@ export const motionPresets = {
   settle: {
     duration: 350,
     ease: "spring",
-    intent: "Something travels to a new place and lands there, or is let go: a switch's thumb, a mark that slides, a button after a press. For translate and scale only.",
+    intent: "Something travels to a new place and lands there, or is let go: a switch's thumb, a mark that slides, a button after a press. For translate, scale or rotate only.",
   },
 } as const satisfies Record<string, MotionPreset>;
 

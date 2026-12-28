@@ -47,6 +47,12 @@ describe("psi/component-tokens-only: literal colours (D161)", () => {
     expect(await lintCSS(".x { color: var(--psi-widget-a, var(--psi-widget-b)); }")).toEqual([]);
   });
 
+  it("reads tan() as the function and not as the colour (D229)", async () => {
+    expect(await lintCSS(".x { scale: calc(1 + tan(atan2(4px, 16px))); }")).toEqual([]);
+    expect(await lintCSS(".x { color: tan; }")).toHaveLength(1);
+    expect(await lintCSS(".x { color: light-dark(red, var(--psi-widget-fg)); }")).toHaveLength(1);
+  });
+
   it("does not mistake other words for colours", async () => {
     expect(await lintCSS(".x { animation-name: fade; font-weight: 700; display: block; }")).toEqual([]);
   });

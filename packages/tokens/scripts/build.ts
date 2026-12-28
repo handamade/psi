@@ -15,7 +15,7 @@ import { componentVars } from "../src/components/registry.js";
 import { gateTheme, ThemeGateError } from "../src/theme/gate.js";
 import { emitResolvedJSON } from "./emit-json.js";
 import { emitTokenTypes } from "./emit-types.js";
-import { emitScaleVarsCSS, emitSpringSupportCSS, emitUtilitiesCSS, emitUtilitiesRoster } from "./emit-utilities.js";
+import { emitPressGiveCSS, emitScaleVarsCSS, emitSpringSupportCSS, emitUtilitiesCSS, emitUtilitiesRoster } from "./emit-utilities.js";
 import { emitComponentVarsCSS, emitDensityCSS } from "./emit-components.js";
 import { classifyComponentTokens } from "../src/emit/component-scope.js";
 import { emitDTCG } from "./emit-dtcg.js";
@@ -84,6 +84,7 @@ function build(): void {
   const baseCSS =
     emitBaseCSS(defaultPalette) +
     `\n@layer psi.base {\n  :root {\n${emitScaleVarsCSS()}\n  }\n}\n` +
+    `\n${emitPressGiveCSS()}` +
     `\n${emitSpringSupportCSS()}` +
     `\n${emitDirectionCSS()}`;
   writeFileSync(join(distDir, "base.css"), baseCSS);

@@ -90,7 +90,7 @@
 
 /* It travels with `translate`, so no frame needs a layout, and lands on the spring
    (D229). While it is held it stretches toward where it goes, by twice the give of
-   a press. Its edges are worked out from one side, the start: an origin that
+   a press; not for a press on a link in its label. Its edges are worked out from one side, the start: an origin that
    changed sides with the state would make it jump when it is let go. Held with
    Space, only the input is :active, not the label around it. */
 .track {
@@ -109,10 +109,15 @@
   --_psi-thumb-on: 1;
 }
 
-:is(.label:active .input, .input:active):not(:disabled) + .track {
-  --_psi-thumb-stretch: calc(var(--psi-press-give) * 2);
+:is(.label:active:not(:has(a:active)) .input, .input:active):not(:disabled) + .track {
   --_psi-thumb-duration: var(--psi-motion-feedback-duration);
   --_psi-thumb-ease: var(--psi-motion-feedback-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.label:active:not(:has(a:active)) .input, .input:active):not(:disabled) + .track {
+    --_psi-thumb-stretch: calc(var(--psi-press-give) * 2);
+  }
 }
 
 .thumb {
@@ -146,7 +151,7 @@
 
 /* tan(atan2(a, b)) is a / b as a number. The corners are narrower by as much as the
    thumb is wider, so its ends stay round. */
-:is(.label:active .input, .input:active):not(:disabled) + .track > .thumb {
+:is(.label:active:not(:has(a:active)) .input, .input:active):not(:disabled) + .track > .thumb {
   --_psi-thumb-grown: calc(1 + tan(atan2(var(--_psi-thumb-stretch), 16px)));
   scale: var(--_psi-thumb-grown) 1;
   border-radius: min(var(--psi-radius-full), 8px / var(--_psi-thumb-grown)) / min(var(--psi-radius-full), 8px);

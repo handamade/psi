@@ -141,7 +141,12 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
 .card:has(.action:active:not(:disabled, .actionOff)):not(:has(.card .action)) {
   --_psi-card-press-duration: var(--psi-motion-feedback-duration);
   --_psi-card-press-ease: var(--psi-motion-feedback-ease);
-  scale: var(--_psi-press-scale, none);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:has(.action:active:not(:disabled, .actionOff)):not(:has(.card .action)) {
+    scale: var(--_psi-press-scale, none);
+  }
 }
 
 /* The ring goes around what is pressed: the card. */

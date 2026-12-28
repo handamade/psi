@@ -199,6 +199,10 @@ test("with reduced motion, or the token at 0, nothing gives @interaction", async
     return now;
   };
   expect(await held()).toBe(rest);
+  // An app's own value on the control does not bring it back.
+  await button.evaluate((el) => el.style.setProperty("--psi-press-give", "3px"));
+  expect(await held()).toBe(rest);
+  await button.evaluate((el) => el.style.removeProperty("--psi-press-give"));
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   expect(await held()).toBeCloseTo(rest - 4, 1);
@@ -223,29 +227,61 @@ test("two quick presses are two clicks, and it ends at rest @interaction", async
   expect(await width(button)).toBe(rest);
 });
 
-test("a menu opens where it stays: its button is back at once @interaction", async ({ page }) => {
-  await open(page, "card--pressable-controls");
-  const more = page.getByRole("button", { name: "More" });
-  await more.evaluate((el) => {
-    const seen: number[] = [];
-    Object.assign(window, { seen });
-    const look = () => {
-      const menu = document.querySelector('[role="menu"]');
-      if (menu && el.getAttribute("aria-expanded") === "true") seen.push(menu.getBoundingClientRect().left, el.getBoundingClientRect().width);
-      requestAnimationFrame(look);
-    };
-    look();
+/** A popup is anchored to the wrapper around its button, which does not scale. */
+for (const [name, story, target, popup] of [
+  ["a menu", "card--pressable-controls", (page: Page) => page.getByRole("button", { name: "More" }), '[role="menu"]'],
+  ["a menu in a group", "buttongroup--parts", (page: Page) => page.locator('#storybook-root button[aria-haspopup="menu"]').first(), '[role="menu"]'],
+] as const) {
+  test(`${name} opens where it stays while its button springs back @interaction`, async ({ page }) => {
+    await open(page, story);
+    await page.evaluate((selector) => {
+      const seen: number[] = [];
+      Object.assign(window, { seen });
+      const look = () => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        if (box?.width) seen.push(box.left);
+        requestAnimationFrame(look);
+      };
+      look();
+    }, popup);
+    await hold(page, target(page));
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+    await expect(page.locator(popup).first()).toBeVisible();
+    await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+    expect(seen.length).toBeGreaterThan(4);
+    expect(Math.max(...seen) - Math.min(...seen)).toBeLessThan(0.01);
   });
-  const rest = await width(more);
-  await hold(page, more);
-  await expect.poll(() => width(more)).toBeLessThan(rest - 3);
-  await page.mouse.up();
-  await expect(page.getByRole("menu")).toBeVisible();
-  await page.waitForTimeout(500);
-  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
-  expect(seen.length).toBeGreaterThan(4);
-  const lefts = seen.filter((_, i) => i % 2 === 0);
-  const widths = seen.filter((_, i) => i % 2 === 1);
-  expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThan(0.01);
-  expect(Math.min(...widths)).toBe(rest);
+}
+
+test("a slow press anywhere on a chip clicks, its round ends included @interaction", async ({ page }) => {
+  await open(page, "chip--groups");
+  const chip = first(page, "Paid");
+  await chip.evaluate((el) => {
+    Object.assign(el.style, { position: "fixed", left: "40px", top: "40px" });
+    el.addEventListener("click", () => (document.title += "x"));
+    document.title = "";
+  });
+  await page.mouse.move(400, 400);
+  const points = await chip.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const found: [number, number][] = [];
+    // The first point in the chip on each line down its left end, and one just inside.
+    for (let y = box.top + 2; y < box.bottom; y += 4) {
+      let x = box.left;
+      while (!el.contains(document.elementFromPoint(x, y))) x += 0.25;
+      found.push([x + 0.25, y], [x + 1.5, y]);
+    }
+    return found;
+  });
+  expect(points.length).toBeGreaterThan(10);
+  for (const [x, y] of points) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.waitForTimeout(180);
+    await page.mouse.up();
+    await still(page);
+  }
+  await expect(page).toHaveTitle("x".repeat(points.length));
 });

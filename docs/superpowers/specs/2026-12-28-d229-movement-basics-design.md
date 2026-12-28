@@ -43,7 +43,7 @@ A share is invisible on an icon and a lurch on a wide button. 1px is hard to see
 icon button from shrinking by a sixth.
 
 **How.** CSS cannot read an element's own width as a number, so the control writes its own `scale` in a private property when the press starts
-(`internal/press/press.ts`): one read of its size, no state, no render, no listener that stays. CSS applies it on `:active` and springs back with `settle`; pressing in uses `feedback`.
+(`internal/press/press.ts`): one read of its size, no state, no render, one listener that goes when the pointer leaves. CSS applies it on `:active` and springs back with `settle`; pressing in uses `feedback`.
 
 - **On**: `Button` and `IconButton`, as links too; `Chip`; a `Card` with a `CardAction`.
 - **Off**: `buy` and `sell`; disabled, `aria-disabled` and busy; the buttons of a `ButtonGroup`, which would open a gap at their joint; a card's own buttons do not press the card.
@@ -53,9 +53,12 @@ icon button from shrinking by a sixth.
 **Traps found, and what is done:**
 
 - **A lost click.** A control that shrinks under a pointer at its very edge is no longer under it, and the browser drops the click: 0 of 1 in Chromium and WebKit.
-  So a press inside the strip that would move away does not give. A pointer that slides off the pressed control lets it go at once, so a release in that strip counts too.
-- **A popup shifts.** Chromium and WebKit anchor a popup to the button as it is drawn, and it slid sideways while the button sprang back. A button that
-  has opened something (`aria-expanded="true"`) comes back at once.
+  So where the control would move from under the pointer it does not give. The browser is asked what is there, because a round corner is not part of the control: a strip
+  worked out from the box lost clicks at the ends of a chip. A pointer that slides off lets the control go, so a release in the strip counts too, once it has grown back (150ms).
+- **A popup can shift.** Browsers anchor a popup to its anchor as it is drawn, so one anchored to a scaled button slides while the button springs back. `Menu`, `Popover` and
+  `Tooltip` anchor to the wrapper around the button (D58), which does not scale, so theirs stay. A test holds that.
+- **A lifted finger leaves the control too**, with a `pointerleave` after its `pointerup`. Only one with a button still down lets go early; else touch would never see the spring.
+- **A bare `0` broke the sums** in `Switch`, so the token is registered as a length with `@property`.
 - A larger hit area through a pseudo-element was tried on paper and dropped: it can add a scrollbar, clashes with an app's own `::after`, and a `Card` clips it.
 
 #### 3. `Switch`
@@ -70,17 +73,18 @@ icon button from shrinking by a sixth.
 #### 4. Reduced motion
 
 `utilities.css` sets `--psi-press-give: 0px` under `prefers-reduced-motion: reduce`, on the page and on every nested theme, so nothing shrinks or stretches, not even in one step. Durations are
-0.01ms already (D30).
+0.01ms already (D30). An app's own value on an element would win over that, so the components' rules are off under reduced motion as well.
 
 ## Left out
 
 - Dragging the switch, movement on hover, a JavaScript animation library.
 - The press on a `Card` that a link of the app's own wraps: `CardAction` is the way to press a card (D206).
 - `hoverLift` keeps `emphasis`.
+- Chrome 119, which has no `:dir()`: a `Switch` right to left there moves its thumb the wrong way. `Tabs`, `Dialog` and others rely on `:dir()` already.
 
 ## Checks
 
 - Unit: the curve against the closed form; tokens in all emitters; the gate; the press helper.
 - `press.interaction.spec.ts` and `switch-motion.interaction.spec.ts` in Chromium, Firefox and WebKit.
-- `vr`: no picture may change.
+- `vr`: no picture of a component may change. The Motion page lists the easings, so its four pictures gain a row.
 - The press measured on a page with 500 buttons.

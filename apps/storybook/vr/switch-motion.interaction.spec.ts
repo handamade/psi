@@ -142,3 +142,12 @@ test("with reduced motion it does not stretch, and is there at once @interaction
   await page.waitForTimeout(50);
   expect(await thumb(page, "Off")).toEqual(ON);
 });
+
+test("a bare 0 for the give is 0px: the thumb of a held switch stays @interaction", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => document.documentElement.style.setProperty("--psi-press-give", "0"));
+  await press(page, "On");
+  await page.waitForTimeout(200);
+  expect(await thumb(page, "On")).toEqual(ON);
+  await page.mouse.up();
+});

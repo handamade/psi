@@ -16,4 +16,5 @@ Movement: a spring, a switch with some weight, and controls that answer a press 
 - `Button`, `IconButton`, `Chip`, `Card` with a `CardAction`: after the first press the element has a private custom property in its `style` attribute. A snapshot of the markup taken after a press shows it.
 - `Button`, `IconButton`, `Chip`, `Card`: `scale` is in their `transition`, and is set while they are held. CSS of your own that scales a held one competes with it.
 - `Switch`: the thumb takes 350ms to land, not 150ms, passes its place by under 1px on the way, and is 4px wider while it is held. At rest it looks the same.
-- `Switch`: the thumb is placed with `translate`, not `inset-inline-start`.
+- `Switch`: the thumb is placed with `translate`, not `inset-inline-start`, and moves on the `settle` preset, not on `feedback`. A theme or a region that changed `feedback` to change the thumb, such as `--psi-motion-feedback-duration: 0s`, now sets `settle` too.
+- `Card`: it has a `transition` at all times, for `scale`. A `transition` of your own on a card, a button or a chip replaces it: the give is then drawn at once, unless you add `scale` to yours.

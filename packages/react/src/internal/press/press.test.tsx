@@ -11,11 +11,16 @@ const given = (el: Element) => (el as HTMLElement).style.getPropertyValue(PROP);
 
 /** jsdom lays nothing out: every element is `size`, at the window's corner. */
 let size = { width: 100, height: 32 };
+let pressed: Element;
+document.addEventListener("pointerdown", (event) => { pressed = event.target as Element; }, true);
 beforeEach(() => {
   size = { width: 100, height: 32 };
   document.documentElement.style.setProperty("--psi-press-give", "2px");
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => size.width);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => size.height);
+  // jsdom has no elementFromPoint: what is at a point is the button there.
+  document.elementFromPoint = (x, y) =>
+    x >= 0 && y >= 0 && x <= size.width && y <= size.height ? pressed : document.body;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, size.width, size.height));
 });
 afterEach(() => {
@@ -59,8 +64,16 @@ describe("the give under a press (D229)", () => {
     render(<Button>Save</Button>);
     const button = screen.getByRole("button");
     fireEvent.pointerDown(button, middle());
-    button.dispatchEvent(new Event("pointerleave"));
+    button.dispatchEvent(new PointerEvent("pointerleave", { buttons: 1 }));
     expect(given(button)).toBe("none");
+  });
+
+  it("does not take a finger that is lifted for one that slides off", () => {
+    render(<Button>Save</Button>);
+    const button = screen.getByRole("button");
+    fireEvent.pointerDown(button, middle());
+    button.dispatchEvent(new PointerEvent("pointerleave", { buttons: 0 }));
+    expect(given(button)).toBe("0.96");
   });
 
   it("is off where the token is 0px", () => {

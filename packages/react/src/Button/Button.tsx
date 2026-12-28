@@ -61,6 +61,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    *  follow live data, such as a price, set `--psi-motion-feedback-duration: 0s`
    *  on the button or on the element around the live content: each update
    *  otherwise starts a transition. The hover fade goes with it (D179).
+   *  Changed in 0.51.0: every variant but `buy` and `sell` gives a little while it
+   *  is held, 2px a side, and springs back (D229). `--psi-press-give: 0px` on it,
+   *  around it or in a theme turns that off.
    *  @default "neutral" */
   variant?: Variant;
   /** Height in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
@@ -129,10 +132,7 @@ const isText = (node: ReactNode) =>
   Children.toArray(node).every((child) => typeof child === "string" || typeof child === "number");
 
 /** Action trigger. With `href` renders an anchor with identical styling (D33);
- * `disabled` then maps to `aria-disabled`.
- *
- * Changed in 0.51.0: it gives a little while it is held, 2px a side, and springs back
- * (D229); `buy` and `sell` change colour only. `--psi-press-give: 0px` on it, around it or in a theme turns that off. */
+ * `disabled` then maps to `aria-disabled`. */
 export function Button({
   variant = "neutral",
   size,

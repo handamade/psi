@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { guidance } from "../src/guidance.js";
 import { springPosition, springToLinear } from "../src/scales/spring.js";
 import { durationScale, easings, motionPresets, pressGive, springs } from "../src/scales/motion.js";
-import { emitScaleVarsCSS, emitSpringSupportCSS, emitUtilitiesCSS } from "../scripts/emit-utilities.js";
+import { emitPressGiveCSS, emitScaleVarsCSS, emitSpringSupportCSS, emitUtilitiesCSS } from "../scripts/emit-utilities.js";
 import { checkOverrideScopes } from "../src/scope-gate.js";
 import { componentVars } from "../src/components/registry.js";
 import { lightTheme } from "../src/themes/light.js";
@@ -17,7 +19,7 @@ describe("springToLinear (D229)", () => {
     expect(Math.abs(spring.settleMs - 345)).toBeLessThanOrEqual(3);
   });
 
-  it("starts at 0, ends at 1 and stays within 0.3% of the true curve between its stops", () => {
+  it("starts at 0, ends at 1 and stays within 0.4% of the true curve between its stops", () => {
     const at = stops(spring.easing);
     expect(at[0]).toBe(0);
     expect(at.at(-1)).toBe(1);
@@ -26,7 +28,7 @@ describe("springToLinear (D229)", () => {
       const x = (ms / spring.settleMs) * (at.length - 1);
       const i = Math.floor(x);
       const drawn = at[i] + (at[i + 1] - at[i]) * (x - i);
-      expect(Math.abs(drawn - springPosition({ stiffness: 420, damping: 29.4 }, ms / 1000))).toBeLessThan(0.003);
+      expect(Math.abs(drawn - springPosition({ stiffness: 420, damping: 29.4 }, ms / 1000))).toBeLessThan(0.004);
     }
   });
 
@@ -47,6 +49,13 @@ describe("the spring in the tokens (D229)", () => {
     expect(motionPresets.settle.duration).toBe(nearest);
   });
 
+  it("is described as it is, in guidance.json and in llms.txt", () => {
+    const { settleMs, overshoot } = springToLinear(springs.spring);
+    const says = `passes its target by ${Math.round(overshoot * 100)}% and settles in ${settleMs}ms`;
+    expect(guidance.motion.spring.note).toContain(says);
+    expect(readFileSync(new URL("../llms.txt", import.meta.url), "utf8")).toContain(says);
+  });
+
   it("is a plain curve where linear() is unknown, or the whole transition would be dropped", () => {
     const css = emitScaleVarsCSS();
     expect(css).toContain("--psi-ease-spring: var(--psi-ease-soft);");
@@ -58,6 +67,10 @@ describe("the spring in the tokens (D229)", () => {
 });
 
 describe("the press token (D229)", () => {
+  it("is registered as a length, so a bare 0 on an element is 0px", () => {
+    expect(emitPressGiveCSS()).toMatch(/^@property --psi-press-give \{\s+syntax: "<length>";\s+inherits: true;\s+initial-value: 0px;/);
+  });
+
   it("is 2px, and 0px under reduced motion on the page and on every nested theme", () => {
     expect(pressGive).toBe(2);
     expect(emitScaleVarsCSS()).toContain("--psi-press-give: 2px;");

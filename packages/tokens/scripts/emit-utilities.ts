@@ -128,6 +128,12 @@ export function emitScaleVarsCSS(): string {
   return lines.join("\n");
 }
 
+/** `--psi-press-give` as a length (D229): then `0` is 0px and a rem is in px, on any
+ * element, where a bare `0` would break Switch's sums and press.ts reads px. */
+export function emitPressGiveCSS(): string {
+  return '@property --psi-press-give {\n  syntax: "<length>";\n  inherits: true;\n  initial-value: 0px;\n}\n';
+}
+
 /** The springs (D229), for browsers that know `linear()`. A custom property takes
  * any value, so without the check an older browser would accept the curve here and
  * drop the whole `transition` that reads it. */

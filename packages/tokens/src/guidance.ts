@@ -1,4 +1,7 @@
-import { easings, motionPresets, pressGive } from "./scales/motion.js";
+import { easings, motionPresets, pressGive, springs } from "./scales/motion.js";
+import { springToLinear } from "./scales/spring.js";
+
+const spring = springToLinear(springs.spring);
 export const guidance = {
   variants: [
     { variant: "accent", intent: "Primary action, draws attention", typicalUse: "Submit, CTA, main action in a group" },
@@ -79,11 +82,11 @@ export const guidance = {
     }])),
     // D229
     spring: {
-      note: "--psi-ease-spring is a spring worked out from a stiffness of 420 and a damping of 29.4: it passes its target by 4% and settles in 345ms. Use it through the settle preset.",
+      note: `--psi-ease-spring is a spring worked out from a stiffness of ${springs.spring.stiffness} and a damping of ${springs.spring.damping}: it passes its target by ${Math.round(spring.overshoot * 100)}% and settles in ${spring.settleMs}ms. Use it through the settle preset.`,
       use: "For something that travels and lands, or that a hand lets go: a switch's thumb, the mark under a chosen tab, a panel that opens from its button, a control after a press. Only on translate, scale or rotate.",
       avoid: "Not on a colour, an opacity, a size or a clip-path: past its end each is wrong or cut off. Not for what leaves, which goes with move and does not bounce. Not on hover, and not on what changes by itself, such as a live price.",
       reverse: "Use a transition and not keyframes, so that a change of mind halfway turns back from where it is.",
-      theme: "A theme sets another curve with \"motion-settle-ease\" in componentOverrides, and another time with \"motion-settle-duration\". A linear() curve of your own needs @supports (transition-timing-function: linear(0, 1)): a browser that does not know it drops the whole transition.",
+      theme: "A theme sets another curve with \"motion-settle-ease\" in componentOverrides, and another time with \"motion-settle-duration\". A cubic-bezier() works everywhere. In a browser that does not know linear(), a linear() curve of your own drops the whole transition and the change is drawn at once.",
     },
     // D229
     press: {
