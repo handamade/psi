@@ -90,8 +90,8 @@ const Wall = ({ pipColor }: Pick<PriceProps, "pipColor">) => (
 /** A small wall of price tiles. The words Sell and Buy say which side is which. */
 export const Tiles: Story = { render: () => <Wall /> };
 
-/** The two large digits in the page's text colour. */
-export const TilesWithTextPips: Story = { render: () => <Wall pipColor="text" /> };
+/** The large digits in the label's colour, as the small ones. */
+export const TilesInOneColour: Story = { render: () => <Wall pipColor="price" /> };
 
 /** The same wall under `data-psi-density="compact"`. */
 export const TilesCompact: Story = {

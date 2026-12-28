@@ -192,7 +192,7 @@
 - Its text joins the name of the link or button it sits in ("Cards 238"). Put it in the `count` of a `NavItem`, `NavGroup`, `Tab` or `TableCaption` (D204): `<Tab value="blocked" count={<Count value={4} />}>Blocked</Tab>`.
 
 ## Price (D223)
-- `<Price value="1.08512" decimals={5} />` draws a market price: the two pip digits large, the last one raised, the rest small. A screen reader hears one plain number. Never cut a price into spans yourself. In a table's column use `useFormat` and `TableCell`. `pipColor="text"` (D239) draws the two pip digits in the page's text colour, for a buy or sell button.
+- `<Price value="1.08512" decimals={5} />` draws a market price: the two pip digits large, the last one raised, the rest small. A screen reader hears one plain number. Never cut a price into spans yourself. In a table's column use `useFormat` and `TableCell`. In a `buy` or `sell` button the two pip digits are in the page's text colour (D239, new in 0.51.0); `pipColor="price"` puts them back in the label's.
 - It never rounds: zeros are added up to `decimals`, and extra decimals are shown and warn in development, so round first. A string keeps every digit. `pipDecimals` moves the large digits; by default they end at the last even place (5 and 4 decimals: 4; 3 and 2: 2). The locale is `PsiProvider formats`.
 - `move="up" | "down"` adds a triangle and the market's colour; `null` keeps its room, so pass `null`, not nothing, before the first move. `stale` is for a price out of date. `null` as the value shows "—" and says "No price". `size={18|24|30}` is the large digits' px. It is never a live region.
 

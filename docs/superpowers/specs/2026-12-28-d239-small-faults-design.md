@@ -70,10 +70,15 @@ now shown for a table with handles, and held by a test.
 - It is registered as a colour, so `transition: --psi-table-row-bg 300ms` on a row works, pinned cells included. It is inherited, as before.
 - A registered colour takes no gradient or image. That worked by accident on the cells that are not pinned; the upgrade note says so.
 
-#### 7. `Price`: the pips in the text's own colour
+#### 7. `Price`: the large digits in the text's colour
 
-- New prop `pipColor`: `"price"`, as today, or `"text"`. With `"text"` the two large digits are in `--psi-price-pip-fg`, the page's text colour, and the
-  small ones keep the side's or the move's colour.
+- **In a `buy` or a `sell` button the two large digits are in the page's text colour**, and the small ones keep the side's. The owner chose this on
+  2026-12-28 from pictures of both, light and dark.
+- Everywhere else a price is as it was. Its large digits take the colour around them, which is the only one known to read there: a banner, a promo gradient,
+  secondary text.
+- New prop `pipColor`. `"price"` is the label's colour in those buttons too, as in 0.50.0. `"text"` is `--psi-price-pip-fg`, the page's text colour, wherever the price is.
+- Two tokens, `--psi-price-buy-pip-fg` and `--psi-price-sell-pip-fg`. A theme that sets `button-buy-fg` or `button-sell-fg`, such as white on a strong fill,
+  gets `currentColor` in the one for that side, or its digits would be dark on dark. A theme that sets one of the two itself is held to 4.5:1 on that button.
 - On a strong fill (`accent`, `danger`, `outline`) the pips stay in the label's colour, as the triangle does: the page's text colour is not held there.
 - Measured in Psi's light and dark themes, under the three market presets, over every ground a button can lie on:
 
@@ -84,7 +89,7 @@ now shown for a table with handles, and held by a test.
 | The label's own colour, light | 5.05 | 4.99 |
 | The label's own colour, dark | 5.09 | 4.78 |
 
-- The default stays until the owner has seen both.
+- An app that gives the button a strong fill in its own CSS, outside a theme, is not known to Psi. The upgrade note says what to set.
 
 #### 8. Said where people look
 
@@ -108,7 +113,7 @@ Nothing changed. Its files belong to another decision of this release, which had
 | --- | --- |
 | `useGridKeys` `tile` | None: as in 0.50.0 |
 | `Table` `lastColumnFills` | `false` |
-| `Price` `pipColor` | `"price"` |
+| `Price` `pipColor` | None: the text's colour in a buy or a sell button, the price's elsewhere |
 | `CandlestickChart` `labels` | None: `candleLabels`, and the key in sentence case for `x` |
 | `--psi-tabs-gap` | 4px |
 | A frame surface that a status colour misses | A warning for a consumer's theme, a failure for Psi's own |

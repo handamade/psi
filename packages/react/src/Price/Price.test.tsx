@@ -111,12 +111,14 @@ describe("Price (D223)", () => {
     expect(screen.getByRole("button", { name: "Buy EUR" })).toHaveAccessibleDescription("1.08523");
   });
 
-  it("wraps the pips for `pipColor`, and not when the price is stale or missing (D239)", () => {
+  it("gives the pips a colour of their own, but not under `pipColor=\"price\"`, stale or missing (D239)", () => {
     const pips = (node: React.ReactElement) => at(node).querySelector(".pips");
-    expect(pips(<Price value="1.08512" decimals={5} />)).toBeNull();
-    expect(pips(<Price value="1.08512" decimals={5} pipColor="text" move="up" />)).toHaveTextContent("51");
-    expect(pips(<Price value="1.08512" decimals={5} pipColor="text" stale />)).toBeNull();
-    expect(pips(<Price value={null} decimals={5} pipColor="text" />)).toBeNull();
+    expect(pips(<Price value="1.08512" decimals={5} />)).toHaveTextContent("51");
+    expect(pips(<Price value="1.08512" decimals={5} />)).not.toHaveClass("text");
+    expect(pips(<Price value="1.08512" decimals={5} pipColor="text" move="up" />)).toHaveClass("text");
+    expect(pips(<Price value="1.08512" decimals={5} pipColor="price" />)).toBeNull();
+    expect(pips(<Price value="1.08512" decimals={5} stale />)).toBeNull();
+    expect(pips(<Price value={null} decimals={5} />)).toBeNull();
   });
 
   it("passes ref, className and the rest to the span", () => {

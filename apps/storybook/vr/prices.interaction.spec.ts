@@ -208,6 +208,36 @@ test("a price's triangle takes the button's colour on a strong fill only @intera
   expect(mark).not.toBe(label);
 });
 
+test("the large digits are in the page's text colour on a buy or sell button, and nowhere else @interaction", async ({ page }) => {
+  const pips = root(page).locator("[class*='_pips_']");
+  const inkOf = (el: Locator) => css(el, "color");
+  await open(page, "button--buy-and-sell");
+  const text = await page.evaluate(() => {
+    const probe = document.body.appendChild(Object.assign(document.createElement("i"), { style: "color:var(--psi-fg-primary)" }));
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+  for (const name of [/^Sell EUR/, /^Buy EUR/]) {
+    const button = page.getByRole("button", { name }).first();
+    expect(await inkOf(button.locator("[class*='_pips_']"))).toBe(text);
+    expect(await inkOf(button.locator("[class*='_small_']").first())).toBe(await inkOf(button));
+  }
+  // What a theme with a label of its own gets.
+  await page.addStyleTag({ content: ":root{--psi-price-buy-pip-fg:currentColor}" });
+  const buy = page.getByRole("button", { name: /^Buy EUR/ }).first();
+  expect(await inkOf(buy.locator("[class*='_pips_']"))).toBe(await inkOf(buy));
+  for (const story of ["button--caption", "price--states"]) {
+    await open(page, story);
+    const elsewhere = pips.locator("visible=true").and(page.locator(":not([data-variant='buy'] *, [data-variant='sell'] *)"));
+    expect(await elsewhere.count()).toBeGreaterThan(1);
+    for (const el of await elsewhere.all()) expect(await inkOf(el)).toBe(await inkOf(el.locator("..")));
+  }
+  await open(page, "price--tiles-in-one-colour");
+  await expect(root(page).locator("[data-psi-price]").first()).toBeVisible();
+  await expect(pips).toHaveCount(0);
+});
+
 test("a card chosen without its mark keeps its size, and its edge is thicker @interaction", async ({ page }) => {
   await open(page, "card--selected-without-mark");
   const cards = root(page).locator("[class*='_card_']");

@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-28-d239-small-faults-design.md`. Each step
 3. **`useGridKeys`**: `tile`, the guide `arrow-keys.mdx`, the example, `llms.txt`, a story for the browser test.
 4. **`CandlestickChart`** `labels`; `x` in the tables of `LineChart` and `BarChart`.
 5. **`Table`**: `lastColumnFills`, the colour that can fade, the density widths. Unit tests, and a browser test that measures widths and a fade.
-6. **`Price`** `pipColor` and `--psi-price-pip-fg`; the pairs in the token tests.
+6. **`Price`** `pipColor`, `--psi-price-pip-fg` and the two sides' tokens; the pairs in the token tests.
 7. **`NavBar`**, **`Skeleton`**, **`AppShell`**, the `app-shell` preset, `IconBanknote`.
 8. **`Button`**, if its files are free by then.
 9. Pictures before and after. The changeset with its upgrade notes. Counts in the READMEs and `llms.txt`.
