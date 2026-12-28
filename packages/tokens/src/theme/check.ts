@@ -244,7 +244,7 @@ const PSI_OWN = ["light", "dark", ":root"];
  * either. For the command's advice. */
 export function inspectThemeCss(css: string): (ThemeCheck & { named: boolean })[] {
   const required = [...currentValues("light").keys()];
-  // 0.3.0, the first release, wrote 35 of today's 75 for a whole theme.
+  // 0.3.0, the first release, wrote 35 of today's 81 for a whole theme.
   const isWhole = ({ values }: DeclaredTheme) => required.filter((name) => values.has(name)).length >= required.length / 3;
   const themes = declaredThemes(css).filter((t) => THEME_MARKS.every((mark) => t.values.has(mark))
     && ((t.named && !PSI_OWN.includes(t.theme)) || isWhole(t)));

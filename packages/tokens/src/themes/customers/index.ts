@@ -1,6 +1,7 @@
 import type { ColorScheme, Palette, SlotMap, ThemeDef, TokenDef } from "../../dsl/types.js";
 import { withChartSeries } from "../../generate/chart-series.js";
 import { withDirectionInks } from "../../direction.js";
+import { withGradients } from "../../gradients.js";
 import { withAccentInk, withOnTintInks } from "../../generate/on-tint.js";
 import { lightTheme } from "../light.js";
 import { darkTheme } from "../dark.js";
@@ -51,13 +52,15 @@ export function assembleCustomerTheme(c: CustomerTheme): ThemeDef {
  * its own — a brand retuning fgOnAccent's formula must not silently unscope it.
  * D173: the status inks on a tint are then moved as far as this theme's own
  * surfaces ask, unless it sets them itself. D194: so are its market colours.
- * D219: and its accent text. */
+ * D219: and its accent text. D234: its gradients are worked out from the result. */
 export function mergeCustomerTheme(c: CustomerTheme): ThemeDef {
-  return withDirectionInks(mergeStatusInks(c), c.overrides ?? {}, c.palette, c.slots, customerColorScheme(c));
+  const [own, scheme] = [c.overrides ?? {}, customerColorScheme(c)];
+  return withGradients(withDirectionInks(mergeStatusInks(c), own, c.palette, c.slots, scheme), own, c.palette, c.slots, scheme);
 }
 
-/** `assembleCustomerTheme` with the market colours not yet fitted: what the
- * theme generator tries many times over, for pairs that name none of them. */
+/** `assembleCustomerTheme` with the market colours and the gradients not yet
+ * fitted: what the theme generator tries many times over, for pairs that name
+ * none of them. */
 export function assembleTrialTheme(c: CustomerTheme): ThemeDef {
   return withChartSeries(mergeStatusInks(c), c.palette, c.slots, customerColorScheme(c));
 }

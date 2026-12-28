@@ -11,6 +11,7 @@ import { checkComponentText } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, shownDeltaE, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
+import { checkGradients, gradientOf, GRADIENTS } from "../gradients.js";
 import { checkDirection, directionDetails, type DirectionReport } from "../direction.js";
 import type { ThemeCure, ThemeWarning } from "./warnings.js";
 import { describeCure } from "./cure-text.js";
@@ -52,6 +53,11 @@ export class ThemeGateError extends Error {
     if (contrastFailures.length > 0) {
       parts.push(`${contrastFailures.length} contrast failures: ` +
         contrastFailures.map((f) => `${f.fg} on ${describeBackground(f)} ${f.ratio} (need ${f.minRatio})`).join("; "));
+      // D234: Psi's own always read, so one that misses has an end the theme set.
+      for (const name of new Set(contrastFailures.flatMap((f) => gradientOf(f.bg) ?? []))) {
+        parts.push(`text on the ${name} gradient is measured at every point of it; leave ${GRADIENTS[name].from} and ` +
+          `${GRADIENTS[name].to} out of the theme's overrides, and Psi works out two that read`);
+      }
     }
     if (scopeViolations.length > 0) {
       parts.push(`${scopeViolations.length} scope violations: ` +
@@ -211,6 +217,9 @@ export function inspectTheme(
     const message = `${name}: ${token} has a value the contrast gate cannot compute, so its contrast is not checked; use a --psi- colour token or a literal colour`;
     details.push({ code: "unchecked", token, message });
   }
+  // D234: text along the whole of each gradient. A theme that sets neither end
+  // cannot miss, so this refuses a consumer's theme too.
+  contrastFailures.push(...checkGradients(resolved).filter((r) => !r.pass));
   const scopeViolations = [
     ...checkScopes(componentVars, theme),
     ...checkOverrideScopes(componentOverrides, componentVars, theme),
