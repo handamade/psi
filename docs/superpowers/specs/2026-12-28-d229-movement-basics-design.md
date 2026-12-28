@@ -49,6 +49,7 @@ icon button from shrinking by a sixth.
 - **Off**: `buy` and `sell`; disabled, `aria-disabled` and busy; the buttons of a `ButtonGroup`, which would open a gap at their joint; a card's own buttons do not press the card.
 - Table rows, menu items and text links have nothing new.
 - **Keyboard**: *Space* gives while it is held, as the browser's own pressed state does. *Enter* acts at once and has no held state, so nothing moves.
+  In Firefox a button held with *Space* is never `:active`, so there it neither gives nor takes its pressed colour, as before. A `Switch` is, and stretches.
 
 **Traps found, and what is done:**
 

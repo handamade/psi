@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { notIn } from "./engines";
 
 /** D229: a button, a chip and a pressable card come in by 2px a side while they
  * are held, and come back on the spring. Only a browser scales anything, and only
@@ -149,7 +150,7 @@ test("a button lets go when the pointer slides off, and is not clicked @interact
   await expect(page).not.toHaveTitle("clicked");
 });
 
-test("Space holds a button down and Enter does not @interaction", async ({ page }) => {
+test("Enter moves nothing: it acts at once @interaction", async ({ page }) => {
   await open(page, "button--accent");
   const button = page.locator("#storybook-root button");
   const rest = await width(button);
@@ -158,7 +159,14 @@ test("Space holds a button down and Enter does not @interaction", async ({ page 
   await page.waitForTimeout(200);
   expect(await width(button)).toBe(rest);
   await page.keyboard.up("Enter");
+});
 
+test("Space holds a button down @interaction", async ({ page }) => {
+  notIn(["firefox"], "looks at a button held with Space, which in Firefox is never :active (seen in Firefox 162 too)");
+  await open(page, "button--accent");
+  const button = page.locator("#storybook-root button");
+  const rest = await width(button);
+  await button.focus();
   await page.keyboard.down("Space");
   await expect.poll(() => width(button)).toBeCloseTo(rest - 4, 1);
   await page.keyboard.up("Space");
@@ -269,11 +277,11 @@ test("a slow press anywhere on a chip clicks, its round ends included @interacti
   const points = await chip.evaluate((el) => {
     const box = el.getBoundingClientRect();
     const found: [number, number][] = [];
-    // The first point in the chip on each line down its left end, and one just inside.
-    for (let y = box.top + 2; y < box.bottom; y += 4) {
+    // The first point in the chip on each line down its left end, and two further in.
+    for (let y = box.top + 2; y < box.bottom; y += 5) {
       let x = box.left;
       while (!el.contains(document.elementFromPoint(x, y))) x += 0.25;
-      found.push([x + 0.25, y], [x + 1.5, y]);
+      found.push([x + 0.25, y], [x + 1.5, y], [x + 2.5, y]);
     }
     return found;
   });
@@ -285,7 +293,7 @@ test("a slow press anywhere on a chip clicks, its round ends included @interacti
     await page.mouse.up();
     await still(page);
   }
-  // WebKit rounds the place of a press, so at the rim some reach no chip at all.
+  // Firefox and WebKit round the place of a press, so at the rim some reach no chip at all.
   const { down, click } = await page.evaluate(() => (window as unknown as { presses: { down: number; click: number } }).presses);
   expect(down).toBeGreaterThan(10);
   expect(click).toBe(down);
