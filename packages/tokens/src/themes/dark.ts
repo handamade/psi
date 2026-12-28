@@ -2,6 +2,7 @@ import { token, set, cap, scale, slot, ref } from "../dsl/builders.js";
 import type { ThemeDef } from "../dsl/types.js";
 import { directionTokens } from "../direction.js";
 import { withChartSeries } from "../generate/chart-series.js";
+import { withGradients } from "../gradients.js";
 import { defaultPalette, defaultSlots } from "../palettes/default.js";
 
 const darkBase: ThemeDef = {
@@ -117,5 +118,7 @@ const darkBase: ThemeDef = {
   fgOnInverted: token({ from: ref.bgPrimary, scopes: ["text"] }),
 };
 
-/** D162: the base plus six chart series solved from its own surfaces. */
-export const darkTheme: ThemeDef = withChartSeries(darkBase, defaultPalette, defaultSlots, "dark");
+/** D162: the base plus six chart series solved from its own surfaces. D234: and
+ * three gradients solved from its accent and page. */
+export const darkTheme: ThemeDef = withGradients(
+  withChartSeries(darkBase, defaultPalette, defaultSlots, "dark"), {}, defaultPalette, defaultSlots, "dark");

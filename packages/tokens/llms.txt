@@ -24,6 +24,13 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 - Meaning is never a series: use --psi-chart-up, -down and -warning, each with a sign or an arrow beside the colour. Past six categories, group the rest as Other in --psi-chart-muted, which clears 3:1 on the page and a Panel or Card and is told apart from the series by position and label, not hue.
 - A meter's fills are --psi-meter-ok-fg, -near-fg, -over-fg, -filling-fg and -reached-fg (D165), the fg* status tokens, each at 3:1 or better on its track; the track is --psi-meter-track-bg with a --psi-meter-track-border outline.
 
+## Gradients (.psi-gradient-*, --psi-gradient-*)
+- Three (D234), worked out from each theme's accent and page: `.psi-gradient-hero` for a landing page's header (fades into the page), `.psi-gradient-promo` for the one loud surface of a page, `.psi-gradient-feature` for a quiet surface that can repeat. The class sets background and text colour; add padding and corners yourself. Never write a gradient's colours by hand.
+- Text is gated at every point. On hero and feature use the page's text: `--psi-fg-primary`, `-secondary`, `-accent`. On promo only `--psi-fg-on-accent`: Text, PageHeading, Link, and `outline` and `ghost` buttons take it by themselves, and `.psi-fg-secondary` and the other `.psi-fg-*` classes do not belong there.
+- On promo the main action is `<Button variant="neutral">`, the second `outline`, `ghost` or a Link; never `accent`, a subtle or a danger variant. A Panel, Card, field or table on it needs `data-psi-theme` with the theme's name on it, or its text keeps the promo's colour.
+- Not behind forms, tables, charts or long text, and one promo on a page.
+- `--psi-gradient-hero` is the whole image, for `background` or `background-image`; its ends are `--psi-gradient-hero-from` and `-to`. A theme sets an end with `gradientPromoTo` and the like in `overrides`. `dist/resolved/<theme>.json` has stops and worst contrast under `gradients`.
+
 ## Up, down, buy and sell (D194)
 - Three tokens per meaning: `--psi-data-up` (a mark, or text on the page and a Panel), `--psi-fg-up` (text anywhere, table rows and tints included; `.psi-fg-up`), `--psi-fill-tint-up` (a wash behind text). The same with `-down`, `-buy`, `-sell`. `--psi-chart-up`/`-down` alias `--psi-data-up`/`-down`. Do not use success and danger for a price.
 - `data-psi-direction` on `<html>` or any element, beside `data-psi-theme`, picks the up and down colours: `green-up` (default), `red-up` (red means up), `blue-up` (blue and orange, for readers who cannot tell green from red). Buy (blue) and sell (red) do not change with it.

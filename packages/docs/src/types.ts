@@ -60,10 +60,24 @@ export interface Oklch {
   alpha?: number;
 }
 
+export const GRADIENT_NAMES = ["hero", "promo", "feature"] as const;
+export type GradientName = (typeof GRADIENT_NAMES)[number];
+
 export interface Resolved {
   theme: string;
   colorScheme: string;
   tokens: Record<string, { name: string; oklch: Oklch; hex: string; formula: string; scopes?: string[] }>;
+  /** D234 — each gradient, with its texts at their worst point. */
+  gradients: Record<GradientName, {
+    token: string;
+    class: string;
+    use: string;
+    angle: number;
+    mix: string;
+    text: string;
+    stops: string[];
+    contrast: { fg: string; ratio: number; minRatio: number }[];
+  }>;
   typography: { name: string; fontSize: number; lineHeight: number; weight: string; cssWeight: number }[];
   display: {
     name: string;

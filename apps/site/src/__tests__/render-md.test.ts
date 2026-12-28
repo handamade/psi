@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slugify, splitSections, wrapTables } from "../lib/render-md";
+import { mdToHtml, slugify, splitSections, wrapTables } from "../lib/render-md";
 
 describe("wrapTables (D217)", () => {
   it("puts each table in a named, focusable region, named for the heading above it", () => {
@@ -28,5 +28,11 @@ describe("splitSections (D217)", () => {
   });
   it("keeps the anchors the pages had", () => {
     expect(["Z-index", "Semantic colours", "Focus ring"].map(slugify)).toEqual(["z-index", "semantic-colours", "focus-ring"]);
+  });
+});
+
+describe("a code block", () => {
+  it("is reached by the keyboard, since a long line scrolls inside it", () => {
+    expect(mdToHtml('```tsx\n<Stack gap={16} />\n```')).toContain('<pre tabindex="0"><code class="language-tsx">');
   });
 });

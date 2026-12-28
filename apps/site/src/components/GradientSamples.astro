@@ -1,0 +1,26 @@
+---
+import { GRADIENT_NAMES, THEMES, resolved } from "../lib/tokens";
+
+/** Each gradient in each theme, with its text and the least contrast that text
+ * has anywhere on it (D234). No `<p>`: the docs give one the page's colour. */
+const samples = GRADIENT_NAMES.map((name) => ({
+  name,
+  themes: THEMES.map((theme) => {
+    const { contrast, text } = resolved(theme).gradients[name];
+    return { theme, ratio: contrast.find((c) => c.fg === text)!.ratio };
+  }),
+}));
+---
+
+<div class="gradient-samples">
+  {
+    samples.map(({ name, themes }) =>
+      themes.map(({ theme, ratio }) => (
+        <div class={`gradient-sample psi-gradient-${name}`} data-psi-theme={theme}>
+          <div class="psi-text-heading-18-28-medium">{name}</div>
+          <div class="psi-text-14-20-regular">{theme}, text {ratio}:1 or more</div>
+        </div>
+      )),
+    )
+  }
+</div>

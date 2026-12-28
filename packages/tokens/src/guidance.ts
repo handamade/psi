@@ -147,6 +147,15 @@ export const guidance = {
     buttons: "Button variant=\"buy\" and variant=\"sell\" take these colours, tinted. They are for the two sides of a market, not for a purchase: Buy now in a shop is accent. The text says Buy or Sell.",
     table: "TableCell takes tone, flash (pass the number: the cell flashes when it rises or falls) and bar (a share from 0 to 1 behind the text). Text over a bar takes the row's own colour or a tone, not --psi-fg-secondary. A blotter or a watch list that people work in is <Table grid>, with arrow keys between its cells. Past a few hundred rows give Table rows={ids} and TableBody a function: only the rows in view are drawn. Rows in groups with subtotals are TableGroupRow. Columns that people resize and reorder are Table columns with resizableColumns, movableColumns and onColumnsChange, never a handle of your own; a wall of tiles takes useGridKeys().",
   },
+  // D234 — three, worked out from the theme's accent and page, and gated along their whole length.
+  gradients: {
+    use: "A class on any element or on a Panel, never colours by hand: .psi-gradient-hero for the header of a landing page (it fades into the page), .psi-gradient-promo for the one loud surface of a page, .psi-gradient-feature for a quiet surface that can repeat. Each sets the background and the text colour; padding, corners and size are yours. In your own CSS: background: var(--psi-gradient-promo).",
+    text: "Checked at every point, not only at the ends. Hero and feature: --psi-fg-primary, --psi-fg-secondary, --psi-fg-accent and the focus ring, so Text, headings, Link and every Button work as on the page. Promo: --psi-fg-on-accent alone; Text, PageHeading, Link, and outline and ghost buttons on it take that colour by themselves.",
+    promo: "The main action on a promo is <Button variant=\"neutral\">, a second one is outline, ghost or a Link. Not accent, which disappears into it, and not a subtle or danger variant. A Panel, a Card, a field or a table does not go on it, unless it carries data-psi-theme with the theme's name, which gives it the page's colours back.",
+    not: "Not behind a form, a table, a chart or long text, not on a Button, a Tag or a status, and not as a sign of meaning. One promo on a page. A page of an app rarely needs any.",
+    brand: "A theme made with buildThemeCss, psi-theme or the MCP theme tool gets its own three, whatever its accent. To choose an end yourself, set gradientPromoTo (or any gradientHero*, gradientPromo*, gradientFeature* From or To) in overrides; a theme whose own end hides the text does not build. Build a theme file made before 0.51.0 again before you use a gradient on it.",
+    plain: "In forced colours and in print there is no gradient, and the text is the page's.",
+  },
   recipes: {
     mediaTint: "Apply .psi-media-tint to media elements; the brand defines --psi-media-tint. Hover/focus reveals true color over --psi-duration-450 --psi-ease-soft.",
     tabularNumerals: "Apply .psi-tabular to numeric content for fixed-width digits; --psi-font-variant-numeric is tabular-nums. Table's numeric columns bind the token directly rather than via the utility class.",
