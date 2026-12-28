@@ -9,8 +9,9 @@ import { customerThemes, assembleCustomerTheme, customerColorScheme } from "../s
 import type { BrandFonts } from "../src/themes/customers/index.js";
 import { validateScopeConsistency, validateNoScalePrefixShadow } from "../src/dsl/validator.js";
 import { SCALE_SCOPES, PROPERTY_GROUPS, keyGroup } from "../src/scopes.js";
+import { GRADIENT_NAMES, GRADIENT_IMAGE_SCOPES } from "../src/gradients.js";
 
-import { emitBaseCSS, emitDirectionCSS, emitThemeCSS, camelToKebab } from "./emit-css.js";
+import { emitBaseCSS, emitDirectionCSS, emitGradientCSS, emitThemeCSS, camelToKebab } from "./emit-css.js";
 import { componentVars } from "../src/components/registry.js";
 import { gateTheme, ThemeGateError } from "../src/theme/gate.js";
 import { emitResolvedJSON } from "./emit-json.js";
@@ -84,7 +85,7 @@ function build(): void {
   const baseCSS =
     emitBaseCSS(defaultPalette) +
     `\n@layer psi.base {\n  :root {\n${emitScaleVarsCSS()}\n  }\n}\n` +
-    `\n${emitDirectionCSS()}`;
+    `\n${emitDirectionCSS()}\n${emitGradientCSS()}`;
   writeFileSync(join(distDir, "base.css"), baseCSS);
   console.log("  wrote dist/base.css");
 
@@ -179,11 +180,13 @@ function build(): void {
   console.log("  wrote dist/components.css");
 
   // D46 scope map for the stylelint consumer rule.
-  const semanticScopes = Object.fromEntries(
-    Object.entries(themes.light.theme)
+  const semanticScopes = Object.fromEntries([
+    ...Object.entries(themes.light.theme)
       .filter(([, def]) => def.scopes !== undefined)
       .map(([name, def]) => [camelToKebab(name), def.scopes]),
-  );
+    // D234: a whole gradient is an image, so it has a property more.
+    ...GRADIENT_NAMES.map((name) => [`gradient-${name}`, GRADIENT_IMAGE_SCOPES]),
+  ]);
   const componentScopes = Object.fromEntries(
     Object.entries(componentVars).flatMap(([component, vars]) =>
       Object.keys(vars)

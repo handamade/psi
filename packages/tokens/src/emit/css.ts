@@ -10,6 +10,7 @@ import type { BrandFonts } from "../themes/customers/index.js";
 import { compactVars, THEME_WINS } from "../components/density.js";
 import { componentVars } from "../components/registry.js";
 import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionPreset } from "../direction.js";
+import { GRADIENT_NAMES, GRADIENT_TOKENS, gradientCSS } from "../gradients.js";
 import { lightTheme } from "../themes/light.js";
 import { DEFAULTS_MARK, formerDefaults } from "../theme/former-defaults.js";
 import { DANGER_LABEL_INK, dangerLabelOverride } from "./danger-label.js";
@@ -150,6 +151,22 @@ export function emitDirectionCSS(): string {
   ].join("\n") + "\n";
 }
 
+/** The gradients (D234), made on every element that sets a theme from the ends
+ * that theme declares. A theme file built before them declares none, and must
+ * not draw the ends of the theme around it under its own text: there they are
+ * unset, and the utility shows the flat colour. A themed element inside a promo
+ * also gets the page's text colour, which it would inherit from the promo. */
+export function emitGradientCSS(): string {
+  const rule = (selector: string, lines: readonly string[]) => `  ${selector} {\n${lines.map((l) => `    ${l}`).join("\n")}\n  }\n`;
+  return [
+    "@layer psi.base {\n",
+    rule(":where([data-psi-theme])", GRADIENT_TOKENS.map((name) => `${tokenVar(name)}: initial;`)),
+    rule(":where(:root, [data-psi-theme])", GRADIENT_NAMES.map((name) => `--psi-gradient-${name}: ${gradientCSS(name)};`)),
+    rule(":where(.psi-gradient-promo) :where([data-psi-theme])", ["color: var(--psi-fg-primary);"]),
+    "}\n",
+  ].join("");
+}
+
 // ── Base CSS (palette) ────────────────────────────────────────────
 
 export function emitBaseCSS(palette: Palette): string {
@@ -213,8 +230,11 @@ export function emitThemeCSS(
   // D194: the six colours a direction preset sets are declared once for each
   // preset, and base.css picks. A definition without them has none to pick.
   const directional = DIRECTION_TOKENS.every((name) => name in theme);
+  // D234: light.css is on `:root` whatever theme the page has, and its gradients
+  // must not reach a theme on `<html>` that was built without any.
+  const apart = themeName === "light" ? Object.keys(theme).filter((name) => GRADIENT_TOKENS.includes(name)) : [];
   for (const [name, def] of Object.entries(theme)) {
-    if (directional && DIRECTIONAL.has(name)) continue;
+    if ((directional && DIRECTIONAL.has(name)) || apart.includes(name)) continue;
     const cssVar = tokenVar(name);
     const value = tokenToLiveCSS(def, slots);
     lines.push(`    ${cssVar}: ${value};`);
@@ -228,6 +248,11 @@ export function emitThemeCSS(
   }
 
   lines.push("  }");
+  if (apart.length > 0) {
+    lines.push(`  :root:not([data-psi-theme]), [data-psi-theme="${themeName}"] {`);
+    for (const name of apart) lines.push(`    ${tokenVar(name)}: ${tokenToLiveCSS(theme[name]!, slots)};`);
+    lines.push("  }");
+  }
   lines.push("}");
 
   const componentOverrides = withOwnLabel({

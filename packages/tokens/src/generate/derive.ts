@@ -19,6 +19,7 @@ import { buildBrandPalette } from "./palette.js";
 import { CHART_SERIES_NAMES, chartFloorWarning, closestPair } from "./chart-series.js";
 import { checkDirection, DECLARED_PRESETS, describeDirection, directionSourceVar, DIRECTION_TOKENS } from "../direction.js";
 import { dangerLabelOverride } from "../emit/danger-label.js";
+import { checkGradients, GRADIENT_NAMES, gradientStopsCSS } from "../gradients.js";
 import { hexFor, solveL } from "./solve.js";
 import type { BrandVector } from "./types.js";
 
@@ -295,6 +296,7 @@ function deriveMember(
     const under = direction.find((r) => r.preset === preset)!.resolved;
     for (const name of DIRECTION_TOKENS) write(directionSourceVar(preset, name), under[name]!);
   }
+  for (const name of GRADIENT_NAMES) customProperties[`--psi-gradient-${name}`] = gradientStopsCSS(resolved, name);
   for (const [name, value] of Object.entries(customerTheme.componentOverrides ?? {})) {
     customProperties[`--psi-${name}`] = value;
   }
@@ -332,7 +334,7 @@ export function deriveTheme(v: BrandVector): DerivedPair {
   // failure means a bug in the solver or the palette anchors, not bad input,
   // so surface it loudly in development.
   for (const member of [pair.light, pair.dark]) {
-    const failures = checkContrast(member.resolved, AA_MATRIX).filter((r) => !r.pass);
+    const failures = [...checkContrast(member.resolved, AA_MATRIX), ...checkGradients(member.resolved)].filter((r) => !r.pass);
     if (failures.length > 0) {
       throw new ContrastSolveError(
         `deriveTheme: ${member.mode} left ${failures.length} AA failure(s): ` +

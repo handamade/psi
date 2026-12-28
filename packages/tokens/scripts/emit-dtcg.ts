@@ -11,8 +11,9 @@ import { disabledOpacity } from "../src/scales/disabled.js";
 import { focusRing } from "../src/scales/focus-ring.js";
 import { lightDirection, elevationLevels } from "../src/scales/elevation.js";
 import { SCALE_SCOPES } from "../src/scopes.js";
+import { GRADIENTS, GRADIENT_NAMES, gradientStops, hasGradients } from "../src/gradients.js";
 
-const GROUPS = ["bg", "fg", "fill", "border", "scrim", "shadow", "data"] as const;
+const GROUPS = ["bg", "fg", "fill", "border", "scrim", "shadow", "data", "gradient"] as const;
 
 export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
   const color: Record<string, Record<string, unknown>> = {};
@@ -65,6 +66,19 @@ export function emitDTCG(themeName: string, resolved: ResolvedTheme): string {
         ...("inset" in l && l.inset ? { inset: true } : {}),
       })),
     }])),
+    // D234 — the mix worked out, since DTCG has no field for its space.
+    ...(hasGradients(resolved) && {
+      gradient: Object.fromEntries(GRADIENT_NAMES.map((name) => {
+        const { angle, mix, use } = GRADIENTS[name];
+        const stops = gradientStops(resolved, name);
+        return [name, {
+          $type: "gradient",
+          $value: stops.map((color, i) => ({ color, position: i / (stops.length - 1) })),
+          $description: use,
+          $extensions: { psi: { angle, mix } },
+        }];
+      })),
+    }),
     typography: Object.fromEntries(typographyCombos.map((c) => [comboName(c), {
       $type: "typography",
       $value: { fontFamily: `{fontFamily.${c.role ?? "sans"}}`, fontSize: `${c.fontSize}px`, lineHeight: `${c.lineHeight}px`, fontWeight: WEIGHT_VALUES[c.weight] },

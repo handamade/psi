@@ -75,6 +75,7 @@ const TOPIC_SUMMARIES: Record<string, string> = {
   scales: "Space, size, radius in px",
   charts: "Chart colours. Data: type:TypedTable",
   market: "Up, down, buy, sell",
+  gradients: "Hero, promo, feature",
   // D205: these three said "Guidance topic", and the overview has no character to spare.
   elevation: "Shadow levels",
   geometry: "Sizes, corners",
