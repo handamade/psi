@@ -8,7 +8,10 @@ export function markTall(region: HTMLElement | null) {
   // With the padding after the last toast, which WebKit leaves out of a scroller (D218).
   const last = region.lastElementChild as HTMLElement | null;
   const end = last ? last.offsetTop + last.offsetHeight + (parseFloat(view.getComputedStyle(region).paddingBottom) || 0) : 0;
-  region.toggleAttribute("data-psi-tall", end > view.innerHeight);
+  const tall = end > view.innerHeight;
+  region.toggleAttribute("data-psi-tall", tall);
+  // Nothing to scroll to, though a covered toast reaches past the edge (D232).
+  region.toggleAttribute("data-psi-fits", end > 0 && !tall);
 }
 
 /** Marks the region `data-psi-tall` while its toasts are taller than the window,

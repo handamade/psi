@@ -110,11 +110,12 @@
 /* D190: toasts that stay can be more than the window holds. Then the region
    scrolls, by a wheel over a toast or by focus. Not always, because a scroller
    clips the shadows: from the fourth toast in both halves together, in a low
-   window, and while useTallStack finds it taller than the window (D207). */
-.region:has(> .live > .toast ~ .toast ~ .toast ~ .toast),
-.region:has(> .live:nth-last-child(2) > .toast):has(> .live:last-child > .toast ~ .toast ~ .toast),
-.region:has(> .live:nth-last-child(2) > .toast ~ .toast):has(> .live:last-child > .toast ~ .toast),
-.region:has(> .live:nth-last-child(2) > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast),
+   window, and while useTallStack finds it taller than the window (D207). Not
+   while it finds that it fits (D232). */
+.region:not([data-psi-fits]):has(> .live > .toast ~ .toast ~ .toast ~ .toast),
+.region:not([data-psi-fits]):has(> .live:nth-last-child(2) > .toast):has(> .live:last-child > .toast ~ .toast ~ .toast),
+.region:not([data-psi-fits]):has(> .live:nth-last-child(2) > .toast ~ .toast):has(> .live:last-child > .toast ~ .toast),
+.region:not([data-psi-fits]):has(> .live:nth-last-child(2) > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast),
 .region[data-psi-tall] {
   --_toast-from: 8px; /* from farther out, the scrollbar would flash (D232) */
   max-block-size: 100dvh;
@@ -123,7 +124,7 @@
 }
 
 @media (max-height: 480px) {
-  .region {
+  .region:not([data-psi-fits]) {
     --_toast-from: 8px;
     max-block-size: 100dvh;
     overflow-y: auto;

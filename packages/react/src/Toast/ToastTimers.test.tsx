@@ -376,6 +376,18 @@ describe("a pile opened by a tap (D232)", () => {
     expect(shown()).toEqual([]);
   });
 
+  it("holds nothing once the pile that was tapped is gone, though there is another", () => {
+    setup({ limit: 8 });
+    show({ message: "one" });
+    show({ message: "two" });
+    show({ message: "between", action });
+    const last = [show({ message: "three" }), show({ message: "four" })];
+    tap(screen.getByText("four"));
+    act(() => last.forEach((id) => toast.dismiss(id)));
+    advance(5000);
+    expect(shown()).toEqual(["between"]);
+  });
+
   it("holds nothing once one toast is left", () => {
     setup();
     show({ message: "one" });

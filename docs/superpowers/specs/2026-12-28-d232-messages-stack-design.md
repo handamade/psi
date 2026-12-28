@@ -35,11 +35,13 @@ half are equally wide already. One that is taller than the front one is cut off 
 #### 3. How the pile opens
 
 - **The pointer over it, or keyboard focus in it,** as the timers pause (D190), and it closes when they go. The one in front does not move, so nothing moves from under the pointer.
-  The space between open toasts counts as the stack, so a pointer on its way up does not close it.
+  The space between open toasts counts as the stack, so a pointer on its way up does not close it. Over an iframe the page loses sight of the pointer there, so the pile closes after 400ms.
+- **A toast alone that has the pointer or focus** is not covered by the next one either: the two are a pile that is open.
 - **F8** (D207) opens it: focus is then on the stack itself.
 - **By touch, a tap on a message.** It stays open until a tap on it again or anywhere else. **The timers wait meanwhile.** A finger does not hover, so without that a message would leave while it is
   read. A tap on a single toast holds nothing, as D190 decided.
-- **Under a modal dialog nobody can reach the stack, so nothing is behind anything.** It closes to a pile again when the dialog does.
+- **Under a modal dialog nobody can reach the stack, so nothing is behind anything.** It closes to a pile again when the dialog does. Another library's native `<dialog>` counts, where the browser reports that it opened (`toggle`).
+- **A tap inside an iframe** closes the pile where the window loses its focus to the iframe. WebKit reports nothing for a finger there: the pile then waits for the next tap on the page.
 - Timers and the limit are as they were. The pile does not give a covered toast more time; the pointer, the keyboard and a tap do.
 
 #### 4. The order
@@ -52,6 +54,7 @@ At the bottom, *Tab* now goes down the screen, where it went up.
 - **It is gone at once** for the app, for a screen reader, for focus and for a pointer: React removes it when it always did, and `onDismiss`, the focus hand-over (D136) and `[data-psi-toast]` do not wait.
 - **What leaves is a picture of it:** a copy in the region, `aria-hidden` and `inert`, with no `id`, `name` or test id, for the 200ms of `move`. It goes 64px toward its own side of the screen and fades.
   One that was behind others only fades.
+- **What it does not copy:** iframes, media and objects, and an app's custom elements, which would start again; an empty box holds their place. In a hidden tab there is no picture.
 - **It starts where the toast was drawn,** also when that was still on its way.
 - **No copy in a test DOM without animations** (jsdom), so unit tests see what they saw. A browser test that looks for the *text* of a closed toast the moment it closes can still find the copy: look by role, or wait.
 
@@ -68,6 +71,9 @@ At the bottom, *Tab* now goes down the screen, where it went up.
 **How.** The toasts stay in the page's normal layout. One behind has a negative margin of its own height, so nothing is wrapped or moved in the DOM: that would mount it again and have it read out twice.
 After each change `Toast/stack.ts` compares where each toast was drawn with where it is now, puts it back with `translate`, and lets CSS bring it over.
 
+**A stack that fits does not scroll.** Since D190 four toasts, or a low window, made the region a scroller by CSS alone. A covered long toast reaches past the edge and would give it something to scroll to, so `data-psi-fits` turns that off once the layout is known to fit.
+**Focus goes by where a toast will be.** The browser scrolls to where a focused toast is drawn. One still on its way, and out of view at its end, goes there at once.
+
 ## Left out
 
 - Swiping a toast away. A count of the hidden ones. A pile in a region composed by hand.
@@ -79,3 +85,4 @@ After each change `Toast/stack.ts` compares where each toast was drawn with wher
 - Unit: what piles; `expanded`; a key; a tap; the timers; no copy in jsdom.
 - `toast-stack.interaction.spec.ts` in Chromium, Firefox and WebKit: places, the ways to open, focus and clicks at the moment of closing, several at once, heights, a phone's width, right to left, all placements, reduced motion, a dialog.
 - `vr`: `Toast / In region` changes its order. No other picture may change.
+- On a busy page (a table of 16,000 cells, the processor slowed four times, Chromium): no task over 50ms. The slowest frame is 16 to 33ms when a toast comes and 17ms when one leaves, against 9ms and 9ms before, with one 34ms frame for the first toast.

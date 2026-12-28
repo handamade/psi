@@ -48,6 +48,16 @@ async function apart(page: Page) {
 
 const awayFromToasts = (page: Page) => page.mouse.move(400, 300);
 
+/** An iframe under the whole page: it takes the pointer's events and a tap for itself. */
+const addFrame = (page: Page) =>
+  page.evaluate(async () => {
+    const frame = document.createElement("iframe");
+    frame.srcdoc = "<p>Another page</p>";
+    frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
+    document.body.append(frame);
+    await new Promise((done) => frame.addEventListener("load", done));
+  });
+
 async function open(page: Page, args = "") {
   await page.goto(story(args), { waitUntil: "networkidle" });
   await awayFromToasts(page);
@@ -139,6 +149,21 @@ test.describe("by touch", () => {
     await expect.poll(() => apart(page)).toBe(false);
     await page.clock.runFor(30_000);
     await expect(toasts(page)).toHaveCount(0);
+  });
+
+  test("a tap in an iframe closes the pile, and a tap on a toast alone opens nothing later @interaction", async ({ page, browserName }) => {
+    await page.goto(story(), { waitUntil: "networkidle" });
+    await addFrame(page);
+    await press(page, "Save");
+    await still(page);
+    await named(page, "Draft 1 saved.").getByText("Draft 1 saved.").tap();
+    await press(page, "Save");
+    expect(await apart(page)).toBe(false);
+    await named(page, "Draft 2 saved.").getByText("Draft 2 saved.").tap();
+    await expect.poll(() => apart(page)).toBe(true);
+    if (browserName === "webkit") return; // it reports a finger in an iframe to nobody
+    await page.touchscreen.tap(180, 200);
+    await expect.poll(() => apart(page)).toBe(false);
   });
 
   test("a second tap closes the pile, and one on a dismiss button dismisses @interaction", async ({ page }) => {
@@ -393,4 +418,126 @@ test("with reduced motion the pile is there and opens, nothing travels, and no p
   expect(await apart(page)).toBe(true);
   expect(await run("close")).toEqual({ moving: 0, copies: 0 });
   await expect(toasts(page)).toHaveCount(2);
+});
+
+test("a toast that is being read is not covered by the next one @interaction", async ({ page }) => {
+  await open(page);
+  await press(page, "Save");
+  await named(page, "Draft 1 saved.").getByRole("button").focus();
+  await page.keyboard.press("Shift");
+  await press(page, "Save");
+  expect(await apart(page)).toBe(true);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await expect.poll(() => apart(page)).toBe(false);
+
+  await press(page, "Clear", "Save");
+  const [only] = await boxes(page);
+  await page.mouse.move(only!.left + 60, only!.top + 30);
+  await press(page, "Save");
+  expect(await apart(page)).toBe(true);
+});
+
+test("a pointer that goes from the gap into an iframe closes the pile @interaction", async ({ page }) => {
+  await open(page);
+  await addFrame(page);
+  await press(page, "Save", "Save");
+  const front = (await boxes(page)).at(-1)!;
+  await page.mouse.move(front.left + 60, front.top + 30);
+  expect(await apart(page)).toBe(true);
+  // Through the gap to the other toast it stays open.
+  await page.mouse.move(front.left + 60, front.top - GAP / 2);
+  await page.mouse.move(front.left + 60, front.top - GAP - 20);
+  await page.waitForTimeout(600);
+  expect(await apart(page)).toBe(true);
+  await page.mouse.move(front.left + 60, front.top - GAP / 2);
+  await page.mouse.move(300, 300);
+  await expect.poll(() => apart(page)).toBe(false);
+});
+
+test("`expanded` works when it is switched @interaction", async ({ page }) => {
+  await open(page);
+  await press(page, "Save", "Save", "Save");
+  const set = (expanded: boolean) =>
+    page.evaluate((expanded) => {
+      const { __STORYBOOK_PREVIEW__: preview } = window as unknown as { __STORYBOOK_PREVIEW__: { channel: { emit: (name: string, data: unknown) => void } } };
+      preview.channel.emit("updateStoryArgs", { storyId: "feedback-toast--stack", updatedArgs: { expanded } });
+    }, expanded);
+  await set(true);
+  await expect.poll(() => apart(page)).toBe(true);
+  await set(false);
+  await expect.poll(() => apart(page)).toBe(false);
+});
+
+test("a window made narrower cuts a taller covered toast off anew @interaction", async ({ page }) => {
+  await open(page);
+  await press(page, "Save many", "Save");
+  /** How far the covered one shows below the front one, in px. */
+  const below = async () => {
+    await still(page);
+    return toasts(page).evaluateAll(([behind, front]) => {
+      const cut = /inset\(\S+ \S+ (\S+)px\)/.exec(getComputedStyle(behind!).clipPath);
+      const scale = Number(getComputedStyle(behind!).scale);
+      return behind!.getBoundingClientRect().bottom - Number(cut?.[1] ?? 0) * scale - front!.getBoundingClientRect().bottom;
+    });
+  };
+  expect(await below()).toBeLessThan(0);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect.poll(below).toBeLessThan(0);
+});
+
+test("another library's modal opens the pile, and closes it as it goes @interaction", async ({ page }) => {
+  await open(page);
+  await press(page, "Save", "Save", "Save");
+  await page.evaluate(() => {
+    const dialog = document.createElement("dialog");
+    dialog.id = "other";
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await expect.poll(() => apart(page)).toBe(true);
+  await page.evaluate(() => (document.getElementById("other") as HTMLDialogElement).close());
+  await expect.poll(() => apart(page)).toBe(false);
+});
+
+test("a long toast behind a short one gives a low window nothing to scroll to @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await open(page);
+  await press(page, "Save many", "Save");
+  await still(page);
+  // As long as a message gets.
+  await toasts(page).first().evaluate((toast) => {
+    const text = [...toast.querySelectorAll("*")].find((el) => el.childElementCount === 0 && el.textContent!.startsWith("Three of"))!;
+    text.textContent = text.textContent!.repeat(3);
+  });
+  await expect
+    .poll(() =>
+      region(page).evaluate((el) => {
+        el.scrollTop = 1000;
+        return el.scrollTop;
+      }),
+    )
+    .toBe(0);
+});
+
+test("a toast raised past the window's edge does not carry the others along @interaction", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await open(page);
+  await press(page, ...Array<string>(12).fill("Fail"));
+  await toasts(page).first().getByRole("button").focus();
+  await expect(toasts(page).first()).toBeInViewport({ ratio: 1 });
+});
+
+test("the picture of a toast does not start an app's custom element again @interaction", async ({ page }) => {
+  await open(page);
+  await press(page, "Save");
+  const made = await toasts(page).evaluate(async (toast) => {
+    let made = 0;
+    customElements.define("app-badge", class extends HTMLElement { constructor() { super(); made++; } });
+    toast.firstElementChild!.append(document.createElement("app-badge"));
+    toast.querySelector<HTMLElement>("[data-psi-toast-dismiss]")!.click();
+    await new Promise(requestAnimationFrame);
+    if (!document.querySelector("[data-psi-toast-leaving] > *")) throw new Error("no picture");
+    return made;
+  });
+  expect(made).toBe(1);
 });

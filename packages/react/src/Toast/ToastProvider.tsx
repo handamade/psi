@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode, Ref } from "react";
 import { Announcement } from "./Announcement.js";
 import { Toast } from "./Toast.js";
@@ -27,6 +27,12 @@ const LONGEST_TIMER = 2 ** 31 - 1;
 /** What tells where the pointer is. `pointermove`, because from the gap in an open
  * pile it can leave the stack without coming over another element (D232). */
 const FOLLOWED = ["pointerover", "pointerout", "pointermove"];
+
+/** An element that keeps the pointer's events and a tap to itself. */
+const isFrame = (el: EventTarget | null | undefined) => el instanceof Element && el.matches("iframe, frame, object, embed");
+
+/** How long the pointer may be in a gap of the pile over such an element, in ms. */
+const LOST = 400;
 
 /** What a tap acts on, so that it opens no pile. */
 const CONTROL = "a, button, input, select, textarea, summary, label, [role], [tabindex]";
@@ -64,7 +70,7 @@ export interface ToastProviderProps extends Omit<HTMLAttributes<HTMLDivElement>,
   dangerDuration?: number | null;
   /** Shows every toast in full. Changed in 0.51.0: a `neutral` or `success` toast
    * with a timer and no action goes behind the next one like it (D232), and they
-   * all come forward under the pointer, with keyboard focus and at a tap. Set
+   * all come forward with the pointer or keyboard focus on them and at a tap. Set
    * this for the old look. @default false */
   expanded?: boolean;
   /** Corner the stack occupies. `start` is the left edge, and the right edge in
@@ -162,7 +168,7 @@ interface TimerState {
  *
  * **The pile** (D232). Changed in 0.51.0: short news goes behind the next one
  * and shows its edge there. It comes forward while the pointer or keyboard focus
- * is in the stack, or from a tap until the next one, and the timers wait
+ * is on it, or from a tap until the next one, and the timers wait
  * meanwhile. An error, a warning, a toast with an action or with no timer is
  * never covered, and under a modal dialog, where nobody can open the pile, none
  * is. `expanded` turns it off.
@@ -206,6 +212,8 @@ export function ToastProvider({
     }),
     [expandedRef],
   );
+  // The region's own effect ran before the ref was written.
+  useLayoutEffect(() => pile.stack.current?.arrange(), [expanded, pile]);
   /** The toasts as of the last call, so that two calls in one tick see each
    * other; `toasts` is what is rendered. */
   const queue = useRef<QueuedToast[]>([]);
@@ -366,13 +374,19 @@ export function ToastProvider({
     const toast = target.closest("[data-psi-toast]");
     if (!toast || toast.contains(target.closest(CONTROL))) return;
     if (tapped.current) return endTap();
-    if (!openAt(toast)) return;
+    if (!openAt(toast)) return settle(); // which forgets this toast again
     const doc = toast.ownerDocument;
     const onDown = (event: PointerEvent) => {
       if (!stack.current || !event.composedPath().includes(stack.current)) endTap();
     };
+    // A tap in an iframe is only seen as the window losing its focus to it.
+    const onBlur = () => void setTimeout(() => isFrame(doc.activeElement) && endTap());
     doc.addEventListener("pointerdown", onDown, true);
-    tapped.current = () => doc.removeEventListener("pointerdown", onDown, true);
+    doc.defaultView?.addEventListener("blur", onBlur);
+    tapped.current = () => {
+      doc.removeEventListener("pointerdown", onDown, true);
+      doc.defaultView?.removeEventListener("blur", onBlur);
+    };
     settle();
   };
 
@@ -385,14 +399,24 @@ export function ToastProvider({
     unfollow.current();
     const el = stack.current;
     if (!el) return;
+    let lost: ReturnType<typeof setTimeout> | undefined;
+    const gone = (id: number) => {
+      if (!pointers.current.delete(id)) return;
+      if (pointers.current.size === 0) unfollow.current();
+      settle();
+    };
     const onMove = (event: PointerEvent) => {
+      clearTimeout(lost);
       // An `out` to nowhere: the pointer left the window, or the finger lifted.
       if (event.type === "pointerout") {
         if (event.relatedTarget !== null) return;
-      } else if (event.composedPath().includes(el) || pile.stack.current?.holds(event.clientX, event.clientY)) return;
-      if (!pointers.current.delete(event.pointerId)) return;
-      if (pointers.current.size === 0) unfollow.current();
-      settle();
+      } else if (event.composedPath().includes(el)) return;
+      else if (pile.stack.current?.holds(event.clientX, event.clientY)) {
+        // Over an iframe this is the last we hear of it.
+        if (isFrame(event.composedPath()[0])) lost = setTimeout(() => gone(event.pointerId), LOST);
+        return;
+      }
+      gone(event.pointerId);
     };
     // Each shadow root on the way up as well: a move inside one stays there.
     const roots: Node[] = [el.getRootNode()];
@@ -401,6 +425,7 @@ export function ToastProvider({
       for (const type of FOLLOWED) root.addEventListener(type, onMove as EventListener, true);
     }
     unfollow.current = () => {
+      clearTimeout(lost);
       for (const root of roots) {
         for (const type of FOLLOWED) root.removeEventListener(type, onMove as EventListener, true);
       }
@@ -419,8 +444,8 @@ export function ToastProvider({
 
   const elements = useRef(new Map<string, HTMLElement>());
   useEffect(() => {
-    // Nothing is left to read behind the front one.
-    if (!pile.stack.current?.hasPile()) endTap();
+    // Nothing is left to read in the pile that was tapped.
+    if (!pile.stack.current?.isOpen()) endTap();
     // Firefox reports no blur when the focused toast is removed.
     checkFocus();
     // In a stack taller than the window, bring in the toast just shown, unless
@@ -433,6 +458,8 @@ export function ToastProvider({
     const bottom = el.offsetTop + el.offsetHeight + ROOM;
     if (top < region.scrollTop) region.scrollTop = top;
     else if (bottom > region.scrollTop + region.clientHeight) region.scrollTop = bottom - region.clientHeight;
+    else return;
+    pile.stack.current?.arrange(false); // the scrolling is no way for a toast to travel
   }, [toasts, checkFocus, endTap, pile]);
 
   // A provider torn down with toasts in flight must not fire into a dead tree.

@@ -39,20 +39,24 @@ interface Place {
   height: number;
 }
 
+/** One that goes, as it was drawn, and its picture. */
+type Leaving = Place & Drawn & { copy: HTMLElement };
+
 /** When a toast was last shown, or undefined for one that is never covered. */
 export type ShownAt = (toast: Element) => number | undefined;
 
 export interface ToastStack {
   /** Folds and opens, then lets every toast travel from where it is drawn to its new place. */
   arrange: (moves?: boolean) => void;
-  /** Opens the pile this toast is in, or every pile; says whether there was one to open. */
+  /** Opens the pile this toast is in, or every pile; says whether there was one to
+   * open. One that is alone is remembered: what comes next does not cover it. */
   open: (toast: Element | "all") => boolean;
   close: () => void;
   /** Whether this point of the window is in a pile that is open, where its toasts
    * will stand: one may still be on its way, and there is a gap between two. */
   holds: (x: number, y: number) => boolean;
-  /** Whether a toast is, or could be, behind another. */
-  hasPile: () => boolean;
+  /** Whether a pile is open. */
+  isOpen: () => boolean;
   /** Called while a toast that goes is still in the page. */
   leave: (toast: HTMLElement) => void;
   stop: () => void;
@@ -78,7 +82,7 @@ export function toastStack(region: HTMLElement, shownAt: ShownAt): ToastStack {
   const opened = new Set<Element>();
   let allOpen = false;
   /** Those React is taking out, as they were drawn, until they are out. */
-  const going = new Map<HTMLElement, Place & Drawn>();
+  const going = new Map<HTMLElement, Leaving>();
 
   const halves = () => [...region.children].filter((child) => !child.hasAttribute(LEAVING)) as HTMLElement[];
   const toastsOf = (half: HTMLElement) => [...half.children].filter((child) => child.matches(TOAST)) as HTMLElement[];
@@ -133,6 +137,12 @@ export function toastStack(region: HTMLElement, shownAt: ShownAt): ToastStack {
         }];
       }),
     );
+  };
+
+  /** Where the region is to be scrolled for this toast to be whole in view. */
+  const inView = (toast: HTMLElement) => {
+    const top = toast.offsetTop - ROOM;
+    return Math.min(top, Math.max(region.scrollTop, top + toast.offsetHeight + 2 * ROOM - region.clientHeight));
   };
 
   /** Cuts a covered toast that is taller than the front one off behind it. */
@@ -210,23 +220,39 @@ export function toastStack(region: HTMLElement, shownAt: ShownAt): ToastStack {
         [...before.keys()].reduce((nearest, toast) => (off(toast) < off(nearest) ? toast : nearest));
       region.scrollTop += next.get(still)!.offset - places.get(still)!.offset;
       // It came forward: whole into view, as the browser does on focus.
-      if (reading && before.get(reading)!.depth && !reading.hasAttribute(DEPTH)) {
-        const top = reading.offsetTop - ROOM;
-        region.scrollTop = Math.min(top, Math.max(region.scrollTop, top + reading.offsetHeight + 2 * ROOM - region.clientHeight));
-      }
+      if (reading && before.get(reading)!.depth && !reading.hasAttribute(DEPTH)) region.scrollTop = inView(reading);
       next = placesOf(toasts);
     }
     const cuts = clips(atBottom, next);
     if (moves) travel(before, next, cuts);
+    else {
+      for (const toast of toasts) {
+        const cut = cuts.get(toast);
+        if (cut) toast.style.clipPath = cut;
+        else if (toast.style.clipPath !== WHOLE) toast.style.removeProperty("clip-path"); // WHOLE is on its way, and goes by itself
+      }
+    }
     places = next;
   }
 
   /** A copy, because the toast itself is gone for everyone else: React, focus, a
-   * screen reader and the app's own tests. */
+   * screen reader and the app's own tests. Taken while the toast is in the page. */
   function picture(toast: HTMLElement, was: Place & Drawn) {
-    const copy = toast.cloneNode(true) as HTMLElement;
+    // An app's custom elements would start again in a copy, with all they do.
+    // Copied into a document that runs nothing, each becomes a box of its size.
+    const custom = [...toast.querySelectorAll<HTMLElement>("*")].filter((el) => el.localName.includes("-"));
+    const doc = region.ownerDocument;
+    const copy = (custom.length > 0 ? doc.implementation.createHTMLDocument("").importNode(toast, true) : toast.cloneNode(true)) as HTMLElement;
+    [...copy.querySelectorAll("*")].filter((el) => el.localName.includes("-")).forEach((el, i) => {
+      const { width, height } = custom[i]!.getBoundingClientRect();
+      const box = doc.createElement("span");
+      Object.assign(box.style, { display: "inline-block", flex: "none", width: `${width}px`, height: `${height}px` });
+      el.replaceWith(box);
+    });
     for (const el of [copy, ...copy.querySelectorAll("*")]) {
+      const drawing = el.parentElement?.closest("svg"); // its gradients are found by id
       for (const { name } of [...el.attributes]) {
+        if (name === "id" && drawing) continue;
         if (/^(id|name|autofocus|data-testid|data-psi-toast.*)$/.test(name) && name !== DEPTH) el.removeAttribute(name);
       }
     }
@@ -259,8 +285,7 @@ export function toastStack(region: HTMLElement, shownAt: ShownAt): ToastStack {
       layer.className = styles.leavingLayer!;
       region.prepend(layer);
     }
-    for (const [toast, was] of gone) {
-      const copy = picture(toast, was);
+    for (const [, { copy }] of gone) {
       layer.append(copy);
       const remove = () => {
         copy.remove();
@@ -291,14 +316,31 @@ export function toastStack(region: HTMLElement, shownAt: ShownAt): ToastStack {
   for (const half of halves()) resized?.observe(half);
   region.addEventListener("scroll", settle, { passive: true });
   view?.addEventListener("resize", later);
+  // The browser scrolls to where a focused toast is drawn. One on its way would
+  // then go on out of view, so it goes to its place at once.
+  const onFocus = ({ target }: FocusEvent) => {
+    const toast = (target as Element).closest<HTMLElement>(TOAST);
+    if (!toast || !region.hasAttribute("data-psi-tall") || Math.abs(inView(toast) - region.scrollTop) < 1) return;
+    for (const one of halves().flatMap(toastsOf)) one.getAnimations?.().forEach((move) => move.finish());
+    region.scrollTop = inView(toast);
+    settle();
+  };
+  region.addEventListener("focusin", onFocus);
+  // Another library's modal, which nobody reports. Neither event bubbles.
+  const onDialog = ({ target }: Event) => {
+    if ((target as Element).localName === "dialog") arrange();
+  };
+  const DIALOG = ["toggle", "close"];
+  for (const type of DIALOG) region.ownerDocument.addEventListener(type, onDialog, true);
 
   return {
     arrange,
     open(toast) {
-      const mine = piles.filter((pile) => pile.length > 1 && (toast === "all" || pile.includes(toast as HTMLElement)));
+      const asked = piles.filter((pile) => toast === "all" || pile.includes(toast as HTMLElement));
+      const mine = asked.filter((pile) => pile.length > 1);
       if (toast === "all") allOpen = true;
       const closed = mine.some((pile) => !pile.some((one) => opened.has(one)));
-      for (const one of mine.flat()) opened.add(one);
+      for (const one of asked.flat()) opened.add(one);
       if (closed) arrange();
       return mine.length > 0;
     },
@@ -318,20 +360,24 @@ export function toastStack(region: HTMLElement, shownAt: ShownAt): ToastStack {
           y >= Math.min(...on.map((at) => at.top)) && y <= Math.max(...on.map((at, i) => at.top + pile[i]!.offsetHeight))
         );
       }),
-    hasPile: () => piles.some((pile) => pile.length > 1),
+    isOpen: () => piles.some((pile) => pile.length > 1 && pile.some((toast) => opened.has(toast))),
     leave(toast) {
       const place = places.get(toast);
-      if (!place || !toast.getAnimations) return;
+      // In a hidden tab nothing would play, and the pictures would wait for its return.
+      if (!place || !toast.getAnimations || region.ownerDocument.hidden) return;
       const was = drawn(toast);
       const { transform } = getComputedStyle(toast); // one that is still coming in
-      going.set(toast, { ...place, ...was, y: was.y + (transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42) });
+      const at = { ...place, ...was, y: was.y + (transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42) };
+      going.set(toast, { ...at, copy: picture(toast, at) });
     },
     stop() {
       observer.disconnect();
       resized?.disconnect();
       region.removeEventListener("scroll", settle);
+      region.removeEventListener("focusin", onFocus);
       view?.removeEventListener("resize", later);
       view?.cancelAnimationFrame(frame);
+      for (const type of DIALOG) region.ownerDocument.removeEventListener(type, onDialog, true);
       region.querySelector(`:scope > [${LEAVING}]`)?.remove();
     },
   };
