@@ -213,6 +213,23 @@ h3.docs-heading {
   border-radius: var(--psi-radius-4);
 }
 
+/* D234: a row for each gradient, a column for each theme. */
+.gradient-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  gap: var(--psi-space-8);
+}
+
+.gradient-sample {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-block-size: 128px;
+  padding: var(--psi-space-16);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
+  border-radius: var(--psi-radius-8);
+}
+
 .token-value {
   display: block;
   font: var(--psi-text-mono-13-20-regular);

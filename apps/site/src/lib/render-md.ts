@@ -24,6 +24,10 @@ function makeMarked(label: string) {
         const name = n === 1 ? label : `${label} ${n}`;
         return region(escapeHtml(name), defaults.table.call(this, token));
       },
+      // A long line scrolls inside its block, which the keyboard must reach too.
+      code(token) {
+        return defaults.code.call(this, token).replace(/^<pre>/, '<pre tabindex="0">');
+      },
     },
   });
 }

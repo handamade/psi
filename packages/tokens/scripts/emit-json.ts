@@ -1,5 +1,6 @@
 import { DIRECTION_PRESETS, DIRECTION_TOKENS, type DirectionReport } from "../src/direction.js";
 import type { ResolvedTheme } from "../src/dsl/resolver.js";
+import { describeGradients } from "../src/gradients.js";
 import type { ColorScheme } from "../src/dsl/types.js";
 import { spacingScale } from "../src/scales/spacing.js";
 import { sizeScale } from "../src/scales/sizes.js";
@@ -41,6 +42,9 @@ export function emitResolvedJSON(
           ])),
         },
       }),
+      // D234: `stops` is the mix worked out, and `contrast` each text at its
+      // worst point.
+      ...describeGradients(resolved),
       scales: {
         space: [...spacingScale],
         size: [...sizeScale],

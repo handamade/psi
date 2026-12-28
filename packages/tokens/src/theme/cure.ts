@@ -6,6 +6,7 @@ import { componentVars } from "../components/registry.js";
 import { compositeHex, type ContrastResult } from "../contrast-matrix.js";
 import { DIRECTION_TOKENS, other } from "../direction.js";
 import type { ThemeDef, TokenDef } from "../dsl/types.js";
+import { gradientOf } from "../gradients.js";
 import { solveInk } from "../generate/on-tint.js";
 import { contrastOf, hexFor, parseColor } from "../generate/solve.js";
 import type { CustomerTheme } from "../themes/customers/index.js";
@@ -73,6 +74,8 @@ export function cureFinder(theme: CustomerTheme, built: Built, build: (theme: Cu
    * the component's own when the theme has set a colour on either side, since
    * another colour for every use would not be what it asked for. */
   const targetOf = ({ fg, bg, preset }: Miss): Target | undefined => {
+    // D234: the text reads on the flat colour; the gradient is what to change.
+    if (gradientOf(bg)) return undefined;
     if (!fg.startsWith("--psi-")) {
       // `blue-up` draws up and down in Psi's own colours, whatever the theme sets.
       if (preset === "blue-up" && (DIRECTION_TOKENS as readonly string[]).includes(fg)) return undefined;

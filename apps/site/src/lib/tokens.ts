@@ -1,7 +1,7 @@
 import { colorTokens as colorTokensOf, THEMES, type ColorToken } from "@handamade/psi-docs";
 import { resolved } from "@handamade/psi-docs/node";
 
-export { THEMES, kebab, type ColorToken, type Guidance, type Resolved, type ThemeName } from "@handamade/psi-docs";
+export { GRADIENT_NAMES, THEMES, kebab, type ColorToken, type Guidance, type Resolved, type ThemeName } from "@handamade/psi-docs";
 export { guidance, resolved } from "@handamade/psi-docs/node";
 
 export function colorTokens(): ColorToken[] {
