@@ -76,7 +76,7 @@
 /* ── The last move, and a price out of date ───────────────────── */
 
 /* A Button sets the two private names: its figures are in its label's colour,
-   the only one held on its hover and pressed fills, and on a strong fill the
+   which is held on its hover and pressed fills, and on a strong fill the
    triangle is too. */
 .up .figure {
   color: var(--_psi-price-ink, var(--psi-price-up-fg));
@@ -89,6 +89,20 @@
 }
 .down .move {
   color: var(--_psi-price-mark, var(--psi-price-down-fg));
+}
+
+/* D239: the page's text colour is held on the page and on the grounds of a buy and a
+   sell button, not on the fills where a Button gives the triangle its label's
+   colour. The two sides have a token each, which a theme with a label of its own
+   there turns back into that label's. */
+.text {
+  color: var(--_psi-price-mark, var(--psi-price-pip-fg));
+}
+:where(button, a)[data-variant="buy"] .pips {
+  color: var(--psi-price-buy-pip-fg);
+}
+:where(button, a)[data-variant="sell"] .pips {
+  color: var(--psi-price-sell-pip-fg);
 }
 
 /* A line of dashes for something unsettled, as a dashed Card has. */

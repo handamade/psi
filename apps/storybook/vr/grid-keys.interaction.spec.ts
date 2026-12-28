@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { notIn } from "./engines.ts";
 
 /** D220 — the keys of a wall of tiles: by where the buttons are on the screen, which
  * jsdom does not know. */
@@ -41,6 +42,22 @@ test("Tab stops once for all the prices, and once at each amount @interaction", 
   await page.getByLabel("Buy USD/JPY").focus();
   await press(page, "ArrowLeft");
   expect((await stops()).filter((s) => !s!.startsWith("Amount"))).toEqual(["Sell USD/JPY"]);
+});
+
+test("Tab goes from an amount to a price of the same tile, and back @interaction", async ({ page }) => {
+  notIn(["webkit"], "Tab passes buttons by in Safari, until a person turns it on");
+  await open(page);
+  await page.getByLabel("Amount in GBP/USD").click();
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Sell GBP/USD");
+  await press(page, "ArrowRight", "Shift+Tab");
+  expect(await label(page)).toBe("Amount in GBP/USD");
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Buy GBP/USD");
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Amount in USD/JPY");
+  await press(page, "Tab");
+  expect(await label(page)).toBe("Sell USD/JPY");
 });
 
 test("a tile that goes leaves the focus on the group, and the next arrow goes on from its place @interaction", async ({ page }) => {

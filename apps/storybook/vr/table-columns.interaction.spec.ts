@@ -62,6 +62,104 @@ test("room that is left goes to no column, and has the ground of its row @intera
   expect(same).not.toContain(false);
 });
 
+test("with lastColumnFills the last column takes that room, and every other edge still follows the pointer (D239) @interaction", async ({ page }) => {
+  await open(page, "last-column-fills");
+  const table = page.getByRole("table");
+  const wide = (await table.boundingBox())!.width;
+  const total = async () => (await widths(page)).reduce((a, b) => a + b, 0);
+  const before = await widths(page);
+  expect(before.slice(1, 4)).toEqual([112, 152, 88]);
+  expect(before[4]).toBeGreaterThan(300);
+  expect(Math.abs((await total()) - wide)).toBeLessThanOrEqual(2);
+  await expect(handle(page, "Amount")).toHaveCount(0);
+
+  const from = await middle(handle(page, "Counterparty"));
+  await drag(page, handle(page, "Counterparty"), 70);
+  expect((await middle(handle(page, "Counterparty"))).x).toBeCloseTo(from.x + 70, 0);
+  expect((await widths(page)).slice(1)).toEqual([112, 222, 88, before[4] - 70]);
+  expect((await table.boundingBox())!.width).toBe(wide);
+  // The room of a handle is not kept in it.
+  const ends = await page.locator("#storybook-root tbody tr").first().locator("> *").evaluateAll((cells) => cells.slice(-2).map((c) => getComputedStyle(c).paddingInlineEnd));
+  expect(ends[1]).toBe(ends[0]);
+  // No spare cell after it.
+  const spare = await page.locator("#storybook-root tbody tr").first().evaluate((row) => getComputedStyle(row, "::after").content);
+  expect(spare).toBe("none");
+});
+
+test("the focus stays on a column that its keys move to the end and back (D239) @interaction", async ({ page }) => {
+  await open(page, "last-column-keeps-its-width");
+  const at = () => page.evaluate(() => [document.activeElement!.getAttribute("role") ?? document.activeElement!.tagName, document.activeElement!.closest("th")?.textContent]);
+  // Neither of the two sorts, so the header itself takes the focus at the end.
+  await handle(page, "Trader").focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  await expect.poll(at).toEqual(["TH", "Trader"]);
+  await page.keyboard.press("Alt+ArrowLeft");
+  await expect.poll(at).toEqual(["separator", "Trader"]);
+});
+
+test("with less room the table scrolls and the last column keeps its own width (D239) @interaction", async ({ page }) => {
+  await open(page, "last-column-keeps-its-width");
+  expect(await widths(page)).toEqual([112, 152, 88, 128, 104, 128, 128]);
+  const scrolls = () => page.getByRole("region", { name: "Trades" }).evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(await scrolls()).toBe(true);
+  // A wider one adds to the table, during the drag too.
+  await drag(page, handle(page, "Counterparty"), 60, { drop: false });
+  await expect.poll(() => widths(page)).toEqual([112, 212, 88, 128, 104, 128, 128]);
+  await page.mouse.up();
+  expect(await widths(page)).toEqual([112, 212, 88, 128, 104, 128, 128]);
+  // Room comes: the last one takes it, and gives it back.
+  const room = (width: string) => page.getByRole("region", { name: "Trades" }).evaluate((el, w) => void (el.parentElement!.style.inlineSize = w), width);
+  await room("960px");
+  await expect.poll(async () => (await widths(page)).at(-1)).toBeGreaterThan(150);
+  await room("640px");
+  await expect.poll(async () => (await widths(page)).at(-1)).toBe(128);
+});
+
+test("a width given as a length on the header follows the density, with handles too (D239) @interaction", async ({ page }) => {
+  await open(page, "widths-that-follow-the-density");
+  const [roomy, compact] = await page.locator("#storybook-root table").evaluateAll((tables) =>
+    tables.map((t) => {
+      const cell = t.querySelector<HTMLElement>("tbody td, tbody th")!;
+      const style = getComputedStyle(cell);
+      return { cell: cell.getBoundingClientRect().width, text: Number.parseFloat(style.width) - Number.parseFloat(style.paddingInlineStart) - Number.parseFloat(style.paddingInlineEnd), pad: style.paddingInlineStart };
+    }),
+  );
+  expect(compact.cell).toBeLessThan(roomy.cell);
+  // And the text it was written for fits, 8 characters in the first column.
+  const cut = await page.locator("#storybook-root tbody :is(th, td):not(:last-child)").evaluateAll((cells) => cells.filter((c) => c.scrollWidth > c.clientWidth).map((c) => c.textContent));
+  expect(cut).toEqual([]);
+  const first = page.getByRole("separator", { name: "Resize Trade" }).nth(1);
+  await first.focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  const now = () => page.locator("#storybook-root table").nth(1).locator("tbody th").first().evaluate((el) => el.getBoundingClientRect().width);
+  expect(await now()).toBeCloseTo(Math.round(compact.cell) + 32, 0);
+  await page.keyboard.press("Enter");
+  expect(await now()).toBeCloseTo(compact.cell, 1);
+});
+
+test("the ground of a row fades, its pinned cells and the spare one too (D239) @interaction", async ({ page }) => {
+  await open(page, "grid-with-pinned-columns");
+  const seen = await page.locator("#storybook-root tbody tr:not([data-selected])").first().evaluate(async (row: HTMLElement) => {
+    row.style.transition = "--psi-table-row-bg 400ms linear";
+    row.style.setProperty("--psi-table-row-bg", "rgb(255 0 0 / 0)");
+    getComputedStyle(row).getPropertyValue("--psi-table-row-bg");
+    row.style.setProperty("--psi-table-row-bg", "rgb(255 0 0)");
+    const animation = row.getAnimations()[0];
+    if (!animation) return null;
+    animation.pause();
+    animation.currentTime = 200;
+    const loose = getComputedStyle(row.lastElementChild!).backgroundColor;
+    const pinned = getComputedStyle(row.children[1]).backgroundImage;
+    const spare = getComputedStyle(row, "::after").backgroundColor;
+    return { loose, pinned, spare };
+  });
+  expect(seen).not.toBeNull();
+  const half = /rgba\(255, 0, 0, 0\.(49|5)\d*\)/;
+  expect(seen!.loose).toMatch(half);
+  expect(seen!.spare).toMatch(half);
+  expect(seen!.pinned).toMatch(half);
+});
+
 test("the handle is 24px wide and is what a press meets on either side of the edge @interaction", async ({ page }) => {
   for (const story of ["widths-and-order", "grid-with-pinned-columns"]) {
     await open(page, story);

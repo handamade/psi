@@ -213,9 +213,16 @@ describe("Icons", () => {
     expect(nodes(allIcons.IconMonitor)).toEqual(["rect", "line", "line"]);
   });
 
+  // D239 — money and payments. Lucide's own nodes.
+  it("ships a bank note in Lucide's shape (D239)", () => {
+    const svg = render(<allIcons.IconBanknote />).container.querySelector("svg")!;
+    expect(svg).toHaveAttribute("data-psi-icon", "banknote");
+    expect([...svg.children].map((el) => el.tagName)).toEqual(["rect", "circle", "path"]);
+  });
+
   it("gives every exported icon a 24-unit grid, aria-hidden and a default size of 20", () => {
     const entries = Object.entries(allIcons);
-    expect(entries.length).toBe(45);
+    expect(entries.length).toBe(46);
     for (const [name, Icon] of entries) {
       const svg = render(<Icon />).container.querySelector("svg");
       expect(svg, name).not.toBeNull();

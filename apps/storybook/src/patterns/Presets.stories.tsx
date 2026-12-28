@@ -45,7 +45,7 @@ export const Announcer: Story = {
 };
 
 export const AppShell: Story = {
-  render: preset("app-shell"),
+  render: () => <demos.AppShell />,
 };
 
 export const BulkActionBar: Story = {

@@ -278,10 +278,20 @@ describe("table.module.css pinned columns and grid keys (D220)", () => {
   it("hands neither the width nor a cell's tint down, as with the header's height (D212)", () => {
     expect(rule("@property --_psi-table-pin-size")).toMatch(/inherits:\s*false/);
     expect(rule("@property --_psi-table-tint")).toMatch(/inherits:\s*false/);
+    expect(rule("@property --_psi-table-least")).toMatch(/inherits:\s*false/);
     expect(rule(".container")).toMatch(/scroll-padding-inline-start:\s*var\(--_psi-table-pin-size,\s*0px\)/);
   });
 
   it("counts the container's border in its height", () => {
     expect(rule(".container")).toMatch(/box-sizing:\s*border-box/);
+  });
+});
+
+describe("the ground of a row (D239)", () => {
+  it("is registered as a colour that its cells inherit, so a transition can fade it", () => {
+    const property = rule("@property --psi-table-row-bg");
+    expect(property).toMatch(/syntax:\s*"<color>"/);
+    expect(property).toMatch(/inherits:\s*true/);
+    expect(property).toMatch(/initial-value:\s*transparent/);
   });
 });

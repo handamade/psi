@@ -61,6 +61,10 @@ const SURFACES: Record<string, readonly string[]> = {
   "nav-tree-item-fg": ["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"],
   // Held by OPT_IN_PAIRS, once a theme sets it.
   "nav-tree-item-fg-parent": [],
+  // D239: the same. The default is the page's text on a market tint, which
+  // src/direction.ts holds, or the label's colour in a theme that sets the label.
+  "price-buy-pip-fg": [],
+  "price-sell-pip-fg": [],
   "table-fg": ["table-bg", "table-row-bg-hover", "table-row-bg-selected", "table-group-bg"],
   "table-header-fg": ["table-bg", "table-group-bg"],
   // D200: a chevron. Over its own hover, and on every row at rest.
@@ -79,6 +83,9 @@ const SURFACES: Record<string, readonly string[]> = {
  * key: WCAG 1.4.11 asks 3:1 of them (D191, D200). */
 const GRAPHICS: ReadonlySet<string> = new Set(["calendar-mark-fg", "switch-thumb-fg-checked", "table-expand-fg"]);
 
+/** D239: the page's status colours. A theme with a frame was not held to them. */
+export const FRAME_STATUS_INKS: readonly string[] = ["fg-success", "fg-warning", "fg-danger"];
+
 /** D185: what is drawn on the two surfaces of an AppShell's frameTheme. Held
  * only when a theme moves that surface: the defaults are bg-secondary and
  * bg-primary, already gated, and a theme that recolours its bar for a shell
@@ -92,6 +99,7 @@ const FRAME_PAIRS: readonly ComponentTextPair[] = [
   { token: "fg-primary", surface: "app-shell-frame-main-bg" },
   { token: "fg-secondary", surface: "app-shell-frame-main-bg" },
   { token: "fg-accent", surface: "app-shell-frame-main-bg" },
+  ...FRAME_STATUS_INKS.map((token) => ({ token, surface: "app-shell-frame-main-bg" })),
   { token: "border-focus", surface: "app-shell-frame-main-bg", minRatio: 3 },
 ];
 
@@ -107,6 +115,7 @@ const OPT_IN_PAIRS: readonly (ComponentTextPair & { when: string })[] = [
   ...["bg-primary", "bg-secondary", "nav-tree-item-bg-hover"]
     .map((surface) => ({ token: "nav-tree-item-fg-parent", surface, when: "nav-tree-item-fg-parent" })),
   { token: "nav-tree-item-fg-current", surface: "nav-tree-item-bg-current-hover", when: "nav-tree-item-bg-current-hover" },
+  ...["buy", "sell"].map((side) => ({ token: `price-${side}-pip-fg`, surface: `button-${side}-bg`, when: `price-${side}-pip-fg` })),
 ];
 
 /** The page and the raised surface: where text with no surface of its own sits. */

@@ -34,7 +34,7 @@ A `size` or a `gap` you pass wins over the density. Everything a person presses 
 
 **A header of your own height stays.** Set `--psi-navbar-height` on the element that has `data-psi-density`, on the bar, or in the theme that element has. In compact mode a value set above that element, such as on `:root` when the attribute is on a region, does not reach the bar.
 
-**To move a panel closer to its tabs**, or further away, set `--psi-tabs-panel-gap`. The tabs themselves do not move.
+**To move a panel closer to its tabs**, or further away, set `--psi-tabs-panel-gap`. The tabs themselves do not move. `--psi-tabs-gap` is the space between two tabs, 4px.
 
 ### Column widths that fit both densities
 
@@ -53,6 +53,8 @@ In a compact table the text goes from 14px to 12px, and the space at each side o
 ```
 
 `8ch` is the width of eight digits in the header's font. If your theme has a narrow `heading` font, add one or two. Count the digits, points and minus sign of your longest value, and the header's word if that is longer. Leave the width out of one column, and that one takes what is left. If the table has a `size`, write that size in place of `default`: `--psi-table-32-cell-padding-x`.
+
+In a table with `resizableColumns` do the same on each header, and leave `width` out of the column's entry in `columns`. Such a cell keeps at least 12px at each side, so that a handle covers no text: write `max(var(--psi-table-default-cell-padding-x), 12px)` in place of the token. The last column has its handle inside. Add 12px there, or set `lastColumnFills`. The columns follow the density until a person drags one. That one gets a width in px, which it keeps in both densities, and *Enter* on its handle returns it to yours.
 
 ## Variants are a flat list
 

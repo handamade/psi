@@ -11,6 +11,7 @@ import { RailContext } from "./RailContext.js";
 import { RailHints } from "./RailHints.js";
 import { entriesWithoutIcon, groupButtonOf, nestedListOf } from "./rail.js";
 import { useNarrow } from "./useNarrow.js";
+import { unreadSurfaces } from "./unreadSurfaces.js";
 import { useStickyBanner } from "./useStickyBanner.js";
 import { followsLink, useSidebarOverlay } from "./useSidebarOverlay.js";
 import { useWords } from "../PsiProvider/words.js";
@@ -240,7 +241,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
  * included, are the frame theme's, so they show on it. Without the prop the frame
  * paints nothing: `--psi-app-shell-bg`, `--psi-app-shell-main-bg` and
  * `--psi-app-shell-main-radius` (D110) still draw one by hand, but the ring
- * F6 draws around the header then keeps the page's colour.
+ * F6 draws around the header then keeps the page's colour. A theme that sets only
+ * the names this shell does not read gets a warning in development (D239).
  *
  * The browser gives `<body>` an 8px margin, which makes the page scroll by
  * 16px around the shell. Set `margin: 0` on it, with the root rules on the
@@ -425,6 +427,12 @@ export function AppShell({
       'AppShell: sidebarNarrow="overlay" and sidebarCollapse="rail" need onSidebarOpenChange. Without it Escape, the scrim and a link cannot close the sidebar, and a group in the rail cannot open it. useAppShellSidebar() returns one.',
     );
   }, [deaf]);
+  // D239: the frame has two sets of surface tokens, and a shell reads one of them.
+  useEffect(() => {
+    if (!mainRef.current || process.env.NODE_ENV === "production") return;
+    const warning = unreadSurfaces(mainRef.current, framed);
+    if (warning) console.warn(warning);
+  }, [framed]);
   useEffect(() => {
     if (!rail || !sidebarRef.current || process.env.NODE_ENV === "production") return;
     const names = entriesWithoutIcon(sidebarRef.current);

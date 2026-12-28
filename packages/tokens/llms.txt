@@ -127,7 +127,7 @@ OKLCH formula-based design tokens. Code is the source of truth; all artifacts ge
 
 - A colour override binds a semantic token, never `var(--psi-palette-…)`: the scope gate refuses the palette, because no contrast check reads it. To change the colour, set that semantic token's formula in `overrides` (D185).
 - `--psi-navbar-56-height` (3.5rem) names a 56px bar: `"navbar-height": "var(--psi-navbar-56-height)"`. The default bar stays 64px (D185), and 48px in compact density (D225).
-- An app frame in a theme of its own is `AppShell`'s `frameTheme`: `app-shell-frame-bg` belongs in the frame's theme, `app-shell-frame-main-bg` and `app-shell-frame-main-radius` in the page's. A theme that moves one of the two colours has the text and the 3:1 focus ring on it checked (D185).
+- An app frame in a theme of its own is `AppShell`'s `frameTheme`: `app-shell-frame-bg` belongs in the frame's theme, `app-shell-frame-main-bg` and `app-shell-frame-main-radius` in the page's. A theme that moves one of the two colours has the text and the 3:1 focus ring on it checked (D185), and on the main surface `fg-success`, `fg-warning` and `fg-danger` too, which warn (D239).
 - The dark formulas' greys are multiples of the ink anchor's chroma, not fixed amounts, so a neutral ink gives neutral greys (D185).
 
 ## Deriving a brand from a prompt (`./generate`, D57)

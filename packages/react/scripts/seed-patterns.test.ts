@@ -144,10 +144,14 @@ describe("seed patterns against the real manifest", () => {
     for (const { id, pattern } of variants) {
       if (pattern.module === undefined) continue;
       const file = join(dir, `${id}.tsx`);
+      if (!pattern.inputs?.length) {
+        files.set(file, `${files.get(file)}\nexport const noProps: () => unknown = ${wrapperName(id)};\n`);
+        continue;
+      }
       files.set(
         file,
         `${files.get(file)}
-interface Declared { ${pattern.inputs!.map((i) => `${i.key}: ${i.type};`).join(" ")} }
+interface Declared { ${pattern.inputs.map((i) => `${i.key}: ${i.type};`).join(" ")} }
 type Props = Parameters<typeof ${wrapperName(id)}>[0];
 export const listed = (p: Declared): Props => p;
 export const missing = (p: Props): Declared => p;
@@ -198,8 +202,8 @@ describe("an authored preset matches its recipe (D169)", () => {
   const authored = patterns.filter((p) => p.module !== undefined);
   const toolbar = authored.find((p) => p.id === "table-toolbar")!;
 
-  it("covers the table toolbar's four, the filter popover and the date range filter", () => {
-    expect(authored.map((p) => p.id)).toEqual(["active-filters", "column-settings", "date-range-filter", "export-menu", "filter-popover", "table-toolbar"]);
+  it("covers the frame of an app, the table toolbar's four, the filter popover and the date range filter", () => {
+    expect(authored.map((p) => p.id)).toEqual(["active-filters", "app-shell", "column-settings", "date-range-filter", "export-menu", "filter-popover", "table-toolbar"]);
   });
 
   it.each(authored.map((p) => [p.id, p] as const))("%s: same components, props, icons and words", (_id, pattern) => {
@@ -241,9 +245,11 @@ describe("declared affordances resolve (D71)", () => {
     expect(row.match(/aria-label/g)).toHaveLength(1); // the menu is named by its button (D179)
 
     const shell = renderPreset(patterns.find((p) => p.id === "app-shell")!, manifest.components)!;
-    expect(shell).toMatch(/<IconButton\s+aria-controls="sidebar"[^>]*aria-label="Menu"/);
+    expect(shell).toMatch(/<IconButton[^>]*aria-label="Menu"[^>]*aria-controls="sidebar"/);
     expect(shell).toContain("<IconMenu />");
-    expect(shell).toContain("onSidebarOpenChange={setSidebarOpen}"); // what the rail needs to open
+    // From the hook, which closes the sidebar in a narrow window (D239).
+    expect(shell).toContain("onSidebarOpenChange, expanded, toggle } = useAppShellSidebar();");
+    expect(shell).toContain("onSidebarOpenChange={onSidebarOpenChange}"); // what the rail needs to open
     expect(shell.match(/icon=\{<Icon\w+ \/>\}/g)).toHaveLength(3); // each top-level entry
   });
 

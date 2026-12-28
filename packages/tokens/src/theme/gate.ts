@@ -7,7 +7,7 @@ import { validate } from "../dsl/validator.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
 import { gamutDetails } from "../gamut.js";
 import { checkContrast, describeBackground, wcagAAPairs, componentLabelPairs, nonTextPairs, tintSeparationPairs, solidNeutralPairs, alertTextPairs, dangerButtonPairs, type ContrastResult } from "../contrast-matrix.js";
-import { checkComponentText } from "../component-text.js";
+import { checkComponentText, FRAME_STATUS_INKS } from "../component-text.js";
 import { checkScopes, checkOverrideScopes, type ScopeViolation } from "../scope-gate.js";
 import { chartFloorWarning, closestPair, describeClosestPair, shownDeltaE, CHART_DELTA_E_FLOOR, CHART_SERIES_NAMES } from "../generate/chart-series.js";
 import { componentVars } from "../components/registry.js";
@@ -113,7 +113,7 @@ export interface GateOptions {
   direction?: "fail" | "warn";
   /** D197 — what secondary text or an accent label under 4.5:1 on a tint, a
    * danger label under it on a menu row, a link or an error under it in an alert
-   * (D207), or a neutral tint that cannot be told from its surface, does. "fail" (the
+   * (D207), a status colour under it on a frame's main surface (D239), or a neutral tint that cannot be told from its surface, does. "fail" (the
    * default) holds Psi's shipped themes to it; "warn" is for a consumer theme,
    * which was never held to it before. */
   tints?: "fail" | "warn";
@@ -212,8 +212,12 @@ export function inspectTheme(
   // background.
   const formerly = new Set(checkComponentText(resolved, componentVars, { ...FORMER_TAG_BG, ...componentOverrides }).failures.map((r) => r.fg));
   const neutralTag = (r: ContrastResult) => options.tints === "warn" && NEUTRAL_TAG_INKS.includes(r.fg) && !formerly.has(r.fg);
-  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !menuDanger(r) && !neutralTag(r)));
-  warnOf("tints", componentText.failures.filter((r) => menuDanger(r) || neutralTag(r)));
+  // D239: and a status colour on the frame's main surface.
+  const frameStatus = (r: ContrastResult) => options.tints === "warn"
+    && r.bg === "--psi-app-shell-frame-main-bg" && FRAME_STATUS_INKS.includes(r.fg.slice("--psi-".length));
+  const warned = (r: ContrastResult) => menuDanger(r) || neutralTag(r) || frameStatus(r);
+  contrastFailures.push(...componentText.failures.filter((r) => !marketInk(r) && !warned(r)));
+  warnOf("tints", componentText.failures.filter(warned));
   warnOf("market", componentText.failures.filter(marketInk));
   for (const token of componentText.unchecked) {
     const message = `${name}: ${token} has a value the contrast gate cannot compute, so its contrast is not checked; use a --psi- colour token or a literal colour`;

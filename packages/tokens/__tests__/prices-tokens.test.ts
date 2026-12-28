@@ -143,6 +143,18 @@ describe("buy and sell buttons (D223)", () => {
     });
     expect(css).toContain("--psi-button-buy-fg-hover: var(--psi-button-buy-fg);");
     expect(css).toContain("--psi-button-buy-fg-active: var(--psi-button-buy-fg);");
+    // D239: and the large digits of a price in it, on that side alone.
+    expect(css).toContain("--psi-price-buy-pip-fg: currentColor;");
+    expect(css).not.toContain("--psi-price-sell-pip-fg");
+  });
+
+  it("holds the large digits' colour a theme sets itself on its own button (D239)", () => {
+    const build = (pip: string) => buildThemeCss("own", {
+      palette: defaultPalette, slots: defaultSlots,
+      componentOverrides: { "button-buy-bg": "#1d4ed8", "button-buy-fg": "#ffffff", "price-buy-pip-fg": pip },
+    });
+    expect(build("#fde68a").css).toContain("--psi-price-buy-pip-fg: #fde68a;");
+    expect(() => build("#1e293b")).toThrow(/price-buy-pip-fg/);
   });
 });
 
@@ -159,7 +171,18 @@ describe("price tokens (D223)", () => {
   it("holds the move's colours and the stale ink on the page and a Panel", () => {
     const pairs = componentTextPairs(componentVars).filter((p) => p.token.startsWith("price-"));
     expect(pairs.map((p) => `${p.token} ${p.surface}`)).toEqual(
-      ["up", "down", "stale"].flatMap((k) => [`price-${k}-fg bg-primary`, `price-${k}-fg bg-secondary`]),
+      ["up", "down", "stale", "pip"].flatMap((k) => [`price-${k}-fg bg-primary`, `price-${k}-fg bg-secondary`]),
     );
+  });
+
+  it("holds the pips' own colour on every ground of a buy and a sell button (D239)", () => {
+    const pairs = sideButtonPairs.filter((p) => p.mixed).map((p) => ({ ...p, fg: "fgPrimary", mixed: undefined }));
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const theme of [lightTheme, darkTheme]) {
+      for (const { preset, resolved } of checkDirection(theme, defaultPalette, defaultSlots)) {
+        const lowest = Math.min(...checkContrast(resolved, pairs).map((r) => r.ratio));
+        expect(lowest, preset).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

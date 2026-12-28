@@ -68,11 +68,13 @@ interface BlotterProps extends Partial<TableProps> {
   listed?: boolean;
   inline?: number | string;
   height?: number;
+  /** Widths on the header cells. */
+  lengths?: Partial<Record<Key, string>>;
   /** After it is drawn, once. */
   then?: (box: HTMLElement) => void;
 }
 
-function Blotter({ start = COLUMNS, n = 6, listed, inline = 640, height, then, ...props }: BlotterProps) {
+function Blotter({ start = COLUMNS, n = 6, listed, inline = 640, height, then, lengths = {}, ...props }: BlotterProps) {
   const [data] = React.useState(() => new Map(make(n).map((t) => [t.id, t])));
   const ids = React.useMemo(() => [...data.keys()], [data]);
   const [columns, setColumns] = React.useState(start);
@@ -108,7 +110,7 @@ function Blotter({ start = COLUMNS, n = 6, listed, inline = 640, height, then, .
           <TableHead>
             <TableRow>
               {(shown.split(" ") as Key[]).map((id) => (
-                <TableHeaderCell key={id} sortKey={id === "trader" || id === "settles" ? undefined : id} numeric={NUMERIC.has(id)}>
+                <TableHeaderCell key={id} sortKey={id === "trader" || id === "settles" ? undefined : id} numeric={NUMERIC.has(id)} width={lengths[id]}>
                   {LABELS[id]}
                 </TableHeaderCell>
               ))}
@@ -140,6 +142,33 @@ export const WidthsAndOrder: Story = { render: () => <Blotter /> };
 
 /** Room that is left stays empty at the end, with the lines and grounds of the rows. */
 export const RoomLeft: Story = { render: () => <Blotter start={COLUMNS.slice(0, 4)} selectable size={32} inline={760} /> };
+
+/** The last column takes that room, and has no handle. */
+export const LastColumnFills: Story = {
+  render: () => <Blotter start={COLUMNS.slice(0, 4)} selectable size={32} inline={760} lastColumnFills />,
+};
+
+/** The same with less room than the columns need: it scrolls, and the last one keeps its width. */
+export const LastColumnKeepsItsWidth: Story = { tags: ["no-vr"], render: () => <Blotter lastColumnFills /> };
+
+const LENGTHS: Partial<Record<Key, string>> = {
+  id: "calc(8ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))",
+  party: "calc(18ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))",
+  amount: "calc(11ch + 2 * max(var(--psi-table-default-cell-padding-x), 12px))",
+};
+/** Without a `width` in `columns`: the header's own is a length that follows the
+ * density, until a person drags the column, and *Enter* on the handle returns to it. */
+export const WidthsThatFollowTheDensity: Story = {
+  render: () => {
+    const start = (["id", "party", "amount"] as const).map((id) => ({ id, visible: true }));
+    return (
+      <Stack gap={24}>
+        <Blotter start={start} n={3} lengths={LENGTHS} />
+        <div data-psi-density="compact"><Blotter start={start} n={3} lengths={LENGTHS} /></div>
+      </Stack>
+    );
+  },
+};
 
 const focusHandle = (box: HTMLElement) => handle(box, 1).focus();
 export const FocusOnAHandle: Story = { render: () => <Blotter then={focusHandle} /> };

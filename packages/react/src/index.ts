@@ -255,6 +255,7 @@ export {
   IconLogOut,
   IconSimCard,
   IconShieldCheck,
+  IconBanknote,
   IconBlocks,
   IconFileCog,
   IconCrosshair,

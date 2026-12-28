@@ -14,6 +14,7 @@ import {
   type DateRange,
 } from "../../../../packages/react/src/index.js";
 import { ActiveFiltersPattern, type ActiveFilter } from "../../../../packages/react/patterns/presets/active-filters.js";
+import { AppShellPattern } from "../../../../packages/react/patterns/presets/app-shell.js";
 import { ColumnSettingsPattern, type ColumnLayout } from "../../../../packages/react/patterns/presets/column-settings.js";
 import { DateRangeFilterPattern } from "../../../../packages/react/patterns/presets/date-range-filter.js";
 import { ExportMenuPattern } from "../../../../packages/react/patterns/presets/export-menu.js";
@@ -190,4 +191,8 @@ export function TableToolbar() {
       <Payments layout={layout} containerRef={tableRef} />
     </Screen>
   );
+}
+
+export function AppShell() {
+  return <AppShellPattern />;
 }

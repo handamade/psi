@@ -27,8 +27,9 @@ export interface ThemeBuild {
    * (D162), naming the pair, the view and the value, a market colour that no
    * step could bring to 4.5:1 (D194), and on a tint, secondary text or an
    * accent label under 4.5:1, a danger label under it on a menu row, or a
-   * neutral tag that cannot be told from its surface (D197), and a link or an
-   * error under 4.5:1 in an alert (D207). A contrast warning ends with the
+   * neutral tag that cannot be told from its surface (D197), a link or an
+   * error under 4.5:1 in an alert (D207), and `fgSuccess`, `fgWarning` or
+   * `fgDanger` under it on `app-shell-frame-main-bg` (D239). A contrast warning ends with the
    * override that cures it and a value that passes. */
   warnings: string[];
   /** D219: the same warnings for a tool, in the same order: a `code` from

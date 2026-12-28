@@ -1,4 +1,5 @@
-import type { MouseEvent } from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { MouseEvent, RefObject } from "react";
 import styles from "./table.module.css";
 import type { TableColumnToolsContextValue } from "./TableContext.js";
 import type { ColumnLimits, ColumnPlace } from "./tableColumnTools.js";
@@ -22,23 +23,34 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 /** The handle at the end of a header cell that changes its column's width (D222), an
  * ARIA separator with a value, as `Split`'s is. Until the page says which column it is
  * on, it is only its line: a server's page has no control that does nothing. */
-export function TableColumnHandle({ context, place, limits, ownWidth, id, labelledBy }: {
+export function TableColumnHandle({ context, place, limits, ownWidth, hadFocus, id, labelledBy }: {
   context: TableColumnToolsContextValue;
   place: ColumnPlace | null | undefined;
   limits: ColumnLimits;
   /** The header cell has a width itself, to go back to. */
   ownWidth: boolean;
+  /** Set when the handle goes away with the focus on it (D239). */
+  hadFocus: RefObject<boolean>;
   id: string;
   /** Of the header. */
   labelledBy: string;
 }) {
   const { tools, movable, resizeLabel, widthText } = context;
   const { min, max } = limits;
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    // Before the page lets go of it, which is when the focus would be gone.
+    return () => {
+      if (el && el.ownerDocument.activeElement === el) hadFocus.current = true;
+    };
+  }, [hadFocus, place === undefined || place === null]);
   const mark = { [HANDLE]: "", id, className: styles.columnHandle, "data-last": place?.isLast || undefined };
   if (!place) return <span {...mark} />;
   return (
     <span
       {...mark}
+      ref={ref}
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"

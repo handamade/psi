@@ -47,6 +47,7 @@ describe("emitPatterns (real-dist posture)", () => {
     // D169: hand-written presets say so, and nothing else does.
     expect(output.patterns.filter((p: { authored?: boolean }) => p.authored).map((p: { id: string }) => p.id)).toEqual([
       "active-filters",
+      "app-shell",
       "column-settings",
       "date-range-filter",
       "export-menu",

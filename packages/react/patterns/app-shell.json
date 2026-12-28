@@ -1,7 +1,8 @@
 {
   "id": "app-shell",
-  "intent": "An application frame: a skip link, a full-width header with an icon button that folds the sidebar (IconMenu, named Menu, with aria-expanded and aria-controls: wire both and sidebarOpen to one piece of state), a dark sub-themed sidebar holding a NavTree with an icon on each top-level entry, and a main region that scrolls on its own so nothing hides under the header. A closed sidebar is hidden; sidebarCollapse=\"rail\" leaves those icons, so every top-level entry then needs one. For one theme on the header, the sidebar and the frame, set frameTheme in place of sidebarTheme. For a phone, take the open state from useAppShellSidebar and set sidebarNarrow=\"overlay\". Put a link of your own router in each NavItem instead of href, and aria-current=\"page\" on the current one. The page opens with its one PageHeading, the screen's h1",
+  "intent": "An application frame: a skip link, a full-width header with an icon button that folds the sidebar (IconMenu, named Menu, with aria-expanded and aria-controls); useAppShellSidebar keeps the one piece of state behind all three, and starts closed in a narrow window, a dark sub-themed sidebar holding a NavTree with an icon on each top-level entry, and a main region that scrolls on its own so nothing hides under the header. A closed sidebar is hidden; sidebarCollapse=\"rail\" leaves those icons, so every top-level entry then needs one. For one theme on the header, the sidebar and the frame, set frameTheme in place of sidebarTheme. For a phone, set sidebarNarrow=\"overlay\". Put a link of your own router in each NavItem instead of href, and aria-current=\"page\" on the current one. The page opens with its one PageHeading, the screen's h1",
   "match": ["app shell", "application shell", "sidebar layout", "admin layout", "side navigation"],
+  "module": "app-shell.tsx",
   "compose": {
     "component": "AppShell",
     "props": {

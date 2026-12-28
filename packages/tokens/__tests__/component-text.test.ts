@@ -52,8 +52,9 @@ describe("which surfaces a component's text is checked on", () => {
         .map(([k]) => `${c}-${k}`)
         .filter((t) => !covered.has(t)),
     );
-    // D189: held once a theme sets it, not before (nav-tree-tokens.test.ts).
-    expect(missing).toEqual(["nav-tree-item-fg-parent"]);
+    // D189, D239: held once a theme sets it, not before (nav-tree-tokens.test.ts,
+    // prices-tokens.test.ts, which also holds the default on every market tint).
+    expect(missing.sort()).toEqual(["nav-tree-item-fg-parent", "price-buy-pip-fg", "price-sell-pip-fg"]);
   });
 
   it("a new component's text token is checked without being registered", () => {

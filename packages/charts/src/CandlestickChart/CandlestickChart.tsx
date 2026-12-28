@@ -4,7 +4,7 @@ import { candleForm, candlePath, candleRoom, crisp, moveOf, type Move, type Pric
 import { ChartFrame } from "../internal/ChartFrame";
 import { categoryTitle } from "../internal/chartData";
 import { checkData } from "../internal/checkData";
-import { cellAt, column, isMissing, numberAt } from "../internal/columns";
+import { cellAt, column, givenLabel, isMissing, numberAt } from "../internal/columns";
 import { cx } from "../internal/cx";
 import { formatCell } from "../internal/format";
 import { cutMark } from "../internal/geometry";
@@ -34,6 +34,8 @@ export interface CandlestickChartProps extends Omit<ChartProps, "series" | "labe
   close?: string;
   /** The words for the four prices and the three ways a price can go, in the legend, the tooltip, the spoken line and the table. `PsiProvider words.charts` sets them for every chart. @default { open: "Open", high: "High", low: "Low", close: "Close", up: "Up", down: "Down", same: "Unchanged" } */
   candleLabels?: CandleLabels;
+  /** A display name per column key (D239), as on the other charts: `{ at: "Time" }` heads the table's first column, which is otherwise the key in sentence case. For a price's column it takes the place of `candleLabels`, in the tooltip and the spoken line too. */
+  labels?: Record<string, string>;
 }
 
 const PARTS = ["open", "high", "low", "close"] as const;
@@ -72,6 +74,8 @@ export function CandlestickChart(props: CandlestickChartProps) {
     keysLabel: props.keysLabel, partialLabels: props.partialLabels, candleLabels: props.candleLabels,
   }, data.rows.length);
   const say = words.candleLabels;
+  const labels = props.labels ?? {};
+  const nameOf = (part: (typeof PARTS)[number]) => givenLabel(labels, keys[part]) ?? say[part];
   const height = props.height ?? 240;
   const [measureRef, width] = useChartWidth(props.width);
   const [layoutRef, space] = useChartLayout();
@@ -126,7 +130,7 @@ export function CandlestickChart(props: CandlestickChartProps) {
     const p = prices[a]!;
     const move = p && moveOf(p);
     const title = categoryTitle(data, x, xCol, a, formats, words.partialLabels);
-    const lines = PARTS.filter((part) => !isMissing(rows[a]!, keys[part])).map((part) => ({ label: say[part], value: formatCell(cellAt(rows[a]!, keys[part]), specs[PARTS.indexOf(part)]!.column, formats) }));
+    const lines = PARTS.filter((part) => !isMissing(rows[a]!, keys[part])).map((part) => ({ part, label: nameOf(part), value: formatCell(cellAt(rows[a]!, keys[part]), specs[PARTS.indexOf(part)]!.column, formats) }));
     const [high, low] = p ? [py(Math.max(p.open, p.high, p.low, p.close)), py(Math.min(p.open, p.high, p.low, p.close))] : [plotH, plotH];
     tooltip = {
       x: left + at(a),
@@ -137,7 +141,7 @@ export function CandlestickChart(props: CandlestickChartProps) {
           {move ? <span className={styles.tipRow}><CandleKey move={move} />{say[move]}</span> : null}
           <span className={styles.tipPrices}>
             {lines.map((line) => (
-              <span key={line.label} className={styles.tipRow}><span>{line.label}</span><strong>{line.value}</strong></span>
+              <span key={line.part} className={styles.tipRow}><span>{line.label}</span><strong>{line.value}</strong></span>
             ))}
           </span>
         </div>
@@ -159,7 +163,7 @@ export function CandlestickChart(props: CandlestickChartProps) {
     : undefined;
   const table = (
     <TableView data={data} label={label} formats={formats} partialLabels={words.partialLabels}
-      keys={[x, ...PARTS.map((part) => keys[part])]} labels={Object.fromEntries(PARTS.map((part) => [keys[part], say[part]]))} />
+      keys={[x, ...PARTS.map((part) => keys[part])]} labels={{ ...labels, ...Object.fromEntries(PARTS.map((part) => [keys[part], nameOf(part)])) }} />
   );
 
   return (

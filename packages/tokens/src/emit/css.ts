@@ -131,7 +131,11 @@ const SUBTLE_LABELS = ["button-accent-subtle-fg", "button-danger-subtle-fg", "bu
 function withOwnLabel(overrides: Record<string, string>): Record<string, string> {
   const own = SUBTLE_LABELS.filter((label) => label in overrides && overrides[label] !== DANGER_LABEL_INK)
     .flatMap((label) => ["hover", "active"].map((state) => [`${label}-${state}`, `var(--psi-${label})`]));
-  return own.length > 0 ? { ...Object.fromEntries(own), ...overrides } : overrides;
+  // D239: and the large digits of a Price in it, which are the page's text on
+  // Psi's tint, and could not be read on a strong fill.
+  const pips = ["buy", "sell"].filter((side) => `button-${side}-fg` in overrides)
+    .map((side) => [`price-${side}-pip-fg`, "currentColor"]);
+  return own.length > 0 ? { ...Object.fromEntries([...own, ...pips]), ...overrides } : overrides;
 }
 
 /** The rules that pick a preset. Each preset has a switch: `initial` makes

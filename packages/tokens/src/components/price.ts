@@ -14,4 +14,10 @@ export const priceVars: Record<string, string> = {
   "up-fg": "var(--psi-fg-up)",
   "down-fg": "var(--psi-fg-down)",
   "stale-fg": "var(--psi-fg-secondary)",
+  // D239: the two large digits: under `pipColor="text"`, and by default in a buy
+  // and a sell button. src/emit/css.ts gives the last two the label's colour in a
+  // theme that sets that label.
+  "pip-fg": "var(--psi-fg-primary)",
+  "buy-pip-fg": "var(--psi-fg-primary)",
+  "sell-pip-fg": "var(--psi-fg-primary)",
 };

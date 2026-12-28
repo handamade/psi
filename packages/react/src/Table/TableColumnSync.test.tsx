@@ -714,6 +714,73 @@ describe("A grid without either", () => {
   });
 });
 
+describe("The last column takes the room that is left (D239)", () => {
+  const cols = () => [...document.querySelectorAll("col")].map((c) => c.style.width);
+  const least = () => screen.getByRole("table").style.getPropertyValue("--_psi-table-least");
+  const three = START.slice(0, 3);
+
+  it("has no handle and no width in the colgroup, and its own is the least it gets", () => {
+    render(<Orders start={three} lastColumnFills />);
+    expect(cols()).toEqual(["100px", "120px", ""]);
+    expect(screen.getAllByRole("separator").map((el) => el.getAttribute("aria-valuenow"))).toEqual(["100", "120"]);
+    // jsdom lays nothing out: the others are 0 here.
+    expect(least()).toBe("calc(0px + 140px)");
+    expect(reports).toEqual([]);
+  });
+
+  it("goes to the column that is moved to the end, and leaves every width in the list as it was", () => {
+    render(<Orders start={three} lastColumnFills />);
+    act(() => sortButton("Amount").focus());
+    press("ArrowRight", { altKey: true });
+    expect(last()).toEqual([three[0], three[2], three[1]]);
+    expect(cols()).toEqual(["100px", "140px", ""]);
+    expect(least()).toBe("calc(0px + 120px)");
+    expect(screen.queryByRole("separator", { name: "Resize Amount" })).toBeNull();
+    expect(handle("Rate")).toBeInTheDocument();
+  });
+
+  it("takes the header's own width when the list has none, a length too, and else 160px", () => {
+    const { unmount } = render(<Orders lastColumnFills cells={{ note: { width: "calc(8ch + 24px)" } }} />);
+    expect(least()).toBe("calc(0px + calc(8ch + 24px))");
+    unmount();
+    render(<Orders lastColumnFills />);
+    expect(least()).toBe("calc(0px + 160px)");
+  });
+
+  it("does not measure a width in percent, which would grow with the table", () => {
+    const bare = three.map(({ id, visible }) => ({ id, visible }));
+    const last = () => screen.getByRole("table").style.getPropertyValue("--_psi-table-last");
+    const { unmount } = render(<Orders start={bare} lastColumnFills cells={{ pair: { width: "30%" }, amount: { width: "20%" }, rate: { width: 90 } }} />);
+    expect(least()).toBe("calc((0px + 90px) / 0.5)");
+    expect(last()).toBe("");
+    unmount();
+    render(<Orders start={bare} lastColumnFills cells={{ pair: { width: "50%" }, amount: { width: "50%" } }} />);
+    expect(least()).toBe("");
+    expect(last()).toBe("160px");
+  });
+
+  it("keeps the focus on a column that its handle moves to the end, and on one that leaves it", () => {
+    const { unmount } = render(<Orders start={three} lastColumnFills sortable={false} />);
+    act(() => handle("Amount").focus());
+    press("ArrowRight", { altKey: true });
+    expect(header("Amount")).toHaveFocus();
+    press("ArrowLeft", { altKey: true });
+    expect(handle("Amount")).toHaveFocus();
+    unmount();
+    render(<Orders start={three} lastColumnFills />);
+    act(() => handle("Amount").focus());
+    press("ArrowRight", { altKey: true });
+    expect(sortButton("Amount")).toHaveFocus();
+  });
+
+  it("is not there without it", () => {
+    render(<Orders start={three} />);
+    expect(cols()).toEqual(["100px", "120px", "140px"]);
+    expect(least()).toBe("");
+    expect(screen.getAllByRole("separator")).toHaveLength(3);
+  });
+});
+
 describe("Development warnings", () => {
   const warnings = (node: React.ReactElement) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -724,6 +791,7 @@ describe("Development warnings", () => {
   it("says what is missing", () => {
     expect(warnings(<Orders columns={undefined} />)).toContain("without `columns`");
     expect(warnings(<Orders onColumnsChange={undefined} />)).toContain("without `onColumnsChange`");
+    expect(warnings(<Orders resizableColumns={false} lastColumnFills />)).toContain("`lastColumnFills` is set without `resizableColumns`");
   });
 
   it("is quiet otherwise", () => expect(warnings(<Orders />)).toBe(""));

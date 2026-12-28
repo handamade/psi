@@ -234,8 +234,10 @@ describe("search", () => {
 
   it("does not list every icon for the word 'icon' beside another (D205)", () => {
     const icons = (q: string) => store.search(q).filter((b) => b.kind === "icon").map((b) => b.id);
-    expect(icons("payment icon")).toEqual([]);
-    expect(store.search("payment icon").some((b) => b.id === "icons:all")).toBe(true);
+    expect(icons("invoice icon")).toEqual([]);
+    expect(store.search("invoice icon").some((b) => b.id === "icons:all")).toBe(true);
+    // D239: it was the example of a word with no icon.
+    expect(icons("payment icon")).toEqual(["icon:IconBanknote"]);
     expect(store.search("trash icon")[0].id).toBe("icon:IconTrash");
     expect(icons("trash icon")).toEqual(["icon:IconTrash"]);
     expect(store.search("icon button")[0].id).toBe("component:IconButton");

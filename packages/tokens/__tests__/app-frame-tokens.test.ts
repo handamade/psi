@@ -4,6 +4,7 @@ import { classifyComponentTokens } from "../src/emit/component-scope.js";
 import { checkComponentText } from "../src/component-text.js";
 import { checkOverrideScopes } from "../src/scope-gate.js";
 import { gateTheme, ThemeGateError } from "../src/theme/gate.js";
+import { buildThemeCss, type ThemeWarning } from "../src/theme/index.js";
 import { resolve } from "../src/dsl/resolver.js";
 import { defaultPalette, defaultSlots } from "../src/palettes/default.js";
 import { darkTheme } from "../src/themes/dark.js";
@@ -57,6 +58,45 @@ describe("the contrast gate on the frame's surfaces (D185)", () => {
     expect(f).toContain("--psi-fg-secondary on --psi-app-shell-frame-main-bg (need 4.5)");
     expect(f).toContain("--psi-fg-accent on --psi-app-shell-frame-main-bg (need 4.5)");
     expect(f).toContain("--psi-border-focus on --psi-app-shell-frame-main-bg (need 3)");
+  });
+});
+
+describe("status text on the frame's main surface (D239)", () => {
+  const surface = "--psi-app-shell-frame-main-bg";
+  const inks = ["--psi-fg-success", "--psi-fg-warning", "--psi-fg-danger"];
+  const theme = { palette: defaultPalette, slots: defaultSlots };
+  // Body text, the accent and the ring still read on it: success is 4.19 and warning 4.49.
+  const middling = { "app-shell-frame-main-bg": "oklch(0.87 0.01 250)" };
+  const onSurface = (details: readonly ThemeWarning[]) => details.filter((d) => d.code === "contrast" && d.bg === surface);
+
+  it("is held at 4.5:1 once a theme sets that surface, and not before", () => {
+    const dark = resolve(darkTheme, defaultPalette, defaultSlots);
+    const of = (overrides: Record<string, string>) =>
+      checkComponentText(dark, componentVars, overrides).failures.filter((f) => f.bg === surface).map((f) => `${f.fg} ${f.minRatio}`);
+    expect(of({ "app-shell-frame-main-bg": "oklch(0.75 0.02 250)" })).toEqual(expect.arrayContaining(inks.map((ink) => `${ink} 4.5`)));
+    expect(of({ "app-shell-frame-bg": "oklch(0.75 0.02 250)" })).toEqual([]);
+  });
+
+  it("warns for a theme built outside Psi, which built before, and says what cures it", () => {
+    const { details } = buildThemeCss("framed", { ...theme, componentOverrides: middling });
+    const found = onSurface(details);
+    expect(found.map((d) => d.code === "contrast" && `${d.fg} ${d.ratio}`)).toEqual(["--psi-fg-success 4.19", "--psi-fg-warning 4.49"]);
+    for (const warning of found) {
+      if (warning.code !== "contrast") throw new Error("not a contrast warning");
+      expect(inks).toContain(warning.fg);
+      expect(warning.group).toBe("tints");
+      expect(warning.ratio).toBeLessThan(4.5);
+      const after = buildThemeCss("framed", { ...theme, overrides: warning.cure!.overrides, componentOverrides: { ...middling, ...warning.cure!.componentOverrides } });
+      expect(onSurface(after.details).some((d) => d.code === "contrast" && d.fg === warning.fg)).toBe(false);
+    }
+  });
+
+  it("refuses one of Psi's own", () => {
+    expect(() => gateTheme("t", lightTheme, defaultPalette, defaultSlots, middling)).toThrow(ThemeGateError);
+  });
+
+  it("still refuses any theme whose body text fails there", () => {
+    expect(() => buildThemeCss("framed", { ...theme, componentOverrides: { "app-shell-frame-main-bg": "oklch(0.75 0.02 250)" } })).toThrow(/fg-secondary on --psi-app-shell-frame-main-bg/);
   });
 });
 

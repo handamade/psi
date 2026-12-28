@@ -35,6 +35,7 @@ export { IconFileCog } from "./IconFileCog.js";
 export { IconCrosshair } from "./IconCrosshair.js";
 export { IconCirclePlay } from "./IconCirclePlay.js";
 export { IconChartColumnBig } from "./IconChartColumnBig.js";
+export { IconBanknote } from "./IconBanknote.js";
 export { IconScrollText } from "./IconScrollText.js";
 export { IconActivity } from "./IconActivity.js";
 // D169 — the table toolbar: export, column settings, move up.

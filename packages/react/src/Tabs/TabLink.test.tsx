@@ -160,6 +160,69 @@ describe("Tab as a link (D204)", () => {
     expect(screen.getAllByRole("tab").map((tab) => tab.tabIndex)).toEqual([-1, 0]);
   });
 
+  const stops = () => screen.getAllByRole("tab").filter((tab) => tab.tabIndex === 0).map((tab) => tab.textContent);
+
+  it.each([["passes its ref on", Link], ["merges refs", MergingLink]])("the list keeps a tab stop when a disabled router's link that %s was reached by arrow, left, and enabled (D239)", (_how, Link) => {
+    const page = (disabled: boolean) => (
+      <>
+        <Tabs value="all" onValueChange={() => {}}>
+          <TabList aria-label="Cards">
+            <Tab value="all">All</Tab>
+            <Tab value="blocked" disabled={disabled}><Link to="/b">Blocked</Link></Tab>
+          </TabList>
+        </Tabs>
+        <button>Other</button>
+      </>
+    );
+    const { rerender } = render(page(true));
+    screen.getByRole("tab", { name: "All" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(stops()).toEqual(["Blocked"]);
+    screen.getByRole("button", { name: "Other" }).focus();
+    rerender(page(false));
+    expect(stops()).toEqual(["All"]);
+    expect(screen.getByRole("button", { name: "Other" })).toHaveFocus();
+  });
+
+  it("the list keeps a tab stop when the disabled tab that held it gets an address (D239)", () => {
+    const page = (href?: string) => (
+      <>
+        <Tabs value="all" onValueChange={() => {}}>
+          <TabList aria-label="Cards">
+            <Tab value="all">All</Tab>
+            <Tab value="blocked" disabled href={href}>Blocked</Tab>
+          </TabList>
+        </Tabs>
+        <button>Other</button>
+      </>
+    );
+    const { rerender } = render(page());
+    screen.getByRole("tab", { name: "All" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    screen.getByRole("button", { name: "Other" }).focus();
+    rerender(page("/b"));
+    expect(stops()).toEqual(["All"]);
+  });
+  it("the list keeps a tab stop when the disabled tab that held it goes away (D239)", () => {
+    const page = (blocked: boolean) => (
+      <>
+        <Tabs value="all" onValueChange={() => {}}>
+          <TabList aria-label="Cards">
+            <Tab value="all">All</Tab>
+            {blocked && <Tab value="blocked" disabled>Blocked</Tab>}
+          </TabList>
+        </Tabs>
+        <button>Other</button>
+      </>
+    );
+    const { rerender } = render(page(true));
+    screen.getByRole("tab", { name: "All" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    screen.getByRole("button", { name: "Other" }).focus();
+    rerender(page(false));
+    expect(stops()).toEqual(["All"]);
+  });
+
   it("keeps the focus in another window's document too (D227)", () => {
     const frame = document.body.appendChild(document.createElement("iframe"));
     const doc = frame.contentDocument!;

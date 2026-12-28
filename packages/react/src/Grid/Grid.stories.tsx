@@ -77,9 +77,9 @@ function Tiles() {
   return (
     <Stack gap={16}>
       <Input aria-label="Before" />
-      <Grid minColumnWidth={200} gap={12} {...useGridKeys()} role="group" aria-label="Prices">
+      <Grid minColumnWidth={200} gap={12} {...useGridKeys({ tile: "[data-tile]" })} role="group" aria-label="Prices">
         {pairs.map((pair) => (
-          <Card key={pair}>
+          <Card key={pair} data-tile="">
             <Stack gap={8}>
               <Text weight="medium">{pair}</Text>
               <Input size={32} aria-label={`Amount in ${pair}`} defaultValue="1,000,000" />
@@ -97,5 +97,5 @@ function Tiles() {
 }
 
 /** D220: one Tab stop for every price, and the arrow keys between them. Each amount
- * keeps its own. */
+ * keeps its own, and from it Tab goes to a price of the same tile (D239). */
 export const Keys: Story = { tags: ["no-vr"], render: () => <Tiles /> };
