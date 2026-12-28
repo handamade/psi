@@ -95,4 +95,4 @@ icon button from shrinking by a sixth.
 | `Switch` | 18 | 0 | 21ms | 28ms | 8.5ms |
 | `Card` | 0 | 1 | 2ms | 23ms | 8.4ms, 9.1ms |
 
-The time is spread over some 40 frames. The two layouts of a press are the one read of its size, not the movement.
+The time is spread over some 40 frames. The one or two layouts are for reading its size at the start; the movement itself asks for none.
