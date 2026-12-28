@@ -8,6 +8,7 @@ import { OPEN_SEARCH_EVENT } from "../lib/search";
 import { REPO_URL, STORYBOOK_BASE } from "../lib/storybook";
 import { PsiLogo } from "../PsiLogo";
 import { useModePref, type ModePref } from "../theme";
+import { SiteNames } from "./SiteNames";
 import { useMatchMedia, WIDE } from "./useWide";
 
 const PAGES = [
@@ -24,17 +25,18 @@ const MORE = [
   ["GitHub", REPO_URL],
 ] as const;
 
-function ModeControl({ pref, onPref, fill }: { pref: ModePref; onPref: (p: ModePref) => void; fill?: boolean }) {
+const MODES = [["light", "Light"], ["dark", "Dark"], ["system", "System"]] as const;
+
+function ModeControl({ pref, onPref, fill }: { pref: ModePref; onPref: (p: ModePref, from?: Element | null) => void; fill?: boolean }) {
+  const control = useRef<HTMLDivElement>(null);
+  // The segment, not the row: the new mode spreads from what was pressed (D235).
+  const pick = (value: string) => onPref(value as ModePref, control.current?.querySelector(`[data-value="${value}"]`));
   return (
-    <SegmentedControl aria-label="Colour mode" size={24} value={pref} onValueChange={(v) => onPref(v as ModePref)} fill={fill}>
-      <Segment value="light">Light</Segment>
-      <Segment value="dark">Dark</Segment>
-      <Segment value="system">System</Segment>
+    <SegmentedControl ref={control} aria-label="Colour mode" size={24} value={pref} onValueChange={pick} fill={fill}>
+      {MODES.map(([value, label]) => <Segment key={value} value={value}>{label}</Segment>)}
     </SegmentedControl>
   );
 }
-
-const MODES = [["light", "Light"], ["dark", "Dark"], ["system", "System"]] as const;
 
 const MODE_ICONS = { light: IconSun, dark: IconMoon, system: IconMonitor } satisfies Record<ModePref, unknown>;
 
@@ -66,6 +68,7 @@ export function SiteChrome({ currentPath, surface = "scrolled", sidebar }: {
   const [modeOpen, setModeOpen] = useState(false);
 
   const menuButton = useRef<HTMLButtonElement>(null);
+  const modeButton = useRef<HTMLButtonElement>(null);
 
   // Ctrl+K is kill-line in a macOS text field, so Apple platforms get Meta+K
   // only. Unknown until mounted, so the server and first client render agree.
@@ -125,14 +128,15 @@ export function SiteChrome({ currentPath, surface = "scrolled", sidebar }: {
           </IconButton>
           <span className="site-header-mode">
             <Menu open={modeOpen} onClose={() => setModeOpen(false)} placement="bottom-end" aria-label="Colour mode"
-              trigger={<IconButton size={32} variant="ghost" aria-label={`Colour mode: ${shown}`} onClick={() => setModeOpen((o) => !o)}><IconMode size={16} aria-hidden="true" /></IconButton>}>
-              <MenuRadioGroup value={shown} onValueChange={(value) => setPref(value as ModePref)}>
+              trigger={<IconButton ref={modeButton} size={32} variant="ghost" aria-label={`Colour mode: ${shown}`} onClick={() => setModeOpen((o) => !o)}><IconMode size={16} aria-hidden="true" /></IconButton>}>
+              <MenuRadioGroup value={shown} onValueChange={(value) => setPref(value as ModePref, modeButton.current)}>
                 {MODES.map(([value, label]) => <MenuRadioItem key={value} value={value}>{label}</MenuRadioItem>)}
               </MenuRadioGroup>
             </Menu>
             <IconButton size={32} variant="ghost" aria-label="GitHub" href={REPO_URL}>
               <IconGitHub size={16} aria-hidden="true" />
             </IconButton>
+            <nav className="site-header-names" aria-label="Portfolio, Psi and Lab"><SiteNames /></nav>
           </span>
         </div>}
       >
@@ -145,7 +149,7 @@ export function SiteChrome({ currentPath, surface = "scrolled", sidebar }: {
         {PAGES.map(([label, href]) => (
           <a key={href} href={href} aria-current={current(href)}>{label}</a>
         ))}
-        <button ref={menuButton} type="button" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(true)}>
+        <button ref={menuButton} type="button" data-site-mark="" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(true)}>
           <IconMenu size={16} aria-hidden="true" />
           Menu
         </button>
@@ -167,6 +171,7 @@ export function SiteChrome({ currentPath, surface = "scrolled", sidebar }: {
             {sidebar.open ? "Close navigation" : "Open navigation"}
           </Button>
         )}
+        <nav aria-label="Portfolio, Psi and Lab"><SiteNames /></nav>
         <p className="site-menu-label">Appearance</p>
         <ModeControl pref={shown} onPref={setPref} fill />
         <p className="site-menu-label">More</p>

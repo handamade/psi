@@ -14,6 +14,8 @@ import "@handamade/psi-charts/styles";
 import "../styles/fonts.css";
 import "../styles/site.css";
 import "../styles/chrome.css";
+import "../styles/crossing.css";
+import arrive from "../chrome/arrive.js?raw";
 
 interface Props {
   title: string;
@@ -28,6 +30,8 @@ const { title, description, indexed = true } = Astro.props;
 <html lang="en" data-psi-theme="light">
   <head>
     <meta charset="UTF-8" />
+    <!-- First: it takes the crossing out of the address before anything reads it (D235). -->
+    <script is:inline set:html={arrive} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="description" content={description} />
