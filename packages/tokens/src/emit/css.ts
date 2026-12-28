@@ -13,6 +13,7 @@ import { DECLARED_PRESETS, directionPreset, directionSourceVar, DIRECTION_PRESET
 import { GRADIENT_NAMES, GRADIENT_TOKENS, gradientCSS } from "../gradients.js";
 import { lightTheme } from "../themes/light.js";
 import { DEFAULTS_MARK, formerDefaults } from "../theme/former-defaults.js";
+import { clearButtonOverrides } from "./clear-button.js";
 import { DANGER_LABEL_INK, dangerLabelOverride } from "./danger-label.js";
 import { withOlderToken } from "./split-tokens.js";
 import { classifyComponentTokens, directionDependents, directionOverrideVar, overrideDependents } from "./component-scope.js";
@@ -261,6 +262,7 @@ export function emitThemeCSS(
 
   const componentOverrides = withOwnLabel({
     ...dangerLabelOverride(theme, palette, slots, opts?.componentOverrides),
+    ...clearButtonOverrides(theme, palette, slots, opts?.componentOverrides),
     ...opts?.componentOverrides,
   });
   if (Object.keys(componentOverrides).length > 0) {
