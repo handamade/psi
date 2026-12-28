@@ -5,6 +5,10 @@
   overflow: hidden;
   /* D206: the selected card's second line, under any shadow it lifts with. */
   --_psi-card-ring: 0 0 transparent;
+  /* D229: how it comes back from a press; see "Pressed as a whole". */
+  --_psi-card-press-duration: var(--psi-motion-settle-duration);
+  --_psi-card-press-ease: var(--psi-motion-settle-ease);
+  transition: scale var(--_psi-card-press-duration) var(--_psi-card-press-ease);
 }
 
 /* D193: only the line's style and the colour that lets it show. Its width, and a
@@ -67,7 +71,7 @@
   block-size: 100%;
 }
 
-.hoverLift { transition: transform var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease), box-shadow var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease); }
+.hoverLift { transition: transform var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease), box-shadow var(--psi-motion-emphasis-duration) var(--psi-motion-emphasis-ease), scale var(--_psi-card-press-duration) var(--_psi-card-press-ease); }
 
 /* D193: a lift says "press me", so there has to be something to press: a link or
    a button in the card, or a link around it. An aria-disabled button counts: it
@@ -131,6 +135,18 @@ a[href]:is(:hover, :focus-visible) .hoverLift { transform: translateY(-6px); box
 }
 .card:has(.action:active:not(:disabled, .actionOff)):not(.selected, :has(.card .action)) {
   background: var(--psi-card-bg-active);
+}
+
+/* The give (D229): Card.tsx measures the card when its action is pressed. */
+.card:has(.action:active:not(:disabled, .actionOff)):not(:has(.card .action)) {
+  --_psi-card-press-duration: var(--psi-motion-feedback-duration);
+  --_psi-card-press-ease: var(--psi-motion-feedback-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:has(.action:active:not(:disabled, .actionOff)):not(:has(.card .action)) {
+    scale: var(--_psi-press-scale, none);
+  }
 }
 
 /* The ring goes around what is pressed: the card. */

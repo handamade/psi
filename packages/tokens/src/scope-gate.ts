@@ -16,8 +16,8 @@ export interface ScopeViolation {
 const VAR_RE = /var\((--psi-[\w-]+)/g;
 // border-width (D157) is named whole: the rest of --psi-border-* are colours.
 // transparent (D189) is no paint, so any colour key may bind it.
-// disabled-opacity (D215) is a number, no colour.
-const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|(?:border-width|disabled-opacity|transparent)$)/;
+// disabled-opacity (D215) is a number and press-give (D229) a length, no colour.
+const SCALE_RE = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z)-|(?:border-width|disabled-opacity|transparent|press-give)$)/;
 const camelToKebab = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /** Collect the semantic token names (camelCase) a component-token value
@@ -127,6 +127,15 @@ function disabledOpacityViolation(fullKey: string, value: string): ScopeViolatio
   return [{ component: "disabled", key: "opacity", group: "disabled-opacity", token: value, scopes: ["a number above 0 and up to 1"] }];
 }
 
+/** D229: a theme sets the shared `press-give` to a px length from 0px to 4px. A
+ * script reads it as px. More than 4px takes a control visibly out of its place. */
+function pressGiveViolation(fullKey: string, value: string): ScopeViolation[] {
+  if (fullKey !== "press-give") return [];
+  const m = /^(\d*\.?\d+)px$/.exec(value.trim());
+  if (m !== null && Number(m[1]) <= 4) return [];
+  return [{ component: "press", key: "give", group: "press-give", token: value, scopes: ["a px length from 0px to 4px"] }];
+}
+
 /** D46 primary gate: every component token whose key declares a property
  * group (-bg/-fg/-border) may only bind semantic tokens scoped to it. */
 export function checkScopes(
@@ -165,6 +174,7 @@ export function checkOverrideScopes(
   for (const [fullKey, value] of Object.entries(overrides)) {
     violations.push(...borderWidthViolation(fullKey, value));
     violations.push(...disabledOpacityViolation(fullKey, value));
+    violations.push(...pressGiveViolation(fullKey, value));
     const component = components.find((c) => fullKey.startsWith(`${c}-`));
     // D141: every -duration override, whether or not Psi knows its component.
     if (!component) {

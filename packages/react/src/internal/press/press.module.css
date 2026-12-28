@@ -1,0 +1,22 @@
+/* packages/react/src/internal/press/press.module.css */
+
+/* D229: the give under a press, for Button, IconButton and Chip. Card has its own,
+   because a button inside it makes it :active too. The component puts `scale` in
+   its transition with these two; press.ts writes the scale. */
+.press {
+  --_psi-press-duration: var(--psi-motion-settle-duration);
+  --_psi-press-ease: var(--psi-motion-settle-ease);
+}
+
+.press:active:not(:disabled, [aria-disabled="true"], [data-variant="buy"], [data-variant="sell"]) {
+  --_psi-press-duration: var(--psi-motion-feedback-duration);
+  --_psi-press-ease: var(--psi-motion-feedback-ease);
+}
+
+/* With reduced motion the token is 0px, but an app's own value on a control wins
+   over that. */
+@media (prefers-reduced-motion: no-preference) {
+  .press:active:not(:disabled, [aria-disabled="true"], [data-variant="buy"], [data-variant="sell"]) {
+    scale: var(--_psi-press-scale, none);
+  }
+}

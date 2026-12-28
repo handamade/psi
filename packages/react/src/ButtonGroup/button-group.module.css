@@ -17,6 +17,8 @@
 .group > :not([popover], dialog) > :is(button, a),
 .group > :not([popover], dialog) > :not([popover], dialog) > :is(button, a) {
   position: relative;
+  /* D229: joined, so one that gave would open a gap beside its neighbour. */
+  --psi-press-give: 0px;
 }
 
 /* All but the first: a square start with no edge, and the line between the two.

@@ -6,7 +6,7 @@ import { spacingScale } from "../src/scales/spacing.js";
 import { sizeScale } from "../src/scales/sizes.js";
 import { radiusScale } from "../src/scales/radius.js";
 import { typographyCombos, comboName, WEIGHT_VALUES, displayCombos, displayName } from "../src/scales/typography.js";
-import { durationScale, easings, motionPresets } from "../src/scales/motion.js";
+import { durationScale, easings, motionPresets, pressGive, springFallback, springs } from "../src/scales/motion.js";
 import { breakpoints, container, zIndex } from "../src/scales/layout.js";
 import { borderWidth } from "../src/scales/border.js";
 import { disabledOpacity } from "../src/scales/disabled.js";
@@ -52,12 +52,17 @@ export function emitResolvedJSON(
         motion: {
           durations: [...durationScale],
           easings,
+          // D229 — what a spring easing is worked out from, and its stand-in where
+          // the browser has no linear().
+          springs: Object.fromEntries(Object.entries(springs).map(([name, s]) => [name, { ...s, fallback: springFallback }])),
           // D141 — named pairs of the two scales above.
           presets: Object.fromEntries(Object.entries(motionPresets).map(([name, p]) => [name, {
             ...p,
             durationToken: `--psi-motion-${name}-duration`,
             easeToken: `--psi-motion-${name}-ease`,
           }])),
+          // D229 — px a side.
+          pressGive,
         },
         layout: { breakpoints, container, zIndex },
         focusRing,

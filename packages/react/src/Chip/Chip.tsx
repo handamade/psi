@@ -2,6 +2,8 @@ import { useContext, useState } from "react";
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 import { IconCheck } from "../icons/IconCheck.js";
 import { blockPress, isAriaDisabled } from "../internal/blockedPress.js";
+import { pressOnPointer, pressOnSpace } from "../internal/press/press.js";
+import press from "../internal/press/press.module.css";
 import { ChipGroupContext } from "./ChipGroupContext.js";
 import styles from "./chip.module.css";
 
@@ -38,7 +40,10 @@ const sizeClass = { 24: styles.size24, 32: styles.size32, 40: styles.size40, 48:
  * reader. Its width does not change with its state. It acts at once and is not
  * part of a form's data. Put several in a `ChipGroup`. For a label that cannot
  * be pressed use `Tag`; for a setting in a form `Checkbox` or `Switch`; for one
- * of two to four views, where one is always chosen, `SegmentedControl`. */
+ * of two to four views, where one is always chosen, `SegmentedControl`.
+ *
+ * Changed in 0.51.0: it gives a little while it is held, 2px a side, and springs back
+ * (D229). `--psi-press-give: 0px` on it, around it or in a theme turns that off. */
 export function Chip({
   children,
   count,
@@ -50,6 +55,8 @@ export function Chip({
   disabled = false,
   "aria-disabled": ariaDisabled,
   onClick,
+  onPointerDown,
+  onKeyDown,
   className,
   ref,
   ...rest
@@ -80,7 +87,9 @@ export function Chip({
       aria-disabled={ariaDisabled}
       disabled={disabled || group?.disabled}
       onClick={blocked ? blockPress : handleClick}
-      className={[styles.chip, px === undefined ? styles.sizeDefault : sizeClass[px], blocked ? styles.disabled : undefined, className]
+      onPointerDown={blocked ? onPointerDown : pressOnPointer(onPointerDown)}
+      onKeyDown={blocked ? onKeyDown : pressOnSpace(onKeyDown)}
+      className={[press.press, styles.chip, px === undefined ? styles.sizeDefault : sizeClass[px], blocked ? styles.disabled : undefined, className]
         .filter(Boolean)
         .join(" ")}
     >

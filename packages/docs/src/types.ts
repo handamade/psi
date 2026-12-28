@@ -96,8 +96,12 @@ export interface Resolved {
     motion: {
       durations: number[];
       easings: Record<string, string>;
+      /** D229 — the easings that are springs: what each is worked out from. */
+      springs: Record<string, { stiffness: number; damping: number; fallback: string }>;
       /** D141 — named pairs of the two scales. */
       presets: Record<string, { duration: number; ease: string; intent: string; durationToken: string; easeToken: string }>;
+      /** D229 — how far each side of a pressed control comes in, in px. */
+      pressGive: number;
     };
     layout: {
       breakpoints: Record<string, number>;
@@ -132,6 +136,9 @@ export interface Guidance {
   statusVariants: { variant: string; intent: string; typicalUse: string }[];
   typographyDefaults: Record<string, string>;
   motion: { reducedMotion: string;
+    /** D229 */
+    spring: { note: string; use: string; avoid: string; reverse: string; theme: string };
+    press: { token: string; note: string; off: string };
     /** D215 — the motions no preset covers, with their times. */
     exceptions: { note: string; list: { what: string; motion: string; why: string }[] }; recipes: Record<string, string> };
   layout: { note: string; container: string };
