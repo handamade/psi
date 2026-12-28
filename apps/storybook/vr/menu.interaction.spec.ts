@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { settled } from "./settled";
 
 /** Interaction coverage for Menu's dismissal ordering (D58).
  *
@@ -22,6 +23,7 @@ test("switching from one menu to another leaves the new one open @interaction", 
 
   await page.getByRole("button", { name: "A", exact: true }).click();
   await expect(page.locator(menu("a"))).toBeVisible();
+  await settled(page);
   await expect(page.locator(menu("b"))).toBeHidden();
 
   // The regression: the platform light-dismisses A before the consumer's click
@@ -29,6 +31,7 @@ test("switching from one menu to another leaves the new one open @interaction", 
   // clearing openId and closing B milliseconds after it opened.
   await page.getByRole("button", { name: "B", exact: true }).click();
   await expect(page.locator(menu("b"))).toBeVisible();
+  await settled(page);
   await expect(page.locator(menu("a"))).toBeHidden();
 
   // A's stale toggle lands ~50ms after the click; outlast it before asserting
@@ -46,6 +49,7 @@ test("switching from one menu to another leaves the new one open @interaction", 
   await page.waitForTimeout(250);
   await expect(page.getByTestId("last-reason")).toHaveText("none");
   await expect(page.locator(menu("b"))).toBeVisible();
+  await settled(page);
 });
 
 test("a genuine outside click still reports onClose(\"outside\") @interaction", async ({ page }) => {
@@ -53,6 +57,7 @@ test("a genuine outside click still reports onClose(\"outside\") @interaction", 
 
   await page.getByRole("button", { name: "A", exact: true }).click();
   await expect(page.locator(menu("a"))).toBeVisible();
+  await settled(page);
 
   // Far from both triggers and the open menu.
   await page.mouse.click(20, 700);
@@ -66,6 +71,7 @@ test("Esc reports onClose(\"esc\") and the consumer closes it @interaction", asy
 
   await page.getByRole("button", { name: "A", exact: true }).click();
   await expect(page.locator(menu("a"))).toBeVisible();
+  await settled(page);
 
   await page.keyboard.press("Escape");
 
@@ -88,6 +94,7 @@ test("Arrow Down opens the menu on its first item, and Tab closes it and moves o
   await a.focus();
   await page.keyboard.press("ArrowDown");
   await expect(page.locator(menu("a"))).toBeVisible();
+  await settled(page);
   await expect(page.locator(menu("a")).getByRole("menuitem", { name: "Edit" })).toBeFocused();
 
   await page.keyboard.press("Tab");
@@ -201,6 +208,7 @@ test("removing the focused item moves focus to its neighbour, and an emptied men
   await page.keyboard.press("Enter"); // removes the only one
   await expect(menu).toBeFocused();
   await expect(menu).toBeVisible();
+  await settled(page);
 
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("last-reason")).toHaveText("esc");
@@ -219,6 +227,7 @@ test("Arrow Down reaches a disabled item, and Enter there does nothing @interact
   await page.keyboard.press("Enter");
   await expect(archive).toBeFocused();
   await expect(menu).toBeVisible();
+  await settled(page);
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
 });
@@ -229,6 +238,7 @@ test("without CSS anchors, stylesheet included, the menu sits under its trigger,
   await page.goto("/iframe.html?id=components-menu--long-menu&globals=theme:light", { waitUntil: "networkidle" });
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
+  await settled(page);
   const trigger = (await page.getByRole("button", { name: "Move to" }).boundingBox())!;
   const box = (await menu.boundingBox())!;
   // Its start edge plus the menu's 4px margin, and 4px below.
@@ -249,6 +259,7 @@ for (const dir of ["ltr", "rtl"] as const) {
       await page.goto(`/iframe.html?id=components-menu--placement-${placement}&globals=theme:light`, { waitUntil: "networkidle" });
       const menu = page.getByRole("menu");
       await expect(menu).toBeVisible();
+      await settled(page);
       expect(switchedOff()).toBeGreaterThan(0);
       await page.evaluate((dir) => {
         document.querySelector<HTMLElement>("#storybook-root")!.dir = dir;
@@ -281,6 +292,7 @@ for (const around of ["the page", "a box that takes focus"]) {
     const trigger = page.getByRole("button", { name: "A", exact: true });
     await trigger.click();
     await expect(page.locator(menu("a"))).toBeVisible();
+    await settled(page);
     await trigger.click();
     await expect(page.locator(menu("a"))).toBeHidden();
     await expect(trigger).toBeFocused();

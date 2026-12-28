@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { settled } from "./settled";
 
 /** D211 — Menu's and Combobox's lists at a corner: from the reading direction of
  * their own part of the page, flipped above when there is no room below, and
@@ -53,6 +54,7 @@ async function openAt(page: Page, name: keyof typeof LISTS, dir: "ltr" | "rtl", 
   );
   await list.show(page);
   await expect.poll(() => popup.evaluate((el) => el.matches(":popover-open"))).toBe(true);
+  await settled(page);
   // The element's own corner, not its shadow's.
   const [a, p] = await Promise.all([page.locator(list.anchor).first().boundingBox(), popup.boundingBox()]);
   return { a: a!, p: p!, gap: list.gap };

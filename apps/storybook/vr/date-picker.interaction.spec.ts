@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { KEYS_IN_FIREFOX, notIn } from "./engines";
+import { settled } from "./settled";
 
 /** D203: what jsdom cannot see of a calendar: its size and place, where the
  * browser really puts the focus, and the top layer. */
@@ -12,6 +13,7 @@ const day = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
 const button = (page: Page) => page.locator("[data-psi-date-open]").first();
 const panel = (page: Page) => page.locator("[data-psi-popover]").first();
 const box = async (locator: Locator) => {
+  await settled(locator.page());
   const b = (await locator.boundingBox())!;
   return { ...b, right: b.x + b.width, bottom: b.y + b.height };
 };

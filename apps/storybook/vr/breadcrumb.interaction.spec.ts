@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { settled } from "./settled";
 
 /** D204: a path that fits itself to its room. jsdom has no widths. */
 
@@ -85,6 +86,7 @@ test("the button opens the hidden levels, in order, as links @interaction", asyn
   await nav.getByRole("button", { name: "Show 5 more levels" }).click();
   const items = page.getByRole("menuitem");
   await expect(items).toHaveText(["Home", "Cards", "Germany", "Berlin office", "Blocked"]);
+  await settled(page);
   // The menu's own looks, not the path's: a link is as high as a level without one.
   const looks = await items.evaluateAll((all) =>
     all.map((el) => [el.getBoundingClientRect().height, el.getBoundingClientRect().width, getComputedStyle(el).whiteSpace].join()),

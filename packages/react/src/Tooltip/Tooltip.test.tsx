@@ -1,9 +1,9 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createElement } from "react";
+import { createElement, StrictMode } from "react";
 import { Combobox } from "../Combobox/Combobox.js";
 import { Dialog } from "../Dialog/Dialog.js";
 import { Menu } from "../Menu/Menu.js";
@@ -505,5 +505,93 @@ describe("Tooltip", () => {
       render(createElement(Tooltip, { content: "tip", title: "no", "aria-label": "Named", children: <button>t</button> } as TooltipProps));
       expect(screen.getByRole("button", { name: "Named" })).not.toHaveAttribute("title");
     });
+  });
+});
+
+describe("Tooltip: from one hint to the next, and out of the page (D231)", () => {
+  /** jsdom has no Web Animations: a transition of the hint that this test ends. */
+  function fading() {
+    let end = () => {};
+    const finished = new Promise<void>((resolve) => (end = resolve));
+    const proto = HTMLElement.prototype as { getAnimations?: () => Animation[] };
+    proto.getAnimations = () => [{ finished } as unknown as Animation];
+    return { end: async () => act(async () => end()), restore: () => delete proto.getAnimations };
+  }
+  const two = (
+    <>
+      <Tooltip content="One"><button>1</button></Tooltip>
+      <Tooltip content="Two"><button>2</button></Tooltip>
+    </>
+  );
+  const hint = (text: string) => screen.queryByText(text)?.closest('[role="tooltip"]') ?? null;
+  const wait = (ms: number) => vi.spyOn(performance, "now").mockReturnValue(performance.now() + ms);
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("stays until it has faded, and describes nothing meanwhile", async () => {
+    const motion = fading();
+    render(two);
+    const one = screen.getByRole("button", { name: "1" });
+    fireEvent.focus(one);
+    expect(one.getAttribute("aria-describedby")).toBeTruthy();
+    fireEvent.blur(one);
+    expect(hint("One")).not.toBeNull();
+    expect(one.hasAttribute("aria-describedby")).toBe(false);
+    await motion.end();
+    expect(hint("One")).toBeNull();
+    motion.restore();
+  });
+
+  it("comes back when its trigger does while it fades, and stays", async () => {
+    const motion = fading();
+    render(two);
+    const one = screen.getByRole("button", { name: "1" });
+    fireEvent.focus(one);
+    fireEvent.blur(one);
+    const before = hint("One");
+    fireEvent.focus(one);
+    await motion.end();
+    expect(hint("One")).toBe(before);
+    expect(before!.hasAttribute("data-psi-quick")).toBe(false);
+    motion.restore();
+  });
+
+  it("goes at once when the next one opens, which is not played again; after a pause it is", () => {
+    const motion = fading();
+    render(two);
+    wait(1000);
+    const [one, other] = screen.getAllByRole("button");
+    fireEvent.focus(one);
+    expect(hint("One")!.hasAttribute("data-psi-quick")).toBe(false);
+    fireEvent.blur(one);
+    fireEvent.focus(other);
+    expect(hint("One")).toBeNull();
+    expect(hint("Two")!.hasAttribute("data-psi-quick")).toBe(true);
+    fireEvent.blur(other);
+    wait(500);
+    fireEvent.focus(one);
+    expect(hint("One")!.hasAttribute("data-psi-quick")).toBe(false);
+    motion.restore();
+  });
+
+  it("goes at once too when a key moves the focus to the next one in one step", () => {
+    const motion = fading();
+    render(
+      <div onKeyDown={() => screen.getByRole("button", { name: "2" }).focus()}>{two}</div>,
+    );
+    wait(1000);
+    const one = screen.getByRole("button", { name: "1" });
+    act(() => one.focus());
+    fireEvent.keyDown(one, { key: "ArrowRight" });
+    expect(hint("Two")!.hasAttribute("data-psi-quick")).toBe(true);
+    expect(hint("One")).toBeNull();
+    motion.restore();
+  });
+
+  it("StrictMode, which runs effects twice, does not count as a hint before it", () => {
+    render(<StrictMode>{two}</StrictMode>);
+    wait(1000);
+    fireEvent.focus(screen.getByRole("button", { name: "1" }));
+    expect(hint("One")!.hasAttribute("data-psi-quick")).toBe(false);
   });
 });

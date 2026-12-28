@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
 import { engine } from "./engines";
+import { settled } from "./settled";
 
 /** D204: what jsdom cannot see of a submenu: where it is, the way the pointer
  * takes to it, and the browser's own dismissal of nested popovers. */
@@ -14,6 +15,7 @@ const menu = (page: Page) => page.locator("[data-psi-menu]:not([data-psi-submenu
 const submenu = (page: Page, name = "Move to") => page.getByRole("menu", { name, exact: true });
 const item = (page: Page, name: string) => page.getByRole("menuitem", { name, exact: true });
 const box = async (locator: Locator) => {
+  await settled(locator.page());
   const b = (await locator.boundingBox())!;
   return { ...b, right: b.x + b.width, bottom: b.y + b.height };
 };

@@ -11,4 +11,6 @@ export const tooltipVars: Record<string, string> = {
   // colour, so it enters no contrast gate and, like --psi-popup-max-height, no
   // scope. PointTooltip does not wrap and does not read it.
   "max-width": "280px",
+  // D231: --psi-popup-open-scale for a hint, which moves less than a menu.
+  "open-scale": "0.96",
 };

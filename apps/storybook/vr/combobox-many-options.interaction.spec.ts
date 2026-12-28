@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { settled } from "./settled";
 
 /** D226 — what jsdom cannot show of a Combobox with `manyOptions`: whether the list is
  * ever without options, where it opens, and whether its size stays as it is. */
@@ -18,6 +19,7 @@ async function openList(page: Page) {
   await page.getByRole("combobox").focus();
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => listOpen(page)).toBe(true);
+  await settled(page);
   await twoFrames(page);
 }
 
@@ -75,7 +77,8 @@ const watchFrames = (page: Page) =>
         const middle = document.elementFromPoint(box.left + 40, box.top + box.height / 2)?.closest("[role=option]");
         const options = [...popup.querySelectorAll("[role=option]")];
         const covers = options.some((option) => { const at = option.getBoundingClientRect(); return at.top < box.top + box.height / 2 && at.bottom > box.top + box.height / 2; });
-        seen.push(`${Math.round(box.width)} ${middle || covers ? "" : "empty "}${active && active.top >= box.top - 1 && active.bottom <= box.bottom + 1 ? "in view" : "out of view"}`);
+        // Its own width: it is drawn narrower while it opens (D231).
+        seen.push(`${popup.offsetWidth} ${middle || covers ? "" : "empty "}${active && active.top >= box.top - 1 && active.bottom <= box.bottom + 1 ? "in view" : "out of view"}`);
       }
       requestAnimationFrame(() => channel.port2.postMessage(0));
     };
@@ -121,6 +124,7 @@ test("the picked option is in view in every frame from the first @interaction", 
     await watchFrames(page);
     await page.keyboard.press("ArrowDown");
     await expect.poll(() => listOpen(page)).toBe(true);
+    await settled(page);
     await page.waitForTimeout(300);
     const seen = await frames(page);
     expect(seen, id).toEqual([expect.stringMatching(/^\d+ in view$/)]);
@@ -199,6 +203,7 @@ test("in a dialog it opens at the picked option, and Escape closes the list alon
   await expect(dialog).toBeVisible();
   await page.getByRole("combobox").click();
   await expect.poll(() => listOpen(page)).toBe(true);
+  await settled(page);
   await twoFrames(page);
   expect(await shown(page)).toMatchObject({ active: "3000", activeInView: true, misplaced: 0, empty: 0 });
   await scrollTo(page, 100_000);

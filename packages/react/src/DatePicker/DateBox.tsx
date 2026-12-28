@@ -7,6 +7,7 @@ import { IconClose } from "../icons/IconClose.js";
 import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { usePopoverPanel } from "../Popover/usePopoverPanel.js";
+import { useLastOpen } from "../internal/popup/useLastOpen.js";
 import input from "../Input/input.module.css";
 import styles from "./date-picker.module.css";
 
@@ -92,6 +93,8 @@ export function DateBox({
     initialFocus: stopRef,
   });
 
+  const drawn = useLastOpen(open, calendar);
+
   // "Choose date", then what the field is called.
   const nameId = field?.labelId ?? labelledBy;
   const name = {
@@ -176,7 +179,7 @@ export function DateBox({
         </span>
       </div>
       <div {...panelProps} {...name} id={`${id}-panel`} ref={panelRef}>
-        {calendar}
+        {drawn}
       </div>
     </>
   );

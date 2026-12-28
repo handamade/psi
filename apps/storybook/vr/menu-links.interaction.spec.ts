@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { engine } from "./engines";
+import { settled } from "./settled";
 
 /** D204: a link in a menu or a tab list keeps what a browser does with links. */
 
@@ -31,6 +32,7 @@ test("a menu link opens in a new tab, and the menu stays @interaction", async ({
     await page.getByRole("menuitem", { name: "Open the card" }).click(press);
     await (await opened).waitForURL(/#open$/);
     await expect(page.getByRole("menu")).toBeVisible();
+    await settled(page);
     expect(await hash(page)).toBe("");
   }
 });
@@ -39,6 +41,7 @@ test("a disabled menu link goes nowhere @interaction", async ({ page }) => {
   await go(page, "menu--links");
   await page.getByRole("menuitem", { name: "Change the limits" }).click({ force: true });
   await expect(page.getByRole("menu")).toBeVisible();
+  await settled(page);
   expect(await hash(page)).toBe("");
 });
 

@@ -42,6 +42,18 @@
   --_psi-popup-chrome: 0px;
 }
 
+/* D231: a hint moves less than a menu. */
+@media (prefers-reduced-motion: no-preference) {
+  .tooltip.tooltip {
+    --_psi-popup-open-scale: var(--psi-tooltip-open-scale);
+  }
+
+  /* From one hint to the next the opening is not played again. */
+  .tooltip[data-psi-quick]:popover-open {
+    transition: none;
+  }
+}
+
 /* On :popover-open, not on .tooltip, or it would show a closed popover. The
    bubble may then be shorter than its text, and scroll. */
 .tooltip:popover-open {

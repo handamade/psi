@@ -2,6 +2,7 @@ import {
   cloneElement,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useCallback,
@@ -48,6 +49,18 @@ export const HOVER_DELAY_MS = 150;
 /** How long a trigger may take to scroll into view before its hint goes. */
 const SCROLL_INTO_VIEW_MS = 1000;
 
+/** How long after a hint has gone the next one opens without its movement: the
+ * reader goes from one to the next (D231). Longer than the rest before a hint
+ * opens on hover. */
+const QUICK_MS = 400;
+
+/** The hint that began to go last, of all on the page, and when. */
+let lastGone: { hint: Element | null; at: number } = { hint: null, at: -Infinity };
+/** The hint that opened last. */
+let lastShown: Element | null = null;
+/** Takes the hint that is fading out of the page. */
+let endLast: (() => void) | null = null;
+
 /** The ids of several `aria-describedby` values, in order, or undefined. */
 const joinIds = (...ids: unknown[]) => ids.filter((id) => typeof id === "string" && id !== "").join(" ") || undefined;
 
@@ -56,33 +69,78 @@ const joinIds = (...ids: unknown[]) => ids.filter((id) => typeof id === "string"
  * tooltip by its role. */
 const hasPopover = () => typeof HTMLElement.prototype.showPopover === "function";
 
-/** The bubble, in the page only while it shows (D186): a manual popover, so no
- * ancestor cuts it and it closes no menu. A component of its own because its
- * hooks start when it mounts. AppShell's rail shows it too (D188), `decorative`:
- * there it repeats the entry's own name. */
+/** The bubble, in the page only while it shows or fades out (D186, D231): a
+ * manual popover, so no ancestor cuts it and it closes no menu. A component of
+ * its own because its hooks start when it mounts. AppShell's rail shows it too
+ * (D188), `decorative`: there it repeats the entry's own name.
+ *
+ * Turn `open` off to close it, and take it out of the page in `onGone`: at once
+ * where nothing moves. */
 export function TooltipPopup({
   id,
+  open,
   decorative,
   anchorRef,
   placement,
   onDismiss,
+  onGone,
   children,
 }: {
   id?: string;
+  open: boolean;
   decorative?: boolean;
   anchorRef: RefObject<HTMLElement | null>;
   placement: Placement;
   onDismiss: () => void;
+  onGone: () => void;
   children: ReactNode;
 }) {
   const popoverRef = useRef<HTMLSpanElement>(null);
   const anchorName = `--psi-tooltip-${useId().replace(/:/g, "")}`;
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const onDismissRef = useLatestRef(onDismiss);
+  const onGoneRef = useLatestRef(onGone);
+
+  // Before the effect that shows it, or the opening would have begun.
+  useLayoutEffect(() => {
+    const hint = popoverRef.current;
+    if (!open || !hint) return;
+    endLast?.();
+    lastShown = hint;
+    // One that comes back while it fades turns back from where it is.
+    hint.toggleAttribute("data-psi-quick", lastGone.hint !== hint && performance.now() - lastGone.at < QUICK_MS);
+    return () => {
+      lastGone = { hint, at: performance.now() };
+    };
+  }, [open]);
+
   // Shown before it is placed: the fallback measures it, and a closed popover
   // measures 0.
-  const popupProps = useAnchoredPopup({ popoverRef, anchorRef, open: true, mode: "manual", onDismiss });
-  usePopupPlacement({ popoverRef, anchorRef, open: true, placement, anchorName });
+  const popupProps = useAnchoredPopup({ popoverRef, anchorRef, open, mode: "manual", onDismiss });
+  usePopupPlacement({ popoverRef, anchorRef, open, placement, anchorName });
+
+  // After the effect that hides it, which starts what there is to wait for.
+  useEffect(() => {
+    if (open) return;
+    let waits = true;
+    const end = () => {
+      if (waits) onGoneRef.current();
+      waits = false;
+    };
+    const moving = popoverRef.current?.getAnimations?.() ?? [];
+    // In one step with the next one's opening, such as an arrow key in a toolbar,
+    // that one could not end this one yet.
+    if (moving.length === 0 || lastShown !== popoverRef.current) {
+      end();
+      return;
+    }
+    endLast = end;
+    void Promise.allSettled(moving.map((one) => one.finished)).then(end);
+    return () => {
+      waits = false;
+      if (endLast === end) endLast = null;
+    };
+  }, [open, onGoneRef]);
 
   // A browser makes a box that scrolls a tab stop, which would swallow a Tab.
   // This one scrolls when the window is too short for it, or its content is
@@ -108,7 +166,7 @@ export function TooltipPopup({
   // be scrolling it into view. It may never come: a window that gets focus back
   // focuses the trigger where it is.
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined" || !anchorRef.current) return;
+    if (!open || typeof IntersectionObserver === "undefined" || !anchorRef.current) return;
     const dismiss = () => onDismissRef.current();
     let seen = false;
     let grace: number | undefined;
@@ -124,7 +182,7 @@ export function TooltipPopup({
       window.clearTimeout(grace);
       observer.disconnect();
     };
-  }, [anchorRef, onDismissRef]);
+  }, [open, anchorRef, onDismissRef]);
 
   return (
     <span
@@ -150,7 +208,11 @@ export function TooltipPopup({
  * ancestor's `z-index`, `overflow` and `transform` no longer reach the hint, so
  * remove any that made room for it; and the Escape that hides it arrives at your
  * own handlers with its default prevented, so one that closes something should
- * skip a prevented key. */
+ * skip a prevented key.
+ *
+ * Changed in 0.51.0: it grows a little from its trigger, and in Chromium it stays
+ * in the page for 200ms after it closed, while it fades (D231). From one hint to
+ * the next nothing is replayed. `--psi-tooltip-open-scale: 1` leaves only the fade. */
 export function Tooltip({
   content,
   children,
@@ -158,6 +220,9 @@ export function Tooltip({
   ...given
 }: TooltipProps) {
   const [visible, setVisible] = useState(false);
+  /** In the page: also while it fades out. */
+  const [present, setPresent] = useState(false);
+  if (visible && !present) setPresent(true);
   const id = useId();
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<number | undefined>(undefined);
@@ -225,8 +290,15 @@ export function Tooltip({
       onMouseLeave={hide}
     >
       {trigger}
-      {visible && (
-        <TooltipPopup id={id} anchorRef={wrapperRef} placement={placement} onDismiss={hide}>
+      {present && (
+        <TooltipPopup
+          id={id}
+          open={visible}
+          anchorRef={wrapperRef}
+          placement={placement}
+          onDismiss={hide}
+          onGone={() => setPresent(false)}
+        >
           {content}
         </TooltipPopup>
       )}

@@ -1,4 +1,5 @@
 // packages/react/src/Dialog/escape.ts
+import { isInertByStyle } from "../internal/focus/tabStop.js";
 import { isPopoverOpen } from "../internal/popup/isPopoverOpen.js";
 
 /** D152: an open popover inside the dialog (or, D188, a sidebar over the page) that the browser closes on Escape
@@ -29,5 +30,6 @@ export function hasOpenPsiPopover(el: Element): boolean {
   );
 }
 
-/** False for a panel in a Dialog that has closed: it stays open, unseen. */
-export const isRendered = (el: Element): boolean => el.checkVisibility?.() ?? true;
+/** False for a panel in a Dialog or a Popover that has closed: it stays open, unseen,
+ * also while that one still fades (D231). */
+export const isRendered = (el: Element): boolean => !el.checkVisibility || (el.checkVisibility() && !isInertByStyle(el));

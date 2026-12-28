@@ -97,6 +97,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
    * it carries the current page's mark for them. A class of yours that changes
    * the sidebar's padding, or the tree's padding or icon size, sets the rail's
    * width too. Every entry at the top level needs an `icon`. In a narrower window a closed sidebar is hidden either way.
+   * Changed in 0.51.0: the hint opens and closes as a `Tooltip` does, with a little
+   * movement (D231).
    * @default "hidden" */
   sidebarCollapse?: "hidden" | "rail";
   /** Where an open sidebar goes in a window narrower than 960px (`md`) (D188).

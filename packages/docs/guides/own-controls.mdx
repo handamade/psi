@@ -114,7 +114,9 @@ A screen reader hears "Passport scan Choose a file", the error, and that the inp
 
 ## A popup of your own: `.psi-popup`
 
-Put `psi-popup` on the popup of your own control, such as a calendar. It draws the surface of `Menu`, `Popover` and the `Combobox` popup: the border, radius, background, text colour, padding and shadow. When Psi's popups change, yours changes with them.
+Put `psi-popup` on the popup of your own control, such as a calendar. It draws the surface of `Menu`, `Popover` and the `Combobox` popup: the border, radius, background, text colour, padding and shadow. When that surface changes, yours changes with it.
+
+The class does not bring how Psi's popups open and close. For the same movement, open yours from a `scale` of `var(--psi-popup-open-scale)` on the `settle` preset and fade it on `feedback`; see [Motion](/docs/tokens/motion/).
 
 The class sets no font, size, position or overflow. To cap a long popup as Psi does:
 
