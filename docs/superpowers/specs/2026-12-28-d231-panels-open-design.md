@@ -55,9 +55,27 @@ work out the size without the scale. Chromium 149 gives the unscaled box anyway 
 the very start, and for the whole movement of a panel that a CSS fallback placed, although it draws it right, so `offsetWidth` says which of the two a box is. A panel placed by script inside
 another that is still growing is placed once more when that one has its size. CSS anchor positioning places the panel by its own box, which a scale does not change. The rows of a long `Combobox` already divide the scale out (D221).
 
-#### 6. Reduced motion
+#### 6. What a closing panel holds is out of reach
+
+It is still drawn, so "is it shown?" is no longer the question. Whatever looks for the controls in an element (a grid's cells, the first tab stop, the focus a message hands back) asks
+`isShown` (`internal/focus/tabStop.ts`), which also reads the inherited `interactivity`. Without it, an arrow key pressed within 200ms of closing a menu in a grid's cell went to the cell and not to its button.
+
+#### 7. Reduced motion
 
 All of it is inside `@media (prefers-reduced-motion: no-preference)`: with reduced motion a panel is there, then gone, as before.
+
+## Measured
+
+Chromium 149, processor slowed four times, a page with 1,500 table cells of which 60 change ten times a second; one opening and one closing in 900ms, the median of 12.
+
+| | Frames over 25ms, before | after | Work on the main thread, before | after |
+| --- | --- | --- | --- | --- |
+| The page alone | 9 | 9 | 485ms | 540ms |
+| Menu, 13 items | 9 | 9 | 639ms | 727ms |
+| Popover, 5 fields | 9 | 12 | 651ms | 817ms |
+| DatePicker | 6 | 8 | 439ms | 670ms |
+
+The press itself takes under 1ms in both. The page alone differs by 55ms from run to run, so the movement costs 30 to 180ms of a processor four times slower than this one, spread over 550ms.
 
 ## Left out
 
@@ -69,4 +87,5 @@ All of it is inside `@media (prefers-reduced-motion: no-preference)`: with reduc
 
 - Unit: the origin for each side and corner; the size without the scale; the tooltip's leaving and the quick change.
 - `popup-motion.interaction.spec.ts` in Chromium, Firefox and WebKit.
+- The specs that measure a panel wait until it stands still (`vr/settled.ts`).
 - `vr`: no picture may change.
