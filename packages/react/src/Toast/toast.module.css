@@ -152,6 +152,21 @@
   gap: var(--psi-space-8);
 }
 
+/* Firefox leaves an empty half out of what scrolls, and its gap with it: the
+   stack would jump by that as it becomes too tall for the window. So the gap is
+   counted with the half that has toasts (D232). */
+.region[data-psi-tall]:not(:has(> .live:last-child > .toast)) {
+  --_toast-gap: var(--psi-space-8);
+}
+
+.region[data-psi-tall]:not(:has(> .live:last-child > .toast)) > .live:nth-last-child(2) {
+  margin-block-end: var(--_toast-gap);
+}
+
+.region[data-psi-tall]:not(:has(> .live:last-child > .toast)) > .live:last-child {
+  margin-block-start: calc(-1 * var(--_toast-gap));
+}
+
 /* The newest is nearest the edge, and the page's order is the oldest first. */
 .region[data-placement^="top"] .live {
   flex-direction: column-reverse;

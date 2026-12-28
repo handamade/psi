@@ -379,12 +379,18 @@ export function ToastProvider({
     const onDown = (event: PointerEvent) => {
       if (!stack.current || !event.composedPath().includes(stack.current)) endTap();
     };
-    // A tap in an iframe is only seen as the window losing its focus to it.
+    // A tap in an iframe is only seen as the window losing its focus to it, or, in
+    // Firefox, as a finger that comes over it.
+    const onOver = (event: PointerEvent) => {
+      if (event.pointerType === "touch" && isFrame(event.composedPath()[0])) endTap();
+    };
     const onBlur = () => void setTimeout(() => isFrame(doc.activeElement) && endTap());
     doc.addEventListener("pointerdown", onDown, true);
+    doc.addEventListener("pointerover", onOver, true);
     doc.defaultView?.addEventListener("blur", onBlur);
     tapped.current = () => {
       doc.removeEventListener("pointerdown", onDown, true);
+      doc.removeEventListener("pointerover", onOver, true);
       doc.defaultView?.removeEventListener("blur", onBlur);
     };
     settle();

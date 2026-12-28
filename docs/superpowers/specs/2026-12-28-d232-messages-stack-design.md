@@ -41,7 +41,7 @@ half are equally wide already. One that is taller than the front one is cut off 
 - **By touch, a tap on a message.** It stays open until a tap on it again or anywhere else. **The timers wait meanwhile.** A finger does not hover, so without that a message would leave while it is
   read. A tap on a single toast holds nothing, as D190 decided.
 - **Under a modal dialog nobody can reach the stack, so nothing is behind anything.** It closes to a pile again when the dialog does. Another library's native `<dialog>` counts, where the browser reports that it opened (`toggle`).
-- **A tap inside an iframe** closes the pile where the window loses its focus to the iframe. WebKit reports nothing for a finger there: the pile then waits for the next tap on the page.
+- **A tap inside an iframe** closes the pile where the window loses its focus to the iframe, or the finger is reported over it (Firefox). WebKit reports nothing for a finger there: the pile then waits for the next tap on the page.
 - Timers and the limit are as they were. The pile does not give a covered toast more time; the pointer, the keyboard and a tap do.
 
 #### 4. The order
