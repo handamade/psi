@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { settled } from "./settled";
 
 /** D176 — LongList in an alert: one item and a button, by keyboard, with the
  * layout that jsdom does not have. No screenshots. */
@@ -105,6 +106,8 @@ for (const px of [800, 360]) {
     await expect(more(page)).toBeFocused();
     await expect(more(page)).toHaveAttribute("aria-expanded", "false");
     await expect(region(page)).toHaveCount(0);
+    // The button springs back from its press (D229).
+    await settled(page);
     expect(await layout(page)).toEqual(closed);
   });
 }

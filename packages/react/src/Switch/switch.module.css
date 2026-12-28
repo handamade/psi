@@ -63,8 +63,8 @@
   background: var(--psi-switch-track-bg-checked);
 }
 
-/* Hover (D122): only an enabled, unchecked track; the checked track and the
-   thumb do not change under the pointer. */
+/* Hover (D122): only an enabled, unchecked track; the checked track does not change
+   under the pointer. The thumb leans on both (D240, below). */
 .label:hover .input:not(:checked):not(:disabled) + .track {
   background: var(--psi-switch-track-bg-hover);
 }
@@ -109,12 +109,27 @@
   --_psi-thumb-on: 1;
 }
 
+/* Under the pointer (D240) it leans by half of that, while the switch is still in the
+   state the pointer found it in (Switch.tsx). Not over a link in its label, where a
+   press does not change it. `:hover` too, because no leave comes when the part under
+   the pointer is taken out. `:where`, so that a press wins. */
+:where(.label:hover[data-psi-switch-lean="off"]:not(:has(a:hover))) .input:not(:checked, :disabled) + .track,
+:where(.label:hover[data-psi-switch-lean="on"]:not(:has(a:hover))) .input:checked:not(:disabled) + .track {
+  --_psi-thumb-duration: var(--psi-motion-move-duration);
+  --_psi-thumb-ease: var(--psi-motion-move-ease);
+}
+
 :is(.label:active:not(:has(a:active)) .input, .input:active):not(:disabled) + .track {
   --_psi-thumb-duration: var(--psi-motion-feedback-duration);
   --_psi-thumb-ease: var(--psi-motion-feedback-ease);
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :where(.label:hover[data-psi-switch-lean="off"]:not(:has(a:hover))) .input:not(:checked, :disabled) + .track,
+  :where(.label:hover[data-psi-switch-lean="on"]:not(:has(a:hover))) .input:checked:not(:disabled) + .track {
+    --_psi-thumb-stretch: var(--psi-press-give);
+  }
+
   :is(.label:active:not(:has(a:active)) .input, .input:active):not(:disabled) + .track {
     --_psi-thumb-stretch: calc(var(--psi-press-give) * 2);
   }
@@ -151,6 +166,8 @@
 
 /* tan(atan2(a, b)) is a / b as a number. The corners are narrower by as much as the
    thumb is wider, so its ends stay round. */
+:where(.label:hover[data-psi-switch-lean="off"]:not(:has(a:hover))) .input:not(:checked, :disabled) + .track > .thumb,
+:where(.label:hover[data-psi-switch-lean="on"]:not(:has(a:hover))) .input:checked:not(:disabled) + .track > .thumb,
 :is(.label:active:not(:has(a:active)) .input, .input:active):not(:disabled) + .track > .thumb {
   --_psi-thumb-grown: calc(1 + tan(atan2(var(--_psi-thumb-stretch), 16px)));
   scale: var(--_psi-thumb-grown) 1;
