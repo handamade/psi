@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
 import { placeAtCorner, placeBeside } from "./placeBeside.js";
+import { aimAt, layoutRect } from "./popupOrigin.js";
 
 /** Where a popup sits against its anchor. "-start" and "-end" are logical:
  * "-start" lines the popup up with the anchor's inline-start edge. */
@@ -71,7 +72,7 @@ function placeSide(popover: HTMLElement, anchor: HTMLElement, placement: PopupSi
   const { scrollTop } = popover;
   popover.style.maxBlockSize = "";
   if (alignStart) popover.style.marginTop = "";
-  const { width, height } = popover.getBoundingClientRect();
+  const { width, height } = layoutRect(popover);
   const cs = getComputedStyle(popover);
   const px = (v: string) => Number.parseFloat(v) || 0;
   const doc = anchor.ownerDocument;
@@ -110,7 +111,7 @@ function placeCorner(popover: HTMLElement, anchor: HTMLElement, placement: Popup
   // As in placeSide: measured without the last cap, and its scroll kept.
   const { scrollTop } = popover;
   popover.style.maxBlockSize = "";
-  const { width, height } = popover.getBoundingClientRect();
+  const { width, height } = layoutRect(popover);
   const cs = getComputedStyle(popover);
   const px = (v: string) => Number.parseFloat(v) || 0;
   const doc = anchor.ownerDocument;
@@ -150,6 +151,9 @@ function placeCorner(popover: HTMLElement, anchor: HTMLElement, placement: Popup
  * the popup, so call this after the hook that shows it (`useAnchoredPopup`), and
  * it runs again when the popup or its anchor changes size. Every corner does so
  * since D211; until then only Popover's did.
+ *
+ * It also says where the popup grows from (D231), once it has its place, and again
+ * as it closes: a scroll may have turned it over since.
  *
  * `matchWidth` (D130): `min-inline-size: anchor-size(width)` where
  * `anchor-size()` is supported, the anchor's measured width elsewhere. */
@@ -213,12 +217,18 @@ export function usePopupPlacement({
     };
 
     place();
+    // The anchor is drawn smaller while the panel or the dialog around it opens
+    // (D231): once more when that has its size.
+    let showing = true;
+    const around = anchor.closest<HTMLElement>("[popover], dialog")?.getAnimations?.() ?? [];
+    if (around.length > 0) void Promise.allSettled(around.map((one) => one.finished)).then(() => showing && place());
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", place);
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
     observer?.observe(popover);
     observer?.observe(anchor);
     return () => {
+      showing = false;
       observer?.disconnect();
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
@@ -226,4 +236,14 @@ export function usePopupPlacement({
       for (const [name, value] of before) popover.style.setProperty(name, value);
     };
   }, [open, placement, matchWidth, alignStart, popoverRef, anchorRef]);
+
+  // Last, or the popup would not have its place yet. Its cleanup runs before the
+  // effect that hides the popup.
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    const popover = popoverRef.current;
+    if (!open || !anchor || !popover) return;
+    aimAt(popover, anchor);
+    return () => aimAt(popover, anchor);
+  }, [open, placement, popoverRef, anchorRef]);
 }

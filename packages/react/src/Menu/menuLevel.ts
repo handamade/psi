@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { layoutRect } from "../internal/popup/popupOrigin.js";
 import { isOnTheWay } from "./pointerPath.js";
 
 const MENU = "[data-psi-menu]";
@@ -104,7 +105,7 @@ export function useMenuLevel(open: boolean) {
     if (from.current?.id === openId && submenu) {
       leftAt.current ??= Date.now();
       const left = SUBMENU_REACH_MS - (Date.now() - leftAt.current);
-      if (left > 0 && isOnTheWay(from.current, at, submenu.getBoundingClientRect())) {
+      if (left > 0 && isOnTheWay(from.current, at, layoutRect(submenu))) {
         later(id, left, move);
         return;
       }

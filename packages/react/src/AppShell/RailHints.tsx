@@ -10,9 +10,13 @@ interface Shown {
   key: number;
   anchorRef: RefObject<HTMLElement | null>;
   text: string;
+  /** It is on its way out (D231). */
+  leaving?: boolean;
   /** An `anchor-name` the entry had already, as a menu's trigger does. */
   ownAnchorName: string;
 }
+
+const leave = (now: Shown | null) => (now && !now.leaving ? { ...now, leaving: true } : now);
 
 /** The names of a rail's entries, on hover and on focus (D188). One set of
  * listeners on the sidebar and one popup: the entries are the app's, and
@@ -25,7 +29,7 @@ export function RailHints({ sidebarRef }: { sidebarRef: RefObject<HTMLElement | 
 
   const hide = () => {
     window.clearTimeout(timer.current);
-    setShown(null);
+    setShown(leave);
   };
 
   useEffect(() => {
@@ -35,7 +39,7 @@ export function RailHints({ sidebarRef }: { sidebarRef: RefObject<HTMLElement | 
       window.clearTimeout(timer.current);
       const text = entryName(entry);
       setShown((now) => {
-        if (now?.anchorRef.current === entry) return now;
+        if (now?.anchorRef.current === entry) return now.leaving ? { ...now, leaving: false } : now;
         if (!text) return null;
         counter.current += 1;
         const ownAnchorName = entry.style.getPropertyValue("anchor-name");
@@ -55,7 +59,7 @@ export function RailHints({ sidebarRef }: { sidebarRef: RefObject<HTMLElement | 
     };
     const onLeave = () => {
       window.clearTimeout(timer.current);
-      setShown(null);
+      setShown(leave);
     };
     sidebar.addEventListener("mouseover", onOver);
     sidebar.addEventListener("mouseleave", onLeave);
@@ -72,23 +76,31 @@ export function RailHints({ sidebarRef }: { sidebarRef: RefObject<HTMLElement | 
 
   // The popup names its anchor in the entry's style. Keep a name the entry had,
   // and leave the entry as it was.
+  const { anchorRef, ownAnchorName } = shown ?? {};
   useEffect(() => {
-    const entry = shown?.anchorRef.current;
-    if (!shown || !entry) return;
-    const { ownAnchorName } = shown;
+    const entry = anchorRef?.current;
+    if (!entry) return;
     const hintName = entry.style.getPropertyValue("anchor-name");
     if (ownAnchorName && hintName) entry.style.setProperty("anchor-name", `${ownAnchorName}, ${hintName}`);
     return () => {
       if (ownAnchorName) entry.style.setProperty("anchor-name", ownAnchorName);
       else entry.style.removeProperty("anchor-name");
     };
-  }, [shown]);
+  }, [anchorRef, ownAnchorName]);
 
-  useEscapeToDismiss({ ref: sidebarRef, active: shown !== null, onEscape: hide });
+  useEscapeToDismiss({ ref: sidebarRef, active: shown !== null && !shown.leaving, onEscape: hide });
 
   if (!shown) return null;
   return (
-    <TooltipPopup key={shown.key} decorative anchorRef={shown.anchorRef} placement="end" onDismiss={hide}>
+    <TooltipPopup
+      key={shown.key}
+      open={!shown.leaving}
+      decorative
+      anchorRef={shown.anchorRef}
+      placement="end"
+      onDismiss={hide}
+      onGone={() => setShown((now) => (now?.key === shown.key && now.leaving ? null : now))}
+    >
       {shown.text}
     </TooltipPopup>
   );

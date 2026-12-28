@@ -11,7 +11,11 @@
  * max-height caps a popup's block size; past it the popup scrolls. 320px is
  * about 8.7 rows of 36px, so a cut-off ninth row shows that it scrolls. A
  * length, not a colour: no contrast pair, and no -fg/-bg/-border segment, so
- * the scope gate leaves it unscoped, like --psi-field-stack-max-width (D125). */
+ * the scope gate leaves it unscoped, like --psi-field-stack-max-width (D125).
+ *
+ * open-scale (D231) is the size a popup opens from and closes to, as a share of
+ * its own. 1 leaves only the fade. popup.module.css reads it for every popup of
+ * Psi's; a Tooltip has its own. */
 export const popupVars: Record<string, string> = {
   bg: "var(--psi-surface-bg)",
   fg: "var(--psi-fg-primary)",
@@ -21,4 +25,5 @@ export const popupVars: Record<string, string> = {
   // D161 — a popup floats over content.
   shadow: "var(--psi-shadow-overlay)",
   "max-height": "320px",
+  "open-scale": "0.9",
 };

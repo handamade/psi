@@ -18,6 +18,69 @@
   --_psi-popup-fit-min: calc((100dvh - anchor-size(height)) / 2 - var(--_psi-popup-chrome, 0px) - 1px);
 }
 
+/* ── Opening and closing (D231) ───────────────────────────────────
+   Every popup grows from the corner where it meets its control, which
+   popupOrigin.ts writes as its transform-origin, and closes quicker, with no
+   bounce. A transition, so that a change of mind turns back from where it is.
+   Tooltip sets a size of its own. Nothing here with reduced motion: a popup is
+   there, then gone. */
+@media (prefers-reduced-motion: no-preference) {
+  .popup {
+    --_psi-popup-open-scale: var(--psi-popup-open-scale);
+  }
+
+  .popup:popover-open {
+    transition:
+      opacity var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+      scale var(--psi-motion-settle-duration) var(--psi-motion-settle-ease);
+  }
+
+  @starting-style {
+    .popup:popover-open {
+      opacity: 0;
+      scale: var(--_psi-popup-open-scale);
+    }
+  }
+
+  /* As a Dialog leaves (D201): the browser has closed it already, and only the
+     picture stays, on the top layer (`overlay`) and inert, so no pointer, key or
+     screen reader finds it. A browser that lacks either property closes it at
+     once: off the top layer it would drop behind the page's own header. */
+  @supports (overlay: auto) and (interactivity: inert) {
+    .popup:not([data-open], :popover-open) {
+      interactivity: inert;
+      pointer-events: none;
+      opacity: 0;
+      scale: var(--_psi-popup-open-scale);
+      transition:
+        opacity var(--psi-motion-move-duration) var(--psi-motion-move-ease),
+        scale var(--psi-motion-move-duration) var(--psi-motion-move-ease),
+        display var(--psi-motion-move-duration) var(--psi-motion-move-ease) allow-discrete,
+        overlay var(--psi-motion-move-duration) var(--psi-motion-move-ease) allow-discrete;
+    }
+
+    /* What is still open in it is on the top layer by itself, where the fade
+       does not reach. A popup of Psi's, such as a submenu, goes the same way;
+       another library's goes at once. */
+    .popup:not([data-open], :popover-open) .popup:popover-open {
+      opacity: 0;
+      scale: var(--_psi-popup-open-scale);
+      transition:
+        opacity var(--psi-motion-move-duration) var(--psi-motion-move-ease),
+        scale var(--psi-motion-move-duration) var(--psi-motion-move-ease);
+    }
+
+    .popup:not([data-open], :popover-open) :popover-open:not(.popup) {
+      display: none;
+    }
+
+    /* Its control has gone, and with it the place it stands. */
+    .popup[data-psi-still]:not([data-open], :popover-open) {
+      transition: none;
+    }
+  }
+}
+
 @supports (anchor-name: --x) {
   .popup {
     position: fixed;
