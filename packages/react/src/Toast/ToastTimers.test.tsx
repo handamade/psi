@@ -344,3 +344,91 @@ describe("timers outlive the provider's effects (D190)", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("a pile opened by a tap (D232)", () => {
+  // Where the toasts stand is in apps/storybook/vr/toast-stack.interaction.spec.ts.
+  const tap = (el: Element) => {
+    fireEvent.pointerOver(el, { pointerId: 7, pointerType: "touch" });
+    fireEvent.pointerDown(el, { pointerId: 7, pointerType: "touch" });
+    fireEvent.pointerOut(el, { pointerId: 7, pointerType: "touch", relatedTarget: null });
+    fireEvent.click(el);
+  };
+
+  it("holds the timers until a tap elsewhere", () => {
+    setup();
+    show({ message: "one" });
+    show({ message: "two" });
+    tap(screen.getByText("two"));
+    advance(DAY);
+    expect(shown()).toEqual(["one", "two"]);
+    fireEvent.pointerDown(screen.getByLabelText("elsewhere"), { pointerId: 8, pointerType: "touch" });
+    advance(5000);
+    expect(shown()).toEqual([]);
+  });
+
+  it("holds them until a second tap on the pile", () => {
+    setup();
+    show({ message: "one" });
+    show({ message: "two" });
+    tap(screen.getByText("two"));
+    tap(screen.getByText("one"));
+    advance(5000);
+    expect(shown()).toEqual([]);
+  });
+
+  it("holds nothing once the pile that was tapped is gone, though there is another", () => {
+    setup({ limit: 8 });
+    show({ message: "one" });
+    show({ message: "two" });
+    show({ message: "between", action });
+    const last = [show({ message: "three" }), show({ message: "four" })];
+    tap(screen.getByText("four"));
+    act(() => last.forEach((id) => toast.dismiss(id)));
+    advance(5000);
+    expect(shown()).toEqual(["between"]);
+  });
+
+  it("holds nothing once one toast is left", () => {
+    setup();
+    show({ message: "one" });
+    const two = show({ message: "two" });
+    tap(screen.getByText("two"));
+    act(() => toast.dismiss(two));
+    advance(5000);
+    expect(shown()).toEqual([]);
+  });
+
+  it.each<[string, Omit<ToastProviderProps, "children">, ToastOptions]>([
+    ["a toast alone", {}, { message: "two", variant: "danger" }],
+    ["beside one with an action", {}, { message: "two", action }],
+    ["beside a warning", {}, { message: "two", variant: "warning", duration: null }],
+    ["beside one without a timer", {}, { message: "two", duration: null }],
+    ["beside one for the assertive half", {}, { message: "two", politeness: "assertive", duration: DAY }],
+    ["with `expanded`", { expanded: true }, { message: "two" }],
+  ])("does nothing where there is no pile: %s", (_, props, second) => {
+    setup(props);
+    show({ message: "one" });
+    show(second);
+    tap(screen.getByText("one"));
+    advance(5000);
+    expect(shown()).not.toContain("one");
+  });
+
+  it("leaves a tap on a button in the pile to the button", () => {
+    setup();
+    show({ message: "one" });
+    show({ message: "two" });
+    tap(screen.getAllByRole("button", { name: "Dismiss notification" })[1]!);
+    expect(shown()).toEqual(["one"]);
+    advance(5000);
+    expect(shown()).toEqual([]);
+  });
+});
+
+it("leaves nothing of a closed toast in a page that cannot animate (D232)", () => {
+  setup();
+  const id = show({ message: "one" });
+  act(() => toast.dismiss(id));
+  expect(screen.queryByText("one")).toBeNull();
+  expect(document.querySelector("[data-psi-toast-leaving]")).toBeNull();
+});

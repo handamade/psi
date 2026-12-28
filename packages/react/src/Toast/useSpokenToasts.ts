@@ -6,6 +6,7 @@ import { spokenText } from "../internal/announcer/spokenText.js";
 import { useLiveRegions } from "../internal/announcer/useLiveRegions.js";
 import type { LineOptions } from "../internal/announcer/useLiveRegions.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
+import { LEAVING } from "./stack.js";
 
 const ITEMS = "[data-psi-toast], [data-psi-announcement]";
 
@@ -52,6 +53,7 @@ export function useSpokenToasts(regionRef: RefObject<HTMLElement | null>): { liv
     const known = new Map<Node, string>();
     const read = (added: Node[], onNew: (item: Node, text: string, politeness: "polite" | "assertive") => void) => {
       for (const wrapper of root.children) {
+        if (wrapper.hasAttribute(LEAVING)) continue; // a picture of a toast that has gone (D232)
         // ToastRegion's two wrappers: polite, then assertive.
         const politeness = wrapper === root.lastElementChild ? "assertive" : "polite";
         for (const item of itemsIn(wrapper)) {
