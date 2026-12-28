@@ -191,12 +191,12 @@ test("errors past the limit all show, and a wheel over one reaches the rest @int
   expect(await inWindow()).toBeLessThan(20);
 
   // By wheel, over a toast.
-  const last = toasts(page).first(); // the oldest is at the bottom
+  const last = toasts(page).first(); // the oldest is at the top
   await expect(last).not.toBeInViewport();
   await page.mouse.move(900, 400);
   // As often as it takes: WebKit makes one turn of several quick ones.
   await expect(async () => {
-    await page.mouse.wheel(0, 600);
+    await page.mouse.wheel(0, -600);
     await expect(last).toBeInViewport({ ratio: 1, timeout: 250 });
   }).toPass({ timeout: 10_000 });
 });
