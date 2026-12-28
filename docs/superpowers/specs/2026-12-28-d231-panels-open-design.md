@@ -51,8 +51,8 @@ shown and placed and before it is painted, and writes `transform-origin` (`inter
 #### 5. Measuring
 
 A panel is drawn smaller than it is while it opens, so nothing may measure its drawn box. The script that places popups below the anchor floor, and the path into a submenu, now
-work out the size without the scale. Chromium 149 gives the unscaled box anyway at
-the very start, and for the whole movement of a panel that a CSS fallback placed, although it draws it right, so `offsetWidth` says which of the two a box is. A panel placed by script inside
+work out the size without the scale. Of a panel that a CSS fallback placed, neither the box nor the style can be believed while it moves, although the picture is right: Chromium 149 gives
+the box without the scale, and Firefox 162 a scaled box with a style that says `scale: none`, `opacity: 1` and the last corner. So the scale is the box against `offsetWidth`, which nothing scales. A panel placed by script inside
 another that is still growing is placed once more when that one has its size. CSS anchor positioning places the panel by its own box, which a scale does not change. The rows of a long `Combobox` already divide the scale out (D221).
 
 #### 6. What a closing panel holds is out of reach
@@ -91,4 +91,4 @@ The press itself takes under 1ms in both. The page alone differs by 55ms from ru
 - Unit: the origin for each side and corner; the size without the scale; the tooltip's leaving and the quick change.
 - `popup-motion.interaction.spec.ts` in Chromium, Firefox and WebKit.
 - The specs that measure a panel wait until it stands still (`vr/settled.ts`).
-- `vr`: a panel at rest is the same picture, with one known exception. Where a hint stands at a fraction of a pixel, Chromium keeps the rounding of the last frame that was scaled until the hint is laid out again, so its edge can differ by one pixel. With reduced motion, or an open scale of `1`, the picture is the old one. A changed baseline of a hint is accepted for this reason only.
+- `vr`: a panel at rest is the same picture, with one known exception. Where a hint stands at a fraction of a pixel, Chromium keeps the rounding of the last frame that was scaled until the hint is laid out again, so its edge can differ by one pixel, or the smoothing of its letters (the two pictures of `tooltip--in-a-scrolling-box`: same place, same size). With reduced motion, or an open scale of `1`, the picture is the old one. A changed baseline of a hint is accepted for this reason only.

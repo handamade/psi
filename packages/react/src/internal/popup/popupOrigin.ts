@@ -27,22 +27,34 @@ function originAlong(start: number, end: number, controlStart: number, controlEn
 export const originBeside = (panel: Box, control: Box): string =>
   `${originAlong(panel.left, panel.right, control.left, control.right)} ${originAlong(panel.top, panel.bottom, control.top, control.bottom)}`;
 
+/** The corner `el` is drawn from, in px. Its own style first: Firefox goes on
+ * answering with the last one for a panel that a CSS fallback placed. */
+function drawnFrom(el: HTMLElement): [number, number] {
+  const parts = (el.style.transformOrigin || getComputedStyle(el).transformOrigin).split(" ");
+  const along = (part = "", size: number) => ((Number.parseFloat(part) || 0) * (part.endsWith("%") ? size : 100)) / 100;
+  return [along(parts[0], el.offsetWidth), along(parts[1], el.offsetHeight)];
+}
+
 /** The box of a panel as it is laid out, not as it is drawn while it opens or
  * closes, when it is smaller (D231).
  *
- * Chromium can give the box without the scale although the style names one: at the
- * very start, and for the whole movement of a panel that one of CSS's fallbacks
- * placed (measured in Chromium 149; the picture is right). So `offsetWidth`, which
- * no scale changes but which is rounded, says which of the two this is. */
+ * For a panel that one of CSS's fallbacks placed, the box and the style can
+ * disagree about the scale, and each browser is wrong its own way (the picture is
+ * right). Chromium 149 gives the box without the scale that the style names;
+ * Firefox 162 gives a scaled box and a style that names none. So the scale is the
+ * box against `offsetWidth`, which nothing scales. That one is rounded, so the
+ * style's own number is taken where it is as good. */
 export function layoutRect(el: HTMLElement): Box {
   const { left, top, width, height, right, bottom } = el.getBoundingClientRect();
   const drawn = { left, top, right, bottom, width, height };
-  const style = getComputedStyle(el);
-  const scale = Number.parseFloat(style.scale);
-  if (!(scale > 0) || scale === 1) return drawn;
-  const ratio = width > height ? width / el.offsetWidth : height / el.offsetHeight;
-  if (Math.abs(ratio - 1) <= Math.abs(ratio - scale)) return drawn;
-  const [x = 0, y = 0] = style.transformOrigin.split(" ").map((part) => Number.parseFloat(part) || 0);
+  const [size, laidOut] = width > height ? [width, el.offsetWidth] : [height, el.offsetHeight];
+  if (size === 0 || laidOut === 0) return drawn;
+  const ratio = size / laidOut;
+  const isAbout = (scale: number) => Math.abs(ratio - scale) <= 1 / laidOut;
+  if (isAbout(1)) return drawn;
+  const named = Number.parseFloat(getComputedStyle(el).scale);
+  const scale = isAbout(named) ? named : ratio;
+  const [x, y] = drawnFrom(el);
   const at = { left: left - x * (1 - scale), top: top - y * (1 - scale), width: width / scale, height: height / scale };
   return { ...at, right: at.left + at.width, bottom: at.top + at.height };
 }

@@ -25,11 +25,14 @@ const slow = (page: Page, open = "4s", close = "4s") =>
       --psi-motion-move-duration: ${close}; --psi-motion-move-ease: linear; }`,
   });
 
-/** What is drawn of a popup, at `at` ms of its movement when that is given. Its
- * size is no help: of a panel that turned over, Chromium gives the box without the
- * scale until the movement ends, although it draws it smaller. Its corner holds. */
+/** What is drawn of a popup, at `at` ms of its movement when that is given.
+ *
+ * Of a panel that turned over, each browser hides the scale in another place while
+ * it moves: Chromium's box is without it, Firefox's style names none, nor the
+ * opacity. So it is read from the box in Firefox, and from the style elsewhere. The
+ * corner holds in all. */
 const look = (page: Page, selector: string, at?: number) =>
-  page.locator(selector).first().evaluate((el, at) => {
+  page.locator(selector).first().evaluate((el, { at, byBox }) => {
     const running = el.getAnimations();
     if (at !== undefined) for (const a of running) { a.pause(); a.currentTime = at; }
     const style = getComputedStyle(el);
@@ -40,11 +43,15 @@ const look = (page: Page, selector: string, at?: number) =>
       moving: running.length > 0,
       display: style.display,
       opacity: one(Number(style.opacity)),
-      scale: style.scale === "none" ? 1 : one(Number.parseFloat(style.scale)),
-      origin: (el as HTMLElement).style.transformOrigin,
+      scale:
+        byBox && b.width > 0 ? one(b.width / (el as HTMLElement).offsetWidth)
+        : style.scale === "none" ? 1
+        : one(Number.parseFloat(style.scale)),
+      // Firefox writes the depth too.
+      origin: (el as HTMLElement).style.transformOrigin.split(" ").slice(0, 2).join(" "),
       left: b.left, top: b.top, right: b.right, bottom: b.bottom,
     };
-  }, at);
+  }, { at, byBox: engine() === "firefox" });
 
 const MENU = "[data-psi-menu]:not([data-psi-submenu])";
 const SUBMENU = "[data-psi-submenu]:popover-open";
@@ -88,7 +95,9 @@ for (const floor of ["with CSS anchors", "without them"]) {
         await slow(page);
         await button.click();
         const start = await look(page, PANEL, 0);
-        expect(start).toMatchObject({ open: true, opacity: 0, scale: 0.9, origin });
+        expect(start).toMatchObject({ open: true, scale: 0.9, origin });
+        const untold = engine() === "firefox" && floor === "with CSS anchors" && where.includes("turned over");
+        if (!untold) expect(start.opacity).toBe(0);
         const [x, y] = origin.split(" ");
         const sideX = x === "0%" ? "left" : "right";
         const sideY = y === "0%" ? "top" : "bottom";

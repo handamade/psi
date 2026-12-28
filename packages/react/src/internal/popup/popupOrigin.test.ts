@@ -51,9 +51,20 @@ describe("layoutRect (D231)", () => {
     expect(layoutRect(panel(box(300, 236, 200.4, 100), "0.9", "100px 50px"))).toEqual(box(300, 236, 200.4, 100));
   });
 
-  it("is the drawn box when nothing scales it", () => {
-    expect(layoutRect(panel(box(1, 2, 3, 4), "none", "0px 0px"))).toEqual(box(1, 2, 3, 4));
+  it("knows a scaled box whose style names no scale and the last corner, as Firefox's of a flipped panel", () => {
+    const el = panel(box(320, 246, 180, 90), "none", "0px 0px");
+    el.style.transformOrigin = "100% 100%";
+    const rect = layoutRect(el);
+    for (const [key, value] of Object.entries(box(300, 236, 200, 100))) expect(rect[key as "left"]).toBeCloseTo(value, 6);
+    // A corner in px, beside one in percent.
+    el.style.transformOrigin = "200px 100%";
+    expect(layoutRect(el).left).toBeCloseTo(300, 6);
+  });
+
+  it("is the drawn box when nothing scales it, or there is no layout", () => {
+    expect(layoutRect(panel(box(1, 2, 200, 100), "none", "0px 0px"))).toEqual(box(1, 2, 200, 100));
     expect(layoutRect(panel(box(1, 2, 0, 0), "0", "0px 0px"))).toEqual(box(1, 2, 0, 0));
+    expect(layoutRect(panel(box(1, 2, 3, 4), "none", "0px 0px", { width: 0, height: 0 }))).toEqual(box(1, 2, 3, 4));
   });
 });
 
