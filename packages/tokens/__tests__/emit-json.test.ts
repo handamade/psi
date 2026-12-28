@@ -24,11 +24,13 @@ describe("emitResolvedJSON (D46 scopes)", () => {
       durationToken: "--psi-motion-move-duration",
       easeToken: "--psi-motion-move-ease",
     });
-    expect(Object.keys(json.scales.motion.presets)).toEqual(["feedback", "move", "emphasis"]);
+    expect(Object.keys(json.scales.motion.presets)).toEqual(["feedback", "move", "emphasis", "settle"]);
   });
   it("scales carry the focus ring (D82)", () => {
     expect(json.scales.focusRing).toEqual({ width: 2, offset: 2, offsetInset: -2 });
     expect(json.scales.borderWidth).toBe(1); // D157
     expect(json.scales.disabledOpacity).toBe(0.4); // D215
+    expect(json.scales.motion.pressGive).toBe(2); // D229
+    expect(json.scales.motion.springs.spring).toEqual({ stiffness: 420, damping: 29.4, fallback: "soft" });
   });
 });

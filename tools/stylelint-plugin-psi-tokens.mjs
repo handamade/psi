@@ -6,8 +6,9 @@ import { dirname, join } from "node:path";
 const ruleName = "psi/component-tokens-only";
 // border-width (D157) is named whole: the rest of --psi-border-* are colours.
 // transparent (D189) is no paint, for any colour property.
-// disabled-opacity (D215) is one number for every faded control.
-const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z|focus-ring)-|(?:border-width|disabled-opacity|transparent)$)/;
+// disabled-opacity (D215) is one number for every faded control, press-give (D229)
+// one distance for every press.
+const ALLOWED_GLOBAL = /^--psi-(?:(?:space|size|radius|text|font|duration|ease|motion|z|focus-ring)-|(?:border-width|disabled-opacity|transparent|press-give)$)/;
 // componentName derived from filename: button.module.css → button; icon-button → button (declared alias)
 const ALIASES = { "icon-button": "button", "field-stack": "field" };
 
@@ -45,7 +46,7 @@ function literalColour(value) {
   if (fn) return fn[0];
   const hex = v.match(HEX_COLOUR);
   if (hex) return hex[0];
-  for (const word of v.match(/[a-z]+/gi) ?? []) if (NAMED_COLOURS.has(word.toLowerCase())) return word;
+  for (const word of v.match(/[a-z]+(?![a-z]*\()/gi) ?? []) if (NAMED_COLOURS.has(word.toLowerCase())) return word;
   return undefined;
 }
 
@@ -167,7 +168,7 @@ const motionRule = (enabled) => (root, result) => {
     if (raw) {
       stylelint.utils.report({
         ruleName: motionRuleName, result, node: decl,
-        message: `${raw[1]} in "${decl.prop}" — bind a --psi-motion-* preset (feedback, move, emphasis), not the raw scale (psi/motion-presets, D141)`,
+        message: `${raw[1]} in "${decl.prop}" — bind a --psi-motion-* preset (feedback, move, emphasis, settle), not the raw scale (psi/motion-presets, D141)`,
       });
     }
   });

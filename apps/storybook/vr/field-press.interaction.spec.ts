@@ -103,7 +103,9 @@ test("while the button is down the field is marked and nothing moves; the error 
   await expect(field.getByText("In euros")).toBeVisible();
   await expect(error).toHaveCount(0);
   await expect(amount).toHaveAccessibleDescription("In euros");
-  expect(await send.boundingBox()).toEqual(before);
+  // Its middle: a held button is drawn a little smaller (D229).
+  const held = (await send.boundingBox())!;
+  expect(held.y + held.height / 2).toBeCloseTo(before.y + before.height / 2, 1);
   await page.mouse.up();
   await expect(error).toHaveText(LONG);
   await expect(amount).toHaveAccessibleDescription(LONG);

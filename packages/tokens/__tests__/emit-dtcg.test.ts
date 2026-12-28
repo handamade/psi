@@ -110,7 +110,7 @@ describe("emitDTCG", () => {
       duration: { $type: "duration", $value: "{duration.200}" },
       ease: { $type: "string", $value: "{easing.soft}" },
     });
-    expect(Object.keys(parsed.motion)).toEqual(["feedback", "move", "emphasis"]);
+    expect(Object.keys(parsed.motion)).toEqual(["feedback", "move", "emphasis", "settle"]);
   });
 
   it("scoped tokens carry $extensions.psi.scopes (D46)", () => {

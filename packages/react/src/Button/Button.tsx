@@ -9,6 +9,8 @@ import type {
 import { useBusy } from "../Spinner/useBusy.js";
 import { useLinkHref } from "../internal/useLinkHref.js";
 import { blockPress, isAriaDisabled, pressOnEnter } from "../internal/blockedPress.js";
+import { pressOnPointer, pressOnSpace } from "../internal/press/press.js";
+import press from "../internal/press/press.module.css";
 import styles from "./button.module.css";
 
 type Variant =
@@ -59,6 +61,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    *  follow live data, such as a price, set `--psi-motion-feedback-duration: 0s`
    *  on the button or on the element around the live content: each update
    *  otherwise starts a transition. The hover fade goes with it (D179).
+   *  Changed in 0.51.0: every variant but `buy` and `sell` gives a little while it
+   *  is held, 2px a side, and springs back (D229). `--psi-press-give: 0px` on it,
+   *  around it or in a theme turns that off.
    *  @default "neutral" */
   variant?: Variant;
   /** Height in px (24 | 32 | 40 | 48). Without it, 32, or 24 under data-psi-density="compact" (D174). @default 32 */
@@ -145,13 +150,18 @@ export function Button({
   children,
   className,
   onClick,
+  onPointerDown,
+  onKeyDown,
   ref,
   ...rest
 }: ButtonProps) {
   const blocked = busy || isAriaDisabled(ariaDisabled);
   const liveHref = useLinkHref(href, blocked);
   const { loader, describedBy } = useBusy(busy, ariaDescribedBy);
+  // Buy and sell change colour only (D229): a price should not move.
+  const gives = !blocked && variant !== "buy" && variant !== "sell";
   const cls = [
+    press.press,
     styles.button,
     variantClass[variant],
     size === undefined ? styles.sizeDefault : sizeClass[size],
@@ -187,7 +197,7 @@ export function Button({
   );
 
   if (href !== undefined) {
-    const anchorRest = rest as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
+    const anchorRest = { ...rest, onPointerDown, onKeyDown } as unknown as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
       <a
         ref={ref as Ref<HTMLAnchorElement>}
@@ -214,6 +224,7 @@ export function Button({
               : (onClick as unknown as MouseEventHandler<HTMLAnchorElement>)
         }
         {...anchorRest}
+        onPointerDown={gives ? pressOnPointer(anchorRest.onPointerDown) : anchorRest.onPointerDown}
         onKeyDown={liveHref === undefined && !disabled ? pressOnEnter(anchorRest.onKeyDown) : anchorRest.onKeyDown}
       >
         {content}
@@ -231,6 +242,8 @@ export function Button({
       aria-describedby={describedBy}
       onClick={blocked ? blockPress : onClick}
       {...rest}
+      onPointerDown={gives ? pressOnPointer(onPointerDown) : onPointerDown}
+      onKeyDown={gives ? pressOnSpace(onKeyDown) : onKeyDown}
     >
       {content}
     </button>

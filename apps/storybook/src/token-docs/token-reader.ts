@@ -59,7 +59,11 @@ interface ResolvedTheme {
     space: number[];
     size: number[];
     radius: number[];
-    motion: { durations: number[]; easings: Record<string, string> };
+    motion: {
+      durations: number[];
+      easings: Record<string, string>;
+      springs: Record<string, { stiffness: number; damping: number }>;
+    };
     layout: { breakpoints: Record<string, number>; container: Record<string, number>; zIndex: Record<string, number> };
   };
 }

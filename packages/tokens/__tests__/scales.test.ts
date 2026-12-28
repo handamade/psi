@@ -55,7 +55,7 @@ describe("scales", () => {
       expect(css).toContain("--psi-ease-soft: cubic-bezier(0.2, 0.6, 0.2, 1);");
     });
 
-    it("names three presets by intent, each a scale step and a scale easing (D141)", () => {
+    it("names four presets by intent, each a scale step and a scale easing (D141)", () => {
       const pairs = Object.fromEntries(
         Object.entries(motionPresets).map(([name, p]) => [name, { duration: p.duration, ease: p.ease }]),
       );
@@ -63,6 +63,7 @@ describe("scales", () => {
         feedback: { duration: 150, ease: "standard" },
         move: { duration: 200, ease: "soft" },
         emphasis: { duration: 350, ease: "standard" },
+        settle: { duration: 350, ease: "spring" },
       });
       for (const p of Object.values(motionPresets)) {
         expect(p.intent.length).toBeGreaterThan(20);
@@ -80,6 +81,8 @@ describe("scales", () => {
         "    --psi-motion-move-ease: var(--psi-ease-soft);",
         "    --psi-motion-emphasis-duration: var(--psi-duration-350);",
         "    --psi-motion-emphasis-ease: var(--psi-ease-standard);",
+        "    --psi-motion-settle-duration: var(--psi-duration-350);",
+        "    --psi-motion-settle-ease: var(--psi-ease-spring);",
       ].join("\n");
       expect(css).toContain(block);
       expect(css.indexOf("--psi-motion-feedback-duration")).toBeGreaterThan(css.indexOf("--psi-ease-soft:"));

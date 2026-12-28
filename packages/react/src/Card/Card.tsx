@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { HTMLAttributes, ReactNode, Ref } from "react";
+import type { HTMLAttributes, ReactNode, Ref, SyntheticEvent } from "react";
 import { IconCheck } from "../icons/IconCheck.js";
+import { startPress } from "../internal/press/press.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { CardContext } from "./CardContext.js";
 import styles from "./card.module.css";
@@ -51,10 +52,21 @@ const SAYS_SELECTED = [
   '[aria-selected="true"]',
 ].join(",");
 
+/** Whether a press on `target` is a press on the card as a whole: on its
+ * CardAction, and not on another control or on a card inside this one. */
+const pressesCard = (card: HTMLElement, { target }: SyntheticEvent) => {
+  const action = target instanceof Element ? target.closest(`.${styles.action}`) : null;
+  return action !== null && action.closest(`.${styles.card}`) === card;
+};
+
 /** Content container with an optional edge-to-edge media slot; `stacked`
  * (media above body) or `featured` (media beside body) layout. For cards of one
  * width, put them in a `Grid`. A `CardAction` around the title makes the whole
- * card one link or button; `selected` shows that it is chosen (D206). */
+ * card one link or button; `selected` shows that it is chosen (D206).
+ *
+ * Changed in 0.51.0: a card with a `CardAction` gives a little while that is held, 2px a
+ * side, and springs back (D229). `--psi-press-give: 0px` on it, around it or in a theme
+ * turns that off. */
 export function Card({
   variant = "stacked",
   media,
@@ -64,6 +76,8 @@ export function Card({
   selectedMark = true,
   className,
   children,
+  onPointerDown,
+  onKeyDown,
   ref,
   ...rest
 }: CardProps) {
@@ -103,7 +117,20 @@ export function Card({
   );
 
   return (
-    <div ref={setRef} className={cls} {...rest}>
+    <div
+      ref={setRef}
+      className={cls}
+      {...rest}
+      // Here and not on the CardAction, which may be a router's link of the app's own.
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        if (pressesCard(event.currentTarget, event)) startPress(event.currentTarget, event);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.key === " " && pressesCard(event.currentTarget, event)) startPress(event.currentTarget);
+      }}
+    >
       <CardContext.Provider value={context}>
         {/* A container query cannot style the element it measures. */}
         {variant === "featured" ? <div className={styles.layout}>{parts}</div> : parts}
