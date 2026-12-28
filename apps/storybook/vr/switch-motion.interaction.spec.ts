@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 /** D229: the thumb travels with `translate`, lands on the spring and stretches
- * while it is held. Places are in px from the track's left edge. */
+ * while it is held. D240: under the pointer it leans by half of that. Places are in px
+ * from the track's left edge. */
 
 test.describe.configure({ mode: "parallel" });
 
@@ -150,4 +151,130 @@ test("a bare 0 for the give is 0px: the thumb of a held switch stays @interactio
   await page.waitForTimeout(200);
   expect(await thumb(page, "On")).toEqual(ON);
   await page.mouse.up();
+});
+
+async function hover(page: Page, name: string) {
+  const box = (await label(page, name).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+}
+const away = (page: Page) => page.mouse.move(1, 1);
+
+for (const dir of ["ltr", "rtl"] as const) {
+  const at = (place: { left: number; right: number }) => (dir === "ltr" ? place : mirror(place));
+
+  test(`under the pointer it leans half as far, and the press takes it on, ${dir} @interaction`, async ({ page }) => {
+    await open(page, dir);
+    await hover(page, "Off");
+    await expect.poll(() => thumb(page, "Off")).toEqual(at({ left: 2, right: 20 }));
+    await page.mouse.down();
+    await expect.poll(() => thumb(page, "Off")).toEqual(at({ left: 2, right: 22 }));
+    await page.mouse.up();
+    await still(page);
+    // Round, though the pointer is still there.
+    expect(await thumb(page, "Off")).toEqual(at(ON));
+    await away(page);
+    await still(page);
+    expect(await thumb(page, "Off")).toEqual(at(ON));
+    await hover(page, "Off");
+    await expect.poll(() => thumb(page, "Off")).toEqual(at({ left: 16, right: 34 }));
+    await away(page);
+    await expect.poll(() => thumb(page, "Off")).toEqual(at(ON));
+  });
+}
+
+test("it leans in without passing its place, and nothing asks for a layout @interaction", async ({ page }) => {
+  await open(page);
+  const part = label(page, "On").locator("[aria-hidden] > span");
+  await part.evaluate((el) => el.addEventListener("transitionrun", () => el.getAnimations().forEach((a) => a.pause())));
+  await hover(page, "On");
+  const run = await part.evaluate(async (el) => {
+    while (el.getAnimations().length === 0) await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const moves = el.getAnimations() as CSSTransition[];
+    const track = el.parentElement!.getBoundingClientRect().left;
+    const places: { left: number; right: number }[] = [];
+    for (let t = 0; t <= 200; t += 5) {
+      for (const move of moves) move.currentTime = t;
+      const box = el.getBoundingClientRect();
+      places.push({ left: box.left - track, right: box.right - track });
+    }
+    return { places, moved: moves.map((move) => move.transitionProperty) };
+  });
+  expect(run.moved.filter((p) => !/^(translate|scale|border-.*-radius)$/.test(p))).toEqual([]);
+  expect(Math.min(...run.places.map((p) => p.left))).toBeGreaterThan(15.95);
+  expect(run.places.at(-1)!.left).toBeCloseTo(16, 1);
+  // The edge it stands on stays.
+  for (const { right } of run.places) expect(right).toBeCloseTo(34, 1);
+});
+
+test("changed by a key under the pointer, it lands round @interaction", async ({ page }) => {
+  await open(page);
+  await hover(page, "Off");
+  await expect.poll(() => thumb(page, "Off")).toEqual({ left: 2, right: 20 });
+  const input = label(page, "Off").getByRole("switch");
+  await input.focus();
+  await page.keyboard.press("Space");
+  await expect(input).toBeChecked();
+  await still(page);
+  expect(await thumb(page, "Off")).toEqual(ON);
+});
+
+test("over a link in its label it does not lean @interaction", async ({ page }) => {
+  await open(page);
+  await label(page, "Off").evaluate((el) => {
+    const link = Object.assign(document.createElement("a"), { href: "#terms", textContent: "Terms" });
+    el.lastElementChild!.append(" ", link);
+  });
+  const row = page.locator("label").filter({ has: page.getByRole("link", { name: "Terms" }) });
+  await row.getByRole("link").hover();
+  await page.waitForTimeout(300);
+  const width = () => row.locator("[aria-hidden] > span").evaluate((el) => Math.round(el.getBoundingClientRect().width * 100) / 100);
+  expect(await width()).toBe(16);
+  await row.locator("[aria-hidden]").hover();
+  await expect.poll(width).toBe(18);
+});
+
+test("when what was under the pointer is taken out, it does not stay leaning @interaction", async ({ page }) => {
+  await open(page);
+  // The browser then never says that the pointer left.
+  const more = await label(page, "Off").evaluateHandle((el) => {
+    const part = document.createElement("span");
+    part.style.cssText = "display:inline-block;inline-size:120px;block-size:20px";
+    el.lastElementChild!.append(part);
+    return part;
+  });
+  await more.hover();
+  await expect.poll(() => thumb(page, "Off")).toEqual({ left: 2, right: 20 });
+  await more.evaluate((el) => el.remove());
+  await away(page);
+  await expect.poll(() => thumb(page, "Off")).toEqual(OFF);
+});
+
+test("disabled, with reduced motion or with no give, it does not lean @interaction", async ({ page }) => {
+  await open(page);
+  await hover(page, "Disabled off");
+  await page.waitForTimeout(300);
+  expect(await thumb(page, "Disabled off")).toEqual(OFF);
+  await page.evaluate(() => document.documentElement.style.setProperty("--psi-press-give", "0px"));
+  await hover(page, "Off");
+  await page.waitForTimeout(300);
+  expect(await thumb(page, "Off")).toEqual(OFF);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await away(page);
+  await hover(page, "Off");
+  await page.waitForTimeout(100);
+  expect(await thumb(page, "Off")).toEqual(OFF);
+});
+
+test("a tap does not leave it leaning @interaction", async ({ browser, browserName, baseURL }) => {
+  test.skip(browserName === "firefox", "Playwright's Firefox has no touch");
+  const context = await browser.newContext({ hasTouch: true, baseURL });
+  const page = await context.newPage();
+  await open(page);
+  await label(page, "Off").tap();
+  await expect(label(page, "Off").getByRole("switch")).toBeChecked();
+  // The tap holds it for a moment.
+  await expect.poll(() => thumb(page, "Off")).toEqual(ON);
+  await context.close();
 });

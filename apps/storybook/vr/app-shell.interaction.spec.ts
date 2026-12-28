@@ -509,6 +509,8 @@ test("the brand keeps its place when the sidebar closes, so the toggle does not 
   const before = await button.boundingBox();
   await button.click();
   await expect(page.locator("#sidebar")).toBeHidden();
+  // The button springs back from its press (D229).
+  await settled(page);
   expect(await button.boundingBox()).toEqual(before);
 });
 
