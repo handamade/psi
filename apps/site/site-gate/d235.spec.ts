@@ -68,6 +68,29 @@ test.describe("a theme arrives like light", () => {
     expect(await stored()).toBe("light");
   });
 
+  test("the new colours are whole from the first frame, and the old ones when it is turned back", async ({ page }) => {
+    await page.addInitScript(() => {
+      const fading: string[] = [];
+      Object.assign(window, { fading });
+      new MutationObserver(() => {
+        const n = document.getAnimations().filter((a) => a instanceof CSSTransition && /color/.test(a.transitionProperty)).length;
+        fading.push(`${document.documentElement.dataset.psiTheme} ${n}`);
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-psi-theme"] });
+    });
+    await page.goto(`${BASE}/docs/components/button/`, { waitUntil: "networkidle" });
+    await slowly(page);
+    const button = page.locator("header.site-header").getByRole("button", { name: /^Colour mode/ });
+    await page.evaluate("fading.length = 0");
+    await pick(page, "system", "Dark");
+    await expect.poll(async () => (await circle(page))?.rate).toBe(1);
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitemradio", { name: "Light" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(root(page)).toHaveAttribute("data-psi-theme", "light", { timeout: 10_000 });
+    expect(await page.evaluate("fading")).toEqual(["dark 0", "light 0"]);
+  });
+
   test("a press anywhere else ends it, and is not lost", async ({ page }) => {
     await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
     await slowly(page);

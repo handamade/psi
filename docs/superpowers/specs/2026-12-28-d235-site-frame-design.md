@@ -25,7 +25,7 @@ the scope on 2026-12-28 from a playable mock. The defaults below are this spec's
 
 1. **A change of mode spreads as a circle from the button that was pressed**: the header's colour-mode button (its menu is closed by then),
    the segment pressed in the Menu drawer, and `derive` and `reset` in the theme console. It is a same-document view transition, over `--psi-duration-600`
-   with `--psi-ease-soft`.
+   with `--psi-ease-soft`. The new colours stand whole in it from the first frame: the page and its controls fade a change of colour over 0.15 to 0.2 s, which made the circle grey.
 2. **It changes at once** where the browser has no view transitions, under `prefers-reduced-motion`, and when nobody pressed anything: the
    system's own switch to dark.
 3. **The page can be used while it runs.** The browser shows a picture of the page meanwhile, and gives every press to `<html>` (measured in Chromium and WebKit;

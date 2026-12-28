@@ -56,6 +56,16 @@ function onPress(event: PointerEvent): void {
   addEventListener("pointercancel", done, { once: true });
 }
 
+/** Paints, with the new colours whole: the page and its controls fade a change of colour, and in the circle
+ * that fade would be seen as a grey page. */
+function paintWhole(paint: () => void): void {
+  flushSync(paint);
+  const frames = [...document.querySelectorAll<HTMLIFrameElement>("iframe[data-follows-page]")];
+  for (const page of [document, ...frames.map((f) => f.contentDocument)]) {
+    for (const a of page?.getAnimations() ?? []) if ("transitionProperty" in a) a.finish();
+  }
+}
+
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Ends what is running, at once, on the page the visitor chose last. */
@@ -64,7 +74,7 @@ export function settleSpread(): void {
   running = null;
   if (!was) return;
   removeEventListener("pointerdown", onPress, true);
-  was.back?.();
+  if (was.back) paintWhole(was.back);
   was.transition.skipTransition();
 }
 
@@ -100,7 +110,7 @@ export function spread(from: Element | null | undefined, paint: () => void, turn
     return;
   }
   aim(from);
-  const transition = document.startViewTransition(() => flushSync(paint));
+  const transition = document.startViewTransition(() => paintWhole(paint));
   const own: Running = { transition, turn, source: from.closest("[role=radiogroup]") ?? from };
   running = own;
   addEventListener("pointerdown", onPress, true);
