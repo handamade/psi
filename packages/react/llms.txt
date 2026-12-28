@@ -1,6 +1,6 @@
 # @handamade/psi-react
 
-95 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop. Charts are not here: BarChart, LineChart, CandlestickChart, Sparkline, Stat and ChartTable come from @handamade/psi-charts (see packages/charts/llms.txt).
+96 React 19 components consuming @handamade/psi-tokens. Zero runtime deps, CSS Modules, ref-as-prop. Charts are not here: BarChart, LineChart, CandlestickChart, Sparkline, Stat and ChartTable come from @handamade/psi-charts (see packages/charts/llms.txt).
 
 ## Machine-readable artifacts
 - dist/manifest.json: full component/prop inventory with types and defaults
@@ -197,6 +197,11 @@
 - `<Price value="1.08512" decimals={5} />` draws a market price: the two pip digits large, the last one raised, the rest small. A screen reader hears one plain number. Never cut a price into spans yourself. In a table's column use `useFormat` and `TableCell`. In a `buy` or `sell` button the two pip digits are in the page's text colour (D239, new in 0.51.0); `pipColor="price"` puts them back in the label's.
 - It never rounds: zeros are added up to `decimals`, and extra decimals are shown and warn in development, so round first. A string keeps every digit. `pipDecimals` moves the large digits; by default they end at the last even place (5 and 4 decimals: 4; 3 and 2: 2). The locale is `PsiProvider formats`.
 - `move="up" | "down"` adds a triangle and the market's colour; `null` keeps its room, so pass `null`, not nothing, before the first move. `stale` is for a price out of date. `null` as the value shows "—" and says "No price". `size={18|24|30}` is the large digits' px. It is never a live region.
+
+## RollingFigure (D233, new in 0.51.0)
+- `<Text size={24} weight="medium"><RollingFigure value={total} format={{ kind: "money", currency: "EUR" }} /></Text>` is a number whose digits turn to the new one when `value` changes: a total, a headline figure on a dashboard. `format` is a `useFormat` format (money in minor units, percent in points), `{ kind: "count" }` by default, in the language of `PsiProvider formats`. It is text: size, weight and colour come from around it.
+- Not for a live price, a table that updates by itself, a timer or a number someone types: use `Price`, `useFormat` or plain text there. Do not animate a number yourself.
+- The new number is there at once to read aloud, copy and print. It does not roll when it first appears, from or to a missing value, when only the format changes, or under reduced motion. It is never a live region: say a change that matters with `useAnnouncer`, in the handler that made it. Its speed is the theme's `--psi-motion-emphasis-duration`.
 
 ## Meter
 - `<Meter label="Groceries" value={340} max={500} valueText="€340 of €500" />` is a value against a limit (D165). `kind="goal"` for something to reach. A limit is neutral below `warnAt` (default 0.9), warning from there to `max` inclusive, and danger past `max`. A goal fills in the accent and turns success at `max`.

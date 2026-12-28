@@ -495,6 +495,11 @@ export const a11yMeta: Record<string, A11yEntry> = {
     notes:
       "A <span> with no role and no aria-live (D223): a wall of prices that spoke would never stop. The drawn pieces are aria-hidden, beside psi-sr-only text with the whole number in the locale's notation, then \"up\" or \"down\", then \"out of date\"; a missing price says \"No price\". The words come from PsiProvider's words.Price. In a Button it joins the name; when it changes often, give the button an aria-label and name the Price's id in aria-describedby, so the name stays. The triangle, the dashed line and the words say what the colours do.",
   },
+  RollingFigure: {
+    keyboard: [],
+    notes:
+      "A <span> with no role and no aria-live (D233): a number that changes announces nothing by itself. The number is ordinary text, and the new one is in it as soon as value changes, so a screen reader, a copy, a search in the page and a print never get the old one or one in between. The turning digits are drawn over it, aria-hidden and not selectable, and are gone when they have arrived. Under prefers-reduced-motion nothing is drawn: the number changes at once. To say a change the person asked for, call announce from useAnnouncer in the handler that makes it, with a sentence such as \"Total is now €882.00\". For a value that settles after several presses, say it once, when the presses have stopped.",
+  },
   Count: {
     keyboard: [],
     notes:

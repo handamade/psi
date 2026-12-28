@@ -36,6 +36,20 @@ const { format } = useFormat();
 
 Changed in 0.47.0: a chart and `formatCell` wrote "12,5%" in German and a hyphen for a minus. Compare numbers, not their text.
 
+## A total that rolls
+
+[`RollingFigure`](/docs/components/rolling-figure/) takes the same `format`, and its digits turn to the new number when `value` changes:
+
+```tsx
+<Text size={24} weight="medium">
+  <RollingFigure value={total} format={{ kind: "money", currency: "EUR" }} />
+</Text>
+```
+
+Use it for one to a few figures that change because of something the reader did or waits for: the total of a basket, a month's spending when another month is chosen. Do not use it for live prices, in a table that updates by itself, for a timer, or beside a slider someone is still dragging. Numbers there must be readable at every moment.
+
+The new number is in the page at once, so a copy, a print and a screen reader never get one in between. Nothing is announced; [the component's page](/docs/components/rolling-figure/) shows how to say a change that matters.
+
 ## Set them once
 
 `PsiProvider` holds the language, the time zone and your own defaults. Everything below it follows, the charts too:

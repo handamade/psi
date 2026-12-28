@@ -29,7 +29,7 @@ const slow = (page: Page, open = "4s", close = "4s") =>
  *
  * Of a panel that turned over, each browser hides the scale in another place while
  * it moves: Chromium's box is without it, Firefox's style names none, nor the
- * opacity. So it is read from the box in Firefox, and from the style elsewhere. The
+ * opacity. So where Firefox's style names none, it is read from the box. The
  * corner holds in all. */
 const look = (page: Page, selector: string, at?: number) =>
   page.locator(selector).first().evaluate((el, { at, byBox }) => {
@@ -44,9 +44,10 @@ const look = (page: Page, selector: string, at?: number) =>
       display: style.display,
       opacity: one(Number(style.opacity)),
       scale:
-        byBox && b.width > 0 ? one(b.width / (el as HTMLElement).offsetWidth)
-        : style.scale === "none" ? 1
-        : one(Number.parseFloat(style.scale)),
+        style.scale !== "none" ? one(Number.parseFloat(style.scale))
+        // offsetWidth is rounded: up to a pixel is no scale.
+        : byBox && (el as HTMLElement).offsetWidth - b.width > 1 ? one(b.width / (el as HTMLElement).offsetWidth)
+        : 1,
       // Firefox writes the depth too.
       origin: (el as HTMLElement).style.transformOrigin.split(" ").slice(0, 2).join(" "),
       left: b.left, top: b.top, right: b.right, bottom: b.bottom,

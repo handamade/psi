@@ -187,6 +187,8 @@ export { CopyButton } from "./CopyButton/CopyButton.js";
 export type { CopyButtonProps } from "./CopyButton/CopyButton.js";
 export { Price } from "./Price/Price.js";
 export type { PriceProps } from "./Price/Price.js";
+export { RollingFigure } from "./RollingFigure/RollingFigure.js";
+export type { RollingFigureProps } from "./RollingFigure/RollingFigure.js";
 export { Count } from "./Count/Count.js";
 export type { CountProps } from "./Count/Count.js";
 export { Meter } from "./Meter/Meter.js";
