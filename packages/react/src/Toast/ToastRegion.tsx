@@ -11,6 +11,7 @@ import { useMergedRef } from "../internal/useMergedRef.js";
 import { useFocusKey } from "./focusKey.js";
 import { useSpokenToasts } from "./useSpokenToasts.js";
 import { useTallStack } from "./useTallStack.js";
+import { LeaveContext, useToastStack } from "./useToastStack.js";
 import { useWords } from "../PsiProvider/words.js";
 import styles from "./toast.module.css";
 
@@ -104,7 +105,14 @@ function controlIn(toast: HTMLElement): HTMLElement | null {
  * live region with a politeness that changes per message, which is the thing
  * the two wrappers exist to avoid. Accepted: at `limit` 3 the grouping reads as
  * severity ordering, and the newest toast still lands nearest the screen edge
- * within its group.
+ * within its group. Changed in 0.51.0: it stood farthest from the edge. In the
+ * page the oldest still comes first, so at the bottom *Tab* goes down the stack.
+ *
+ * **They travel (D232).** A toast that is added comes in from the edge, the others
+ * make room, and one that is removed leaves. Changed in 0.51.0: it vanished. It is
+ * out of the page at once, as before; for 200ms a picture of it, hidden from
+ * assistive tech and from the pointer, slides out. Toasts composed here by hand
+ * are never piled up: `ToastProvider` does that, because it knows which will leave.
  *
  * Remaining HTML attributes, `data-*` included, are spread onto the root
  * element (D83). That is how an application marks the region
@@ -174,6 +182,7 @@ export function ToastRegion({
       el.hidePopover?.();
     };
   }, []);
+  const leave = useToastStack(innerRef); // after the region is shown
 
   // D136: a toast that held focus must not drop it to the page when it goes.
   // A MutationObserver sees every removal, whoever made it — a dismiss, a
@@ -296,15 +305,17 @@ export function ToastRegion({
         data-psi-toast-region
         className={[styles.region, className].filter(Boolean).join(" ")}
       >
-        <div {...(spoken.live && { role: "status", "aria-live": "polite", "aria-atomic": "false" })} className={styles.live}>
-          {politeItems}
-        </div>
-        <div
-          {...(spoken.live && { role: "alert", "aria-live": "assertive", "aria-atomic": "false" })}
-          className={styles.live}
-        >
-          {assertiveItems}
-        </div>
+        <LeaveContext.Provider value={leave}>
+          <div {...(spoken.live && { role: "status", "aria-live": "polite", "aria-atomic": "false" })} className={styles.live}>
+            {politeItems}
+          </div>
+          <div
+            {...(spoken.live && { role: "alert", "aria-live": "assertive", "aria-atomic": "false" })}
+            className={styles.live}
+          >
+            {assertiveItems}
+          </div>
+        </LeaveContext.Provider>
       </div>
       {spoken.regions}
     </>

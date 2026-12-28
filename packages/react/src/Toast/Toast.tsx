@@ -1,9 +1,12 @@
+import { useContext, useLayoutEffect, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import { CloseButton } from "../internal/closeButton/CloseButton.js";
 import { useStatusPrefix, statusIcons } from "./status.js";
 import type { StatusVariant } from "./status.js";
 import { useWords } from "../PsiProvider/words.js";
 import { rendersNothing } from "../internal/rendersNothing.js";
+import { useMergedRef } from "../internal/useMergedRef.js";
+import { LeaveContext } from "./useToastStack.js";
 import styles from "./toast.module.css";
 
 /** Toast's variants are the shared status axis (see status.ts). */
@@ -81,8 +84,17 @@ export function Toast({
   const prefix = useStatusPrefix(variant, statusLabel);
   const cls = [styles.toast, className].filter(Boolean).join(" ");
 
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const setRef = useMergedRef(innerRef, ref);
+  const leave = useContext(LeaveContext);
+  // D232: React runs this before it takes the element out.
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (el && leave) return () => leave(el);
+  }, [leave]);
+
   return (
-    <div ref={ref} className={cls} data-variant={variant} data-psi-toast>
+    <div ref={setRef} className={cls} data-variant={variant} data-psi-toast>
       <span className={[styles.icon, variantIconClass[variant]].join(" ")}>
         <Icon size={20} aria-hidden="true" />
       </span>

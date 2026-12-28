@@ -10,6 +10,7 @@ import { Toast } from "./Toast.js";
 import { ToastProvider } from "./ToastProvider.js";
 import { ToastRegion } from "./ToastRegion.js";
 import { useToast } from "./useToast.js";
+import type { ToastOptions } from "./useToast.js";
 
 /** Specimens are deliberately bare `Toast` cards rather than provider-driven
  * ones. Every story becomes a VR baseline, and a self-dismissing toast would
@@ -290,6 +291,55 @@ export const Reach: StoryObj<typeof ToastProvider> = {
   render: () => (
     <ToastProvider>
       <ReachDemo />
+    </ToastProvider>
+  ),
+};
+
+/** D232 — short news piles up behind the newest, what needs an answer does not,
+ * and a closed toast leaves. Drives
+ * apps/storybook/vr/toast-stack.interaction.spec.ts, which sets the placement
+ * with `?args=placement:top-start`. */
+function StackDemo() {
+  const toast = useToast();
+  const [count, setCount] = useState(0);
+  const [open, setOpen] = useState(false);
+  const say = (options: Partial<ToastOptions> = {}) => {
+    setCount((n) => n + 1);
+    toast.show({ message: `Draft ${count + 1} saved.`, ...options });
+  };
+  const longer = "Three of the five selected transactions were already reconciled and were skipped; the remaining two were voided.";
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <Button onClick={() => say()}>Save</Button>
+      <Button onClick={() => say({ message: longer })}>Save many</Button>
+      <Button onClick={() => say({ key: "sync", message: `Synced ${count + 1} times.` })}>Sync</Button>
+      <Button onClick={() => say({ variant: "danger", message: "Could not reach the ledger service." })}>Fail</Button>
+      <Button onClick={() => say({ message: "Order cancelled.", action: <Button variant="ghost" size={32}>Undo</Button> })}>
+        Cancel order
+      </Button>
+      <Button
+        onClick={() => {
+          for (const n of [1, 2, 3]) toast.show({ message: `Row ${n} updated.` });
+        }}
+      >
+        Three at once
+      </Button>
+      <Button onClick={() => toast.clear()}>Clear</Button>
+      <Button onClick={() => setOpen(true)}>Open dialog</Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Void transaction">
+        <Button onClick={() => say()}>Save inside</Button>
+      </Dialog>
+    </div>
+  );
+}
+
+export const Stack: StoryObj<typeof ToastProvider> = {
+  tags: ["no-vr"],
+  args: { placement: "bottom-end", expanded: false, limit: 8, duration: 600000 },
+  argTypes: { placement: { control: "select", options: ["top-start", "top-end", "bottom-start", "bottom-end"] } },
+  render: ({ placement, expanded, limit, duration }) => (
+    <ToastProvider placement={placement} expanded={expanded} limit={limit} duration={duration}>
+      <StackDemo />
     </ToastProvider>
   ),
 };
