@@ -91,4 +91,4 @@ The press itself takes under 1ms in both. The page alone differs by 55ms from ru
 - Unit: the origin for each side and corner; the size without the scale; the tooltip's leaving and the quick change.
 - `popup-motion.interaction.spec.ts` in Chromium, Firefox and WebKit.
 - The specs that measure a panel wait until it stands still (`vr/settled.ts`).
-- `vr`: no picture may change.
+- `vr`: a panel at rest is the same picture, with one known exception. Where a hint stands at a fraction of a pixel, Chromium keeps the rounding of the last frame that was scaled until the hint is laid out again, so its edge can differ by one pixel. With reduced motion, or an open scale of `1`, the picture is the old one. A changed baseline of a hint is accepted for this reason only.
