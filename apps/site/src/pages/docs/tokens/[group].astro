@@ -1,5 +1,6 @@
 ---
 import DocsLayout from "../../../layouts/DocsLayout.astro";
+import GradientSamples from "../../../components/GradientSamples.astro";
 import HeadingAnchor from "../../../components/HeadingAnchor.astro";
 import ScrollRegion from "../../../components/ScrollRegion.astro";
 import TokenSwatch from "../../../components/TokenSwatch.astro";
@@ -15,7 +16,8 @@ export function getStaticPaths() {
 
 // The page draws its markdown twin (D217), so its words are written once, in
 // @handamade/psi-docs. Two tables are drawn here instead, because they show
-// what markdown cannot: the swatches and the type samples.
+// what markdown cannot: the swatches and the type samples. The gradients are
+// drawn above their words.
 const { page } = Astro.props as { page: TokenPage };
 const source = tokenPageMd(page);
 const sections = splitSections(source);
@@ -84,7 +86,10 @@ const headings = sections.flatMap((s) => (s.depth === 0 ? [] : [{ depth: s.depth
             </Table>
           </ScrollRegion>
         ) : (
-          <Fragment set:html={mdToHtml(s.md, s.text || page.title)} />
+          <>
+            {s.slug === "gradients" && <GradientSamples />}
+            <Fragment set:html={mdToHtml(s.md, s.text || page.title)} />
+          </>
         )}
       </>
     ))

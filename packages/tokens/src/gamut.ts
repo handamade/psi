@@ -15,14 +15,8 @@ export function gamutWarnings(
   return gamutDetails(resolved, theme, palette, slots).map((d) => d.message);
 }
 
-/** The same with its parts (D219). */
-export function gamutDetails(
-  resolved: ResolvedTheme,
-  theme: ThemeDef,
-  palette: Palette,
-  slots: SlotMap,
-): Extract<ThemeWarning, { code: "gamut" }>[] {
-  const warnings: Extract<ThemeWarning, { code: "gamut" }>[] = [];
+/** A theme's colours as they are written, before sRGB holds them. */
+export function unclamped(theme: ThemeDef, palette: Palette, slots: SlotMap): (name: string) => { l: number; c: number; h: number } {
   const raw = new Map<string, { l: number; c: number; h: number }>();
 
   // Recomputes pre-clamp OKLCH values by replaying token operations WITHOUT sRGB clamping.
@@ -45,6 +39,18 @@ export function gamutDetails(
     raw.set(name, val);
     return val;
   }
+  return rawOf;
+}
+
+/** The same with its parts (D219). */
+export function gamutDetails(
+  resolved: ResolvedTheme,
+  theme: ThemeDef,
+  palette: Palette,
+  slots: SlotMap,
+): Extract<ThemeWarning, { code: "gamut" }>[] {
+  const warnings: Extract<ThemeWarning, { code: "gamut" }>[] = [];
+  const rawOf = unclamped(theme, palette, slots);
 
   for (const name of Object.keys(theme)) {
     const pre = { mode: "oklch" as const, ...rawOf(name) };

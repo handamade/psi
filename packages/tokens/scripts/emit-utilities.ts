@@ -10,6 +10,9 @@ import { disabledOpacity } from "../src/scales/disabled.js";
 import { lightDirection } from "../src/scales/elevation.js";
 import { focusRing } from "../src/scales/focus-ring.js";
 import { lightTheme } from "../src/themes/light.js";
+import { componentVars } from "../src/components/registry.js";
+import { GRADIENTS, GRADIENT_NAMES } from "../src/gradients.js";
+import { tokenVar } from "../src/emit/css.js";
 
 // ── Helpers ───────────────────────────────────────────────────────
 
@@ -165,6 +168,28 @@ const SPACING_UTILITY_GROUPS: ReadonlyArray<
 ];
 
 /**
+ * What Psi's own parts draw straight on a surface, by component (D234). On the
+ * promo gradient each takes the text colour that is gated along it. A ghost
+ * button's hover is the accent button's, whose label is that colour too.
+ */
+const PROMO_INKS: Readonly<Record<string, readonly string[]>> = {
+  text: ["fg", "fg-secondary"],
+  "page-heading": ["fg"],
+  link: ["fg", "fg-hover", "fg-current", "focus-ring"],
+  button: ["focus-ring", "outline-fg", "outline-border", "ghost-fg"],
+};
+const PROMO_FILLS: Readonly<Record<string, string>> = { "ghost-bg-hover": "accent-bg-hover", "ghost-bg-active": "accent-bg-active" };
+
+function promoTokens(value: (component: string, key: string) => string): string {
+  return [
+    ...Object.entries(PROMO_INKS).flatMap(([component, keys]) => keys.map((key) => [component, key] as const)),
+    ...Object.keys(PROMO_FILLS).map((key) => ["button", key] as const),
+  ].map(([component, key]) => `--psi-${component}-${key}: ${value(component, key)};`).join(" ");
+}
+const ON_PROMO = promoTokens((_, key) => (key in PROMO_FILLS ? `var(--psi-button-${PROMO_FILLS[key]})` : "var(--psi-fg-on-accent)"));
+const OFF_PROMO = promoTokens((component, key) => componentVars[component]![key]!);
+
+/**
  * Generate utility classes for spacing, sizing, and typography.
  * Wrapped in @layer psi.utilities.
  */
@@ -280,6 +305,29 @@ export function emitUtilitiesCSS(): string {
   lines.push("  /* Popup surface (D179): what Menu and Combobox draw, on a popup Psi did");
   lines.push("     not write. No font, size, position or overflow. */");
   lines.push(`  .psi-popup { padding: var(--psi-popup-padding); border: var(--psi-border-width) solid var(--psi-popup-border); border-radius: var(--psi-popup-radius); background: var(--psi-popup-bg); color: var(--psi-popup-fg); box-shadow: var(--psi-popup-shadow); }`);
+
+  lines.push("");
+  lines.push("  /* Gradients (D234): the theme's own, with the text colour that is gated");
+  lines.push("     along the whole of it. The flat colour is for a theme file built before");
+  lines.push("     them. On the promo, Psi's text, links and quiet buttons take its text");
+  lines.push("     colour. A popup or a dialog opened from it, or another gradient on it,");
+  lines.push("     does not. */");
+  for (const name of GRADIENT_NAMES) {
+    const { from, marks, ground } = GRADIENTS[name];
+    const tokens = name === "promo" ? ` ${ON_PROMO}` : "";
+    lines.push(`  .psi-gradient-${name} { background-color: var(${tokenVar(from)}, var(${tokenVar(ground)})); background-image: var(--psi-gradient-${name}); color: var(${tokenVar(marks[0].fg)});${tokens} }`);
+  }
+  lines.push(`  .psi-gradient-promo :is([popover], dialog, .psi-gradient-hero, .psi-gradient-feature) { ${OFF_PROMO} }`);
+  const all = `:is(${GRADIENT_NAMES.map((name) => `.psi-gradient-${name}`).join(", ")})`;
+  lines.push("  /* A forced palette has no gradient, and paper has no background, so there");
+  lines.push("     the text goes back to the page's. */");
+  lines.push("  @media (forced-colors: active) {");
+  lines.push(`    ${all} { background-image: none; background-color: Canvas; }`);
+  lines.push("  }");
+  lines.push("  @media print {");
+  lines.push(`    ${all} { background-image: none; background-color: transparent; color: var(--psi-fg-primary); }`);
+  lines.push(`    .psi-gradient-promo { ${OFF_PROMO} }`);
+  lines.push("  }");
 
   lines.push("");
   lines.push("  /* Reduced motion (D30): every duration token is 0.01ms; anything driven by");
@@ -431,9 +479,17 @@ export function emitUtilitiesRoster(): {
     classes: ["psi-popup"],
   });
 
+  families.push({
+    prefix: "psi-gradient-*",
+    description: "A background gradient in the theme's own colours, with text that reads on all of it: hero, promo, feature.",
+    property: "background-color, background-image, color",
+    scale: null,
+    classes: GRADIENT_NAMES.map((name) => `psi-gradient-${name}`),
+  });
+
   return {
     note:
-      "Every utility class shipped in utilities.css, generated from the same source as the CSS. Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control, .psi-focus-ring, .psi-popup) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value. Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the rule that makes every duration 0.01ms under prefers-reduced-motion live there.",
+      "Every utility class shipped in utilities.css, generated from the same source as the CSS. Scaled utility families set one property each and create no layout context: .psi-gap-* sets gap only, so pair it with display:flex or grid yourself. The bare/fixed utilities (.psi-container, .psi-media-tint, .psi-link, .psi-sr-only, .psi-struck, .psi-control, .psi-focus-ring, .psi-popup, .psi-gradient-*) set several. Every utility sits in @layer psi.utilities, above @layer psi.components, so on a component root it beats the component's own value. Import @handamade/psi-tokens/utilities.css — it is required, not optional; .psi-container and the rule that makes every duration 0.01ms under prefers-reduced-motion live there.",
     families,
     classes: [...new Set(families.flatMap((f) => f.classes))].sort(),
   };

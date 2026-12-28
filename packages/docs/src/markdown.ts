@@ -1,4 +1,5 @@
 import { colorTokens, docSection, formatOklch, kebab, THEMES } from "./data.js";
+import { GRADIENT_NAMES } from "./types.js";
 import { componentPages, tokenPages } from "./pages.js";
 import type { ComponentPage, TokenPage } from "./pages.js";
 import type {
@@ -175,6 +176,27 @@ export function tokenPageMd(input: DocsInput, page: TokenPage): string {
             ...THEMES.map((th) => `${t.byTheme[th].oklch} (${t.byTheme[th].hex})`),
           ]),
         ),
+        "## Gradients\n\nThree, worked out from each theme's accent and page, so they follow the theme and any brand you build. Each is a class that sets the background and the text colour:",
+        table(
+          ["Class", "For", "Text on it", ...THEMES],
+          GRADIENT_NAMES.map((name) => {
+            const { class: cls, use, text } = input.resolved.light.gradients[name];
+            return [
+              `\`.${cls}\``, use, `\`--psi-${kebab(text)}\``,
+              ...THEMES.map((th) => `${input.resolved[th].gradients[name].contrast.find((c) => c.fg === text)!.ratio}:1`),
+            ];
+          }),
+        ),
+        "The last columns are the text's contrast at the worst point of the gradient. Psi's build measures the whole way, not only the ends, and fails under 4.5:1. On `hero` and `feature`, `--psi-fg-secondary` and `--psi-fg-accent` are held to it too.",
+        fence("tsx", `<Stack gap={16} className="psi-gradient-promo psi-p-32">
+  <Text as="h2" size={24} weight="medium">Two months free on a yearly plan</Text>
+  <Text>Switch before the end of March.</Text>
+  <Stack direction="row" gap={8}>
+    <Button variant="neutral">Switch to yearly</Button>
+    <Button variant="outline">Compare plans</Button>
+  </Stack>
+</Stack>`),
+        "**Use one when** a surface has to stand out from the page: the header of a landing page, one offer, a row of features. Put one promo on a page.\n\n**Do not use one** behind a form, a table, a chart or long text, on a control or a status, or to mean something. Most pages of an app need none.\n\n- On `promo`, the main button is `neutral` and a second one `outline`, `ghost` or a `Link`. An `accent` button disappears into it.\n- `Text`, `PageHeading`, `Link` and those buttons take the promo's text colour by themselves. A `Panel` or a `Card` on it needs `data-psi-theme` with the theme's name, which gives it the page's colours back.\n- In your own CSS, `--psi-gradient-promo` is the whole gradient, for `background`. `--psi-gradient-promo-from` and `-to` are its ends.\n- To choose an end for your brand, set `gradientPromoTo` in the theme's `overrides`. A theme whose own end hides the text does not build.\n- A theme file built before 0.51.0 has no gradients. Build it again.\n\n**Why they stay clean.** The usual mix of two colours goes through grey. These are mixed in OKLCH, which keeps the colour in the middle, with the second hue a neighbour of the accent's, 80 degrees away at most, so that no rainbow appears between them. `hero` fades into a page that is nearly grey, so it is mixed in OKLab, which does not turn the hue. Each is written as nine colours along the way, so every browser draws the same one: Safari puts a thin rainbow across a gradient written with `in oklch` when its hue passes red. In forced colours and in print there is no gradient.",
         "## Charts\n\nSix series, `--psi-chart-series-1` to `--psi-chart-series-6`, solved for each theme. Every series clears 3:1 on the page and on a Panel or Card, and every pair stays apart with normal vision and with protanopia, deuteranopia and tritanopia simulated. Psi's build fails any of its own themes that would break either rule. A theme you build fails on the first; on the second it builds, with a warning naming the closest pair.\n\n- Use the series in order, 1 to 6.\n- Never use a series to mean good, bad or warning. Use `--psi-chart-up`, `--psi-chart-down` and `--psi-chart-warning`, each with a sign or an arrow beside the colour.\n- Past six categories, group the rest as Other in `--psi-chart-muted`, or label marks directly. It clears 3:1 on the page and a Panel or Card, and is told apart from the series by position and label, not hue.\n- `--psi-chart-axis`, `--psi-chart-grid`, `--psi-chart-baseline` and `--psi-chart-surface` are for tick labels, gridlines, the zero line and the ring around a dot.\n- The 3:1 guarantee covers the page and a Panel or Card. On any other surface, check it yourself.\n- Changed in 0.45.0: `--psi-chart-muted` aliases `--psi-border-control` (was `--psi-fg-tertiary`, under 3:1 in light and acme).",
         "## Up, down, buy and sell\n\nThree tokens for each meaning, here with `up`; `down`, `buy` and `sell` are named the same way:\n\n- `--psi-data-up`: a mark, or text on the page and a Panel or Card. The charts use it.\n- `--psi-fg-up`: text anywhere, table rows and the tints below included. The utility is `.psi-fg-up`.\n- `--psi-fill-tint-up`: a wash behind text.\n\nText clears 4.5:1 on the page, on a table row at rest, hovered and selected, and on every one of the tints. Up and down, and buy and sell, stay ΔE 7 or more apart with normal vision and with three colour-vision deficiencies simulated. The tints do not, so show a sign or an arrow as well.\n\n`data-psi-direction` on any element picks other colours for up and down: `green-up` (the default), `red-up` or `blue-up`, which is blue and orange. The values above are `green-up`. Buy and sell do not change with it.\n\nChanged in 0.47.0: `--psi-chart-up` and `--psi-chart-down` alias `--psi-data-up` and `--psi-data-down` (were `--psi-fg-success` and `--psi-fg-danger`). To recolour them, override the new ones.",
       );
