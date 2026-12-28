@@ -262,6 +262,38 @@ test.describe("closing", () => {
     await expect(page.getByRole("button", { name: "More of b" })).toBeFocused();
   });
 
+  test("a filtered list and a half-chosen period stay as they were while they fade @interaction", async ({ page }) => {
+    await goto(page, "combobox--open-long-list");
+    await slow(page);
+    await page.getByRole("combobox").first().click();
+    await page.keyboard.press("ArrowDown");
+    const name = await page.locator(`${LIST} [role=option]`).nth(3).innerText();
+    await page.getByRole("combobox").first().fill(name);
+    await expect.poll(() => page.locator(`${LIST} [role=option]`).count()).toBeLessThan(5);
+    const options = page.locator(`${LIST} [role=option]`);
+    const few = await options.count();
+    expect(few).toBeGreaterThan(0);
+    const height = () => page.locator(LIST).evaluate((el) => (el as HTMLElement).offsetHeight);
+    const before = await height();
+    await page.keyboard.press("Enter");
+    expect(await look(page, LIST)).toMatchObject({ open: false, moving: true });
+    expect([await options.count(), await height()]).toEqual([few, before]);
+    // Opened again it has them all.
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => options.count()).toBeGreaterThan(few);
+
+    await goto(page, "daterangepicker--default");
+    await slow(page);
+    await page.locator("[data-psi-date-open]").click();
+    const words = () => page.locator(PANEL).innerText();
+    await page.locator(`${PANEL} [data-date]`).nth(10).click();
+    expect(await words()).toContain("Choose the end date");
+    await page.keyboard.press("Escape");
+    expect(await look(page, PANEL)).toMatchObject({ open: false, moving: true });
+    expect(await words()).toContain("Choose the end date");
+    expect(await words()).not.toContain("Choose the start date");
+  });
+
   test("without its control it closes at once @interaction", async ({ page }) => {
     await openPopover(page);
     await slow(page);

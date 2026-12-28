@@ -170,8 +170,11 @@ const sorted = (a: string, b: string): [string, string] => (a <= b ? [a, b] : [b
  * `isDateUnavailable` switches off.
  *
  * Inside a Field it is a group with the Field's label and message. `ref`,
- * `className`, `style` and native attributes go to the box around both fields. The
- * calendar grows from it as a `Popover` does (D231). */
+ * `className`, `style` and native attributes go to the box around both fields.
+ *
+ * Changed in 0.51.0: the calendar grows from the field, and in Chromium it is still
+ * drawn for 200ms after it closed (D231). Focus, keys and presses do not wait.
+ * `--psi-popup-open-scale: 1` leaves only the fade. */
 export function DateRangePicker({
   value, defaultValue = NONE, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,

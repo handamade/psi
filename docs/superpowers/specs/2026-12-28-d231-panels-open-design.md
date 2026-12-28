@@ -46,7 +46,7 @@ shown and placed and before it is painted, and writes `transform-origin` (`inter
 #### 4. Tooltips
 
 - A `Tooltip`'s bubble was in the page only while it showed. It stays until it has faded, inert, without `aria-describedby` pointing at it, then leaves. Where nothing moves it leaves at once.
-- **From one hint to the next** the opening is not replayed: a hint that opens within 400ms of another one's end is simply there, and the last one goes at once. The 150ms rest before a hint opens is as it was.
+- **From one hint to the next** the opening is not replayed: a hint that opens within 400ms of another one's end is simply there, and the last one goes at once, also when one key moves the focus from the first to the second. The 150ms rest before a hint opens is as it was.
 
 #### 5. Measuring
 
@@ -59,6 +59,9 @@ another that is still growing is placed once more when that one has its size. CS
 
 It is still drawn, so "is it shown?" is no longer the question. Whatever looks for the controls in an element (a grid's cells, the first tab stop, the focus a message hands back) asks
 `isShown` (`internal/focus/tabStop.ts`), which also reads the inherited `interactivity`. Without it, an arrow key pressed within 200ms of closing a menu in a grid's cell went to the cell and not to its button.
+
+What Psi's own panels hold stays as it was while they fade (`internal/popup/useLastOpen.ts`): a filtered `Combobox` list would otherwise fill up again, and a half-chosen period
+forget its first day. `Popover` and `Menu` draw what the app gives them, at once: an app that empties them on close sees an empty panel fade, which the upgrade notes say.
 
 #### 7. Reduced motion
 

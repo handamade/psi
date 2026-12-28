@@ -157,7 +157,11 @@ export interface DatePickerProps
  *
  * Inside a Field it is wired as Input is. `ref` and native attributes go to the
  * `<input>`, `className` and `style` to the box. Alt and Down in the field open
- * the calendar, which grows from the field as a `Popover` does (D231). */
+ * the calendar.
+ *
+ * Changed in 0.51.0: the calendar grows from the field, and in Chromium it is still
+ * drawn for 200ms after it closed (D231). Focus, keys and presses do not wait.
+ * `--psi-popup-open-scale: 1` leaves only the fade. */
 export function DatePicker({
   value, defaultValue = null, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,

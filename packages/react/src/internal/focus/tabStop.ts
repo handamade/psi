@@ -3,12 +3,15 @@
 export const TAB_STOP =
   'a[href], area[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
 
-/** Whether `el` is drawn and can be used. A panel that closes is still drawn for a
- * moment, and is inert by its style, which what is in it inherits (D201, D231).
- * True in jsdom and in older browsers, where what CSS hides counts too. */
+/** Whether `el` is inert by its style, which what is in it inherits: a panel that
+ * closes is, while it is still drawn for a moment (D201, D231). */
+export const isInertByStyle = (el: Element): boolean => getComputedStyle(el).getPropertyValue("interactivity") === "inert";
+
+/** Whether `el` is drawn and can be used. True in jsdom and in older browsers, where
+ * what CSS hides counts too. */
 export function isShown(el: Element): boolean {
   if (!el.checkVisibility) return true;
-  return el.checkVisibility({ visibilityProperty: true }) && getComputedStyle(el).getPropertyValue("interactivity") !== "inert";
+  return el.checkVisibility({ visibilityProperty: true }) && !isInertByStyle(el);
 }
 
 /** The first control inside `root` that Tab stops at (D213), once `root` itself

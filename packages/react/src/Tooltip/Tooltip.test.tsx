@@ -574,6 +574,20 @@ describe("Tooltip: from one hint to the next, and out of the page (D231)", () =>
     motion.restore();
   });
 
+  it("goes at once too when a key moves the focus to the next one in one step", () => {
+    const motion = fading();
+    render(
+      <div onKeyDown={() => screen.getByRole("button", { name: "2" }).focus()}>{two}</div>,
+    );
+    wait(1000);
+    const one = screen.getByRole("button", { name: "1" });
+    act(() => one.focus());
+    fireEvent.keyDown(one, { key: "ArrowRight" });
+    expect(hint("Two")!.hasAttribute("data-psi-quick")).toBe(true);
+    expect(hint("One")).toBeNull();
+    motion.restore();
+  });
+
   it("StrictMode, which runs effects twice, does not count as a hint before it", () => {
     render(<StrictMode>{two}</StrictMode>);
     wait(1000);

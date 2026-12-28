@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { popupVars } from "../src/components/popup.js";
+import { tooltipVars } from "../src/components/tooltip.js";
 import { menuVars } from "../src/components/menu.js";
 import { comboboxVars } from "../src/components/combobox.js";
 import { componentVars } from "../src/components/registry.js";
 import { emitComponentVarsCSS } from "../scripts/emit-components.js";
 
 describe("popup tokens (D131, D179)", () => {
-  it("declares the surface every popup shares, and its maximum height", () => {
+  it("declares the surface every popup shares, its maximum height and how much it grows", () => {
     expect(popupVars).toEqual({
       bg: "var(--psi-surface-bg)",
       fg: "var(--psi-fg-primary)",
@@ -15,7 +16,13 @@ describe("popup tokens (D131, D179)", () => {
       padding: "var(--psi-space-4)",
       shadow: "var(--psi-shadow-overlay)",
       "max-height": "320px",
+      "open-scale": "0.9",
     });
+  });
+
+  it("a hint grows less than a menu (D231)", () => {
+    expect(Number(tooltipVars["open-scale"])).toBeGreaterThan(Number(popupVars["open-scale"]));
+    expect(Number(tooltipVars["open-scale"])).toBeLessThan(1);
   });
 
   it.each(["bg", "border", "radius", "padding", "shadow", "max-height"])(

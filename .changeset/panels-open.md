@@ -17,4 +17,5 @@ Menus, popovers, date pickers and hints open from the control that was pressed (
 - `Tooltip`, `AppShell`'s rail: in Chromium the hint's element stays in the page for the same 200ms, without the trigger's `aria-describedby`.
 - All of them: `getBoundingClientRect()` on a panel that has just opened can give a smaller box, for up to 350ms. A screenshot taken in that time shows it fading in.
 - All of them: the panel has `transform-origin` in its `style` attribute, and `transition`, `scale` and `opacity` in its styles. CSS of your own that sets one of those on a panel competes with it.
+- `Popover`, `Menu`: content that your app draws only while the panel is open, as in `<Popover open={open}>{open && <Form />}</Popover>`, now leaves an empty panel to fade for 200ms in Chromium. The same goes for menu items made from a row that is cleared on close. Keep the content while the panel is closed.
 - A panel removed from the page while it is open goes at once, as before. To see it close, keep it and change `open`.

@@ -6,8 +6,10 @@ import { useVoice } from "../internal/announcer/AnnouncerContext.js";
 import { useLabelWarning } from "../internal/announcer/useLabelWarning.js";
 import { Tag } from "../Tag/Tag.js";
 import { TagDismissTabIndexContext } from "../Tag/dismissTabIndex.js";
+import { useLatestRef } from "../internal/focus/focusReturn.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { passKeyToCaller } from "../internal/popup/useEscapeToDismiss.js";
+import { useLastOpen } from "../internal/popup/useLastOpen.js";
 import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
@@ -653,6 +655,9 @@ export function Combobox(props: ComboboxProps) {
     }
   };
 
+  // A list that fades out keeps the rows it had (D231), and they ask as of now.
+  const pickRef = useLatestRef(pick);
+
   const removeValue = (value: string) => {
     commit(values.filter((v) => v !== value));
     inputRef.current?.focus();
@@ -904,7 +909,7 @@ export function Combobox(props: ComboboxProps) {
           active.setActive(option.value);
         }}
         onClick={() => {
-          pick(option);
+          pickRef.current(option);
           inputRef.current?.focus();
         }}
       >
@@ -928,6 +933,63 @@ export function Combobox(props: ComboboxProps) {
       </div>
     );
   };
+
+  const inPopup = useLastOpen(
+    open,
+    <>
+      {showStatus && (
+        <div id={statusId} className={styles.status} data-psi-combobox-status>
+          {statusMessage}
+        </div>
+      )}
+      {inView ? (
+        <OptionsInView
+          {...listboxProps}
+          handle={inViewRef}
+          options={visible}
+          active={activeIndex}
+          twoLines={twoLines}
+          ownDrawing={ownDrawing}
+          draw={renderOption}
+        />
+      ) : (
+        <div {...listboxProps}>
+          {sections.map(({ group, options: grouped, start }) => {
+            const drawn = grouped.map((option, i) => renderOption(option, start + i));
+            if (group === "") return drawn;
+            return (
+              <div key={group} role="group" aria-labelledby={headingId(start)}>
+                {/* Presentational: a listbox holds options and groups. */}
+                <div id={headingId(start)} role="presentation" className={styles.groupHeading} data-psi-combobox-group>
+                  {group}
+                </div>
+                {drawn}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {inView && widest && (
+        // It has no height, and holds the list's width. The words are no text of the
+        // page, or a test that looks for one of them would find two.
+        <div className={`${styles.option} ${styles.widest}`} aria-hidden="true" data-psi-combobox-widest>
+          <span className={styles.check} />
+          <span className={styles.optionText}>
+            {widest.labels.map((option) => <span key={option.value} data-text={option.label} />)}
+            {widest.descriptions.map((option) => <span key={`second ${option.value}`} className={styles.description} data-text={option.description} />)}
+            {widest.drawn.map((option) => (
+              <span key={option.value}>{drawOption?.(option, { selected: false, highlighted: false, disabled: option.disabled ?? false }) || option.label}</span>
+            ))}
+          </span>
+        </div>
+      )}
+      {moreMessage && (
+        <div id={moreId} className={styles.status} data-psi-combobox-more>
+          {moreMessage}
+        </div>
+      )}
+    </>,
+  );
 
   return (
     <div
@@ -1036,57 +1098,7 @@ export function Combobox(props: ComboboxProps) {
         data-psi-combobox-popup
         onMouseDown={keepFocus}
       >
-        {showStatus && (
-          <div id={statusId} className={styles.status} data-psi-combobox-status>
-            {statusMessage}
-          </div>
-        )}
-        {inView ? (
-          <OptionsInView
-            {...listboxProps}
-            handle={inViewRef}
-            options={visible}
-            active={activeIndex}
-            twoLines={twoLines}
-            ownDrawing={ownDrawing}
-            draw={renderOption}
-          />
-        ) : (
-          <div {...listboxProps}>
-            {sections.map(({ group, options: grouped, start }) => {
-              const drawn = grouped.map((option, i) => renderOption(option, start + i));
-              if (group === "") return drawn;
-              return (
-                <div key={group} role="group" aria-labelledby={headingId(start)}>
-                  {/* Presentational: a listbox holds options and groups. */}
-                  <div id={headingId(start)} role="presentation" className={styles.groupHeading} data-psi-combobox-group>
-                    {group}
-                  </div>
-                  {drawn}
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {inView && widest && (
-          // It has no height, and holds the list's width. The words are no text of the
-          // page, or a test that looks for one of them would find two.
-          <div className={`${styles.option} ${styles.widest}`} aria-hidden="true" data-psi-combobox-widest>
-            <span className={styles.check} />
-            <span className={styles.optionText}>
-              {widest.labels.map((option) => <span key={option.value} data-text={option.label} />)}
-              {widest.descriptions.map((option) => <span key={`second ${option.value}`} className={styles.description} data-text={option.description} />)}
-              {widest.drawn.map((option) => (
-                <span key={option.value}>{drawOption?.(option, { selected: false, highlighted: false, disabled: option.disabled ?? false }) || option.label}</span>
-              ))}
-            </span>
-          </div>
-        )}
-        {moreMessage && (
-          <div id={moreId} className={styles.status} data-psi-combobox-more>
-            {moreMessage}
-          </div>
-        )}
+        {inPopup}
       </div>
       {voice.ownRegion && (
         <div className="psi-sr-only" aria-live="polite" aria-atomic="true">

@@ -56,6 +56,8 @@ const QUICK_MS = 400;
 
 /** The hint that began to go last, of all on the page, and when. */
 let lastGone: { hint: Element | null; at: number } = { hint: null, at: -Infinity };
+/** The hint that opened last. */
+let lastShown: Element | null = null;
 /** Takes the hint that is fading out of the page. */
 let endLast: (() => void) | null = null;
 
@@ -104,6 +106,7 @@ export function TooltipPopup({
     const hint = popoverRef.current;
     if (!open || !hint) return;
     endLast?.();
+    lastShown = hint;
     // One that comes back while it fades turns back from where it is.
     hint.toggleAttribute("data-psi-quick", lastGone.hint !== hint && performance.now() - lastGone.at < QUICK_MS);
     return () => {
@@ -125,7 +128,9 @@ export function TooltipPopup({
       waits = false;
     };
     const moving = popoverRef.current?.getAnimations?.() ?? [];
-    if (moving.length === 0) {
+    // In one step with the next one's opening, such as an arrow key in a toolbar,
+    // that one could not end this one yet.
+    if (moving.length === 0 || lastShown !== popoverRef.current) {
       end();
       return;
     }

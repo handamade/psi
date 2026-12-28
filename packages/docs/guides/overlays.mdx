@@ -29,7 +29,7 @@ A `Tooltip`, a `Menu`, a `Popover` and the panels of `DatePicker` and `Combobox`
 
 There is nothing to switch on. `--psi-popup-open-scale`, in a theme or on one element, is the size they start from: `0.9` by default, and `1` leaves only the fade. A hint moves less and has its own, `--psi-tooltip-open-scale`, at `0.96`. For a reader who asked for less motion they are simply there, then gone.
 
-To close one, change its `open`. A panel that leaves the page while it is open goes at once. Safari and Firefox show the opening, and close it at once too.
+To close one, change its `open`. Keep what is in it until then too: `{open && <Form />}` inside a panel empties it while it is still fading. A panel that leaves the page while it is open goes at once. Safari and Firefox show the opening, and close it at once too.
 
 ## Common cases
 
