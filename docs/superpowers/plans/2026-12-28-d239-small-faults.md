@@ -13,3 +13,6 @@ Spec: `docs/superpowers/specs/2026-12-28-d239-small-faults-design.md`. Each step
 9. Pictures before and after. The changeset with its upgrade notes. Counts in the READMEs and `llms.txt`.
 10. **Gates:** `pnpm build && node tools/check-docs-drift.mjs && pnpm test && pnpm lint && pnpm --dir apps/site build && pnpm test:site`, the browser specs of the
     changed parts, an independent review of the whole diff, the pull request, the `vr` baselines from CI's render.
+
+**Afterwards, on `fix/clear-button-grounds`** (section 9 of the spec): `emit/clear-button.ts` and its unit test with the measured contrasts; the browser test
+`clear-button.interaction.spec.ts`; the theming guide and `packages/tokens/llms.txt`; a changeset; the same gates and review.

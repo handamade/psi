@@ -1,6 +1,6 @@
 # Small faults left from 0.50.0 (D239)
 
-Date: 2026-12-28. Status: **Implemented** on branch `claude/competent-kare-78a400`. Release: 0.51.0.
+Date: 2026-12-28. Status: **Implemented** on branch `claude/competent-kare-78a400`, section 9 on `fix/clear-button-grounds`. Release: 0.51.0.
 
 What building real screens on 0.50.0 left over. The scope is approved; the defaults below are this spec's. Each claim was read or run on `main`
 before anything changed. D239 was checked free on `main` and every remote branch.
@@ -103,9 +103,39 @@ now shown for a table with handles, and held by a test.
   written by hand (D169's `module`): the generator knows `useState` only.
 - **`IconBanknote`**, from Lucide, for money and payments.
 
-#### 9. `Button`
+#### 9. `Button`: a clear ground answers the pointer
 
-Nothing changed. Its files belong to another decision of this release, which had not merged when this one was ready. See "Left out".
+Its own change, on branch `fix/clear-button-grounds`, after the one above and D229 had merged.
+
+- **What was wrong, measured in a browser.** A hovered and a pressed ground is a shade of the ground at rest, worked out where that one is set. When a
+  theme, or an app's CSS at `:root`, clears it, six variants of `Button` showed nothing. `accent-subtle` and `danger-subtle`, whose strength is a fixed
+  number, showed black at 18% and 24%. `ghost` and `outline` have grounds of their own and were right.
+- **Set on one button's own class it was never lost.** The hovered ground is then still the page's, worked out from the ground that Psi has. That stays.
+- **`buildThemeCss` writes the two grounds of each button whose ground `componentOverrides` clears**, as it already writes the labels of a button whose label the
+  theme sets (D207, D223). A ground that the theme sets stays, and a button it hovers with nothing is pressed with nothing.
+- **The colour is the label's own, 8% hovered and 11% pressed.** It is the one colour such a button has left, so a `sell` is red and a `neutral` is grey, on
+  any surface and in a dark theme. A theme that gives the label a new colour gets grounds that match.
+- **No other theme's CSS changes by a letter**, and no component's CSS changes. So the press give (D229), a disabled or busy button, a button in a group and
+  forced colours are as they were; a browser test holds each of them on a cleared button. `IconButton` reads the same tokens and gets the grounds with it.
+- Lowest contrast of a label on its ground, over the page and a Panel, and over a hovered and a selected table row:
+
+| Label | Hovered, 8% | Pressed, 11% |
+| --- | --- | --- |
+| Primary text, Psi's four themes | 8.95 | 8.28 |
+| `accent-subtle` | 5.44 | 5.82 |
+| `danger-subtle` | 6.02 | 6.23 |
+| `buy` | 5.75 | 6.59 |
+| `sell` | 6.00 | 6.63 |
+| Accent text on a cleared `accent` | 4.75 | 4.55 |
+| Danger text on a cleared `danger` | 4.93 | 4.68 |
+
+- 12% pressed was tried: accent text on a selected row then reads 4.47 in Psi's light theme. In 60 made themes accent and danger text read at least 4.59 on
+  the page and a Panel. On a selected row a made theme's own accent text can be under 4.5 before any ground is added; Psi holds it on the page and a Panel.
+- **Not checked by the gate:** a label colour of the theme's own on these two grounds, as no hovered ground of a theme's own is checked today. It is held at
+  rest, and one that only just passes there falls short here: 4.55 on the page reads 4.15 hovered and 4.00 pressed. Over all hues, the most contrast at
+  rest that still missed 4.5 pressed was 5.40, so the guide asks for 5.5. The label that the gate suggests as a cure only just passes at rest.
+- **Tried and left out: one formula in the token itself**, which would work at `:root` as well. It has to blend and undo the blend, so in WebKit 3 of 6,000
+  random grounds came out one step of 255 off, and a ground that is there must not change. The guide has the three lines for an app's own CSS instead.
 
 ## Defaults
 
@@ -116,11 +146,11 @@ Nothing changed. Its files belong to another decision of this release, which had
 | `Price` `pipColor` | None: the text's colour in a buy or a sell button, the price's elsewhere |
 | `CandlestickChart` `labels` | None: `candleLabels`, and the key in sentence case for `x` |
 | `--psi-tabs-gap` | 4px |
+| A cleared button's grounds, in a theme | The label's colour, 8% hovered and 11% pressed |
 | A frame surface that a status colour misses | A warning for a consumer's theme, a failure for Psi's own |
 
 ## Left out
 
 - **`Button`'s side padding as a token: it has one.** `--psi-button-{24,32,40,48,default}-padding-inline`, and `-padding-inline-icon` for a side with an icon,
   were there in 0.50.0.
-- **Hover and pressed grounds on a transparent `Button`**: they need `Button`'s own files (section 9). A follow-up for when that decision has merged.
-- **A `Button`'s caption at its outer edge**: the same files, and a look for the owner to judge first. It was drawn for the comparison, not built.
+- **A `Button`'s caption at its outer edge**: `Button`'s files, and a look for the owner to judge first. It was drawn for the comparison, not built.

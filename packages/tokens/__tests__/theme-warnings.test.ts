@@ -82,7 +82,8 @@ describe("fgAccent on the backgrounds of an alert (D219)", () => {
         }
       }
     }
-  });
+    // 432 themes: 2.6 to 4.4 s on CI's runner, against a default of 5.
+  }, 60_000);
 
   it("keeps the base's formula where it passes, and the theme's own always", () => {
     expect(mergeCustomerTheme(brand(150, 0.2, 1)).fgAccent).toEqual(lightTheme.fgAccent);
