@@ -5,6 +5,7 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
+  type MouseEvent,
 } from "react";
 import { Button, Input } from "@handamade/psi-react";
 import {
@@ -15,6 +16,7 @@ import {
   type BrandVector,
   type DerivedPair,
 } from "@handamade/psi-tokens/generate";
+import { spread } from "../spread";
 import { applyCustomProperties, readStoredBrand, useBrand, useModePref } from "../theme";
 
 // The transcript's typewriter cadence. Zeroed under prefers-reduced-motion —
@@ -40,6 +42,7 @@ export function ThemeConsole() {
   const [transcript, setTranscript] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const deriveRef = useRef<HTMLButtonElement>(null);
 
   // Guards a request against being clobbered by a *later* one — reset() or
   // a fresh derive() both bump this, so a response that resolves after
@@ -69,11 +72,14 @@ export function ThemeConsole() {
     async (vector: BrandVector, source: string) => {
       const derived = deriveTheme(vector);
       const member = derived[vector.mode];
-      // Stored first: a change of mode paints the stored brand (D217).
-      setBrand(vector, cachesOf(derived));
-      setModeEphemeral(vector.mode);
-      applyCustomProperties(member.customProperties);
-      setPair(derived);
+      // All in one step, for the new theme to spread from the button (D235).
+      spread(deriveRef.current, () => {
+        // Stored first: a change of mode paints the stored brand (D217).
+        setBrand(vector, cachesOf(derived));
+        setModeEphemeral(vector.mode);
+        applyCustomProperties(member.customProperties);
+        setPair(derived);
+      });
       await log(`> art direction: ${source} · "${vector.name.replace(/-/g, " ")}"`);
       await log("> applied. both modes. zero failures — by construction.");
     },
@@ -144,11 +150,13 @@ export function ThemeConsole() {
   // theme this reset just cleared (Critical-1) — and un-sticking `pending`
   // lets the visitor derive again immediately rather than waiting out the
   // now-irrelevant request.
-  const handleReset = useCallback(() => {
+  const handleReset = useCallback((event: MouseEvent<HTMLButtonElement>) => {
     generation.current++;
-    reset();
-    setPair(null);
     setPending(false);
+    spread(event.currentTarget, () => {
+      reset();
+      setPair(null);
+    });
   }, [reset]);
 
   const handleCopy = useCallback(async () => {
@@ -223,7 +231,7 @@ export function ThemeConsole() {
           placeholder="midnight fintech, confident and calm"
           defaultValue=""
         />
-        <Button type="submit" variant="accent" size={40} disabled={pending}>
+        <Button ref={deriveRef} type="submit" variant="accent" size={40} disabled={pending}>
           derive
         </Button>
       </form>

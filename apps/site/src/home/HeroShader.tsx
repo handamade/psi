@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Dithering } from "@paper-design/shaders-react";
 
+import { toHex } from "../lib/to-hex";
+
 /** The dots are drawn in this token; the ground is the page itself, left transparent.
  *  The accent tint is the fill Psi puts under accent-subtle controls, so the pattern
  *  follows the mode and any theme the console derives. */
@@ -11,23 +13,6 @@ const DOTS = "--psi-fill-tint-accent";
 const SPEED = 0.5;
 const HOLD_MS = 1200;
 const EASE_MS = 450;
-
-/** A colour as a hex string, alpha included. The shader takes sRGB strings and Psi's
- *  tokens are OKLCH formulas, so the browser resolves the colour on a probe and one
- *  pixel converts it. */
-function toHex(color: string, probe: HTMLElement): string | null {
-  probe.style.color = color;
-  const resolved = getComputedStyle(probe).color;
-  probe.style.color = "";
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx || !resolved) return null;
-  ctx.fillStyle = resolved;
-  ctx.fillRect(0, 0, 1, 1);
-  const rgba = ctx.getImageData(0, 0, 1, 1).data;
-  return `#${[...rgba].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-}
 
 /** The hero's background: Paper's dithering shader behind the header and the hero.
  *

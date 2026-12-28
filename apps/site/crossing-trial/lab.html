@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+// The arriving half, for a site that wears the visitor's colour (D235). First in <head>, before any analytics.
+(function () {
+  var NAMES = ["from", "cover", "theme", "hue", "chroma", "radius", "accent"];
+  var GROUND = "0c0a09";
+  var root = document.documentElement;
+  var sent = new URLSearchParams(location.hash.slice(1));
+  var kept = {};
+  try { kept = JSON.parse(sessionStorage.getItem("lab-colour") || "{}") || {}; } catch (_) { /* storage unavailable */ }
+
+  var hex = /^[0-9a-f]{6}$/;
+  function light(colour) {
+    return [0, 2, 4].reduce(function (sum, at, i) {
+      var v = parseInt(colour.slice(at, at + 2), 16) / 255;
+      return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    }, 0);
+  }
+  function readable(colour) {
+    var a = light(colour), b = light(GROUND);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5;
+  }
+  function check(values) {
+    var out = {};
+    if (/^(light|dark)$/.test(values.theme)) out.theme = values.theme;
+    if (/^\d{1,3}(\.\d{1,2})?$/.test(values.hue) && Number(values.hue) < 360 &&
+        /^(muted|calm|balanced|vivid|electric)$/.test(values.chroma) && /^(4|6|8|12)$/.test(values.radius)) {
+      out.hue = values.hue; out.chroma = values.chroma; out.radius = values.radius;
+    }
+    if (hex.test(values.accent) && readable(values.accent)) out.accent = values.accent;
+    return out;
+  }
+
+  var from = "", cover = "";
+  if (NAMES.some(function (name) { return sent.has(name); })) {
+    history.replaceState(history.state, "", location.href.split("#")[0]);
+    var values = {};
+    NAMES.forEach(function (name) { values[name] = sent.get(name) || ""; });
+    from = values.from; cover = values.cover;
+    // The portfolio knows no colour. Coming from it, the visitor keeps the one they had.
+    if (from !== "portfolio") kept = values;
+  }
+  kept = check(kept);
+  try { sessionStorage.setItem("lab-colour", JSON.stringify(kept)); } catch (_) { /* storage unavailable */ }
+  if (kept.accent) root.style.setProperty("--accent", "#" + kept.accent);
+  window.travelled = kept;
+
+  if (!/^(portfolio|psi)$/.test(from) || !hex.test(cover)) return;
+  if (matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
+  root.style.setProperty("--cover", "#" + cover);
+  root.dataset.cover = "whole";
+  // Not in the page's first, busiest frames: two calm ones in a row, or half a second of trying.
+  var first = 0, last = 0, calm = 0;
+  requestAnimationFrame(function uncover(now) {
+    first = first || now;
+    calm = last && now - last < 34 ? calm + 1 : 0;
+    last = now;
+    var name = document.querySelector(".names [aria-current]");
+    var ready = name || document.readyState !== "loading";
+    if (!ready || (calm < 2 && now - first < 500)) return requestAnimationFrame(uncover);
+    var box = name ? name.getBoundingClientRect() : { left: root.clientWidth, bottom: 2, width: 0 };
+    root.style.setProperty("--mark-x", box.left + "px");
+    root.style.setProperty("--mark-y", box.bottom - 2 + "px");
+    root.style.setProperty("--mark-w", box.width / root.clientWidth);
+    root.style.setProperty("--mark-h", 2 / innerHeight);
+    root.dataset.cover = "going";
+  });
+  root.addEventListener("animationend", function (event) {
+    if (event.animationName === "uncover") delete root.dataset.cover;
+  });
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Lab, a stand-in</title>
+<style>
+  :root { --ground: #0c0a09; --ink: #f3ede6; --accent: #ff7846; --soft: cubic-bezier(.2, .6, .2, 1); }
+  * { box-sizing: border-box; }
+  html { background: var(--ground); color: var(--ink); }
+  body { margin: 0; font: 17px/1.55 system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: center; block-size: 48px; padding-inline: 24px; border-bottom: 1px solid #f3ede622; }
+  header b { letter-spacing: .06em; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .names { display: flex; gap: 4px; font-size: 14px; }
+  .names a { position: relative; display: flex; align-items: center; block-size: 32px; padding-inline: 8px; color: #f3ede6b3; text-decoration: none; }
+  .names a[aria-current], .names a:hover { color: var(--ink); }
+  .names a[aria-current]::after { content: ""; position: absolute; inset: auto 0 0; block-size: 2px; background: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { padding: clamp(48px, 12vh, 140px) 24px; }
+  h1 { font-size: clamp(88px, 21vw, 280px); font-weight: 900; line-height: .8; letter-spacing: -.045em; margin: 0 0 48px; }
+  h1 i { display: inline-block; inline-size: .16em; block-size: .16em; background: var(--accent); }
+  p { max-width: 60ch; }
+  code { font-size: 15px; color: var(--accent); }
+
+  /* The cover: one flat box, and only its transform moves. */
+  @keyframes cover { from { transform: translate(var(--mark-x), var(--mark-y)) scale(var(--mark-w), var(--mark-h)); } }
+  @keyframes uncover { to { transform: translate(var(--mark-x), var(--mark-y)) scale(var(--mark-w), var(--mark-h)); } }
+  .cover, :root[data-cover]::after { content: ""; position: fixed; inset: 0; margin: 0; padding: 0; border: 0; inline-size: auto; block-size: auto; z-index: 9999; background: var(--cover); transform-origin: 0 0; }
+  .cover { animation: cover 350ms var(--soft); }
+  :root[data-cover]::after { pointer-events: none; will-change: transform; }
+  :root[data-cover="going"]::after { animation: uncover 450ms ease-in-out forwards; }
+</style>
+</head>
+<body>
+<header>
+  <b>LAB, A STAND-IN</b>
+  <nav aria-label="Portfolio, Psi and Lab"><ul class="names">
+    <li><a href="https://kurkin.de/">Portfolio</a></li>
+    <li><a href="https://psi.kurkin.de/" data-crosses>Psi</a></li>
+    <li><a href="/" aria-current="true">Lab</a></li>
+  </ul></nav>
+</header>
+<main>
+  <h1>LAB<i></i></h1>
+  <p>This page stands in for lab.kurkin.de, to try the crossing. Press Psi at the top right to go back.</p>
+  <p>What came along from Psi: <code id="came">nothing</code></p>
+</main>
+<script>
+  if (Object.keys(window.travelled || {}).length) document.getElementById("came").textContent = new URLSearchParams(window.travelled).toString().replaceAll("&", ", ");
+
+  // The leaving half. The browser goes at once, and the cover grows while it fetches.
+  // Safari's engine stops drawing the old page at the click, so there the link stays plain.
+  if (navigator.vendor !== "Apple Computer, Inc.") (() => {
+    let cover, patience;
+    const onKey = (e) => { if (e.key === "Escape") uncover(); };
+    const uncover = () => {
+      clearTimeout(patience);
+      cover?.remove();
+      cover = null;
+      removeEventListener("keydown", onKey, true);
+      removeEventListener("pagehide", uncover);
+    };
+    for (const link of document.querySelectorAll("[data-crosses]")) {
+      const plain = link.href;
+      for (const early of ["pointerdown", "focus", "contextmenu"]) link.addEventListener(early, () => { link.href = plain; });
+      link.addEventListener("click", (e) => {
+        link.href = plain;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
+        const colour = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().slice(1);
+        link.href = `${plain}#from=lab&cover=${colour}`;
+        if (cover) return;
+        const box = link.getBoundingClientRect();
+        cover = Object.assign(document.createElement("div"), { className: "cover", ariaHidden: "true" });
+        cover.style.cssText = `--cover:#${colour};--mark-x:${box.left}px;--mark-y:${box.bottom - 2}px;--mark-w:${box.width / document.documentElement.clientWidth};--mark-h:${2 / innerHeight}`;
+        document.body.append(cover);
+        patience = setTimeout(uncover, 4000);
+        addEventListener("keydown", onKey, true);
+        addEventListener("pagehide", uncover);
+      });
+    }
+  })();
+</script>
+</body>
+</html>
