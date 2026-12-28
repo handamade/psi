@@ -57,6 +57,7 @@ test("a toast under an open modal is painted but inert @interaction", async ({ p
   // its box is attributed to the dialog's backdrop instead. This is a property
   // of inertness, not of paint order: re-showing the popover does not change
   // it, which is why ToastRegion does not try.
+  await page.locator(toast).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))); // it comes from beyond the edge
   const box = (await page.locator(toast).boundingBox())!;
   const hitsToast = await page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-psi-toast]") !== null,

@@ -17,7 +17,10 @@
   align-items: center;
   gap: var(--psi-toast-gap);
 
-  min-width: 280px;
+  /* 280px of content, or what a 320px phone has left (D232). */
+  --_toast-around: calc(2 * (var(--psi-space-16) + var(--psi-toast-padding-inline) + var(--psi-border-width)));
+
+  min-width: min(280px, calc(100vw - var(--_toast-around)));
   max-width: 420px;
   padding: var(--psi-toast-padding-block) var(--psi-toast-padding-inline);
 
@@ -89,6 +92,7 @@
   border: 0;
   background: none;
   overflow: visible;
+  overflow-anchor: none; /* stack.ts does it, in every browser (D232) */
 
   /* The region is a band across the viewport edge. Without this, an invisible
      strip of the page is dead to the mouse — silent, and easy to ship. Each
@@ -108,10 +112,11 @@
    clips the shadows: from the fourth toast in both halves together, in a low
    window, and while useTallStack finds it taller than the window (D207). */
 .region:has(> .live > .toast ~ .toast ~ .toast ~ .toast),
-.region:has(> .live:first-child > .toast):has(> .live:last-child > .toast ~ .toast ~ .toast),
-.region:has(> .live:first-child > .toast ~ .toast):has(> .live:last-child > .toast ~ .toast),
-.region:has(> .live:first-child > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast),
+.region:has(> .live:nth-last-child(2) > .toast):has(> .live:last-child > .toast ~ .toast ~ .toast),
+.region:has(> .live:nth-last-child(2) > .toast ~ .toast):has(> .live:last-child > .toast ~ .toast),
+.region:has(> .live:nth-last-child(2) > .toast ~ .toast ~ .toast):has(> .live:last-child > .toast),
 .region[data-psi-tall] {
+  --_toast-from: 8px; /* from farther out, the scrollbar would flash (D232) */
   max-block-size: 100dvh;
   overflow-y: auto;
   scroll-padding-block: 16px; /* the region's padding: the whole toast, not only its button */
@@ -119,6 +124,7 @@
 
 @media (max-height: 480px) {
   .region {
+    --_toast-from: 8px;
     max-block-size: 100dvh;
     overflow-y: auto;
     scroll-padding-block: 16px;
@@ -139,13 +145,129 @@
 .region[data-placement="bottom-start"] { inset-block-end: 0; inset-inline-start: 0; align-items: flex-start; }
 .region[data-placement="bottom-end"]   { inset-block-end: 0; inset-inline-end: 0; align-items: flex-end; }
 
-/* Bottom placements stack newest-nearest-the-edge. */
-.region[data-placement^="bottom"] .live {
-  flex-direction: column-reverse;
-}
-
 .live {
   display: flex;
   flex-direction: column;
   gap: var(--psi-space-8);
+}
+
+/* The newest is nearest the edge, and the page's order is the oldest first. */
+.region[data-placement^="top"] .live {
+  flex-direction: column-reverse;
+}
+
+/* ── The pile (D232) ──────────────────────────────────────────── */
+
+/* stack.ts says how far behind each toast is, and how high. It stays where the
+   layout has it: the margin takes back its height and the gap, but for the edge
+   that shows. */
+.live > .toast {
+  position: relative; /* drawn in the page's order, the newest in front */
+}
+
+.region .toast {
+  transform-origin: top;
+}
+
+.region[data-placement^="top"] .toast {
+  transform-origin: bottom;
+}
+
+.live > .toast[data-psi-toast-depth] {
+  --_toast-edge: var(--psi-space-8);
+  --_toast-behind: calc(var(--_toast-edge) - var(--_toast-height) - var(--psi-space-8));
+
+  margin-block-end: var(--_toast-behind);
+  scale: 0.95;
+}
+
+.region[data-placement^="top"] > .live > .toast[data-psi-toast-depth] {
+  margin-block: var(--_toast-behind) 0;
+}
+
+.live > .toast[data-psi-toast-depth="2"] {
+  scale: 0.9;
+}
+
+.live > .toast[data-psi-toast-depth="3"] {
+  --_toast-edge: 0px;
+
+  scale: 0.85;
+  opacity: 0;
+}
+
+/* ── In, over and out (D232) ──────────────────────────────────── */
+
+.leavingLayer {
+  display: contents; /* no gap of its own in the region */
+}
+
+.leaving {
+  position: fixed;
+  z-index: var(--psi-z-sticky); /* within the region: over the one that takes its place */
+  margin: 0;
+  pointer-events: none;
+}
+
+.leaving[data-psi-toast-depth] {
+  z-index: -1;
+}
+
+.region {
+  --_toast-away: calc(100% + var(--psi-space-16)); /* its height and the region's padding */
+  --_toast-exit: var(--psi-space-64);
+}
+
+/* Away from the page's middle: down at the bottom, up at the top. */
+.region[data-placement^="bottom"] { --_toast-out: 1; }
+.region[data-placement^="top"] { --_toast-out: -1; }
+
+/* And toward the side the stack is on. */
+.region[data-placement$="end"] { --_toast-side: 1; }
+.region[data-placement$="start"] { --_toast-side: -1; }
+.region[data-placement$="end"]:dir(rtl) { --_toast-side: -1; }
+.region[data-placement$="start"]:dir(rtl) { --_toast-side: 1; }
+
+@keyframes toast-fade {
+  from { opacity: 0; }
+}
+
+@keyframes toast-arrive {
+  from { transform: translateY(calc(var(--_toast-out) * var(--_toast-from, var(--_toast-away)))); }
+}
+
+@keyframes toast-leave {
+  to { opacity: 0; transform: translateX(calc(var(--_toast-side) * var(--_toast-exit))); }
+}
+
+@keyframes toast-fade-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live > .toast {
+    animation:
+      toast-fade var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+      toast-arrive var(--psi-motion-settle-duration) var(--psi-motion-settle-ease);
+    transition:
+      translate var(--psi-motion-settle-duration) var(--psi-motion-settle-ease),
+      scale var(--psi-motion-settle-duration) var(--psi-motion-settle-ease),
+      opacity var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease),
+      clip-path var(--psi-motion-move-duration) var(--psi-motion-move-ease);
+  }
+
+  .leaving {
+    animation: toast-leave var(--psi-motion-move-duration) var(--psi-motion-move-ease) forwards;
+  }
+
+  .leaving[data-psi-toast-depth] {
+    animation-name: toast-fade-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .leaving {
+    animation: none;
+  }
 }

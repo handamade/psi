@@ -81,6 +81,7 @@ test("a mouse click on a toast's dismiss returns focus to where it came from, to
   // A pointer user is leaving the stack: focus left in the next toast would
   // hold the provider's timers paused after the pointer has gone.
   await raise(page, 2);
+  await page.locator("[data-psi-toast]").last().hover(); // the older one comes forward (D232)
   await page.locator("[data-psi-toast]").first().getByRole("button", { name: "Dismiss notification" }).click();
   await expect(page.locator("[data-psi-toast]")).toHaveCount(1);
   expect(await focused(page)).toBe("BUTTON:Save draft");
