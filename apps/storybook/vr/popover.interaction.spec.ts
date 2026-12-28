@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
 import { engine } from "./engines";
+import { settled } from "./settled";
 
 /** D198: what jsdom cannot see of a popover: geometry, the top layer, and how
  * a real browser orders a press, a focus move and an Escape. */
@@ -12,6 +13,7 @@ const open = (page: Page, id: string) =>
 const panel = (page: Page) => page.locator("[data-psi-popover]").first();
 const trigger = (page: Page) => page.locator("[data-psi-popover-trigger] button").first();
 const box = async (locator: Locator) => {
+  await settled(locator.page());
   const b = (await locator.boundingBox())!;
   return { ...b, right: b.x + b.width, bottom: b.y + b.height };
 };
@@ -29,11 +31,13 @@ const surround = async (page: Page, css: Partial<Record<string, string>>, attrs:
   await page.waitForTimeout(100);
 };
 /** Whether the panel is what is painted at a point 8px inside its last corner. */
-const painted = (page: Page) =>
-  panel(page).evaluate((el) => {
+const painted = async (page: Page) => {
+  await settled(page);
+  return panel(page).evaluate((el) => {
     const b = el.getBoundingClientRect();
     return el.contains(document.elementFromPoint(b.right - 8, b.bottom - 8));
   });
+};
 
 for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet included"]) {
   test.describe(floor, () => {

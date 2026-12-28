@@ -81,7 +81,11 @@ const widthClass: Record<240 | 320 | 400, string> = {
  * `Popover` work inside it without closing it. A popup that another library puts
  * elsewhere in the page counts as outside: decline that `"outside"` in
  * `onClose`. A `Dialog` opened from it leaves it open underneath. To close it in
- * the same step, render the `Dialog` outside it: what it holds is hidden with it. */
+ * the same step, render the `Dialog` outside it: what it holds is hidden with it.
+ *
+ * Changed in 0.51.0: it grows from the corner where it meets its trigger, and in
+ * Chromium it is still drawn for 200ms after it closed (D231). Focus, keys and
+ * presses do not wait. `--psi-popup-open-scale: 1` leaves only the fade. */
 export function Popover({
   trigger,
   open: openProp,

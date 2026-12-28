@@ -23,6 +23,14 @@ Psi has four parts that open over the page. Two questions pick one: what is insi
 
 **Dialog** takes over the screen until it closes. Use it for a confirmation, for a form whose work would be a pity to lose, and for more than about six fields. A `Dialog` with `placement="inline-end"` is a drawer: the details of a row, with the list beside it still in view but not usable.
 
+## How they open and close
+
+A `Tooltip`, a `Menu`, a `Popover` and the panels of `DatePicker` and `Combobox` grow from the corner where they meet their control, and close quicker than they opened. That says which control they belong to, above it, below it or in a right-to-left page. Nothing waits for it: focus is inside, and keys and presses work, from the first moment.
+
+There is nothing to switch on. `--psi-popup-open-scale`, in a theme or on one element, is the size they start from: `0.9` by default, and `1` leaves only the fade. A hint moves less and has its own, `--psi-tooltip-open-scale`, at `0.96`. For a reader who asked for less motion they are simply there, then gone.
+
+To close one, change its `open`. A panel that leaves the page while it is open goes at once. Safari and Firefox show the opening, and close it at once too.
+
 ## Common cases
 
 | Case | Use |

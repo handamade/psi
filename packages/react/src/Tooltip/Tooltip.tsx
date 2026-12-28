@@ -203,7 +203,11 @@ export function TooltipPopup({
  * ancestor's `z-index`, `overflow` and `transform` no longer reach the hint, so
  * remove any that made room for it; and the Escape that hides it arrives at your
  * own handlers with its default prevented, so one that closes something should
- * skip a prevented key. */
+ * skip a prevented key.
+ *
+ * Changed in 0.51.0: it grows a little from its trigger, and in Chromium it stays
+ * in the page for 200ms after it closed, while it fades (D231). From one hint to
+ * the next nothing is replayed. `--psi-tooltip-open-scale: 1` leaves only the fade. */
 export function Tooltip({
   content,
   children,

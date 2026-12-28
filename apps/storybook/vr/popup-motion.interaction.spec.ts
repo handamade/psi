@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { settled } from "./settled";
 import { chromiumOnly, engine, notIn, TOOL } from "./engines";
 
 /** D231: a popup grows from the corner where it meets its control and closes
@@ -13,9 +14,8 @@ const NO_EXIT = "Firefox and Safari take a closed popup off the screen at once: 
 
 const goto = async (page: Page, id: string) => {
   await page.goto(`/iframe.html?id=components-${id}&globals=theme:light`, { waitUntil: "networkidle" });
-  await still(page);
+  await settled(page);
 };
-const still = (page: Page) => page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
 
 /** Long enough to look at the middle. Linear, or a look at the middle depends on
  * the curve. */
@@ -74,15 +74,15 @@ for (const floor of ["with CSS anchors", "without them"]) {
         await goto(page, "popover--placement-bottom-start");
         const button = page.locator("[data-psi-popover-trigger] button").first();
         if (await look(page, PANEL).then((l) => l.open)) await page.keyboard.press("Escape");
-        await still(page);
+        await settled(page);
         await page.evaluate((dir) => (document.documentElement.dir = dir), dir);
         await moveControl(page, css);
         await button.click();
-        await still(page);
+        await settled(page);
         const rest = await look(page, PANEL);
         expect(rest).toMatchObject({ open: true, moving: false, opacity: 1, scale: 1, origin });
         await page.keyboard.press("Escape");
-        await still(page);
+        await settled(page);
 
         // Again, stopped at the start: the corner is where it is at rest.
         await slow(page);
@@ -148,7 +148,7 @@ test.describe("closing", () => {
     await goto(page, id);
     const button = page.locator("[data-psi-popover-trigger] button").first();
     if (!(await look(page, PANEL).then((l) => l.open))) await button.click();
-    await still(page);
+    await settled(page);
     return button;
   };
 
@@ -196,7 +196,7 @@ test.describe("closing", () => {
   test("closed halfway it turns back from where it is, and opened again it is open at once @interaction", async ({ page }) => {
     const button = await openPopover(page);
     await page.keyboard.press("Escape");
-    await still(page);
+    await settled(page);
     await slow(page);
     await button.click();
     const half = await look(page, PANEL, 2000);
@@ -219,7 +219,7 @@ test.describe("closing", () => {
     const longest = () => page.locator(PANEL).first().evaluate((el) => Math.max(0, ...el.getAnimations().map((a) => Number(a.effect!.getComputedTiming().endTime))));
     await page.keyboard.press("Escape");
     const closing = await longest();
-    await still(page);
+    await settled(page);
     await button.click();
     const opening = await longest();
     expect(closing).toBeGreaterThan(0);
@@ -249,6 +249,17 @@ test.describe("closing", () => {
     await slow(page);
     await page.getByRole("menuitem", { name: "Inbox" }).click();
     await expect.poll(() => page.locator("[data-psi-menu]:popover-open").count()).toBe(0);
+  });
+
+  test("the keys of a table go on at once: what is in a closing menu is no longer in its cell @interaction", async ({ page }) => {
+    await page.goto("/iframe.html?id=data-table-grid--in-the-cells&globals=theme:light", { waitUntil: "networkidle" });
+    await slow(page);
+    await page.getByRole("button", { name: "More of a" }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "More of a" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("button", { name: "More of b" })).toBeFocused();
   });
 
   test("without its control it closes at once @interaction", async ({ page }) => {
@@ -287,7 +298,7 @@ test("with reduced motion a panel is there, then gone @interaction", async ({ pa
 test("a theme sets how much it grows @interaction", async ({ page }) => {
   await goto(page, "popover--placement-bottom-start");
   if (await look(page, PANEL).then((l) => l.open)) await page.keyboard.press("Escape");
-  await still(page);
+  await settled(page);
   await page.addStyleTag({ content: ":root { --psi-popup-open-scale: 1; }" });
   await slow(page);
   await page.locator("[data-psi-popover-trigger] button").first().click();

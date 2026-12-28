@@ -1,11 +1,13 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { settled } from "./settled";
 
 /** D193 — a menu that picks a value: the ticks, the keyboard and the labels. */
 
 const open = async (page: Page) => {
   await page.goto("/iframe.html?id=components-menu--choices&globals=theme:light", { waitUntil: "networkidle" });
   await expect(page.getByRole("menu")).toBeVisible();
+  await settled(page);
 };
 
 test("every label in the menu starts on one line, ticked or not @interaction", async ({ page }) => {
@@ -66,5 +68,6 @@ test("a disabled value changes nothing and keeps the menu open @interaction", as
   const price = page.getByRole("menuitemradio", { name: "By price" });
   await price.click({ force: true });
   await expect(page.getByRole("menu")).toBeVisible();
+  await settled(page);
   await expect(price).not.toBeChecked();
 });

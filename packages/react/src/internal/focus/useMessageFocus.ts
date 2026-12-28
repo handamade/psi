@@ -3,6 +3,7 @@ import { useInsertionEffect, useLayoutEffect, useRef } from "react";
 import type { Ref, RefCallback } from "react";
 import { handBackFocus, isNowhere, useLatestRef, wasDeclined } from "./focusReturn.js";
 import type { FocusReturnEvent } from "./focusReturn.js";
+import { isShown } from "./tabStop.js";
 import { useMergedRef } from "../useMergedRef.js";
 
 interface Options<R extends string> {
@@ -32,7 +33,7 @@ function originsThrough(from: Element | null): HTMLElement[] {
 
 /** Whether focus can go to it: in the page, enabled, shown and not inert. */
 const usable = (el: HTMLElement) =>
-  el.isConnected && !el.matches(":disabled") && !el.closest("[inert]") && (el.checkVisibility?.({ visibilityProperty: true }) ?? true);
+  el.isConnected && !el.matches(":disabled") && !el.closest("[inert]") && isShown(el);
 
 /** D176, for Banner and InlineAlert: when the message that holds focus is
  * removed, or only the focused control inside it is, focus goes back to the

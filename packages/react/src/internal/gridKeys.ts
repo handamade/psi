@@ -1,5 +1,5 @@
 import { isNowhere } from "./focus/focusReturn.js";
-import { TAB_STOP } from "./focus/tabStop.js";
+import { TAB_STOP, isShown } from "./focus/tabStop.js";
 
 /** D220: what the keys of a grid mean, and how a stop comes into view. Shared by
  * `Table`'s `grid` and by `useGridKeys`, so the same keys do the same thing in a
@@ -64,8 +64,7 @@ export function controlsIn(root: Element, tabbable = false): HTMLElement[] {
       (!tabbable || el.tabIndex >= 0) &&
       !el.matches(":disabled") &&
       el.closest("[hidden], [inert]") === null &&
-      // Not in jsdom, nor in older browsers.
-      (el.checkVisibility?.({ visibilityProperty: true }) ?? true),
+      isShown(el),
   );
 }
 

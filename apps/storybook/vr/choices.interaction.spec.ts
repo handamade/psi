@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { settled } from "./settled";
 
 /** D211 — groups in a Combobox, a form's reset, and what a bare Radio answers to. */
 
@@ -16,6 +17,7 @@ async function openList(page: Page) {
   await page.keyboard.press("ArrowDown");
   const popup = page.locator("[data-psi-combobox-popup]");
   await expect.poll(() => popup.evaluate((el) => el.matches(":popover-open"))).toBe(true);
+  await settled(page);
   return popup;
 }
 

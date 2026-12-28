@@ -170,7 +170,8 @@ const sorted = (a: string, b: string): [string, string] => (a <= b ? [a, b] : [b
  * `isDateUnavailable` switches off.
  *
  * Inside a Field it is a group with the Field's label and message. `ref`,
- * `className`, `style` and native attributes go to the box around both fields. */
+ * `className`, `style` and native attributes go to the box around both fields. The
+ * calendar grows from it as a `Popover` does (D231). */
 export function DateRangePicker({
   value, defaultValue = NONE, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,

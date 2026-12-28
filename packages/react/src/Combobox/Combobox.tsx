@@ -317,7 +317,10 @@ function keepFocus(event: MouseEvent) {
  * description, invalid and required wiring are taken automatically, as
  * Select takes them (D49), and the Field's win over the caller's.
  * Changed in 0.46.0: that includes the `id`; inside a Field, set a known id with
- * the Field's `htmlFor`, not on the Combobox (D175). */
+ * the Field's `htmlFor`, not on the Combobox (D175).
+ * Changed in 0.51.0: the list grows from the field, and in Chromium it is still
+ * drawn for 200ms after it closed (D231). `--psi-popup-open-scale: 1` leaves only
+ * the fade. */
 export function Combobox(props: ComboboxProps) {
   const words = useWords("Combobox");
   const {

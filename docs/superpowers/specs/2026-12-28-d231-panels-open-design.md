@@ -40,7 +40,7 @@ shown and placed and before it is painted, and writes `transform-origin` (`inter
 - **Closing, as `Dialog` does (D201)**: `display` and `overlay` are transitioned, so the picture stays on the top layer, and `interactivity: inert` takes it from the pointer, the
   keyboard and the accessibility tree at once. A browser that lacks either property closes the panel at once, as before: off the top layer the panel would drop
   behind a page's header, and without `interactivity` a screen reader would still find it. Today that is Safari and Firefox; they get the opening.
-- A popup left open inside a panel that closes goes with it at once, as in a `Dialog`: it is on the top layer by itself, where the fade does not reach.
+- A popup of Psi's left open inside a panel that closes, such as a submenu, fades along with it. Another library's goes at once, as in a `Dialog`: it is on the top layer by itself, where the fade does not reach.
 - **The control is gone as the panel closes** (a "Remove" item): the panel has nothing to stand beside and would jump, so it closes at once (`data-psi-still`, D201's word).
 
 #### 4. Tooltips
@@ -51,7 +51,9 @@ shown and placed and before it is painted, and writes `transform-origin` (`inter
 #### 5. Measuring
 
 A panel is drawn smaller than it is while it opens, so nothing may measure its drawn box. The script that places popups below the anchor floor, and the path into a submenu, now
-work out the size without the scale. CSS anchor positioning places the panel by its own box, which a scale does not change. The rows of a long `Combobox` already divide the scale out (D221).
+work out the size without the scale. Chromium 149 gives the unscaled box anyway at
+the very start, and for the whole movement of a panel that a CSS fallback placed, although it draws it right, so `offsetWidth` says which of the two a box is. A panel placed by script inside
+another that is still growing is placed once more when that one has its size. CSS anchor positioning places the panel by its own box, which a scale does not change. The rows of a long `Combobox` already divide the scale out (D221).
 
 #### 6. Reduced motion
 

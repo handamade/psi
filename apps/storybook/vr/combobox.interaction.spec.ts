@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { settled } from "./settled";
 
 /** D130 — the Combobox in a real browser. These take no screenshots, so they
  * pass on macOS too. jsdom's Popover polyfill implements neither the top
@@ -17,6 +18,7 @@ async function openFirst(page: Page) {
   await input.focus();
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   return input;
 }
 
@@ -26,6 +28,7 @@ test("a pointerdown outside closes the list, and one in its own input doesn't @i
   await input.click();
   await page.keyboard.type("er");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
 
   await input.click();
   expect(await isOpen(page)).toBe(true);
@@ -40,6 +43,7 @@ test("a pointerdown outside closes the list, and one in its own input doesn't @i
 
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   await page.mouse.click(700, 700);
   await expect.poll(() => isOpen(page)).toBe(false);
 });
@@ -83,6 +87,7 @@ test("Tab closes the list and moves focus on, picking nothing @interaction", asy
   await input.click();
   await page.keyboard.type("ber");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   await page.keyboard.press("Tab");
   await expect.poll(() => isOpen(page)).toBe(false);
   await expect(page.getByRole("button", { name: "Save" })).toBeFocused();
@@ -148,6 +153,7 @@ test("while loading, the previous options stay and the listbox is aria-busy @int
   const input = page.getByRole("combobox");
   await input.click();
   await page.keyboard.press("ArrowDown");
+  await settled(page);
   const top = () =>
     popup(page).evaluate((el) => el.querySelector("[role=option]")!.getBoundingClientRect().top - el.getBoundingClientRect().top);
   const before = await top();
@@ -211,6 +217,7 @@ test("D134: two Escapes and a Tab keep a picked value (single-select) @interacti
   await input.click();
   await page.keyboard.type("x");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   await page.keyboard.press("Escape");
   // Escape in the open list closes it and restores the picked label.
   await expect.poll(() => isOpen(page)).toBe(false);
@@ -231,6 +238,7 @@ test("D134: with no match, aria-expanded is false and the status line describes 
   await input.click();
   await page.keyboard.type("qq");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   await expect(popup(page)).toContainText("No matches");
   await expect(page.getByRole("listbox", { includeHidden: true })).toBeHidden();
   await expect(input).toHaveAttribute("aria-expanded", "false");
@@ -253,6 +261,7 @@ test("D134: Esc in a Dialog restores a picked value and keeps the Dialog open @i
   await expect(input).toHaveValue("Berlin");
   await page.keyboard.type("x");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   await page.keyboard.press("Escape");
   await expect(input).toHaveValue("Berlin");
   await expect.poll(() => isOpen(page)).toBe(false);
@@ -290,6 +299,7 @@ test("D134: a caller holds the list closed after a failed read; Enter settles wi
   await input.focus();
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   await expect(input).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("option", { name: "Berlin" })).toHaveAttribute("aria-selected", "true");
 });
@@ -301,6 +311,7 @@ test("D134: valueLabel shows a preset value the first page doesn't hold @interac
   await input.focus();
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => isOpen(page)).toBe(true);
+  await settled(page);
   await expect(page.getByRole("option")).toHaveCount(5);
   await expect(input).toHaveAccessibleDescription("Showing 5 of 40. Keep typing to narrow it.");
   await page.keyboard.type("z");

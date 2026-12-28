@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { settled } from "./settled";
 
 /** D169 — the table toolbar's focus, announcements and layout, in a browser.
  *
@@ -157,6 +158,7 @@ for (const id of [TOOLBAR, "patterns-table-toolbar--narrow", "patterns-table-too
     await page.setViewportSize({ width: 460, height: 800 });
     await open(page, id);
     await button(page, "Export").click();
+    await settled(page);
     const menu = (await page.getByRole("menu").boundingBox())!;
     expect(menu.x).toBeGreaterThanOrEqual(0);
     expect(menu.x + menu.width).toBeLessThanOrEqual(460);

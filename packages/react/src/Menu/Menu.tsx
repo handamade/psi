@@ -118,6 +118,10 @@ export interface MenuProps {
  * hidePopover(), which raises a `toggle` too — that one is suppressed, because
  * a programmatic close is not a dismissal and must not call onClose.
  *
+ * Changed in 0.51.0: it grows from the corner where it meets its trigger, and in
+ * Chromium it is still drawn for 200ms after it closed (D231). Focus, keys and
+ * presses do not wait. `--psi-popup-open-scale: 1` leaves only the fade.
+ *
  * Changed in 0.48.0: `placement` follows the reading direction of the part of the
  * page the menu is in, not of the page (D204).
  *

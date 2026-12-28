@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { belowAnchorFloor } from "./below-anchor-floor.js";
+import { settled } from "./settled";
 
 /** D105, D186 — what jsdom cannot see of a tooltip: geometry, the top layer,
  * and the order in which a real browser handles Escape. */
@@ -11,15 +12,18 @@ const open = (page: Page, id: string) => page.goto(story(id), { waitUntil: "netw
 /** The painted bubble. The `role="tooltip"` box is 4px larger on every side. */
 const bubble = (page: Page) => page.locator('[role="tooltip"] > *');
 const box = async (locator: Locator) => {
+  await settled(locator.page());
   const b = (await locator.boundingBox())!;
   return { ...b, right: b.x + b.width, bottom: b.y + b.height, midX: b.x + b.width / 2, midY: b.y + b.height / 2 };
 };
 /** Whether the pixel in the middle of the bubble is the bubble's. */
-const painted = (page: Page) =>
-  bubble(page).evaluate((el) => {
+const painted = async (page: Page) => {
+  await settled(page);
+  return bubble(page).evaluate((el) => {
     const b = el.getBoundingClientRect();
     return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
   });
+};
 
 for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet included"]) {
   test.describe(floor, () => {

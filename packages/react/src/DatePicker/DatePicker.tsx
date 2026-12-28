@@ -157,7 +157,7 @@ export interface DatePickerProps
  *
  * Inside a Field it is wired as Input is. `ref` and native attributes go to the
  * `<input>`, `className` and `style` to the box. Alt and Down in the field open
- * the calendar. */
+ * the calendar, which grows from the field as a `Popover` does (D231). */
 export function DatePicker({
   value, defaultValue = null, onValueChange, onProblemChange,
   min, max, isDateUnavailable, marks, locale: ownLocale, firstDayOfWeek, today,
