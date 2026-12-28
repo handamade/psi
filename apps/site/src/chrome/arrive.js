@@ -6,12 +6,12 @@
   var root = document.documentElement;
   var values = new URLSearchParams(location.hash.slice(1));
   if (!values.has("from")) return;
-  history.replaceState(history.state, "", location.pathname + location.search);
+  history.replaceState(history.state, "", location.href.split("#")[0]);
 
   var from = values.get("from");
   var cover = values.get("cover") || "";
   if ((from !== "portfolio" && from !== "lab") || !/^[0-9a-f]{6}$/.test(cover)) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
 
   root.style.setProperty("--site-cover", "#" + cover);
   root.dataset.siteCover = "whole";

@@ -55,7 +55,8 @@ test.describe("a theme arrives like light", () => {
     const segment = (name: string) => page.getByRole("dialog").getByRole("radio", { name });
     const stored = () => page.evaluate(() => localStorage.getItem("psi-theme"));
     await segment("Dark").click();
-    await expect.poll(async () => (await circle(page))?.rate).toBe(1);
+    // Far enough out that the way back can be seen.
+    await expect.poll(async () => (await circle(page))?.at ?? 0).toBeGreaterThan(1500);
     await press(page, segment("Light"));
     await expect.poll(async () => (await circle(page))?.rate).toBe(-1);
     expect(await stored(), "the choice is kept at once").toBe("light");
@@ -79,14 +80,14 @@ test.describe("a theme arrives like light", () => {
     });
     await page.goto(`${BASE}/docs/components/button/`, { waitUntil: "networkidle" });
     await slowly(page);
-    const button = page.locator("header.site-header").getByRole("button", { name: /^Colour mode/ });
     await page.evaluate("fading.length = 0");
     await pick(page, "system", "Dark");
-    await expect.poll(async () => (await circle(page))?.rate).toBe(1);
-    await button.focus();
-    await page.keyboard.press("Enter");
-    await page.getByRole("menuitemradio", { name: "Light" }).focus();
-    await page.keyboard.press("Enter");
+    // Far enough out that the way back can be seen.
+    await expect.poll(async () => (await circle(page))?.at ?? 0).toBeGreaterThan(1500);
+    // With the pointer: the button, then the menu it opens, both under the picture of the page.
+    await press(page, page.getByRole("button", { name: "Colour mode: dark" }));
+    await press(page, page.getByRole("menuitemradio", { name: "Light" }));
+    await expect.poll(async () => (await circle(page))?.rate).toBe(-1);
     await expect(root(page)).toHaveAttribute("data-psi-theme", "light", { timeout: 10_000 });
     expect(await page.evaluate("fading")).toEqual(["dark 0", "light 0"]);
   });
@@ -104,6 +105,37 @@ test.describe("a theme arrives like light", () => {
     await expect.poll(() => circle(page)).not.toBeNull();
     await press(page, page.locator("header.site-header").getByRole("link", { name: "Components" }));
     await page.waitForURL(`${BASE}/docs/components/`);
+  });
+
+  test("the wheel ends it, and leaves nothing on the page", async ({ page }) => {
+    await page.goto(`${BASE}/docs/components/button/`, { waitUntil: "networkidle" });
+    await slowly(page);
+    await pick(page, "system", "Dark");
+    await expect.poll(() => circle(page)).not.toBeNull();
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => circle(page)).toBeNull();
+    await expect(root(page)).toHaveAttribute("data-psi-theme", "dark");
+    expect(await root(page).evaluate((el) => el.style.cssText)).not.toContain("--site-spread");
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => page.locator("main#main").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  });
+
+  test("a change that comes before the browser has painted the last one is the one that stays", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.addInitScript(() => {
+      localStorage.setItem("psi-theme", "light");
+      // The browser's own order, slowed: a skipped transition still runs its callback.
+      document.startViewTransition = ((paint: () => void) => {
+        const later = new Promise<void>((done) => setTimeout(() => (paint(), done()), 300));
+        return { ready: later, finished: later, updateCallbackDone: later, skipTransition() {} };
+      }) as never;
+    });
+    await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
+    await pick(page, "light", "System");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(600);
+    await expect(root(page)).toHaveAttribute("data-psi-theme", "light");
   });
 
   test("keys work while it runs", async ({ page }) => {
@@ -177,8 +209,12 @@ test.describe("a theme arrives like light", () => {
     await page.getByRole("button", { name: "derive" }).click();
     await expect.poll(() => circle(page)).not.toBeNull();
     await expect(root(page)).toHaveAttribute("data-psi-theme", "dark");
-    await page.getByRole("button", { name: "reset" }).click();
+    await expect(root(page)).toHaveAttribute("data-psi-custom");
+    await page.getByRole("button", { name: "reset" }).focus();
+    await page.keyboard.press("Enter");
     await expect(root(page)).not.toHaveAttribute("data-psi-custom");
+    await expect.poll(async () => (await circle(page))?.rate).toBe(1);
+    expect((await circle(page))!.at, "a circle of its own").toBeLessThan(3000);
   });
 });
 
@@ -226,7 +262,7 @@ test.describe("the crossing, and the colour that travels", () => {
     });
     return asked;
   }
-  const covered = (page: Page) => page.locator("body > .site-cover");
+  const covered = (page: Page) => page.locator(".site-cover");
   /** What the page says of its cover as it goes: "on", "whole" with its box, "off". Playwright lets a test read
    * nothing from a page while a navigation is under way, but it does pass on the console. */
   async function reports(page: Page) {
@@ -334,18 +370,21 @@ test.describe("the crossing, and the colour that travels", () => {
     await expect(root(page)).not.toHaveAttribute("data-psi-custom");
   });
 
-  test("Back shows the page, not the cover", async ({ page, context }) => {
+  test("Back shows the page, not the cover", async ({ playwright }) => {
+    // Playwright turns off the cache that Back shows a page from, and with it what this is about.
+    const browser = await playwright.chromium.launch({ channel: "chromium", ignoreDefaultArgs: ["--disable-back-forward-cache"] });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.addInitScript(() => addEventListener("pageshow", (e) => (document.documentElement.dataset.kept = String(e.persisted))));
     await lab(context);
     await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
     await names(page).getByRole("link", { name: "Lab" }).click();
     await page.waitForURL("https://lab.kurkin.de/");
-    await page.goBack();
-    expect(page.url()).toBe(`${BASE}/docs/`);
-    await expect(covered(page)).toHaveCount(0);
-    await expect(root(page)).not.toHaveAttribute("data-site-cover");
-    await page.goForward();
-    await expect(page.getByRole("heading", { name: "LAB" })).toBeVisible();
-    await expect(root(page)).not.toHaveAttribute("data-cover");
+    // Playwright's own goBack waits for a load that a kept page does not have.
+    await page.evaluate(() => history.back());
+    await expect.poll(() => page.evaluate(() => `${location.pathname} ${document.documentElement.dataset.kept}`).catch(() => "")).toBe("/docs/ true");
+    expect(await page.evaluate(() => [document.querySelectorAll(".site-cover").length, document.documentElement.dataset.siteCover ?? "none"])).toEqual([0, "none"]);
+    await browser.close();
   });
 
   test("Escape and four seconds without an answer each bring the page back, and a double click is one", async ({ page, context }) => {
@@ -410,6 +449,12 @@ test.describe("the crossing, and the colour that travels", () => {
     expect(await came("hue=260&chroma=loud&radius=4")).toBe("nothing");
     expect(await came("accent=1a1a1a"), "unreadable on the lab's black").toBe("nothing");
     expect(await came("accent=url(x)")).toBe("nothing");
+    await came("accent=698eca&from=psi&cover=4e72ac");
+    for (const [after, then] of [["from=portfolio&cover=ff7846", "accent=698eca"], ["from=psi&cover=4e72ac", "nothing"]] as const) {
+      await page.goto("about:blank");
+      await page.goto(`https://lab.kurkin.de/#${after}`);
+      await expect(page.locator("#came"), after).toHaveText(then);
+    }
   });
 
   test("a site that does not know its half simply opens", async ({ page, context }) => {
@@ -455,7 +500,11 @@ test.describe("the crossing, and the colour that travels", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Menu" }).click();
+    await page.evaluate(() => addEventListener("click", (e) => console.log(`cover pressed ${(e.target as Element).className}`), true));
+    const at = (await page.getByRole("dialog").getByRole("link", { name: "Portfolio" }).boundingBox())!;
     await page.getByRole("dialog").getByRole("link", { name: "Lab" }).click({ noWaitAfter: true });
     await expect.poll(() => said.at(-1)).toMatch(/^whole 390x844 .* on top$/);
+    await page.mouse.click(at.x + 5, at.y + 5);
+    await expect.poll(() => said.at(-1), "nothing under the cover takes a press").toBe("pressed site-cover");
   });
 });

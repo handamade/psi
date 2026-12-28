@@ -9,7 +9,13 @@ export const PATIENCE_MS = 4000;
  * of the old page at the click, so its visitor would see the next site flash whole in the cover's colour
  * with nothing leading to it. There a name is a plain link. No feature tells this, so it asks who
  * made the browser; every browser on an iPhone has the same engine and the same answer. */
-export const drawsWhileLeaving = () => navigator.vendor !== "Apple Computer, Inc.";
+const drawsWhileLeaving = () => navigator.vendor !== "Apple Computer, Inc.";
+
+/** Less motion, or the visitor's own colours in place of the page's: no cover, on either side. */
+const PLAIN = "(prefers-reduced-motion: reduce), (forced-colors: active)";
+
+/** Whether a plain click on a name may start the crossing. */
+export const mayCross = () => drawsWhileLeaving() && !matchMedia(PLAIN).matches;
 
 let cover: HTMLElement | null = null;
 let patience: ReturnType<typeof setTimeout> | undefined;
@@ -42,9 +48,9 @@ export function coverFrom(name: Element, colour: string): void {
   set("--site-mark-y", `${box.bottom - 2}px`);
   set("--site-mark-w", String(box.width / document.documentElement.clientWidth));
   set("--site-mark-h", String(2 / innerHeight));
-  // A popover, so that it is over the Menu drawer too, which is a modal dialog.
+  // A popover, so that it is over the Menu drawer too. In it as well: outside a modal dialog nothing takes a press.
   el.popover = "manual";
-  document.body.append(el);
+  (name.closest("dialog") ?? document.body).append(el);
   el.showPopover?.();
   cover = el;
   patience = setTimeout(uncover, PATIENCE_MS);

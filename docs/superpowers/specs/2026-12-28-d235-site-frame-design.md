@@ -29,8 +29,9 @@ the scope on 2026-12-28 from a playable mock. The defaults below are this spec's
 2. **It changes at once** where the browser has no view transitions, under `prefers-reduced-motion`, and when nobody pressed anything: the
    system's own switch to dark.
 3. **The page can be used while it runs.** The browser shows a picture of the page meanwhile, and gives every press to `<html>` (measured in Chromium and WebKit;
-   `pointer-events: none` on the picture does not help). So a press ends the spread at once and is passed to what is under it. One on the control the spread
-   came from is passed without ending it: choosing the old mode halfway turns the circle back from where it is. Keys work throughout. The choice is stored at once.
+   `pointer-events: none` on the picture does not help). So a press or the wheel ends the spread at once, and a plain click is passed to what is under it. A click on the control the
+   spread came from, or in its open menu, is passed without ending it: choosing the old mode halfway turns the circle back from where it is. A drag, a middle click and a press inside a framed
+   example cannot be passed on: they end the spread and work from the next press, 0.6 s later at most. Keys work throughout. The choice is stored at once.
 4. **A framed example follows the page**, painted in the same step as the page. Explore's wall and Canopy have theme controls of their own and
    do not spread: they change a part of the page.
 
@@ -48,7 +49,7 @@ the scope on 2026-12-28 from a playable mock. The defaults below are this spec's
 9. **Only `transform` moves,** on one flat box, so the compositor draws it while the next page starts its scripts. The next page waits for two calm frames in
    a row, at most half a second, before it uncovers: started in its first layout, most of the movement was lost.
 10. **The page comes back** from Back, from Escape, and by itself after 4 s if the next site has not answered. A press on the cover does nothing, so a double click on a name is one click.
-11. **Every other way of opening is a plain link:** a modified click, a middle click, a new tab, no JavaScript, less motion, **and any click in Safari's engine**, so
+11. **Every other way of opening is a plain link:** a modified click, a middle click, a new tab, no JavaScript, less motion, forced colours, **and any click in Safari's engine**, so
     in every browser on an iPhone. There the old page is still until the next one comes, and that one would flash whole in the cover's colour with nothing leading to it.
     Waiting for the cover before going would hold the click for a third of a second. No feature tells the engines apart in this, so the page asks `navigator.vendor`.
 12. **The portfolio's name is a plain link until its half exists,** because of the analytics script in the table. One flag in `sites.ts` turns it on.
@@ -74,15 +75,15 @@ The part after `#` is a list of `name=value`, as in a query: `#theme=dark&hue=26
 | `accent` | six hex digits, lower case | as `cover`, **and** at least 4.5:1 on the page's own ground | the brand's accent for a dark page, for a page without Psi's generator |
 
 - **Reading comes first.** The script that reads it is the first in `<head>`, before any analytics, and removes the part after `#` with `history.replaceState`. So a
-  reload, a bookmark, Back and an analytics script never see it. A part after `#` with none of these names is left alone: it is an anchor.
+  reload, a bookmark, Back and an analytics script never see it. A part after `#` with none of these names is left alone: it is an anchor, so no heading on the lab may have one of them as its id. Psi and the portfolio wear no colour, so they look for `from` alone.
 - **A value that fails its check is ignored,** alone. `hue`, `chroma` and `radius` count only together. An unknown name is ignored.
-- **`from` and `cover` count only together,** and are not used under `prefers-reduced-motion`.
+- **`from` and `cover` count only together,** and are not used under `prefers-reduced-motion` or `forced-colors`.
 - **A value is never put into HTML, a selector or a style as it came,** only after its check.
 - **Who sends what.** Psi to the lab: all of it. Every other way: `from` and `cover` only. The portfolio keeps its orange.
 - **In Safari's engine** (`navigator.vendor === "Apple Computer, Inc."`) a site sends no `from` and `cover`: 11. The other values travel as elsewhere.
-- **The lab may keep a colour for the visit,** in `sessionStorage`, never in a cookie.
+- **The lab may keep a colour for the visit,** in `sessionStorage`, never in a cookie. Coming from Psi replaces it, with nothing if nothing was chosen; coming from the portfolio, which knows no colour, leaves it.
 - **The cover** is one flat box over the page. Out: from the 2px mark under the pressed name to the whole window, 350 ms, `cubic-bezier(0.2, 0.6, 0.2, 1)`; the click is not held. In: after two calm
-  frames, from the whole window to the 2px mark under the site's own name, 450 ms, `ease-in-out`. It takes no press on the way in, and a page put back by Back has none.
+  frames, from the whole window to the 2px mark under the site's own name, 450 ms, `ease-in-out`. On the way out it takes every press and does nothing with it; on the way in it takes none, and a page put back by Back has none.
 
 ## The trial
 

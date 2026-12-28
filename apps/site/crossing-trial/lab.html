@@ -36,11 +36,12 @@
 
   var from = "", cover = "";
   if (NAMES.some(function (name) { return sent.has(name); })) {
-    history.replaceState(history.state, "", location.pathname + location.search);
+    history.replaceState(history.state, "", location.href.split("#")[0]);
     var values = {};
     NAMES.forEach(function (name) { values[name] = sent.get(name) || ""; });
     from = values.from; cover = values.cover;
-    kept = values;
+    // The portfolio knows no colour. Coming from it, the visitor keeps the one they had.
+    if (from !== "portfolio") kept = values;
   }
   kept = check(kept);
   try { sessionStorage.setItem("lab-colour", JSON.stringify(kept)); } catch (_) { /* storage unavailable */ }
@@ -48,7 +49,7 @@
   window.travelled = kept;
 
   if (!/^(portfolio|psi)$/.test(from) || !hex.test(cover)) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
   root.style.setProperty("--cover", "#" + cover);
   root.dataset.cover = "whole";
   // Not in the page's first, busiest frames: two calm ones in a row, or half a second of trying.
@@ -138,7 +139,7 @@
       for (const early of ["pointerdown", "focus", "contextmenu"]) link.addEventListener(early, () => { link.href = plain; });
       link.addEventListener("click", (e) => {
         link.href = plain;
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
         const colour = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().slice(1);
         link.href = `${plain}#from=lab&cover=${colour}`;
         if (cover) return;

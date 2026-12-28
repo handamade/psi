@@ -17,6 +17,8 @@ interface Running {
   /** The control it came from, or the row of them that control is in. */
   source: Element;
   turn?: Turn;
+  /** Paints what the circle brings, once. The browser runs it when it has its picture of the old page. */
+  arrive: () => void;
   /** Set while the circle goes back: paints what the page then shows. */
   back?: () => void;
   circle?: Animation;
@@ -31,14 +33,18 @@ const holds = (el: Element, x: number, y: number) => {
 
 /**
  * While the browser shows a picture of the page, every press lands on <html> (measured in Chromium and
- * WebKit; `pointer-events: none` on the picture does not change it). No press may be lost or wait, so: one on
- * the control the spread came from is passed to it, and can turn the circle back; any other ends the spread at once
- * and goes to what is under it. Keys need none of this.
+ * WebKit; `pointer-events: none` on the picture does not change it). So a plain click on the control the spread
+ * came from, or in its open menu, is passed to it, and can turn the circle back; any other press ends the spread at
+ * once, and a click goes to what is under it. What cannot be passed on, a drag, a middle click or a press inside a
+ * framed example, works from the next press. Keys need none of this.
  */
 function onPress(event: PointerEvent): void {
   if (!running) return;
   const { source } = running;
-  const own = [source, ...source.querySelectorAll("button, [role=radio]")].filter((el) => holds(el, event.clientX, event.clientY)).at(-1);
+  const menu = document.getElementById(source.getAttribute("aria-controls") ?? "");
+  const own = [source, ...source.querySelectorAll("button, [role=radio]"), ...(menu?.querySelectorAll("[role=menuitemradio]") ?? [])]
+    .filter((el) => holds(el, event.clientX, event.clientY))
+    .at(-1);
   if (!own) settleSpread();
   const pass = (click: MouseEvent) => {
     // A finger's tap finds its own target, now that the page is back.
@@ -49,11 +55,11 @@ function onPress(event: PointerEvent): void {
     target.closest<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex]")?.focus({ preventScroll: true });
     target.dispatchEvent(new MouseEvent("click", click));
   };
-  addEventListener("click", pass, { capture: true, once: true });
+  const over = new AbortController();
+  addEventListener("click", pass, { capture: true, once: true, signal: over.signal });
   // The click follows in the same turn as the release. A drag has none.
-  const done = () => setTimeout(() => removeEventListener("click", pass, true));
-  addEventListener("pointerup", done, { once: true });
-  addEventListener("pointercancel", done, { once: true });
+  const done = () => setTimeout(() => over.abort());
+  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, done, { signal: over.signal });
 }
 
 /** Paints, with the new colours whole: the page and its controls fade a change of colour, and in the circle
@@ -74,6 +80,10 @@ export function settleSpread(): void {
   running = null;
   if (!was) return;
   removeEventListener("pointerdown", onPress, true);
+  removeEventListener("wheel", settleSpread);
+  for (const end of ["x", "y", "reach"]) document.documentElement.style.removeProperty(`--site-spread-${end}`);
+  // Skipping does not stop the browser from painting later, over what comes next.
+  was.arrive();
   if (was.back) paintWhole(was.back);
   was.transition.skipTransition();
 }
@@ -110,10 +120,18 @@ export function spread(from: Element | null | undefined, paint: () => void, turn
     return;
   }
   aim(from);
-  const transition = document.startViewTransition(() => paintWhole(paint));
-  const own: Running = { transition, turn, source: from.closest("[role=radiogroup]") ?? from };
+  let painted = false;
+  const arrive = () => {
+    if (painted) return;
+    painted = true;
+    paintWhole(paint);
+  };
+  const transition = document.startViewTransition(arrive);
+  const own: Running = { transition, arrive, turn, source: from.closest("[role=radiogroup]") ?? from };
   running = own;
   addEventListener("pointerdown", onPress, true);
+  // A docs page scrolls inside <main>, which the wheel cannot reach either.
+  addEventListener("wheel", settleSpread, { passive: true });
   const end = () => {
     if (running === own) settleSpread();
   };

@@ -1,7 +1,7 @@
 import type { MouseEvent, SyntheticEvent } from "react";
 
 import { toHex } from "../lib/to-hex";
-import { coverFrom, drawsWhileLeaving } from "./leave";
+import { coverFrom, mayCross } from "./leave";
 import { addressOf, HERE, SITES, type Site } from "./sites";
 
 /** The page's accent, as `#rrggbb`. */
@@ -23,8 +23,7 @@ export function SiteNames() {
     const link = event.currentTarget;
     link.href = addressOf(site);
     const elsewhere = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    if (!site.crosses || elsewhere || !drawsWhileLeaving()) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!site.crosses || elsewhere || !mayCross()) return;
     const colour = accent();
     if (!colour) return;
     link.href = addressOf(site, colour);
