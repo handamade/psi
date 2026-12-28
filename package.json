@@ -15,6 +15,7 @@
     "test:e2e": "playwright test -c apps/storybook/vr --grep @interaction",
     "test:browsers": "playwright test -c apps/storybook/vr/browsers.config.ts",
     "test:site": "playwright test -c apps/site/site-gate",
+    "try:crossing": "node apps/site/crossing-trial/serve.mjs",
     "release": "git checkout main && git pull --ff-only && node tools/release-guard.mjs && pnpm build && node tools/publish.mjs && changeset tag && git push --tags",
     "release:status": "node tools/release-status.mjs"
   },

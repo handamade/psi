@@ -7,7 +7,7 @@ import { BASE, runAxe } from "./helpers";
 /** D217: the site's header, the icons page, and the faults it lost. */
 
 test.describe("the header", () => {
-  const links = (page: Page) => page.locator("header.site-header nav a");
+  const links = (page: Page) => page.locator('header.site-header nav[aria-label="Site"] a');
   const marked = (page: Page) =>
     links(page).evaluateAll((as) => as.filter((a) => a.hasAttribute("aria-current")).map((a) => `${a.textContent} ${a.getAttribute("aria-current")}`));
 
@@ -39,7 +39,7 @@ test.describe("the header", () => {
       const box = await page.locator("header.site-header").boundingBox();
       expect(box).toMatchObject({ x: 0, y: 0, width: 1440, height: 48 });
       const middle = await page.evaluate(() => {
-        const r = [...document.querySelectorAll("header.site-header nav a")].map((a) => a.getBoundingClientRect());
+        const r = [...document.querySelectorAll('header.site-header nav[aria-label="Site"] a')].map((a) => a.getBoundingClientRect());
         return (r[0].left + r.at(-1)!.right) / 2;
       });
       expect(Math.abs(middle - 720)).toBeLessThanOrEqual(1);
@@ -70,7 +70,8 @@ test("a colour mode chosen on a docs page repaints the visitor's brand at once",
   for (const [was, name, mode] of [["light", "Dark", "dark"], ["dark", "Light", "light"]] as const) {
     await page.getByRole("button", { name: `Colour mode: ${was}` }).click();
     await page.getByRole("menuitemradio", { name }).click();
-    expect(await painted()).toBe(want(mode));
+    // The colours are in place within a frame or two, under a page that is still being drawn (D235).
+    await expect.poll(painted, { timeout: 1000 }).toBe(want(mode));
   }
 });
 
@@ -210,7 +211,7 @@ test("a brand stored with one mode never paints the other, now or after a reload
   expect(await own()).toBe(pair.light.customProperties["--psi-bg-primary"]);
   await page.getByRole("button", { name: "Colour mode: light" }).click();
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
-  expect(await own()).toBe("");
+  await expect.poll(own, { timeout: 1000 }).toBe("");
   await page.reload({ waitUntil: "networkidle" });
   expect(await own()).toBe("");
 });

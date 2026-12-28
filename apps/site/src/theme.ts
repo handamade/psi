@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { isBrandVector, type BrandVector } from "@handamade/psi-tokens/generate";
 
+import { settleSpread, spread } from "./spread";
+
 export const MODE_KEY = "psi-theme";
 export const BRAND_KEY = "psi-brand";
 
@@ -24,12 +26,12 @@ function isMode(value: unknown): value is Mode {
 /** Remove every inline --psi-* property the boot script or console applied.
  * Shared by readStoredBrand's rejection path and useBrand's reset — both
  * need to erase the same paint, for the same reason. */
-export function clearAppliedTheme(): void {
-  const style = document.documentElement.style;
+export function clearAppliedTheme(root: HTMLElement = document.documentElement): void {
+  const { style } = root;
   for (const name of Array.from(style).filter((n) => n.startsWith("--psi-"))) {
     style.removeProperty(name);
   }
-  delete document.documentElement.dataset.psiCustom;
+  delete root.dataset.psiCustom;
 }
 
 /** Null means "nothing usable stored" — the caller falls back to the OS.
@@ -86,6 +88,23 @@ function systemMode(): Mode {
  * follows a change made by any other. `detail` is the new mode. */
 export const MODE_EVENT = "psi-site:mode";
 
+/** The live examples a page frames look as the page does (D235). Each painted itself from storage when it
+ * loaded, and hears nothing after that, so the page paints them in the step it paints itself. */
+function paintFrames(): void {
+  const { dataset, style } = document.documentElement;
+  for (const frame of document.querySelectorAll<HTMLIFrameElement>("iframe[data-follows-page]")) {
+    const root = frame.contentDocument?.documentElement;
+    // A frame that has not started is an empty page: it paints itself from storage when it loads.
+    if (!root?.dataset.psiTheme) continue;
+    clearAppliedTheme(root);
+    if (dataset.psiCustom !== undefined) {
+      for (const name of Array.from(style).filter((n) => n.startsWith("--psi-"))) root.style.setProperty(name, style.getPropertyValue(name));
+      root.dataset.psiCustom = "";
+    }
+    root.dataset.psiTheme = dataset.psiTheme;
+  }
+}
+
 function applyMode(next: Mode): void {
   document.documentElement.dataset.psiTheme = next;
   // The brand's colours are inline on <html>, so they beat the theme's: swap them
@@ -96,6 +115,7 @@ function applyMode(next: Mode): void {
     clearAppliedTheme();
     if (Object.keys(brand.caches[next]).length > 0) applyCustomProperties(brand.caches[next]);
   }
+  paintFrames();
   window.dispatchEvent(new CustomEvent<Mode>(MODE_EVENT, { detail: next }));
 }
 
@@ -129,8 +149,10 @@ export function shownPref(pref: ModePref, mode: Mode, system: Mode): ModePref {
  * again. `mode` is what is painted. setModeEphemeral is for a derived brand's own
  * mode (never persisted). Following the OS lives in this hook and is not
  * persisted either: it is not a choice.
+ *
+ * `setPref` takes the control that was pressed, and the new mode spreads from it (D235).
  */
-export function useModePref(): [ModePref, Mode, (p: ModePref) => void, (m: Mode) => void, ModePref] {
+export function useModePref(): [ModePref, Mode, (p: ModePref, from?: Element | null) => void, (m: Mode) => void, ModePref] {
   const [pref, setPrefState] = useState<ModePref>("system");
   const [mode, setModeState] = useState<Mode>("light");
   // The OS mode, for shownPref. Null on the server and the first client render,
@@ -144,7 +166,7 @@ export function useModePref(): [ModePref, Mode, (p: ModePref) => void, (m: Mode)
     setModeState(stored ?? os);
   }, []);
 
-  const setPref = useCallback((p: ModePref) => {
+  const setPref = useCallback((p: ModePref, from?: Element | null) => {
     setPrefState(p);
     const next = p === "system" ? systemMode() : p;
     setModeState(next);
@@ -154,7 +176,9 @@ export function useModePref(): [ModePref, Mode, (p: ModePref) => void, (m: Mode)
     } catch {
       /* storage unavailable */
     }
-    applyMode(next);
+    // What is painted, not what was chosen: a derived brand can paint a mode of its own.
+    const painted = document.documentElement.dataset.psiTheme ?? next;
+    spread(from, () => applyMode(next), { from: painted, to: next });
   }, []);
 
   // Another instance changed the mode: follow it, and re-read the preference
@@ -177,6 +201,7 @@ export function useModePref(): [ModePref, Mode, (p: ModePref) => void, (m: Mode)
       setSystem(next);
       if (readStoredMode() !== null) return;
       setModeState(next);
+      settleSpread();
       applyMode(next);
     };
     mq.addEventListener("change", onChange);

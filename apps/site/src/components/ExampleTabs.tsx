@@ -20,6 +20,7 @@ export function ExampleTabs({ slug, name, html }: { slug: string; name: string; 
           {isFramed(slug, name) ? (
             <iframe
               className="example-frame"
+              data-follows-page=""
               src={`/docs/examples/${slug}/${name}/`}
               title={`${slug.replace(/-/g, " ")} ${name} example`}
               loading="lazy"
