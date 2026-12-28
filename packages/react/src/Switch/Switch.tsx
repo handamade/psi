@@ -1,5 +1,5 @@
 import { useContext, useId, useRef } from "react";
-import type { InputHTMLAttributes, ReactNode, Ref } from "react";
+import type { InputHTMLAttributes, PointerEvent, ReactNode, Ref } from "react";
 import { FieldContext } from "../Field/Field.js";
 import { useFieldWiring } from "../Field/useFieldWiring.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -18,6 +18,27 @@ export interface SwitchProps
   ref?: Ref<HTMLInputElement>;
 }
 
+const LEAN = "data-psi-switch-lean";
+
+/** D240: under the pointer the thumb leans toward where it goes, for as long as the
+ * switch is in the state the pointer found it in. The stylesheet compares the two, so one
+ * that changes lands round, whatever changed it. No state here, so no render. */
+function startLean(event: PointerEvent<HTMLLabelElement>): void {
+  // A finger has no hover: it presses at once.
+  if (event.pointerType === "touch") return;
+  // Content that is swapped under a pointer that stays makes it arrive once more.
+  if (event.currentTarget.hasAttribute(LEAN)) return;
+  const input = event.currentTarget.querySelector("input");
+  if (input) event.currentTarget.setAttribute(LEAN, input.checked ? "on" : "off");
+}
+
+/** Changed by hand under the pointer: round until the pointer leaves and is back. */
+function spendLean({ currentTarget }: { currentTarget: HTMLLabelElement }): void {
+  if (currentTarget.hasAttribute(LEAN)) currentTarget.setAttribute(LEAN, "done");
+}
+
+const endLean = ({ currentTarget }: PointerEvent<HTMLLabelElement>): void => currentTarget.removeAttribute(LEAN);
+
 /** On/off toggle (`role="switch"`) with a built-in label; for settings that
  * take effect immediately. It reads a Field as Checkbox does (D135): in a
  * Field the Field's id, message, aria-invalid and required, winning over the
@@ -25,10 +46,10 @@ export interface SwitchProps
  * Field or by you, it takes an outline in the error colour, on or off (D191).
  *
  * Changed in 0.51.0: the thumb travels with `translate` and lands on a spring, and
- * stretches a little toward where it goes while it is held (D229). At rest it looks the
- * same. CSS of your own that places the thumb with `inset-inline-start` no longer moves
- * it. `--psi-press-give: 0px` turns the stretch off, and `motion-settle-ease` in a theme
- * changes the spring.
+ * stretches a little toward where it goes while it is held (D229), and half as much under
+ * a mouse (D240). At rest it looks the same. CSS of your own that places the thumb with
+ * `inset-inline-start` no longer moves it. `--psi-press-give: 0px` turns both off, and
+ * `motion-settle-ease` in a theme changes the spring.
  *
  * Changed in 0.50.0: with no visible label it answers to a press in 36 by 24px, 2px
  * above and below its track, not in 36 by 20. It looks the same and takes the same
@@ -70,7 +91,7 @@ export function Switch({
     .join(" ");
 
   return (
-    <label className={cls}>
+    <label className={cls} onPointerEnter={startLean} onPointerLeave={endLean} onChange={spendLean}>
       <input
         ref={setRef}
         type="checkbox"

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { Switch } from "./Switch.js";
@@ -132,5 +132,84 @@ describe("Switch in a group Field (D135)", () => {
       expect(sw).not.toBeRequired();
       expect(sw).not.toHaveAttribute("id");
     }
+  });
+});
+
+describe("Switch under the pointer (D240)", () => {
+  const pointer = (type: "pointerover" | "pointerout", el: Element, pointerType: string) =>
+    fireEvent(el, Object.assign(new MouseEvent(type, { bubbles: true, relatedTarget: document.body }), { pointerType }));
+  const parts = () => {
+    const box = screen.getByRole("switch");
+    return { box, label: box.closest("label")! };
+  };
+
+  it.each(["mouse", "pen"])("notes the state it is in when a %s arrives, and forgets it when it leaves", (kind) => {
+    render(<Switch defaultChecked>Alerts</Switch>);
+    const { label } = parts();
+    expect(label).not.toHaveAttribute("data-psi-switch-lean");
+    pointer("pointerover", label, kind);
+    expect(label).toHaveAttribute("data-psi-switch-lean", "on");
+    pointer("pointerout", label, kind);
+    expect(label).not.toHaveAttribute("data-psi-switch-lean");
+  });
+
+  it("does nothing for a finger", () => {
+    render(<Switch>Alerts</Switch>);
+    const { label } = parts();
+    pointer("pointerover", label, "touch");
+    expect(label).not.toHaveAttribute("data-psi-switch-lean");
+  });
+
+  it("after a click it waits for the pointer to come back", () => {
+    render(<Switch>Alerts</Switch>);
+    const { box, label } = parts();
+    pointer("pointerover", label, "mouse");
+    expect(label).toHaveAttribute("data-psi-switch-lean", "off");
+    fireEvent.click(label);
+    expect(box).toBeChecked();
+    expect(label).toHaveAttribute("data-psi-switch-lean", "done");
+    pointer("pointerout", label, "mouse");
+    pointer("pointerover", label, "mouse");
+    expect(label).toHaveAttribute("data-psi-switch-lean", "on");
+  });
+
+  it("content swapped under the pointer by a click does not count as a return", () => {
+    const { rerender } = render(<Switch><i>Off</i></Switch>);
+    const { label } = parts();
+    pointer("pointerover", screen.getByText("Off"), "mouse");
+    fireEvent.click(label);
+    rerender(<Switch><b>On</b></Switch>);
+    pointer("pointerover", screen.getByText("On"), "mouse");
+    expect(label).toHaveAttribute("data-psi-switch-lean", "done");
+  });
+
+  it("a key under the pointer counts as a click does, and one without a pointer leaves no mark", async () => {
+    render(<Switch>Alerts</Switch>);
+    const { box, label } = parts();
+    box.focus();
+    await userEvent.keyboard(" ");
+    expect(box).toBeChecked();
+    expect(label).not.toHaveAttribute("data-psi-switch-lean");
+    pointer("pointerover", label, "mouse");
+    await userEvent.keyboard(" ");
+    expect(label).toHaveAttribute("data-psi-switch-lean", "done");
+  });
+
+  it("a click on a link in the label does not use it up", () => {
+    render(<Switch>Agree to the <a href="#terms">terms</a></Switch>);
+    const { box, label } = parts();
+    pointer("pointerover", label, "mouse");
+    fireEvent.click(screen.getByRole("link"));
+    expect(box).not.toBeChecked();
+    expect(label).toHaveAttribute("data-psi-switch-lean", "off");
+  });
+
+  it("changed by the app, it keeps the state the pointer found, which no longer matches", () => {
+    const { rerender } = render(<Switch checked={false} onChange={() => {}}>Alerts</Switch>);
+    const { box, label } = parts();
+    pointer("pointerover", label, "mouse");
+    rerender(<Switch checked onChange={() => {}}>Alerts</Switch>);
+    expect(box).toBeChecked();
+    expect(label).toHaveAttribute("data-psi-switch-lean", "off");
   });
 });

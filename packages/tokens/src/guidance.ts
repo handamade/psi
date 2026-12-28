@@ -91,7 +91,7 @@ export const guidance = {
     // D229
     press: {
       token: `--psi-press-give, ${pressGive}px`,
-      note: "How far each side of a pressed Button, IconButton, Chip or Card with a CardAction comes in: the same distance for a small one and a wide one, a tenth of its size at most. A Switch's thumb stretches by twice as much while it is held. Nothing around it moves.",
+      note: "How far each side of a pressed Button, IconButton, Chip or Card with a CardAction comes in: the same distance for a small one and a wide one, a tenth of its size at most. A Switch's thumb stretches by twice as much while it is held, and by as much under a mouse. Nothing around it moves.",
       off: "0px turns it off, on any element or in a theme (\"press-give\" in componentOverrides, 0px to 4px). It is 0px under prefers-reduced-motion. A buy or sell button, a button in a ButtonGroup and a control that is disabled or busy change colour only. Rows, menu items and links in text do too: a dense screen should not shake.",
     },
     // D215: their times are in no preset, so moving them would change what
