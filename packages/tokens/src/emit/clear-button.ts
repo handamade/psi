@@ -27,13 +27,15 @@ export function clearButtonOverrides(
   const set = VARIANTS.filter((variant) => `button-${variant}-bg` in overrides);
   if (set.length === 0) return {};
   const { colourOf } = componentColours(resolve(theme, palette, slots), componentVars, overrides);
-  const isClear = (name: string) => colourOf(name)?.alpha === 0;
-  return Object.fromEntries(
-    set
-      .filter((variant) => isClear(`button-${variant}-bg`))
-      .filter((variant) => !(`button-${variant}-bg-hover` in overrides && isClear(`button-${variant}-bg-hover`)))
-      .flatMap((variant) => Object.entries(CLEAR_BUTTON_STATES).map(([state, strength]) =>
-        [`button-${variant}-bg-${state}`, `oklch(from var(--psi-button-${variant}-fg) l c h / ${strength})`]))
-      .filter(([name]) => !(name! in overrides)),
-  );
+  const isClear = (name: string) => name in overrides && colourOf(name)?.alpha === 0;
+  const grounds: Record<string, string> = {};
+  for (const variant of set.filter((v) => isClear(`button-${v}-bg`))) {
+    const still = isClear(`button-${variant}-bg-hover`);
+    for (const [state, strength] of Object.entries(CLEAR_BUTTON_STATES)) {
+      const name = `button-${variant}-bg-${state}`;
+      if (name in overrides) continue;
+      grounds[name] = still ? "var(--psi-transparent)" : `oklch(from var(--psi-button-${variant}-fg) l c h / ${strength})`;
+    }
+  }
+  return grounds;
 }

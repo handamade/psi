@@ -59,9 +59,15 @@ describe("a button whose ground a theme clears (D239)", () => {
     const own = build({ "button-neutral-bg": "transparent", "button-neutral-bg-hover": "var(--psi-fill-neutral2)" });
     expect(written(own, "button-neutral-bg-hover")).toBe("var(--psi-fill-neutral2)");
     expect(written(own, "button-neutral-bg-active")).toBe(tint("neutral", 0.11));
-    const none = build({ "button-neutral-bg": "transparent", "button-neutral-bg-hover": "transparent" });
-    expect(written(none, "button-neutral-bg-hover")).toBe("transparent");
-    expect(written(none, "button-neutral-bg-active")).toBeUndefined();
+  });
+
+  it("presses with nothing what the theme hovers with nothing", () => {
+    // The subtle ones have a fixed strength, so left alone they would press black.
+    for (const variant of ["neutral", "accent-subtle", "danger-subtle"]) {
+      const css = build({ [`button-${variant}-bg`]: "transparent", [`button-${variant}-bg-hover`]: "transparent" });
+      expect(written(css, `button-${variant}-bg-hover`)).toBe("transparent");
+      expect(written(css, `button-${variant}-bg-active`), variant).toBe("var(--psi-transparent)");
+    }
   });
 });
 

@@ -111,7 +111,7 @@ Its own change, on branch `fix/clear-button-grounds`, after the one above and D2
   theme, or an app's CSS at `:root`, clears it, six variants of `Button` showed nothing. `accent-subtle` and `danger-subtle`, whose strength is a fixed
   number, showed black at 18% and 24%. `ghost` and `outline` have grounds of their own and were right.
 - **Set on one button's own class it was never lost.** The hovered ground is then still the page's, worked out from the ground that Psi has. That stays.
-- **`buildThemeCss` writes the two grounds of each button whose ground the theme clears**, as it already writes the labels of a button whose label the
+- **`buildThemeCss` writes the two grounds of each button whose ground `componentOverrides` clears**, as it already writes the labels of a button whose label the
   theme sets (D207, D223). A ground that the theme sets stays, and a button it hovers with nothing is pressed with nothing.
 - **The colour is the label's own, 8% hovered and 11% pressed.** It is the one colour such a button has left, so a `sell` is red and a `neutral` is grey, on
   any surface and in a dark theme. A theme that gives the label a new colour gets grounds that match.
@@ -129,10 +129,11 @@ Its own change, on branch `fix/clear-button-grounds`, after the one above and D2
 | Accent text on a cleared `accent` | 4.75 | 4.55 |
 | Danger text on a cleared `danger` | 4.93 | 4.68 |
 
-- 12% pressed was tried: accent text on a selected row then reads 4.47 in Psi's light theme. In 72 made themes accent and danger text read at least 4.59 on
+- 12% pressed was tried: accent text on a selected row then reads 4.47 in Psi's light theme. In 60 made themes accent and danger text read at least 4.59 on
   the page and a Panel. On a selected row a made theme's own accent text can be under 4.5 before any ground is added; Psi holds it on the page and a Panel.
-- **Not checked by the gate:** a label colour of the theme's own on these two grounds. It is held at rest, as every button label is, and one that only just
-  passes there falls short here: pressed, the labels above lose 0.7 to 0.9. No hovered ground of a theme's own is checked today.
+- **Not checked by the gate:** a label colour of the theme's own on these two grounds, as no hovered ground of a theme's own is checked today. It is held at
+  rest, and one that only just passes there falls short here: 4.55 on the page reads 4.15 hovered and 4.00 pressed. Over all hues, the most contrast at
+  rest that still missed 4.5 pressed was 5.40, so the guide asks for 5.5. The label that the gate suggests as a cure only just passes at rest.
 - **Tried and left out: one formula in the token itself**, which would work at `:root` as well. It has to blend and undo the blend, so in WebKit 3 of 6,000
   random grounds came out one step of 255 off, and a ground that is there must not change. The guide has the three lines for an app's own CSS instead.
 

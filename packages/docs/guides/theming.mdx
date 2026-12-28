@@ -238,6 +238,10 @@ componentOverrides: { "app-shell-frame-bg": "var(--psi-bg-secondary)" },
 
 A formula takes each channel from its anchor and changes it: `set(0.18)` replaces it, `delta(0.05)` adds, `scale(0.5)` multiplies and `cap(0.1)` limits.
 
+Changed in 0.47.0: an accent that has less than 3:1 contrast with the page or the secondary background fails the gate, because a `Switch` that is on is told by that fill. Before, the theme built. Move the accent's `l` away from the page's until the pair passes.
+
+Changed in 0.47.0: the greys of a `base: "dark"` theme take their tint from the ink, as a multiple of its chroma, instead of a fixed amount. A dark ink with a chroma of 0.02 gives the same greys as before; a more neutral one gives more neutral greys. If a dark theme you keep in a file no longer builds because a text color misses 4.5:1 by a few hundredths, derive it again, or raise that color's `l` by 0.005.
+
 ### Buttons without a ground
 
 A theme can take the ground off a button at rest. Give it `--psi-transparent`:
@@ -246,7 +250,19 @@ A theme can take the ground off a button at rest. Give it `--psi-transparent`:
 componentOverrides: { "button-neutral-bg": "var(--psi-transparent)" },
 ```
 
-The theme then writes the button's hovered and pressed grounds too: a light tint of its label's colour. They hold for `IconButton` as well. To choose your own, set `button-neutral-bg-hover` and `button-neutral-bg-active`. A label made for a filled button, as on `accent` and `danger`, needs a colour of its own beside it, and the gate says so.
+The theme then writes the button's hovered and pressed grounds too: a light tint of its label's colour. They hold for `IconButton` as well. To choose your own, set `button-neutral-bg-hover` and `button-neutral-bg-active`. To have none, set the hovered one to `--psi-transparent` too.
+
+The label on `accent` and `danger` is made for a filled button, so give it a colour of its own beside the clear ground. An `outline` button's hovered label follows the one on `accent`, and lies on the accent fill:
+
+```ts
+componentOverrides: {
+  "button-accent-bg": "var(--psi-transparent)",
+  "button-accent-fg": "var(--psi-fg-accent)",
+  "button-outline-fg-hover": "var(--psi-fg-on-accent)",
+},
+```
+
+The build checks a label of yours at rest, not on the two grounds, where it has a little less contrast. One with 5.5:1 or more on the page reads on both. Psi's own labels and text colours do.
 
 In CSS of your own at `:root` nothing is written for you, so set all three:
 
@@ -259,10 +275,6 @@ In CSS of your own at `:root` nothing is written for you, so set all three:
 ```
 
 Changed in 0.51.0: a theme that cleared a button's ground had no ground under the pointer, or a black one on `accent-subtle` and `danger-subtle`. Build the theme again to get the new ones.
-
-Changed in 0.47.0: an accent that has less than 3:1 contrast with the page or the secondary background fails the gate, because a `Switch` that is on is told by that fill. Before, the theme built. Move the accent's `l` away from the page's until the pair passes.
-
-Changed in 0.47.0: the greys of a `base: "dark"` theme take their tint from the ink, as a multiple of its chroma, instead of a fixed amount. A dark ink with a chroma of 0.02 gives the same greys as before; a more neutral one gives more neutral greys. If a dark theme you keep in a file no longer builds because a text color misses 4.5:1 by a few hundredths, derive it again, or raise that color's `l` by 0.005.
 
 ### Navigation bar height
 
