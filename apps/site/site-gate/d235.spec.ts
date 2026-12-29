@@ -380,8 +380,9 @@ test.describe("the crossing, and the colour that travels", () => {
     await page.goto(`${BASE}/docs/`, { waitUntil: "networkidle" });
     await names(page).getByRole("link", { name: "Lab" }).click();
     await page.waitForURL("https://lab.kurkin.de/");
-    // Playwright's own goBack waits for a load that a kept page does not have.
-    await page.evaluate(() => history.back());
+    // Playwright's own goBack waits for a load that a kept page does not have. In a task of its own, so the
+    // page has answered before it leaves: a page that goes back at once may be gone before its answer is out.
+    await page.evaluate(() => { setTimeout(() => history.back()); });
     await expect.poll(() => page.evaluate(() => `${location.pathname} ${document.documentElement.dataset.kept}`).catch(() => "")).toBe("/docs/ true");
     expect(await page.evaluate(() => [document.querySelectorAll(".site-cover").length, document.documentElement.dataset.siteCover ?? "none"])).toEqual([0, "none"]);
     await browser.close();

@@ -116,20 +116,35 @@ test("forced colours keep the zero line, the crosshair and the grid @interaction
   expect(await strokes()).toEqual(["CanvasText", "GrayText"]);
 });
 
+/** Sets the density, and starts a server-drawn chart's wait for React again and holds it there: left running,
+ * it ends 4 seconds after the chart is drawn and shows the chart, which a slow run reaches before the test does. */
+const waitForReact = (page: Page, density: string) =>
+  page.evaluate((density) => {
+    document.getElementById("storybook-root")!.setAttribute("data-psi-density", density);
+    const svg = document.querySelector<SVGElement>("figure svg[width='480']")!;
+    svg.style.animation = "none";
+    svg.getBoundingClientRect();
+    svg.style.animation = "";
+    for (const wait of svg.getAnimations()) wait.pause();
+  }, density);
+
 for (const density of ["default", "compact"]) {
   test(`a server-drawn chart of a fixed width does not move when React takes over, ${density} (D207) @interaction`, async ({ page }) => {
     await page.goto("/iframe.html?id=charts-linechart--server-drawn&globals=theme:light", { waitUntil: "networkidle" });
-    await page.evaluate((density) => document.getElementById("storybook-root")!.setAttribute("data-psi-density", density), density);
-    const at = (await page.locator("figure svg[width='480']").boundingBox())!;
-    const shot = async () => (await page.screenshot({ clip: at })).toString("base64");
-    const blank = await page.evaluate(async () => {
-      const svg = document.querySelector<SVGElement>("figure svg[width='480']")!;
-      svg.style.visibility = "hidden";
-      await new Promise((done) => requestAnimationFrame(done));
-      return true;
-    }) && await shot();
-    await page.evaluate(() => (document.querySelector<SVGElement>("figure svg[width='480']")!.style.visibility = ""));
-    const before = await shot();
+    await waitForReact(page, density);
+    const chart = page.locator("figure svg[width='480']");
+    const at = (await chart.boundingBox())!;
+    const picture = async () => (await page.screenshot({ clip: at })).toString("base64");
+    const show = (visibility: string) => chart.evaluate((el: SVGElement, v) => { el.style.visibility = v; }, visibility);
+    // Where the browser redraws only a part of a chart, a single marker say, the edges of the lines
+    // beside it come out a few shades off. So each picture is of a chart drawn whole, from nothing.
+    const shot = async () => {
+      await show("hidden");
+      const blank = await picture();
+      await show("");
+      return { blank, drawn: await picture() };
+    };
+    const { blank, drawn: before } = await shot();
     await page.evaluate(() => window.dispatchEvent(new Event("psi-hydrate")));
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     // React has taken over: the plot answers a key.
@@ -138,7 +153,7 @@ for (const density of ["default", "compact"]) {
     await expect(page.locator("[data-psi-chart-layout] ~ [role=tooltip], [popover]").first()).toBeAttached();
     await page.keyboard.press("Escape");
     await page.locator("figure [role=group]").blur();
-    const after = await shot();
+    const { drawn: after } = await shot();
     expect(after).not.toBe(blank);
     // Drawn where it stays, or, where the layout is not the default one, not yet drawn.
     expect(before).toBe(density === "default" ? after : blank);
@@ -147,8 +162,8 @@ for (const density of ["default", "compact"]) {
 
 test("a server-drawn chart that no React takes over shows by itself, where the layout is not the default one (D207) @interaction", async ({ page }) => {
   await page.goto("/iframe.html?id=charts-linechart--server-drawn&globals=theme:light", { waitUntil: "networkidle" });
+  await waitForReact(page, "compact");
   const clips = await page.evaluate(() => {
-    document.getElementById("storybook-root")!.setAttribute("data-psi-density", "compact");
     const svg = document.querySelector("figure svg[width='480']")!;
     const before = getComputedStyle(svg).clipPath;
     for (const wait of svg.getAnimations()) wait.finish();
