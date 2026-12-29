@@ -174,21 +174,21 @@ function depart(row: HTMLElement, kind: MarkKind, from: HTMLElement, item: HTMLE
   // a wider neighbour, and the drawing is in the wrong place. Asked before each frame:
   // the browser reports no size of a link in a line of text, and a place of nothing. A
   // list that scrolls takes the drawing along.
-  const place = () => {
+  const inRow = (stands: (Stand | null)[], size: number) => {
     const { left, top } = row.getBoundingClientRect();
-    return [left - row.scrollLeft * scale, top - row.scrollTop * scale] as const;
+    const x = left - row.scrollLeft * scale * size;
+    const y = top - row.scrollTop * scale * size;
+    const [along, across] = element.dataset.orientation === "vertical" ? [y, x] : [x, y];
+    return stands.map((one) => one && [one.start - along, one.end - along, one.across - across].map((n) => n / size));
   };
-  const [left, top] = place();
-  const vertical = element.dataset.orientation === "vertical";
-  const same = (a: number, b: number) => Math.abs(a - b) < 0.5;
+  const box = row.offsetWidth;
+  const before = inRow(measured, 1);
   const still = () => {
-    const [nowLeft, nowTop] = place();
-    return items.every((one, i) => {
-      const was = measured[i];
-      const is = kind.stand(one);
-      if (!was || !is) return was === is;
-      const [along, across] = vertical ? [nowTop - top, nowLeft - left] : [nowLeft - left, nowTop - top];
-      return same(is.start - along, was.start) && same(is.end - along, was.end) && same(is.across - across, was.across);
+    // A popup that is still opening makes the row larger, and the drawing with it.
+    const size = row.offsetWidth === box ? row.getBoundingClientRect().width / width : 1;
+    return inRow(items.map(kind.stand), size).every((is, i) => {
+      const was = before[i];
+      return is && was ? is.every((n, k) => Math.abs(n - was[k]!) < 0.5) : is === was;
     });
   };
   let frame = requestAnimationFrame(function look() {

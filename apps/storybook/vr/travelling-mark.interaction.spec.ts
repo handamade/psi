@@ -355,6 +355,32 @@ test("a neighbour or a label that changes on the way ends it @interaction", asyn
   await expect(page.locator("[data-psi-mark]")).toHaveCount(0);
 });
 
+test("in a popup that is still opening it travels as well @interaction", async ({ page }) => {
+  await open(page, PICKER);
+  await page.evaluate(() => document.body.animate([{ scale: "0.9" }, { scale: "1" }], { duration: 150, fill: "both" }));
+  await choose(page, '[data-value="light"]');
+  await page.waitForTimeout(250);
+  await expect(page.locator(MARK)).toHaveCount(1);
+  await letGo(page);
+});
+
+test("an app's own font for buttons is on the pill's picture too @interaction", async ({ page }) => {
+  await open(page, PICKER);
+  await page.addStyleTag({ content: "body { font-family: Georgia; text-indent: 20px } button { font-family: inherit; font-size: 100%; line-height: 1.15 }" });
+  await calm(page);
+  await choose(page, '[data-value="light"]');
+  const [own, copy] = await page.evaluate((MARK) => {
+    const look = (el: Element) => {
+      const { fontFamily, fontSize, lineHeight, textIndent } = getComputedStyle(el);
+      const { left, width } = el.firstElementChild!.getBoundingClientRect();
+      return { fontFamily, fontSize, lineHeight, textIndent, left, width };
+    };
+    return [document.querySelector("[data-psi-segment]")!, document.querySelector(`${MARK} [class*="copy"]`)!].map(look);
+  }, MARK);
+  expect(own!.fontFamily).toContain("Georgia");
+  expect(copy).toEqual(own);
+});
+
 test("stopped by an app, the mark is at its new place @interaction", async ({ page }) => {
   await open(page, TABS);
   await choose(page, '[data-value="this-month"]');

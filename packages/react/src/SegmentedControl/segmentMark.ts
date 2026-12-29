@@ -2,6 +2,14 @@ import type { MarkKind } from "../internal/mark/useTravellingMark.js";
 import { isOpaque } from "../internal/mark/way.js";
 import styles from "./segmented.module.css";
 
+/** What an app's own rule for `button` can set, or a button does not take from the text
+ * around it. The copy of one is no button. */
+const COPIED = [
+  "fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch", "lineHeight",
+  "letterSpacing", "wordSpacing", "textAlign", "textIndent", "textTransform", "textShadow",
+  "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+] as const;
+
 /** The pill of the selected segment on its way to another (D230).
  *
  * It is a picture of the whole track with every label in the selected colours, and a
@@ -58,14 +66,9 @@ export const segmentMark: MarkKind = {
       copy.className = `${segment.className} ${styles.copy}`;
       copy.append(...segment.cloneNode(true).childNodes);
       for (const named of copy.querySelectorAll("[id]")) named.removeAttribute("id");
-      // What a button does not take from the text around it.
-      const { letterSpacing, textAlign, wordSpacing, textTransform, textShadow } = getComputedStyle(segment);
+      const own = getComputedStyle(segment);
+      for (const property of COPIED) copy.style[property] = own[property];
       Object.assign(copy.style, {
-        letterSpacing,
-        textAlign,
-        wordSpacing,
-        textTransform,
-        textShadow,
         left: px(box.left - origin.left),
         top: px(box.top - origin.top),
         width: px(box.width),

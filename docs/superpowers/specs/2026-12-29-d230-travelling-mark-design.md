@@ -62,7 +62,7 @@ For that time the list and the track are `position: relative`, to place the draw
 
   The 4.88 is the selected label on its tint, as at rest. The floor is 4.5.
 - **The last moment of the way against the picture at rest,** for each story, in Chromium and WebKit, in both directions of writing, and in compact density in Chromium. Tabs: 4 pixels at most. Links: 2 to 4, a column at an end of the line. Segments: 41 at most, faint, at the round ends.
-- **On a busy page** (16,000 cells, the processor slowed four times, Chromium), from a press until the page is ready again: tabs 23ms (20 before), segments 25ms (19), links 20ms (8). The usual frame stays at 8 to 9ms. The longest task is 56ms (50), the first press of a `SegmentedControl` or a link.
+- **On a busy page** (16,000 cells, the processor slowed four times, Chromium), from a press until the page is ready again: tabs 22ms (21 before), segments 23ms (19), links 21ms (8). The usual frame stays at 8 to 10ms. The longest task is 56ms (52), the first press after the page opened.
 
 ## Left out
 
