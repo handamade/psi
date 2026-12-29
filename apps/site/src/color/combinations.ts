@@ -1,7 +1,6 @@
 import { parseColor, type BrandVector } from "@handamade/psi-tokens/generate";
 
 import { chromaWord } from "./map";
-import type { Mode } from "../theme";
 
 /**
  * The combinations of the Color map page (D236), and the only place they are written. Each is original to
@@ -33,7 +32,7 @@ export const slugOf = (name: string) => name.toLowerCase().replace(/ /g, "-");
 
 /** The three as the generator takes them. It keeps the accent wherever that can be a button, and takes
  * the hue and a little chroma from the other two. */
-export function brandOfCombination(c: Combination, mode: Mode, radius: BrandVector["radius"]): BrandVector {
+export function brandOfCombination(c: Combination): BrandVector {
   const [paper, ink, accent] = [c.paper, c.ink, c.accent].map((hex) => {
     const o = parseColor(hex);
     if (o?.h === undefined) throw new Error(`${c.name}: ${hex} has no hue`);
@@ -43,8 +42,8 @@ export function brandOfCombination(c: Combination, mode: Mode, radius: BrandVect
   return {
     hue: Math.round(accent.h) % 360,
     chroma: chromaWord(accent.c),
-    mode,
-    radius,
+    mode: "light",
+    radius: 8,
     name: slugOf(c.name),
     anchors: { accent, paper: tint(paper), ink: tint(ink) },
   };

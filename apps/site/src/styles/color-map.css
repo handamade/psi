@@ -1,0 +1,191 @@
+/* The Color map page (D236). Nothing here picks a color: the map's come from map.ts and a theme's from its
+ * definition, as custom properties on the element. */
+.color-map {
+  display: grid;
+  gap: var(--psi-space-12);
+}
+
+/* Psi's own page, whatever this one wears: the contrasts are measured against it. */
+.color-map-plate {
+  --ground: var(--ground-light);
+  --ink: var(--ink-light);
+  container-type: inline-size;
+  padding: var(--psi-space-8);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
+  border-radius: var(--psi-radius-12);
+  background: var(--ground);
+  color: var(--ink);
+}
+[data-psi-theme="dark"] .color-map-plate {
+  --ground: var(--ground-dark);
+  --ink: var(--ink-dark);
+}
+
+.color-map-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+  font: var(--psi-text-12-16-medium);
+}
+.color-map-table :where(th, td) { padding: 0; }
+.color-map-table tbody:focus { outline: none; }
+.color-map-table :where(thead th) { vertical-align: top; }
+.color-map-table :where(thead th:first-child) { inline-size: 48px; }
+.color-map-table :where(tbody th) { text-align: start; }
+.color-map-level { display: block; min-block-size: 16px; }
+
+.color-swatch {
+  --swatch: var(--swatch-light);
+  --on: var(--on-light);
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: var(--psi-size-40);
+  padding: 0;
+  border: 0;
+  border-radius: var(--psi-radius-6);
+  background: var(--swatch);
+  color: var(--on);
+  cursor: pointer;
+  forced-color-adjust: none;
+  transition: box-shadow var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+[data-psi-theme="dark"] .color-swatch {
+  --swatch: var(--swatch-dark);
+  --on: var(--on-dark);
+}
+.color-swatch:hover,
+.color-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.color-swatch:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--ink);
+  outline-offset: var(--psi-focus-ring-offset);
+  box-shadow: none;
+}
+/* The value, where there is room for it. The button's name has it always. */
+@container (min-width: 560px) {
+  .color-map-table :where(thead th:first-child) { inline-size: 56px; }
+  .color-swatch:not([aria-pressed="true"])::after {
+    content: attr(data-light);
+    font: var(--psi-text-mono-13-20-regular);
+  }
+  [data-psi-theme="dark"] .color-swatch:not([aria-pressed="true"])::after { content: attr(data-dark); }
+}
+
+/* The swatch used last, and what the page wears. Its boxes are the map's own children, so that the bar stays in
+ * view for as long as the map does. */
+.color-chosen { display: contents; }
+.color-bar {
+  position: sticky;
+  /* Into the end padding of <main>, which a sticky box otherwise keeps clear of. */
+  inset-block-end: calc(-1 * var(--psi-space-16));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--psi-space-12);
+  min-block-size: 80px;
+  padding: var(--psi-space-8) var(--psi-space-12);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
+  border-radius: var(--psi-radius-12);
+  background: var(--psi-bg-primary);
+  color: var(--psi-fg-primary);
+}
+.color-bar-sample {
+  flex: none;
+  inline-size: var(--psi-size-48);
+  block-size: var(--psi-size-48);
+  border-radius: var(--psi-radius-8);
+  background: var(--sample);
+  forced-color-adjust: none;
+}
+/* On a screen that can show it, half of the sample is the wide-gamut color. */
+@media (color-gamut: p3) {
+  .color-bar-sample { background: linear-gradient(to right, var(--sample) 50%, var(--sample-wide) 50%); }
+}
+.color-bar-name { flex: 1; min-inline-size: 0; }
+.color-bar-title { font: var(--psi-text-14-20-medium); }
+.color-bar-use { font: var(--psi-text-12-16-regular); color: var(--psi-fg-secondary); }
+.color-values,
+.color-worn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--psi-space-8);
+}
+.color-worn { font: var(--psi-text-14-20-regular); color: var(--psi-fg-primary); }
+.color-worn-words { flex: 1 1 200px; }
+/* A swatch the keys go to is not left under the bar. */
+main#main:has(.color-bar) { scroll-padding-block-end: 120px; }
+@media (max-width: 959.98px) {
+  main#main:has(.color-bar) { scroll-padding-block-end: calc(var(--site-bar-clearance) + 120px); }
+}
+/* On a low screen the bar would hide the map. */
+@media (max-height: 599.98px) {
+  .color-bar { position: static; }
+}
+
+.combinations {
+  display: grid;
+  gap: var(--psi-space-16);
+}
+.combination-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--psi-space-8);
+}
+.combination {
+  position: relative;
+  min-block-size: 72px;
+  padding: var(--psi-space-8) var(--psi-space-24) var(--psi-space-20) var(--psi-space-12);
+  overflow: hidden;
+  border: var(--psi-border-width) solid var(--psi-border-faint);
+  border-radius: var(--psi-radius-8);
+  background: var(--paper);
+  color: var(--own-ink);
+  font: var(--psi-text-14-20-medium);
+  text-align: start;
+  cursor: pointer;
+  forced-color-adjust: none;
+  transition: box-shadow var(--psi-motion-feedback-duration) var(--psi-motion-feedback-ease);
+}
+.combination::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 12px;
+  background: linear-gradient(to right, var(--accent) 50%, var(--own-ink) 50%);
+}
+.combination:hover { box-shadow: 0 0 0 1px var(--psi-border-strong); }
+.combination svg { position: absolute; inset-block-start: var(--psi-space-8); inset-inline-end: var(--psi-space-8); }
+.combination[aria-current] { outline: 2px solid var(--psi-border-strong); outline-offset: 2px; }
+.combination:focus-visible {
+  outline: var(--psi-focus-ring-width) solid var(--psi-border-focus);
+  outline-offset: var(--psi-focus-ring-offset);
+}
+
+.theme-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--psi-space-12);
+}
+.theme-sample { color: var(--psi-fg-primary); }
+.theme-sample-actions { display: flex; flex-wrap: wrap; gap: var(--psi-space-8); }
+
+.became {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--psi-text-14-20-regular);
+}
+.became caption { padding-block-end: var(--psi-space-8); font: var(--psi-text-14-20-medium); text-align: start; }
+.became :where(th, td) { padding: var(--psi-space-8) var(--psi-space-8) var(--psi-space-8) 0; border-block-end: var(--psi-border-width) solid var(--psi-border-faint); font: inherit; text-align: start; }
+.became-value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--psi-space-8); }
+.became-chip {
+  inline-size: var(--psi-size-24);
+  block-size: var(--psi-size-24);
+  border: var(--psi-border-width) solid var(--psi-border-faint);
+  border-radius: var(--psi-radius-4);
+  background: var(--sample);
+  forced-color-adjust: none;
+}
+.became-proof { margin: 0; }
+.combination-actions { display: flex; flex-wrap: wrap; gap: var(--psi-space-8); }

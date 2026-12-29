@@ -123,7 +123,7 @@ test("Split's kept-size example draws the stored size and never the default (D19
   await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["30"]);
 });
 
-for (const path of ["/docs/components/", "/docs/icons/"]) {
+for (const path of ["/docs/components/", "/docs/icons/", "/docs/color-map/"]) {
   test(`${path} has no axe violations, light and dark`, async ({ page }) => {
     for (const theme of ["light", "dark"] as const) {
       await page.addInitScript((t) => localStorage.setItem("psi-theme", t), theme);
@@ -176,6 +176,7 @@ test("no internal link on a docs page points at a missing page", async ({ page, 
     "/docs/changelog/",
     "/docs/explore/",
     "/docs/icons/",
+    "/docs/color-map/",
     "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
@@ -210,6 +211,7 @@ test("every docs page fits 320px, in the document and in the main scroller", asy
     "/docs/",
     "/docs/explore/",
     "/docs/icons/",
+    "/docs/color-map/",
     "/docs/components/",
     ...componentSlugs().map((s) => `/docs/components/${s}/`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}/`),
@@ -253,6 +255,7 @@ test.describe("at 375px", () => {
     for (const path of [
       "/docs/",
       "/docs/icons/",
+      "/docs/color-map/",
       "/docs/components/tabs/",
       "/docs/tokens/color/",
       "/docs/tokens/typography/",
@@ -326,6 +329,7 @@ test("every docs page has a markdown twin, and /docs/llms.txt lists exactly them
     "/docs/changelog.md",
     "/docs/explore.md",
     "/docs/icons.md",
+    "/docs/color-map.md",
     "/docs/components.md",
     ...componentSlugs().map((s) => `/docs/components/${s}.md`),
     ...TOKEN_SLUGS.map((s) => `/docs/tokens/${s}.md`),

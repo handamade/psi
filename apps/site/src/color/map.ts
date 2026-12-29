@@ -63,7 +63,11 @@ export interface GroundMap {
   ground: string;
   rows: Swatch[][];
 }
-export type ColorMaps = Record<Mode, GroundMap>;
+/** Both maps, each with the ink of Psi's page it lies on. */
+export type ColorMaps = Record<Mode, GroundMap & { ink: string }>;
+
+/** Black or white, for the value printed on a swatch. A step is paler than its page's middle up to 3. */
+export const inkOn = (step: number, mode: Mode) => (step <= 3 === (mode === "light") ? "#000000" : "#ffffff");
 
 const round = (n: number, digits: number) => Number(n.toFixed(digits));
 export const cssOf = (l: number, c: number, h: number) => `oklch(${round(l, 4)} ${round(c, 4)} ${round(h, 2)})`;
@@ -119,13 +123,14 @@ export const chromaWord = (c: number) =>
 
 /** The brand a swatch makes. The generator keeps the color itself wherever it can be a button. */
 export function brandOf(swatch: Swatch, mode: Mode, radius: BrandVector["radius"]): BrandVector {
-  const { l, c } = parseColor(swatch.hex)!;
+  // The drawn color's own hue, which a hex moves a little from the row's: with the row's, the button is another hex.
+  const { l, c, h = swatch.hue } = parseColor(swatch.hex)!;
   return {
     hue: swatch.hue,
     chroma: chromaWord(c),
     mode,
     radius,
     name: swatch.id,
-    anchors: { accent: { l: round(l, 5), c: round(c, 5), h: swatch.hue } },
+    anchors: { accent: { l: round(l, 5), c: round(c, 5), h: round(h, 3) % 360 } },
   };
 }

@@ -344,6 +344,7 @@ export function overviewMd(input: DocsInput): string {
       "- Get started: /docs/get-started/installation/",
       "- Components: /docs/components/button/",
       "- Icons: /docs/icons/",
+      "- Color map: /docs/color-map/",
       "- Tokens: /docs/tokens/color/",
       "- Every page as markdown: /docs/llms.txt",
       "- MCP: https://psi.kurkin.de/mcp",
