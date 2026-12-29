@@ -119,17 +119,24 @@ test("forced colours keep the zero line, the crosshair and the grid @interaction
 for (const density of ["default", "compact"]) {
   test(`a server-drawn chart of a fixed width does not move when React takes over, ${density} (D207) @interaction`, async ({ page }) => {
     await page.goto("/iframe.html?id=charts-linechart--server-drawn&globals=theme:light", { waitUntil: "networkidle" });
-    await page.evaluate((density) => document.getElementById("storybook-root")!.setAttribute("data-psi-density", density), density);
-    const at = (await page.locator("figure svg[width='480']").boundingBox())!;
-    const shot = async () => (await page.screenshot({ clip: at })).toString("base64");
-    const blank = await page.evaluate(async () => {
-      const svg = document.querySelector<SVGElement>("figure svg[width='480']")!;
-      svg.style.visibility = "hidden";
-      await new Promise((done) => requestAnimationFrame(done));
-      return true;
-    }) && await shot();
-    await page.evaluate(() => (document.querySelector<SVGElement>("figure svg[width='480']")!.style.visibility = ""));
-    const before = await shot();
+    await page.evaluate((density) => {
+      document.getElementById("storybook-root")!.setAttribute("data-psi-density", density);
+      // Left running, the wait for a page without React would end after 4 seconds and show the chart.
+      for (const wait of document.querySelector("figure svg[width='480']")!.getAnimations()) wait.pause();
+    }, density);
+    const chart = page.locator("figure svg[width='480']");
+    const at = (await chart.boundingBox())!;
+    const picture = async () => (await page.screenshot({ clip: at })).toString("base64");
+    const show = (visibility: string) => chart.evaluate((el: SVGElement, v) => { el.style.visibility = v; }, visibility);
+    // Where the browser redraws only a part of a chart, a single marker say, the edges of the lines
+    // beside it come out a few shades off. So each picture is of a chart drawn whole, from nothing.
+    const shot = async () => {
+      await show("hidden");
+      const blank = await picture();
+      await show("");
+      return { blank, drawn: await picture() };
+    };
+    const { blank, drawn: before } = await shot();
     await page.evaluate(() => window.dispatchEvent(new Event("psi-hydrate")));
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     // React has taken over: the plot answers a key.
@@ -138,7 +145,7 @@ for (const density of ["default", "compact"]) {
     await expect(page.locator("[data-psi-chart-layout] ~ [role=tooltip], [popover]").first()).toBeAttached();
     await page.keyboard.press("Escape");
     await page.locator("figure [role=group]").blur();
-    const after = await shot();
+    const { drawn: after } = await shot();
     expect(after).not.toBe(blank);
     // Drawn where it stays, or, where the layout is not the default one, not yet drawn.
     expect(before).toBe(density === "default" ? after : blank);
