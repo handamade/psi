@@ -11,7 +11,8 @@ export interface Combination {
   name: string;
   /** Tints the light page. In the dark it tints the text. */
   paper: string;
-  /** Tints the text of the light page. In the dark it is the page. */
+  /** Tints the text of the light page. In the dark it is the page, so no two may share a hue: a test
+   * holds the dark pages apart. */
   ink: string;
   /** Buttons, links, and what is chosen. */
   accent: string;
@@ -22,9 +23,9 @@ export const COMBINATIONS: readonly Combination[] = [
   { name: "Night ferry", paper: "#dbe6f3", ink: "#1c2b52", accent: "#e88a2a" },
   { name: "Greenhouse", paper: "#e2eccb", ink: "#1f3d33", accent: "#c04a7a" },
   { name: "Swimming lesson", paper: "#cfeeea", ink: "#123a56", accent: "#d9502f" },
-  { name: "Lemon kiosk", paper: "#f8eeb0", ink: "#27325e", accent: "#2458c5" },
+  { name: "Lemon kiosk", paper: "#f8eeb0", ink: "#2f3f1d", accent: "#2458c5" },
   { name: "Plum jam", paper: "#f5dbe1", ink: "#472040", accent: "#1f7a68" },
-  { name: "Wet slate", paper: "#e3e1ee", ink: "#322f4d", accent: "#5f6f12" },
+  { name: "Wet slate", paper: "#e3e1ee", ink: "#3a2d52", accent: "#5f6f12" },
   { name: "Apricot school", paper: "#fbdcc6", ink: "#3b3514", accent: "#6a48b8" },
 ];
 

@@ -1,20 +1,27 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { differenceCiede2000, formatHex, interpolate } from "culori";
 import { describe, expect, it } from "vitest";
 
+import { componentVars } from "../src/components/registry.js";
 import * as matrix from "../src/contrast-matrix.js";
+import { directionPairs, sideButtonPairs } from "../src/direction.js";
 import * as builders from "../src/dsl/builders.js";
 import { deriveTheme, type DerivedPair } from "../src/generate/derive.js";
 import { serializeCustomerTheme, serializeThemeScript } from "../src/generate/serialize.js";
 import { contrastOf, hexFor, parseColor } from "../src/generate/solve.js";
-import { isBrandVector, type BrandAnchors, type BrandVector } from "../src/generate/types.js";
+import { CHROMA_WORDS, isBrandVector, type BrandAnchors, type BrandVector } from "../src/generate/types.js";
 import { buildThemeCss } from "../src/theme/index.js";
 
 /** D236: a brand that brings its own colours. */
 
-const PAIRS = [...matrix.wcagAAPairs, ...matrix.componentLabelPairs, ...matrix.nonTextPairs, ...matrix.alertTextPairs];
+const PAIRS = [
+  ...matrix.wcagAAPairs, ...matrix.componentLabelPairs, ...matrix.nonTextPairs, ...matrix.alertTextPairs,
+  ...matrix.solidNeutralPairs, ...matrix.tintSeparationPairs, ...directionPairs, ...sideButtonPairs,
+];
 const PLAIN: BrandVector = { hue: 260, chroma: "vivid", mode: "light", radius: 8, name: "own-colors" };
 const brand = (anchors: BrandAnchors): BrandVector => ({ ...PLAIN, anchors });
 const of = (hex: string) => {
@@ -23,7 +30,7 @@ const of = (hex: string) => {
 };
 const failures = (pair: DerivedPair) =>
   (["light", "dark"] as const).flatMap((m) =>
-    matrix.checkContrast(pair[m].resolved, PAIRS).filter((r) => !r.pass).map((r) => `${m} ${r.fg}/${r.bg} ${r.ratio}`),
+    matrix.checkContrast(pair[m].resolved, PAIRS).filter((r) => !r.pass).map((r) => `${m} ${r.fg}/${matrix.describeBackground(r)} ${r.ratio}`),
   );
 
 describe("isBrandVector and a brand's own colours", () => {
@@ -113,9 +120,16 @@ describe("deriveTheme with a brand's own colours", () => {
     const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 40; i++) {
       const tint = () => ({ c: next() * 0.3, h: next() * 360 });
-      const v = brand({ accent: { l: next(), ...tint() }, paper: tint(), ink: tint() });
+      const own = { accent: { l: next(), ...tint() }, paper: tint(), ink: tint() };
+      // Every fourth brings no accent, and the next no paper.
+      const v = brand({ ...own, ...(i % 4 === 0 && { accent: undefined }), ...(i % 4 === 1 && { paper: undefined }) });
       expect(isBrandVector(v)).toBe(true);
-      expect(failures(deriveTheme(v)), JSON.stringify(v.anchors)).toEqual([]);
+      const pair = deriveTheme(v);
+      expect(failures(pair), JSON.stringify(v.anchors)).toEqual([]);
+      for (const m of ["light", "dark"] as const) {
+        // Up and down that are hard to tell apart are a warning (D194).
+        expect(buildThemeCss("own", pair[m].customerTheme).warnings.filter((w) => w.includes("market")), JSON.stringify(v.anchors)).toEqual([]);
+      }
     }
   }, 30_000);
 
@@ -125,6 +139,145 @@ describe("deriveTheme with a brand's own colours", () => {
       expect(failures(deriveTheme(brand({ accent: { l, ...grey }, paper: grey, ink: grey }))), `l ${l}`).toEqual([]);
     }
   });
+});
+
+/** What a stack of tokens draws, topmost first. */
+type Resolved = DerivedPair["light"]["resolved"];
+const drawn = (r: Resolved, ...stack: string[]) =>
+  stack.reduceRight((below, name) => matrix.compositeHex(r[name]!.hex, r[name]!.oklch.alpha ?? 1, below), r.bgPrimary!.hex);
+/** A colour written `rgb(r g b / a)`, over another. */
+const over = (value: string, below: string) => {
+  const [r, g, b, a] = value.match(/[\d.]+/g)!.map(Number);
+  return matrix.compositeHex(formatHex({ mode: "rgb", r: r! / 255, g: g! / 255, b: b! / 255 })!, a!, below);
+};
+const hueGap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+const SURFACES = [["bgPrimary"], ["bgSecondary"], ["fillNeutral3"], ["fillTintAccent", "bgSecondary"]];
+
+describe("a tint over a page of another hue", () => {
+  /** An accent, and a paper and an ink of every hue around it. */
+  const cases = [20, 110, 200, 290].flatMap((h) =>
+    [0, 60, 120, 180, 240, 300].map((turn) => {
+      const tint = { c: 0.08, h: (h + turn) % 360 };
+      return { h, turn, pair: deriveTheme(brand({ accent: { l: 0.55, c: 0.12, h }, paper: tint, ink: tint })) };
+    }));
+  const parts = ["button-accent-subtle-bg-hover", "button-accent-subtle-bg-active", "chip-selected-bg", "chip-selected-bg-hover", "chip-selected-bg-active"];
+
+  it.each(["light", "dark"] as const)("has the accent's hue and is no grey, in %s, at rest, hovered and pressed", (m) => {
+    for (const { h, turn, pair } of cases) {
+      const { resolved: r, customerTheme } = pair[m];
+      for (const surface of ["bgPrimary", "bgSecondary"]) {
+        const all = { rest: drawn(r, "fillTintAccent", surface),
+          ...Object.fromEntries(parts.map((p) => [p, over(customerTheme.componentOverrides![p]!, r[surface]!.hex)])) };
+        for (const [state, hex] of Object.entries(all)) {
+          const seen = of(hex);
+          const where = `accent ${h}, page ${turn} away, ${state} on ${surface}: ${hex}`;
+          // As 12% of the accent's text colour this was as low as 0.001.
+          expect(seen.c, where).toBeGreaterThanOrEqual(0.03);
+          expect(hueGap(seen.h, h), where).toBeLessThan(30);
+        }
+      }
+    }
+  });
+
+  it.each(["light", "dark"] as const)("holds for the status colors too, in %s", (m) => {
+    for (const { h, turn, pair } of cases) {
+      for (const [name, hue] of [["Success", 155], ["Warning", 75], ["Danger", 25]] as const) {
+        const seen = of(drawn(pair[m].resolved, `fillTint${name}`));
+        const where = `${name}, page ${(h + turn) % 360}`;
+        expect(seen.c, where).toBeGreaterThanOrEqual(0.025);
+        expect(hueGap(seen.h, hue), where).toBeLessThan(35);
+      }
+    }
+  });
+
+  it.each(["light", "dark"] as const)("carries the label of a subtle button in every state and place, in %s", (m) => {
+    const SHARE = { accent: { rest: 1, hover: 0.85, active: 0.7 }, danger: { rest: 1, hover: 0.7, active: 0.55 } };
+    for (const { h, turn, pair } of cases) {
+      const { resolved: r, customerTheme: { componentOverrides: own } } = pair[m];
+      for (const name of ["accent", "danger"] as const) {
+        const label = name === "accent" || own!["button-danger-subtle-fg"] ? r[`fg${name === "accent" ? "Accent" : "Danger"}OnTint`]! : r.fgDanger!;
+        for (const [state, share] of Object.entries(SHARE[name])) {
+          if (state !== "rest") expect(componentVars.button![`${name}-subtle-fg-${state}`]).toContain(` ${Math.round(share * 100)}%`);
+          const ink = formatHex(interpolate([r.fgPrimary!.hex, label.hex], "oklab")(share))!;
+          for (const surface of SURFACES) {
+            const under = drawn(r, ...surface);
+            const ground = state === "rest"
+              ? matrix.compositeHex(r[name === "accent" ? "fillTintAccent" : "fillTintDanger"]!.hex, 0.7, under)
+              : over(own![`button-${name}-subtle-bg-${state}`]!, under);
+            expect(contrastOf(ink, ground), `${name} ${state} on ${surface}, accent ${h}, page ${turn} away`).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  });
+
+  it.each(["light", "dark"] as const)("lets any text and tag be read on a selected card, in %s", (m) => {
+    for (const { h, turn, pair } of cases) {
+      const { resolved: r, customerTheme } = pair[m];
+      const card = over(customerTheme.componentOverrides!["card-selected-bg"]!, r.bgPrimary!.hex);
+      for (const [fg, ...on] of [["fgPrimary"], ["fgSecondary"], ["fgAccent"], ...["Success", "Warning", "Danger", "Accent"].map((s) => [`fg${s}OnTint`, `fillTint${s}`])]) {
+        const ground = on.reduceRight((below, name) => matrix.compositeHex(r[name]!.hex, r[name]!.oklch.alpha ?? 1, below), card);
+        const ink = matrix.compositeHex(r[fg!]!.hex, r[fg!]!.oklch.alpha ?? 1, ground);
+        expect(contrastOf(ink, ground), `${fg} on ${on}, accent ${h}, page ${turn} away`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("leaves no part of a built theme unchecked", () => {
+    for (const m of ["light", "dark"] as const) {
+      const { warnings } = buildThemeCss("own", cases[3]!.pair[m].customerTheme);
+      expect(warnings.filter((w) => w.includes("cannot compute"))).toEqual([]);
+      expect(warnings.filter((w) => /^fillTint(Accent|Success|Warning|Danger)/.test(w) || w.startsWith("border"))).toEqual([]);
+    }
+  });
+});
+
+describe("the dark surfaces of a brand's own ink", () => {
+  const HUES = [0, 45, 90, 135, 180, 225, 270, 315];
+  const darks = HUES.map((h) => deriveTheme(brand({ ink: { c: 0.06, h } })).dark.resolved);
+
+  it("carry it: the page, what is raised and the lines", () => {
+    darks.forEach((r, i) => {
+      for (const name of ["bgPrimary", "bgSecondary", "fillNeutral3", "fillNeutral6"]) {
+        const seen = of(r[name]!.hex);
+        expect(seen.c, `${name}, ink ${HUES[i]}`).toBeGreaterThanOrEqual(0.024);
+        expect(hueGap(seen.h, HUES[i]!), `${name}, ink ${HUES[i]}`).toBeLessThan(12);
+      }
+      for (const name of ["borderNeutral", "borderStrong"]) {
+        const seen = of(drawn(r, name));
+        expect(seen.c, `${name}, ink ${HUES[i]}`).toBeGreaterThanOrEqual(0.02);
+        expect(hueGap(seen.h, HUES[i]!), `${name}, ink ${HUES[i]}`).toBeLessThan(15);
+      }
+      // Still a dark theme.
+      expect(of(r.bgPrimary!.hex).l).toBeLessThan(0.21);
+    });
+  });
+
+  it("can be told apart, 45° from each other", () => {
+    const apart = differenceCiede2000();
+    darks.forEach((r, i) => expect(apart(r.bgPrimary!.hex, darks[(i + 1) % darks.length]!.bgPrimary!.hex), `ink ${HUES[i]}`).toBeGreaterThanOrEqual(5));
+  });
+
+  it("are Psi's formulas for a brand without an ink", () => {
+    const { overrides } = deriveTheme(brand({ accent: of("#1966e1") })).dark.customerTheme;
+    expect(overrides).not.toHaveProperty("bgPrimary");
+  });
+});
+
+describe("a brand without colors of its own", () => {
+  /** Every colour and formula of 40 brands, as `main` made them before D236. A change to Psi's own dark or
+   * light theme moves this too: check that it was meant, then write the new value here. */
+  const BEFORE = "8f4b8a92ed72f3416052071e29cca7d520b7f06525c7e32893a382c601789348";
+  it("gives the theme it gave before, byte for byte", () => {
+    const hash = createHash("sha256");
+    for (let hue = 0; hue < 360; hue += 45) {
+      for (const chroma of CHROMA_WORDS) {
+        const pair = deriveTheme({ hue, chroma, mode: "light", radius: 8, name: "before" });
+        hash.update(JSON.stringify([pair.light.customProperties, pair.dark.customProperties, serializeCustomerTheme(pair).source]));
+      }
+    }
+    expect(hash.digest("hex")).toBe(BEFORE);
+  }, 30_000);
 });
 
 describe("serializeThemeScript", () => {
@@ -160,7 +313,7 @@ describe("serializeThemeScript", () => {
       rmSync(dir, { recursive: true, force: true });
     }
     const imported = script.match(/import \{ (.*) \} from "@handamade\/psi-tokens\/theme"/)![1].split(", ");
-    expect(imported).toEqual(["buildThemeCss", "cap", "ref", "set", "slot", "token"]);
+    expect(imported).toEqual(["buildThemeCss", "cap", "ref", "scale", "set", "slot", "token"]);
   });
 
   it("carries an accent of each member into the registry form as well", () => {

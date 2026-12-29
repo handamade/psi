@@ -1,5 +1,6 @@
 import type { Palette, SlotMap } from "../dsl/types.js";
 import { contrastOf, hexFor, solveL } from "./solve.js";
+import { darkInkChroma } from "./own-colors.js";
 import type { BrandTint, BrandVector, ChromaWord } from "./types.js";
 
 /** Accent chroma by character. Values sit inside sRGB for most hues; the
@@ -95,7 +96,7 @@ export function buildBrandPalette(v: BrandVector): {
 
   const palette: Palette = {
     brandInkLight: { l: 0.25, ...ink },
-    brandInkDark: { l: 0.95, ...ink },
+    brandInkDark: { l: 0.95, ...ink, ...(v.anchors?.ink && { c: darkInkChroma(ink) }) },
     brandCanvasLight: { l: 0.96, ...paper },
     brandCanvasDark: { l: 0.15, ...paper },
     brandAccent: { l: accent.l, c: accent.c, h: accent.h },

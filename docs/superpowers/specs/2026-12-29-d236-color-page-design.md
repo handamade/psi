@@ -13,7 +13,9 @@ remote branch at spec time.
 | The map's colors against the page, 12 hues × 7 steps, light and dark | each step holds to 0 to 0.11 above its number |
 | Swatches with at least 0.01 more chroma on a Display P3 screen | 149 of 168 |
 | Brands made from all 168 swatches, both members | all pass Psi's contrast gate |
-| 400 brands from three random colors, both members | all pass, and `buildThemeCss` builds all 800 |
+| 300 brands from random colors of their own, both members, with the market colors and the buy and sell buttons | all pass, and `buildThemeCss` builds all 600 with no warning but of clamped colors |
+| Psi's subtle accent fill over a paper of another hue, eight combinations, light | chroma 0.001 to 0.040: a grey in five of the eight. 12% of a text color leaves 88% of the page, and opposite hues cancel |
+| Psi's dark formulas with the eight inks | page at lightness 0.15 and chroma about 0.025. The two closest pages were 0.6 apart (CIEDE2000) |
 | Time to derive one brand | 44 ms on this Mac |
 | `serializeCustomerTheme`, what the home page copies | a file for Psi's own repository: its imports do not work in an app |
 
@@ -39,7 +41,7 @@ remote branch at spec time.
 #### The combinations
 
 8. **Eight combinations of three colors: paper, ink, accent.** They are original, a proposal for the owner's eye, in one file: `apps/site/src/color/combinations.ts`. No historical collection is used.
-9. **Paper tints the light page, ink its text. In the dark they change places.** A page keeps at most chroma 0.03 of its paper and 0.05 of its ink, so text on it still reads. The accent follows 5.
+9. **Paper tints the light page, ink its text. In the dark they change places.** A page keeps at most chroma 0.03 of its paper and 0.05 of its ink, so text on it still reads. The accent follows 5. The eight inks have to differ in hue, because each is a dark page: a test holds every two at least 5 apart (CIEDE2000; 5.2 measured).
 10. **The theme is shown on real components, light and dark side by side,** with a table of what became of each color and the lowest text contrast found. A choice changes the preview only. "Wear it on this page" makes it the page's brand.
 11. **It is taken away in two forms:** the finished stylesheet, which `buildThemeCss` writes in the browser, and a build script with the two definitions that `buildThemeCss` and `psi-theme` take.
 
@@ -47,9 +49,15 @@ remote branch at spec time.
 
 12. **`BrandVector` has an optional `anchors`: `accent`, `paper`, `ink`.** Without it every theme is what it was, byte for byte. `isBrandVector` checks it, so a stored or received one is safe.
 13. **`serializeThemeScript(pair)`** writes the build script of 11.
+14. **A brand with a color of its own has tints of its own** (`own-colors.ts`). The accent, success, warning and danger tints are a pale color at 70%, lightness 0.86 in light and 0.33 in dark, in place of 12 to 15% of a text color. They have chroma 0.038 to 0.065
+    in the eight light themes. The parts that draw a tint at a strength of their own, which are the subtle buttons, a chosen chip and a selected card, get strengths that fit it. At 0.34 in dark, the label of a hovered `buy` button in a selected row read 4.49.
+15. **An ink of its own colors the dark theme.** The page is at lightness 0.19 and what lies on it 0.03 lighter than Psi's, with 0.8 to 1.2 of the ink's chroma, and the lines take the ink's hue in place of the paper's. It stays a dark theme: text contrast is what Psi asks for.
+    A lift of 0.032 or more makes the market's green and red so pale that they are hard to tell apart with protanopia (D194).
 
 ## Left out
 
+- The tints of a brand without `anchors`, and of Psi's own themes, are unchanged. They grey as well where the hues are opposite: in 24 of 120 brands the accent's tint in light has chroma under 0.015, and in 46 the warning tint has.
+- The market tints (up, down, buy, sell) keep Psi's formula in every theme.
 - A color of the visitor's own, by a field or a picker. The home page has a console for that.
 - A switch for the chroma of the map.
 - Where Tab first enters the map. It is the first swatch, and the one used last after that; `useGridKeys` has no way to name another, so a worn swatch is not it after a reload.

@@ -1,6 +1,6 @@
 import { contrastOf, contrastReport, isBrandVector, parseColor } from "@handamade/psi-tokens/generate";
 import { buildThemeCss } from "@handamade/psi-tokens/theme";
-import { displayable, inGamut, parse, wcagContrast } from "culori";
+import { differenceCiede2000, displayable, formatHex, inGamut, interpolate, parse, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 
 import { COMBINATIONS, brandOfCombination, slugOf } from "../color/combinations";
@@ -8,6 +8,9 @@ import { cssOfPair, derived, viewOf } from "../color/derived";
 import { HUES, STEPS, brandOf, inkOn, shownRatio } from "../color/map";
 import { WORDS, colorMapMd, maps } from "../color/page";
 import { resolved } from "../lib/tokens";
+
+/** One color at a strength over another, as a browser draws it. */
+const interpolateHex = (under: string, over: string, alpha: number) => formatHex(interpolate([under, over], "rgb")(alpha))!;
 
 /** D236: contrast is computed, so it is tested and not looked at. */
 
@@ -94,6 +97,28 @@ describe("the combinations", () => {
     // The accent is the combination's own in one mode at least, or a near neighbour of it.
     const moved = MODES.map((m) => Math.abs(parseColor(pair[m].resolved.fillAccent.hex)!.l - parseColor(c.accent)!.l));
     expect(Math.min(...moved)).toBeLessThan(0.04);
+  });
+
+  const drawn = (mode: (typeof MODES)[number], c: (typeof COMBINATIONS)[number], token: string) => {
+    const { bgPrimary, [token]: over } = derived(brandOfCombination(c))[mode].resolved;
+    return parseColor(interpolateHex(bgPrimary.hex, over.hex, over.oklch.alpha ?? 1))!;
+  };
+
+  it.each(MODES)("have a subtle fill that is a tint of the accent and no grey, in %s", (mode) => {
+    for (const c of COMBINATIONS) {
+      const seen = drawn(mode, c, "fillTintAccent");
+      // Night ferry's had 0.002 in light, and Wet slate's 0.001.
+      expect(seen.c, c.name).toBeGreaterThanOrEqual(0.035);
+      expect(Math.abs(((seen.h! - parseColor(c.accent)!.h! + 540) % 360) - 180), c.name).toBeLessThan(25);
+    }
+  });
+
+  it("can be told apart by their dark pages alone", () => {
+    const apart = differenceCiede2000();
+    const pages = COMBINATIONS.map((c) => [c.name, derived(brandOfCombination(c)).dark.resolved.bgPrimary.hex] as const);
+    // Lemon kiosk's and Night ferry's were 0.61 apart.
+    pages.forEach(([name, page], i) => pages.slice(0, i).forEach(([other, its]) =>
+      expect(apart(page, its), `${name} and ${other}`).toBeGreaterThanOrEqual(5)));
   });
 
   it("go into one stylesheet with two themes, which the build accepts", () => {
