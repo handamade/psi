@@ -6,6 +6,8 @@ import { useTabListArrow } from "./useTabListArrow.js";
 import { useTabListScroll } from "./useTabListScroll.js";
 import { IconChevronRight } from "../icons/IconChevronRight.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useTravellingMark } from "../internal/mark/useTravellingMark.js";
+import { tabMark } from "./tabMark.js";
 import styles from "./tabs.module.css";
 
 export interface TabListProps {
@@ -40,7 +42,13 @@ export interface TabListProps {
  * list to scroll inside it.
  *
  * Changed in 0.47.0: in a right-to-left page Arrow Left moves to the next tab
- * and Arrow Right to the previous one. */
+ * and Arrow Right to the previous one.
+ *
+ * Changed in 0.51.0: the line of the selected tab travels to a new one (D230). It
+ * was simply there. The selection, the focus and the panel change at once, as
+ * before. For those 350ms the list holds an `aria-hidden` element more, so
+ * count its tabs by role. To have it as it was, set
+ * `--psi-motion-settle-duration: 0s` in CSS on the list or around it. */
 export function TabList({ "aria-label": ariaLabel, children, className, ref }: TabListProps) {
   const { orientation, onValueChange } = useTabsContext("TabList");
   const innerRef = useRef<HTMLDivElement | null>(null);
@@ -49,6 +57,7 @@ export function TabList({ "aria-label": ariaLabel, children, className, ref }: T
 
   const handleKeyDown = useTabsKeyboard({ listRef: innerRef, orientation, onValueChange });
   useTabListScroll(innerRef, orientation === "horizontal");
+  useTravellingMark(innerRef, tabMark);
 
   const { boxProps, arrowProps } = useTabListArrow(innerRef);
 
