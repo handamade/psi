@@ -515,13 +515,21 @@ for (const theme of ["light", "ember"]) {
       await page.waitForTimeout(250); // the labels' own colours
       await hold(page, LAST);
       const clip = { x: 0, y: 0, width: 700, height: 240 };
-      const moving = await page.screenshot({ clip });
+      const shot = async () => (await page.screenshot({ clip })).toString("base64");
+      const moving = await shot();
+      // The ends of a link's line, 2px high, can be a column off: under it the last thousandth
+      // of a pixel is still to come here. Three columns are not.
+      const by = name === "NavBar" ? 3 : 1;
+      const beside: string[] = [];
+      for (const margin of [`0 ${-by}px 0 ${by}px`, `${by}px 0 ${-by}px 0`]) {
+        await page.locator(MARK).evaluateAll((all, margin) => all.forEach((el) => ((el as HTMLElement).style.margin = margin)), margin);
+        beside.push(await shot());
+      }
       await letGo(page);
       await page.mouse.move(0, 700);
       await calm(page);
-      const still = await page.screenshot({ clip });
-      const apart = await page.evaluate(
-        async ([a, b]) => {
+      const [landed, ...off] = await page.evaluate(
+        async ([still, ...others]) => {
           const read = async (data: string) => {
             const image = new Image();
             image.src = `data:image/png;base64,${data}`;
@@ -531,24 +539,23 @@ for (const theme of ["light", "ember"]) {
             context.drawImage(image, 0, 0);
             return context.getImageData(0, 0, image.width, image.height).data;
           };
-          const [one, two] = await Promise.all([read(a), read(b)]);
-          let most = 0;
-          let count = 0;
-          for (let i = 0; i < one.length; i += 4) {
-            const by = Math.max(...[0, 1, 2].map((c) => Math.abs(one[i + c]! - two[i + c]!)));
-            if (by > 8) count++;
-            most = Math.max(most, by);
-          }
-          return { count, most };
+          const rest = await read(still!);
+          return Promise.all(
+            others.map(async (other) => {
+              const seen = await read(other);
+              let sum = 0;
+              for (let i = 0; i < rest.length; i += 4) sum += Math.max(...[0, 1, 2].map((c) => Math.abs(rest[i + c]! - seen[i + c]!)));
+              return sum;
+            }),
+          );
         },
-        [moving.toString("base64"), still.toString("base64")] as const,
+        [await shot(), moving, ...beside],
       );
-      // A clip smooths the round ends a shade otherwise than a border does: in the
-      // stories at most 41 pixels. Moved by a pixel, the ring and the label would make
-      // hundreds. Under a link the last thousandth of a pixel, still to come here, can
-      // be a column at each end of the line, which is 2px high.
-      const allowed = name.startsWith("SegmentedControl") ? 60 : name === "NavBar" ? 4 : 0;
-      expect(apart.count, JSON.stringify(apart)).toBeLessThanOrEqual(allowed);
+      // Each engine and system smooths a clip, and a line on its way, a shade otherwise than what
+      // is at rest, so no count of pixels fits them all. The measure is the same mark a pixel beside.
+      const least = Math.min(...off);
+      expect(least, "a pixel beside can be seen").toBeGreaterThan(100);
+      expect(landed! / least, `${landed} against ${off.join(" and ")}`).toBeLessThan(0.25);
     });
   }
 }
