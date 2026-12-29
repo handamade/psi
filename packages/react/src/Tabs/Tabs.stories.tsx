@@ -233,3 +233,45 @@ function LinksDemo() {
 /** Tabs that are links (D204), the first three, look like the last, a button.
  * The panel of Billing holds a link, so it is not a Tab stop itself. */
 export const Links: Story = { render: () => <LinksDemo /> };
+
+function OpenFilesDemo() {
+  const [files, setFiles] = useState([
+    { id: 1, name: "Budget" },
+    { id: 2, name: "Invoices" },
+    { id: 3, name: "Year plan" },
+  ]);
+  const [value, setValue] = useState("Budget");
+  const add = () => {
+    const id = Math.max(0, ...files.map((file) => file.id)) + 1;
+    setFiles([...files, { id, name: `Draft ${id}` }]);
+    setValue(`Draft ${id}`);
+  };
+  const close = () => {
+    const left = files.filter((file) => file.name !== value);
+    setFiles(left);
+    setValue(left.at(-1)?.name ?? "");
+  };
+  const rename = () => {
+    setFiles(files.map((file) => (file.name === value ? { ...file, name: `${value}, final` } : file)));
+    setValue(`${value}, final`);
+  };
+  return (
+    <div style={{ display: "grid", gap: 16, inlineSize: 480 }}>
+      <div style={{ display: "flex", gap: 8 }}>
+        <Button size={32} onClick={add}>Add a file</Button>
+        <Button size={32} onClick={close}>Close the file</Button>
+        <Button size={32} onClick={rename}>Rename the file</Button>
+      </div>
+      <Tabs value={value} onValueChange={setValue}>
+        <TabList aria-label="Files">
+          {files.map(({ id, name }) => <Tab key={id} value={name}>{name}</Tab>)}
+        </TabList>
+        {files.map(({ id, name }) => <TabPanel key={id} value={name}>{name}.</TabPanel>)}
+      </Tabs>
+    </div>
+  );
+}
+
+/** Tabs that come, go and get another name (D230): the line travels only between two
+ * tabs that are both there. */
+export const OpenFiles: Story = { tags: ["no-vr"], render: () => <OpenFilesDemo /> };

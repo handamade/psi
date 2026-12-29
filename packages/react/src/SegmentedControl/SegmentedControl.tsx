@@ -11,6 +11,8 @@ import { useTabsKeyboard } from "../Tabs/useTabsKeyboard.js";
 import { FieldContext } from "../Field/Field.js";
 import { useGroupWiring } from "../Field/useGroupWiring.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useTravellingMark } from "../internal/mark/useTravellingMark.js";
+import { segmentMark } from "./segmentMark.js";
 import styles from "./segmented.module.css";
 
 export type SegmentedControlSize = 24 | 32 | 40;
@@ -102,7 +104,14 @@ export interface SegmentedControlProps
  *
  * Changed in 0.47.0: in a Field with a label, that label names it and wins over
  * your `aria-label`. In a right-to-left page Arrow Left moves to the next
- * segment and Arrow Right to the previous one. */
+ * segment and Arrow Right to the previous one.
+ *
+ * Changed in 0.51.0: the pill travels to a new segment (D230). It was simply
+ * there. The value and the focus change at once, as before. For those 350ms
+ * the track holds a picture of the segments, `aria-hidden` and `inert`: find a
+ * segment by role, not by its text. To have it as it was, set
+ * `--psi-motion-settle-duration: 0s` on it. A clear `--psi-segmented-bg` does the
+ * same, since the labels would show through the picture. */
 export function SegmentedControl({
   value,
   onValueChange,
@@ -162,6 +171,7 @@ export function SegmentedControl({
       };
 
   const own = useRovingStop(value ?? "", "SegmentedControl", "segment");
+  useTravellingMark(innerRef, segmentMark);
 
   const select = inTabs ? tabs.onValueChange : onValueChange;
   const handleKeyDown = useTabsKeyboard({

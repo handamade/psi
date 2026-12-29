@@ -64,6 +64,7 @@
    like a border, and stays put and whole while the tabs scroll and fade. */
 .list {
   display: flex;
+  position: relative; /* for the mark on its way, which scrolls with the tabs */
   gap: inherit;
   overflow: auto hidden;
   /* Kept clear beside a tab that is scrolled into view: the arrow, and room for
@@ -255,6 +256,38 @@ a.tab[data-orientation="vertical"] {
   inset-inline-start: calc(-1 * var(--psi-border-width));
   width: 2px;
   height: auto;
+}
+
+/* D230: the same line on its way to another tab, in the list for that time only. Its
+   place along the list comes from script (tabMark.ts). */
+.mark {
+  display: none;
+  position: absolute;
+  background: var(--psi-tabs-indicator);
+  pointer-events: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .mark {
+    display: block;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    transform-origin: 0 0;
+    transition: translate var(--psi-motion-settle-duration) var(--psi-motion-settle-ease);
+  }
+
+  .mark[data-orientation="vertical"] {
+    left: auto;
+    top: 0;
+    bottom: auto;
+    inset-inline-start: calc(-1 * var(--psi-border-width));
+    width: 2px;
+  }
+
+  .tab[data-psi-mark="awaited"]::after {
+    visibility: hidden;
+  }
 }
 
 /* The marker is a background, which forced colours paint as the page: it was a

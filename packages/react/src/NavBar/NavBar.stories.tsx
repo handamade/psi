@@ -101,6 +101,33 @@ const sections = [
   { href: "#contact", label: "Contact" },
 ];
 
+/** D230 — as with a router in the page: the bar stays and `aria-current` moves, and
+ * the line travels to the new link. */
+export const ChangingSection: Story = {
+  tags: ["no-vr"],
+  render: function ChangingSectionStory() {
+    const [current, setCurrent] = useState("#work");
+    const links = [...sections, { href: "#contact-the-office", label: "Contact the office" }];
+    return (
+      <NavBar brand={<a href="/">DK</a>} navLabel="Main" actions={<Button variant="outline">Theme</Button>}>
+        {links.map(({ href, label }) => (
+          <a
+            key={href}
+            href={href}
+            aria-current={href === current ? "page" : undefined}
+            onClick={(event) => {
+              event.preventDefault();
+              setCurrent(href);
+            }}
+          >
+            {label}
+          </a>
+        ))}
+      </NavBar>
+    );
+  },
+};
+
 /** D225 — `hideLinksBelow={960}`: in a narrower window the links are out of the
  * bar, and a `Menu` in the actions holds them. The app's own media query, at the
  * same width, takes the menu's button out of a wider one. */

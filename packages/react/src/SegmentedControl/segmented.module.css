@@ -14,6 +14,7 @@
    width would stretch the pill across the column. */
 .root {
   display: inline-flex;
+  position: relative; /* for the mark on its way */
   box-sizing: border-box;
   inline-size: fit-content;
   max-inline-size: 100%;
@@ -200,7 +201,7 @@
 
 /* On the tint a neutral count takes the label's colour, which the contrast gate
    holds there. An attention count has a surface of its own (D213). */
-.segment:is([aria-checked="true"], [aria-selected="true"]) > .count {
+.segment:is([aria-checked="true"], [aria-selected="true"], .copy) > .count {
   --psi-count-fg: currentColor;
 }
 
@@ -219,6 +220,77 @@
 .segment:focus-visible {
   outline: var(--psi-focus-ring-width) solid var(--psi-segmented-focus-ring);
   outline-offset: var(--psi-focus-ring-offset-inset);
+}
+
+/* D230: the selected look on its way to another segment, in the track for that time
+   only: the whole track in the selected look, of which a clip shows the pill
+   (segmentMark.ts). The outer box is the ring, on the same grounds as at rest. */
+.mark {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--psi-segmented-selected-ring) 0 0),
+    linear-gradient(var(--psi-segmented-selected-bg) 0 0),
+    var(--psi-segmented-bg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.markFace {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--psi-segmented-selected-bg) 0 0),
+    var(--psi-segmented-bg);
+  scroll-margin-top: var(--psi-border-width); /* does nothing: script reads it in px */
+}
+
+.segment.copy {
+  position: absolute;
+  background: none;
+  color: var(--psi-segmented-selected-fg);
+}
+
+.copy[data-disabled] {
+  color: var(--psi-segmented-fg-disabled);
+}
+
+.copy[data-disabled] > .count > * {
+  color: inherit;
+}
+
+/* stylelint-disable psi/focus-ring -- a picture of the ring of the segment under it, which script reads from :focus-visible */
+.copy[data-focus] {
+  outline: var(--psi-focus-ring-width) solid var(--psi-segmented-focus-ring);
+  outline-offset: var(--psi-focus-ring-offset-inset);
+}
+/* stylelint-enable psi/focus-ring */
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .mark {
+    display: block;
+    transition: clip-path var(--psi-motion-settle-duration) var(--psi-motion-settle-ease);
+  }
+
+  /* Unselected until the pill is over it. */
+  .segment[data-psi-mark="awaited"] {
+    background: none;
+    box-shadow: none;
+  }
+
+  .segment[data-psi-mark="awaited"]:not([aria-disabled="true"]) {
+    color: var(--psi-segmented-fg);
+  }
+
+  .segment[data-psi-mark="awaited"]:not([aria-disabled="true"]):hover {
+    color: var(--psi-segmented-fg-hover);
+  }
+
+  /* The pill takes the selected look along: nothing of it fades here. */
+  .segment:is([data-psi-mark="left"], [data-psi-mark="landed"]) {
+    transition: none;
+  }
 }
 
 /* Forced colours drop the tint and the box-shadow ring, which would leave the
