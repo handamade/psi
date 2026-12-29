@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { isBrandVector, type BrandVector } from "@handamade/psi-tokens/generate";
+import { isBrandVector, type BrandVector, type DerivedPair } from "@handamade/psi-tokens/generate";
 
 import { settleSpread, spread } from "./spread";
 
@@ -211,10 +211,21 @@ export function useModePref(): [ModePref, Mode, (p: ModePref, from?: Element | n
   return [pref, mode, setPref, setModeEphemeral, shownPref(pref, mode, system ?? mode)];
 }
 
+/** Fired on `window` when a brand is worn or taken off, for every hook instance in the document (D236),
+ * as MODE_EVENT is for the mode. `detail` is the new brand, or null. */
+export const BRAND_EVENT = "psi-site:brand";
+
+const tellBrand = (brand: BrandVector | null) => window.dispatchEvent(new CustomEvent(BRAND_EVENT, { detail: brand }));
+
+/** Both members' colours, as storage keeps them. */
+export const cachesOf = (pair: DerivedPair): BrandCaches => ({ light: pair.light.customProperties, dark: pair.dark.customProperties });
+
 /** Brand state. Orthogonal to mode: reset clears this and never touches that. */
 export function useBrand(): {
   brand: BrandVector | null;
   setBrand: (v: BrandVector, caches: BrandCaches) => void;
+  /** Stores a brand and paints its member for `mode` (D236). */
+  wear: (pair: DerivedPair, mode: Mode) => void;
   reset: () => void;
 } {
   // Same reason as useModePref: null on the server and on the first client
@@ -222,6 +233,11 @@ export function useBrand(): {
   const [brand, setBrandState] = useState<BrandVector | null>(null);
   useLayoutEffect(() => {
     setBrandState(readStoredBrand()?.vector ?? null);
+  }, []);
+  useEffect(() => {
+    const on = (e: Event) => setBrandState((e as CustomEvent<BrandVector | null>).detail);
+    window.addEventListener(BRAND_EVENT, on);
+    return () => window.removeEventListener(BRAND_EVENT, on);
   }, []);
 
   const setBrand = useCallback((v: BrandVector, caches: BrandCaches) => {
@@ -231,7 +247,17 @@ export function useBrand(): {
     } catch {
       /* storage unavailable */
     }
+    tellBrand(v);
   }, []);
+
+  const wear = useCallback((pair: DerivedPair, mode: Mode) => {
+    const caches = cachesOf(pair);
+    setBrand(pair.vector, caches);
+    // The brand before may set a property this one does not.
+    clearAppliedTheme();
+    applyCustomProperties(caches[mode]);
+    paintFrames();
+  }, [setBrand]);
 
   const reset = useCallback(() => {
     setBrandState(null);
@@ -241,9 +267,10 @@ export function useBrand(): {
       /* storage unavailable */
     }
     clearAppliedTheme();
+    tellBrand(null);
   }, []);
 
-  return { brand, setBrand, reset };
+  return { brand, setBrand, wear, reset };
 }
 
 /** Apply a derived member's properties to <html>. */

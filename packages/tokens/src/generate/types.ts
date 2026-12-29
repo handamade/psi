@@ -12,6 +12,27 @@ export const CHROMA_WORDS: readonly ChromaWord[] = [
   "electric",
 ];
 
+/** A colour's tint without its lightness. */
+export interface BrandTint {
+  c: number;
+  h: number;
+}
+
+/**
+ * Colours a brand brings itself, in place of the ones its hue would give (D236). Each is an anchor and
+ * not a promise: what the solver checks, it may still move.
+ */
+export interface BrandAnchors {
+  /** The fill of a main button, a selected box, a switch that is on. Kept as it is in a member where it
+   * reads 3:1 on the page and on a card and can carry a label; otherwise only its lightness moves, and
+   * no further than it must. Links and other accent text take its hue and chroma. */
+  accent?: { l: number } & BrandTint;
+  /** Tints the light page, and the text of the dark one. */
+  paper?: BrandTint;
+  /** Tints the text of the light page, and the dark page itself. */
+  ink?: BrandTint;
+}
+
 /**
  * The whole contract between a prompt and a theme (D57). Every producer of one
  * is untrusted — the model behind /api/theme returns this, never colours, so
@@ -26,6 +47,8 @@ export interface BrandVector {
   mode: "light" | "dark";
   radius: RadiusRung;
   fonts?: BrandFonts;
+  /** D236. `hue` and `chroma` still say what the brand is without them, and tint what they leave out. */
+  anchors?: BrandAnchors;
   name: string;
 }
 
@@ -36,6 +59,19 @@ function isFonts(value: unknown): value is BrandFonts {
   return Object.entries(value).every(
     ([k, v]) =>
       (FONT_ROLES as readonly string[]).includes(k) && typeof v === "string",
+  );
+}
+
+const inRange = (value: unknown, min: number, max: number) =>
+  typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+
+const isTint = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && inRange((v as BrandTint).c, 0, 0.4) && inRange((v as BrandTint).h, 0, 360);
+
+function isAnchors(value: unknown): value is BrandAnchors {
+  if (typeof value !== "object" || value === null) return false;
+  return Object.entries(value).every(
+    ([role, v]) => (role === "paper" || role === "ink" ? isTint(v) : role === "accent" && isTint(v) && inRange(v.l, 0, 1)),
   );
 }
 
@@ -62,5 +98,6 @@ export function isBrandVector(value: unknown): value is BrandVector {
   // model-supplied name in api/theme.ts, and stored brands).
   if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(v.name)) return false;
   if (v.fonts !== undefined && !isFonts(v.fonts)) return false;
+  if (v.anchors !== undefined && !isAnchors(v.anchors)) return false;
   return true;
 }

@@ -327,9 +327,44 @@ Exported signatures:
 ```ts
 export declare function parsePrompt(prompt: string): BrandVector;
 export declare function deriveTheme(v: BrandVector): DerivedPair;
+export declare function serializeThemeScript(pair: DerivedPair): string;
 ```
 
 `deriveTheme` solves each member of the pair to WCAG AA. It never returns a theme below AA: when it cannot reach AA, it throws. When two chart series land closer than ΔE 7, it returns the theme with that member's `warnings` naming the pair, the view and the value.
+
+### Start from colors you have
+
+A brand often comes with its colors. Give them as `anchors`, and leave out the ones you do not have. This is how the [color map](/docs/color-map/) makes a theme from a swatch or from a combination of three:
+
+```ts
+import { deriveTheme, parseColor, type BrandVector } from "@handamade/psi-tokens/generate";
+
+const { l, c, h = 0 } = parseColor("#b5432c")!;
+
+const vector: BrandVector = {
+  name: "brick-yard",
+  hue: Math.round(h) % 360,
+  chroma: "balanced",
+  mode: "light",
+  radius: 8,
+  anchors: {
+    accent: { l, c, h },
+    paper: { c: 0.04, h: 73 },
+    ink: { c: 0.05, h: 39 },
+  },
+};
+const pair = deriveTheme(vector);
+```
+
+- `accent` fills the main button. A theme keeps it exactly where it reads 3:1 on the page and on a card, and a white or a dark label reads on it. Where it does not, only its lightness moves, as little as it can, and light and dark each move their own.
+- `paper` tints the light page, and the text of the dark one. `ink` tints the text of the light page, and the dark page. A page keeps at most 0.03 of the chroma of its paper and 0.05 of its ink.
+- `hue` and `chroma` tint what the anchors leave out.
+
+`isBrandVector(value)` checks a whole vector, the anchors too. Use it on one that comes from storage or from a server.
+
+### Keep the theme in your repository
+
+`serializeThemeScript(pair)` writes a build script with the palette and both definitions, which you can go on editing. Save it as `<name>.mjs` and run it with Node: it writes both themes to `<name>.css`.
 
 `serializeCustomerTheme(pair)` is for a different job. It writes the TypeScript source of a theme file plus the registry lines that add it, for a theme registry such as Psi's own repository. Use `buildThemeCss` when you only need CSS.
 

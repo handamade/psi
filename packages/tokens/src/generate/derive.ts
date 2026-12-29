@@ -8,8 +8,10 @@ import {
   type ContrastResult,
 } from "../contrast-matrix.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
-import { cap, set, slot, token } from "../dsl/builders.js";
-import type { Palette, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
+import { cap, ref, set, slot, token } from "../dsl/builders.js";
+import type { Palette, PaletteEntry, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
+import { darkTheme } from "../themes/dark.js";
+import { lightTheme } from "../themes/light.js";
 import {
   assembleCustomerTheme,
   assembleTrialTheme,
@@ -20,7 +22,7 @@ import { CHART_SERIES_NAMES, chartFloorWarning, closestPair } from "./chart-seri
 import { checkDirection, DECLARED_PRESETS, describeDirection, directionSourceVar, DIRECTION_TOKENS } from "../direction.js";
 import { dangerLabelOverride } from "../emit/danger-label.js";
 import { checkGradients, GRADIENT_NAMES, gradientStopsCSS } from "../gradients.js";
-import { hexFor, solveL } from "./solve.js";
+import { contrastOf, hexFor, solveL } from "./solve.js";
 import type { BrandVector } from "./types.js";
 
 /** The solver cannot bring a colour to its WCAG AA minimum, as opposed to a
@@ -158,7 +160,7 @@ const TINT_SOURCE: Readonly<Record<string, string>> = {
  * The loop cannot return successfully while any pair in the matrix fails —
  * it either converges within `MAX_OUTER_ATTEMPTS` or throws.
  */
-function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"): ThemeDef {
+function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark", label: ThemeDef): ThemeDef {
   const canvas = palette[slots.canvas]!;
   const canvasHex = hexFor(canvas.l, canvas.c, canvas.h);
   const direction = mode === "light" ? "darker" : "lighter";
@@ -212,7 +214,7 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
     }
 
     const trialResolved = resolve(
-      assembleTrialTheme({ palette, slots, base: mode, overrides }),
+      assembleTrialTheme({ palette, slots, base: mode, overrides: { ...overrides, ...label } }),
       palette,
       slots,
     );
@@ -254,17 +256,53 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
   return overrides;
 }
 
+/** The label on an accent too light for white, as `ember` has it (D37). */
+const DARK_LABEL: ThemeDef = { fgOnAccent: token({ from: ref.fgStaticBlack, l: set(0.14) }) };
+/** What a fill needs to be seen on the page and on a card, and what its label needs, each with a margin
+ * for the rounding of a hex. */
+const SEEN = 3.02;
+const READ = 4.65;
+/** Psi's buttons darken by these when they are hovered and pressed (components/button.ts). White only
+ * gains from it; a dark label must still read on the last. */
+const PRESSED = 0.08;
+const STEP = 0.0025;
+
+/**
+ * D236: the accent a member can use, as near to the brand's own as its page allows. Only the lightness
+ * moves. A fill that is seen on a light page may be lost on a dark one, so each member fits its own.
+ */
+function fitAccent(own: PaletteEntry, palette: Palette, slots: SlotMap, mode: "light" | "dark"): { accent: PaletteEntry; label: ThemeDef } {
+  const { bgPrimary, bgSecondary, fgStaticBlack } = mode === "dark" ? darkTheme : lightTheme;
+  const drawn = resolve({ bgPrimary: bgPrimary!, bgSecondary: bgSecondary!, fgStaticBlack: fgStaticBlack!, ...DARK_LABEL }, palette, slots);
+  const surfaces = [drawn.bgPrimary!.hex, drawn.bgSecondary!.hex];
+  const labelAt = (l: number): ThemeDef | null => {
+    const fill = hexFor(l, own.c, own.h);
+    if (surfaces.some((s) => contrastOf(fill, s) < SEEN)) return null;
+    if (contrastOf(fill, "#ffffff") >= READ) return {};
+    const pressed = hexFor(Math.max(0, l - PRESSED), own.c, own.h);
+    return contrastOf(pressed, drawn.fgOnAccent!.hex) >= READ ? DARK_LABEL : null;
+  };
+  for (let i = 0; i * STEP <= 1; i++) {
+    for (const l of i === 0 ? [own.l] : [own.l - i * STEP, own.l + i * STEP]) {
+      const label = l >= 0 && l <= 1 && labelAt(l);
+      if (label) return { accent: { ...own, l: Number(l.toFixed(4)) }, label };
+    }
+  }
+  throw new ContrastSolveError(`fitAccent: no lightness of c ${own.c}, h ${own.h} can be seen and labelled in ${mode}`);
+}
+
 function deriveMember(
   v: BrandVector,
   palette: Palette,
   slots: SlotMap,
   mode: "light" | "dark",
+  label: ThemeDef,
 ): DerivedTheme {
   const customerTheme: CustomerTheme = {
     palette,
     slots,
     base: mode,
-    overrides: solveOverrides(palette, slots, mode),
+    overrides: { ...solveOverrides(palette, slots, mode, label), ...label },
     ...(v.fonts ? { fonts: v.fonts } : {}),
     componentOverrides: { "control-radius": `var(--psi-radius-${v.radius})` },
   };
@@ -320,11 +358,22 @@ function deriveMember(
  */
 export function deriveTheme(v: BrandVector): DerivedPair {
   const { palette, lightSlots, darkSlots } = buildBrandPalette(v);
+  let slots = darkSlots;
+  let labels: { light: ThemeDef; dark: ThemeDef } = { light: {}, dark: {} };
+  if (v.anchors?.accent) {
+    const own = palette.brandAccent!;
+    const light = fitAccent(own, palette, lightSlots, "light");
+    const dark = fitAccent(own, palette, darkSlots, "dark");
+    palette.brandAccent = light.accent;
+    palette.brandAccentDark = dark.accent;
+    slots = { ...darkSlots, accent: "brandAccentDark" };
+    labels = { light: light.label, dark: dark.label };
+  }
 
   const pair: DerivedPair = {
     vector: v,
-    light: deriveMember(v, palette, lightSlots, "light"),
-    dark: deriveMember(v, palette, darkSlots, "dark"),
+    light: deriveMember(v, palette, lightSlots, "light", labels.light),
+    dark: deriveMember(v, palette, slots, "dark", labels.dark),
   };
 
   // Belt and braces: the solver targets the text pairs directly, but the AA

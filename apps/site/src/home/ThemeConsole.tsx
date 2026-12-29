@@ -17,13 +17,11 @@ import {
   type DerivedPair,
 } from "@handamade/psi-tokens/generate";
 import { spread } from "../spread";
-import { applyCustomProperties, readStoredBrand, useBrand, useModePref } from "../theme";
+import { applyCustomProperties, cachesOf, readStoredBrand, useBrand, useModePref } from "../theme";
 
 // The transcript's typewriter cadence. Zeroed under prefers-reduced-motion —
 // see `log` below — so this is the only place the delay is named.
 const STAGGER_MS = 90;
-
-const cachesOf = (pair: DerivedPair) => ({ light: pair.light.customProperties, dark: pair.dark.customProperties });
 
 // What the art-director request resolves to when the server answers 204:
 // it has no API key, so only the local derivation runs.

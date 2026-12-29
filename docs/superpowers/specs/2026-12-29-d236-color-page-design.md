@@ -1,0 +1,56 @@
+# A color page: the map, and a combination that becomes a theme (D236)
+
+Date: 2026-12-29. Status: **Implemented**.
+
+The owner approved the scope on 2026-12-28 from a rough playable sketch of both parts. The defaults below are this spec's. D236 was free on `main` and every
+remote branch at spec time.
+
+## What was found
+
+| What | Found |
+| --- | --- |
+| What the theme generator takes | a hue, one of five chroma words, a corner. It chooses the accent's lightness itself, so two swatches of one hue gave one theme, and a page could not have a tint of another hue than its buttons |
+| The map's colors against the page, 12 hues × 7 steps, light and dark | each step holds to 0 to 0.11 above its number |
+| Swatches with at least 0.01 more chroma on a Display P3 screen | 149 of 168 |
+| Brands made from all 168 swatches, both members | all pass Psi's contrast gate |
+| 400 brands from three random colors, both members | all pass, and `buildThemeCss` builds all 800 |
+| Time to derive one brand | 44 ms on this Mac |
+| `serializeCustomerTheme`, what the home page copies | a file for Psi's own repository: its imports do not work in an app |
+
+## Decisions
+
+### D236: a page where a color is chosen by how well it reads
+
+**The page.** `/docs/color-map/`, "Color map" under Get started, after Icons. It is in the search, the sitemap, `llms.txt` and the overview, and has a markdown twin with every value.
+
+#### The map
+
+1. **Rows are twelve hues, 30° apart in OKLCH, from 20,** so that Psi's own blue (260) is one. **Columns are seven WCAG 2 contrast ratios against the page: 1.25, 1.8, 3, 4.5, 7, 10, 14.** 3 is AA for icons, control edges and
+   large text; 4.5 is AA for text; 7 is AAA. The lightness is solved, never chosen.
+2. **The page is Psi's own light or dark one,** and the map lies on that color. A brand tints the page a little. Were the map solved against that, every value would change at each press, and the pressed color would no longer be in it.
+3. **Every value is sRGB,** with as much of chroma 0.2 as the screen has at that step. **A wide-gamut value is an extra:** the same step with up to chroma 0.3 in Display P3, solved for the same contrast, listed where it has at least 0.01 more. The map
+   itself paints sRGB, so it shows the color that is copied and worn.
+4. **A press makes the swatch the page's brand color,** through the stored brand the theme console uses: it spreads from the swatch (D235), follows light and dark, stays on the next page and goes along to the lab.
+   "Back to Psi's colors" takes it off.
+5. **A swatch that cannot be a button is moved, and the page says to what.** A fill needs 3:1 on the page and on a card, and a label that reads at 4.5:1, also while pressed. Only the lightness moves, no further than it must, and each of light and dark fits its own.
+6. **One Tab stop.** Arrow keys go through the map, and Enter or Space presses (`useGridKeys`). Each swatch is named by hue, contrast and value. The bar under the map shows the swatch that has the focus, with its values to copy.
+7. **At 390px the swatches are the seven columns of the width** and their printed values are left out; the bar has them.
+
+#### The combinations
+
+8. **Eight combinations of three colors: paper, ink, accent.** They are original, a proposal for the owner's eye, in one file: `apps/site/src/color/combinations.ts`. No historical collection is used.
+9. **Paper tints the light page, ink its text. In the dark they change places.** A page keeps at most chroma 0.03 of its paper and 0.05 of its ink, so text on it still reads. The accent follows 5.
+10. **The theme is shown on real components, light and dark side by side,** with a table of what became of each color and the lowest text contrast found. A choice changes the preview only. "Wear it on this page" makes it the page's brand.
+11. **It is taken away in two forms:** the finished stylesheet, which `buildThemeCss` writes in the browser, and a build script with the two definitions that `buildThemeCss` and `psi-theme` take.
+
+#### The generator
+
+12. **`BrandVector` has an optional `anchors`: `accent`, `paper`, `ink`.** Without it every theme is what it was, byte for byte. `isBrandVector` checks it, so a stored or received one is safe.
+13. **`serializeThemeScript(pair)`** writes the build script of 11.
+
+## Left out
+
+- A color of the visitor's own, by a field or a picker. The home page has a console for that.
+- A switch for the chroma of the map.
+- What a link to the lab carries is unchanged (D235): hue, chroma word, corner and dark accent. The lab gets the nearest brand, not the tints of a combination.
+- The home page's `copy customers/….ts` stays as it is.
