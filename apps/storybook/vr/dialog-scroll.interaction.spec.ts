@@ -12,11 +12,15 @@ const FIELD_CUT = "WebKit on Linux scrolls to the letters of a focused text fiel
 const box = async (l: Locator) => (await l.boundingBox())!;
 const scrollTo = (body: Locator, top: number | "end") =>
   body.evaluate((el, t) => { el.scrollTop = t === "end" ? el.scrollHeight : (t as number); }, top);
+/** Which lines are drawn. On paper the script may not have taken its mark away yet, and the print rule hides the line. */
 const edges = (dialog: Locator) =>
-  dialog.locator(":scope > div > [class*=frame]").evaluate((el) => ({
-    above: getComputedStyle(el, "::before").content !== "none",
-    below: getComputedStyle(el, "::after").content !== "none",
-  }));
+  dialog.locator(":scope > div > [class*=frame]").evaluate((el) => {
+    const drawn = (side: string) => {
+      const css = getComputedStyle(el, side);
+      return css.content !== "none" && css.display !== "none";
+    };
+    return { above: drawn("::before"), below: drawn("::after") };
+  });
 
 for (const placement of ["center", "inline-start", "inline-end"]) {
   test(`${placement}: the header and the actions stay while the body scrolls @interaction`, async ({ page }) => {
