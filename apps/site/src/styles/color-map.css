@@ -15,6 +15,7 @@
   border-radius: var(--psi-radius-12);
   background: var(--ground);
   color: var(--ink);
+  forced-color-adjust: none;
 }
 [data-psi-theme="dark"] .color-map-plate {
   --ground: var(--ground-dark);
@@ -117,7 +118,7 @@
 /* A swatch the keys go to is not left under the bar. */
 main#main:has(.color-bar) { scroll-padding-block-end: 120px; }
 @media (max-width: 959.98px) {
-  main#main:has(.color-bar) { scroll-padding-block-end: calc(var(--site-bar-clearance) + 120px); }
+  main#main:has(.color-bar) { scroll-padding-block-end: calc(var(--site-bar-clearance) + 170px); }
 }
 /* On a low screen the bar would hide the map. */
 @media (max-height: 599.98px) {
@@ -161,6 +162,11 @@ main#main:has(.color-bar) { scroll-padding-block-end: 120px; }
 .combination:focus-visible {
   outline: var(--psi-focus-ring-width) solid var(--psi-border-focus);
   outline-offset: var(--psi-focus-ring-offset);
+}
+/* The button keeps its own colors, and the page around it does not. */
+@media (forced-colors: active) {
+  .combination:focus-visible,
+  .combination[aria-current] { outline-color: Highlight; }
 }
 
 .theme-samples {

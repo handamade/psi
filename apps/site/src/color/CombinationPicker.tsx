@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { Button, CopyButton, IconCheck, IconDownload, useGridKeys } from "@handamade/psi-react";
 
 import { announce } from "../lib/announce";
@@ -7,6 +7,7 @@ import { useBrand, useModePref, type Mode } from "../theme";
 import { COMBINATIONS, brandOfCombination, slugOf, type Combination } from "./combinations";
 import { cssOfPair, derived, viewOf, type Became, type View } from "./derived";
 import { ThemeSample } from "./ThemeSample";
+import { turnOf, wears } from "./wearing";
 
 const MODES = ["light", "dark"] as const;
 const pairOf = (c: Combination) => derived(brandOfCombination(c));
@@ -19,22 +20,31 @@ export function CombinationPicker({ first }: { first: View }) {
   const [view, setView] = useState(first);
   const keys = useGridKeys();
   const slug = slugOf(chosen.name);
-  const worn = brand?.name === slug;
+  const made = brandOfCombination(chosen);
+  const worn = wears(brand, made);
 
-  const choose = (c: Combination) => {
-    if (c === chosen) return;
+  const show = (c: Combination) => {
     setChosen(c);
     setView(viewOf(c, pairOf(c)));
+  };
+  // It opens on what the page came with.
+  useEffect(() => {
+    const c = COMBINATIONS.find((c) => wears(brand, brandOfCombination(c)));
+    if (c) show(c);
+  }, [brand]);
+  const choose = (c: Combination) => {
+    if (c === chosen) return;
+    show(c);
     announce(`${c.name}, shown in light and dark`);
   };
   const toggle = (event: MouseEvent<HTMLElement>) => {
-    const turn = { from: brand?.name ?? "psi", to: worn ? "psi" : slug };
-    if (worn) spread(event.currentTarget, reset, turn);
+    const { off, turn } = turnOf(brand, made);
+    if (off) spread(event.currentTarget, reset, turn);
     else {
       const pair = pairOf(chosen);
       spread(event.currentTarget, () => wear(pair, mode), turn);
     }
-    announce(worn ? "Back to Psi’s colors" : `This page wears ${chosen.name}`);
+    announce(off ? "Back to Psi’s colors" : `This page wears ${chosen.name}`);
   };
   const download = async () => {
     try {

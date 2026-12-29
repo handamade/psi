@@ -258,8 +258,8 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
 
 /** The label on an accent too light for white, as `ember` has it (D37). */
 const DARK_LABEL: ThemeDef = { fgOnAccent: token({ from: ref.fgStaticBlack, l: set(0.14) }) };
-/** What a fill needs to be seen on the page and on a card, and what its label needs, each with a margin
- * for the rounding of a hex. */
+/** What a fill needs to be seen on the page and on a card, and what its label needs. A lightness chosen here
+ * has a margin on both, for the rounding of a hex; the brand's own is held to the limits themselves. */
 const SEEN = 3.02;
 const READ = 4.65;
 /** Psi's buttons darken by these when they are hovered and pressed (components/button.ts). White only
@@ -277,8 +277,10 @@ function fitAccent(own: PaletteEntry, palette: Palette, slots: SlotMap, mode: "l
   const surfaces = [drawn.bgPrimary!.hex, drawn.bgSecondary!.hex];
   const labelAt = (l: number): ThemeDef | null => {
     const fill = hexFor(l, own.c, own.h);
-    if (surfaces.some((s) => contrastOf(fill, s) < SEEN)) return null;
-    if (contrastOf(fill, "#ffffff") >= READ) return {};
+    const [seen, read] = l === own.l ? [3, 4.5] : [SEEN, READ];
+    if (surfaces.some((s) => contrastOf(fill, s) < seen)) return null;
+    if (contrastOf(fill, "#ffffff") >= read) return {};
+    // With its margin always: the promo gradient, which the label also stands on, goes a little darker still.
     const pressed = hexFor(Math.max(0, l - PRESSED), own.c, own.h);
     return contrastOf(pressed, drawn.fgOnAccent!.hex) >= READ ? DARK_LABEL : null;
   };

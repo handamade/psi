@@ -356,8 +356,8 @@ const vector: BrandVector = {
 const pair = deriveTheme(vector);
 ```
 
-- `accent` fills the main button. A theme keeps it exactly where it reads 3:1 on the page and on a card, and a white or a dark label reads on it. Where it does not, only its lightness moves, as little as it can, and light and dark each move their own.
-- `paper` tints the light page, and the text of the dark one. `ink` tints the text of the light page, and the dark page. A page keeps at most 0.03 of the chroma of its paper and 0.05 of its ink.
+- `accent` fills the main button. A theme keeps it exactly where it reads 3:1 on the page and on a card, and a label reads on it: a white one, or a dark one that still reads while the button is pressed. Where it does not, only its lightness moves, as little as it can, and light and dark each move their own.
+- `paper` tints the light page, and the text of the dark one. `ink` tints the text of the light page, and the dark page. Chroma above 0.03 for paper and 0.05 for ink is cut to that, so that a page is still a page.
 - `hue` and `chroma` tint what the anchors leave out.
 
 `isBrandVector(value)` checks a whole vector, the anchors too. Use it on one that comes from storage or from a server.

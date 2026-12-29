@@ -24,8 +24,8 @@ export interface BrandTint {
  */
 export interface BrandAnchors {
   /** The fill of a main button, a selected box, a switch that is on. Kept as it is in a member where it
-   * reads 3:1 on the page and on a card and can carry a label; otherwise only its lightness moves, and
-   * no further than it must. Links and other accent text take its hue and chroma. */
+   * reads 3:1 on the page and on a card, and a white label reads on it at 4.5:1, or a dark one at 4.65:1
+   * while it is pressed. Otherwise only its lightness moves, and no further than it must. Links and other accent text take its hue and chroma. */
   accent?: { l: number } & BrandTint;
   /** Tints the light page, and the text of the dark one. */
   paper?: BrandTint;
@@ -71,7 +71,7 @@ const isTint = (v: unknown): v is Record<string, unknown> =>
 function isAnchors(value: unknown): value is BrandAnchors {
   if (typeof value !== "object" || value === null) return false;
   return Object.entries(value).every(
-    ([role, v]) => (role === "paper" || role === "ink" ? isTint(v) : role === "accent" && isTint(v) && inRange(v.l, 0, 1)),
+    ([role, v]) => v === undefined || (role === "paper" || role === "ink" ? isTint(v) : role === "accent" && isTint(v) && inRange(v.l, 0, 1)),
   );
 }
 

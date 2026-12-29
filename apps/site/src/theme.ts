@@ -79,6 +79,11 @@ export function readStoredBrand(): StoredBrand | null {
   }
 }
 
+/** The brand worn while it cannot be stored, for as long as the page is open (D236). */
+let unsaved: StoredBrand | null = null;
+/** What the page wears, stored or not. */
+export const wornBrand = (): StoredBrand | null => unsaved ?? readStoredBrand();
+
 function systemMode(): Mode {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -110,7 +115,7 @@ function applyMode(next: Mode): void {
   // The brand's colours are inline on <html>, so they beat the theme's: swap them
   // with it (D217). The home page then paints what it derives, the same values.
   // A brand from before D209 has colours for one mode; in the other Psi's own show.
-  const brand = readStoredBrand();
+  const brand = wornBrand();
   if (brand) {
     clearAppliedTheme();
     if (Object.keys(brand.caches[next]).length > 0) applyCustomProperties(brand.caches[next]);
@@ -242,10 +247,11 @@ export function useBrand(): {
 
   const setBrand = useCallback((v: BrandVector, caches: BrandCaches) => {
     setBrandState(v);
+    unsaved = null;
     try {
       localStorage.setItem(BRAND_KEY, JSON.stringify({ vector: v, caches }));
     } catch {
-      /* storage unavailable */
+      unsaved = { vector: v, caches };
     }
     tellBrand(v);
   }, []);
@@ -256,11 +262,11 @@ export function useBrand(): {
     // The brand before may set a property this one does not.
     clearAppliedTheme();
     applyCustomProperties(caches[mode]);
-    paintFrames();
   }, [setBrand]);
 
   const reset = useCallback(() => {
     setBrandState(null);
+    unsaved = null;
     try {
       localStorage.removeItem(BRAND_KEY);
     } catch {

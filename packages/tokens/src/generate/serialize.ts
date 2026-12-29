@@ -200,7 +200,8 @@ ${darkParts}
 /**
  * A pair as a build script an app keeps in its own repository (D236): the definitions `buildThemeCss` and
  * `psi-theme` take, and the calls that write both members into one stylesheet. `serializeCustomerTheme`
- * above is for a theme registry such as this repository's.
+ * above is for a theme registry such as this repository's. The script throws for a brand named "light" or
+ * "dark", as `buildThemeCss` does.
  */
 export function serializeThemeScript(pair: DerivedPair): string {
   const { vector, light, dark } = pair;

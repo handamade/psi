@@ -32,6 +32,7 @@ describe("isBrandVector and a brand's own colours", () => {
     ["none", undefined],
     ["an empty set", {}],
     ["one of them", { paper: tint }],
+    ["one left undefined", { accent: undefined, paper: tint }],
     ["all three", { accent: { l: 0.6, ...tint }, paper: tint, ink: tint }],
   ])("takes %s", (_, anchors) => expect(isBrandVector({ ...PLAIN, anchors })).toBe(true));
 
@@ -50,15 +51,22 @@ describe("isBrandVector and a brand's own colours", () => {
 
 describe("deriveTheme with a brand's own colours", () => {
   it("is what it was for a brand that brings none", () => {
-    const { vector: _, ...plain } = deriveTheme(PLAIN);
-    const { vector: __, ...empty } = deriveTheme(brand({}));
-    expect(JSON.stringify(empty)).toBe(JSON.stringify(plain));
+    const themes = ({ light, dark }: DerivedPair) => JSON.stringify([light, dark]);
+    expect(themes(deriveTheme(brand({})))).toBe(themes(deriveTheme(PLAIN)));
   });
 
   it("keeps an accent that can be a button, to the hex", () => {
     const pair = deriveTheme(brand({ accent: of("#1966e1") }));
     expect(pair.light.resolved.fillAccent.hex).toBe("#1966e1");
     expect(pair.dark.resolved.fillAccent.hex).toBe("#1966e1");
+  });
+
+  it("holds the brand's own accent to the limits themselves", () => {
+    // White reads on these at 4.53, 4.54 and 4.62.
+    for (const hex of ["#0078d4", "#767676", "#d83b01"]) {
+      const pair = deriveTheme(brand({ accent: of(hex) }));
+      expect([pair.light.resolved.fillAccent.hex, pair.dark.resolved.fillAccent.hex]).toEqual([hex, hex]);
+    }
   });
 
   it("puts a dark label on an accent too light for a white one, in the member that keeps it", () => {

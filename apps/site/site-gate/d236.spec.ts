@@ -59,6 +59,8 @@ test("pressed again while the new colors still spread, it goes back", async ({ p
   await press();
   await expect.poll(() => fill(page)).toBe("#cf2840");
   await press();
+  await press();
+  await press();
   await expect.poll(() => fill(page), { timeout: 10_000 }).toBe(own);
   expect(await stored(page)).toBeNull();
   await expect(map(page).locator('[aria-pressed="true"]')).toHaveCount(0);
@@ -73,6 +75,33 @@ test("says what a color that cannot be a button became", async ({ page }) => {
   await expect(chosen(page)).toContainText(`so its buttons are ${buttons}.`);
 });
 
+test("a color is worn where nothing can be stored, and follows the mode", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ["getItem", "setItem", "removeItem"] as const) Storage.prototype[name] = () => { throw new Error("blocked"); };
+  });
+  await open(page);
+  await swatch(page, "Lime, 1\\.25").click();
+  await expect(chosen(page)).toContainText("cannot be a button here");
+  const paper = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--psi-bg-primary"));
+  const light = await paper();
+  await page.getByRole("button", { name: "Colour mode: system" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect.poll(paper).not.toBe(light);
+  await back(page).click();
+  await expect.poll(paper).toBe("");
+});
+
+test("a theme from the home page is not taken for a combination or a swatch of its name", async ({ page }) => {
+  for (const prompt of ["night ferry", "red 7 on light"]) {
+    const pair = deriveTheme(parsePrompt(prompt));
+    await open(page);
+    await page.evaluate((b) => localStorage.setItem("psi-brand", b), JSON.stringify({ vector: pair.vector, caches: { light: pair.light.customProperties, dark: pair.dark.customProperties } }));
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(chosen(page)).toContainText("This page wears a theme from the home page.");
+    await expect(map(page).locator('[aria-pressed="true"]')).toHaveCount(0);
+  }
+});
+
 test("follows the page's color mode, values and all, and the brand comes along", async ({ page }) => {
   await open(page);
   await swatch(page, "Blue, 7").click();
@@ -81,7 +110,7 @@ test("follows the page's color mode, values and all, and the brand comes along",
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(map(page).getByRole("button", { name: "Blue, 7 to 1, #5c9aff" })).toHaveCSS("background-color", "rgb(92, 154, 255)");
   await expect(chosen(page)).toContainText("on the dark page");
-  await expect(chosen(page)).toContainText("This page wears Blue 7.");
+  await expect(chosen(page)).toContainText("This page wears Blue 7 from the light map.");
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("psi-brand")!).caches.dark["--psi-fill-accent"]);
   await expect.poll(() => fill(page)).toBe(kept);
 });
@@ -176,6 +205,10 @@ test.describe("combinations", () => {
     // The map's words follow, and the map stays on Psi's own page.
     await expect(chosen(page)).toContainText("This page wears Plum jam, a combination.");
     await expect(page.locator(".color-map-plate")).toHaveCSS("background-color", "rgb(236, 239, 242)");
+    // Opened again, both parts say what the page wears.
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(chosen(page)).toContainText("Plum jam");
+    await expect(sample(page, "Plum jam, light")).toBeVisible();
     await page.locator(".combination-actions").getByRole("button", { name: "Back to Psi’s colors" }).click();
     await expect.poll(() => fill(page)).toBe(own);
     await expect(page.getByRole("button", { name: "Wear it on this page" })).toBeFocused();

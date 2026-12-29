@@ -32,8 +32,8 @@ remote branch at spec time.
    itself paints sRGB, so it shows the color that is copied and worn.
 4. **A press makes the swatch the page's brand color,** through the stored brand the theme console uses: it spreads from the swatch (D235), follows light and dark, stays on the next page and goes along to the lab.
    "Back to Psi's colors" takes it off.
-5. **A swatch that cannot be a button is moved, and the page says to what.** A fill needs 3:1 on the page and on a card, and a label that reads at 4.5:1, also while pressed. Only the lightness moves, no further than it must, and each of light and dark fits its own.
-6. **One Tab stop.** Arrow keys go through the map, and Enter or Space presses (`useGridKeys`). Each swatch is named by hue, contrast and value. The bar under the map shows the swatch that has the focus, with its values to copy.
+5. **A swatch that cannot be a button is moved, and the page says to what.** A fill needs 3:1 on the page and on a card, and a label that reads: a white one at 4.5:1, or a dark one at 4.65:1 while it is pressed. Only the lightness moves, no further than it must, and each of light and dark fits its own.
+6. **One Tab stop.** Arrow keys go through the map, and Enter or Space presses (`useGridKeys`). Each swatch is named by hue, contrast and value. The bar under the map shows the swatch used last, with its values to copy.
 7. **At 390px the swatches are the seven columns of the width** and their printed values are left out; the bar has them.
 
 #### The combinations
@@ -52,5 +52,6 @@ remote branch at spec time.
 
 - A color of the visitor's own, by a field or a picker. The home page has a console for that.
 - A switch for the chroma of the map.
+- Where Tab first enters the map. It is the first swatch, and the one used last after that; `useGridKeys` has no way to name another, so a worn swatch is not it after a reload.
 - What a link to the lab carries is unchanged (D235): hue, chroma word, corner and dark accent. The lab gets the nearest brand, not the tints of a combination.
 - The home page's `copy customers/….ts` stays as it is.
