@@ -116,14 +116,22 @@ test("forced colours keep the zero line, the crosshair and the grid @interaction
   expect(await strokes()).toEqual(["CanvasText", "GrayText"]);
 });
 
+/** Sets the density, and starts a server-drawn chart's wait for React again and holds it there: left running,
+ * it ends 4 seconds after the chart is drawn and shows the chart, which a slow run reaches before the test does. */
+const waitForReact = (page: Page, density: string) =>
+  page.evaluate((density) => {
+    document.getElementById("storybook-root")!.setAttribute("data-psi-density", density);
+    const svg = document.querySelector<SVGElement>("figure svg[width='480']")!;
+    svg.style.animation = "none";
+    svg.getBoundingClientRect();
+    svg.style.animation = "";
+    for (const wait of svg.getAnimations()) wait.pause();
+  }, density);
+
 for (const density of ["default", "compact"]) {
   test(`a server-drawn chart of a fixed width does not move when React takes over, ${density} (D207) @interaction`, async ({ page }) => {
     await page.goto("/iframe.html?id=charts-linechart--server-drawn&globals=theme:light", { waitUntil: "networkidle" });
-    await page.evaluate((density) => {
-      document.getElementById("storybook-root")!.setAttribute("data-psi-density", density);
-      // Left running, the wait for a page without React would end after 4 seconds and show the chart.
-      for (const wait of document.querySelector("figure svg[width='480']")!.getAnimations()) wait.pause();
-    }, density);
+    await waitForReact(page, density);
     const chart = page.locator("figure svg[width='480']");
     const at = (await chart.boundingBox())!;
     const picture = async () => (await page.screenshot({ clip: at })).toString("base64");
@@ -154,8 +162,8 @@ for (const density of ["default", "compact"]) {
 
 test("a server-drawn chart that no React takes over shows by itself, where the layout is not the default one (D207) @interaction", async ({ page }) => {
   await page.goto("/iframe.html?id=charts-linechart--server-drawn&globals=theme:light", { waitUntil: "networkidle" });
+  await waitForReact(page, "compact");
   const clips = await page.evaluate(() => {
-    document.getElementById("storybook-root")!.setAttribute("data-psi-density", "compact");
     const svg = document.querySelector("figure svg[width='480']")!;
     const before = getComputedStyle(svg).clipPath;
     for (const wait of svg.getAnimations()) wait.finish();
