@@ -4,6 +4,8 @@ import { SegmentedControl } from "./SegmentedControl.js";
 import type { SegmentedControlSize } from "./SegmentedControl.js";
 import { Segment } from "./Segment.js";
 import { Button } from "../Button/Button.js";
+import { Card } from "../Card/Card.js";
+import { CardAction } from "../Card/CardAction.js";
 import { Count } from "../Count/Count.js";
 import { Field } from "../Field/Field.js";
 import { Tabs } from "../Tabs/Tabs.js";
@@ -238,4 +240,15 @@ export const WithCounts: Story = {
       </div>
     );
   },
+};
+
+/** D230: in a card that can be pressed, which raises what else can be pressed in it. */
+export const InAPressableCard: Story = {
+  tags: ["no-vr"],
+  render: () => (
+    <Card style={{ inlineSize: 320 }}>
+      <CardAction onClick={() => {}}>Sales</CardAction>
+      <SettingDemo label="Range" labels={["Day", "Week", "Month"]} />
+    </Card>
+  ),
 };

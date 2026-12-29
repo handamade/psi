@@ -76,6 +76,37 @@
   text-underline-offset: 6px;
 }
 
+/* D230: the same line on its way to another link, in the bar for that time only. It is
+ * a line under text that is not seen, placed by script (linkMark.ts). */
+.mark {
+  display: none;
+  position: absolute;
+  white-space: pre;
+  color: var(--psi-transparent);
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .mark {
+    display: block;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    transition: translate var(--psi-motion-settle-duration) var(--psi-motion-settle-ease);
+  }
+
+  .links a[data-psi-mark="awaited"] {
+    text-decoration-color: var(--psi-transparent) !important;
+  }
+
+  .links a[data-psi-mark="landed"] {
+    transition: none !important;
+  }
+}
+
 .actions { display: flex; align-items: center; gap: var(--psi-space-8); }
 /* D88: .links carries the auto margin that pushes actions to the trailing
  * edge. With no <nav> (no children), actions take it themselves — measured:

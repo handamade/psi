@@ -1,6 +1,8 @@
 import { Children, useRef } from "react";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { useMergedRef } from "../internal/useMergedRef.js";
+import { useTravellingMark } from "../internal/mark/useTravellingMark.js";
+import { linkMark } from "./linkMark.js";
 import { useOwnWidth } from "./useOwnWidth.js";
 import { useScrolledUnder } from "./useScrolledUnder.js";
 import styles from "./navbar.module.css";
@@ -79,13 +81,21 @@ export interface NavBarProps extends HTMLAttributes<HTMLElement> {
  *
  * Changed in 0.50.0: a link with `aria-current` has the text's full colour and a
  * line under it. It looked like the others. A rule of your own for it,
- * outside `@layer`, still wins; `text-decoration: none` there takes the line off. */
+ * outside `@layer`, still wins; `text-decoration: none` there takes the line off.
+ *
+ * Changed in 0.51.0: when `aria-current` goes from one link to another while the
+ * bar stays, as with a client-side router, the line travels there (D230). After a
+ * full page load it is simply there. For those 350ms the `<header>` holds an
+ * `aria-hidden` element more. To have it as it was, set
+ * `--psi-motion-settle-duration: 0s` on the bar. */
 export function NavBar({ brand, actions, children, navLabel, fluid = false, brandAlign, linksAlign = "end", hideLinksBelow, surface = "always", className, ref, ...rest }: NavBarProps) {
   const barRef = useRef<HTMLElement | null>(null);
   const setRef = useMergedRef(barRef, ref);
   useOwnWidth(barRef);
   const clearsAtTop = surface === "scrolled";
   useScrolledUnder(barRef, clearsAtTop);
+  // The bar and not its <nav>, which comes and goes with the links.
+  useTravellingMark(barRef, linkMark);
   const alignSidebar = brandAlign === "sidebar";
   const cls = [
     styles.navbar,

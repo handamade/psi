@@ -346,3 +346,29 @@ describe("SegmentedControl in a Field (D191)", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+// D230: the mark follows the track, which is another element with a box around it.
+it("watches the choice in the track it has now, not in the one before", () => {
+  const observe = vi.spyOn(MutationObserver.prototype, "observe");
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+  Object.defineProperty(Element.prototype, "animate", { configurable: true, value: () => null });
+  try {
+    const control = (overflow: "truncate" | "select") => (
+      <SegmentedControl aria-label="Range" value="a" onValueChange={() => {}} overflow={overflow}>
+        <Segment value="a">A</Segment>
+        <Segment value="b">B</Segment>
+      </SegmentedControl>
+    );
+    const watched = () =>
+      observe.mock.calls.filter(([, options]) => options?.attributeFilter?.includes("aria-checked")).at(-1)?.[0];
+    const { rerender } = render(control("truncate"));
+    expect(watched()).toBe(screen.getByRole("radiogroup"));
+    rerender(control("select"));
+    expect(watched()).toBe(screen.getByRole("radiogroup"));
+    rerender(control("truncate"));
+    expect(watched()).toBe(screen.getByRole("radiogroup"));
+  } finally {
+    if (own) Object.defineProperty(Element.prototype, "animate", own);
+    else delete (Element.prototype as { animate?: unknown }).animate;
+  }
+});
