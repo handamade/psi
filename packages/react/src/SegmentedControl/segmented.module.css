@@ -14,7 +14,6 @@
    width would stretch the pill across the column. */
 .root {
   display: inline-flex;
-  position: relative; /* for the mark on its way */
   box-sizing: border-box;
   inline-size: fit-content;
   max-inline-size: 100%;
@@ -222,6 +221,11 @@
   outline-offset: var(--psi-focus-ring-offset-inset);
 }
 
+.root[data-psi-mark] {
+  position: relative;
+  isolation: isolate;
+}
+
 /* D230: the selected look on its way to another segment, in the track for that time
    only: the whole track in the selected look, of which a clip shows the pill
    (segmentMark.ts). The outer box is the ring, on the same grounds as at rest. */
@@ -229,6 +233,7 @@
   display: none;
   position: absolute;
   inset: 0;
+  z-index: calc(var(--psi-z-sticky) + 2); /* over the segments, which a Card raises */
   background:
     linear-gradient(var(--psi-segmented-selected-ring) 0 0),
     linear-gradient(var(--psi-segmented-selected-bg) 0 0),
@@ -248,6 +253,7 @@
 
 .segment.copy {
   position: absolute;
+  box-sizing: border-box;
   background: none;
   color: var(--psi-segmented-selected-fg);
 }

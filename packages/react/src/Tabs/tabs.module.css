@@ -64,7 +64,6 @@
    like a border, and stays put and whole while the tabs scroll and fade. */
 .list {
   display: flex;
-  position: relative; /* for the mark on its way, which scrolls with the tabs */
   gap: inherit;
   overflow: auto hidden;
   /* Kept clear beside a tab that is scrolled into view: the arrow, and room for
@@ -256,6 +255,10 @@ a.tab[data-orientation="vertical"] {
   inset-inline-start: calc(-1 * var(--psi-border-width));
   width: 2px;
   height: auto;
+}
+
+.list[data-psi-mark] {
+  position: relative; /* so that the mark scrolls with the tabs */
 }
 
 /* D230: the same line on its way to another tab, in the list for that time only. Its

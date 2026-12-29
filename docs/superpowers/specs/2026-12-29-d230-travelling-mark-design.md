@@ -20,7 +20,7 @@ Each item draws its own mark: a tab's `::after`, a segment's ground and ring, a 
 - **Only when the choice changes,** by a click, a key or the app.
 - **Simply there:** on the first render and for two frames after it, so a choice that an app restores as it wakes up does not slide; when nothing or more than one item was chosen before; when the item it would leave is gone;
   when the row wraps and the two stand on different lines; in a hidden panel or tab; with `prefers-reduced-motion`; in forced colours; on paper; with `--psi-motion-settle-duration: 0s`.
-- **It ends at once,** at its place, when an item or the row changes size, or an item comes, goes or moves. That covers a new window width, a font that arrives, a longer label and a new density.
+- **It ends at once,** at its place, when any item changes its size or its place in the row, or one comes or goes. That covers a new window width, a font that arrives, a longer label, a wider neighbour in the bar and a new density. The places are compared before each frame while the mark is on its way: a browser reports no size of a link in a line of text.
 - **A new choice halfway** starts from where the mark is, at the length it has.
 - **`NavBar`** sees `aria-current` move between links. A bar that stays, as with a client-side router, has the line travel. A page that loads anew has it simply there.
 
@@ -32,11 +32,12 @@ Each item draws its own mark: a tab's `::after`, a segment's ground and ring, a 
   D229 says not to use the spring on a `clip-path`, since what is past the end is cut off. Here the picture reaches as far as the track, and the walls above keep the pill on it.
 - **`NavBar`:** a line under text, in the link's own font, thickness and offset, so each browser puts it at the height it gives the link's own. A CSS rule of the app's for the line holds on the way too. A link with a line that is not solid, or with none, has nothing that travels.
 - **The labels** of tabs and links fade in their colour as before. A segment's do not: the pill carries the colour.
-- **A `SegmentedControl` on a track that is not opaque** (`--psi-segmented-bg` clear) does not travel: the labels would show through the picture.
+- **A `SegmentedControl`'s picture has the colour the track has,** also from a rule of the app's own. On a track that is not opaque, or has a gradient or an image, the pill does not travel: the labels would show through.
+- **In a `Card` with a `CardAction`** the track comes up whole while the pill is on its way, so the pill is over the labels that the card raises.
 
 #### 3. What does not wait
 
-The value, `onValueChange`, focus, the panel, the tab order and `aria-*` change when they did. The drawing is `aria-hidden`, takes no pointer, and has no ids; in a `SegmentedControl` it is `inert`. The focus ring shows on it where it shows under it.
+The value, `onValueChange`, focus, the panel, the tab order and `aria-*` change when they did. The drawing is `aria-hidden`, takes no pointer, and has no ids; in a `SegmentedControl` it is `inert`, and its labels are no buttons, so a form does not submit one and code that looks for the button under the pointer does not find one. The focus ring shows on it where it shows under it.
 
 #### 4. How
 
@@ -46,7 +47,7 @@ It puts one element into the row, animates that, and takes it out. **At rest the
 The easing is read from the theme as the browser computes it, and written out as keyframes 8ms apart. That is what keeps the mark within the row: a transition cannot be told where to stop.
 Meanwhile the chosen item carries `data-psi-mark="awaited"` and the one before it `"left"`, for the stylesheet. Both are private.
 
-The list and the track became `position: relative`, to place the drawing.
+For that time the list and the track are `position: relative`, to place the drawing, and carry `data-psi-mark="row"`. At rest they stack as they did.
 
 ## Measured
 
@@ -72,5 +73,5 @@ The list and the track became `position: relative`, to place the drawing.
 ## Checks
 
 - Unit: the way (`way.test.ts`): the ends, the walls, a turn halfway, what counts as opaque.
-- `travelling-mark.interaction.spec.ts` in Chromium, Firefox and WebKit: each control, both directions, vertical, a list that scrolls, a change halfway, rapid changes, focus and the panel at the moment of the press, a tab that closes, a resize, reduced motion, forced colours, print, a theme, and the picture on arrival.
+- `travelling-mark.interaction.spec.ts` in Chromium, Firefox and WebKit: each control, both directions, vertical, a list that scrolls, a change halfway, rapid changes, focus and the panel at the moment of the press, a tab that closes, a resize, a neighbour that grows, a choice restored as the page opens, an animation that an app stops, a pressable card, reduced motion, forced colours, print, a theme, and the picture on arrival.
 - `vr`: no picture may change.

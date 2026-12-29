@@ -28,8 +28,14 @@ export const segmentMark: MarkKind = {
   },
   draw: ({ row, element, item, scale, whole, signal }) => {
     const face = element.firstElementChild as HTMLElement;
-    // The labels under the picture must not show through it.
-    if (!isOpaque(getComputedStyle(face).backgroundColor)) return null;
+    // The track as it is, also in a colour of the app's own rule. The labels under the
+    // picture must not show through it.
+    const track = getComputedStyle(row);
+    if (!isOpaque(track.backgroundColor) || track.backgroundImage !== "none") return null;
+    // Only then: the token follows a theme that changes with this very choice.
+    if (track.backgroundColor !== getComputedStyle(face).backgroundColor) {
+      element.style.setProperty("--psi-segmented-bg", track.backgroundColor);
+    }
 
     const px = (n: number) => `${n / scale}px`;
     // WebKit moves a clipped box to whole pixels, and the clip with it: put it there.
@@ -46,12 +52,20 @@ export const segmentMark: MarkKind = {
     });
     const copies = Array.from(row.querySelectorAll<HTMLElement>("[data-psi-segment]"), (segment) => {
       const box = segment.getBoundingClientRect();
-      const copy = segment.cloneNode(true) as HTMLElement;
-      for (const { name } of Array.from(copy.attributes)) if (name !== "class") copy.removeAttribute(name);
+      // No button: a form would submit it, and code that looks for the button under the
+      // pointer would find it.
+      const copy = document.createElement("span");
+      copy.className = `${segment.className} ${styles.copy}`;
+      copy.append(...segment.cloneNode(true).childNodes);
       for (const named of copy.querySelectorAll("[id]")) named.removeAttribute("id");
-      copy.classList.add(styles.copy!);
-      copy.tabIndex = -1;
+      // What a button does not take from the text around it.
+      const { letterSpacing, textAlign, wordSpacing, textTransform, textShadow } = getComputedStyle(segment);
       Object.assign(copy.style, {
+        letterSpacing,
+        textAlign,
+        wordSpacing,
+        textTransform,
+        textShadow,
         left: px(box.left - origin.left),
         top: px(box.top - origin.top),
         width: px(box.width),

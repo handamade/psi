@@ -12,6 +12,7 @@ const MANY = "components-tabs--overflowing";
 const VERTICAL = "components-tabs--vertical";
 const FILES = "components-tabs--open-files";
 const PICKER = "components-segmentedcontrol--theme-picker";
+const CARD = "components-segmentedcontrol--in-a-pressable-card";
 const NAV = "components-navbar--changing-section";
 
 const MARK = '[aria-hidden="true"][class*="mark"]';
@@ -221,7 +222,7 @@ test("on a pill of a strong colour each letter has the colour for its ground, an
   await choose(page, '[data-value="light"]');
   const colours = await track.evaluate((el) => {
     const read = (selector: string) => [...new Set(Array.from(el.querySelectorAll(selector), (one) => getComputedStyle(one).color))];
-    return { onThePill: read('[aria-hidden="true"] button'), onTheTrack: read("[data-psi-segment]") };
+    return { onThePill: read('[aria-hidden="true"] [class*="copy"]'), onTheTrack: read("[data-psi-segment]") };
   });
   expect(colours.onThePill).toEqual(["rgb(255, 255, 255)"]);
   expect(colours.onTheTrack).toHaveLength(1);
@@ -277,14 +278,15 @@ test("keys, focus and the panel do not wait for it @interaction", async ({ page 
 
 test("the focus ring shows on the pill while it is on its way @interaction", async ({ page }) => {
   await open(page, PICKER);
+  // Slow enough to be on its way still, on any computer.
+  await page.evaluate(() => document.documentElement.style.setProperty("--psi-motion-settle-duration", "20s"));
   await page.locator('[data-value="acme"]').focus();
   await page.keyboard.press("ArrowRight");
   const ring = await page.evaluate((MARK) => {
-    const copies = document.querySelectorAll<HTMLElement>(`${MARK} button`);
+    const copies = document.querySelectorAll<HTMLElement>(`${MARK} [class*="copy"]`);
     return Array.from(copies, (copy) => getComputedStyle(copy).outlineStyle);
   }, MARK);
-  // By then it may have arrived, on a slow computer.
-  if (ring.length) expect(ring).toEqual(["none", "none", "none", "solid"]);
+  expect(ring).toEqual(["none", "none", "none", "solid"]);
   await expect(page.locator('[data-value="ember"]')).toBeFocused();
 });
 
@@ -314,6 +316,72 @@ test("only a new choice moves it: not the first picture, a resize, a theme, a de
   }
   await page.locator('a[href="#about"]').click();
   await expect.poll(marks).toBe(1);
+});
+
+test("a choice that an app restores as the page opens does not travel @interaction", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { marks: number; pressed: boolean };
+    seen.marks = 0;
+    new MutationObserver((records) => {
+      for (const { addedNodes } of records)
+        for (const node of addedNodes) if (node instanceof Element && node.matches('[aria-hidden="true"][class*="mark"]')) seen.marks++;
+      const other = document.querySelector<HTMLElement>('[data-psi-tab][data-value="this-month"]');
+      if (!other || seen.pressed) return;
+      seen.pressed = true;
+      other.click();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await open(page, TABS);
+  await expect(page.locator('[data-value="this-month"]')).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate(() => (window as unknown as { marks: number }).marks)).toBe(0);
+});
+
+test("a neighbour or a label that changes on the way ends it @interaction", async ({ page }) => {
+  // None of the links gets another size, only another place.
+  await open(page, NAV);
+  await choose(page, 'a[href="#contact"]');
+  await expect(page.locator(MARK)).toHaveCount(1);
+  await page.locator("header button").evaluate((el) => (el.textContent = "A much longer name"));
+  await expect(page.locator(MARK)).toHaveCount(0);
+  await calm(page);
+
+  // In the same frame as the choice, before anything was drawn.
+  await open(page, TABS);
+  await page.evaluate(async () => {
+    document.querySelector<HTMLElement>('[data-value="this-month"]')!.click();
+    await Promise.resolve();
+    document.querySelector("[data-psi-tab]")!.append(" and a longer label");
+  });
+  await expect(page.locator("[data-psi-mark]")).toHaveCount(0);
+});
+
+test("stopped by an app, the mark is at its new place @interaction", async ({ page }) => {
+  await open(page, TABS);
+  await choose(page, '[data-value="this-month"]');
+  await page.evaluate(() => document.getAnimations().forEach((move) => move.cancel()));
+  await expect(page.locator(MARK)).toHaveCount(0);
+  await expect(page.locator("[data-psi-mark]")).toHaveCount(0);
+});
+
+test("the pill's picture holds no button, and is on the colour the track has @interaction", async ({ page }) => {
+  await open(page, PICKER);
+  const track = page.locator('[role="radiogroup"]');
+  expect(await track.evaluate((el) => getComputedStyle(el).position)).toBe("static");
+  await track.evaluate((el) => (el.style.background = "rgb(250, 240, 160)"));
+  await choose(page, '[data-value="light"]');
+  const ground = (el: Element) => getComputedStyle(el).backgroundColor;
+  expect(await page.locator(MARK).evaluate(ground)).toBe("rgb(250, 240, 160)");
+  await expect(page.locator(MARK).locator("button, input, a, [role]")).toHaveCount(0);
+  await letGo(page);
+
+  // A theme picker: the theme comes with the choice itself.
+  await track.evaluate((el) => (el.style.background = ""));
+  const before = await track.evaluate(ground);
+  await choose(page, '[data-value="acme"]');
+  await page.evaluate(() => (document.documentElement.dataset.psiTheme = "ember"));
+  const now = await track.evaluate(ground);
+  expect(now).not.toBe(before);
+  expect(await page.locator(MARK).evaluate(ground)).toBe(now);
 });
 
 test("resized on its way, the mark is at its new place at once @interaction", async ({ page }) => {
@@ -346,7 +414,7 @@ test("tabs that come, go and get another name @interaction", async ({ page }) =>
   await expect(page.getByRole("tab", { name: "Year plan", selected: true })).toBeVisible();
 });
 
-test("a tab that comes while the mark is on its way ends it @interaction", async ({ page }) => {
+test("a tab that goes while the mark is on its way ends it @interaction", async ({ page }) => {
   await open(page, FILES);
   await choose(page, '[data-value="Year plan"]');
   await expect(page.locator(MARK)).toHaveCount(1);
@@ -411,6 +479,8 @@ for (const theme of ["light", "ember"]) {
     ["Tabs", TABS, '[data-value="uncategorised"]'],
     ["a vertical Tabs", VERTICAL, '[data-value="this-month"]'],
     ["SegmentedControl", PICKER, '[data-value="light"]'],
+    ["SegmentedControl with counts, narrow", "components-segmentedcontrol--with-counts", '[aria-label="Status, narrow"] [data-value="blocked"]'],
+    ["SegmentedControl in a pressable card", CARD, '[data-value="month"]'],
     ["NavBar", NAV, 'a[href="#contact"]'],
   ] as const) {
     test(`${name} lands on the picture it has at rest, ${theme} @interaction`, async ({ page }) => {
@@ -451,7 +521,7 @@ for (const theme of ["light", "ember"]) {
       // stories at most 41 pixels. Moved by a pixel, the ring and the label would make
       // hundreds. Under a link the last thousandth of a pixel, still to come here, can
       // be a column at each end of the line, which is 2px high.
-      const allowed = { SegmentedControl: 60, NavBar: 4 }[name as string] ?? 0;
+      const allowed = name.startsWith("SegmentedControl") ? 60 : name === "NavBar" ? 4 : 0;
       expect(apart.count, JSON.stringify(apart)).toBeLessThanOrEqual(allowed);
     });
   }

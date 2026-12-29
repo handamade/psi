@@ -43,8 +43,8 @@ const COPIED = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretc
  * thickness it gives the link's own. The text is one full stop in no colour: Chromium
  * paints nothing for a moving element that holds only a blank, not even its line. */
 export const linkMark: MarkKind = {
-  items: `.${styles.links} a:not(:where([popover] *))`,
-  chosen: `.${styles.links} a[aria-current]:not([aria-current="false"], :where([popover] *))`,
+  items: `.${styles.links} a:not(:where(.${styles.links} [popover] *))`,
+  chosen: `.${styles.links} a[aria-current]:not([aria-current="false"], :where(.${styles.links} [popover] *))`,
   attributes: ["aria-current"],
   stand,
   withText: true,

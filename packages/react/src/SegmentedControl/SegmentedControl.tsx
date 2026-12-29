@@ -110,8 +110,9 @@ export interface SegmentedControlProps
  * there. The value and the focus change at once, as before. For those 350ms
  * the track holds a picture of the segments, `aria-hidden` and `inert`: find a
  * segment by role, not by its text. To have it as it was, set
- * `--psi-motion-settle-duration: 0s` on it. A clear `--psi-segmented-bg` does the
- * same, since the labels would show through the picture. */
+ * `--psi-motion-settle-duration: 0s` on it. A track that is not
+ * opaque, or has a gradient or a picture, does the same: the labels would show
+ * through. */
 export function SegmentedControl({
   value,
   onValueChange,

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { afterNextFrame } from "../afterNextFrame.js";
 import { at, wayOf } from "./way.js";
@@ -6,7 +6,7 @@ import type { Edges } from "./way.js";
 
 /** While a mark is on its way. On the chosen item `awaited`, when the stylesheet leaves
  * its own mark out, then for a moment `landed`, when it takes its look at once. On the
- * item it comes from `left`. */
+ * item it comes from `left`. On the row `row`. */
 const STATE = "data-psi-mark";
 
 /** Where a mark stands on an item, in the window's px. `across` is the edge along the
@@ -106,6 +106,7 @@ function depart(row: HTMLElement, kind: MarkKind, from: HTMLElement, item: HTMLE
   const items = Array.from(row.querySelectorAll<HTMLElement>(kind.items));
   const element = kind.element(row);
   element.setAttribute("aria-hidden", "true");
+  row.setAttribute(STATE, "row");
   row.append(element);
   const { transitionDuration, transitionTimingFunction } = getComputedStyle(element);
   const duration = ms(transitionDuration);
@@ -120,7 +121,8 @@ function depart(row: HTMLElement, kind: MarkKind, from: HTMLElement, item: HTMLE
   const whole = (n: number) =>
     scale === 1 && !kind.withText ? Math.round(n * devicePixelRatio) / devicePixelRatio : n;
   const to = own({ start: whole(target.start), end: whole(target.end) });
-  const stands = items.map(kind.stand).filter((stand) => stand !== null).map(own);
+  const measured = items.map(kind.stand);
+  const stands = measured.filter((stand) => stand !== null).map(own);
   const walls = {
     start: Math.min(to.start, ...stands.map(({ start }) => start)),
     end: Math.max(to.end, ...stands.map(({ end }) => end)),
@@ -130,6 +132,7 @@ function depart(row: HTMLElement, kind: MarkKind, from: HTMLElement, item: HTMLE
   const without = () => {
     leaving.abort();
     element.remove();
+    row.removeAttribute(STATE);
     return null;
   };
   let way: Edges[];
@@ -153,9 +156,10 @@ function depart(row: HTMLElement, kind: MarkKind, from: HTMLElement, item: HTMLE
     end: () => {
       if (over) return;
       over = true;
-      sizes?.disconnect();
+      cancelAnimationFrame(frame);
       leaving.abort();
       element.remove();
+      row.removeAttribute(STATE);
       from.removeAttribute(STATE);
       // Its own look at once: the colour it had on the way must not fade now.
       item.setAttribute(STATE, "landed");
@@ -164,19 +168,79 @@ function depart(row: HTMLElement, kind: MarkKind, from: HTMLElement, item: HTMLE
     },
   };
   moves[0]!.onfinish = trip.end;
+  moves[0]!.oncancel = trip.end; // by an app that stops all that moves
 
-  // Another width or height of anything here, from the window, a font or a longer
-  // label, and the drawing is in the wrong place. The first call says how it is.
-  let first = true;
-  const sizes =
-    typeof ResizeObserver === "undefined"
-      ? null
-      : new ResizeObserver(() => {
-          if (first) first = false;
-          else trip.end();
-        });
-  for (const watched of [row, ...items]) sizes?.observe(watched);
+  // Another place or width of anything here, from the window, a font, a longer label or
+  // a wider neighbour, and the drawing is in the wrong place. Asked before each frame:
+  // the browser reports no size of a link in a line of text, and a place of nothing. A
+  // list that scrolls takes the drawing along.
+  const place = () => {
+    const { left, top } = row.getBoundingClientRect();
+    return [left - row.scrollLeft * scale, top - row.scrollTop * scale] as const;
+  };
+  const [left, top] = place();
+  const vertical = element.dataset.orientation === "vertical";
+  const same = (a: number, b: number) => Math.abs(a - b) < 0.5;
+  const still = () => {
+    const [nowLeft, nowTop] = place();
+    return items.every((one, i) => {
+      const was = measured[i];
+      const is = kind.stand(one);
+      if (!was || !is) return was === is;
+      const [along, across] = vertical ? [nowTop - top, nowLeft - left] : [nowLeft - left, nowTop - top];
+      return same(is.start - along, was.start) && same(is.end - along, was.end) && same(is.across - across, was.across);
+    });
+  };
+  let frame = requestAnimationFrame(function look() {
+    if (still()) frame = requestAnimationFrame(look);
+    else trip.end();
+  });
   return trip;
+}
+
+/** Sees each new choice in `row`, until it is stopped. */
+function watch(row: HTMLElement, kind: MarkKind): () => void {
+  const chosen = () => {
+    const all = row.querySelectorAll<HTMLElement>(kind.chosen);
+    return all.length === 1 ? all[0]! : null;
+  };
+  let now = chosen();
+  let trip: Trip | null = null;
+  const stop = () => {
+    trip?.end();
+    trip = null;
+  };
+
+  const observer = new MutationObserver(() => {
+    const next = chosen();
+    if (next === now) {
+      // An item came, went or moved: the way is another one.
+      if (trip) {
+        const items = row.querySelectorAll(kind.items);
+        if (items.length !== trip.items.length || trip.items.some((item, i) => item !== items[i])) stop();
+      }
+      return;
+    }
+    const from = now;
+    const halfway = trip?.now() ?? null;
+    now = next;
+    stop();
+    if (settled && from && next && row.contains(from)) trip = depart(row, kind, from, next, halfway);
+  });
+  observer.observe(row, { subtree: true, childList: true, attributes: true, attributeFilter: kind.attributes });
+
+  // What an app corrects as the page wakes up, such as a choice it had saved, is no
+  // choice of anybody's: two frames.
+  let settled = false;
+  let cancel = afterNextFrame(document, () => {
+    cancel = afterNextFrame(document, () => (settled = true));
+  });
+
+  return () => {
+    cancel();
+    observer.disconnect();
+    stop();
+  };
 }
 
 /** Lets the mark of the chosen item travel to a new choice (D230).
@@ -189,50 +253,23 @@ function depart(row: HTMLElement, kind: MarkKind, from: HTMLElement, item: HTMLE
  * links are the app's, and change without it. Its callback runs before the browser
  * draws. Only a new choice moves the mark, since nothing else changes those. */
 export function useTravellingMark(rowRef: RefObject<HTMLElement | null>, kind: MarkKind) {
+  const watched = useRef<{ row: HTMLElement; stop: () => void } | null>(null);
+
+  // No dependency list on purpose: the ref can get another element, as when a
+  // `SegmentedControl` gets a box around it.
   useLayoutEffect(() => {
     const row = rowRef.current;
-    if (!row || typeof MutationObserver === "undefined" || typeof row.animate !== "function") return;
+    if (row === (watched.current?.row ?? null)) return;
+    watched.current?.stop();
+    const able = row && typeof MutationObserver !== "undefined" && typeof row.animate === "function";
+    watched.current = able ? { row, stop: watch(row, kind) } : null;
+  });
 
-    const chosen = () => {
-      const all = row.querySelectorAll<HTMLElement>(kind.chosen);
-      return all.length === 1 ? all[0]! : null;
-    };
-    let now = chosen();
-    let trip: Trip | null = null;
-
-    const observer = new MutationObserver(() => {
-      const next = chosen();
-      if (next === now) {
-        // An item came, went or moved: the way is another one.
-        if (trip) {
-          const items = row.querySelectorAll(kind.items);
-          if (items.length !== trip.items.length || trip.items.some((item, i) => item !== items[i])) stop();
-        }
-        return;
-      }
-      const from = now;
-      const halfway = trip?.now() ?? null;
-      now = next;
-      stop();
-      if (settled && from && next && row.contains(from)) trip = depart(row, kind, from, next, halfway);
-    });
-    const stop = () => {
-      trip?.end();
-      trip = null;
-    };
-    observer.observe(row, { subtree: true, childList: true, attributes: true, attributeFilter: kind.attributes });
-
-    // What an app corrects as the page wakes up, such as a choice it had saved, is no
-    // choice of anybody's: two frames.
-    let settled = false;
-    let cancel = afterNextFrame(document, () => {
-      cancel = afterNextFrame(document, () => (settled = true));
-    });
-
-    return () => {
-      cancel();
-      observer.disconnect();
-      stop();
-    };
-  }, [rowRef, kind]);
+  useLayoutEffect(
+    () => () => {
+      watched.current?.stop();
+      watched.current = null;
+    },
+    [],
+  );
 }

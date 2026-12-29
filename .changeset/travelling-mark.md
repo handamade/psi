@@ -16,6 +16,6 @@ The mark of the chosen item travels to the new one (D230).
 
 - `Tabs`, `SegmentedControl`, `NavBar`: for 350ms after a new choice the tab list, the track or the `<header>` holds one more element, `aria-hidden`, and the items carry `data-psi-mark`. In a `SegmentedControl` it holds a copy of each label. Look for tabs and segments by role: a browser test that finds one by its text, or counts the children, can find too many in that time. A test DOM without animations (jsdom) sees nothing of it.
 - All three: a screenshot taken in those 350ms shows the mark on its way.
-- `Tabs`, `SegmentedControl`: the tab list and the track are `position: relative`, so something you place absolutely inside them is placed from there.
+- `Tabs`, `SegmentedControl`: for that time the tab list and the track are `position: relative`, and the track is a stacking context of its own. Something you place absolutely inside them is then placed from there.
 - All three: CSS of your own for the selected item's mark (`::after` of a tab, the background and `box-shadow` of a segment, `text-decoration` of a link) holds when the mark has arrived. The travelling one takes its colours from `--psi-tabs-indicator`, `--psi-segmented-*` and the link's own style.
 - To have it as it was: `--psi-motion-settle-duration: 0s` on the control or around it.
