@@ -169,7 +169,7 @@ describe("a tint over a page of another hue", () => {
   const parts = ["button-accent-subtle-bg-hover", "button-accent-subtle-bg-active"];
   /** How much of the accent's tint a part draws, which a formula of that tint says. */
   const shareOf = (own: Record<string, string>, part: string) => {
-    const found = /^oklch\(from var\(--psi-fill-tint-accent\) l c h \/ calc\(alpha \* ([\d.]+)\)\)$/.exec(own[part]!);
+    const found = /^oklch\(from var\(--psi-(?:fill-tint-accent|chip-selected-bg-active)\) l c h \/ calc\(alpha \* ([\d.]+)\)\)$/.exec(own[part]!);
     if (!found) throw new Error(`${part} is ${own[part]}`);
     return Number(found[1]);
   };
@@ -252,6 +252,15 @@ describe("a tint over a page of another hue", () => {
           }
         }
       }
+    }
+  });
+
+  it("leaves the edge of a box to check at 3:1 on a selected row, in dark", () => {
+    for (const { h, turn, pair } of cases) {
+      const r = pair.dark.resolved;
+      const row = drawn(r, "fillTintAccent", "bgSecondary");
+      const edge = matrix.compositeHex(r.borderControl!.hex, r.borderControl!.oklch.alpha!, row);
+      expect(contrastOf(edge, row), `accent ${h}, page ${turn} away`).toBeGreaterThanOrEqual(3);
     }
   });
 

@@ -40,7 +40,7 @@ function tints(palette: Palette, slots: SlotMap, mode: Mode): ThemeDef {
  * colours, because the build warns of a formula there. It checks neither: their labels are mixes, which the tests
  * measure. */
 export function tintParts(resolved: ResolvedTheme, paint: (hex: string, alpha: number) => string): Record<string, string> {
-  const share = (of: number) => `oklch(from var(--psi-fill-tint-accent) l c h / calc(alpha * ${of}))`;
+  const share = (token: string, of: number) => `oklch(from var(--psi-${token}) l c h / calc(alpha * ${of}))`;
   return {
     ...Object.fromEntries((["accent", "danger"] as const).flatMap((name) => {
       const { hex } = resolved[name === "accent" ? "fillTintAccent" : "fillTintDanger"]!;
@@ -49,9 +49,9 @@ export function tintParts(resolved: ResolvedTheme, paint: (hex: string, alpha: n
         [`button-${name}-subtle-bg-active`, paint(hex, TINT_PRESSED.active)],
       ];
     })),
-    "chip-selected-bg": share(0.85),
-    "chip-selected-bg-hover": share(0.93),
-    "card-selected-bg": share(0.7),
+    "chip-selected-bg": share("chip-selected-bg-active", 0.85),
+    "chip-selected-bg-hover": share("chip-selected-bg-active", 0.93),
+    "card-selected-bg": share("fill-tint-accent", 0.7),
   };
 }
 
@@ -63,9 +63,10 @@ export function tintParts(resolved: ResolvedTheme, paint: (hex: string, alpha: n
 const PAGE = 0.19;
 const LIFT = 0.03;
 const GROUNDS = { bgPrimary: 0.8, bgSecondary: 0.9, fillNeutral1: 0.85, fillNeutral2: 0.9, fillNeutral3: 1, fillNeutral4: 1.05, fillNeutral5: 1.1, fillNeutral6: 1.2 };
-/** The lines too: in the text colour they were the paper's, and grey. As light as the text, so they are as clear. */
+/** The lines too: in the text colour they were the paper's, and grey. A little lighter than
+ * the text, so that a box to check still reads 3:1 in a selected row. */
 const LINES = ["borderFaint", "borderNeutral", "borderStrong", "borderControl", "borderControlHover", "fillControlHover"] as const;
-const LINE = { l: 0.93, c: 0.7 };
+const LINE = { l: 0.95, c: 0.7 };
 
 const groundL = (name: string): number => {
   if (name === "bgPrimary") return PAGE;

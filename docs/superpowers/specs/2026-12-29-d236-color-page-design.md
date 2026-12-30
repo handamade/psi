@@ -58,7 +58,8 @@ remote branch at spec time.
 ## Left out
 
 - The tints of a brand without `anchors`, and of Psi's own themes, are unchanged. They grey as well where the hues are opposite: in 24 of 120 brands the accent's tint in light has chroma under 0.015, and in 46 the warning tint has.
-- With an accent of its own, status text such as `--psi-fg-success` set straight on a selected row can read under 4.5 (4.4 in light), as it can with Psi's formula in dark. No check covers it; the `on-tint` colors are for that.
+- A chosen chip is close to its strongest at rest, so that it keeps its color, and answers the pointer less than Psi's: 0.7 to 2.0 (CIEDE2000) from rest to hover in the eight, against 1.3 to 5.4.
+- With any color of its own, status text such as `--psi-fg-success` set straight on a selected row can read under 4.5 (4.4 in light), as it can with Psi's formula in dark. No check covers it; the `on-tint` colors are for that.
 - The market tints (up, down, buy, sell) keep Psi's formula in every theme.
 - A color of the visitor's own, by a field or a picker. The home page has a console for that.
 - A switch for the chroma of the map.
