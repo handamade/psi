@@ -11,7 +11,7 @@ import { isComposing } from "../internal/isComposing.js";
 import { TAB_STOP } from "../internal/focus/tabStop.js";
 import { isPopoverOpen } from "../internal/popup/isPopoverOpen.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
-import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
+import { useAnchorName, usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import type { PopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import popup from "../internal/popup/popup.module.css";
 import styles from "./popover.module.css";
@@ -147,9 +147,10 @@ export function usePopoverPanel({
   const onOutside = useCallback(() => {
     if (panelRef.current && !reshowing.current && !isUnderModal(panelRef.current)) close("outside");
   }, [close, panelRef]);
+  useAnchorName({ popoverRef: panelRef, anchorRef, anchorName });
   const popupProps = useAnchoredPopup({ popoverRef: panelRef, anchorRef, open, mode: "manual", onDismiss: onOutside });
   // After the effect that shows the panel: a hidden one has no size to place.
-  usePopupPlacement({ popoverRef: panelRef, anchorRef, open, placement, anchorName });
+  usePopupPlacement({ popoverRef: panelRef, anchorRef, open, placement });
 
   useEffect(() => {
     if (open && panelRef.current) focusInside(panelRef.current, initialFocusRef.current);

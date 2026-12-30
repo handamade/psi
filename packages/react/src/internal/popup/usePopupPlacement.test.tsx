@@ -16,7 +16,7 @@ function Harness({
 }) {
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const anchorRef = useRef<HTMLDivElement | null>(null);
-  usePopupPlacement({ popoverRef, anchorRef, open: true, placement, anchorName: "--a", matchWidth });
+  usePopupPlacement({ popoverRef, anchorRef, open: true, placement, matchWidth });
   return (
     <>
       <div ref={anchorRef} data-testid="anchor" />
@@ -82,7 +82,7 @@ describe("usePopupPlacement", () => {
       const Own = ({ open }: { open: boolean }) => {
         const anchorRef = useRef<HTMLButtonElement>(null);
         const popoverRef = useRef<HTMLDivElement>(null);
-        usePopupPlacement({ popoverRef, anchorRef, open, placement: "bottom-start", anchorName: "--own" });
+        usePopupPlacement({ popoverRef, anchorRef, open, placement: "bottom-start" });
         return (
           <div style={{ direction: "rtl" }}>
             <button ref={anchorRef} />

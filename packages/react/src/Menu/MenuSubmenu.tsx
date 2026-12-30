@@ -3,7 +3,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
 import { IconChevronRight } from "../icons/IconChevronRight.js";
 import popup from "../internal/popup/popup.module.css";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
-import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
+import { useAnchorName, usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
 import { MenuLevelContext, isOwn, useMenuLevel } from "./menuLevel.js";
 import styles from "./menu.module.css";
@@ -56,13 +56,13 @@ export function MenuSubmenu({ label, children, disabled = false, ref }: MenuSubm
   const close = () => parent.show(null);
 
   // Shown before it is placed: the fallback measures it.
+  useAnchorName({ popoverRef, anchorRef: itemRef, anchorName: `--psi-submenu-${uid}` });
   const popupProps = useAnchoredPopup({ popoverRef, anchorRef: itemRef, open, mode: "manual", onDismiss: close });
   usePopupPlacement({
     popoverRef,
     anchorRef: itemRef,
     open,
     placement: "end",
-    anchorName: `--psi-submenu-${uid}`,
     alignStart: true,
   });
   const { onKeyDown, focusFirst } = useMenuKeyboard({

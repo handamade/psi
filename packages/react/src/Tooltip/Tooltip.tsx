@@ -13,7 +13,7 @@ import {
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { useEscapeToDismiss } from "../internal/popup/useEscapeToDismiss.js";
-import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
+import { useAnchorName, usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import popup from "../internal/popup/popup.module.css";
 import styles from "./tooltip.module.css";
 
@@ -116,8 +116,9 @@ export function TooltipPopup({
 
   // Shown before it is placed: the fallback measures it, and a closed popover
   // measures 0.
+  useAnchorName({ popoverRef, anchorRef, anchorName });
   const popupProps = useAnchoredPopup({ popoverRef, anchorRef, open, mode: "manual", onDismiss });
-  usePopupPlacement({ popoverRef, anchorRef, open, placement, anchorName });
+  usePopupPlacement({ popoverRef, anchorRef, open, placement });
 
   // After the effect that hides it, which starts what there is to wait for.
   useEffect(() => {

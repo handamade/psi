@@ -43,7 +43,6 @@ interface Options {
   anchorRef: RefObject<HTMLElement | null>;
   open: boolean;
   placement: PopupPlacement | PopupSide;
-  anchorName: string;
   /** Make the popup at least as wide as its anchor (D130). */
   matchWidth?: boolean;
   /** At a side, below the anchor floor: start level with the anchor, not centred
@@ -136,10 +135,29 @@ function placeCorner(popover: HTMLElement, anchor: HTMLElement, placement: Popup
   if (scrollTop) popover.scrollTop = scrollTop;
 }
 
+/** Declares which control a popup belongs to: `anchor-name` on the one and
+ * `position-anchor` on the other. Harmless where unsupported.
+ *
+ * Call it before the hook that shows the popup (`useAnchoredPopup`). A popup that
+ * mounts open, as every Tooltip does, was shown first and got its anchor after, so
+ * the browser placed it a second time, by then in its first frame. Firefox keeps
+ * the style of the frame in which a fallback placed a box: the hint was drawn, but
+ * getComputedStyle() said `opacity: 0` for as long as it was open, and a test
+ * found it unseen. */
+export function useAnchorName({ popoverRef, anchorRef, anchorName }: Pick<Options, "popoverRef" | "anchorRef"> & { anchorName: string }) {
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    const popover = popoverRef.current;
+    if (!anchor || !popover) return;
+    anchor.style.setProperty("anchor-name", anchorName);
+    popover.style.setProperty("position-anchor", anchorName);
+  }, [popoverRef, anchorRef, anchorName]);
+}
+
 /** Placement for an anchored popup (D53; moved out of Menu by D130).
  *
- * Above the anchor floor this hook only declares anchor-name /
- * position-anchor and lets CSS position the popover. Below it, a top-layer
+ * Above the anchor floor CSS positions the popover, from what `useAnchorName`
+ * declared. Below it, a top-layer
  * element's containing block is the viewport — there is no declarative way to
  * place it near its anchor — so this sets `inset` from the anchor's rect and
  * keeps it current. Above the floor it runs for one case only, a popup that
@@ -162,19 +180,9 @@ export function usePopupPlacement({
   anchorRef,
   open,
   placement,
-  anchorName,
   matchWidth = false,
   alignStart = false,
 }: Options) {
-  // Declare the anchor relationship. Harmless where unsupported.
-  useEffect(() => {
-    const anchor = anchorRef.current;
-    const popover = popoverRef.current;
-    if (!anchor || !popover) return;
-    anchor.style.setProperty("anchor-name", anchorName);
-    popover.style.setProperty("position-anchor", anchorName);
-  }, [popoverRef, anchorRef, anchorName]);
-
   // The declarative width, where anchor-size() exists.
   useEffect(() => {
     const popover = popoverRef.current;

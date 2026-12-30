@@ -16,7 +16,7 @@ import { useMenuKeyboard } from "./useMenuKeyboard.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { useLatestRef } from "../internal/focus/focusReturn.js";
 import type { FocusReturnEvent } from "../internal/focus/focusReturn.js";
-import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
+import { useAnchorName, usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import type { PopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { triggerElement } from "../internal/popup/triggerElement.js";
 import { useMergedRef } from "../internal/useMergedRef.js";
@@ -154,6 +154,7 @@ export function Menu({
   // D130: the popup and its placement are internal layers Menu shares with
   // the Combobox. Menu keeps the platform's light dismiss ("auto").
   // Shown before it is placed: the fallback measures it.
+  useAnchorName({ popoverRef, anchorRef: triggerRef, anchorName });
   const popupProps = useAnchoredPopup({
     popoverRef,
     anchorRef: triggerRef,
@@ -161,7 +162,7 @@ export function Menu({
     mode: "auto",
     onDismiss: onClose,
   });
-  usePopupPlacement({ popoverRef, anchorRef: triggerRef, open, placement, anchorName });
+  usePopupPlacement({ popoverRef, anchorRef: triggerRef, open, placement });
 
   const setRef = useMergedRef(popoverRef, ref);
 
