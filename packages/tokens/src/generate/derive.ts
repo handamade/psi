@@ -290,9 +290,10 @@ function fitAccent(own: PaletteEntry, palette: Palette, slots: SlotMap, mode: "l
     return contrastOf(pressed, drawn.fgOnAccent!.hex) >= READ ? DARK_LABEL : null;
   };
   for (let i = 0; i * STEP <= 1; i++) {
-    for (const l of i === 0 ? [own.l] : [own.l - i * STEP, own.l + i * STEP]) {
+    // Rounded before it is measured: a brand's own that just reads 3:1 is kept as it came.
+    for (const l of i === 0 ? [own.l] : [own.l - i * STEP, own.l + i * STEP].map((n) => Number(n.toFixed(4)))) {
       const label = l >= 0 && l <= 1 && labelAt(l);
-      if (label) return { accent: { ...own, l: Number(l.toFixed(4)) }, label };
+      if (label) return { accent: { ...own, l }, label };
     }
   }
   throw new ContrastSolveError(`fitAccent: no lightness of c ${own.c}, h ${own.h} can be seen and labelled in ${mode}`);

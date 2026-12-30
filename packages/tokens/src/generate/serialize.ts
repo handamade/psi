@@ -141,6 +141,9 @@ export function serializeCustomerTheme(pair: DerivedPair): {
 
   const fontsImport = fontsBlock ? `import type { BrandFonts } from "./index.js";\n` : "";
 
+  const ownTints = OWN_BUTTON in light.customerTheme.componentOverrides!
+    ? " And the parts\n * that draw a tint at a strength of their own (D236): the buttons' four are plain colours, so change them with the tints."
+    : "";
   const source = `${buildersImport}import type { Palette, SlotMap, ThemeDef } from "../../dsl/types.js";
 ${fontsImport}
 ${vector.anchors
@@ -175,7 +178,7 @@ ${darkOverridesBody}
 };
 
 ${fontsBlock}
-/** Control shape (D56), and the label a danger-subtle button needs here (D215). */
+/** Control shape (D56), and the label a danger-subtle button needs here (D215).${ownTints} */
 export const ${id}ComponentOverrides: Record<string, string> = {
 ${lightParts}
 };
@@ -197,6 +200,9 @@ ${darkParts}
   return { filename: `${vector.name}.ts`, source, registration };
 }
 
+/** One of the parts only a brand with colours of its own has (D236). */
+const OWN_BUTTON = "button-accent-subtle-bg-hover";
+
 /**
  * A pair as a build script an app keeps in its own repository (D236): the definitions `buildThemeCss` and
  * `psi-theme` take, and the calls that write both members into one stylesheet. `serializeCustomerTheme`
@@ -205,6 +211,10 @@ ${darkParts}
  */
 export function serializeThemeScript(pair: DerivedPair): string {
   const { vector, light, dark } = pair;
+  const fixed = OWN_BUTTON in light.customerTheme.componentOverrides! && `
+// The four \`button-…-subtle-bg-…\` colors are the hovered and pressed tints, and follow no formula:
+// if you change \`fillTintAccent\` or \`fillTintDanger\`, or the color they come from, change them too.
+`;
   const definition = ({ customerTheme: t, mode }: DerivedPair["light"]) => {
     const lines = (body: string) => body.split("\n").map((l) => `  ${l}`).join("\n");
     return `const ${mode} = {
@@ -222,8 +232,7 @@ ${lines(componentLines(t.componentOverrides))}
 };`;
   };
   const body = `${definition(light)}\n\n${definition(dark)}`;
-  return `// ${vector.name}: a light and a dark theme for Psi. Run it with \`node ${vector.name}.mjs\`.
-import { writeFileSync } from "node:fs";
+  return `// ${vector.name}: a light and a dark theme for Psi. Run it with \`node ${vector.name}.mjs\`.${fixed || "\n"}import { writeFileSync } from "node:fs";
 import { ${["buildThemeCss", ...usedBuilders(body)].join(", ")} } from "@handamade/psi-tokens/theme";
 
 const palette = {

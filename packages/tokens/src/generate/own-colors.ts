@@ -20,10 +20,11 @@ const held = (l: number, h: number, most: number): number =>
 
 /** Psi's tint is 12 to 15% of a text colour, so most of what is seen is the page's own hue. Over a page of the
  * opposite hue the two cancel out: orange over pale blue had chroma 0.002, a grey. This one is a pale colour of
- * its own at 70%, which leaves the page too little to cancel it, and still shows on another tint. The dark one
- * is as light as the label of a hovered buy button in a selected row allows: at 0.34 it read 4.49. */
-const TINT = { light: { l: 0.86, c: 0.1 }, dark: { l: 0.33, c: 0.1 } } as const;
-const TINT_ALPHA = 0.7;
+ * its own at 65%: enough to leave the page too little to cancel it, and little enough to show on another tint. At
+ * 50% of a stronger one, the label of a hovered sell button in a selected row no longer reads. */
+const TINT = { light: { l: 0.85, c: 0.115 }, dark: { l: 0.34, c: 0.11 } } as const;
+const TINT_ALPHA = 0.65;
+const TINT_PRESSED = { hover: 0.85, active: 1 } as const;
 
 function tints(palette: Palette, slots: SlotMap, mode: Mode): ThemeDef {
   const { l, c } = TINT[mode];
@@ -34,21 +35,23 @@ function tints(palette: Palette, slots: SlotMap, mode: Mode): ThemeDef {
   }));
 }
 
-/** The parts that draw a tint at a strength of their own, chosen for 12 to 15%. Colours and not formulas: the
- * build's contrast gate reads a colour, and warns of a formula that it is not checked. */
+/** The parts that draw a tint at a strength of their own, chosen for 12 to 15%. The chip and the card stay formulas
+ * of the theme's own tint, and a pressed chip is that tint, on which its label is held. The buttons' four are
+ * colours, because the build warns of a formula there. It checks neither: their labels are mixes, which the tests
+ * measure. */
 export function tintParts(resolved: ResolvedTheme, paint: (hex: string, alpha: number) => string): Record<string, string> {
-  const { fillTintAccent, fillTintDanger } = resolved;
-  const [accent, danger] = [fillTintAccent!.hex, fillTintDanger!.hex];
+  const share = (of: number) => `oklch(from var(--psi-fill-tint-accent) l c h / calc(alpha * ${of}))`;
   return {
-    ...Object.fromEntries(Object.entries({ accent, danger }).flatMap(([name, hex]) => [
-      [`button-${name}-subtle-bg-hover`, paint(hex, 0.85)],
-      [`button-${name}-subtle-bg-active`, paint(hex, 1)],
-    ])),
-    // Its label keeps one ink in all three, which is held on a tint over a tint: 91%.
-    "chip-selected-bg": paint(accent, 0.65),
-    "chip-selected-bg-hover": paint(accent, 0.76),
-    "chip-selected-bg-active": paint(accent, 0.87),
-    "card-selected-bg": paint(accent, 0.5),
+    ...Object.fromEntries((["accent", "danger"] as const).flatMap((name) => {
+      const { hex } = resolved[name === "accent" ? "fillTintAccent" : "fillTintDanger"]!;
+      return [
+        [`button-${name}-subtle-bg-hover`, paint(hex, TINT_PRESSED.hover)],
+        [`button-${name}-subtle-bg-active`, paint(hex, TINT_PRESSED.active)],
+      ];
+    })),
+    "chip-selected-bg": share(0.85),
+    "chip-selected-bg-hover": share(0.93),
+    "card-selected-bg": share(0.7),
   };
 }
 
@@ -56,18 +59,18 @@ export function tintParts(resolved: ResolvedTheme, paint: (hex: string, alpha: n
 
 /** Psi's dark page is 0.15 light and keeps half of the ink's chroma: near black for any ink. With an ink of the
  * brand's own it is 0.19, what lies on it is 0.03 lighter than Psi's, and all keep more of the ink. Not lighter:
- * from 0.032 up the market's green and red have to be so pale that they are hard to tell apart (D194). */
+ * from 0.032 up, the market's green and red have to be so pale that they are hard to tell apart (D194). */
 const PAGE = 0.19;
 const LIFT = 0.03;
 const GROUNDS = { bgPrimary: 0.8, bgSecondary: 0.9, fillNeutral1: 0.85, fillNeutral2: 0.9, fillNeutral3: 1, fillNeutral4: 1.05, fillNeutral5: 1.1, fillNeutral6: 1.2 };
 /** The lines too: in the text colour they were the paper's, and grey. As light as the text, so they are as clear. */
-const LINES = ["borderFaint", "borderNeutral", "borderStrong", "borderControl", "borderControlHover"] as const;
+const LINES = ["borderFaint", "borderNeutral", "borderStrong", "borderControl", "borderControlHover", "fillControlHover"] as const;
 const LINE = { l: 0.93, c: 0.7 };
 
 const groundL = (name: string): number => {
   if (name === "bgPrimary") return PAGE;
   const op = darkTheme[name]!.l!;
-  return Number((op.value + LIFT).toFixed(2));
+  return Number((op.value + LIFT).toFixed(3));
 };
 
 /** The chroma of a dark ink, so that every surface made from it stays in sRGB. */

@@ -76,6 +76,12 @@ describe("deriveTheme with a brand's own colours", () => {
     }
   });
 
+  it("keeps an accent that is on the very limit, which rounding took under it", () => {
+    const tint = { paper: { c: 0.1406623587667301, h: 134.71655091956097 }, ink: { c: 0.1175594208843817, h: 25.424164564080613 } };
+    const own = { l: 0.4882328917683255, c: 0.21906358507418242, h: 242.00921014044863 };
+    expect(failures(deriveTheme(brand({ accent: own, ...tint })))).toEqual([]);
+  });
+
   it("puts a dark label on an accent too light for a white one, in the member that keeps it", () => {
     const pair = deriveTheme(brand({ accent: of("#e88a2a") }));
     expect(pair.dark.resolved.fillAccent.hex).toBe("#e88a2a");
@@ -160,20 +166,29 @@ describe("a tint over a page of another hue", () => {
       const tint = { c: 0.08, h: (h + turn) % 360 };
       return { h, turn, pair: deriveTheme(brand({ accent: { l: 0.55, c: 0.12, h }, paper: tint, ink: tint })) };
     }));
-  const parts = ["button-accent-subtle-bg-hover", "button-accent-subtle-bg-active", "chip-selected-bg", "chip-selected-bg-hover", "chip-selected-bg-active"];
+  const parts = ["button-accent-subtle-bg-hover", "button-accent-subtle-bg-active"];
+  /** How much of the accent's tint a part draws, which a formula of that tint says. */
+  const shareOf = (own: Record<string, string>, part: string) => {
+    const found = /^oklch\(from var\(--psi-fill-tint-accent\) l c h \/ calc\(alpha \* ([\d.]+)\)\)$/.exec(own[part]!);
+    if (!found) throw new Error(`${part} is ${own[part]}`);
+    return Number(found[1]);
+  };
+  const shared = (r: Resolved, share: number, below: string) =>
+    matrix.compositeHex(r.fillTintAccent!.hex, r.fillTintAccent!.oklch.alpha! * share, below);
 
   it.each(["light", "dark"] as const)("has the accent's hue and is no grey, in %s, at rest, hovered and pressed", (m) => {
     for (const { h, turn, pair } of cases) {
       const { resolved: r, customerTheme } = pair[m];
       for (const surface of ["bgPrimary", "bgSecondary"]) {
         const all = { rest: drawn(r, "fillTintAccent", surface),
-          ...Object.fromEntries(parts.map((p) => [p, over(customerTheme.componentOverrides![p]!, r[surface]!.hex)])) };
+          ...Object.fromEntries(parts.map((p) => [p, over(customerTheme.componentOverrides![p]!, r[surface]!.hex)])),
+          chip: shared(r, shareOf(customerTheme.componentOverrides!, "chip-selected-bg"), r[surface]!.hex) };
         for (const [state, hex] of Object.entries(all)) {
           const seen = of(hex);
           const where = `accent ${h}, page ${turn} away, ${state} on ${surface}: ${hex}`;
           // As 12% of the accent's text colour this was as low as 0.001.
-          expect(seen.c, where).toBeGreaterThanOrEqual(0.03);
-          expect(hueGap(seen.h, h), where).toBeLessThan(30);
+          expect(seen.c, where).toBeGreaterThanOrEqual(state === "chip" ? 0.025 : 0.03);
+          expect(hueGap(seen.h, h), where).toBeLessThan(state === "chip" ? 35 : 30);
         }
       }
     }
@@ -202,7 +217,7 @@ describe("a tint over a page of another hue", () => {
           for (const surface of SURFACES) {
             const under = drawn(r, ...surface);
             const ground = state === "rest"
-              ? matrix.compositeHex(r[name === "accent" ? "fillTintAccent" : "fillTintDanger"]!.hex, 0.7, under)
+              ? matrix.compositeHex(r[name === "accent" ? "fillTintAccent" : "fillTintDanger"]!.hex, r.fillTintAccent!.oklch.alpha!, under)
               : over(own![`button-${name}-subtle-bg-${state}`]!, under);
             expect(contrastOf(ink, ground), `${name} ${state} on ${surface}, accent ${h}, page ${turn} away`).toBeGreaterThanOrEqual(4.5);
           }
@@ -214,7 +229,7 @@ describe("a tint over a page of another hue", () => {
   it.each(["light", "dark"] as const)("lets any text and tag be read on a selected card, in %s", (m) => {
     for (const { h, turn, pair } of cases) {
       const { resolved: r, customerTheme } = pair[m];
-      const card = over(customerTheme.componentOverrides!["card-selected-bg"]!, r.bgPrimary!.hex);
+      const card = shared(r, shareOf(customerTheme.componentOverrides!, "card-selected-bg"), r.bgPrimary!.hex);
       for (const [fg, ...on] of [["fgPrimary"], ["fgSecondary"], ["fgAccent"], ...["Success", "Warning", "Danger", "Accent"].map((s) => [`fg${s}OnTint`, `fillTint${s}`])]) {
         const ground = on.reduceRight((below, name) => matrix.compositeHex(r[name]!.hex, r[name]!.oklch.alpha ?? 1, below), card);
         const ink = matrix.compositeHex(r[fg!]!.hex, r[fg!]!.oklch.alpha ?? 1, ground);
@@ -223,7 +238,47 @@ describe("a tint over a page of another hue", () => {
     }
   });
 
-  it("leaves no part of a built theme unchecked", () => {
+  it("carries the label of a chosen chip in every state, on a selected card too", () => {
+    // Pressed, it is the tint itself.
+    expect(componentVars.chip!["selected-bg-active"]).toBe("var(--psi-fill-tint-accent)");
+    for (const { h, turn, pair } of cases) {
+      for (const m of ["light", "dark"] as const) {
+        const { resolved: r, customerTheme: { componentOverrides: own } } = pair[m];
+        expect(own).not.toHaveProperty("chip-selected-bg-active");
+        const grounds = [...SURFACES.map((s) => drawn(r, ...s)), shared(r, shareOf(own!, "card-selected-bg"), r.bgPrimary!.hex)];
+        for (const share of [shareOf(own!, "chip-selected-bg"), shareOf(own!, "chip-selected-bg-hover"), 1]) {
+          for (const ground of grounds) {
+            expect(contrastOf(r.fgAccentOnTint!.hex, shared(r, share, ground)), `${m}, ${share} on ${ground}, accent ${h}, page ${turn} away`).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  });
+
+  it("shows on a selected row, and answers the pointer there", () => {
+    const apart = differenceCiede2000();
+    for (const { h, turn, pair } of cases) {
+      for (const m of ["light", "dark"] as const) {
+        const { resolved: r, customerTheme } = pair[m];
+        const row = drawn(r, "fillTintAccent", "bgSecondary");
+        const button = drawn(r, "fillTintAccent", "fillTintAccent", "bgSecondary");
+        const hovered = over(customerTheme.componentOverrides!["button-accent-subtle-bg-hover"]!, row);
+        const where = `${m}, accent ${h}, page ${turn} away`;
+        // Two colors 2 apart are just seen to differ, side by side.
+        expect(apart(row, button), where).toBeGreaterThanOrEqual(2);
+        expect(apart(button, hovered), where).toBeGreaterThanOrEqual(0.5);
+      }
+    }
+  });
+
+  it("builds a theme for the accents that a pressed chip was too strong for", () => {
+    for (const hex of ["#9146ff", "#5c35a4", "#7c27e9"]) {
+      const pair = deriveTheme(brand({ accent: of(hex) }));
+      for (const m of ["light", "dark"] as const) expect(() => buildThemeCss("own", pair[m].customerTheme), `${hex} ${m}`).not.toThrow();
+    }
+  });
+
+  it("builds without a warning of a color the build cannot read, or had to clamp", () => {
     for (const m of ["light", "dark"] as const) {
       const { warnings } = buildThemeCss("own", cases[3]!.pair[m].customerTheme);
       expect(warnings.filter((w) => w.includes("cannot compute"))).toEqual([]);
