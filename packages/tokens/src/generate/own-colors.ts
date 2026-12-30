@@ -76,19 +76,20 @@ const groundL = (name: string): number => {
 
 /** The chroma of a dark ink, so that every surface made from it stays in sRGB. */
 export function darkInkChroma(ink: { c: number; h: number }): number {
-  const shares = [...Object.entries(GROUNDS).map(([name, share]) => [groundL(name), share] as const), [LINE.l, LINE.c] as const];
-  return Math.min(ink.c, ...shares.map(([l, share]) => Math.floor((held(l, ink.h, 0.2) / share) * 10_000) / 10_000));
+  return Math.min(ink.c, ...Object.entries(GROUNDS).map(([name, share]) => Math.floor((held(groundL(name), ink.h, 0.2) / share) * 10_000) / 10_000));
 }
 
-function darkGrounds(): ThemeDef {
+function darkGrounds(ink: { c: number; h: number }): ThemeDef {
+  // A limit of their own: so light a line holds less chroma, and must not take it from the page.
+  const line = held(LINE.l, ink.h, ink.c * LINE.c);
   return {
     ...Object.fromEntries(Object.entries(GROUNDS).map(([name, share]) => [name, token({ from: slot.ink, l: set(groundL(name)), c: scale(share) })])),
-    ...Object.fromEntries(LINES.map((name) => [name, token({ from: slot.ink, l: set(LINE.l), c: scale(LINE.c), alpha: darkTheme[name]!.alpha! })])),
+    ...Object.fromEntries(LINES.map((name) => [name, token({ from: slot.ink, l: set(LINE.l), c: set(line), alpha: darkTheme[name]!.alpha! })])),
   };
 }
 
 /** The formulas a member takes in place of Psi's. None for a brand that brings no colour. */
 export function ownColorFormulas(anchors: BrandAnchors | undefined, palette: Palette, slots: SlotMap, mode: Mode): ThemeDef {
   if (!anchors || !Object.values(anchors).some(Boolean)) return {};
-  return { ...tints(palette, slots, mode), ...(mode === "dark" && anchors.ink ? darkGrounds() : {}) };
+  return { ...tints(palette, slots, mode), ...(mode === "dark" && anchors.ink ? darkGrounds(palette[slots.ink]!) : {}) };
 }

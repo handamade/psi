@@ -41,7 +41,7 @@ remote branch at spec time.
 #### The combinations
 
 8. **Eight combinations of three colors: paper, ink, accent.** They are original, a proposal for the owner's eye, in one file: `apps/site/src/color/combinations.ts`. No historical collection is used.
-9. **Paper tints the light page, ink its text. In the dark they change places.** A page keeps at most chroma 0.03 of its paper and 0.05 of its ink, so text on it still reads. The accent follows 5. The eight inks have to differ in hue, because each is a dark page: a test holds every two at least 5 apart (CIEDE2000; 5.2 measured).
+9. **Paper tints the light page, ink its text. In the dark they change places.** A page keeps at most chroma 0.03 of its paper and 0.05 of its ink, so text on it still reads. The accent follows 5. The eight inks have to differ in hue, because each is a dark page: a test holds every two at least 5 apart (CIEDE2000; 5.3 measured).
 10. **The theme is shown on real components, light and dark side by side,** with a table of what became of each color and the lowest text contrast found. A choice changes the preview only. "Wear it on this page" makes it the page's brand.
 11. **It is taken away in two forms:** the finished stylesheet, which `buildThemeCss` writes in the browser, and a build script with the two definitions that `buildThemeCss` and `psi-theme` take.
 
