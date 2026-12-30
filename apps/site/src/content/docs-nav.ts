@@ -18,6 +18,7 @@ export const docsNav: NavSection[] = [
       { label: "Overview", href: "/docs/" },
       { label: "Explore", href: "/docs/explore/" },
       { label: "Icons", href: "/docs/icons/" },
+      { label: "Color map", href: "/docs/color-map/" },
       ...GUIDE_ORDER.map((id) => ({ label: GUIDE_LABELS[id], href: `/docs/get-started/${id}/` })),
       { label: "Changelog", href: "/docs/changelog/" },
     ],

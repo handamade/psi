@@ -1,6 +1,7 @@
 import type { Palette, SlotMap } from "../dsl/types.js";
 import { contrastOf, hexFor, solveL } from "./solve.js";
-import type { BrandVector, ChromaWord } from "./types.js";
+import { darkInkChroma } from "./own-colors.js";
+import type { BrandTint, BrandVector, ChromaWord } from "./types.js";
 
 /** Accent chroma by character. Values sit inside sRGB for most hues; the
  * solver (Task 4) caps per-hue where a given hue cannot carry them. */
@@ -69,6 +70,13 @@ function accentLightness(c: number, h: number): number {
   return Math.floor(Math.min(ACCENT_L, solved.l) * 10_000) / 10_000;
 }
 
+/** The most of its chroma a brand's own paper or ink keeps (D236): a page is still a page, and text on
+ * it still text. Below these the colour is as given. */
+const PAPER_CHROMA = 0.03;
+const INK_CHROMA = 0.05;
+const tint = (given: BrandTint | undefined, most: number): BrandTint | undefined =>
+  given && { c: Math.min(given.c, most), h: given.h };
+
 export function buildBrandPalette(v: BrandVector): {
   palette: Palette;
   lightSlots: SlotMap;
@@ -79,12 +87,19 @@ export function buildBrandPalette(v: BrandVector): {
   const neutralC = Math.min(0.02, accentC * 0.12);
   const statusC = Math.max(0.14, Math.min(0.22, accentC));
 
+  // D236: a brand's own paper and ink. In a dark theme the surfaces take their
+  // tint from the ink slot and the text from the canvas slot (dark.ts), so the
+  // two change places there.
+  const ink = tint(v.anchors?.ink, INK_CHROMA) ?? { c: neutralC, h: v.hue };
+  const paper = tint(v.anchors?.paper, PAPER_CHROMA) ?? { c: neutralC * 0.5, h: v.hue };
+  const accent = v.anchors?.accent ?? { l: accentLightness(accentC, v.hue), c: accentC, h: v.hue };
+
   const palette: Palette = {
-    brandInkLight: { l: 0.25, c: neutralC, h: v.hue },
-    brandInkDark: { l: 0.95, c: neutralC, h: v.hue },
-    brandCanvasLight: { l: 0.96, c: neutralC * 0.5, h: v.hue },
-    brandCanvasDark: { l: 0.15, c: neutralC * 0.5, h: v.hue },
-    brandAccent: { l: accentLightness(accentC, v.hue), c: accentC, h: v.hue },
+    brandInkLight: { l: 0.25, ...ink },
+    brandInkDark: { l: 0.95, ...ink, ...(v.anchors?.ink && { c: darkInkChroma(ink) }) },
+    brandCanvasLight: { l: 0.96, ...paper },
+    brandCanvasDark: { l: 0.15, ...paper },
+    brandAccent: { l: accent.l, c: accent.c, h: accent.h },
     brandSuccess: { l: 0.52, c: statusC, h: STATUS_HUES.success },
     brandWarning: { l: 0.75, c: statusC, h: STATUS_HUES.warning },
     brandDanger: { l: 0.55, c: statusC, h: STATUS_HUES.danger },

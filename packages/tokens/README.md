@@ -84,6 +84,8 @@ const { filename, source, registration } = serializeCustomerTheme(pair); // cust
 
 - `parsePrompt` is deterministic — an FNV-1a hash seeds a PRNG, so an unrecognised prompt still derives a coherent brand.
 - `deriveTheme` solves both members of the pair independently to WCAG AA by binary-searching lightness; it never returns a below-AA theme, because it throws instead of returning one if the solver can't clear the matrix.
+- A brand that has its own colours passes them as `vector.anchors` (D236): an `accent`, a `paper` for the pages and an `ink` for the text, each optional. The accent is kept exactly wherever it can be a button; otherwise only its lightness moves.
+- `serializeThemeScript(pair)` writes a build script for your own repository: both definitions, and the `buildThemeCss` calls that write them to one stylesheet.
 - `serializeCustomerTheme` emits `customers/<name>.ts` source in the CLI's own layout (`pnpm new-theme`'s `Palette` + `SlotMap`), extended to a pair: two `SlotMap`s (light and dark) and, unlike the CLI's override-free scaffold, the solved `ThemeDef` overrides each member needs to clear AA — the same kind of hand-tuned correction `acmeOverrides` carries in `customers/acme.ts`, but derived rather than hand-tuned.
 
 ## Building a theme outside this repo
@@ -116,7 +118,7 @@ For AI and tooling, see [llms.txt](./llms.txt):
 - `dist/dtcg/{theme}.json` — W3C DTCG format export
 - `dist/components/{name}.vars.css` — Component-specific token declarations
 - `dist/theme/`, `dist/cli/psi-theme.js` — Compiled `./theme` subpath and the `psi-theme` bin (D81)
-- `dist/generate/` — Compiled `./generate` subpath (`parsePrompt`, `deriveTheme`, `serializeCustomerTheme`, and lower-level helpers)
+- `dist/generate/` — Compiled `./generate` subpath (`parsePrompt`, `deriveTheme`, `serializeThemeScript`, `serializeCustomerTheme`, and lower-level helpers)
 
 ## Note
 

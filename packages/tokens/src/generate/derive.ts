@@ -8,8 +8,10 @@ import {
   type ContrastResult,
 } from "../contrast-matrix.js";
 import { resolve, type ResolvedTheme } from "../dsl/resolver.js";
-import { cap, set, slot, token } from "../dsl/builders.js";
-import type { Palette, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
+import { cap, ref, set, slot, token } from "../dsl/builders.js";
+import type { Palette, PaletteEntry, SlotMap, ThemeDef, TokenDef } from "../dsl/types.js";
+import { darkTheme } from "../themes/dark.js";
+import { lightTheme } from "../themes/light.js";
 import {
   assembleCustomerTheme,
   assembleTrialTheme,
@@ -20,7 +22,8 @@ import { CHART_SERIES_NAMES, chartFloorWarning, closestPair } from "./chart-seri
 import { checkDirection, DECLARED_PRESETS, describeDirection, directionSourceVar, DIRECTION_TOKENS } from "../direction.js";
 import { dangerLabelOverride } from "../emit/danger-label.js";
 import { checkGradients, GRADIENT_NAMES, gradientStopsCSS } from "../gradients.js";
-import { hexFor, solveL } from "./solve.js";
+import { ownColorFormulas, tintParts } from "./own-colors.js";
+import { contrastOf, hexFor, solveL } from "./solve.js";
 import type { BrandVector } from "./types.js";
 
 /** The solver cannot bring a colour to its WCAG AA minimum, as opposed to a
@@ -120,7 +123,8 @@ const TEXT_TOKENS = [
  * the escalation loop trace a failing pair like `{ fg: "fgPrimary", bg:
  * "fillTintAccent" }` (the D62 selected-row pair) back to the token that
  * actually controls it, even though that token appears nowhere in the pair
- * itself. */
+ * itself. A brand with colours of its own has tints that no text token moves
+ * (D236, own-colors.ts): there a failure on a tint is cured by its text alone. */
 const TINT_SOURCE: Readonly<Record<string, string>> = {
   fillTintAccent: "fgAccent",
   fillTintSuccess: "fgSuccess",
@@ -157,8 +161,11 @@ const TINT_SOURCE: Readonly<Record<string, string>> = {
  * the failure isn't already `fg === token`) and the whole thing is retried.
  * The loop cannot return successfully while any pair in the matrix fails —
  * it either converges within `MAX_OUTER_ATTEMPTS` or throws.
+ *
+ * `own` is what the member takes in place of Psi's formulas (D236), so the text
+ * is solved on the surfaces and tints it will really stand on.
  */
-function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"): ThemeDef {
+function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark", own: ThemeDef): ThemeDef {
   const canvas = palette[slots.canvas]!;
   const canvasHex = hexFor(canvas.l, canvas.c, canvas.h);
   const direction = mode === "light" ? "darker" : "lighter";
@@ -212,7 +219,7 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
     }
 
     const trialResolved = resolve(
-      assembleTrialTheme({ palette, slots, base: mode, overrides }),
+      assembleTrialTheme({ palette, slots, base: mode, overrides: { ...overrides, ...own } }),
       palette,
       slots,
     );
@@ -254,17 +261,56 @@ function solveOverrides(palette: Palette, slots: SlotMap, mode: "light" | "dark"
   return overrides;
 }
 
+/** The label on an accent too light for white, as `ember` has it (D37). */
+const DARK_LABEL: ThemeDef = { fgOnAccent: token({ from: ref.fgStaticBlack, l: set(0.14) }) };
+/** What a fill needs to be seen on the page and on a card, and what its label needs. A lightness chosen here
+ * has a margin on both, for the rounding of a hex; the brand's own is held to the limits themselves. */
+const SEEN = 3.02;
+const READ = 4.65;
+/** Psi's buttons darken by these when they are hovered and pressed (components/button.ts). White only
+ * gains from it; a dark label must still read on the last. */
+const PRESSED = 0.08;
+const STEP = 0.0025;
+
+/**
+ * D236: the accent a member can use, as near to the brand's own as its page allows. Only the lightness
+ * moves. A fill that is seen on a light page may be lost on a dark one, so each member fits its own.
+ */
+function fitAccent(own: PaletteEntry, palette: Palette, slots: SlotMap, mode: "light" | "dark", formulas: ThemeDef): { accent: PaletteEntry; label: ThemeDef } {
+  const { bgPrimary, bgSecondary, fgStaticBlack } = { ...(mode === "dark" ? darkTheme : lightTheme), ...formulas };
+  const drawn = resolve({ bgPrimary: bgPrimary!, bgSecondary: bgSecondary!, fgStaticBlack: fgStaticBlack!, ...DARK_LABEL }, palette, slots);
+  const surfaces = [drawn.bgPrimary!.hex, drawn.bgSecondary!.hex];
+  const labelAt = (l: number): ThemeDef | null => {
+    const fill = hexFor(l, own.c, own.h);
+    const [seen, read] = l === own.l ? [3, 4.5] : [SEEN, READ];
+    if (surfaces.some((s) => contrastOf(fill, s) < seen)) return null;
+    if (contrastOf(fill, "#ffffff") >= read) return {};
+    // With its margin always: the promo gradient, which the label also stands on, goes a little darker still.
+    const pressed = hexFor(Math.max(0, l - PRESSED), own.c, own.h);
+    return contrastOf(pressed, drawn.fgOnAccent!.hex) >= READ ? DARK_LABEL : null;
+  };
+  for (let i = 0; i * STEP <= 1; i++) {
+    // Rounded before it is measured: a brand's own that just reads 3:1 is kept as it came.
+    for (const l of i === 0 ? [own.l] : [own.l - i * STEP, own.l + i * STEP].map((n) => Number(n.toFixed(4)))) {
+      const label = l >= 0 && l <= 1 && labelAt(l);
+      if (label) return { accent: { ...own, l }, label };
+    }
+  }
+  throw new ContrastSolveError(`fitAccent: no lightness of c ${own.c}, h ${own.h} can be seen and labelled in ${mode}`);
+}
+
 function deriveMember(
   v: BrandVector,
   palette: Palette,
   slots: SlotMap,
   mode: "light" | "dark",
+  own: ThemeDef,
 ): DerivedTheme {
   const customerTheme: CustomerTheme = {
     palette,
     slots,
     base: mode,
-    overrides: solveOverrides(palette, slots, mode),
+    overrides: { ...solveOverrides(palette, slots, mode, own), ...own },
     ...(v.fonts ? { fonts: v.fonts } : {}),
     componentOverrides: { "control-radius": `var(--psi-radius-${v.radius})` },
   };
@@ -273,6 +319,7 @@ function deriveMember(
   // D215: written into the definition, so every way of using it carries it.
   Object.assign(customerTheme.componentOverrides!, dangerLabelOverride(theme, palette, slots));
   const resolved = resolve(theme, palette, slots);
+  if ("fillTintAccent" in own) Object.assign(customerTheme.componentOverrides!, tintParts(resolved, withAlpha));
   const direction = checkDirection(theme, palette, slots);
 
   const customProperties: Record<string, string> = {};
@@ -320,11 +367,24 @@ function deriveMember(
  */
 export function deriveTheme(v: BrandVector): DerivedPair {
   const { palette, lightSlots, darkSlots } = buildBrandPalette(v);
+  let slots = darkSlots;
+  const formulas = (mode: "light" | "dark") => ownColorFormulas(v.anchors, palette, mode === "dark" ? slots : lightSlots, mode);
+  let labels: { light: ThemeDef; dark: ThemeDef } = { light: {}, dark: {} };
+  // An ink of its own makes the dark surfaces lighter, and an accent from the hue is held to them too.
+  if (v.anchors?.accent || v.anchors?.ink) {
+    const own = palette.brandAccent!;
+    const light = fitAccent(own, palette, lightSlots, "light", formulas("light"));
+    const dark = fitAccent(own, palette, darkSlots, "dark", formulas("dark"));
+    palette.brandAccent = light.accent;
+    palette.brandAccentDark = dark.accent;
+    slots = { ...darkSlots, accent: "brandAccentDark" };
+    labels = { light: light.label, dark: dark.label };
+  }
 
   const pair: DerivedPair = {
     vector: v,
-    light: deriveMember(v, palette, lightSlots, "light"),
-    dark: deriveMember(v, palette, darkSlots, "dark"),
+    light: deriveMember(v, palette, lightSlots, "light", { ...formulas("light"), ...labels.light }),
+    dark: deriveMember(v, palette, slots, "dark", { ...formulas("dark"), ...labels.dark }),
   };
 
   // Belt and braces: the solver targets the text pairs directly, but the AA

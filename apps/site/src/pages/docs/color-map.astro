@@ -1,0 +1,41 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import HeadingAnchor from "../../components/HeadingAnchor.astro";
+import { ColorMap } from "../../color/ColorMap";
+import { CombinationPicker } from "../../color/CombinationPicker";
+import { DESCRIPTION, WORDS, colorMapMd, firstView, maps } from "../../color/page";
+import { highlight } from "../../lib/highlight";
+import { mdToHtml } from "../../lib/render-md";
+import "../../styles/color-map.css";
+
+// The words are the markdown twin's. Its tables are the map and the combinations here.
+const headings = [
+  { depth: 2, slug: "the-map", text: "The map" },
+  { depth: 2, slug: "what-a-column-is-for", text: "What a column is for" },
+  { depth: 2, slug: "combinations", text: "Combinations" },
+  { depth: 2, slug: "take-a-theme-with-you", text: "Take a theme with you" },
+];
+// A code block is coloured as a guide's is.
+const take = (
+  await Promise.all(
+    WORDS.take.split(/(```\w+\n[\s\S]*?\n```)/).map((part) => {
+      const code = part.match(/^```(\w+)\n([\s\S]*)\n```$/);
+      return code ? highlight(code[2], code[1] as "tsx" | "html") : mdToHtml(part);
+    }),
+  )
+).join("");
+---
+
+<DocsLayout title="Color map" description={DESCRIPTION} headings={headings} mdHref="/docs/color-map.md" mdSource={colorMapMd()}>
+  <Fragment set:html={mdToHtml(WORDS.intro)} />
+  <HeadingAnchor level={2} id="the-map">The map</HeadingAnchor>
+  <Fragment set:html={mdToHtml(WORDS.map)} />
+  <ColorMap client:load maps={maps} />
+  <HeadingAnchor level={2} id="what-a-column-is-for">What a column is for</HeadingAnchor>
+  <Fragment set:html={mdToHtml(WORDS.below)} />
+  <HeadingAnchor level={2} id="combinations">Combinations</HeadingAnchor>
+  <Fragment set:html={mdToHtml(WORDS.combinations)} />
+  <CombinationPicker client:load first={firstView} />
+  <HeadingAnchor level={2} id="take-a-theme-with-you">Take a theme with you</HeadingAnchor>
+  <Fragment set:html={take} />
+</DocsLayout>

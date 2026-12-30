@@ -15,8 +15,8 @@ describe("docsNav", () => {
     expect(hrefsOf("Charts")).toContain("/docs/components/bar-chart/");
   });
 
-  it("lists the icons page under Get started, after Explore (D217)", () => {
-    expect(docsNav[0].links.slice(0, 3).map((l) => l.href)).toEqual(["/docs/", "/docs/explore/", "/docs/icons/"]);
+  it("lists the icons page and the color map under Get started, after Explore (D217, D236)", () => {
+    expect(docsNav[0].links.slice(0, 4).map((l) => l.href)).toEqual(["/docs/", "/docs/explore/", "/docs/icons/", "/docs/color-map/"]);
   });
 
   it("uses absolute /docs/ hrefs ending in a slash, each once", () => {

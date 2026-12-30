@@ -74,6 +74,9 @@ function paintWhole(paint: () => void): void {
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Where the running spread is going, when its way back is known. */
+export const heading = (): string | undefined => running?.turn && (running.back ? running.turn.from : running.turn.to);
+
 /** Ends what is running, at once, on the page the visitor chose last. */
 export function settleSpread(): void {
   const was = running;
@@ -91,8 +94,7 @@ export function settleSpread(): void {
 /** A second press halfway: turns the circle round, and says whether that was all there was to do. */
 function turnBack(turn: Turn | undefined, paint: () => void): boolean {
   if (!running?.turn || !turn) return false;
-  const heading = running.back ? running.turn.from : running.turn.to;
-  if (turn.to === heading) return true;
+  if (turn.to === heading()) return true;
   if (turn.to !== (running.back ? running.turn.to : running.turn.from)) return false;
   running.back = running.back ? undefined : paint;
   // Not drawn yet: `ready` below looks at `back`.

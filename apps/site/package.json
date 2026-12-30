@@ -21,6 +21,7 @@
     "@handamade/psi-tokens": "workspace:*",
     "@paper-design/shaders-react": "0.0.84",
     "astro": "7.4.12",
+    "culori": "^4.0.2",
     "marked": "18.2.0",
     "oxc-transform-react": "0.156.0",
     "pagefind": "1.6.0",
