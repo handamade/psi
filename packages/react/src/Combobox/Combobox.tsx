@@ -10,7 +10,7 @@ import { useLatestRef } from "../internal/focus/focusReturn.js";
 import { useAnchoredPopup } from "../internal/popup/useAnchoredPopup.js";
 import { passKeyToCaller } from "../internal/popup/useEscapeToDismiss.js";
 import { useLastOpen } from "../internal/popup/useLastOpen.js";
-import { usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
+import { useAnchorName, usePopupPlacement } from "../internal/popup/usePopupPlacement.js";
 import { useActiveOption } from "../internal/listbox/useActiveOption.js";
 import { defaultFilter } from "./filter.js";
 import { inGroupOrder, sectionsOf } from "./groups.js";
@@ -610,8 +610,9 @@ export function Combobox(props: ComboboxProps) {
   // close() reads open, openProp and onOpenChange; nothing else changes it.
   const dismiss = useCallback(() => close(), [open, openProp, onOpenChange]);
   // Shown before it is placed: the fallback measures it.
+  useAnchorName({ popoverRef: popupRef, anchorRef: rootRef, anchorName });
   const popupProps = useAnchoredPopup({ popoverRef: popupRef, anchorRef: rootRef, open, mode: "manual", onDismiss: dismiss });
-  usePopupPlacement({ popoverRef: popupRef, anchorRef: rootRef, open, placement: "bottom-start", anchorName, matchWidth: true });
+  usePopupPlacement({ popoverRef: popupRef, anchorRef: rootRef, open, placement: "bottom-start", matchWidth: true });
 
   // Keep the highlighted option in view as it moves.
   const pointed = useRef(false);

@@ -71,6 +71,8 @@ for (const floor of ["with CSS anchors", "without CSS anchors, stylesheet includ
       await expect(bubble(page)).toBeVisible();
       const t = await box(trigger);
       const b = await box(bubble(page));
+      // At rest its style says so too: Firefox kept the first frame's.
+      expect(await page.getByRole("tooltip").evaluate((el) => { const { opacity, scale } = getComputedStyle(el); return { opacity, scale }; })).toEqual({ opacity: "1", scale: "none" });
       expect(b.width).toBeCloseTo(280, 0);
       expect(b.height).toBeGreaterThan(24);
       expect(b.x).toBeCloseTo(4, 0);
